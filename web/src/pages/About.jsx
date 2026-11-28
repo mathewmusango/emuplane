@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import Box from '@cloudscape-design/components/box'
+import Button from '@cloudscape-design/components/button'
 import ColumnLayout from '@cloudscape-design/components/column-layout'
 import Container from '@cloudscape-design/components/container'
 import ContentLayout from '@cloudscape-design/components/content-layout'
@@ -25,25 +26,30 @@ export default function About() {
   const { meta, me } = useSession()
   const [emulator, setEmulator] = useState({})
   const [available, setAvailable] = useState(null)
+  const [readAt, setReadAt] = useState('')
+  const [reading, setReading] = useState(false)
 
-  useEffect(() => {
-    let live = true
-    Promise.all([api.nodes(), api.services()])
+  // The two readings are live, not baked into the build: the button re-reads them.
+  const read = useCallback(() => {
+    setReading(true)
+    return Promise.all([api.nodes(), api.services()])
       .then(([rows, states]) => {
-        if (!live) return
         const health = (Array.isArray(rows) ? rows[0]?.health : null) || {}
         setEmulator(health)
         setAvailable(
           Object.values(states || {}).filter((state) => state?.available !== false).length,
         )
+        setReadAt(health.checked_at || new Date().toISOString().slice(0, 19) + 'Z')
       })
       .catch(() => {
-        // The two readings are informative; the page still reports the instance without them.
+        // The readings are informative; the page still reports the instance without them.
       })
-    return () => {
-      live = false
-    }
+      .finally(() => setReading(false))
   }, [])
+
+  useEffect(() => {
+    read()
+  }, [read])
 
   return (
     <Shell activeHref="/about" breadcrumbs={[{ text: 'About', href: '/about' }]}>
@@ -59,7 +65,19 @@ export default function About() {
       >
         <SpaceBetween size="l">
           <ColumnLayout columns={3}>
-            <Container header={<Header variant="h3">This instance</Header>}>
+            <Container
+              header={
+                <Header
+                  variant="h3"
+                  description={readAt ? `read at ${readAt}` : undefined}
+                  actions={
+                    <Button iconName="refresh" ariaLabel="Read again" loading={reading} onClick={read} />
+                  }
+                >
+                  This instance
+                </Header>
+              }
+            >
               <SpaceBetween size="xs">
                 <Box>
                   <Box variant="awsui-key-label">Emuplane</Box>
@@ -79,6 +97,11 @@ export default function About() {
                       ? `reachable · ${meta?.backend_id || 'emulator'} ${emulator.version || '?'}`
                       : 'unreachable'}
                   </StatusIndicator>
+                  {!emulator.reachable && emulator.error && (
+                    <Box color="text-status-error" fontSize="body-s">
+                      {emulator.error}
+                    </Box>
+                  )}
                 </Box>
                 <Box>
                   <Box variant="awsui-key-label">Services answering</Box>
