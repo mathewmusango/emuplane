@@ -139,6 +139,91 @@ def _create_table(params):
     }
 
 
+def _ecr_new_repository(params):
+    """CreateRepository's optional half: mutability is upper-cased, scanning only when asked."""
+    body = {"repositoryName": params["repositoryName"]}
+    mutability = str(params.get("imageTagMutability", "")).strip().upper()
+    if mutability:
+        body["imageTagMutability"] = mutability
+    if params.get("scanOnPush"):
+        body["imageScanningConfiguration"] = {"scanOnPush": True}
+    return body
+
+
+def _ecr_image_ids(params):
+    """List/Describe images: a comma-separated tag list, and a digest when the value carries a colon."""
+    body = {"repositoryName": params["repositoryName"]}
+    ids = []
+    for value in str(params.get("imageIds", "")).split(","):
+        value = value.strip()
+        if not value:
+            continue
+        ids.append({"imageDigest": value} if ":" in value else {"imageTag": value})
+    if ids:
+        body["imageIds"] = ids
+    return body
+
+
+def _ecr_scanning_configuration(params):
+    return {
+        "repositoryName": params["repositoryName"],
+        "imageScanningConfiguration": {"scanOnPush": bool(params.get("scanOnPush"))},
+    }
+
+
+def _ecr_mutability(params):
+    return {
+        "repositoryName": params["repositoryName"],
+        "imageTagMutability": str(params.get("imageTagMutability", "MUTABLE")).strip().upper(),
+    }
+
+
+def _ecr_tag_list(text):
+    """`key=value, key2=value2` from one form field, because a tag set is a list of objects."""
+    tags = []
+    for pair in str(text or "").split(","):
+        key, _, value = pair.partition("=")
+        key = key.strip()
+        if key:
+            tags.append({"Key": key, "Value": value.strip()})
+    return tags
+
+
+def _ecr_tags(operation):
+    """The tag operations name the repository by ARN, which the page knows only as a name."""
+
+    def run(params, account, region, call, s3):
+        body = {
+            "resourceArn": params.get("resourceArn")
+            or f"arn:aws:ecr:{region}:{account}:repository/{params['repositoryName']}"
+        }
+        if operation == "TagResource":
+            body["tags"] = _ecr_tag_list(params.get("tags"))
+        if operation == "UntagResource":
+            body["tagKeys"] = [
+                key.strip()
+                for key in str(params.get("tagKeys", "")).split(",")
+                if key.strip()
+            ]
+        status, text = call(
+            account,
+            region,
+            "ecr",
+            target=f"AmazonEC2ContainerRegistry_V20150921.{operation}",
+            body=body,
+        )
+        return status == 200, status, text
+
+    return run
+
+
+def _ecr_batch_delete(params):
+    body = _ecr_image_ids(params)
+    if not body.get("imageIds"):
+        raise ValueError("at least one image tag or digest is required")
+    return body
+
+
 def _pass_state(params):
     return params.get("definition") or json.dumps(
         {"StartAt": "Done", "States": {"Done": {"Type": "Succeed"}}}
@@ -1911,6 +1996,243 @@ CATALOGUE: dict[str, dict] = {
                 "run": _json(
                     "stepfunctions", "AWSStepFunctions.DeleteStateMachine",
                     names=("stateMachineArn",),
+                ),
+            },
+        ],
+    },
+    "ecr": {
+        "description": "Container image repositories.",
+        "operations": [
+            {
+                "id": "describe-repositories",
+                "label": "Repositories",
+                "cli": "aws ecr describe-repositories",
+                "params": [],
+                "run": _json(
+                    "ecr", "AmazonEC2ContainerRegistry_V20150921.DescribeRepositories"
+                ),
+            },
+            {
+                "id": "list-images",
+                "label": "List images",
+                "cli": "aws ecr list-images --repository-name <name>",
+                "params": [field("repositoryName", "Repository name", True)],
+                "run": _json(
+                    "ecr", "AmazonEC2ContainerRegistry_V20150921.ListImages",
+                    names=("repositoryName",),
+                ),
+            },
+            {
+                "id": "describe-images",
+                "label": "Describe images",
+                "cli": "aws ecr describe-images --repository-name <name>",
+                "params": [
+                    field("repositoryName", "Repository name", True),
+                    field(
+                        "imageIds", "Image tags or digests",
+                        placeholder="v1, sha256:… (empty lists every image)",
+                    ),
+                ],
+                "run": _json(
+                    "ecr", "AmazonEC2ContainerRegistry_V20150921.DescribeImages",
+                    build=_ecr_image_ids,
+                ),
+            },
+            {
+                "id": "create-repository",
+                "label": "Create repository",
+                "cli": "aws ecr create-repository --repository-name <name>",
+                "params": [
+                    field("repositoryName", "Repository name", True),
+                    field(
+                        "imageTagMutability", "Tag mutability",
+                        placeholder="MUTABLE (default) or IMMUTABLE",
+                    ),
+                    field("scanOnPush", "Scan images on push", False, kind="checkbox"),
+                ],
+                "run": _json(
+                    "ecr", "AmazonEC2ContainerRegistry_V20150921.CreateRepository",
+                    build=_ecr_new_repository,
+                ),
+            },
+            {
+                "id": "delete-repository",
+                "label": "Delete repository",
+                "cli": "aws ecr delete-repository --repository-name <name>",
+                "destructive": True,
+                "params": [
+                    field("repositoryName", "Repository name", True),
+                    field("force", "Delete its images too", False, kind="checkbox"),
+                ],
+                "run": _json(
+                    "ecr", "AmazonEC2ContainerRegistry_V20150921.DeleteRepository",
+                    build=lambda p: {
+                        "repositoryName": p["repositoryName"],
+                        "force": bool(p.get("force")),
+                    },
+                ),
+            },
+            {
+                "id": "batch-delete-image",
+                "label": "Delete images",
+                "cli": "aws ecr batch-delete-image --repository-name <name> --image-ids …",
+                "destructive": True,
+                "params": [
+                    field("repositoryName", "Repository name", True),
+                    field("imageIds", "Image tags or digests", True,
+                          placeholder="v1, sha256:… (comma-separated)"),
+                ],
+                "run": _json(
+                    "ecr", "AmazonEC2ContainerRegistry_V20150921.BatchDeleteImage",
+                    build=_ecr_batch_delete,
+                ),
+            },
+            {
+                "id": "batch-get-image",
+                "label": "Read an image manifest",
+                "cli": "aws ecr batch-get-image --repository-name <name> --image-ids …",
+                "params": [
+                    field("repositoryName", "Repository name", True),
+                    field("imageIds", "Image tags or digests", True,
+                          placeholder="v1, sha256:… (comma-separated)"),
+                ],
+                "run": _json(
+                    "ecr", "AmazonEC2ContainerRegistry_V20150921.BatchGetImage",
+                    build=_ecr_image_ids,
+                ),
+            },
+            {
+                "id": "get-repository-policy",
+                "label": "Read the repository policy",
+                "cli": "aws ecr get-repository-policy --repository-name <name>",
+                "params": [field("repositoryName", "Repository name", True)],
+                "run": _json(
+                    "ecr", "AmazonEC2ContainerRegistry_V20150921.GetRepositoryPolicy",
+                    names=("repositoryName",),
+                ),
+            },
+            {
+                "id": "set-repository-policy",
+                "label": "Write the repository policy",
+                "cli": "aws ecr set-repository-policy --repository-name <name> --policy-text <json>",
+                "params": [
+                    field("repositoryName", "Repository name", True),
+                    field("policyText", "Policy (JSON)", True, kind="textarea",
+                          placeholder='{"Version": "2012-10-17", "Statement": []}'),
+                ],
+                "run": _json(
+                    "ecr", "AmazonEC2ContainerRegistry_V20150921.SetRepositoryPolicy",
+                    names=("repositoryName", "policyText"),
+                ),
+            },
+            {
+                "id": "delete-repository-policy",
+                "label": "Delete the repository policy",
+                "cli": "aws ecr delete-repository-policy --repository-name <name>",
+                "destructive": True,
+                "params": [field("repositoryName", "Repository name", True)],
+                "run": _json(
+                    "ecr", "AmazonEC2ContainerRegistry_V20150921.DeleteRepositoryPolicy",
+                    names=("repositoryName",),
+                ),
+            },
+            {
+                "id": "get-lifecycle-policy",
+                "label": "Read the lifecycle policy",
+                "cli": "aws ecr get-lifecycle-policy --repository-name <name>",
+                "params": [field("repositoryName", "Repository name", True)],
+                "run": _json(
+                    "ecr", "AmazonEC2ContainerRegistry_V20150921.GetLifecyclePolicy",
+                    names=("repositoryName",),
+                ),
+            },
+            {
+                "id": "put-lifecycle-policy",
+                "label": "Write the lifecycle policy",
+                "cli": "aws ecr put-lifecycle-policy --repository-name <name> --lifecycle-policy-text <json>",
+                "params": [
+                    field("repositoryName", "Repository name", True),
+                    field("lifecyclePolicyText", "Lifecycle policy (JSON)", True, kind="textarea",
+                          placeholder='{"rules": []}'),
+                ],
+                "run": _json(
+                    "ecr", "AmazonEC2ContainerRegistry_V20150921.PutLifecyclePolicy",
+                    names=("repositoryName", "lifecyclePolicyText"),
+                ),
+            },
+            {
+                "id": "delete-lifecycle-policy",
+                "label": "Delete the lifecycle policy",
+                "cli": "aws ecr delete-lifecycle-policy --repository-name <name>",
+                "destructive": True,
+                "params": [field("repositoryName", "Repository name", True)],
+                "run": _json(
+                    "ecr", "AmazonEC2ContainerRegistry_V20150921.DeleteLifecyclePolicy",
+                    names=("repositoryName",),
+                ),
+            },
+            {
+                "id": "list-tags",
+                "label": "List tags",
+                "cli": "aws ecr list-tags-for-resource --resource-arn <arn>",
+                "params": [field("repositoryName", "Repository name", True)],
+                "run": _ecr_tags("ListTagsForResource"),
+            },
+            {
+                "id": "tag-resource",
+                "label": "Add tags",
+                "cli": "aws ecr tag-resource --resource-arn <arn> --tags Key=…,Value=…",
+                "params": [
+                    field("repositoryName", "Repository name", True),
+                    field("tags", "Tags", True, placeholder="owner=platform, cost-centre=eng"),
+                ],
+                "run": _ecr_tags("TagResource"),
+            },
+            {
+                "id": "untag-resource",
+                "label": "Remove tags",
+                "cli": "aws ecr untag-resource --resource-arn <arn> --tag-keys <key>",
+                "destructive": True,
+                "params": [
+                    field("repositoryName", "Repository name", True),
+                    field("tagKeys", "Tag keys", True, placeholder="owner, cost-centre"),
+                ],
+                "run": _ecr_tags("UntagResource"),
+            },
+            {
+                "id": "put-image-tag-mutability",
+                "label": "Change tag mutability",
+                "cli": "aws ecr put-image-tag-mutability --repository-name <name> --image-tag-mutability IMMUTABLE",
+                "params": [
+                    field("repositoryName", "Repository name", True),
+                    field("imageTagMutability", "Tag mutability", True,
+                          placeholder="MUTABLE or IMMUTABLE"),
+                ],
+                "run": _json(
+                    "ecr", "AmazonEC2ContainerRegistry_V20150921.PutImageTagMutability",
+                    build=_ecr_mutability,
+                ),
+            },
+            {
+                "id": "put-image-scanning-configuration",
+                "label": "Change scan on push",
+                "cli": "aws ecr put-image-scanning-configuration --repository-name <name> --image-scanning-configuration scanOnPush=true",
+                "params": [
+                    field("repositoryName", "Repository name", True),
+                    field("scanOnPush", "Scan images on push", False, kind="checkbox"),
+                ],
+                "run": _json(
+                    "ecr", "AmazonEC2ContainerRegistry_V20150921.PutImageScanningConfiguration",
+                    build=_ecr_scanning_configuration,
+                ),
+            },
+            {
+                "id": "describe-registry",
+                "label": "Read the registry",
+                "cli": "aws ecr describe-registry",
+                "params": [],
+                "run": _json(
+                    "ecr", "AmazonEC2ContainerRegistry_V20150921.DescribeRegistry"
                 ),
             },
         ],

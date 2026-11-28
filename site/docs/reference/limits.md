@@ -25,6 +25,21 @@ emulator, and where each of those rules lives.
   enablement and MFA delete are not enforced for a client that reaches the
   emulator directly. The shipped composition publishes no emulator port for that
   reason; a lab that publishes `4566` reopens the hole.
+- **The registry's credential is an authentication step, not a control.** Docker
+  and Podman send the Basic password `aws ecr get-login-password` issues, which
+  the emulator answers with one constant for every account — so the gateway can
+  tell a logged-in client from an anonymous one, not one account from another.
+  The tenant is the first path segment instead. Emuplane-issued, per-account
+  registry tokens are the fix.
+- **The registry address is Emuplane's, not AWS's.** Where AWS names the tenant and
+  region in the hostname (`<account>.dkr.ecr.<region>.amazonaws.com/<repo>`), Emuplane
+  puts them in the path: `<gateway host>/<account>/<region>/<repository>`. One host
+  needs one DNS record and one certificate for every account, and the two segments are
+  the two scopes the console shows. The cost is that a URI copied from the emulator's
+  own `repositoryUri` (`…dkr.ecr…amazonaws.com/…`) is not an address this gateway
+  answers — the console computes the address, so use the one the pages print.
+- **A registry path that names no account is refused**, so a client cannot push to
+  `/v2/<repo>` and land in the emulator's default account.
 - **The request inspector holds the last 500 requests in memory, and nothing
   more.** It is the gateway's own record: the emulator's internal calls and any
   client that bypasses the gateway are absent, a restart starts it empty, and a

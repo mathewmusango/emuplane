@@ -1798,6 +1798,108 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
             return
         self._send(status, headers, payload)
 
+    def _registry_error(self, status: int, code: str, message: str, challenge: bool = False) -> None:
+        """The OCI error shape a Docker client reads, with the challenge that makes it log in."""
+        payload = json.dumps({"errors": [{"code": code, "message": message}]}).encode()
+        headers = [("Content-Type", "application/json")]
+        if challenge:
+            headers.append(("WWW-Authenticate", 'Basic realm="ecr"'))
+        self._send(status, headers, payload)
+
+    def _registry_ping(self, body: bytes) -> None:
+        """`GET /v2/` names no tenant, so it answers the login challenge and nothing else.
+
+        A Docker client pings before it authenticates, so this is where the password is
+        judged: every tenant request below is checked against its own account anyway, but
+        a login that always said *succeeded* would hide a wrong password until the push.
+        """
+        self._traffic_service = "ecr"
+        given = registry_credential(self.headers)
+        if given and any_registry_password(given):
+            self._send(
+                200,
+                [
+                    ("Content-Type", "application/json"),
+                    ("Docker-Distribution-API-Version", "registry/2.0"),
+                ],
+                b"{}",
+            )
+            return
+        self._registry_error(
+            401,
+            "UNAUTHORIZED",
+            "log in with `aws ecr get-login-password` as user AWS",
+            challenge=True,
+        )
+
+    def _dispatch_registry(self, body: bytes) -> None:
+        """Docker Registry v2 at the gateway, so a push is a client call like any other.
+
+        The tenant and region are the first two path segments — the gateway's own host
+        carries them as a path, `<account>.dkr.ecr.<region>/<repository>`, so one name and
+        one certificate serve every account. The Basic credential `aws ecr
+        get-login-password` issues is checked here, then the path and the host are put
+        back into the shape the emulator reads.
+        """
+        self._traffic_service = "ecr"
+        named = registry_path_target(self.path)
+        if named is None:
+            if registry_is_ping(self.path):
+                self._registry_ping(body)
+                return
+            self._registry_error(
+                400,
+                "UNSUPPORTED",
+                "the registry path must start /v2/<account>/<region>/<repository>",
+            )
+            return
+        account, region, path = named
+        self._traffic_account = account
+        self._traffic_region = region
+        owner = ACCOUNTS.accounts.get(account)
+        if owner is None:
+            self._registry_error(
+                403, "DENIED", f"account {account} is not registered here"
+            )
+            return
+        if region not in ACCOUNTS.regions_of(owner):
+            if region not in REGION_CHOICES:
+                self._registry_error(
+                    403, "DENIED", f"region {region} is not enabled for this account"
+                )
+                return
+            ACCOUNTS.enable_region(account, region)
+        expected = registry_password(account, region)
+        if not expected or registry_credential(self.headers) != expected:
+            self._registry_error(
+                401,
+                "UNAUTHORIZED",
+                "log in with `aws ecr get-login-password` as user AWS",
+                challenge=True,
+            )
+            return
+        node = node_by_region(region) or primary_node()
+        if node is None:
+            self._registry_error(503, "UNAVAILABLE", "no emulator is configured")
+            return
+        # The emulator scopes an unsigned registry request by the tenant in its Host, so
+        # name the account the client put in the path.
+        host = (self.headers.get("Host", "") or "").split(":")[0].strip()
+        forwarded = dict(self.headers.items())
+        forwarded["Host"] = f"{account}.dkr.ecr.{region}.{host}"
+        try:
+            status, headers, payload = proxy(node, self.command, path, forwarded, body)
+        except OSError as exc:
+            self._registry_error(
+                503,
+                "UNAVAILABLE",
+                f"region {region} is served by {node['name']}, which is unreachable: {exc}",
+            )
+            return
+        # A client follows `Location` verbatim — an upload's next PATCH, a chunk, a manifest —
+        # so the tenant has to go back into any path the emulator hands out.
+        self._send(status, registry_locations(headers, account, region), payload)
+
     def _handle(self) -> None:
         """Every request goes through here, so the record is written whatever the outcome."""
         started = time.monotonic()
@@ -1841,6 +1943,9 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
         body = self._read_body()
         self._request_body = body
         self._request_bytes = len(body)
+        if is_registry_path(self.path):
+            self._dispatch_registry(body)
+            return
         region, service = detect_region_service(self.headers, urlsplit(self.path).query)
         account = request_account(self.headers, urlsplit(self.path).query)
         self._traffic_service = service
@@ -2442,6 +2547,111 @@ def xml_members(text: str, container: str) -> list[str]:
 
 def xml_all(text: str, tag: str) -> list[str]:
     return re.findall(rf"<{tag}>([^<]+)</{tag}>", text)
+
+
+# The registry path a Docker client is given: the tenant and the region are the first two
+# segments, `<account>/<region>/<repository>`, so one host serves every account and the
+# console's own two scopes are the address itself.
+REGISTRY_TENANT = re.compile(
+    r"^/v2/(?P<account>[0-9]{12})/(?P<region>[a-z0-9-]+)(?P<rest>/.*)?$"
+)
+_REGISTRY_PASSWORDS: dict[str, str] = {}
+
+
+def is_registry_path(path: str) -> bool:
+    """Docker Registry v2, not SES v2 or API Gateway v2 — the same carve-out the emulator makes."""
+    if path in ("/v2", "/v2/", "/v2/_catalog"):
+        return True
+    if not path.startswith("/v2/") or path.startswith("/v2/email"):
+        return False
+    if "/blobs/" in path or "/manifests/" in path or path.endswith("/tags/list"):
+        return True
+    # `<tenant>/_catalog` is the same listing under a tenant, and nothing else uses the shape.
+    return registry_path_target(path) is not None
+
+
+def registry_is_ping(path: str) -> bool:
+    """`/v2/` is the login ping: it names no tenant, so it can only answer the challenge."""
+    return path.rstrip("/") in ("/v2", "") or path == "/v2/"
+
+
+def registry_path_target(path: str) -> tuple[str, str, str] | None:
+    """(account, region, the path the emulator expects) from a tenant-shaped registry path."""
+    bare = urlsplit(path)
+    match = REGISTRY_TENANT.match(bare.path)
+    if not match:
+        return None
+    rest = match.group("rest") or "/"
+    # The query carries the upload digest and the page size: dropping it breaks a push.
+    query = f"?{bare.query}" if bare.query else ""
+    return match.group("account"), match.group("region"), "/v2" + rest + query
+
+
+def registry_locations(headers: list, account: str, region: str) -> list:
+    """The emulator's own response headers with the tenant put back into every `Location`.
+
+    The gateway strips the tenant before forwarding, so an upload's follow-up URL comes
+    back as `/v2/<repository>/…`; a client adopts that verbatim, and would then read a
+    path with no account in it.
+    """
+    returned = []
+    for key, value in headers:
+        if key.lower() == "location" and value.startswith("/v2/"):
+            value = f"/v2/{account}/{region}/{value[4:]}"
+        returned.append((key, value))
+    return returned
+
+
+def any_registry_password(given: str) -> bool:
+    """Whether a Basic credential is the password of any account here, for the tenant-less ping.
+
+    The ping cannot name an account, so the login step judges the password against the
+    accounts this control holds; every tenant request after it is checked against its own.
+    """
+    if not given:
+        return False
+    for account in list(ACCOUNTS.accounts)[:8]:
+        owner = ACCOUNTS.accounts.get(account) or {}
+        region = (ACCOUNTS.regions_of(owner) or [DEFAULT_REGION])[0]
+        expected = registry_password(account, region)
+        if expected and given == expected:
+            return True
+    return False
+
+
+def registry_password(account: str, region: str) -> str:
+    """The password `aws ecr get-login-password` answers with, fetched once per account."""
+    if account in _REGISTRY_PASSWORDS:
+        return _REGISTRY_PASSWORDS[account]
+    status, text = aws_call(
+        account,
+        region,
+        "ecr",
+        target="AmazonEC2ContainerRegistry_V20150921.GetAuthorizationToken",
+        body={},
+    )
+    if status != 200:
+        return ""
+    try:
+        token = json.loads(text)["authorizationData"][0]["authorizationToken"]
+        password = base64.b64decode(token).decode().partition(":")[2]
+    except (KeyError, IndexError, TypeError, ValueError):
+        return ""
+    _REGISTRY_PASSWORDS[account] = password
+    return password
+
+
+def registry_credential(headers) -> str:
+    """The password a Docker client sent as Basic auth, or empty when it sent none we can read."""
+    value = headers.get("Authorization", "")
+    if not value.lower().startswith("basic "):
+        return ""
+    try:
+        decoded = base64.b64decode(value.split(None, 1)[1]).decode()
+    except (TypeError, ValueError):
+        return ""
+    user, _, password = decoded.partition(":")
+    return password if user.strip().upper() == "AWS" else ""
 
 
 def _browse_region(service: str, account: str, region: str) -> list[dict]:

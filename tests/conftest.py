@@ -282,7 +282,20 @@ def s3_endpoint(emulator):
                 return
             headers = {key.lower(): value for key, value in self.headers.items()}
             query = parse_qs(split.query, keep_blank_values=True)
+            # The registry protocol is addressed by path and has no SigV4: ECR's own route,
+            # carved out of the other /v2/ consumers exactly as the emulator does.
+            registry = split.path in ("/v2", "/v2/", "/v2/_catalog") or (
+                split.path.startswith("/v2/")
+                and not split.path.startswith("/v2/email")
+                and (
+                    "/blobs/" in split.path
+                    or "/manifests/" in split.path
+                    or split.path.endswith("/tags/list")
+                )
+            )
             module, scope = route(headers, method, split.path, body, query)
+            if registry:
+                module = handlers["ecr"]
             # The ASGI app pins the credential's account and signing region before any handler runs.
             from ministack.core.responses import (
                 set_request_account_id,
@@ -291,13 +304,20 @@ def s3_endpoint(emulator):
 
             set_request_account_id(scope["key"])
             set_request_region(scope["region"])
-            handled = control(module, method, split.path, headers, body, query)
-            if handled is not None:
-                status, out_headers, out_body = handled
-            else:
+            if registry:
                 status, out_headers, out_body = asyncio.run(
-                    module.handle_request(method, split.path, headers, body, query)
+                    module.handle_registry_request(
+                        method, split.path, headers, body, query
+                    )
                 )
+            else:
+                handled = control(module, method, split.path, headers, body, query)
+                if handled is not None:
+                    status, out_headers, out_body = handled
+                else:
+                    status, out_headers, out_body = asyncio.run(
+                        module.handle_request(method, split.path, headers, body, query)
+                    )
             # Handlers return the body as bytes or as stored text; the ASGI layer encodes, and so does this.
             if isinstance(out_body, str):
                 out_body = out_body.encode()
