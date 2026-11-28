@@ -43,7 +43,7 @@ Standalone, the same thing:
 podman run -d --name ministack \
   -p 4566:4566 \
   -v /run/user/$(id -u)/podman/podman.sock:/var/run/docker.sock \
-  ministackorg/ministack:1.5.40
+  ministackorg/ministack:1.5.45
 ```
 
 `DOCKER_HOST` earns its place only when something else already occupies

@@ -211,13 +211,13 @@ holds the flag on the bucket's own record and the gateway enforces it.
 
 ## The emulator
 
-- **Only MiniStack is tested**, currently pinned to `1.5.40-full`. The backend
+- **Only MiniStack is tested**, currently pinned to `1.5.45-full`. The backend
   profile table keeps `generic` and `ministack`; other emulators are unverified
   placeholders, not supported targets.
 - **The emulator is a local lab.** Nothing here is a substitute for a real AWS
   account, and no credential leaves the host.
 
-### Operations MiniStack 1.5.40 does not implement
+### Operations MiniStack does not implement
 
 Checked against its S3 dispatcher, not against its README. These have no handler:
 most fall through to a plain bucket or object request, and the console therefore
@@ -303,7 +303,7 @@ cluster is genuinely running.
 
 ### Bedrock Agent versions have no create route
 
-MiniStack 1.5.40 serves `ListAgentVersions`, `GetAgentVersion` and
+MiniStack serves `ListAgentVersions`, `GetAgentVersion` and
 `DeleteAgentVersion`, but nothing in its dispatcher creates a version record —
 `PrepareAgent` promotes the draft and leaves `AgentVersion` at `DRAFT`. The three
 operations are therefore exercised against a record seeded from the module's own

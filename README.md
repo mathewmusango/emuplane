@@ -53,7 +53,7 @@ The image is `ghcr.io/mathewmusango/emuplane`, published per release:
 compose file names the pinned tag it runs.
 
 Or bring the emulator along: `docker-compose.all.yml` with
-`.env.all.example` runs MiniStack (`ministackorg/ministack:1.5.40-full`), the
+`.env.all.example` runs MiniStack (`ministackorg/ministack:1.5.45-full`), the
 first-setup job and the control as one stack.
 
 `bootstrap` runs first and applies the CloudFormation stack that owns the control's
