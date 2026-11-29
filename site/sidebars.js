@@ -81,6 +81,7 @@ module.exports = {
       ],
     },
     'reference/configuration',
+    'reference/compatibility',
     'reference/limits',
   ],
 

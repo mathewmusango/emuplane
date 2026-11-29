@@ -20,10 +20,31 @@ jobs:
     with:
       working-directory: web
 
+  # The supported emulator releases are data, so both matrices below read them from
+  # compatibility.json rather than naming a tag: the stack, the docs and CI cannot drift.
+  window:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      tags: ${{ steps.window.outputs.tags }}
+      ceiling: ${{ steps.window.outputs.ceiling }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Validate the chain, then read the window
+        id: window
+        run: |
+          python3 scripts/compatibility.py --check
+          echo "tags=$(python3 scripts/compatibility.py --matrix)" >> "$GITHUB_OUTPUT"
+          echo "ceiling=$(python3 scripts/compatibility.py --ceiling)" >> "$GITHUB_OUTPUT"
+
   # The S3 and access-point tests import the emulator's own service modules, so they
   # run against a checkout of the tag the images carry rather than a mock of it.
-  # The whole supported range is here, and the badge in the README repeats it.
+  # This job's axis is the interpreter; the release axis is the job below.
   python:
+    needs: window
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -31,7 +52,7 @@ jobs:
       matrix:
         python-version: ['3.13', '3.14', '3.15']
     env:
-      EMULATOR_TAG: v1.5.45
+      EMULATOR_TAG: v${{ needs.window.outputs.ceiling }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -42,11 +63,11 @@ jobs:
           cache: pip
           cache-dependency-path: |
             requirements.txt
-            tests/requirements-v1.5.45.txt
+            tests/requirements-v${{ needs.window.outputs.ceiling }}.txt
             tests/requirements-test-extra.txt
       - name: Where the emulator source goes
         run: echo "EP_EMULATOR_SRC=$RUNNER_TEMP/ministack" >> "$GITHUB_ENV"
-      - name: Check out the emulator at the tested tag
+      - name: Check out the emulator at the ceiling tag
         run: git clone --quiet --depth 1 --branch "$EMULATOR_TAG" https://github.com/ministackorg/ministack "$EP_EMULATOR_SRC"
       - name: Install the control's pinned dependencies
         run: pip install --quiet --require-hashes -r requirements.txt
@@ -72,3 +93,44 @@ jobs:
       - name: Ledger, secrets and compile checks
         if: matrix.python-version == '3.13'
         run: python3 scripts/qa_check.py
+
+  # Every release in the support window, on one interpreter. The ceiling appears on
+  # both axes by design: a red job then names the axis it failed on.
+  compatibility:
+    needs: window
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        emulator: ${{ fromJSON(needs.window.outputs.tags) }}
+    env:
+      EMULATOR_TAG: ${{ matrix.emulator }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            tests/requirements-v${{ needs.window.outputs.ceiling }}.txt
+            tests/requirements-test-extra.txt
+      - name: Where the emulator source goes
+        run: echo "EP_EMULATOR_SRC=$RUNNER_TEMP/ministack" >> "$GITHUB_ENV"
+      - name: Check out the emulator at this release
+        run: git clone --quiet --depth 1 --branch "$EMULATOR_TAG" https://github.com/ministackorg/ministack "$EP_EMULATOR_SRC"
+      - name: Install the control's pinned dependencies
+        run: pip install --quiet --require-hashes -r requirements.txt
+      - name: Install pytest and the emulator's tree, by hash
+        # One lock serves the window: the emulator's requirements.txt is identical in
+        # every supported release, and the lock is the ceiling's. A ceiling bump still
+        # needs its lock regenerated, or this names a file that does not exist.
+        run: pip install --quiet --require-hashes -r "tests/requirements-v${{ needs.window.outputs.ceiling }}.txt"
+      - name: Install what the emulator imports but does not declare
+        run: pip install --quiet --require-hashes -r tests/requirements-test-extra.txt
+      - name: Run the suite against this release
+        # The version itself is the assertion: conftest skips an operation a release
+        # cannot route, so a pass here means the whole window still runs the surface
+        # it claims to.
+        run: python3 -m pytest -q tests
