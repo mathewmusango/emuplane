@@ -114,11 +114,13 @@ function useFlash() {
   return [flash, add]
 }
 
-function registryBreadcrumbs(...rest) {
+function registryBreadcrumbs(region, ...rest) {
+  // The region rides in the address bar, so a link can be shared, as the S3 pages do.
+  const home = `/ecr/home?region=${region}`
   return [
-    { text: 'Amazon ECR', href: '/ecr/home' },
-    { text: 'Private registry', href: '/ecr/home' },
-    { text: 'Repositories', href: '/ecr/home' },
+    { text: 'Amazon ECR', href: home },
+    { text: 'Private registry', href: home },
+    { text: 'Repositories', href: home },
     ...rest,
   ]
 }
@@ -404,7 +406,7 @@ function ImagesTab({ name, uri, registry }) {
         {...collectionProps}
         items={items}
         loading={loading}
-        selectionType="multi"
+        selectionType="single"
         selectedItems={selected}
         onSelectionChange={({ detail }) => setSelected(detail.selectedItems)}
         columnDefinitions={[
@@ -420,6 +422,7 @@ function ImagesTab({ name, uri, registry }) {
           <Header
             actions={
               <SpaceBetween direction="horizontal" size="xs">
+                <Pagination {...paginationProps} />
                 <Button iconName="refresh" ariaLabel="Refresh" onClick={load} />
                 <Button disabled={!selected.length} onClick={() => setConfirming(true)}>Delete</Button>
                 <Button disabled={!selected.length} onClick={() => navigator.clipboard?.writeText(uri)}>Copy URI</Button>
@@ -700,7 +703,7 @@ function LifecycleTab({ name }) {
       <Table
         items={rules.map((rule, index) => ({ ...ruleRow(rule), id: String(index) }))}
         loading={loading}
-        selectionType="multi"
+        selectionType="single"
         selectedItems={selected}
         onSelectionChange={({ detail }) => setSelected(detail.selectedItems)}
         columnDefinitions={[
@@ -1006,7 +1009,7 @@ function TagsTab({ name }) {
       <Table
         items={tags}
         loading={loading}
-        selectionType="multi"
+        selectionType="single"
         selectedItems={selected}
         onSelectionChange={({ detail }) => setSelected(detail.selectedItems)}
         columnDefinitions={[
@@ -1113,7 +1116,7 @@ export function ECRRepositories() {
     const created = location.state?.created
     if (!created) return
     addFlash('success', `Repository ${created} created.`)
-    navigate('/ecr/home', { replace: true, state: null })
+    navigate(`/ecr/home?region=${region}`, { replace: true, state: null })
   }, [location.state, navigate, addFlash])
 
   const { items, collectionProps, paginationProps, filterProps } = useCollection(rows, {
@@ -1150,7 +1153,7 @@ export function ECRRepositories() {
   }
 
   return (
-    <Shell breadcrumbs={registryBreadcrumbs()}>
+    <Shell breadcrumbs={registryBreadcrumbs(region)}>
       <ContentLayout>
         <SpaceBetween size="l">
           {flash.length > 0 && <Flashbar items={flash} />}
@@ -1159,11 +1162,11 @@ export function ECRRepositories() {
             {...collectionProps}
             items={items}
             loading={loading}
-            selectionType="multi"
+            selectionType="single"
             selectedItems={selected}
             onSelectionChange={({ detail }) => setSelected(detail.selectedItems)}
             columnDefinitions={[
-              { id: 'name', header: 'Repository name', cell: (item) => <Link href={`/ecr/repositories/${encodeURIComponent(item.name)}`}>{item.name}</Link>, sortingField: 'name', width: 250 },
+              { id: 'name', header: 'Repository name', cell: (item) => <Link href={`/ecr/repositories/${encodeURIComponent(item.name)}?region=${region}`}>{item.name}</Link>, sortingField: 'name', width: 250 },
               // The cell's own wrapper is `nowrap` and `white-space` inherits, so the span re-enables
               // wrapping; the address has no spaces, so a zero-width space after each `/` gives it
               // somewhere sensible to break, at a size where a segment fits.
@@ -1194,6 +1197,7 @@ export function ECRRepositories() {
               <Header
                 actions={
                   <SpaceBetween direction="horizontal" size="xs">
+                    <Pagination {...paginationProps} />
                     <Button iconName="refresh" ariaLabel="Refresh" onClick={load} />
                     <Button disabled={selected.length !== 1} onClick={() => setPushing(selected[0])}>View push commands</Button>
                     <ButtonDropdown
@@ -1208,7 +1212,7 @@ export function ECRRepositories() {
                     >
                       Actions
                     </ButtonDropdown>
-                    <Button variant="primary" onClick={() => navigate('/ecr/create')}>Create repository</Button>
+                    <Button variant="primary" onClick={() => navigate(`/ecr/create?region=${region}`)}>Create repository</Button>
                   </SpaceBetween>
                 }
               >
@@ -1286,7 +1290,7 @@ export function ECRCreate() {
         params: { repositoryName: name, imageTagMutability: mutability, scanOnPush },
       })
       if (answer.ok) {
-        navigate('/ecr/home', { state: { created: name } })
+        navigate(`/ecr/home?region=${region}`, { state: { created: name } })
       } else {
         setError(answer.error || `The emulator answered HTTP ${answer.status || 0}.`)
       }
@@ -1298,7 +1302,7 @@ export function ECRCreate() {
   }
 
   return (
-    <Shell breadcrumbs={registryBreadcrumbs({ text: 'Create private repository' })}>
+    <Shell breadcrumbs={registryBreadcrumbs(region, { text: 'Create private repository' })}>
       <ContentLayout header={<Header variant="h1">Create private repository</Header>}>
         <form
           onSubmit={(event) => {
@@ -1309,7 +1313,7 @@ export function ECRCreate() {
           <Form
             actions={
               <SpaceBetween direction="horizontal" size="xs">
-                <Button variant="link" onClick={() => navigate('/ecr/home')}>Cancel</Button>
+                <Button variant="link" onClick={() => navigate(`/ecr/home?region=${region}`)}>Cancel</Button>
                 <Button variant="primary" loading={busy} disabled={!valid} onClick={submit}>Create repository</Button>
               </SpaceBetween>
             }
@@ -1396,7 +1400,7 @@ export function ECRRepository() {
     try {
       const answer = await run({ account, region, service: 'ecr', operation: 'delete-repository', params: { repositoryName: name, force: deleteImages } })
       if (answer.ok) {
-        navigate('/ecr/home')
+        navigate(`/ecr/home?region=${region}`)
       } else {
         addFlash('error', `Could not delete ${name}: ${answer.error || `HTTP ${answer.status}`}.`)
         setDeleting(false)
@@ -1412,7 +1416,7 @@ export function ECRRepository() {
   const uri = `${registryFor(meta, account, region)}/${name}`
 
   return (
-    <Shell breadcrumbs={registryBreadcrumbs({ text: name })}>
+    <Shell breadcrumbs={registryBreadcrumbs(region, { text: name })}>
       <ContentLayout
         header={
           <Header
@@ -1513,7 +1517,7 @@ export function ECRRegistry() {
   const rules = registry?.replicationConfiguration?.rules || []
 
   return (
-    <Shell activeHref="/ecr/registry" breadcrumbs={[{ text: 'Amazon ECR', href: '/ecr/home' }, { text: 'Private registry', href: '/ecr/home' }, { text: 'Registry' }]}>
+    <Shell activeHref="/ecr/registry" breadcrumbs={[{ text: 'Amazon ECR', href: `/ecr/home?region=${region}` }, { text: 'Private registry', href: `/ecr/home?region=${region}` }, { text: 'Registry' }]}>
       <ContentLayout header={<Header variant="h1" description="The registry this account pushes to.">Registry</Header>}>
         <SpaceBetween size="l">
           {error && <Alert type="error" header="Could not read the registry">{error}</Alert>}

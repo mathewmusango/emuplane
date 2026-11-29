@@ -156,8 +156,8 @@ describe('ecr', () => {
     renderAt(<App />, ['/ecr/home'])
     await screen.findByText('team/api')
 
-    // The first checkbox is the header's select-all; the second is the repository's row.
-    fireEvent.click(screen.getAllByRole('checkbox')[1])
+    // Single selection: each row carries a radio, and the first is the only repository.
+    fireEvent.click(screen.getAllByRole('radio')[0])
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: 'Actions' }))
     await user.click(await screen.findByRole('menuitem', { name: 'Delete' }))
@@ -259,7 +259,7 @@ describe('ecr', () => {
       tags: 'owner=platform',
     })
 
-    fireEvent.click(screen.getAllByRole('checkbox')[1])
+    fireEvent.click(screen.getAllByRole('radio')[0])
     await userEvent.click(screen.getByRole('button', { name: 'Remove' }))
     await waitFor(() =>
       expect(posts.some((post) => post.operation === 'untag-resource')).toBe(true),
@@ -338,7 +338,7 @@ describe('ecr', () => {
         await screen.findByText(uriText(`gateway.example.org/${ACCOUNT}/us-east-1/team/api`)),
       ).toBeTruthy()
 
-      fireEvent.click(screen.getAllByRole('checkbox')[1])
+      fireEvent.click(screen.getAllByRole('radio')[0])
       await userEvent.click(screen.getByRole('button', { name: 'View push commands' }))
       const dialog = await screen.findByRole('dialog', { name: 'View push commands' })
       // The login names the host alone; the tenant travels in the repository path.
@@ -374,7 +374,7 @@ describe('ecr', () => {
         await screen.findByText(uriText(`127.0.0.1:4571/${ACCOUNT}/us-east-1/team/api`)),
       ).toBeTruthy()
 
-      fireEvent.click(screen.getAllByRole('checkbox')[1])
+      fireEvent.click(screen.getAllByRole('radio')[0])
       await userEvent.click(screen.getByRole('button', { name: 'View push commands' }))
       const dialog = await screen.findByRole('dialog', { name: 'View push commands' })
       expect(
