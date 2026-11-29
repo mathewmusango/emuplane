@@ -395,6 +395,29 @@ describe('ecr', () => {
     expect(screen.getAllByText('\u2014').length).toBeGreaterThan(0)
   })
 
+  it('fixes the region on a repository, and leaves it free on the list', async () => {
+    // A repository belongs to one region, so switching under it can only produce an error page.
+    sessionStorage.setItem('emuplane:region', 'us-east-1')
+    ecrFetch()
+    const first = renderAt(<App />, ['/ecr/repositories/team%2Fapi'])
+    const locked = await screen.findByRole('button', { name: /N\. Virginia/ })
+    expect(locked.disabled).toBe(true)
+    first.unmount()
+
+    renderAt(<App />, ['/ecr/home'])
+    const free = await screen.findByRole('button', { name: /N\. Virginia/ })
+    expect(free.disabled).toBe(false)
+  })
+
+  it('opens the region the address bar names, not the stored one', async () => {
+    sessionStorage.setItem('emuplane:region', 'us-east-1')
+    ecrFetch()
+    renderAt(<App />, ['/ecr/home?region=us-west-2'])
+    expect(
+      await screen.findByText(uriText(`ministack.example.com/${ACCOUNT}/us-west-2/team/api`)),
+    ).toBeTruthy()
+  })
+
   it('reads the registry from DescribeRegistry', async () => {
     ecrFetch()
     renderAt(<App />, ['/ecr/registry'])
