@@ -48,12 +48,38 @@ def emulator_versions(data: dict) -> list[str]:
     return [str(version) for version in data.get("versions") or []]
 
 
-def conclusion(jobs: list[dict], name: str) -> str:
-    """The named job's conclusion, or `unknown` when this run has no such job."""
+def conclusion(jobs: list[dict], name: str) -> str | None:
+    """The named job's conclusion, or `None` when this run has no such job."""
     for job in jobs:
         if job.get("name") == name:
             return str(job.get("conclusion") or job.get("status") or "unknown")
-    return "unknown"
+    return None
+
+
+def axes() -> dict[str, list[str]]:
+    """Each badge's versions, from the sources the build already uses."""
+    return {
+        "python": python_versions(WORKFLOW.read_text(encoding="utf-8")),
+        "mini-stack": emulator_versions(json.loads(COMPATIBILITY.read_text(encoding="utf-8"))),
+    }
+
+
+def job_name(axis: str, version: str) -> str:
+    """The check-run name a version's job carries."""
+    return f"python ({version})" if axis == "python" else f"compatibility (v{version})"
+
+
+def states(jobs: list[dict], previous: dict | None = None) -> dict[str, dict[str, str]]:
+    """Each version's colour: this run's job when it ran one, else the last published state."""
+    previous = previous or {}
+    found: dict[str, dict[str, str]] = {}
+    for axis, versions in axes().items():
+        before = previous.get(axis) or {}
+        found[axis] = {}
+        for version in versions:
+            ran = conclusion(jobs, job_name(axis, version))
+            found[axis][version] = ran or str(before.get(version) or "unknown")
+    return found
 
 
 def colour(state: str) -> str:
@@ -105,34 +131,49 @@ def svg(label: str, segments: list[tuple[str, str]]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def render(jobs: list[dict]) -> dict[str, str]:
+def render(jobs: list[dict], previous: dict | None = None) -> dict[str, str]:
     """Both badges, keyed by the file the publishing job writes."""
-    pythons = python_versions(WORKFLOW.read_text(encoding="utf-8"))
-    emulators = emulator_versions(json.loads(COMPATIBILITY.read_text(encoding="utf-8")))
+    found = states(jobs, previous)
     return {
         "python.svg": svg(
-            "python", [(version, conclusion(jobs, f"python ({version})")) for version in pythons]
+            "python", [(version, state) for version, state in found["python"].items()]
         ),
         "mini-stack.svg": svg(
-            "MiniStack",
-            [(version, conclusion(jobs, f"compatibility (v{version})")) for version in emulators],
+            "MiniStack", [(version, state) for version, state in found["mini-stack"].items()]
         ),
     }
+
+
+def previous_state(path: str | None) -> dict:
+    """The state the branch published last time; a missing or unreadable file is empty."""
+    if not path:
+        return {}
+    try:
+        return json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--jobs", required=True, help="the Actions API jobs payload")
-    parser.add_argument("--out", default="badges", help="directory to write the SVGs into")
+    parser.add_argument("--state", help="the state.json this branch published last time")
+    parser.add_argument("--out", default="badges", help="directory to write the badges into")
     args = parser.parse_args()
 
     payload = json.loads(Path(args.jobs).read_text(encoding="utf-8"))
     jobs = payload.get("jobs") if isinstance(payload, dict) else payload
+    previous = previous_state(args.state)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    for name, content in render(jobs or []).items():
+    for name, content in render(jobs or [], previous).items():
         (out / name).write_text(content, encoding="utf-8")
         print(f"wrote {name}")
+    current = states(jobs or [], previous)
+    (out / "state.json").write_text(
+        json.dumps(current, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
+    print("wrote state.json")
     return 0
 
 
