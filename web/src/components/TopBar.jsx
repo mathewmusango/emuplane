@@ -56,6 +56,7 @@ export default function TopBar({
   accountAlias,
   regions,
   region,
+  regionFixed,
   onRegion,
   serviceNames,
   servicesOpen,
@@ -176,6 +177,12 @@ export default function TopBar({
             type="button"
             className="topbar__text"
             aria-expanded={regionOpen}
+            disabled={regionFixed}
+            title={
+              regionFixed
+                ? 'This page shows a resource that belongs to one region'
+                : undefined
+            }
             onClick={() => setRegionOpen((open) => !open)}
           >
             {REGION_NAMES[region] || region} <ChevronDown size={14} />

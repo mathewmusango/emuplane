@@ -205,14 +205,14 @@ export function Shell({ activeHref, breadcrumbs = [], children }) {
   // Write the region into the URL on the click itself, so the address bar changes without waiting for the effect.
   const changeRegion = (name) => {
     setRegion(name)
-    const parts = location.pathname.split('/').filter(Boolean)
-    if (parts.length === 2 && parts[1] === 'home') {
-      navigate(
-        { pathname: location.pathname, search: `?region=${name}` },
-        { replace: true },
-      )
-    }
+    const search = new URLSearchParams(location.search)
+    search.set('region', name)
+    navigate({ pathname: location.pathname, search: `?${search.toString()}` }, { replace: true })
   }
+
+  // A page that shows one resource fixes the region: the resource belongs to exactly one.
+  const REGION_FIXED = [/^\/ecr\/repositories\/[^/]+$/]
+  const regionFixed = REGION_FIXED.some((pattern) => pattern.test(location.pathname))
 
   const enabled = meta?.regions || []
   const missing = Math.max((meta?.all_regions || []).length - enabled.length, 0)
@@ -241,6 +241,7 @@ export function Shell({ activeHref, breadcrumbs = [], children }) {
           || ''}
         regions={meta?.regions || []}
         region={region}
+        regionFixed={regionFixed}
         onRegion={changeRegion}
         serviceNames={serviceNames}
         servicesOpen={servicesOpen}

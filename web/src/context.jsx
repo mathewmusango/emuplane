@@ -18,8 +18,12 @@ export function SessionProvider({ children }) {
   const [meta, setMeta] = useState(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
+  // The address bar wins over the stored region, so a copied link opens where it was copied.
   const [region, setRegionState] = useState(
-    () => sessionStorage.getItem(REGION_KEY) || 'us-east-1',
+    () =>
+      new URLSearchParams(location.search).get('region') ||
+      sessionStorage.getItem(REGION_KEY) ||
+      'us-east-1',
   )
   const [account, setAccountState] = useState(
     () => sessionStorage.getItem(ACCOUNT_KEY) || '',
@@ -64,6 +68,15 @@ export function SessionProvider({ children }) {
     setRegionState(next)
     sessionStorage.setItem(REGION_KEY, next)
   }, [])
+
+  // A `?region=` in the address bar is a request: honour it when the account has that region enabled.
+  useEffect(() => {
+    const named = new URLSearchParams(location.search).get('region')
+    if (!named) return
+    const enabled = meta?.regions?.length ? meta.regions : []
+    if (enabled.length && !enabled.includes(named)) return
+    setRegion(named)
+  }, [location.search, meta, setRegion])
 
   const setAccount = useCallback((next) => {
     setAccountState(next)

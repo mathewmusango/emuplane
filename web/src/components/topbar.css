@@ -121,6 +121,16 @@
   background: #eef3ff;
 }
 
+/* A page that shows one resource fixes the region; the control stays visible but refuses. */
+.topbar__text:disabled {
+  color: #8b95a8;
+  cursor: default;
+}
+
+.topbar__text:disabled:hover {
+  background: none;
+}
+
 .topbar__region {
   position: relative;
 }
@@ -344,6 +354,14 @@ body.awsui-dark-mode .topbar__text,
 body.awsui-dark-mode .topbar__menu button,
 body.awsui-dark-mode .topbar__suggestions button {
   color: #e8eefb;
+}
+
+body.awsui-dark-mode .topbar__text:disabled {
+  color: #6b7791;
+}
+
+body.awsui-dark-mode .topbar__text:disabled:hover {
+  background: none;
 }
 
 body.awsui-dark-mode .topbar__icon:hover,
