@@ -18,6 +18,7 @@ import threading
 import time
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlencode, urlsplit
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -104,11 +105,14 @@ def safe_content_type(value: str) -> str:
     """The file's type as S3 should store it, or a neutral one: a CR/LF would split the header."""
     kind = (value or "").split("\r")[0].split("\n")[0].strip()[:128]
     return kind if kind and _CONTENT_TYPE_RE.match(kind) else "application/octet-stream"
+
+
 # The endpoint this control fronts; anything answering the same APIs works, and the label comes from the URL.
 # Empty takes a single-host lab's emulator, which is where a bare `python app.py` finds one.
 NODE_URL = os.environ.get("EP_BACKEND_URL", "").strip().rstrip("/") or "http://localhost:4566"
-BACKEND = profile(os.environ.get("EP_BACKEND"))
-NODE_NAME = BACKEND.title or (urlsplit(NODE_URL).hostname or "").strip() or "node"
+# The node is named after its host, not its backend: the backend is read from the emulator's
+# own health route (see `read_health`), so the key that holds its state never depends on it.
+NODE_NAME = (urlsplit(NODE_URL).hostname or "").strip() or "node"
 POLL_SECONDS = int(os.environ.get("EP_POLL_SECONDS", "10"))
 
 API_VERSION = "v1"
@@ -116,6 +120,23 @@ STARTED_AT = time.time()
 # Canonical public addresses for the UI; a deployment publishes them (a reverse proxy or a port).
 GATEWAY_URL = os.environ.get("EP_GATEWAY_URL", "").strip().rstrip("/")
 CONSOLE_URL = os.environ.get("EP_CONSOLE_URL", "").strip().rstrip("/")
+
+# The version this image was built as, written beside this file by the Dockerfile. Nothing
+# in a deployment types it, so it cannot go stale; `EP_VERSION` is only an override.
+VERSION_FILE = Path(__file__).resolve().parent / "VERSION"
+
+
+def product_version() -> str:
+    """What About reports: the version the image was built as, or the deployment's override."""
+    named = os.environ.get("EP_VERSION", "").strip()
+    if named:
+        return named
+    try:
+        baked = VERSION_FILE.read_text(encoding="utf-8").strip()
+    except OSError:
+        return "dev"
+    return baked or "dev"
+
 
 REQUIRED_SETTINGS = {
     # The two public addresses must be known; the endpoint falls back to a single-host lab, and the node name to the URL's host.
@@ -1250,6 +1271,11 @@ TRAFFIC = traffic.TrafficLog()
 # node health + service availability, refreshed by the poller
 HEALTH: dict[str, dict] = {}
 HEALTH_LOCK = threading.Lock()
+# The health route is the backend's signature: MiniStack's own, then the generic one.
+HEALTH_ROUTES = (("ministack", "/_ministack/health"), ("generic", "/health"))
+# What last answered, so About still names the backend while it is unreachable.
+DETECTED_BACKEND: dict[str, str] = {}
+
 
 # control-plane sessions (in memory, write-through to the `sessions` store)
 SESSIONS: dict[str, dict] = {}
@@ -1456,8 +1482,18 @@ def node_request(
 
 
 def read_health(node: dict) -> tuple[dict, dict]:
-    """Return (node health, {service: state}) from one live call."""
-    status, body = node_request(node, "GET", "/_ministack/health", timeout=4)
+    """Return (node health, {service: state}) from one live call, naming the backend that answered.
+
+    The health route is the backend's own signature: `/_ministack/health` is MiniStack's, and
+    `/health` is what everything else answers. A deployment cannot get the profile wrong
+    because it never states one.
+    """
+    status, body, backend = 0, b"", ""
+    for name, route in HEALTH_ROUTES:
+        status, body = node_request(node, "GET", route, timeout=4)
+        if status == 200:
+            backend = name
+            break
     if status != 200:
         return (
             {
@@ -1478,6 +1514,7 @@ def read_health(node: dict) -> tuple[dict, dict]:
             "version": payload.get("version", "?"),
             "edition": payload.get("edition", "?"),
             "auth": payload.get("auth", "?"),
+            "backend": backend,
             "checked_at": now(),
             "joined": "yes",
         },
@@ -1493,11 +1530,26 @@ def poll_health() -> None:
         nodes[node["name"]] = health
         for service, state in node_services.items():
             services.setdefault(service, {})[node["name"]] = state
+    seen = next(
+        (state.get("backend") for state in nodes.values() if state.get("backend")), ""
+    )
     with HEALTH_LOCK:
         HEALTH.clear()
         HEALTH["nodes"] = nodes
         HEALTH["services"] = services
         HEALTH["checked_at"] = now()
+        if seen:
+            DETECTED_BACKEND["id"] = seen
+
+
+def backend_profile():
+    """The profile of the backend that last answered health, before anything is configured.
+
+    `/api/meta` is served after the first poll, so the answer is the emulator's own most of
+    the time; `generic` covers the moment before it and a health route this control cannot read.
+    """
+    with HEALTH_LOCK:
+        return profile(DETECTED_BACKEND.get("id") or "generic")
 
 
 def health_snapshot() -> dict:
@@ -4356,6 +4408,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
             enabled = list(ACCOUNTS.regions_of(current)) if current else []
             if not enabled:
                 enabled = [DEFAULT_REGION]
+            backend = backend_profile()
             auto_regions = sorted((current or {}).get("auto_regions") or [])
             visible = [
                 account
@@ -4366,10 +4419,10 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                 200,
                 {
                     "product": "Emuplane",
-                    "version": os.environ.get("EP_VERSION") or "dev",
-                    "backend": BACKEND.title,
-                    "backend_id": BACKEND.id,
-                    "backend_logo": BACKEND.logo,
+                    "version": product_version(),
+                    "backend": backend.title,
+                    "backend_id": backend.id,
+                    "backend_logo": backend.logo,
                     "api_version": API_VERSION,
                     "recent_limit": RECENT_LIMIT,
                     "emulator_version": version or "unknown",
@@ -6571,6 +6624,8 @@ def main() -> None:
         raise SystemExit(1)
     load_sessions()
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    # One health read before the first request, so About names the backend it actually fronts.
+    poll_health()
     control = ThreadingHTTPServer(("0.0.0.0", CONTROL_PORT), ControlHandler)
     gateway = ThreadingHTTPServer(("0.0.0.0", GATEWAY_PORT), GatewayHandler)
     threading.Thread(target=gateway.serve_forever, daemon=True).start()

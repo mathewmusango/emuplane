@@ -31,5 +31,5 @@ PROFILES: dict[str, Backend] = {
 
 
 def profile(identifier: str | None) -> Backend:
-    """The profile for `EP_BACKEND`; unset or unknown falls back to `ministack`, the tested backend."""
-    return PROFILES.get((identifier or "").strip().lower(), PROFILES["ministack"])
+    """The profile for a backend id; the control passes what the emulator's health route said."""
+    return PROFILES.get((identifier or "").strip().lower(), PROFILES["generic"])

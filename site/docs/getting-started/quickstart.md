@@ -20,14 +20,14 @@ speaks the same API works.
 - **Three settings** — everything else has a default:
 
 ```bash title=".env"
-EP_BACKEND=ministack
 EP_BACKEND_URL=http://ministack:4566
 EP_CONSOLE_URL=http://localhost:4570
 EP_GATEWAY_URL=http://localhost:4571
 ```
 
-`EP_BACKEND` picks the backend profile and defaults to `ministack`, the tested
-one; `EP_BACKEND_URL` is the only value that has to be right.
+`EP_BACKEND_URL` is the only value that has to be right. The backend's name and
+version are read from the emulator itself, and Emuplane's own version comes from the
+image, so neither is a setting to get wrong.
 
 ## Pull it
 
