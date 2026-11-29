@@ -266,6 +266,20 @@
         }
       }
     },
+    "/api/ecr/image-sizes": {
+      "post": {
+        "tags": [
+          "ecr"
+        ],
+        "operationId": "post_api_ecr_image-sizes",
+        "summary": "POST /api/ecr/image-sizes",
+        "responses": {
+          "200": {
+            "description": "What the route read or wrote."
+          }
+        }
+      }
+    },
     "/api/exec": {
       "post": {
         "tags": [

@@ -595,6 +595,16 @@ export const api = {
     routes: { bucket: string; traffic: string }[]
   }) => request<MultiRegionRoutesResult>('/api/s3/mrap-routes', { method: 'POST', body: payload }),
   /** Image sizes: the config and layers summed from the repository's own manifests. */
+  imageSizes: (payload: {
+    account: string
+    region: string
+    repository: string
+    digests?: string[]
+  }) =>
+    request<{ sizes: Record<string, number | null>; cache_seconds: number }>(
+      '/api/ecr/image-sizes',
+      { method: 'POST', body: payload },
+    ),
   exec: (
     payload: {
       account: string

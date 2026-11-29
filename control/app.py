@@ -26,6 +26,7 @@ import buckets  # noqa: E402  (local module: the console's bucket create)
 import signed  # noqa: E402  (local module: the root-signed calls)
 import s3extra  # noqa: E402  (local module: S3 Tables / S3 Files listings)
 import accesspoints  # noqa: E402  (local module: S3 Control access points)
+import ecr_sizes  # noqa: E402  (local module: image sizes from the manifests)
 import mail  # noqa: E402  (local module: the one outbound message)
 import totp  # noqa: E402  (local module: the RFC 6238 code check)
 import traffic  # noqa: E402  (local module: the gateway's bounded request record)
@@ -5967,6 +5968,45 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                     service=service,
                     operation=operation,
                 ),
+            )
+        if path == "/api/ecr/image-sizes":
+            payload = self._body()
+            info = self._caller()
+            account = str(payload.get("account") or info.get("account") or "").strip()
+            region = str(payload.get("region") or DEFAULT_REGION).strip()
+            repository = str(payload.get("repository") or "").strip()
+            digests = payload.get("digests")
+            if not repository:
+                return self._json(400, {"error": "repository is required"})
+            if digests is not None and not isinstance(digests, list):
+                return self._json(400, {"error": "digests must be a list"})
+            target = ACCOUNTS.by_ref(account)
+            if target is None:
+                return self._json(404, {"error": "unknown account"})
+            if not self._can_touch(info, target["account_id"]):
+                return self._json(
+                    403, {"error": "this account is not signed in to that tenancy"}
+                )
+            if region not in ACCOUNTS.regions_of(target):
+                return self._json(
+                    403, {"error": f"region {region} is not enabled for this account"}
+                )
+            sizes = ecr_sizes.image_sizes(
+                aws_call,
+                account,
+                region,
+                repository,
+                [str(item) for item in digests] if digests else None,
+            )
+            return self._json(
+                200,
+                {
+                    "sizes": sizes,
+                    "cache_seconds": ecr_sizes.cache_seconds(),
+                    "account": account,
+                    "region": region,
+                    "repository": repository,
+                },
             )
         if path == "/api/accounts":
             payload = self._body()
