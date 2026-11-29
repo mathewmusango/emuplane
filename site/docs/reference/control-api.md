@@ -198,6 +198,12 @@ python3 scripts/openapi.py     # openapi.json; --check fails when it is stale
 | --- | --- |
 | `/api/counts` | GET |
 
+### /api/ecr — 1 path
+
+| Path | Methods |
+| --- | --- |
+| `/api/ecr/image-sizes` | POST |
+
 ### /api/exec — 1 path
 
 | Path | Methods |
@@ -252,6 +258,6 @@ python3 scripts/openapi.py     # openapi.json; --check fails when it is stale
 | --- | --- |
 | `/api/traffic` | GET |
 
-81 route/method pairs, 74 paths.
+82 route/method pairs, 75 paths.
 
 <!-- routes:end -->

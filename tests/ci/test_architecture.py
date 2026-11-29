@@ -9,6 +9,7 @@ proves the tenant, the credential and the forward.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import yaml
@@ -64,3 +65,31 @@ def test_only_the_trusted_half_names_the_backend():
         if "EP_BACKEND_URL" in path.read_text(encoding="utf-8", errors="ignore"):
             offenders.append(str(relative))
     assert not offenders, f"a client-facing file names the backend: {offenders}"
+
+
+
+def test_every_module_app_imports_is_copied_into_the_image():
+    """`control/` is copied by name, so an import that is not listed breaks the image at startup.
+
+    The Dockerfile names each module deliberately: a narrower COPY keeps the build cache
+    warm when only one file changes. The cost is that a module added to `app.py`'s imports
+    silently ships nothing until it is added here too — which is how `ecr_sizes` failed on
+    the first rebuild. Not every file in `control/` belongs in the image: `compatibility.py`
+    is the gate's reader, so only what `app.py` imports is required.
+    """
+    control = ROOT / "control"
+    imported = set()
+    for line in (control / "app.py").read_text(encoding="utf-8").splitlines():
+        found = re.match(r"^import (\w+)\b", line)
+        if found and (control / f"{found.group(1)}.py").is_file():
+            imported.add(found.group(1))
+    copied = set()
+    for line in (ROOT / "Dockerfile").read_text(encoding="utf-8").splitlines():
+        if "control/" not in line or line.lstrip().startswith("#"):
+            continue
+        for token in line.replace("\\", " ").split():
+            if token.startswith("control/") and token.endswith(".py"):
+                copied.add(Path(token).stem)
+    assert imported, "app.py imports none of its own modules"
+    missing = sorted(imported - copied)
+    assert not missing, f"the Dockerfile does not copy {missing} into /app"

@@ -32,6 +32,7 @@ That split is the porting contract:
 | `EP_SESSION_SECONDS` | `28800` | session lifetime, extended on activity |
 | `EP_STARTUP_WAIT_SECONDS` | `60` | how long the container waits for the emulator at startup before it exits with the store's message |
 | `EP_RECENT_LIMIT` | `5` | services under **Recently visited** |
+| `EP_IMAGE_SIZE_CACHE_SECONDS` | `0` | how long the control reuses the image sizes it read from a repository's manifests; **0 means no cache**, so a push shows its size on the next page load. A cached repository shows a new push once the entry expires |
 | `EP_VERSION` | `dev` | the version the console reports on **About**; the shipped compose stamps the release into it, so a build run from source says `dev` |
 | `TZ` | `Africa/Nairobi` | zone the console renders timestamps in |
 

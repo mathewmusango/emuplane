@@ -309,38 +309,24 @@ function SummaryTab({ name, row, uri, onChanged }) {
   )
 }
 
-/** The emulator reports the manifest's own length as the image size; the manifest knows the real one. */
+/** The emulator reports the manifest's own length; the control sums the manifests and fills the zeros a client sent. */
 async function sized(account, region, name, details) {
   if (!details.length) return details
-  const answer = await run({
-    account,
-    region,
-    service: 'ecr',
-    operation: 'batch-get-image',
-    params: {
-      repositoryName: name,
-      imageIds: details.map((item) => item.imageDigest).join(', '),
-    },
-  })
-  if (!answer.ok) return details
-  const sizes = {}
-  for (const entry of payloadOf(answer).images || []) {
-    try {
-      const manifest = JSON.parse(entry.imageManifest || '{}')
-      const layers = manifest.layers || []
-      // A manifest whose layers report no size (a shifted layer, or a docker-format push)
-      // cannot be summed, and a guess would be worse than an em dash.
-      const complete =
-        (manifest.config?.size || 0) > 0 && layers.every((layer) => (layer.size || 0) > 0)
-      if (complete) {
-        sizes[entry.imageId?.imageDigest] =
-          manifest.config.size + layers.reduce((total, layer) => total + layer.size, 0)
-      }
-    } catch {
-      // a manifest that is not JSON leaves its size unknown
-    }
+  let sizes = {}
+  try {
+    sizes = (await api.imageSizes({
+      account,
+      region,
+      repository: name,
+      digests: details.map((item) => item.imageDigest),
+    })).sizes || {}
+  } catch {
+    // A size the control cannot work out is an em dash, not a failed page.
   }
-  return details.map((item) => ({ ...item, imageSizeInBytes: sizes[item.imageDigest] ?? null }))
+  return details.map((item) => ({
+    ...item,
+    imageSizeInBytes: sizes[item.imageDigest] ?? null,
+  }))
 }
 
 /** Images: what the registry holds, with the columns AWS's Images tab shows. */

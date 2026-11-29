@@ -25,6 +25,15 @@ emulator, and where each of those rules lives.
   enablement and MFA delete are not enforced for a client that reaches the
   emulator directly. The shipped composition publishes no emulator port for that
   reason; a lab that publishes `4566` reopens the hole.
+- **An image's size on the page is computed from its manifests.** The emulator
+  answers `imageSizeInBytes` as the manifest document's own length (a couple of
+  kilobytes), so the control sums each image's config and layer sizes, which is what
+  ECR reports. A push that shifts a layer the registry already holds writes
+  `"size": 0` for it, and a docker-format push writes zeros for every layer — so
+  the repository is read as a whole and a digest that reports a size in any of its
+  manifests reports it everywhere. A layer nothing in the repository sizes is shown
+  as `—` rather than guessed at. `EP_IMAGE_SIZE_CACHE_SECONDS` reuses the answer;
+  off by default, so a push shows its size on the next page load.
 - **ECR scanning is a setting here, not a service.** The emulator stores
   `imageScanningConfiguration.scanOnPush` and implements neither `StartImageScan`
   nor `DescribeImageScanFindings`, and its images carry no scan status, so the page

@@ -39,7 +39,7 @@ const IMAGE = {
 }
 
 // One fetch picture per test: what /api/browse answers, and a small in-memory ECR behind /api/exec.
-const ecrFetch = ({ repositories = [REPO], images = [IMAGE], posts = [] } = {}) => {
+const ecrFetch = ({ repositories = [REPO], images = [IMAGE], posts = [], imageSizes = 1050112 } = {}) => {
   const state = { policy: null, lifecycle: null, tags: [], images: [...images] }
   const refused = (type, message) => ({
     ok: false,
@@ -55,6 +55,15 @@ const ecrFetch = ({ repositories = [REPO], images = [IMAGE], posts = [] } = {}) 
       service: 'ecr',
       resources: repositories,
     }),
+    '/api/ecr/image-sizes': (_url, init) => {
+      const sent = JSON.parse(init.body)
+      const sizes = {}
+      for (const digest of sent.digests || []) {
+        // The control sums the manifest's config and layers; the stand-in answers for one digest.
+        if (digest === IMAGE.imageDigest && imageSizes !== null) sizes[digest] = imageSizes
+      }
+      return { sizes, cache_seconds: 0 }
+    },
     '/api/exec': (_url, init) => {
       const sent = JSON.parse(init.body)
       posts.push(sent)
@@ -62,23 +71,6 @@ const ecrFetch = ({ repositories = [REPO], images = [IMAGE], posts = [] } = {}) 
       switch (sent.operation) {
         case 'describe-images':
           return { ok: true, status: 200, body: JSON.stringify({ imageDetails: state.images }) }
-        case 'batch-get-image':
-          // The manifest is where the real image size lives: config plus layers.
-          return {
-            ok: true,
-            status: 200,
-            body: JSON.stringify({
-              images: [
-                {
-                  imageId: { imageDigest: IMAGE.imageDigest },
-                  imageManifest: JSON.stringify({
-                    config: { size: 512 },
-                    layers: [{ size: 1048576 }, { size: 1024 }],
-                  }),
-                },
-              ],
-            }),
-          }
         case 'create-repository':
           return { ok: true, status: 200, body: JSON.stringify({ repository: { repositoryName: params.repositoryName } }) }
         case 'get-repository-policy':
@@ -391,6 +383,16 @@ describe('ecr', () => {
     } finally {
       RESPONSES['/api/meta'] = original
     }
+  })
+
+  it('shows an em dash for a size the control could not work out', async () => {
+    // Two of five images used to read 0.00 MB; an unknown size is an em dash, never a zero.
+    ecrFetch({ imageSizes: null })
+    renderAt(<App />, ['/ecr/repositories/team%2Fapi'])
+    await userEvent.click(await screen.findByRole('tab', { name: 'Images' }))
+    expect(await screen.findByText('v1')).toBeTruthy()
+    expect(screen.queryByText('0.00 MB')).toBeNull()
+    expect(screen.getAllByText('\u2014').length).toBeGreaterThan(0)
   })
 
   it('reads the registry from DescribeRegistry', async () => {
