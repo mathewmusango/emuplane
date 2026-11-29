@@ -71,7 +71,6 @@ Sign in, then the services the console has a page for are one click away. Everyt
 else the instance answers is reachable over the wire.
 
 <p align="center">
-  <img src="site/static/img/sign-in.png" alt="The sign-in screen" width="300">
   <img src="site/static/img/services-menu.png" alt="All services, after sign-in" width="620">
 </p>
 

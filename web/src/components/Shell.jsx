@@ -11,6 +11,7 @@ import TopBar from './TopBar'
 import { serviceLabel, serviceLongName } from '../serviceLabels'
 import { serviceHref } from '../serviceRoutes'
 import { consoleServices } from '../serviceCatalogue'
+import { hasServiceIcon } from '../serviceIcons'
 import ServicesMenu from './ServicesMenu'
 
 // Account and About sit under every service list, on every page.
@@ -212,8 +213,19 @@ export function Shell({ activeHref, breadcrumbs = [], children }) {
   }
 
   // A page that shows one resource fixes the region: the resource belongs to exactly one.
-  const REGION_FIXED = [/^\/ecr\/repositories\/[^/]+$/]
+  const REGION_FIXED = [/^\/ecr\/repositories\/[^/]+$/, /^\/s3\/buckets\/[^/]+$/]
   const regionFixed = REGION_FIXED.some((pattern) => pattern.test(location.pathname))
+
+  // Every resource page names its region in the address bar, so a link carries it; only a bare
+  // first visit is rewritten, and a page that corrects the region (a bucket's own) wins after.
+  useEffect(() => {
+    const first = location.pathname.split('/')[1]
+    if (!first || !hasServiceIcon(first)) return
+    if (new URLSearchParams(location.search).get('region')) return
+    const search = new URLSearchParams(location.search)
+    search.set('region', region)
+    navigate({ pathname: location.pathname, search: `?${search.toString()}` }, { replace: true, state: location.state })
+  }, [location.pathname, location.search, location.state, region, navigate])
 
   const enabled = meta?.regions || []
   const missing = Math.max((meta?.all_regions || []).length - enabled.length, 0)
