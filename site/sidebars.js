@@ -45,6 +45,7 @@ module.exports = {
       items: [
         {type: 'doc', id: 'guides/index', label: 'Overview'},
         'guides/s3',
+        'guides/registry',
         'guides/troubleshooting',
       ],
     },
