@@ -16,8 +16,13 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 COMPOSES = ["docker-compose.yml", "docker-compose.all.yml"]
+# Every file that passes the container contract to the `emuplane` service.
+COMPOSE_FILES = ["docker-compose.yml", "docker-compose.all.yml", "docker-compose.socket.yml"]
 # The console/control and the gateway: the only two ports a client is ever given.
 CLIENT_PORTS = {"4570", "4571"}
+# Documented but deliberately not passed by compose: it overrides the version baked
+# into the image, so a deployment sets it (or does not) rather than being handed it.
+OVERRIDES = {"EP_VERSION"}
 
 
 def published(path: Path) -> dict[str, list[str]]:
@@ -66,6 +71,52 @@ def test_only_the_trusted_half_names_the_backend():
             offenders.append(str(relative))
     assert not offenders, f"a client-facing file names the backend: {offenders}"
 
+
+
+def documented_settings() -> set[str]:
+    """The `EP_` keys named in the first column of the configuration table.
+
+    Only table rows count: the prose above the table names retired keys (`EP_BACKEND`),
+    and a prose mention is not a setting. One row can name two keys (`EP_MAIL_USER` /
+    `EP_MAIL_PASSWORD`).
+    """
+    page = ROOT / "site" / "docs" / "reference" / "configuration.md"
+    found: set[str] = set()
+    for line in page.read_text(encoding="utf-8").splitlines():
+        if not line.startswith("|"):
+            continue
+        first_cell = line.strip().strip("|").split("|")[0]
+        for token in first_cell.split("/"):
+            token = token.strip().strip("`").strip()
+            if re.fullmatch(r"EP_[A-Z0-9_]+", token):
+                found.add(token)
+    return found
+
+
+def compose_settings(path: Path) -> set[str]:
+    """The `EP_` keys a compose file hands the `emuplane` service, anchors resolved."""
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    environment = ((data.get("services") or {}).get("emuplane") or {}).get("environment") or {}
+    if isinstance(environment, list):
+        environment = dict(entry.split("=", 1) for entry in environment)
+    return {key for key in environment if re.fullmatch(r"EP_[A-Z0-9_]+", key)}
+
+
+def test_the_documented_settings_and_the_compose_contract_are_the_same_list():
+    """Every container setting is documented, and every documented one is passed.
+
+    A setting that only the control reads, or only the docs know, drifts until a
+    deployment supplies the wrong one. This is the gate that keeps the two lists one
+    list; `EP_VERSION` is the deliberate exception (see `OVERRIDES`).
+    """
+    documented = documented_settings() - OVERRIDES
+    assert documented, "the configuration table names no settings"
+    for name in COMPOSE_FILES:
+        contract = compose_settings(ROOT / name)
+        assert contract == documented, (
+            f"{name}: not passed {sorted(documented - contract)}; "
+            f"undocumented {sorted(contract - documented)}"
+        )
 
 
 def test_every_module_app_imports_is_copied_into_the_image():
