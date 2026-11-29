@@ -84,6 +84,13 @@ def svg(label: str, segments: list[tuple[str, str]]) -> str:
     for (text, state), segment in zip(segments, widths):
         lines.append(f'<rect x="{x}" width="{segment}" height="20" fill="{colour(state)}"/>')
         x += segment
+    # A light divider between versions: adjacent segments of one colour otherwise read as one.
+    boundary = label_width
+    for segment in widths[:-1]:
+        boundary += segment
+        lines.append(
+            f'<rect x="{boundary - 1}" width="2" height="20" fill="#fff" fill-opacity=".3"/>'
+        )
     lines.append(f'<rect width="{total}" height="20" fill="url(#shade)"/></g>')
     lines.append(
         '<g fill="#fff" text-anchor="middle" '
