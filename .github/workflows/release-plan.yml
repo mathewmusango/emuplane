@@ -103,8 +103,23 @@ jobs:
           print(found.group(0).strip() if found else "")
           PY
           python3 scripts/changelog.py --documentation >> body.md
-          if gh pr list --head "release/$tag" --json number --jq 'length' | grep -qv '^0$'; then
-            gh pr edit "release/$tag" --body-file body.md
+          # A GraphQL 504 is transient; an empty answer is not the same as "no pull request".
+          pr=""
+          read_ok=""
+          for _attempt in 1 2 3; do
+            if pr=$(gh pr list --head "release/$tag" --json number --jq '.[0].number'); then
+              read_ok=1
+              break
+            fi
+            echo "::warning::the release pull request could not be read; retrying"
+            sleep 10
+          done
+          if [ -z "$read_ok" ]; then
+            echo "::error::GitHub did not answer; re-dispatch Release: plan."
+            exit 1
+          fi
+          if [ -n "$pr" ] && [ "$pr" != "null" ]; then
+            gh pr edit "$pr" --body-file body.md
           else
             gh pr create --base main --head "release/$tag" \
               --title "Release $tag" --body-file body.md
