@@ -2,12 +2,14 @@ name: "Badges: window"
 
 # One README image per axis, each version in its own colour, so the SVGs are
 # rendered from a finished test run and published to the `ci/badges` branch.
-# A separate workflow because it must survive jobs being added or removed, and it
-# carries each version's last colour forward when this run skipped that version.
+# A separate workflow because it must survive jobs being added or removed; it listens
+# to the nightly as well, since a push only proves the bookends, and it carries each
+# version's last colour forward when this run skipped that version.
 
 on:
   workflow_run:
-    workflows: ["CI: Tests"]
+    # The nightly is the only run that still proves the middle releases.
+    workflows: ["CI: Tests", "Compatibility: window"]
     types: [completed]
   workflow_dispatch: {}
 
@@ -23,7 +25,7 @@ concurrency:
 jobs:
   publish:
     # A pull request's run says nothing about main, and its jobs are not the badge.
-    if: github.event_name != 'workflow_run' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main')
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.head_branch == 'main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:

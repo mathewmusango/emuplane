@@ -100,3 +100,5 @@ def test_the_workflow_publishes_the_badges():
     assert "scripts/badges.py" in text
     assert "ci/badges" in text
     assert "--state" in text
+    # A push proves only the bookends, so the nightly has to repaint the middle.
+    assert '"CI: Tests"' in text and '"Compatibility: window"' in text
