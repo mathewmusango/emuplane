@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import re
 import sys
@@ -268,6 +269,17 @@ def s3_endpoint(emulator):
             length = int(self.headers.get("Content-Length") or 0)
             body = self.rfile.read(length) if length else b""
             split = urlsplit(self.path)
+            # The emulator's own health route: the control's readiness reads it, so the stand-in answers it too.
+            if split.path in ("/_ministack/health", "/_localstack/health"):
+                payload = json.dumps(
+                    {"version": "test", "edition": "full", "auth": False, "services": {}}
+                ).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+                return
             headers = {key.lower(): value for key, value in self.headers.items()}
             query = parse_qs(split.query, keep_blank_values=True)
             module, scope = route(headers, method, split.path, body, query)

@@ -10,21 +10,23 @@ from pathlib import Path
 CONTROL = Path(__file__).resolve().parent.parent.parent / "control"
 
 
-def _env() -> dict[str, str]:
+def _env(wait: int = 0) -> dict[str, str]:
     """The two public addresses the module requires, pointed at a port nothing listens on."""
     return {
         **os.environ,
         "EP_BACKEND_URL": "http://127.0.0.1:1",
         "EP_GATEWAY_URL": "http://localhost:4571",
         "EP_CONSOLE_URL": "http://localhost:4570",
+        # No wait by default: the test asks what happens when the store never arrives.
+        "EP_STARTUP_WAIT_SECONDS": str(wait),
     }
 
 
-def _run(source: str) -> subprocess.CompletedProcess:
+def _run(source: str, wait: int = 0) -> subprocess.CompletedProcess:
     return subprocess.run(
         [sys.executable, "-c", source],
         cwd=CONTROL,
-        env=_env(),
+        env=_env(wait),
         capture_output=True,
         text=True,
         timeout=60,
@@ -37,8 +39,8 @@ def test_import_needs_no_store():
     assert result.returncode == 0, result.stdout + result.stderr
 
 
-def test_the_store_is_still_required_at_startup():
-    """Laziness must not turn a missing store into a running control."""
+def test_a_missing_store_still_stops_startup_once_the_wait_expires():
+    """Waiting is a courtesy to a slow neighbour, not permission to serve without one."""
     result = _run("import app; app.main()")
     assert result.returncode == 1
     assert "cannot reach the store" in result.stdout + result.stderr

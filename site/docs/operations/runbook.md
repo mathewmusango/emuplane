@@ -8,7 +8,23 @@ Day-to-day operation of an Emuplane deployment.
 ## Before anything: the emulator
 
 Emuplane is the control plane, not the emulator. The emulator runs from its own
-compose file in its own repository, and the control will not serve until it answers.
+compose file in its own repository; the control starts beside it, answers liveness
+while it waits, and answers every read with the reason until the emulator does.
+
+A container that starts beside the emulator now waits for it: `EP_STARTUP_WAIT_SECONDS`
+(60 by default) bounds the wait before the process gives up with the store's own
+message.
+
+## Two failures, told apart
+
+`/health` is **liveness**: the process is serving, whatever is behind it. `/readyz` is
+**readiness**: it answers `200` with `{"status": "ready"}` when the emulator answers,
+and `503` with `{"status": "degraded"}` and the emulator's address when it does not.
+
+A read that needs the emulator says so rather than answering an empty list:
+`503` with `{"code": "emulator_unreachable", "error": "the emulator is not answering…"}`.
+The console shows that sentence as it arrives, and a request that never lands at all
+reads *The console cannot reach its control plane* instead.
 
 ## Start
 

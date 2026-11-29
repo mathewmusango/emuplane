@@ -52,19 +52,27 @@ const SIGNED_OUT_ROUTES = ['/login', '/signin', '/forgot']
 
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { raw, ...init } = options
-  const response = await fetch(path, {
-    credentials: 'same-origin',
-    ...init,
-    headers: {
-      ...(options.body && !raw ? { 'Content-Type': 'application/json' } : {}),
-      ...(options.headers || {}),
-    },
-    body: options.body
-      ? raw
-        ? (options.body as BodyInit)
-        : JSON.stringify(options.body)
-      : undefined,
-  })
+  let response: Response
+  try {
+    response = await fetch(path, {
+      credentials: 'same-origin',
+      ...init,
+      headers: {
+        ...(options.body && !raw ? { 'Content-Type': 'application/json' } : {}),
+        ...(options.headers || {}),
+      },
+      body: options.body
+        ? raw
+          ? (options.body as BodyInit)
+          : JSON.stringify(options.body)
+        : undefined,
+    })
+  } catch {
+    // No HTTP answer at all: the console cannot reach the control, so say that rather than "failed to fetch".
+    throw new Error(
+      'The console cannot reach its control plane. Check that the container is running: /health is liveness, /readyz is whether the emulator answers.',
+    )
+  }
 
   const onSignIn = SIGNED_OUT_ROUTES.includes(window.location.pathname)
   if (response.status === 401 && !path.startsWith('/api/auth/') && !onSignIn) {

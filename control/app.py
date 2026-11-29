@@ -1508,6 +1508,30 @@ def health_snapshot() -> dict:
         }
 
 
+def store_reachable() -> bool:
+    """Whether the emulator behind this control answers right now, from the poller's last read."""
+    nodes = health_snapshot().get("nodes") or {}
+    if not nodes:
+        node = primary_node()
+        if node is None:
+            return False
+        health, _ = read_health(node)
+        return bool(health.get("reachable"))
+    return any(state.get("reachable") for state in nodes.values())
+
+
+def emulator_down() -> dict:
+    """The one answer a page gets when the emulator is not there, so it can say so plainly."""
+    node = primary_node() or {}
+    return {
+        "error": (
+            "the emulator is not answering, so there is nothing to read from it; "
+            f"check {node.get('endpoint') or 'the emulator'} and reload"
+        ),
+        "code": "emulator_unreachable",
+    }
+
+
 def list_bucket_names(
     node: dict, account: str = "", region: str = ""
 ) -> tuple[bool, dict[str, str]]:
@@ -3457,6 +3481,21 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         if path == "/health":
             # Public and unauthenticated: liveness only; counts and mode are in /api/meta.
             return self._json(200, {"status": "ok"})
+        if path == "/readyz":
+            # Readiness: the process is up, but is the emulator it fronts answering?
+            reachable = store_reachable()
+            node = primary_node() or {}
+            return self._json(
+                200 if reachable else 503,
+                {
+                    "status": "ready" if reachable else "degraded",
+                    "emulator": {
+                        "reachable": reachable,
+                        "endpoint": node.get("endpoint", ""),
+                        "checked_at": health_snapshot().get("checked_at", ""),
+                    },
+                },
+            )
         if path == "/signup":
             return self._page(self._signup_page())
         if path == "/forgot":
@@ -3533,6 +3572,8 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                 },
             )
         if path == "/api/counts":
+            if not store_reachable():
+                return self._json(503, emulator_down())
             params = parse_qs(urlsplit(self.path).query)
             account = (params.get("account") or [""])[0].strip()
             region = (params.get("region") or [DEFAULT_REGION])[0]
@@ -4007,6 +4048,8 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                 dict(result, account=target["account_id"], section=section),
             )
         if path == "/api/browse":
+            if not store_reachable():
+                return self._json(503, emulator_down())
             params = parse_qs(urlsplit(self.path).query)
             account = (params.get("account") or [""])[0].strip()
             region = (params.get("region") or [DEFAULT_REGION])[0].strip()
@@ -6214,11 +6257,34 @@ document.getElementById('refresh').onsubmit = async (event) => {{
         return self._layout("S3", body)
 
 
+STARTUP_WAIT_SECONDS = float(os.environ.get("EP_STARTUP_WAIT_SECONDS") or 60)
+
+
+def wait_for_store(deadline_seconds: float | None = None) -> None:
+    """A container that starts beside its emulator waits for it, rather than exiting on the first refusal."""
+    deadline = time.monotonic() + (
+        STARTUP_WAIT_SECONDS if deadline_seconds is None else deadline_seconds
+    )
+    while True:
+        try:
+            DB.verify_tables()
+            return
+        except StoreNotProvisioned:
+            raise
+        except (OSError, DynamoError) as exc:
+            if time.monotonic() >= deadline:
+                raise
+            endpoint = getattr(getattr(DB, "dynamo", None), "endpoint", "") or "the store"
+            print(f"control: waiting for {endpoint}: {exc}", flush=True)
+            time.sleep(2)
+
+
 def main() -> None:
     try:
-        DB.verify_tables()
+        wait_for_store()
     except (OSError, DynamoError) as exc:
-        print(f"control: cannot reach the store at {DB.dynamo.endpoint}: {exc}", flush=True)
+        endpoint = getattr(getattr(DB, "dynamo", None), "endpoint", "") or "the store"
+        print(f"control: cannot reach the store at {endpoint}: {exc}", flush=True)
         raise SystemExit(1)
     except StoreNotProvisioned as exc:
         print(f"control: {exc}", flush=True)
