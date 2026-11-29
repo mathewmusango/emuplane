@@ -1560,6 +1560,16 @@ def added_secret(endpoint, pool_id: str, client_id: str) -> dict:
     )["ClientSecretDescriptor"]
 
 
+def client_secret_ids(endpoint, pool_id: str, client_id: str) -> list[str]:
+    """The ids the listing answers, in its own order."""
+    return [
+        item["ClientSecretId"]
+        for item in idp(
+            endpoint, "ListUserPoolClientSecrets", UserPoolId=pool_id, ClientId=client_id
+        )["ClientSecrets"]
+    ]
+
+
 def test_add_user_pool_client_secret_answers_a_descriptor(endpoint):
     requires("cognito", "AddUserPoolClientSecret")
     pool_id, client_id = secret_client(endpoint)
@@ -1572,16 +1582,17 @@ def test_list_user_pool_client_secrets_lists_it(endpoint):
     requires("cognito", "ListUserPoolClientSecrets")
     pool_id, client_id = secret_client(endpoint)
     descriptor = added_secret(endpoint, pool_id, client_id)
-    listed = idp(
-        endpoint, "ListUserPoolClientSecrets", UserPoolId=pool_id, ClientId=client_id
-    )["ClientSecrets"]
-    assert descriptor["ClientSecretId"] in [item["ClientSecretId"] for item in listed]
+    assert descriptor["ClientSecretId"] in client_secret_ids(endpoint, pool_id, client_id)
 
 
 def test_delete_user_pool_client_secret_removes_it(endpoint):
     requires("cognito", "DeleteUserPoolClientSecret")
     pool_id, client_id = secret_client(endpoint)
     descriptor = added_secret(endpoint, pool_id, client_id)
+    # A client created with GenerateSecret starts with one secret, so Add makes two.
+    # Asserting it first tells a lost seed apart from a delete that did not take.
+    before = client_secret_ids(endpoint, pool_id, client_id)
+    assert len(before) == 2, f"expected the original secret plus the added one, saw {before}"
     idp(
         endpoint,
         "DeleteUserPoolClientSecret",
@@ -1589,9 +1600,8 @@ def test_delete_user_pool_client_secret_removes_it(endpoint):
         ClientId=client_id,
         ClientSecretId=descriptor["ClientSecretId"],
     )
-    listed = idp(
-        endpoint, "ListUserPoolClientSecrets", UserPoolId=pool_id, ClientId=client_id
-    )["ClientSecrets"]
-    assert descriptor["ClientSecretId"] not in [
-        item["ClientSecretId"] for item in listed
-    ]
+    after = client_secret_ids(endpoint, pool_id, client_id)
+    assert descriptor["ClientSecretId"] not in after, (
+        f"the deleted secret is still listed; before={before} after={after}"
+    )
+    assert len(after) == 1, f"expected the original secret to remain, saw {after}"
