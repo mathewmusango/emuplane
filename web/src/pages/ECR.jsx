@@ -28,7 +28,7 @@ import { useCollection } from '@cloudscape-design/collection-hooks'
 import { api } from '../api'
 import { Shell } from '../components/Shell'
 import { useSession } from '../context'
-import { docUrl } from '../docs'
+
 
 // The registry is served by the gateway, so a client's address is the gateway's own host and
 // the tenant travels in the path: `<host>/<account>/<region>/<repository>`. One host means one
@@ -1224,20 +1224,6 @@ export function ECRRepositories() {
               </Box>
             }
           />
-
-          <Box color="text-body-secondary" fontSize="body-s">
-            The registry the console pushes to is the gateway's own host, and the pages
-            here are documented in{' '}
-            <a href={`${docUrl('getting-started/console')}#ecr`} target="_blank" rel="noreferrer">
-              the console guide
-            </a>{' '}
-            and{' '}
-            <a href={docUrl('guides/registry')} target="_blank" rel="noreferrer">
-              pushing to the registry
-            </a>
-            ; <a href={docUrl('reference/ecr-coverage')} target="_blank" rel="noreferrer">ECR coverage</a>{' '}
-            lists the operations each page reaches.
-          </Box>
         </SpaceBetween>
 
         <Modal
