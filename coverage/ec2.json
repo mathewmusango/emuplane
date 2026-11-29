@@ -7,8 +7,8 @@
   "console_service": "ec2",
   "intro": [
     "Every EC2 operation the emulator advertises, and what Emuplane does with it.",
-    "The console drives the instance lifecycle \u2014 describe, launch, start, stop and",
-    "terminate \u2014 while the rest of the surface (VPCs, security groups, key pairs,",
+    "The console drives the instance lifecycle — describe, launch, start, stop and",
+    "terminate — while the rest of the surface (VPCs, security groups, key pairs,",
     "addresses, route tables and Verified Access) is reachable over the wire and is",
     "exercised by the API tests."
   ],
@@ -28,13 +28,6 @@
     "terminate-instances": [
       "TerminateInstances"
     ]
-  },
-  "gui": {
-    "DescribeInstances": "EC2 page \u203a Describe instances",
-    "RunInstances": "EC2 page \u203a Launch instance",
-    "StartInstances": "EC2 page \u203a Start instance",
-    "StopInstances": "EC2 page \u203a Stop instance",
-    "TerminateInstances": "EC2 page \u203a Terminate instance"
   },
   "not_console": {
     "DescribeInstanceAttribute": "not a console action",

@@ -13,7 +13,7 @@ import json
 import time
 
 import signed
-from conftest import ACCOUNT
+from conftest import ACCOUNT, api
 
 REGION = "us-east-1"
 PREFIX = "AmazonEC2ContainerRegistry_V20150921"
@@ -292,3 +292,262 @@ def test_complete_layer_upload_answers_a_digest(endpoint):
         {"repositoryName": REPO, "uploadId": upload_id, "layerDigests": ["sha256:abc"]},
     )
     assert answer["layerDigest"] == "sha256:abc"
+
+
+def test_the_console_lists_the_repositories_it_holds(console, endpoint):
+    """The page's rows come from `/api/browse`, so the table and the emulator cannot disagree."""
+    ok(endpoint, "CreateRepository", {"repositoryName": "ops-ecr-browse"})
+    status, body = api(
+        console, "GET", f"/api/browse?account={ACCOUNT}&region={REGION}&service=ecr"
+    )
+    assert status == 200, body
+    rows = {row["name"]: row for row in body["resources"]}
+    assert rows["ops-ecr-browse"]["kind"] == "repository"
+    assert rows["ops-ecr-browse"]["detail"]["uri"].endswith("/ops-ecr-browse")
+    assert rows["ops-ecr-browse"]["detail"]["tags"] == "mutable"
+
+
+def test_the_console_offers_the_repository_read(console, endpoint):
+    ok(endpoint, "CreateRepository", {"repositoryName": "ops-ecr-explorer"})
+    status, body = api(
+        console,
+        "POST",
+        "/api/exec",
+        {
+            "account": ACCOUNT,
+            "region": REGION,
+            "service": "ecr",
+            "operation": "describe-repositories",
+            "params": {},
+        },
+    )
+    assert status == 200, body
+    assert body["ok"], body
+    names = [
+        repo["repositoryName"]
+        for repo in json.loads(body["body"]).get("repositories", [])
+    ]
+    assert "ops-ecr-explorer" in names
+
+
+def console_action(console, operation: str, params: dict) -> dict:
+    status, body = api(
+        console,
+        "POST",
+        "/api/exec",
+        {
+            "account": ACCOUNT,
+            "region": REGION,
+            "service": "ecr",
+            "operation": operation,
+            "params": params,
+        },
+    )
+    assert status == 200, body
+    assert body["ok"], body
+    return json.loads(body["body"] or "{}")
+
+
+def test_the_console_creates_a_repository_it_then_lists(console):
+    """A create is proven by the read-back, not by its own 200."""
+    made = console_action(
+        console,
+        "create-repository",
+        {
+            "repositoryName": "ops-ecr-created",
+            "imageTagMutability": "immutable",
+            "scanOnPush": True,
+        },
+    )
+    assert made["repository"]["imageTagMutability"] == "IMMUTABLE"
+    assert made["repository"]["imageScanningConfiguration"]["scanOnPush"] is True
+    listed = console_action(console, "describe-repositories", {})
+    assert "ops-ecr-created" in [
+        repo["repositoryName"] for repo in listed["repositories"]
+    ]
+
+
+def test_the_console_lists_and_describes_an_image(console, endpoint):
+    put_image(endpoint, "v1", "ops-ecr-images")
+    ids = console_action(console, "list-images", {"repositoryName": "ops-ecr-images"})
+    assert "v1" in {item.get("imageTag") for item in ids["imageIds"]}
+    details = console_action(
+        console,
+        "describe-images",
+        {"repositoryName": "ops-ecr-images", "imageIds": "v1"},
+    )
+    assert "v1" in details["imageDetails"][0]["imageTags"]
+
+
+def test_the_console_deletes_the_repository_it_was_given(console, endpoint):
+    ensure_repo(endpoint, "ops-ecr-console-delete")
+    console_action(
+        console, "delete-repository", {"repositoryName": "ops-ecr-console-delete"}
+    )
+    listed = console_action(console, "describe-repositories", {})
+    assert "ops-ecr-console-delete" not in [
+        repo["repositoryName"] for repo in listed["repositories"]
+    ]
+
+
+def console_call(console, operation: str, params: dict) -> dict:
+    """An action whose refusal is the point, so the answer is read as it comes."""
+    status, body = api(
+        console,
+        "POST",
+        "/api/exec",
+        {
+            "account": ACCOUNT,
+            "region": REGION,
+            "service": "ecr",
+            "operation": operation,
+            "params": params,
+        },
+    )
+    assert status in (200, 400, 404, 409), body
+    return body
+
+
+POLICY = json.dumps(
+    {
+        "Version": "2012-10-17",
+        "Statement": [
+            {
+                "Effect": "Allow",
+                "Principal": {"AWS": "arn:aws:iam::111111111111:root"},
+                "Action": ["ecr:GetDownloadUrlForLayer"],
+            }
+        ],
+    }
+)
+LIFECYCLE = json.dumps(
+    {
+        "rules": [
+            {
+                "rulePriority": 1,
+                "description": "expire untagged images",
+                "selection": {"tagStatus": "untagged", "countType": "imageCountMoreThan", "countNumber": 10},
+                "action": {"type": "expire"},
+            }
+        ]
+    }
+)
+
+
+def test_the_console_reports_a_repository_policy_that_is_not_there(console, endpoint):
+    ensure_repo(endpoint, "ops-ecr-policy-missing")
+    answer = console_call(
+        console, "get-repository-policy", {"repositoryName": "ops-ecr-policy-missing"}
+    )
+    assert not answer["ok"]
+    assert "policy does not exist" in answer["error"]
+
+
+def test_the_console_writes_reads_and_deletes_the_repository_policy(console, endpoint):
+    ensure_repo(endpoint, "ops-ecr-policy")
+    console_action(
+        console,
+        "set-repository-policy",
+        {"repositoryName": "ops-ecr-policy", "policyText": POLICY},
+    )
+    read = console_action(
+        console, "get-repository-policy", {"repositoryName": "ops-ecr-policy"}
+    )
+    assert json.loads(read["policyText"]) == json.loads(POLICY)
+    console_action(
+        console, "delete-repository-policy", {"repositoryName": "ops-ecr-policy"}
+    )
+    assert not console_call(
+        console, "get-repository-policy", {"repositoryName": "ops-ecr-policy"}
+    )["ok"]
+
+
+def test_the_console_writes_reads_and_deletes_the_lifecycle_policy(console, endpoint):
+    ensure_repo(endpoint, "ops-ecr-lifecycle")
+    console_action(
+        console,
+        "put-lifecycle-policy",
+        {"repositoryName": "ops-ecr-lifecycle", "lifecyclePolicyText": LIFECYCLE},
+    )
+    read = console_action(
+        console, "get-lifecycle-policy", {"repositoryName": "ops-ecr-lifecycle"}
+    )
+    assert json.loads(read["lifecyclePolicyText"]) == json.loads(LIFECYCLE)
+    console_action(
+        console, "delete-lifecycle-policy", {"repositoryName": "ops-ecr-lifecycle"}
+    )
+    assert not console_call(
+        console, "get-lifecycle-policy", {"repositoryName": "ops-ecr-lifecycle"}
+    )["ok"]
+
+
+def test_the_console_tags_and_untags_a_repository(console, endpoint):
+    ensure_repo(endpoint, "ops-ecr-tags")
+    console_action(
+        console,
+        "tag-resource",
+        {"repositoryName": "ops-ecr-tags", "tags": "owner=platform, cost-centre=eng"},
+    )
+    tags = {
+        tag["Key"]: tag["Value"]
+        for tag in console_action(
+            console, "list-tags", {"repositoryName": "ops-ecr-tags"}
+        )["tags"]
+    }
+    assert tags == {"owner": "platform", "cost-centre": "eng"}
+    console_action(
+        console, "untag-resource", {"repositoryName": "ops-ecr-tags", "tagKeys": "owner"}
+    )
+    left = console_action(console, "list-tags", {"repositoryName": "ops-ecr-tags"})["tags"]
+    assert [tag["Key"] for tag in left] == ["cost-centre"]
+
+
+def test_the_console_deletes_the_images_it_names(console, endpoint):
+    put_image(endpoint, "keep", "ops-ecr-batch")
+    put_image(endpoint, "drop", "ops-ecr-batch")
+    console_action(
+        console,
+        "batch-delete-image",
+        {"repositoryName": "ops-ecr-batch", "imageIds": "drop"},
+    )
+    ids = ok(endpoint, "ListImages", {"repositoryName": "ops-ecr-batch"})["imageIds"]
+    assert "drop" not in {item.get("imageTag") for item in ids}
+
+
+def test_the_console_reads_a_manifest_to_size_the_image(console, endpoint):
+    """The page takes the image size from the manifest: the emulator answers the manifest's own length."""
+    put_image(endpoint, "sized", "ops-ecr-sized")
+    detail = console_action(
+        console, "describe-images", {"repositoryName": "ops-ecr-sized"}
+    )["imageDetails"][0]
+    answer = console_action(
+        console,
+        "batch-get-image",
+        {"repositoryName": "ops-ecr-sized", "imageIds": detail["imageDigest"]},
+    )
+    manifest = json.loads(answer["images"][0]["imageManifest"])
+    assert manifest["config"]["size"] > 0
+
+
+def test_the_console_changes_tag_mutability_and_scanning(console, endpoint):
+    ensure_repo(endpoint, "ops-ecr-settings")
+    console_action(
+        console,
+        "put-image-tag-mutability",
+        {"repositoryName": "ops-ecr-settings", "imageTagMutability": "immutable"},
+    )
+    assert repository(endpoint, "ops-ecr-settings")["imageTagMutability"] == "IMMUTABLE"
+    console_action(
+        console,
+        "put-image-scanning-configuration",
+        {"repositoryName": "ops-ecr-settings", "scanOnPush": True},
+    )
+    assert repository(endpoint, "ops-ecr-settings")["imageScanningConfiguration"][
+        "scanOnPush"
+    ] is True
+
+
+def test_the_console_reads_the_registry(console):
+    registry = console_action(console, "describe-registry", {})
+    assert registry["registryId"] == ACCOUNT
+    assert registry["replicationConfiguration"] == {"rules": []}

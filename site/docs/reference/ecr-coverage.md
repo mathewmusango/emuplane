@@ -8,15 +8,15 @@ title: Amazon ECR coverage
 *Part of the [coverage map](../coverage/index.md).*
 
 - Operations upstream advertises: **26**
-- Console actions (`/api/exec`, the create page): **0**
+- Console actions (`/api/exec`, the create page): **19**
 - Operations with an emuplane test: **26**
 - Operations blocked on a dependant: **0**
-- Operations shown in the console: **0**
-- Operations that are not console actions: **0**
-- GET operations (Get/List/Head/Describe) shown in the console: **0** of **9**
+- Operations shown in the console: **19**
+- Operations that are not console actions: **7**
+- GET operations (Get/List/Head/Describe) shown in the console: **7** of **9**
 - Operations with no emuplane test: **0**
 
-- Group: **Infrastructure** · operations: **26** · Console actions: **0**
+- Group: **Infrastructure** · operations: **26** · Console actions: **19**
 
 
 
@@ -26,31 +26,31 @@ title: Amazon ECR coverage
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `CreateRepository` | — | not yet | tests/control/test_ecr_operations.py |
-| `DescribeRepositories` | — | not yet | tests/control/test_ecr_operations.py |
-| `DeleteRepository` | — | not yet | tests/control/test_ecr_operations.py |
-| `ListImages` | — | not yet | tests/control/test_ecr_operations.py |
-| `DescribeImages` | — | not yet | tests/control/test_ecr_operations.py |
-| `PutImage` | — | not yet | tests/control/test_ecr_operations.py |
-| `BatchGetImage` | — | not yet | tests/control/test_ecr_operations.py |
-| `BatchDeleteImage` | — | not yet | tests/control/test_ecr_operations.py |
-| `GetAuthorizationToken` | — | not yet | tests/control/test_ecr_operations.py |
-| `GetRepositoryPolicy` | — | not yet | tests/control/test_ecr_operations.py |
-| `SetRepositoryPolicy` | — | not yet | tests/control/test_ecr_operations.py |
-| `DeleteRepositoryPolicy` | — | not yet | tests/control/test_ecr_operations.py |
-| `PutLifecyclePolicy` | — | not yet | tests/control/test_ecr_operations.py |
-| `GetLifecyclePolicy` | — | not yet | tests/control/test_ecr_operations.py |
-| `DeleteLifecyclePolicy` | — | not yet | tests/control/test_ecr_operations.py |
-| `ListTagsForResource` | — | not yet | tests/control/test_ecr_operations.py |
-| `TagResource` | — | not yet | tests/control/test_ecr_operations.py |
-| `UntagResource` | — | not yet | tests/control/test_ecr_operations.py |
-| `PutImageTagMutability` | — | not yet | tests/control/test_ecr_operations.py |
-| `PutImageScanningConfiguration` | — | not yet | tests/control/test_ecr_operations.py |
-| `DescribeRegistry` | — | not yet | tests/control/test_ecr_operations.py |
-| `GetDownloadUrlForLayer` | — | not yet | tests/control/test_ecr_operations.py |
-| `BatchCheckLayerAvailability` | — | not yet | tests/control/test_ecr_operations.py |
-| `InitiateLayerUpload` | — | not yet | tests/control/test_ecr_operations.py |
-| `UploadLayerPart` | — | not yet | tests/control/test_ecr_operations.py |
-| `CompleteLayerUpload` | — | not yet | tests/control/test_ecr_operations.py |
+| `CreateRepository` | create-repository | ECR page › Create private repository | tests/control/test_ecr_operations.py |
+| `DescribeRepositories` | describe-repositories | ECR page › Private repositories | tests/control/test_ecr_operations.py |
+| `DeleteRepository` | delete-repository | ECR page › Repositories › Actions › Delete | tests/control/test_ecr_operations.py |
+| `ListImages` | list-images | ECR page › Repository › Images | tests/control/test_ecr_operations.py |
+| `DescribeImages` | describe-images | ECR page › Repository › Images | tests/control/test_ecr_operations.py |
+| `PutImage` | — | a docker push, not a console action | tests/control/test_ecr_operations.py |
+| `BatchGetImage` | batch-get-image | ECR page › Repository › Images (image size) | tests/control/test_ecr_operations.py |
+| `BatchDeleteImage` | batch-delete-image | ECR page › Repository › Images › Delete | tests/control/test_ecr_operations.py |
+| `GetAuthorizationToken` | — | the CLI's login password; the page shows the commands instead | tests/control/test_ecr_operations.py |
+| `GetRepositoryPolicy` | get-repository-policy | ECR page › Repository › Permissions | tests/control/test_ecr_operations.py |
+| `SetRepositoryPolicy` | set-repository-policy | ECR page › Repository › Permissions › Edit JSON | tests/control/test_ecr_operations.py |
+| `DeleteRepositoryPolicy` | delete-repository-policy | ECR page › Repository › Permissions › Delete | tests/control/test_ecr_operations.py |
+| `PutLifecyclePolicy` | put-lifecycle-policy | ECR page › Repository › Lifecycle policy › Create rule | tests/control/test_ecr_operations.py |
+| `GetLifecyclePolicy` | get-lifecycle-policy | ECR page › Repository › Lifecycle policy | tests/control/test_ecr_operations.py |
+| `DeleteLifecyclePolicy` | delete-lifecycle-policy | ECR page › Repository › Lifecycle policy › Delete | tests/control/test_ecr_operations.py |
+| `ListTagsForResource` | list-tags | ECR page › Repository › Repository tags | tests/control/test_ecr_operations.py |
+| `TagResource` | tag-resource | ECR page › Repository › Repository tags › Edit | tests/control/test_ecr_operations.py |
+| `UntagResource` | untag-resource | ECR page › Repository › Repository tags › Edit | tests/control/test_ecr_operations.py |
+| `PutImageTagMutability` | put-image-tag-mutability | ECR page › Repository › Summary › Edit | tests/control/test_ecr_operations.py |
+| `PutImageScanningConfiguration` | put-image-scanning-configuration | ECR page › Repository › Summary › Edit | tests/control/test_ecr_operations.py |
+| `DescribeRegistry` | describe-registry | ECR page › Registry | tests/control/test_ecr_operations.py |
+| `GetDownloadUrlForLayer` | — | the docker client's layer fetch | tests/control/test_ecr_operations.py |
+| `BatchCheckLayerAvailability` | — | the docker client checks its layers | tests/control/test_ecr_operations.py |
+| `InitiateLayerUpload` | — | the docker push's first step | tests/control/test_ecr_operations.py |
+| `UploadLayerPart` | — | the docker push's second step | tests/control/test_ecr_operations.py |
+| `CompleteLayerUpload` | — | the docker push's third step | tests/control/test_ecr_operations.py |
 
 <!-- coverage:end -->

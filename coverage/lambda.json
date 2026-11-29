@@ -25,12 +25,6 @@
       "DeleteFunction"
     ]
   },
-  "gui": {
-    "ListFunctions": "Lambda page \u203a List functions",
-    "GetFunction": "Lambda page \u203a Get function",
-    "Invoke": "Lambda page \u203a Invoke function",
-    "DeleteFunction": "Lambda page \u203a Delete function"
-  },
   "not_console": {
     "CreateFunction": "not a console action",
     "GetFunctionConfiguration": "not a console action",

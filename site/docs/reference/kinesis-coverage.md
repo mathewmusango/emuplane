@@ -25,9 +25,9 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 - Console actions (`/api/exec`, the create page): **3**
 - Operations with an emuplane test: **30**
 - Operations blocked on a dependant: **0**
-- Operations shown in the console: **3**
+- Operations shown in the console: **0**
 - Operations that are not console actions: **27**
-- GET operations (Get/List/Head/Describe) shown in the console: **1** of **10**
+- GET operations (Get/List/Head/Describe) shown in the console: **0** of **10**
 - Operations with no emuplane test: **0**
 
 - Group: **Extended** · operations: **30** · Console actions: **3**
@@ -40,11 +40,11 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `CreateStream` | create-stream | Kinesis page › Create stream | tests/control/test_kinesis_operations.py |
-| `DeleteStream` | delete-stream | Kinesis page › Delete stream | tests/control/test_kinesis_operations.py |
+| `CreateStream` | create-stream | not yet | tests/control/test_kinesis_operations.py |
+| `DeleteStream` | delete-stream | not yet | tests/control/test_kinesis_operations.py |
 | `DescribeStream` | — | not a console action | tests/control/test_kinesis_operations.py |
 | `DescribeStreamSummary` | — | not a console action | tests/control/test_kinesis_operations.py |
-| `ListStreams` | list-streams | Kinesis page › List streams | tests/control/test_kinesis_operations.py |
+| `ListStreams` | list-streams | not yet | tests/control/test_kinesis_operations.py |
 | `ListShards` | — | not a console action | tests/control/test_kinesis_operations.py |
 | `PutRecord` | — | not a console action | tests/control/test_kinesis_operations.py |
 | `PutRecords` | — | not a console action | tests/control/test_kinesis_operations.py |

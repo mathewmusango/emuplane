@@ -25,9 +25,9 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 - Console actions (`/api/exec`, the create page): **4**
 - Operations with an emuplane test: **51**
 - Operations blocked on a dependant: **0**
-- Operations shown in the console: **4**
+- Operations shown in the console: **0**
 - Operations that are not console actions: **47**
-- GET operations (Get/List/Head/Describe) shown in the console: **2** of **19**
+- GET operations (Get/List/Head/Describe) shown in the console: **0** of **19**
 - Operations with no emuplane test: **0**
 
 - Group: **Core** · operations: **51** · Console actions: **4**
@@ -40,12 +40,12 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `CreateLogGroup` | create-log-group | CloudWatch Logs page › Create log group | tests/control/test_logs_operations.py |
-| `DeleteLogGroup` | delete-log-group | CloudWatch Logs page › Delete log group | tests/control/test_logs_operations.py |
-| `DescribeLogGroups` | describe-log-groups | CloudWatch Logs page › List log groups | tests/control/test_logs_operations.py |
+| `CreateLogGroup` | create-log-group | not yet | tests/control/test_logs_operations.py |
+| `DeleteLogGroup` | delete-log-group | not yet | tests/control/test_logs_operations.py |
+| `DescribeLogGroups` | describe-log-groups | not yet | tests/control/test_logs_operations.py |
 | `CreateLogStream` | — | not a console action | tests/control/test_logs_operations.py |
 | `DeleteLogStream` | — | not a console action | tests/control/test_logs_operations.py |
-| `DescribeLogStreams` | describe-log-streams | CloudWatch Logs page › List streams | tests/control/test_logs_operations.py |
+| `DescribeLogStreams` | describe-log-streams | not yet | tests/control/test_logs_operations.py |
 | `PutLogEvents` | — | not a console action | tests/control/test_logs_operations.py |
 | `GetLogEvents` | — | not a console action | tests/control/test_logs_operations.py |
 | `FilterLogEvents` | — | not a console action | tests/control/test_logs_operations.py |

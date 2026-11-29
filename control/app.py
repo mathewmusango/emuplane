@@ -2374,7 +2374,7 @@ AUTH_REVEAL_SCRIPT = """
 
 BROWSE_SERVICES = [
     "iam", "s3", "dynamodb", "sqs", "sns", "lambda", "logs",
-    "secretsmanager", "ssm", "kinesis", "stepfunctions",
+    "secretsmanager", "ssm", "kinesis", "stepfunctions", "ecr",
 ]
 
 
@@ -2497,7 +2497,7 @@ def is_console_route(path: str) -> bool:
     parts = [part for part in path.split("/") if part]
     if not parts:
         return False
-    if parts[0] in ("s3", "iam"):
+    if parts[0] in ("s3", "iam", "ecr"):
         return True
     return len(parts) == 2 and parts[1] in ("home", "create")
 
@@ -2728,6 +2728,36 @@ def _browse_region(service: str, account: str, region: str) -> list[dict]:
         )
         tables = json.loads(body).get("TableNames", []) if body.startswith("{") else []
         return [{"name": name, "kind": "table", "detail": {}} for name in tables]
+
+    if service == "ecr":
+        _, body = aws_call(
+            account, region, "ecr",
+            target="AmazonEC2ContainerRegistry_V20150921.DescribeRepositories", body={},
+        )
+        repositories = (
+            json.loads(body).get("repositories", []) if body.startswith("{") else []
+        )
+        return [
+            {
+                "name": repo.get("repositoryName", ""),
+                "kind": "repository",
+                "detail": {
+                    "uri": repo.get("repositoryUri", ""),
+                    "tags": "immutable"
+                    if repo.get("imageTagMutability") == "IMMUTABLE"
+                    else "mutable",
+                    "scan": "on push"
+                    if (repo.get("imageScanningConfiguration") or {}).get("scanOnPush")
+                    else "off",
+                    "encryption": (
+                        (repo.get("encryptionConfiguration") or {}).get("encryptionType")
+                        or "AES256"
+                    ),
+                    "created": repo.get("createdAt", ""),
+                },
+            }
+            for repo in repositories
+        ]
 
     if service == "sqs":
         _, body = aws_call(

@@ -25,9 +25,9 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 - Console actions (`/api/exec`, the create page): **4**
 - Operations with an emuplane test: **22**
 - Operations blocked on a dependant: **0**
-- Operations shown in the console: **4**
+- Operations shown in the console: **0**
 - Operations that are not console actions: **18**
-- GET operations (Get/List/Head/Describe) shown in the console: **1** of **6**
+- GET operations (Get/List/Head/Describe) shown in the console: **0** of **6**
 - Operations with no emuplane test: **0**
 
 - Group: **Core** · operations: **22** · Console actions: **4**
@@ -40,13 +40,13 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `CreateSecret` | create-secret | Secrets Manager page › Create secret | tests/control/test_secretsmanager_operations.py |
+| `CreateSecret` | create-secret | not yet | tests/control/test_secretsmanager_operations.py |
 | `GetSecretValue` | — | not a console action | tests/control/test_secretsmanager_operations.py |
-| `ListSecrets` | list-secrets | Secrets Manager page › List secrets | tests/control/test_secretsmanager_operations.py |
-| `DeleteSecret` | delete-secret | Secrets Manager page › Delete secret | tests/control/test_secretsmanager_operations.py |
+| `ListSecrets` | list-secrets | not yet | tests/control/test_secretsmanager_operations.py |
+| `DeleteSecret` | delete-secret | not yet | tests/control/test_secretsmanager_operations.py |
 | `UpdateSecret` | — | not a console action | tests/control/test_secretsmanager_operations.py |
 | `DescribeSecret` | — | not a console action | tests/control/test_secretsmanager_operations.py |
-| `PutSecretValue` | put-secret-value | Secrets Manager page › Put value | tests/control/test_secretsmanager_operations.py |
+| `PutSecretValue` | put-secret-value | not yet | tests/control/test_secretsmanager_operations.py |
 | `UpdateSecretVersionStage` | — | not a console action | tests/control/test_secretsmanager_operations.py |
 | `RestoreSecret` | — | not a console action | tests/control/test_secretsmanager_operations.py |
 | `RotateSecret` | — | not a console action | tests/control/test_secretsmanager_operations.py |

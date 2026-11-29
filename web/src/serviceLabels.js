@@ -88,6 +88,7 @@ export function serviceLabel(name) {
 // The name the console uses for a service in a breadcrumb or nav heading — "Amazon S3", where the short label is "S3".
 const LONG_NAMES = {
   s3: 'Amazon S3',
+  ecr: 'Amazon ECR',
   ses: 'Amazon SES',
   sqs: 'Amazon SQS',
   sns: 'Amazon SNS',

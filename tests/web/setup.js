@@ -1,7 +1,11 @@
 import { afterEach, vi } from 'vitest'
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
 
 afterEach(cleanup)
+
+// The console is a large Cloudscape tree and the suite renders it many times: a 1s
+// default query timeout turns a busy machine into a red run.
+configure({ asyncUtilTimeout: 3000 })
 
 // jsdom has no layout engine; a no-op observer is enough for Cloudscape's app layout and autosuggest.
 class Observer {

@@ -24,11 +24,6 @@
       "DeleteStream"
     ]
   },
-  "gui": {
-    "ListStreams": "Kinesis page \u203a List streams",
-    "CreateStream": "Kinesis page \u203a Create stream",
-    "DeleteStream": "Kinesis page \u203a Delete stream"
-  },
   "not_console": {
     "DescribeStream": "not a console action",
     "DescribeStreamSummary": "not a console action",

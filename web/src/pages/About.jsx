@@ -9,6 +9,7 @@ import SpaceBetween from '@cloudscape-design/components/space-between'
 import StatusIndicator from '@cloudscape-design/components/status-indicator'
 import { api } from '../api'
 import { useSession } from '../context'
+import { docUrl } from '../docs'
 import { Shell } from '../components/Shell'
 
 
@@ -140,12 +141,12 @@ export default function About() {
             <Container header={<Header variant="h3">Reading next</Header>}>
               <SpaceBetween size="xs">
                 <Box>
-                  <a href="https://mathewmusango.github.io/emuplane/docs/" target="_blank" rel="noreferrer">
+                  <a href={docUrl('')} target="_blank" rel="noreferrer">
                     Documentation
                   </a>
                 </Box>
                 <Box>
-                  <a href="https://mathewmusango.github.io/emuplane/docs/reference/limits/" target="_blank" rel="noreferrer">
+                  <a href={docUrl('reference/limits')} target="_blank" rel="noreferrer">
                     Limits
                   </a>
                 </Box>

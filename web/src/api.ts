@@ -45,6 +45,8 @@ interface RequestOptions {
   headers?: Record<string, string>
   /** Send `body` as it is: a File, not JSON. */
   raw?: boolean
+  /** Answer a non-2xx as data: `/api/exec` mirrors the emulator's status, so a refusal is a result. */
+  keepErrors?: boolean
 }
 
 // A 401 usually means the session expired: bounce to the login screens, except sign-in calls and the sign-in screens, which keep the server's sentence.
@@ -91,7 +93,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     }
   }
 
-  if (!response.ok) {
+  if (!response.ok && !options.keepErrors) {
     const payload = data as { error?: string; message?: string } | null
     throw new Error(payload?.error || payload?.message || `HTTP ${response.status}`)
   }
@@ -592,13 +594,22 @@ export const api = {
     arn: string
     routes: { bucket: string; traffic: string }[]
   }) => request<MultiRegionRoutesResult>('/api/s3/mrap-routes', { method: 'POST', body: payload }),
-  exec: (payload: {
-    account: string
-    region: string
-    service: string
-    operation: string
-    params: Record<string, string | boolean>
-  }) => request<ActionResult>('/api/exec', { method: 'POST', body: payload }),
+  /** Image sizes: the config and layers summed from the repository's own manifests. */
+  exec: (
+    payload: {
+      account: string
+      region: string
+      service: string
+      operation: string
+      params: Record<string, string | boolean>
+    },
+    options?: { keepErrors?: boolean },
+  ) =>
+    request<ActionResult>('/api/exec', {
+      method: 'POST',
+      body: payload,
+      keepErrors: options?.keepErrors,
+    }),
   provision: (payload: { username: string; name?: string; email: string; password: string }) =>
     request<ProvisionResult>('/api/accounts', { method: 'POST', body: payload }),
   credentials: () => request<CredentialsResult>('/api/credentials'),
