@@ -1,8 +1,8 @@
 name: "Compatibility: window"
 
-# The full support window, nightly. PRs are gated on the ceiling (and, once the
-# window job lands, the floor); this sweep is where a release in the middle is
-# still proven, so a break there is found on main within a day.
+# The full support window, nightly. A pull request runs the floor and the ceiling;
+# this sweep is where a release in the middle is still proven, so a break there is
+# found on main within a day.
 
 on:
   schedule:

@@ -165,6 +165,7 @@ cd site && npm run build                # these pages
 
 The S3 and access-point tests import the emulator's own service modules rather than
 a mock, so they need its source: set `EP_EMULATOR_SRC` to a checkout of the tag you
-are testing. CI runs every release in the [support window](../reference/compatibility.md)
-and the images carry `v1.5.45`. Without the checkout those tests skip and the run
-proves less than it looks like it does.
+are testing. CI runs the floor and the ceiling on every push and every release in
+the [support window](../reference/compatibility.md) nightly; the images carry
+`v1.5.45`. Without the checkout those tests skip and the run proves less than it
+looks like it does.

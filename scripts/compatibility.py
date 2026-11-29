@@ -3,11 +3,14 @@
 
     python3 scripts/compatibility.py --check
     python3 scripts/compatibility.py --matrix
+    python3 scripts/compatibility.py --bookends
     python3 scripts/compatibility.py --diff ../.scratch/ministack-src-1543 ../.scratch/ministack-src-1544
 
-`--diff` is the source check, not the data source: it hashes every service and core
-module at the two checkouts, then lists the operation names a changed service gained
-or lost. `compatibility.json` is still curated — a generic extractor cannot tell an
+`--matrix` is the whole window (the nightly sweep); `--bookends` is the floor and
+the ceiling, which is what the pull request path runs. `--diff` is the source
+check, not the data source: it hashes every service and core module at the two
+checkouts, then lists the operation names a changed service gained or lost.
+`compatibility.json` is still curated — a generic extractor cannot tell an
 operation from a response element or a field name.
 """
 
@@ -89,6 +92,11 @@ def matrix(compat: Compatibility) -> list[str]:
     return [f"v{version}" for version in compat.versions]
 
 
+def bookends(compat: Compatibility) -> list[str]:
+    """The floor and the ceiling: what a pull request pays for."""
+    return [f"v{compat.floor}", f"v{compat.ceiling}"]
+
+
 def digest(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -158,6 +166,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--check", action="store_true", help="validate compatibility.json")
     parser.add_argument("--matrix", action="store_true", help="print the tag matrix as JSON")
+    parser.add_argument("--bookends", action="store_true", help="print the floor and ceiling as JSON")
     parser.add_argument("--ceiling", action="store_true", help="print the ceiling version")
     parser.add_argument("--diff", nargs=2, metavar=("OLD", "NEW"), help="inspect two checkouts")
     args = parser.parse_args()
@@ -168,6 +177,9 @@ def main() -> int:
     compat = load()
     if args.matrix:
         print(json.dumps(matrix(compat)))
+        return 0
+    if args.bookends:
+        print(json.dumps(bookends(compat)))
         return 0
     if args.ceiling:
         print(compat.ceiling)

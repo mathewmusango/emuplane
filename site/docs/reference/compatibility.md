@@ -17,8 +17,9 @@ not prose:
 carries the window, the ceiling and each release's delta from the one below it.
 Three things read that file, so they cannot disagree:
 
-- the **test matrix** in `.github/workflows/tests.yml`, which checks the emulator
-  out at every tag and runs the suite against it;
+- the **test matrix**: the floor and the ceiling on every push and pull request,
+  and every release in the window nightly
+  (`.github/workflows/compatibility.yml`);
 - the **coverage pages**, which document the ceiling's operation set;
 - this page, whose release table is generated from the same file.
 
