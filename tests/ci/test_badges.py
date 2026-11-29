@@ -71,7 +71,32 @@ def test_the_readme_embeds_the_generated_badges():
     assert "github/check-runs" not in readme, "one badge per axis, not one per version"
 
 
+def test_a_version_this_run_did_not_test_keeps_its_last_state():
+    previous = {
+        "python": {"3.13": "success"},
+        "mini-stack": {"1.5.41": "success", "1.5.42": "success"},
+    }
+    rendered = badges.render([{"name": "python (3.14)", "conclusion": "failure"}], previous)
+    python = rendered["python.svg"]
+    assert python.count(badges.PASSING) == 1  # 3.13, carried forward
+    assert python.count(badges.FAILING) == 1  # 3.14, this run
+    assert python.count(badges.UNKNOWN) == 1  # 3.15, never seen
+    emulator = rendered["mini-stack.svg"]
+    assert emulator.count(badges.PASSING) == 2
+    assert emulator.count(badges.UNKNOWN) == len(window()) - 2
+
+
+def test_the_state_is_what_the_next_run_reads():
+    previous = {"python": {"3.13": "success"}}
+    jobs = [{"name": "python (3.14)", "conclusion": "failure"}]
+    assert badges.states(jobs, previous) == {
+        "python": {"3.13": "success", "3.14": "failure", "3.15": "unknown"},
+        "mini-stack": {version: "unknown" for version in window()},
+    }
+
+
 def test_the_workflow_publishes_the_badges():
     text = (ROOT / ".github" / "workflows" / "badges.yml").read_text(encoding="utf-8")
     assert "scripts/badges.py" in text
     assert "ci/badges" in text
+    assert "--state" in text

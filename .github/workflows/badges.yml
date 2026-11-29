@@ -2,7 +2,8 @@ name: "Badges: window"
 
 # One README image per axis, each version in its own colour, so the SVGs are
 # rendered from a finished test run and published to the `ci/badges` branch.
-# A separate workflow because it must survive jobs being added or removed.
+# A separate workflow because it must survive jobs being added or removed, and it
+# carries each version's last colour forward when this run skipped that version.
 
 on:
   workflow_run:
@@ -40,8 +41,15 @@ jobs:
             RUN_ID=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/tests.yml/runs?branch=main&per_page=1" --jq '.workflow_runs[0].id')
           fi
           gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/jobs" > "${RUNNER_TEMP}/jobs.json"
+      - name: Read the published state
+        # The branch keeps each version's last colour, so a run that skips a version
+        # (a pull request tests the bookends) does not grey it out.
+        run: |
+          gh api "repos/${GITHUB_REPOSITORY}/contents/state.json?ref=ci/badges" \
+            -H "Accept: application/vnd.github.raw" > "${RUNNER_TEMP}/state.json" 2>/dev/null \
+            || rm -f "${RUNNER_TEMP}/state.json"
       - name: Render the badges
-        run: python3 scripts/badges.py --jobs "${RUNNER_TEMP}/jobs.json" --out "${RUNNER_TEMP}/badges"
+        run: python3 scripts/badges.py --jobs "${RUNNER_TEMP}/jobs.json" --state "${RUNNER_TEMP}/state.json" --out "${RUNNER_TEMP}/badges"
       - name: Publish the badge branch
         run: |
           cd "${RUNNER_TEMP}/badges"
