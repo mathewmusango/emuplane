@@ -158,6 +158,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--check", action="store_true", help="validate compatibility.json")
     parser.add_argument("--matrix", action="store_true", help="print the tag matrix as JSON")
+    parser.add_argument("--ceiling", action="store_true", help="print the ceiling version")
     parser.add_argument("--diff", nargs=2, metavar=("OLD", "NEW"), help="inspect two checkouts")
     args = parser.parse_args()
 
@@ -167,6 +168,9 @@ def main() -> int:
     compat = load()
     if args.matrix:
         print(json.dumps(matrix(compat)))
+        return 0
+    if args.ceiling:
+        print(compat.ceiling)
         return 0
 
     problems = check(compat)

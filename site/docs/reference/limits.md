@@ -249,7 +249,9 @@ holds the flag on the bucket's own record and the gateway enforces it.
 
 ## The emulator
 
-- **Only MiniStack is tested**, currently pinned to `1.5.45-full`. The backend
+- **Only MiniStack is tested**, currently pinned to `1.5.45-full`. The
+  [supported window](compatibility.md) names every release that is tested; an
+  older release is deprecated and a newer one is unproven, not broken. The backend
   profile table keeps `generic` and `ministack`; other emulators are unverified
   placeholders, not supported targets.
 - **The emulator is a local lab.** Nothing here is a substitute for a real AWS

@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "control"))
+sys.path.insert(0, str(ROOT / "site" / "scripts"))
 
 from compatibility import Compatibility, load  # noqa: E402
 
@@ -113,3 +115,33 @@ def test_the_matrix_is_the_window_as_tags():
         "v1.5.44",
         "v1.5.45",
     ]
+
+
+def test_the_ceiling_is_printed_for_the_workflows():
+    result = subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "compatibility.py"), "--ceiling"],
+        cwd=ROOT,
+        text=True,
+        capture_output=True,
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == COMPAT.ceiling
+
+
+def test_the_workflows_read_the_window_instead_of_naming_a_tag():
+    workflows = ROOT / ".github" / "workflows"
+    tests = (workflows / "tests.yml").read_text(encoding="utf-8")
+    docs = (workflows / "docs.yml").read_text(encoding="utf-8")
+    # The release axis is the chain's own matrix, and the ceiling is read from it.
+    assert "fromJSON(needs.window.outputs.tags)" in tests
+    assert "--matrix" in tests and "--ceiling" in tests
+    assert "--ceiling" in docs
+    for text in (tests, docs):
+        assert not re.search(r"v1\.5\.\d+", text), "a workflow names an emulator tag literally"
+
+
+def test_the_docs_table_is_the_chain():
+    import compatibility_page
+
+    page = (ROOT / "site" / "docs" / "reference" / "compatibility.md").read_text(encoding="utf-8")
+    assert compatibility_page.block(COMPAT) in page, "run npm --prefix site run compatibility"
