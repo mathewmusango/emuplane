@@ -57,6 +57,13 @@ def test_the_badges_cover_the_matrix_and_the_window():
     assert ">MiniStack<" in rendered["mini-stack.svg"]
 
 
+def test_versions_are_separated_inside_the_badge():
+    rendered = badges.render([])
+    for name, versions in (("python.svg", matrix()), ("mini-stack.svg", window())):
+        # One divider between each pair of versions, and none after the label.
+        assert rendered[name].count('fill-opacity=".3"') == len(versions) - 1
+
+
 def test_the_readme_embeds_the_generated_badges():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     for name in ("python.svg", "mini-stack.svg"):
