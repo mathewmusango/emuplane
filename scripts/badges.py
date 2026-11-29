@@ -136,7 +136,7 @@ def render(jobs: list[dict], previous: dict | None = None) -> dict[str, str]:
     found = states(jobs, previous)
     return {
         "python.svg": svg("python", list(found["python"].items())[::-1]),
-        "mini-stack.svg": svg("MiniStack", list(found["mini-stack"].items())[::-1]),
+        "mini-stack.svg": svg("ministack", list(found["mini-stack"].items())[::-1]),
     }
 
 
