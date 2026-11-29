@@ -87,6 +87,24 @@ describe('s3', () => {
     expect(screen.queryByText('Bucket objects')).toBeNull()
   })
 
+  it('fixes the region on a bucket page, and leaves it free on the list', async () => {
+    // A bucket belongs to one region, so the picker cannot move under it.
+    pinRegion('us-east-1')
+    renderAt(<App />, ['/s3/buckets/logs-bucket?region=us-east-1'])
+    const locked = await screen.findByRole('button', { name: /N\. Virginia/ })
+    expect(locked.disabled).toBe(true)
+  })
+
+  it('closes an open region menu when the page fixes the region', async () => {
+    pinRegion('us-east-1')
+    renderAt(<App />, ['/s3/home?region=us-east-1'])
+    fireEvent.click(await screen.findByRole('button', { name: /N\. Virginia/ }))
+    expect(await screen.findByRole('menu')).toBeTruthy()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'logs-bucket' }))
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+  })
+
   it("reads an object listing in the bucket's own region", async () => {
     // The listing must be signed for the bucket's own region, not the page's, or the emulator answers 301.
     pinRegion('us-east-1')

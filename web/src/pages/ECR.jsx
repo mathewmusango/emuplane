@@ -422,7 +422,6 @@ function ImagesTab({ name, uri, registry }) {
           <Header
             actions={
               <SpaceBetween direction="horizontal" size="xs">
-                {paginationProps.pagesCount > 1 && <Pagination {...paginationProps} />}
                 <Button iconName="refresh" ariaLabel="Refresh" onClick={load} />
                 <Button disabled={!selected.length} onClick={() => setConfirming(true)}>Delete</Button>
                 <Button disabled={!selected.length} onClick={() => navigator.clipboard?.writeText(uri)}>Copy URI</Button>
@@ -1197,7 +1196,6 @@ export function ECRRepositories() {
               <Header
                 actions={
                   <SpaceBetween direction="horizontal" size="xs">
-                    {paginationProps.pagesCount > 1 && <Pagination {...paginationProps} />}
                     <Button iconName="refresh" ariaLabel="Refresh" onClick={load} />
                     <Button disabled={selected.length !== 1} onClick={() => setPushing(selected[0])}>View push commands</Button>
                     <ButtonDropdown
