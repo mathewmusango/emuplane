@@ -54,7 +54,7 @@ def test_the_badges_cover_the_matrix_and_the_window():
         assert f">{version}<" in rendered["mini-stack.svg"]
     # The label is the axis; the versions are the message.
     assert ">python<" in rendered["python.svg"]
-    assert ">MiniStack<" in rendered["mini-stack.svg"]
+    assert ">ministack<" in rendered["mini-stack.svg"]
 
 
 def test_versions_are_separated_inside_the_badge():
