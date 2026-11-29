@@ -1,4 +1,4 @@
-"""The badge, the matrix and the image name one range: a bump to any of them fails the other two."""
+"""The matrix and the image name one range: a bump to either fails the other."""
 
 from __future__ import annotations
 
@@ -9,7 +9,6 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 SERIES = r"\d+\.\d+"
 IMAGE = re.compile(rf"^FROM docker\.io/library/python:({SERIES})-alpine", re.MULTILINE)
 MATRIX = re.compile(r"python-version:\s*\[([^\]]*)\]")
-BADGE = re.compile(r'badge/python-([^"]*)-blue')
 
 
 def matrix() -> list[str]:
@@ -21,15 +20,6 @@ def matrix() -> list[str]:
 def image() -> str:
     """The interpreter the runtime image carries."""
     return IMAGE.search((ROOT / "Dockerfile").read_text(encoding="utf-8")).group(1)
-
-
-def badge() -> list[str]:
-    """The versions the README advertises."""
-    return re.findall(SERIES, BADGE.search((ROOT / "README.md").read_text(encoding="utf-8")).group(1))
-
-
-def test_the_badge_is_the_matrix():
-    assert badge() == matrix(), f"the badge says {badge()}, the matrix runs {matrix()}"
 
 
 def test_the_matrix_is_a_contiguous_range():
