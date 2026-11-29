@@ -27,6 +27,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       tags: ${{ steps.window.outputs.tags }}
+      bookends: ${{ steps.window.outputs.bookends }}
       ceiling: ${{ steps.window.outputs.ceiling }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -37,8 +38,11 @@ jobs:
         id: window
         run: |
           python3 scripts/compatibility.py --check
-          echo "tags=$(python3 scripts/compatibility.py --matrix)" >> "$GITHUB_OUTPUT"
-          echo "ceiling=$(python3 scripts/compatibility.py --ceiling)" >> "$GITHUB_OUTPUT"
+          {
+            echo "tags=$(python3 scripts/compatibility.py --matrix)"
+            echo "bookends=$(python3 scripts/compatibility.py --bookends)"
+            echo "ceiling=$(python3 scripts/compatibility.py --ceiling)"
+          } >> "$GITHUB_OUTPUT"
 
   # The S3 and access-point tests import the emulator's own service modules, so they
   # run against a checkout of the tag the images carry rather than a mock of it.
@@ -94,8 +98,9 @@ jobs:
         if: matrix.python-version == '3.13'
         run: python3 scripts/qa_check.py
 
-  # Every release in the support window, on one interpreter. The ceiling appears on
-  # both axes by design: a red job then names the axis it failed on.
+  # The two ends of the promise on every push: the floor (oldest supported release)
+  # and the ceiling (what the image ships). The three in between are proven nightly
+  # by compatibility.yml, so this path does not carry their flake.
   compatibility:
     needs: window
     runs-on: ubuntu-latest
@@ -103,7 +108,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        emulator: ${{ fromJSON(needs.window.outputs.tags) }}
+        emulator: ${{ fromJSON(needs.window.outputs.bookends) }}
     env:
       EMULATOR_TAG: ${{ matrix.emulator }}
     steps:

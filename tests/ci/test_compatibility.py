@@ -128,15 +128,28 @@ def test_the_ceiling_is_printed_for_the_workflows():
     assert result.stdout.strip() == COMPAT.ceiling
 
 
+def test_the_bookends_are_the_floor_and_the_ceiling():
+    result = subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "compatibility.py"), "--bookends"],
+        cwd=ROOT,
+        text=True,
+        capture_output=True,
+    )
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout) == [f"v{COMPAT.floor}", f"v{COMPAT.ceiling}"]
+
+
 def test_the_workflows_read_the_window_instead_of_naming_a_tag():
     workflows = ROOT / ".github" / "workflows"
     tests = (workflows / "tests.yml").read_text(encoding="utf-8")
+    nightly = (workflows / "compatibility.yml").read_text(encoding="utf-8")
     docs = (workflows / "docs.yml").read_text(encoding="utf-8")
-    # The release axis is the chain's own matrix, and the ceiling is read from it.
-    assert "fromJSON(needs.window.outputs.tags)" in tests
+    # The pull request path pays for the bookends; the nightly sweep reads the whole window.
+    assert "fromJSON(needs.window.outputs.bookends)" in tests
+    assert "fromJSON(needs.window.outputs.tags)" in nightly
     assert "--matrix" in tests and "--ceiling" in tests
     assert "--ceiling" in docs
-    for text in (tests, docs):
+    for text in (tests, nightly, docs):
         assert not re.search(r"v1\.5\.\d+", text), "a workflow names an emulator tag literally"
 
 
