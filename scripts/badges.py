@@ -132,15 +132,11 @@ def svg(label: str, segments: list[tuple[str, str]]) -> str:
 
 
 def render(jobs: list[dict], previous: dict | None = None) -> dict[str, str]:
-    """Both badges, keyed by the file the publishing job writes."""
+    """Both badges, keyed by the file the publishing job writes; newest version first."""
     found = states(jobs, previous)
     return {
-        "python.svg": svg(
-            "python", [(version, state) for version, state in found["python"].items()]
-        ),
-        "mini-stack.svg": svg(
-            "MiniStack", [(version, state) for version, state in found["mini-stack"].items()]
-        ),
+        "python.svg": svg("python", list(found["python"].items())[::-1]),
+        "mini-stack.svg": svg("MiniStack", list(found["mini-stack"].items())[::-1]),
     }
 
 

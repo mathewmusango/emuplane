@@ -64,6 +64,13 @@ def test_versions_are_separated_inside_the_badge():
         assert rendered[name].count('class="divider"') == len(versions) - 1
 
 
+def test_the_badges_lead_with_the_newest_version():
+    rendered = badges.render([])
+    for name, versions in (("python.svg", matrix()), ("mini-stack.svg", window())):
+        positions = [rendered[name].index(f">{version}<") for version in versions]
+        assert positions == sorted(positions, reverse=True), f"{name} lists oldest first"
+
+
 def test_the_readme_embeds_the_generated_badges():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     for name in ("python.svg", "mini-stack.svg"):
