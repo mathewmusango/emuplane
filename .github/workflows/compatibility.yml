@@ -1,0 +1,71 @@
+name: "Compatibility: window"
+
+# The full support window, nightly. PRs are gated on the ceiling (and, once the
+# window job lands, the floor); this sweep is where a release in the middle is
+# still proven, so a break there is found on main within a day.
+
+on:
+  schedule:
+    # 03:17 UTC (06:17 EAT), off the hour because the schedule queue is busiest at :00.
+    - cron: '17 3 * * *'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  window:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      tags: ${{ steps.window.outputs.tags }}
+      ceiling: ${{ steps.window.outputs.ceiling }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Validate the chain, then read the window
+        id: window
+        run: |
+          python3 scripts/compatibility.py --check
+          echo "tags=$(python3 scripts/compatibility.py --matrix)" >> "$GITHUB_OUTPUT"
+          echo "ceiling=$(python3 -c 'import json; print(json.load(open("compatibility.json"))["ceiling"])')" >> "$GITHUB_OUTPUT"
+
+  compatibility:
+    needs: window
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        emulator: ${{ fromJSON(needs.window.outputs.tags) }}
+    env:
+      EMULATOR_TAG: ${{ matrix.emulator }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            tests/requirements-v${{ needs.window.outputs.ceiling }}.txt
+            tests/requirements-test-extra.txt
+      - name: Where the emulator source goes
+        run: echo "EP_EMULATOR_SRC=$RUNNER_TEMP/ministack" >> "$GITHUB_ENV"
+      - name: Check out the emulator at this release
+        run: git clone --quiet --depth 1 --branch "$EMULATOR_TAG" https://github.com/ministackorg/ministack "$EP_EMULATOR_SRC"
+      - name: Install the control's pinned dependencies
+        run: pip install --quiet --require-hashes -r requirements.txt
+      - name: Install pytest and the emulator's tree, by hash
+        # One lock serves the window; it is the ceiling's, so a ceiling bump regenerates it.
+        run: pip install --quiet --require-hashes -r "tests/requirements-v${{ needs.window.outputs.ceiling }}.txt"
+      - name: Install what the emulator imports but does not declare
+        run: pip install --quiet --require-hashes -r tests/requirements-test-extra.txt
+      - name: Run the suite against this release
+        run: python3 -m pytest -q tests
