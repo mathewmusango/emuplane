@@ -28,13 +28,6 @@
       "PutItem"
     ]
   },
-  "gui": {
-    "ListTables": "DynamoDB page › List tables",
-    "CreateTable": "DynamoDB page › Create table",
-    "DeleteTable": "DynamoDB page › Delete table",
-    "Scan": "DynamoDB page › Scan table",
-    "PutItem": "DynamoDB page › Put item"
-  },
   "not_console": {
     "UpdateTable": "not a console action",
     "DescribeTable": "not a console action",

@@ -22,11 +22,6 @@
       "Publish"
     ]
   },
-  "gui": {
-    "CreateTopic": "SNS page › Create topic",
-    "DeleteTopic": "SNS page › Delete topic",
-    "Publish": "SNS page › Publish"
-  },
   "not_console": {
     "ListTopics": "not a console action",
     "GetTopicAttributes": "not a console action",

@@ -5,11 +5,9 @@ import Badge from '@cloudscape-design/components/badge'
 import Box from '@cloudscape-design/components/box'
 import Button from '@cloudscape-design/components/button'
 import CollectionPreferences from '@cloudscape-design/components/collection-preferences'
-import ColumnLayout from '@cloudscape-design/components/column-layout'
 import Container from '@cloudscape-design/components/container'
 import ContentLayout from '@cloudscape-design/components/content-layout'
 import Flashbar from '@cloudscape-design/components/flashbar'
-import Form from '@cloudscape-design/components/form'
 import FormField from '@cloudscape-design/components/form-field'
 import Header from '@cloudscape-design/components/header'
 import Input from '@cloudscape-design/components/input'
@@ -17,12 +15,9 @@ import Modal from '@cloudscape-design/components/modal'
 import Pagination from '@cloudscape-design/components/pagination'
 import Select from '@cloudscape-design/components/select'
 import SpaceBetween from '@cloudscape-design/components/space-between'
-import StatusIndicator from '@cloudscape-design/components/status-indicator'
 import Table from '@cloudscape-design/components/table'
 
-import Textarea from '@cloudscape-design/components/textarea'
 import TextFilter from '@cloudscape-design/components/text-filter'
-import Toggle from '@cloudscape-design/components/toggle'
 import { useCollection } from '@cloudscape-design/collection-hooks'
 import { api } from '../api'
 import { useSession } from '../context'
@@ -34,20 +29,8 @@ import { serviceLabel, serviceLongName } from '../serviceLabels'
 import { Shell, loadCatalogue } from '../components/Shell'
 import { SERVICE_ROUTES } from '../serviceRoutes'
 
-const FIELD_DEFAULTS = (fields) =>
-  Object.fromEntries((fields || []).map((item) => [item.name, item.default || '']))
-
 // A listing is capped, so emptying re-lists after each pass; this bounds the loop in case a bucket never reports empty.
 const EMPTY_PASSES = 100
-
-function pretty(body) {
-  if (!body) return ''
-  try {
-    return JSON.stringify(JSON.parse(body), null, 2)
-  } catch {
-    return body
-  }
-}
 
 export default function Resources() {
   const { service: routeService } = useParams()
@@ -66,13 +49,8 @@ export default function Resources() {
     contentDensity: 'comfortable',
   })
   const [flash, setFlash] = useState([])
-  const [confirming, setConfirming] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [operation, setOperation] = useState(null)
-  const [params, setParams] = useState({})
-  const [running, setRunning] = useState(false)
-  const [result, setResult] = useState(null)
   // A link carries the region it was made in: adopt it once at mount, or the picker's choice gets undone.
   const adopted = useRef(false)
   useEffect(() => {
@@ -89,8 +67,6 @@ export default function Resources() {
     setSearchParams({ region }, { replace: true })
   }, [region, urlRegion, setSearchParams])
 
-  const [regions, setRegions] = useState([])
-  // The bucket whose objects are shown, with the region it lives in: a bucket is signed for its own region.
   const [selected, setSelected] = useState([])
   const [confirmingDelete, setConfirmingDelete] = useState(null)
   const [deleteConfirm, setDeleteConfirm] = useState('')
@@ -107,20 +83,13 @@ export default function Resources() {
   // `/:service/home` is a catch-all: only a service the catalogue reports is a page; the rest answer `unknown service`.
   const unknown = Boolean(catalogue) && !spec
 
-  useEffect(() => {
-    setOperation(operations[0] || null)
-    setParams(FIELD_DEFAULTS(operations[0]?.params))
-    setResult(null)
-  }, [service, catalogue])
-
   const load = useCallback(async () => {
     // A phantom service still runs this once, so gating on `catalogue` here would refetch every real page.
     if (!account) return
     setLoading(true)
     try {
-      const payload = await api.browse(account, 'all', service)
+      const payload = await api.browse(account, region, service)
       setRows(payload.resources || [])
-      setRegions(payload.regions || [])
       setError('')
     } catch (err) {
       setError(err.message)
@@ -147,9 +116,7 @@ export default function Resources() {
         options: group.services
           .filter((name) => offered.has(name))
           .map((name) => ({
-            label: catalogue?.services?.[name]
-              ? `${serviceLabel(name)} · ${catalogue.services[name].operations.length} actions`
-              : serviceLabel(name),
+            label: serviceLabel(name),
             value: name,
           })),
       }))
@@ -166,7 +133,7 @@ export default function Resources() {
     try {
       const payload = await api.exec({
         account,
-        // The table lists every enabled region, so the action follows the row.
+        // The action follows the row's own region, which a bucket may have set for itself.
         region: selected[0]?.region || region,
         service: 's3',
         operation: 'delete-bucket',
@@ -220,12 +187,6 @@ export default function Resources() {
       pagination: { pageSize: preferences.pageSize },
     })
 
-  const selectOperation = (next) => {
-    setOperation(next)
-    setParams(FIELD_DEFAULTS(next?.params))
-    setResult(null)
-  }
-
   const addFlash = (type, content) => {
     const id = `flash-${Date.now()}-${Math.random().toString(16).slice(2)}`
     setFlash([
@@ -250,42 +211,6 @@ export default function Resources() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const run = async (target = operation) => {
-    if (!target) return
-    setRunning(true)
-    try {
-      const payload = await api.exec({
-        account,
-        region,
-        service,
-        operation: target.id,
-        params,
-      })
-      setResult(payload)
-      if (payload.ok) {
-        addFlash('success', `${target.label} succeeded (HTTP ${payload.status}).`)
-        load()
-      } else {
-        addFlash('error', `${target.label} failed: ${payload.error || `HTTP ${payload.status}`}.`)
-      }
-    } catch (err) {
-      setResult({ ok: false, error: err.message })
-      addFlash('error', err.message)
-    } finally {
-      setRunning(false)
-    }
-  }
-
-  // Destructive operations follow the delete pattern: explicit confirmation.
-  const requestRun = () => {
-    if (!operation) return
-    if (operation.destructive) {
-      setConfirming(operation)
-      return
-    }
-    run(operation)
-  }
-
   // Copy an S3 ARN the way the console does, straight from the selection.
   const copyArn = async () => {
     const name = selected[0]?.name
@@ -298,130 +223,6 @@ export default function Resources() {
       addFlash('error', `Could not copy. The ARN is arn:aws:s3:::${name}`)
     }
   }
-
-  const actionsPanel =
-    operations.length > 0 ? (
-      <Container
-        header={
-          <Header
-            variant="h2"
-            description="Each action is the API call the CLI would make, signed as this account's root."
-          >
-            Actions
-          </Header>
-        }
-      >
-        <Form
-          actions={
-            <SpaceBetween direction="horizontal" size="xs">
-              <Button
-                variant="primary"
-                onClick={requestRun}
-                loading={running}
-                disabled={!operation}
-              >
-                Run
-              </Button>
-              {operation?.cli && (
-                <Box color="text-body-secondary" fontSize="body-s">
-                  <code>{operation.cli}</code>
-                </Box>
-              )}
-            </SpaceBetween>
-          }
-        >
-          <SpaceBetween size="m">
-            <FormField label="Operation">
-              <Select
-                selectedOption={
-                  operation
-                    ? { label: operation.label, value: operation.id }
-                    : null
-                }
-                onChange={({ detail }) =>
-                  selectOperation(
-                    operations.find(
-                      (item) => item.id === detail.selectedOption?.value,
-                    ) || null,
-                  )
-                }
-                options={operations.map((item) => ({
-                  label: item.label,
-                  value: item.id,
-                }))}
-                ariaLabel="Operation"
-              />
-            </FormField>
-
-            {operation?.params?.length > 0 && (
-              <ColumnLayout columns={2}>
-                {operation.params.map((field) => (
-                  <FormField
-                    key={field.name}
-                    label={field.label}
-                    description={field.placeholder}
-                    constraintText={field.required ? 'Required' : undefined}
-                  >
-                    {field.type === 'textarea' ? (
-                      <Textarea
-                        value={params[field.name] || ''}
-                        onChange={({ detail }) =>
-                          setParams((prev) => ({
-                            ...prev,
-                            [field.name]: detail.value,
-                          }))
-                        }
-                        placeholder={field.placeholder}
-                      />
-                    ) : field.type === 'checkbox' ? (
-                      <Toggle
-                        checked={Boolean(params[field.name])}
-                        onChange={({ detail }) =>
-                          setParams((prev) => ({
-                            ...prev,
-                            [field.name]: detail.checked,
-                          }))
-                        }
-                      />
-                    ) : (
-                      <Input
-                        type={field.type === 'number' ? 'number' : 'text'}
-                        value={params[field.name] || ''}
-                        onChange={({ detail }) =>
-                          setParams((prev) => ({
-                            ...prev,
-                            [field.name]: detail.value,
-                          }))
-                        }
-                        placeholder={field.placeholder}
-                      />
-                    )}
-                  </FormField>
-                ))}
-              </ColumnLayout>
-            )}
-
-            {result && (
-              <SpaceBetween size="s">
-                <StatusIndicator type={result.ok ? 'success' : 'error'}>
-                  {result.ok
-                    ? `HTTP ${result.status}`
-                    : result.error || `HTTP ${result.status || '0'}`}
-                </StatusIndicator>
-                {result.body && (
-                  <pre className="result-body">{pretty(result.body)}</pre>
-                )}
-              </SpaceBetween>
-            )}
-          </SpaceBetween>
-        </Form>
-      </Container>
-    ) : (
-      <Alert type="info" header="No GUI actions for this service yet">
-        Browse stays available. Add an entry to <code>control/console.py</code> to
-        give it a form.
-      </Alert>
-    )
 
   const resourceTable = (
     <Table
@@ -652,9 +453,9 @@ export default function Resources() {
                   ariaLabel="Service"
                 />
                 <Box color="text-body-secondary" fontSize="body-s">
-                  Account <code>{account}</code> · read across every enabled region
+                  Account <code>{account}</code> · region <code>{region}</code>
                   {' · '}
-                  <code>{regions.join(', ') || '—'}</code>
+                  resources are read in that region
                 </Box>
               </SpaceBetween>
             </Container>
@@ -674,9 +475,6 @@ export default function Resources() {
           )}
 
           {resourceTable}
-
-          {/* S3's actions are the table's own (Empty / Delete / Create bucket); the API explorer stays on services with no table actions. */}
-          {service !== 's3' && actionsPanel}
 
           <Modal
             visible={Boolean(confirmingEmpty)}
@@ -758,38 +556,6 @@ export default function Resources() {
             </SpaceBetween>
           </Modal>
 
-          <Modal
-            visible={Boolean(confirming)}
-            onDismiss={() => setConfirming(null)}
-            header={`${confirming?.label || 'Run action'}?`}
-            footer={
-              <Box float="right">
-                <SpaceBetween direction="horizontal" size="xs">
-                  <Button variant="link" onClick={() => setConfirming(null)}>
-                    Cancel
-                  </Button>
-                  <Button
-                    variant="primary"
-                    onClick={() => {
-                      const target = confirming
-                      setConfirming(null)
-                      run(target)
-                    }}
-                  >
-                    {confirming?.id?.startsWith('delete') ? 'Delete' : 'Run'}
-                  </Button>
-                </SpaceBetween>
-              </Box>
-            }
-          >
-            <SpaceBetween size="s">
-              <Box>
-                This runs <code>{confirming?.cli}</code> for account{' '}
-                <code>{account}</code> in <code>{region}</code>.
-              </Box>
-              <Box color="text-status-warning">This operation cannot be undone.</Box>
-            </SpaceBetween>
-          </Modal>
         </SpaceBetween>
       </ContentLayout>
     </Shell>

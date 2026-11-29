@@ -21,9 +21,9 @@ instead of showing an empty table.
 - **Region menu** (top bar) — sets the region every page acts in, and follows
   into the URL, so a page you can see is a page you can bookmark.
 - **Navigation** — services down the side, and only those with a page behind them:
-  S3 and its sub-pages, IAM's own console section, and the twelve services that
-  carry actions. A name with nothing behind it is not offered. Below the divider,
-  **Request inspector** opens the gateway's traffic page for the whole console.
+  S3 and its sub-pages, IAM's and ECR's own console sections, and the resource list
+  every other service opens. A name with nothing behind it is not offered. The
+  request inspector has no entry; its page is `/traffic`.
 - **Account menu** — the signed-in account, its access keys, its regions, and
   the sign-in screens.
 
@@ -34,43 +34,33 @@ wrong password rather than as "your session expired".
 
 The emulator answers far more services than the menu shows, and that is deliberate.
 An entry is a promise that something is behind it, so two things earn one: an
-**official mark**, and a **page** — either the generic service page, with its resource
-list and API-explorer actions, or purpose-built pages of its own. A name that opens a
+**official mark**, and a **page** — the generic resource list, or purpose-built
+pages of its own. A name that opens a
 page which redirects straight back to All services is worse than no name at all, so
 the services Emuplane has not built for are reachable over the wire only. The
 [coverage pages](/docs/reference/) record what each of them answers.
 
-That leaves fourteen entries. Twelve ship **actions** — `s3`, `ec2`, `sqs`, `sns`,
-`dynamodb`, `iam`, `lambda`, `logs`, `secretsmanager`, `ssm`, `kinesis`,
-`stepfunctions` — and each of those also has a resource list the console can read:
-buckets, instances, queues, functions, users, log groups, and so on, one *kind* per
-row. S3 Tables and S3 Files are children of S3 with pages of their own. The API
-explorer drives an action through one control route (`/api/exec`), with the AWS call
-it maps to shown before you press it.
+That leaves fifteen entries. Each opens a **resource list** the console reads —
+buckets, instances, queues, functions, users, repositories, log groups, and so on,
+one *kind* per row. Actions belong to the service that has been built for: S3, IAM
+and ECR carry their own, and every other page stays read-only until its own actions
+land. S3 Tables and S3 Files are children of S3 with pages of their own.
 
-![All services: the fourteen entries, each with an official mark](/img/services-menu.png)
+![All services: the fifteen entries, each with an official mark](/img/services-menu.png)
 
 <figure>
-  <figcaption>Fourteen entries, grouped by kind. Each one has an official mark and a
+  <figcaption>Fifteen entries, grouped by kind. Each one has an official mark and a
   page behind it; a service the emulator answers but Emuplane has not built for is
   not offered here.</figcaption>
-</figure>
-
-![The SQS service page: the resource list above, the API explorer's actions below](/img/console/api-explorer.png)
-
-<figure>
-  <figcaption>One generic service page: what the emulator holds on top, the
-  catalogue of actions underneath, each showing the `aws` command it maps
-  to.</figcaption>
 </figure>
 
 ```mermaid
 flowchart TB
   nav["Navigation"] --> svc["Service page"]
-  svc --> browse["Browse: what the emulator holds"]
-  svc --> explorer["API explorer: catalogue actions"]
-  explorer --> exec["POST /api/exec"]
+  svc --> browse["Resource list: what the emulator holds"]
+  svc --> actions["The service's own actions, once its page is built"]
   browse --> reader["signed read, as the account root"]
+  actions --> exec["the AWS call, as the account root"]
 ```
 
 ## Account and About
@@ -132,6 +122,47 @@ Two pages carry the console's own shape rather than the emulator's:
 [S3](/docs/guides/s3) covers what each of those does, with a screenshot of every
 tab; [S3 coverage](/docs/reference/s3-coverage) records which operations are
 reachable and which are not.
+
+## ECR
+
+ECR is the third purpose-built section, laid out as AWS's own is: a *Private
+registry* sidebar with **Repositories** and **Registry**, a repositories table with
+search, *View push commands*, *Actions › Delete* and *Create repository*, and a
+create page in the same three blocks AWS uses — general settings, image tag
+settings and encryption.
+
+| Page | What it is |
+| --- | --- |
+| **Private repositories** | Every repository `DescribeRepositories` answers, with its URI and creation time. |
+| **Create private repository** | The name (with the registry's own URI prefix), tag mutability and scan-on-push. |
+| **Repository** | Tabs, in the console's order: Summary, Images, Lifecycle policy, Permissions, Repository tags. |
+| **Registry** | The registry id, its URI and whether replication is configured. |
+
+[ECR coverage](/docs/reference/ecr-coverage) records the 18 operations the
+console reaches; the eight it does not are the docker client's own push, pull and
+layer upload.
+
+Summary is the repository as it is — ARN, URI, mutability, encryption, scan
+setting — with *Edit* for the two settings ECR lets change. Lifecycle policy
+builds a rule from a form (priority, tag status and filters, match criteria, action)
+and writes the policy JSON the emulator stores; Repository tags edits one key and
+value at a time rather than a JSON document.
+
+Image sizes are the control's own reading, not the emulator's: an image's
+`imageSizeInBytes` there is the manifest document's length, so the control sums each
+image's config and layers from the manifests the repository holds.
+`EP_IMAGE_SIZE_CACHE_SECONDS` reuses that reading for a large repository and is off
+by default, so a push shows its size on the next page load. The page links to the
+console guide, the registry guide and the coverage page from the bottom of the
+repository list.
+
+The registry address the pages show is the **gateway's** own host with the tenant in
+the path — `<gateway host>/<account>/<region>/<repository>` — because the gateway serves
+the registry protocol too: a `docker push` names its account and region there, the
+gateway checks both, and the request is recorded by the request inspector like any
+other. The account is a path segment rather than a hostname prefix, so one name and one
+certificate serve every account. [The registry](../guides/registry.md) covers the
+address, the login and what a client needs.
 
 ## IAM
 

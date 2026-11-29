@@ -22,11 +22,6 @@
       "DeleteStateMachine"
     ]
   },
-  "gui": {
-    "ListStateMachines": "Step Functions page › List state machines",
-    "CreateStateMachine": "Step Functions page › Create state machine",
-    "DeleteStateMachine": "Step Functions page › Delete state machine"
-  },
   "not_console": {
     "DescribeStateMachine": "not a console action",
     "UpdateStateMachine": "not a console action",

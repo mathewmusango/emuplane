@@ -25,9 +25,9 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 - Console actions (`/api/exec`, the create page): **5**
 - Operations with an emuplane test: **27**
 - Operations blocked on a dependant: **0**
-- Operations shown in the console: **5**
+- Operations shown in the console: **0**
 - Operations that are not console actions: **22**
-- GET operations (Get/List/Head/Describe) shown in the console: **1** of **8**
+- GET operations (Get/List/Head/Describe) shown in the console: **0** of **8**
 - Operations with no emuplane test: **0**
 
 - Group: **Core** · operations: **27** · Console actions: **5**
@@ -40,17 +40,17 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `CreateTable` | create-table | DynamoDB page › Create table | tests/control/test_dynamodb_operations.py |
+| `CreateTable` | create-table | not yet | tests/control/test_dynamodb_operations.py |
 | `UpdateTable` | — | not a console action | tests/control/test_dynamodb_operations.py |
-| `DeleteTable` | delete-table | DynamoDB page › Delete table | tests/control/test_dynamodb_operations.py |
+| `DeleteTable` | delete-table | not yet | tests/control/test_dynamodb_operations.py |
 | `DescribeTable` | — | not a console action | tests/control/test_dynamodb_operations.py |
-| `ListTables` | list-tables | DynamoDB page › List tables | tests/control/test_dynamodb_operations.py |
-| `PutItem` | put-item | DynamoDB page › Put item | tests/control/test_dynamodb_operations.py |
+| `ListTables` | list-tables | not yet | tests/control/test_dynamodb_operations.py |
+| `PutItem` | put-item | not yet | tests/control/test_dynamodb_operations.py |
 | `GetItem` | — | not a console action | tests/control/test_dynamodb_operations.py |
 | `DeleteItem` | — | not a console action | tests/control/test_dynamodb_operations.py |
 | `UpdateItem` | — | not a console action | tests/control/test_dynamodb_operations.py |
 | `Query` | — | not a console action | tests/control/test_dynamodb_operations.py |
-| `Scan` | scan | DynamoDB page › Scan table | tests/control/test_dynamodb_operations.py |
+| `Scan` | scan | not yet | tests/control/test_dynamodb_operations.py |
 | `BatchWriteItem` | — | not a console action | tests/control/test_dynamodb_operations.py |
 | `BatchGetItem` | — | not a console action | tests/control/test_dynamodb_operations.py |
 | `TransactWriteItems` | — | not a console action | tests/control/test_dynamodb_operations.py |

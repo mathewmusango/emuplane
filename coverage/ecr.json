@@ -4,14 +4,96 @@
   "page": "site/docs/reference/ecr-coverage.md",
   "ledger": "my-docs/ECR.md",
   "group": "Infrastructure",
-  "console_service": "",
+  "console_service": "ecr",
   "intro": [
     "Every Amazon ECR operation the emulator advertises, and what Emuplane does with",
     "it. The service is JSON 1.1 under the `ecr` credential scope with the",
-    "`AmazonEC2ContainerRegistry_V20150921` target prefix, and has no console action.",
-    "A repository is keyed by name; images are keyed by digest and tag; layers are",
-    "metadata stubs, so the upload sequence runs without a blob store."
+    "`AmazonEC2ContainerRegistry_V20150921` target prefix. The console has its own",
+    "pages: Private repositories reads and writes repositories, a repository's tabs",
+    "carry its summary, images, lifecycle rules, permissions and tags, and Registry",
+    "reads the registry. The eight left are the docker client's own path — push, pull",
+    "and the layer upload — which no console page calls."
   ],
+  "action_operations": {
+    "describe-repositories": [
+      "DescribeRepositories"
+    ],
+    "list-images": [
+      "ListImages"
+    ],
+    "describe-images": [
+      "DescribeImages"
+    ],
+    "create-repository": [
+      "CreateRepository"
+    ],
+    "delete-repository": [
+      "DeleteRepository"
+    ],
+    "batch-delete-image": [
+      "BatchDeleteImage"
+    ],
+    "get-repository-policy": [
+      "GetRepositoryPolicy"
+    ],
+    "set-repository-policy": [
+      "SetRepositoryPolicy"
+    ],
+    "delete-repository-policy": [
+      "DeleteRepositoryPolicy"
+    ],
+    "get-lifecycle-policy": [
+      "GetLifecyclePolicy"
+    ],
+    "put-lifecycle-policy": [
+      "PutLifecyclePolicy"
+    ],
+    "delete-lifecycle-policy": [
+      "DeleteLifecyclePolicy"
+    ],
+    "list-tags": [
+      "ListTagsForResource"
+    ],
+    "tag-resource": [
+      "TagResource"
+    ],
+    "untag-resource": [
+      "UntagResource"
+    ],
+    "put-image-tag-mutability": [
+      "PutImageTagMutability"
+    ],
+    "put-image-scanning-configuration": [
+      "PutImageScanningConfiguration"
+    ],
+    "describe-registry": [
+      "DescribeRegistry"
+    ],
+    "batch-get-image": [
+      "BatchGetImage"
+    ]
+  },
+  "gui": {
+    "DescribeRepositories": "ECR page › Private repositories",
+    "CreateRepository": "ECR page › Create private repository",
+    "DeleteRepository": "ECR page › Repositories › Actions › Delete",
+    "ListImages": "ECR page › Repository › Images",
+    "DescribeImages": "ECR page › Repository › Images",
+    "BatchDeleteImage": "ECR page › Repository › Images › Delete",
+    "GetRepositoryPolicy": "ECR page › Repository › Permissions",
+    "SetRepositoryPolicy": "ECR page › Repository › Permissions › Edit JSON",
+    "DeleteRepositoryPolicy": "ECR page › Repository › Permissions › Delete",
+    "GetLifecyclePolicy": "ECR page › Repository › Lifecycle policy",
+    "PutLifecyclePolicy": "ECR page › Repository › Lifecycle policy › Create rule",
+    "DeleteLifecyclePolicy": "ECR page › Repository › Lifecycle policy › Delete",
+    "ListTagsForResource": "ECR page › Repository › Repository tags",
+    "TagResource": "ECR page › Repository › Repository tags › Edit",
+    "UntagResource": "ECR page › Repository › Repository tags › Edit",
+    "PutImageTagMutability": "ECR page › Repository › Summary › Edit",
+    "PutImageScanningConfiguration": "ECR page › Repository › Summary › Edit",
+    "DescribeRegistry": "ECR page › Registry",
+    "BatchGetImage": "ECR page › Repository › Images (image size)"
+  },
   "covered": {
     "CreateRepository": "tests/control/test_ecr_operations.py",
     "DescribeRepositories": "tests/control/test_ecr_operations.py",
@@ -39,5 +121,14 @@
     "InitiateLayerUpload": "tests/control/test_ecr_operations.py",
     "UploadLayerPart": "tests/control/test_ecr_operations.py",
     "CompleteLayerUpload": "tests/control/test_ecr_operations.py"
+  },
+  "not_console": {
+    "PutImage": "a docker push, not a console action",
+    "GetDownloadUrlForLayer": "the docker client's layer fetch",
+    "BatchCheckLayerAvailability": "the docker client checks its layers",
+    "InitiateLayerUpload": "the docker push's first step",
+    "UploadLayerPart": "the docker push's second step",
+    "CompleteLayerUpload": "the docker push's third step",
+    "GetAuthorizationToken": "the CLI's login password; the page shows the commands instead"
   }
 }

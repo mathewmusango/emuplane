@@ -25,9 +25,9 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 - Console actions (`/api/exec`, the create page): **4**
 - Operations with an emuplane test: **24**
 - Operations blocked on a dependant: **0**
-- Operations shown in the console: **4**
+- Operations shown in the console: **0**
 - Operations that are not console actions: **20**
-- GET operations (Get/List/Head/Describe) shown in the console: **2** of **12**
+- GET operations (Get/List/Head/Describe) shown in the console: **0** of **12**
 - Operations with no emuplane test: **0**
 
 - Group: **Extended** · operations: **24** · Console actions: **4**
@@ -40,13 +40,13 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `PutParameter` | put-parameter | SSM Parameter Store page › Put parameter | tests/control/test_ssm_operations.py |
-| `GetParameter` | get-parameter | SSM Parameter Store page › Get parameter | tests/control/test_ssm_operations.py |
+| `PutParameter` | put-parameter | not yet | tests/control/test_ssm_operations.py |
+| `GetParameter` | get-parameter | not yet | tests/control/test_ssm_operations.py |
 | `GetParameters` | — | not a console action | tests/control/test_ssm_operations.py |
 | `GetParametersByPath` | — | not a console action | tests/control/test_ssm_operations.py |
-| `DeleteParameter` | delete-parameter | SSM Parameter Store page › Delete parameter | tests/control/test_ssm_operations.py |
+| `DeleteParameter` | delete-parameter | not yet | tests/control/test_ssm_operations.py |
 | `DeleteParameters` | — | not a console action | tests/control/test_ssm_operations.py |
-| `DescribeParameters` | describe-parameters | SSM Parameter Store page › List parameters | tests/control/test_ssm_operations.py |
+| `DescribeParameters` | describe-parameters | not yet | tests/control/test_ssm_operations.py |
 | `GetParameterHistory` | — | not a console action | tests/control/test_ssm_operations.py |
 | `LabelParameterVersion` | — | not a console action | tests/control/test_ssm_operations.py |
 | `AddTagsToResource` | — | not a console action | tests/control/test_ssm_operations.py |

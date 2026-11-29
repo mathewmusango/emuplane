@@ -27,13 +27,6 @@
       "PurgeQueue"
     ]
   },
-  "gui": {
-    "CreateQueue": "SQS page \u203a Create queue",
-    "DeleteQueue": "SQS page \u203a Delete queue",
-    "SendMessage": "SQS page \u203a Send message",
-    "ReceiveMessage": "SQS page \u203a Receive message",
-    "PurgeQueue": "SQS page \u203a Purge queue"
-  },
   "not_console": {
     "ListQueues": "not a console action",
     "GetQueueUrl": "not a console action",

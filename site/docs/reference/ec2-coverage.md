@@ -26,9 +26,9 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 - Console actions (`/api/exec`, the create page): **5**
 - Operations with an emuplane test: **178**
 - Operations blocked on a dependant: **2**
-- Operations shown in the console: **5**
+- Operations shown in the console: **0**
 - Operations that are not console actions: **175**
-- GET operations (Get/List/Head/Describe) shown in the console: **1** of **57**
+- GET operations (Get/List/Head/Describe) shown in the console: **0** of **57**
 - Operations with no emuplane test: **0**
 
 - Group: **Infrastructure** · operations: **180** · Console actions: **5**
@@ -41,14 +41,14 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `RunInstances` | run-instances | EC2 page › Launch instance | tests/control/test_ec2_operations.py |
-| `DescribeInstances` | describe-instances | EC2 page › Describe instances | tests/control/test_ec2_operations.py |
+| `RunInstances` | run-instances | not yet | tests/control/test_ec2_operations.py |
+| `DescribeInstances` | describe-instances | not yet | tests/control/test_ec2_operations.py |
 | `DescribeInstanceAttribute` | — | not a console action | tests/control/test_ec2_operations.py |
 | `DescribeInstanceTypes` | — | not a console action | tests/control/test_ec2_operations.py |
 | `DescribeVpcAttribute` | — | not a console action | tests/control/test_ec2_operations.py |
-| `TerminateInstances` | terminate-instances | EC2 page › Terminate instance | tests/control/test_ec2_operations.py |
-| `StopInstances` | stop-instances | EC2 page › Stop instance | tests/control/test_ec2_operations.py |
-| `StartInstances` | start-instances | EC2 page › Start instance | tests/control/test_ec2_operations.py |
+| `TerminateInstances` | terminate-instances | not yet | tests/control/test_ec2_operations.py |
+| `StopInstances` | stop-instances | not yet | tests/control/test_ec2_operations.py |
+| `StartInstances` | start-instances | not yet | tests/control/test_ec2_operations.py |
 | `RebootInstances` | — | not a console action | tests/control/test_ec2_operations.py |
 | `AssociateIamInstanceProfile` | — | not a console action | tests/control/test_ec2_operations.py |
 | `DescribeIamInstanceProfileAssociations` | — | not a console action | tests/control/test_ec2_operations.py |

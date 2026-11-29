@@ -25,7 +25,7 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 - Console actions (`/api/exec`, the create page): **3**
 - Operations with an emuplane test: **28**
 - Operations blocked on a dependant: **0**
-- Operations shown in the console: **3**
+- Operations shown in the console: **0**
 - Operations that are not console actions: **25**
 - GET operations (Get/List/Head/Describe) shown in the console: **0** of **9**
 - Operations with no emuplane test: **0**
@@ -40,8 +40,8 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `CreateTopic` | create-topic | SNS page › Create topic | tests/control/test_sns_operations.py |
-| `DeleteTopic` | delete-topic | SNS page › Delete topic | tests/control/test_sns_operations.py |
+| `CreateTopic` | create-topic | not yet | tests/control/test_sns_operations.py |
+| `DeleteTopic` | delete-topic | not yet | tests/control/test_sns_operations.py |
 | `ListTopics` | — | not a console action | tests/control/test_sns_operations.py |
 | `GetTopicAttributes` | — | not a console action | tests/control/test_sns_operations.py |
 | `SetTopicAttributes` | — | not a console action | tests/control/test_sns_operations.py |
@@ -54,7 +54,7 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 | `GetSubscriptionAttributes` | — | not a console action | tests/control/test_sns_operations.py |
 | `SetSubscriptionAttributes` | — | not a console action | tests/control/test_sns_operations.py |
 | `ConfirmSubscription` | — | not a console action | tests/control/test_sns_operations.py |
-| `Publish` | publish | SNS page › Publish | tests/control/test_sns_operations.py |
+| `Publish` | publish | not yet | tests/control/test_sns_operations.py |
 | `PublishBatch` | — | not a console action | tests/control/test_sns_operations.py |
 | `TagResource` | — | not a console action | tests/control/test_sns_operations.py |
 | `UntagResource` | — | not a console action | tests/control/test_sns_operations.py |

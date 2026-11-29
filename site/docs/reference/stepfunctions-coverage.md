@@ -25,9 +25,9 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 - Console actions (`/api/exec`, the create page): **3**
 - Operations with an emuplane test: **24**
 - Operations blocked on a dependant: **0**
-- Operations shown in the console: **3**
+- Operations shown in the console: **0**
 - Operations that are not console actions: **21**
-- GET operations (Get/List/Head/Describe) shown in the console: **1** of **10**
+- GET operations (Get/List/Head/Describe) shown in the console: **0** of **10**
 - Operations with no emuplane test: **0**
 
 - Group: **Core** · operations: **24** · Console actions: **3**
@@ -40,11 +40,11 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `CreateStateMachine` | create-state-machine | Step Functions page › Create state machine | tests/control/test_stepfunctions_operations.py |
-| `DeleteStateMachine` | delete-state-machine | Step Functions page › Delete state machine | tests/control/test_stepfunctions_operations.py |
+| `CreateStateMachine` | create-state-machine | not yet | tests/control/test_stepfunctions_operations.py |
+| `DeleteStateMachine` | delete-state-machine | not yet | tests/control/test_stepfunctions_operations.py |
 | `DescribeStateMachine` | — | not a console action | tests/control/test_stepfunctions_operations.py |
 | `UpdateStateMachine` | — | not a console action | tests/control/test_stepfunctions_operations.py |
-| `ListStateMachines` | list-state-machines | Step Functions page › List state machines | tests/control/test_stepfunctions_operations.py |
+| `ListStateMachines` | list-state-machines | not yet | tests/control/test_stepfunctions_operations.py |
 | `StartExecution` | — | not a console action | tests/control/test_stepfunctions_operations.py |
 | `StartSyncExecution` | — | not a console action | tests/control/test_stepfunctions_operations.py |
 | `StopExecution` | — | not a console action | tests/control/test_stepfunctions_operations.py |

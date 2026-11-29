@@ -25,12 +25,6 @@
       "DeleteParameter"
     ]
   },
-  "gui": {
-    "DescribeParameters": "SSM Parameter Store page › List parameters",
-    "PutParameter": "SSM Parameter Store page › Put parameter",
-    "GetParameter": "SSM Parameter Store page › Get parameter",
-    "DeleteParameter": "SSM Parameter Store page › Delete parameter"
-  },
   "not_console": {
     "GetParameters": "not a console action",
     "GetParametersByPath": "not a console action",

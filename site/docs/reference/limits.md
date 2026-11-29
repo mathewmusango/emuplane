@@ -25,6 +25,11 @@ emulator, and where each of those rules lives.
   enablement and MFA delete are not enforced for a client that reaches the
   emulator directly. The shipped composition publishes no emulator port for that
   reason; a lab that publishes `4566` reopens the hole.
+- **ECR scanning is a setting here, not a service.** The emulator stores
+  `imageScanningConfiguration.scanOnPush` and implements neither `StartImageScan`
+  nor `DescribeImageScanFindings`, and its images carry no scan status, so the page
+  shows the setting and offers neither results nor a manual scan. When the endpoint
+  answers them, the Images tab gains *Scan* and a findings view.
 - **The registry's credential is an authentication step, not a control.** Docker
   and Podman send the Basic password `aws ecr get-login-password` issues, which
   the emulator answers with one constant for every account — so the gateway can
@@ -52,11 +57,20 @@ emulator, and where each of those rules lives.
 ## The console menu
 
 - **Only a service with an official mark and a page behind it is offered.** The
-  emulator answers far more than the fourteen entries in the menu; a name that
+  emulator answers far more than the fifteen entries in the menu; a name that
   opened a bare table, or redirected straight back to *All services*, promised a
   page that does not exist. Everything else is reachable over the wire only, and
   the [coverage pages](/docs/reference/) record what each service answers. A menu
   entry is a page plus a mark, never a line in a list.
+
+- **A generic service page is read-only.** Its table is the page; an action belongs
+  to a page built for the service (S3, IAM and ECR today), and the catalogue entries
+  for the other services are reachable through `/api/exec` only.
+
+- **The ECR page covers private repositories and their images.** Repositories,
+  images, the repository policy, the lifecycle policy, tags, tag mutability, scan on
+  push and the registry are on the pages; the docker client's own push, pull and
+  layer upload are over the wire only, and so is the public registry.
 
 ## The account page
 

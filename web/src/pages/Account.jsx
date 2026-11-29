@@ -113,7 +113,7 @@ export default function Account() {
     <Shell
       activeHref="/Account"
       breadcrumbs={[
-        { text: 'Billing and Cost Management' },
+        { text: 'Billing and Cost Management', href: '/Account' },
         { text: 'Account', href: '/Account' },
       ]}
     >

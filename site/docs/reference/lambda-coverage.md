@@ -25,9 +25,9 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 - Console actions (`/api/exec`, the create page): **4**
 - Operations with an emuplane test: **57**
 - Operations blocked on a dependant: **0**
-- Operations shown in the console: **4**
+- Operations shown in the console: **0**
 - Operations that are not console actions: **53**
-- GET operations (Get/List/Head/Describe) shown in the console: **2** of **24**
+- GET operations (Get/List/Head/Describe) shown in the console: **0** of **24**
 - Operations with no emuplane test: **0**
 
 - Group: **Core** · operations: **57** · Console actions: **4**
@@ -41,11 +41,11 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
 | `CreateFunction` | — | not a console action | tests/control/test_lambda_operations.py |
-| `DeleteFunction` | delete-function | Lambda page › Delete function | tests/control/test_lambda_operations.py |
-| `GetFunction` | get-function | Lambda page › Get function | tests/control/test_lambda_operations.py |
+| `DeleteFunction` | delete-function | not yet | tests/control/test_lambda_operations.py |
+| `GetFunction` | get-function | not yet | tests/control/test_lambda_operations.py |
 | `GetFunctionConfiguration` | — | not a console action | tests/control/test_lambda_operations.py |
-| `ListFunctions` | list-functions | Lambda page › List functions | tests/control/test_lambda_operations.py |
-| `Invoke` | invoke-function | Lambda page › Invoke function | tests/control/test_lambda_operations.py |
+| `ListFunctions` | list-functions | not yet | tests/control/test_lambda_operations.py |
+| `Invoke` | invoke-function | not yet | tests/control/test_lambda_operations.py |
 | `UpdateFunctionCode` | — | not a console action | tests/control/test_lambda_operations.py |
 | `UpdateFunctionConfiguration` | — | not a console action | tests/control/test_lambda_operations.py |
 | `AddPermission` | — | not a console action | tests/control/test_lambda_operations.py |

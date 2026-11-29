@@ -1,0 +1,402 @@
+// The ECR page: the repositories table, the create form, a repository's images and the delete dialog.
+
+import { describe, expect, it, vi } from 'vitest'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import App from '../../web/src/App'
+import { RESPONSES, installFetch, renderAt } from './fixtures'
+
+const ACCOUNT = '111111111111'
+
+// The URI cell inserts zero-width spaces so the address can break at its slashes;
+// strip them, and match the mono span itself rather than every ancestor that holds it.
+const uriText = (text) => (_content, element) =>
+  element?.tagName === 'SPAN' &&
+  element.className === 'mono' &&
+  element.textContent.replace(/\u200b/g, '') === text
+
+// A command block is one <pre> with several lines: match on the text it contains.
+const block = (dialog, text) =>
+  within(dialog).getByText(
+    (_content, element) => element?.tagName === 'PRE' && element.textContent.includes(text),
+  )
+const URI = `ministack.example.com/${ACCOUNT}/us-east-1/team/api`
+
+const REPO = {
+  name: 'team/api',
+  kind: 'repository',
+  region: 'us-east-1',
+  owner: { account: ACCOUNT },
+  detail: { uri: URI, tags: 'mutable', encryption: 'AES256', created: 1764000000 },
+}
+
+const IMAGE = {
+  imageDigest: 'sha256:abc123',
+  imageTags: ['v1'],
+  imageSizeInBytes: 2048,
+  imagePushedAt: 1764003600,
+  imageManifestMediaType: 'application/vnd.oci.image.manifest.v1+json',
+}
+
+// One fetch picture per test: what /api/browse answers, and a small in-memory ECR behind /api/exec.
+const ecrFetch = ({ repositories = [REPO], images = [IMAGE], posts = [] } = {}) => {
+  const state = { policy: null, lifecycle: null, tags: [], images: [...images] }
+  const refused = (type, message) => ({
+    ok: false,
+    status: 400,
+    body: JSON.stringify({ __type: type, message }),
+    error: message,
+  })
+  installFetch({
+    '/api/browse': () => ({
+      account: ACCOUNT,
+      region: 'us-east-1',
+      regions: ['us-east-1', 'us-west-2'],
+      service: 'ecr',
+      resources: repositories,
+    }),
+    '/api/exec': (_url, init) => {
+      const sent = JSON.parse(init.body)
+      posts.push(sent)
+      const params = sent.params || {}
+      switch (sent.operation) {
+        case 'describe-images':
+          return { ok: true, status: 200, body: JSON.stringify({ imageDetails: state.images }) }
+        case 'batch-get-image':
+          // The manifest is where the real image size lives: config plus layers.
+          return {
+            ok: true,
+            status: 200,
+            body: JSON.stringify({
+              images: [
+                {
+                  imageId: { imageDigest: IMAGE.imageDigest },
+                  imageManifest: JSON.stringify({
+                    config: { size: 512 },
+                    layers: [{ size: 1048576 }, { size: 1024 }],
+                  }),
+                },
+              ],
+            }),
+          }
+        case 'create-repository':
+          return { ok: true, status: 200, body: JSON.stringify({ repository: { repositoryName: params.repositoryName } }) }
+        case 'get-repository-policy':
+          return state.policy
+            ? { ok: true, status: 200, body: JSON.stringify({ policyText: state.policy }) }
+            : refused('RepositoryPolicyNotFoundException', 'Repository policy does not exist for the repository')
+        case 'set-repository-policy':
+          state.policy = params.policyText
+          return { ok: true, status: 200, body: '{}' }
+        case 'delete-repository-policy':
+          state.policy = null
+          return { ok: true, status: 200, body: '{}' }
+        case 'get-lifecycle-policy':
+          return state.lifecycle
+            ? { ok: true, status: 200, body: JSON.stringify({ lifecyclePolicyText: state.lifecycle }) }
+            : refused('LifecyclePolicyNotFoundException', 'Lifecycle policy does not exist for the repository')
+        case 'put-lifecycle-policy':
+          state.lifecycle = params.lifecyclePolicyText
+          return { ok: true, status: 200, body: '{}' }
+        case 'delete-lifecycle-policy':
+          state.lifecycle = null
+          return { ok: true, status: 200, body: '{}' }
+        case 'list-tags':
+          return { ok: true, status: 200, body: JSON.stringify({ tags: state.tags }) }
+        case 'tag-resource':
+          state.tags = params.tags.split(',').map((pair) => {
+            const [key, value] = pair.split('=').map((part) => part.trim())
+            return { Key: key, Value: value }
+          })
+          return { ok: true, status: 200, body: '{}' }
+        case 'untag-resource':
+          state.tags = state.tags.filter((tag) => !params.tagKeys.split(',').map((key) => key.trim()).includes(tag.Key))
+          return { ok: true, status: 200, body: '{}' }
+        case 'describe-registry':
+          return { ok: true, status: 200, body: JSON.stringify({ registryId: ACCOUNT, replicationConfiguration: { rules: [] } }) }
+        default:
+          return { ok: true, status: 200, body: '{}' }
+      }
+    },
+  })
+  return posts
+}
+
+describe('ecr', () => {
+  it('lists the repositories with their URI and created time', async () => {
+    ecrFetch()
+    renderAt(<App />, ['/ecr/home'])
+    expect(await screen.findByText('team/api')).toBeTruthy()
+    expect((await screen.findAllByText(uriText(URI))).length).toBeGreaterThan(0)
+    // AWS's own columns, and no page-level hero above the table.
+    expect(screen.getByRole('columnheader', { name: 'Repository name' })).toBeTruthy()
+    expect(screen.getByRole('columnheader', { name: 'Created at' })).toBeTruthy()
+    // The two settings AWS's list carries beside the creation time.
+    expect(screen.getByRole('columnheader', { name: 'Tag immutability' })).toBeTruthy()
+    expect(screen.getByRole('columnheader', { name: 'Encryption type' })).toBeTruthy()
+    expect(screen.getAllByText('Mutable').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('AES256').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Private registry').length).toBeGreaterThan(0)
+  })
+
+  it('creates a repository from the create page and reports it on the list', async () => {
+    const posts = ecrFetch()
+    renderAt(<App />, ['/ecr/home'])
+    await screen.findByText('team/api')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Create repository' }))
+    const name = await screen.findByRole('textbox', { name: 'Repository name' })
+    await userEvent.type(name, 'team/web')
+    await userEvent.click(screen.getByRole('button', { name: 'Create repository' }))
+
+    await waitFor(() =>
+      expect(posts.some((post) => post.operation === 'create-repository')).toBe(true),
+    )
+    expect(posts.find((post) => post.operation === 'create-repository')).toMatchObject({
+      service: 'ecr',
+      params: { repositoryName: 'team/web', imageTagMutability: 'MUTABLE', scanOnPush: false },
+    })
+    expect(await screen.findByText('Repository team/web created.')).toBeTruthy()
+  })
+
+  it('deletes the selected repository after its name is typed', async () => {
+    const posts = ecrFetch()
+    renderAt(<App />, ['/ecr/home'])
+    await screen.findByText('team/api')
+
+    // The first checkbox is the header's select-all; the second is the repository's row.
+    fireEvent.click(screen.getAllByRole('checkbox')[1])
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Actions' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Delete team/api?' })
+    await user.type(within(dialog).getByRole('textbox'), 'team/api')
+    await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
+
+    await waitFor(() =>
+      expect(posts.some((post) => post.operation === 'delete-repository')).toBe(true),
+    )
+    expect(posts.find((post) => post.operation === 'delete-repository').params).toEqual({
+      repositoryName: 'team/api',
+      force: false,
+    })
+    expect(await screen.findByText('Repository team/api deleted.')).toBeTruthy()
+  })
+
+  it("reads a repository's images from DescribeImages", async () => {
+    const posts = ecrFetch()
+    renderAt(<App />, ['/ecr/repositories/team%2Fapi'])
+    await userEvent.click(await screen.findByRole('tab', { name: 'Images' }))
+    expect(await screen.findByText('v1')).toBeTruthy()
+    expect(screen.getByText('sha256:abc123')).toBeTruthy()
+    expect(screen.getByText('1.00 MB')).toBeTruthy()
+    // The media type is named, not shown as a bare `v1+json` that an index shares.
+    expect(screen.getByText('OCI')).toBeTruthy()
+    // The emulator reports no pull time, so the column is not drawn rather than filled with dashes.
+    expect(screen.queryByText('Last pulled at')).toBeNull()
+    expect(posts.find((post) => post.operation === 'describe-images')).toMatchObject({
+      service: 'ecr',
+      operation: 'describe-images',
+      params: { repositoryName: 'team/api' },
+    })
+  })
+
+  it('offers the repository\'s own tabs, in the console\'s order', async () => {
+    ecrFetch()
+    renderAt(<App />, ['/ecr/repositories/team%2Fapi'])
+    const tabs = await screen.findAllByRole('tab')
+    expect(tabs.map((tab) => tab.textContent.trim())).toEqual([
+      'Summary',
+      'Images',
+      'Lifecycle policy',
+      'Permissions',
+      'Repository tags',
+    ])
+  })
+
+  it('shows the repository details on Summary', async () => {
+    ecrFetch()
+    renderAt(<App />, ['/ecr/repositories/team%2Fapi'])
+    expect(await screen.findByText('Repository details')).toBeTruthy()
+    expect((await screen.findAllByText(uriText(URI))).length).toBeGreaterThan(0)
+    expect(screen.getByText('arn:aws:ecr:us-east-1:111111111111:repository/team/api')).toBeTruthy()
+    expect(screen.getByText('Configuration')).toBeTruthy()
+    // Scanning is a stored setting: the page says so rather than offering a Scan that would fail.
+    expect(screen.getByText(/runs no scanner and\s+answers no findings/)).toBeTruthy()
+  })
+
+  it('writes a repository policy from the Permissions tab and reads it back', async () => {
+    const posts = ecrFetch()
+    renderAt(<App />, ['/ecr/repositories/team%2Fapi'])
+    await userEvent.click(await screen.findByRole('tab', { name: 'Permissions' }))
+    expect(await screen.findByText('No statements. No repository permission policy is set.')).toBeTruthy()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Edit JSON' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Edit permissions policy' })
+    const editor = within(dialog).getByRole('textbox')
+    await userEvent.clear(editor)
+    await userEvent.type(editor, '{{"Version":"2012-10-17"}')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+
+    await waitFor(() =>
+      expect(posts.filter((post) => post.operation === 'set-repository-policy').length).toBe(1),
+    )
+    expect(posts.find((post) => post.operation === 'set-repository-policy').params).toMatchObject({
+      repositoryName: 'team/api',
+      policyText: '{"Version":"2012-10-17"}',
+    })
+    // The page reads the policy back rather than assuming the write landed.
+    expect((await screen.findAllByText('{"Version":"2012-10-17"}')).length).toBeGreaterThan(0)
+  })
+
+  it('adds and removes tags one key and value at a time', async () => {
+    const posts = ecrFetch()
+    renderAt(<App />, ['/ecr/repositories/team%2Fapi'])
+    await userEvent.click(await screen.findByRole('tab', { name: 'Repository tags' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Edit repository tags' })
+    await userEvent.type(within(dialog).getByLabelText('Tag key'), 'owner')
+    await userEvent.type(within(dialog).getByLabelText('Tag value'), 'platform')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByText('platform')).toBeTruthy()
+    expect(posts.find((post) => post.operation === 'tag-resource').params).toEqual({
+      repositoryName: 'team/api',
+      tags: 'owner=platform',
+    })
+
+    fireEvent.click(screen.getAllByRole('checkbox')[1])
+    await userEvent.click(screen.getByRole('button', { name: 'Remove' }))
+    await waitFor(() =>
+      expect(posts.some((post) => post.operation === 'untag-resource')).toBe(true),
+    )
+    expect(posts.find((post) => post.operation === 'untag-resource').params).toEqual({
+      repositoryName: 'team/api',
+      tagKeys: 'owner',
+    })
+  })
+
+  it('creates a lifecycle rule from the form', async () => {
+    const posts = ecrFetch()
+    renderAt(<App />, ['/ecr/repositories/team%2Fapi'])
+    await userEvent.click(await screen.findByRole('tab', { name: 'Lifecycle policy' }))
+    expect(await screen.findByText('No lifecycle policy was found for this registry.')).toBeTruthy()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Create rule' }))
+    expect(await screen.findByText('Create lifecycle rule')).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() =>
+      expect(posts.some((post) => post.operation === 'put-lifecycle-policy')).toBe(true),
+    )
+    const saved = JSON.parse(
+      posts.find((post) => post.operation === 'put-lifecycle-policy').params.lifecyclePolicyText,
+    )
+    expect(saved.rules[0]).toMatchObject({
+      rulePriority: 1,
+      selection: { tagStatus: 'tagged', countType: 'sinceImagePushed', countNumber: 1 },
+      action: { type: 'expire' },
+    })
+  })
+
+  it('reads a refused policy as no policy, not as a failure', async () => {
+    ecrFetch()
+    const base = globalThis.fetch
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url, init = {}) => {
+        const sent = init.body ? JSON.parse(init.body) : {}
+        if (sent.operation === 'get-repository-policy') {
+          // The control mirrors the emulator's status, so the refusal arrives as HTTP 400.
+          return {
+            ok: false,
+            status: 400,
+            text: async () =>
+              JSON.stringify({
+                ok: false,
+                status: 400,
+                error: "Repository policy does not exist for the repository with name 'team/api'",
+                body: '{"__type":"RepositoryPolicyNotFoundException"}',
+              }),
+          }
+        }
+        return base(url, init)
+      }),
+    )
+    renderAt(<App />, ['/ecr/repositories/team%2Fapi'])
+    await userEvent.click(await screen.findByRole('tab', { name: 'Permissions' }))
+    expect(
+      await screen.findByText(
+        'No statements. No repository permission policy is set.',
+      ),
+    ).toBeTruthy()
+    expect(screen.queryByText('Could not read the repository policy')).toBeNull()
+  })
+
+  it('follows the gateway address the deployment reports', async () => {
+    // Changing the deployment's gateway must change every address the page prints.
+    const original = RESPONSES['/api/meta']
+    RESPONSES['/api/meta'] = { ...original, gateway: 'https://gateway.example.org' }
+    try {
+      ecrFetch()
+      renderAt(<App />, ['/ecr/home'])
+      expect(
+        await screen.findByText(uriText(`gateway.example.org/${ACCOUNT}/us-east-1/team/api`)),
+      ).toBeTruthy()
+
+      fireEvent.click(screen.getAllByRole('checkbox')[1])
+      await userEvent.click(screen.getByRole('button', { name: 'View push commands' }))
+      const dialog = await screen.findByRole('dialog', { name: 'View push commands' })
+      // The login names the host alone; the tenant travels in the repository path.
+      expect(
+        within(dialog).getByText(
+          `aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin gateway.example.org`,
+        ),
+      ).toBeTruthy()
+      // The dialog shows the latest and a tag of your own, side by side.
+      expect(
+        block(dialog, `docker push gateway.example.org/${ACCOUNT}/us-east-1/team/api:latest`),
+      ).toBeTruthy()
+      expect(
+        block(dialog, `docker push gateway.example.org/${ACCOUNT}/us-east-1/team/api:<tag>`),
+      ).toBeTruthy()
+      expect(block(dialog, 'docker build -t team/api:<tag> .')).toBeTruthy()
+      // Nothing to configure, and nothing to pull: the dialog is the commands alone.
+      expect(within(dialog).queryByText('Requirement')).toBeNull()
+      expect(within(dialog).queryByText(/docker pull/)).toBeNull()
+    } finally {
+      RESPONSES['/api/meta'] = original
+    }
+  })
+
+  it('keeps the tenant in the path when the gateway is an address', async () => {
+    // An address used to lose the tenant; now the path carries it, so nothing is lost.
+    const original = RESPONSES['/api/meta']
+    RESPONSES['/api/meta'] = { ...original, gateway: 'http://127.0.0.1:4571' }
+    try {
+      ecrFetch()
+      renderAt(<App />, ['/ecr/home'])
+      expect(
+        await screen.findByText(uriText(`127.0.0.1:4571/${ACCOUNT}/us-east-1/team/api`)),
+      ).toBeTruthy()
+
+      fireEvent.click(screen.getAllByRole('checkbox')[1])
+      await userEvent.click(screen.getByRole('button', { name: 'View push commands' }))
+      const dialog = await screen.findByRole('dialog', { name: 'View push commands' })
+      expect(
+        block(dialog, `docker push 127.0.0.1:4571/${ACCOUNT}/us-east-1/team/api:<tag>`),
+      ).toBeTruthy()
+    } finally {
+      RESPONSES['/api/meta'] = original
+    }
+  })
+
+  it('reads the registry from DescribeRegistry', async () => {
+    ecrFetch()
+    renderAt(<App />, ['/ecr/registry'])
+    expect(await screen.findByText(ACCOUNT)).toBeTruthy()
+    expect(screen.getByText('Not configured')).toBeTruthy()
+  })
+})

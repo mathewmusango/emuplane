@@ -9,6 +9,7 @@ import IAMSection from './pages/IAMSection'
 import BucketDetail from './pages/BucketDetail'
 import AccessPoints from './pages/AccessPoints'
 import CreateAccessPoint from './pages/CreateAccessPoint'
+import { ECRCreate, ECRRegistry, ECRRepository, ECRRepositories } from './pages/ECR'
 import Account from './pages/Account'
 import SecurityCredentials from './pages/SecurityCredentials'
 import About from './pages/About'
@@ -40,6 +41,11 @@ export default function App() {
         {/* Access points are S3 Control, so their pages hang off S3's nav; directory buckets have no backend here. */}
         <Route path="/s3/access-points" element={<AccessPoints />} />
         <Route path="/s3/access-points/create" element={<CreateAccessPoint />} />
+        {/* ECR has its own pages: Repositories, Create repository, and one repository's images. */}
+        <Route path="/ecr/home" element={<ECRRepositories />} />
+        <Route path="/ecr/create" element={<ECRCreate />} />
+        <Route path="/ecr/registry" element={<ECRRegistry />} />
+        <Route path="/ecr/repositories/:name" element={<ECRRepository />} />
         <Route path="/iam/dashboard" element={<IAMSection section="dashboard" />} />
         <Route path="/iam/users" element={<IAMSection section="users" />} />
         <Route path="/iam/groups" element={<IAMSection section="groups" />} />

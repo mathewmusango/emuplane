@@ -27,12 +27,6 @@
       "DescribeLogStreams"
     ]
   },
-  "gui": {
-    "DescribeLogGroups": "CloudWatch Logs page \u203a List log groups",
-    "CreateLogGroup": "CloudWatch Logs page \u203a Create log group",
-    "DeleteLogGroup": "CloudWatch Logs page \u203a Delete log group",
-    "DescribeLogStreams": "CloudWatch Logs page \u203a List streams"
-  },
   "not_console": {
     "CreateLogStream": "not a console action",
     "DeleteLogStream": "not a console action",

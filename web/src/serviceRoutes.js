@@ -5,6 +5,7 @@ export const SERVICE_ROUTES = {
   s3tables: '/s3/table-buckets',
   s3files: '/s3/files',
   iam: '/iam/dashboard',
+  ecr: '/ecr/home',
 }
 
 export function serviceHref(name) {

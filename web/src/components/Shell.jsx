@@ -22,8 +22,6 @@ const navItems = () => [
   { type: 'link', text: 'Home', href: '/' },
   { type: 'link', text: 'All services', href: '/services' },
   { type: 'divider' },
-  { type: 'link', text: 'Request inspector', href: '/traffic' },
-  { type: 'divider' },
   ...accountItems(),
 ]
 
@@ -105,6 +103,7 @@ export function Shell({ activeHref, breadcrumbs = [], children }) {
     const parts = location.pathname.split('/').filter(Boolean)
     if (parts[0] === 's3') return 's3'
     if (parts[0] === 'iam') return 'iam'
+    if (parts[0] === 'ecr') return 'ecr'
     return parts.length === 2 && (parts[1] === 'home' || parts[1] === 'create')
       ? parts[0]
       : ''
@@ -173,6 +172,22 @@ export function Shell({ activeHref, breadcrumbs = [], children }) {
         },
         { type: 'divider' },
         { type: 'link', text: 'API explorer', href: '/iam/home' },
+        { type: 'link', text: 'All services', href: '/services' },
+        { type: 'divider' },
+        ...accountItems(),
+      ]
+    }
+    if (serviceHome === 'ecr') {
+      return [
+        {
+          type: 'section',
+          text: 'Private registry',
+          items: [
+            { type: 'link', text: 'Repositories', href: serviceBase },
+            { type: 'link', text: 'Registry', href: '/ecr/registry' },
+          ],
+        },
+        { type: 'divider' },
         { type: 'link', text: 'All services', href: '/services' },
         { type: 'divider' },
         ...accountItems(),
@@ -271,9 +286,13 @@ export function Shell({ activeHref, breadcrumbs = [], children }) {
                     : serviceBase
                 : serviceHome === 'iam'
                   ? location.pathname
-                  : serviceHome
-                    ? serviceBase
-                    : activeHref || location.pathname
+                  : serviceHome === 'ecr'
+                    ? location.pathname === '/ecr/registry'
+                      ? '/ecr/registry'
+                      : serviceBase
+                    : serviceHome
+                      ? serviceBase
+                      : activeHref || location.pathname
             }
             items={serviceHome ? serviceNav() : navItems()}
             onFollow={({ detail }) => {
