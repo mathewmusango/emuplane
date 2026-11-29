@@ -85,17 +85,10 @@ export default function About() {
                   {meta?.version || 'dev'}
                 </Box>
                 <Box>
-                  <Box variant="awsui-key-label">Backend</Box>
-                  {meta?.backend || 'unknown'}
-                  {meta?.backend_id && meta.backend_id !== meta.backend
-                    ? ` (${meta.backend_id})`
-                    : ''}
-                </Box>
-                <Box>
                   <Box variant="awsui-key-label">Emulator</Box>
                   <StatusIndicator type={emulator.reachable ? 'success' : 'error'}>
                     {emulator.reachable
-                      ? `reachable · ${meta?.backend_id || 'emulator'} ${emulator.version || '?'}`
+                      ? `reachable · ${meta?.backend || meta?.backend_id || 'emulator'} ${emulator.version || '?'}`
                       : 'unreachable'}
                   </StatusIndicator>
                   {!emulator.reachable && emulator.error && (

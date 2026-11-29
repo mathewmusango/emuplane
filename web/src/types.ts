@@ -30,6 +30,8 @@ export interface UpdateMeResult {
 
 export interface Meta {
   product: string
+  /** The version **About** reports: what the image was built as. */
+  version?: string
   api_version: string
   recent_limit?: number
   emulator_version: string

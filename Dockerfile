@@ -51,6 +51,16 @@ COPY --chown=10001:10001 control/app.py control/accesspoints.py control/buckets.
 # The first-setup job, so `docker compose run bootstrap` needs no mount or checkout.
 COPY --chown=10001:10001 bootstrap /app/bootstrap
 
+# The version About reports, taken from the release the source is at: nothing in a deployment
+# types it. The release build passes no argument, so the newest CHANGELOG entry is baked in;
+# `--build-arg EP_VERSION=dev` says "a source build".
+ARG EP_VERSION=""
+COPY CHANGELOG.md /tmp/CHANGELOG.md
+RUN version="${EP_VERSION:-$(sed -n '/^## \[v\?[0-9][0-9.]*\]/ { s/^## \[v\?\([0-9][0-9.]*\)\].*/\1/; p; q; }' /tmp/CHANGELOG.md)}" \
+    && printf '%s\n' "${version:-dev}" > /app/VERSION \
+    && chown 10001:10001 /app/VERSION \
+    && rm /tmp/CHANGELOG.md
+
 # The control API, and the AWS gateway that fronts the emulator.
 EXPOSE 4570 4571
 

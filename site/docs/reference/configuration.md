@@ -17,23 +17,32 @@ That split is the porting contract:
 - **Deployment settings** — image, network, container names and published ports.
   They never reach the container.
 
+Two things a deployment used to state are read instead, because a wrong value there
+is silent:
+
+- **The backend** is whatever the emulator's own health route says it is —
+  `/_ministack/health` is MiniStack's, and `/health` is what everything else answers —
+  so `EP_BACKEND` is gone. An emulator that answers neither reads as `generic`.
+- **The version** is baked into the image at build: the newest CHANGELOG entry for a
+  release, `dev` for a source build. About reports it, and nothing in `.env` can say
+  otherwise unless `EP_VERSION` overrides it deliberately.
+
 ## Container settings
 
 | Key | Default | What it does |
 | --- | --- | --- |
-| `EP_BACKEND` | `ministack` | backend profile; `ministack` is the tested one (MiniStack 1.5.40-full), and `generic` is the neutral fallback for an emulator this repository has not been tested against |
 | `EP_BACKEND_URL` | `http://localhost:4566` | the emulator endpoint the control talks to; the default is the single-host lab, and a container sets its own because `localhost` there is the container |
 | `EP_CONSOLE_URL` | `http://localhost:4570` | the address a browser uses; set it to the proxy's address behind one |
-| `EP_GATEWAY_URL` | `http://localhost:4571` | the address clients sign against; set it to the proxy's address behind one |
+| `EP_GATEWAY_URL` | `http://localhost:4571` | the address clients sign against; set it to the proxy's address behind one. The console derives every client address from it — the ECR registry host, the endpoints on Home and About — so changing this one value changes them all |
 | `EP_STORE_ACCOUNT` | `111111111111` | account the control reads its own DynamoDB tables as |
 | `EP_STORE_REGION` | `us-east-1` | region those tables live in |
 | `EP_STORE_URL` | empty | where the control's own tables live; **empty means `EP_BACKEND_URL`**, so repointing the backend moves the accounts with it |
 | `EP_POLL_SECONDS` | `10` | seconds between emulator health polls |
 | `EP_SESSION_SECONDS` | `28800` | session lifetime, extended on activity |
 | `EP_STARTUP_WAIT_SECONDS` | `60` | how long the container waits for the emulator at startup before it exits with the store's message |
-| `EP_RECENT_LIMIT` | `5` | services under **Recently visited** |
 | `EP_IMAGE_SIZE_CACHE_SECONDS` | `0` | how long the control reuses the image sizes it read from a repository's manifests; **0 means no cache**, so a push shows its size on the next page load. A cached repository shows a new push once the entry expires |
-| `EP_VERSION` | `dev` | the version the console reports on **About**; the shipped compose stamps the release into it, so a build run from source says `dev` |
+| `EP_RECENT_LIMIT` | `5` | services under **Recently visited** |
+| `EP_VERSION` | empty | overrides the version **About** reports. Leave it empty: the image is built with the newest CHANGELOG entry in `/app/VERSION` (a build may pass `--build-arg EP_VERSION=dev` to say it is a source build), so no deployment types it and none can go stale |
 | `TZ` | `Africa/Nairobi` | zone the console renders timestamps in |
 
 Mail is optional, for the password-reset link:
