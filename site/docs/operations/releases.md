@@ -123,8 +123,9 @@ Each release publishes four images from the same Dockerfile:
 | `vX.Y.Z-bootstrap` (and `X.Y.Z-bootstrap`) | the first-setup job only |
 
 Only the all-in-one image carries `latest`, so the floating tag never names a partial
-image. The compose files pin the all-in-one; the role images are for a deployment that
-runs each part as its own workload (Kubernetes), where `--role` is the same switch.
+image. `docker-compose.yml` and `docker-compose.all.yml` pin the all-in-one;
+`docker-compose.roles.yml` runs the role images as four services, the shape a
+Kubernetes deployment uses, where `--role` is the same switch.
 
 `workflow_dispatch` is exempt from the `GITHUB_TOKEN` recursion rule, which is why
 the tagging run can start the release itself without a personal token.

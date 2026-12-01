@@ -66,20 +66,31 @@ def tag_exists(root: Path, version: str) -> bool:
     return bool(found)
 
 
-COMPOSE_FILES = ("docker-compose.yml", "docker-compose.all.yml", "docker-compose.socket.yml")
+COMPOSE_FILES = (
+    "docker-compose.yml",
+    "docker-compose.all.yml",
+    "docker-compose.socket.yml",
+    "docker-compose.roles.yml",
+)
 
 
 def compose_tags(root: Path) -> dict[str, str]:
-    """Each compose file's pinned image version, so both stacks move with the release."""
+    """Each compose file's pinned image version, so every stack moves with the release.
+
+    A roles file names more than one image; they must all be the same version.
+    """
     tags = {}
     for name in COMPOSE_FILES:
         path = root / name
         if not path.is_file():
             continue
-        found = re.search(
-            r"ghcr\.io/[^:\s]+/emuplane:(\d+\.\d+\.\d+)", path.read_text(encoding="utf-8")
+        versions = set(
+            re.findall(
+                r"ghcr\.io/[^:\s]+/emuplane:(\d+\.\d+\.\d+)",
+                path.read_text(encoding="utf-8"),
+            )
         )
-        tags[name] = found.group(1) if found else ""
+        tags[name] = versions.pop() if len(versions) == 1 else ""
     return tags
 
 
