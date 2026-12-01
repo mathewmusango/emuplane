@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import AppLayout from '@cloudscape-design/components/app-layout'
+import PageGuide from './PageGuide'
 import BreadcrumbGroup from '@cloudscape-design/components/breadcrumb-group'
 import SideNavigation from '@cloudscape-design/components/side-navigation'
 import { useSession } from '../context'
@@ -311,7 +312,12 @@ export function Shell({ activeHref, breadcrumbs = [], children }) {
             }}
           />
         }
-        content={children}
+        content={
+          <>
+            <PageGuide />
+            {children}
+          </>
+        }
         toolsHide
       />
       </div>
