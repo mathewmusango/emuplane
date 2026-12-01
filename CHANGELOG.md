@@ -8,6 +8,12 @@ under `Unreleased`, and are the only part of this file written by hand.
 
 ## [Unreleased]
 
+## [v0.12.1] - 2026-12-01
+
+### Fixed
+
+- Recently visited only records the generic resource list ([#423](https://github.com/mathewmusango/emuplane/issues/423)) ([0e77eaf](https://github.com/mathewmusango/emuplane/commit/0e77eaf00eed407d553f01e0aa83297bb5728524))
+
 ## [v0.12.0] - 2026-12-01
 
 ### Added
