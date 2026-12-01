@@ -57,7 +57,7 @@ def table(found: list[tuple[str, str]]) -> str:
 
 
 def main() -> int:
-    app = control_dir() / "control" / "app.py"
+    app = control_dir() / "control" / "web.py"
     if not app.is_file():
         raise SystemExit(f"api_reference: {app} is not there")
 

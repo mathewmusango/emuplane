@@ -198,9 +198,9 @@ def test_an_upload_needs_a_key(console):
         connection.close()
 
 
-def test_a_file_over_the_cap_is_refused(control, console, monkeypatch):
+def test_a_file_over_the_cap_is_refused(control, console, web_module, monkeypatch):
     _bucket(console)
-    monkeypatch.setattr(control, "MAX_UPLOAD_BYTES", 8)
+    monkeypatch.setattr(web_module, "MAX_UPLOAD_BYTES", 8)
     status, body = upload(console, "too-big.bin", b"more than eight bytes")
     assert status == 413
     assert "uploads up to 8" in body

@@ -14,7 +14,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import control_routes  # noqa: E402
 import openapi  # noqa: E402
 
-APP = ROOT / "control" / "app.py"
+APP = ROOT / "control" / "web.py"
 
 
 def test_a_literal_route_is_its_own_path():

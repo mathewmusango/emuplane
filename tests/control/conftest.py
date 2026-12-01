@@ -159,13 +159,28 @@ def control(s3_endpoint):
     os.environ["EP_CONSOLE_URL"] = "http://console.test"
     os.environ["EP_POLL_SECONDS"] = "3600"
 
-    sys.modules.pop("app", None)
+    # The split modules read the environment at import, so all of them are dropped and
+    # rebuilt against the stand-in endpoint; keeping one would leave a stale endpoint behind.
+    for name in ("app", "web", "gateway", "core.state"):
+        sys.modules.pop(name, None)
     sys.modules["store"] = module
     if str(ROOT / "control") not in sys.path:
         sys.path.insert(0, str(ROOT / "control"))
     import app  # noqa: PLC0415 - imported once, after the store is in place
 
     return app
+
+
+@pytest.fixture(scope="session")
+def state(control):
+    """`core.state` as the split modules imported it: a patch here is seen by the functions defined in it."""
+    return sys.modules["core.state"]
+
+
+@pytest.fixture(scope="session")
+def web_module(control):
+    """Where `ControlHandler` is defined: a name its methods read is patched here, not on `core.state`."""
+    return sys.modules["web"]
 
 
 def _serve(handler):

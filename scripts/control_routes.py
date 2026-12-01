@@ -1,4 +1,4 @@
-"""Read the control's route table out of `control/app.py`.
+"""Read the control's route table out of `control/web.py`.
 
 One reader for both consumers — the docs page (`site/scripts/api_reference.py`)
 and the OpenAPI document (`scripts/openapi.py`) — so the two cannot drift.
@@ -30,14 +30,14 @@ PARAMETERS = {
 }
 
 
-def dispatchers(lines: list[str]) -> dict[str, tuple[int, int]]:
+def dispatchers(lines: list[str], source: str) -> dict[str, tuple[int, int]]:
     found = {}
     for index, line in enumerate(lines):
         match = re.match(r"^    def (_route_(?:get|post|delete))\(self\)", line)
         if match:
             found[match.group(1)] = index
     if not found:
-        raise SystemExit("control_routes: no `_route_*` dispatchers in app.py")
+        raise SystemExit(f"control_routes: no `_route_*` dispatchers in {source}")
 
     ranges = {}
     starts = sorted(found.items(), key=lambda item: item[1])
@@ -51,7 +51,7 @@ def routes(app: Path) -> list[tuple[str, str]]:
     """Every (method, path) the control dispatches, regex routes included."""
     lines = app.read_text(encoding="utf-8").splitlines()
     found: set[tuple[str, str]] = set()
-    for name, (start, end) in dispatchers(lines).items():
+    for name, (start, end) in dispatchers(lines, app.name).items():
         method = METHODS[name]
         block = lines[start:end]
         index = 0

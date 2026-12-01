@@ -227,7 +227,9 @@ def test_the_object_lambda_section_answers_for_the_page_region(console):
     )
 
 
-def test_s3_control_calls_name_the_account_in_the_header(control, console, monkeypatch):
+def test_s3_control_calls_name_the_account_in_the_header(
+    control, console, state, monkeypatch
+):
     """S3 Control refuses a call without `x-amz-account-id`, so the page must send it, signed in its region."""
     seen = []
 
@@ -235,7 +237,7 @@ def test_s3_control_calls_name_the_account_in_the_header(control, console, monke
         seen.append((service, account, region, method, path, dict(extra_headers or {})))
         return 200, "<ListAccessPointsResult><AccessPointList /></ListAccessPointsResult>"
 
-    monkeypatch.setattr(control, "signed_rest", fake)
+    monkeypatch.setattr(state, "signed_rest", fake)
     status, body = _list(console, region="us-west-2")
     assert status == 200, body
     service, account, region, method, path, headers = seen[0]
@@ -257,10 +259,10 @@ def _page(host: str, path: str):
         connection.close()
 
 
-def test_a_page_opens_by_its_url(console, control, tmp_path, monkeypatch):
+def test_a_page_opens_by_its_url(console, control, state, tmp_path, monkeypatch):
     """A page you cannot open directly is a page you cannot bookmark: the SPA shell answers at any depth under `/s3/`."""
     (tmp_path / "index.html").write_text("<!doctype html><title>Emuplane</title>")
-    monkeypatch.setattr(control, "STATIC_DIR", str(tmp_path))
+    monkeypatch.setattr(state, "STATIC_DIR", str(tmp_path))
     for path in ("/s3/access-points", "/s3/access-points/create", "/s3/buckets/logs-bucket"):
         status, kind, body = _page(console, path)
         assert status == 200, path
