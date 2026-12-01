@@ -59,3 +59,11 @@ API by talking to a Docker API. A pod has no such socket, so those five services
 start containers on Kubernetes; everything else is a record. This is the same limitation
 listed in [Limits](../reference/limits.md), and why the lab runs them on a VM with the
 Podman socket mounted.
+
+## Private overrides
+
+Every file here is generic, so another user can import it. A cluster-specific override —
+a destination, a host, a secret — goes in a gitignored file: a `*.local.yaml` or
+`*.lab.yaml` beside the manifests, a `lab/` overlay under `kubernetes/kustomize/overlays/`,
+a `values.local.yaml` in a chart, or an `application.local.yaml` beside the Argo CD
+Application.

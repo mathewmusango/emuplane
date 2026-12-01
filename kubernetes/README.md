@@ -49,9 +49,14 @@ retry (their pods restart) until the Job completes. Re-run it with
 
 ## Private overrides
 
-`application.local.yaml` beside the Application and `values.local.yaml` in the chart are
-gitignored, like `.env` and `compose.lab.yml`: a cluster-specific destination, a secret
-or a value for your own host stays out of the repository.
+Every committed file is generic, and every shape has a gitignored place for a
+cluster-specific override, like `.env` and `compose.lab.yml`:
+
+- manifest: a `*.local.yaml` or `*.lab.yaml` beside the manifests
+- kustomize: an overlay under `kubernetes/kustomize/overlays/lab/`, or any `*.local.yaml`
+- helm: `values.local.yaml` / `values.lab.yaml` in a chart
+- argo-cd: `application.local.yaml` / `application.lab.yaml` beside the Application
+- credentials: any `*.kubeconfig`
 
 ## Limits
 

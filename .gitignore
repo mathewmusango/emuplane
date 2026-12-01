@@ -4,10 +4,13 @@
 # Written by release-plan to carry the decision between steps, never committed.
 /decision.json
 /compose.dev.yml
-# Kubernetes: cluster-specific Applications, value overrides and credentials are
-# private, like compose.lab.yml and .env. The committed files are generic.
+# Kubernetes: cluster-specific applications, overlays, values and credentials are
+# private, like compose.lab.yml and .env. Every committed file is generic; an override
+# for your own cluster goes in one of these.
 kubernetes/**/*.local.yaml
-kubernetes/**/values.lab.yaml
+kubernetes/**/*.lab.yaml
+kubernetes/kustomize/overlays/lab/
+kubernetes/helm/**/charts/
 *.kubeconfig
 *.bak
 __pycache__/
