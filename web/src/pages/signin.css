@@ -12,19 +12,19 @@
    empty space around the card the same colour — including any area beyond the
    viewport, which a headless full-page capture exposes. */
 body {
-  background: #f3f6fc;
+  background: var(--emu-page-bg);
 }
 
 body.awsui-dark-mode {
-  background: #0a1220;
+  background: var(--emu-page-bg);
 }
 
 .signin {
   min-height: 100vh;
   display: flex;
   justify-content: center;
-  align-items: flex-start;
-  padding: 44px 16px 64px;
+  align-items: center;
+  padding: 4vh 16px;
 }
 
 /* The card plus the row inside it: the mark on the left, the theme switch on the
@@ -34,7 +34,7 @@ body.awsui-dark-mode {
 .signin__card {
   position: relative;
   width: 100%;
-  max-width: 25rem;
+  max-width: 27rem;
 }
 
 .signin__body {
@@ -342,4 +342,50 @@ body.awsui-dark-mode {
   background: rgba(255, 153, 0, 0.14);
 }
 
-.awsui-dark-mode 
+/* ---- modern polish ---------------------------------------------------- */
+
+/* The page has a little atmosphere: two soft glows over the cool page colour, so the
+   card looks like it floats rather than sits on a flat fill. */
+.signin {
+  background:
+    radial-gradient(55rem 38rem at 50% -12%, rgba(255, 138, 31, 0.16), transparent 62%),
+    radial-gradient(46rem 34rem at 88% 18%, rgba(27, 79, 216, 0.12), transparent 60%),
+    var(--emu-page-bg);
+}
+
+body.awsui-dark-mode .signin {
+  background:
+    radial-gradient(55rem 38rem at 50% -12%, rgba(255, 138, 31, 0.1), transparent 62%),
+    radial-gradient(46rem 34rem at 88% 18%, rgba(124, 192, 255, 0.1), transparent 60%),
+    var(--emu-page-bg);
+}
+
+.signin__surface {
+  border: 1px solid color-mix(in srgb, var(--emu-border) 80%, transparent);
+  border-radius: 20px !important;
+  box-shadow: var(--emu-shadow-lg);
+  animation: emu-rise 0.35s var(--emu-ease) both;
+}
+
+.signin__mark {
+  filter: drop-shadow(0 8px 20px rgba(255, 138, 31, 0.25));
+}
+
+.signin__title {
+  letter-spacing: -0.02em;
+  color: var(--emu-ink);
+}
+
+.signin__lead {
+  color: var(--emu-ink-soft);
+}
+
+.signin__theme {
+  border-radius: 10px;
+}
+
+.signin__theme:hover,
+.signin__theme:focus-visible {
+  background: color-mix(in srgb, var(--emu-ink) 7%, transparent);
+  opacity: 1;
+}

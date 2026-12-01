@@ -6,7 +6,6 @@ import Box from '@cloudscape-design/components/box'
 import Button from '@cloudscape-design/components/button'
 import ButtonDropdown from '@cloudscape-design/components/button-dropdown'
 import Checkbox from '@cloudscape-design/components/checkbox'
-import CollectionPreferences from '@cloudscape-design/components/collection-preferences'
 import ColumnLayout from '@cloudscape-design/components/column-layout'
 import Container from '@cloudscape-design/components/container'
 import ContentLayout from '@cloudscape-design/components/content-layout'
@@ -17,15 +16,12 @@ import Header from '@cloudscape-design/components/header'
 import Input from '@cloudscape-design/components/input'
 import Link from '@cloudscape-design/components/link'
 import Modal from '@cloudscape-design/components/modal'
-import Pagination from '@cloudscape-design/components/pagination'
 import RadioGroup from '@cloudscape-design/components/radio-group'
 import SpaceBetween from '@cloudscape-design/components/space-between'
-import Table from '@cloudscape-design/components/table'
 import Tabs from '@cloudscape-design/components/tabs'
 import Textarea from '@cloudscape-design/components/textarea'
-import TextFilter from '@cloudscape-design/components/text-filter'
-import { useCollection } from '@cloudscape-design/collection-hooks'
 import { api } from '../api'
+import ConsoleTable from '../components/ConsoleTable'
 import { Shell } from '../components/Shell'
 import { useSession } from '../context'
 
@@ -366,12 +362,6 @@ function ImagesTab({ name, uri, registry }) {
     load()
   }, [load])
 
-  const { items, collectionProps, paginationProps, filterProps } = useCollection(rows, {
-    filtering: {},
-    sorting: {},
-    pagination: { pageSize: 20 },
-  })
-
   const remove = async () => {
     setBusy(true)
     try {
@@ -402,22 +392,24 @@ function ImagesTab({ name, uri, registry }) {
     <SpaceBetween size="l">
       {flash.length > 0 && <Flashbar items={flash} />}
       {error && <Alert type="error" header="Could not read the images">{error}</Alert>}
-      <Table
-        {...collectionProps}
-        items={items}
+      <ConsoleTable
+        tableId="ecr-images"
+        items={rows}
+        paginated
+        filterPlaceholder="Filter active images"
+        itemNoun="images"
+        preferencesTitle="Image preferences"
         loading={loading}
         selectionType="single"
         selectedItems={selected}
         onSelectionChange={({ detail }) => setSelected(detail.selectedItems)}
         columnDefinitions={[
-          { id: 'tags', header: 'Image tags', cell: (item) => (item.imageTags || []).join(', ') || <em>untagged</em> },
-          { id: 'type', header: 'Type', cell: (item) => manifestType(item.imageManifestMediaType), width: 140 },
-          { id: 'created', header: 'Created at', cell: (item) => stamp(item.imagePushedAt), width: 200 },
-          { id: 'size', header: 'Image size (MB)', cell: (item) => megabytes(item.imageSizeInBytes), width: 150 },
-          { id: 'digest', header: 'Image digest', cell: (item) => <span className="mono">{item.imageDigest}</span> },
+          { id: 'tags', header: 'Image tags', alwaysVisible: true, sortingValue: (item) => (item.imageTags || []).join(', '), cell: (item) => (item.imageTags || []).join(', ') || <em>untagged</em> },
+          { id: 'type', header: 'Type', width: 140, sortingValue: (item) => manifestType(item.imageManifestMediaType), cell: (item) => manifestType(item.imageManifestMediaType) },
+          { id: 'created', header: 'Created at', width: 200, sortingValue: (item) => Number(item.imagePushedAt || 0), cell: (item) => stamp(item.imagePushedAt) },
+          { id: 'size', header: 'Image size (MB)', width: 175, sortingValue: (item) => Number(item.imageSizeInBytes || 0), cell: (item) => megabytes(item.imageSizeInBytes) },
+          { id: 'digest', header: 'Image digest', sortingValue: (item) => item.imageDigest, cell: (item) => <span className="mono">{item.imageDigest}</span> },
         ]}
-        filter={<TextFilter {...filterProps} filteringPlaceholder="Filter active images" />}
-        pagination={<Pagination {...paginationProps} />}
         header={
           <Header
             actions={
@@ -699,18 +691,21 @@ function LifecycleTab({ name }) {
     <SpaceBetween size="l">
       {flash.length > 0 && <Flashbar items={flash} />}
       {error && <Alert type="error" header="Could not read the lifecycle policy">{error}</Alert>}
-      <Table
+      <ConsoleTable
+        tableId="ecr-lifecycle-rules"
         items={rules.map((rule, index) => ({ ...ruleRow(rule), id: String(index) }))}
         loading={loading}
+        itemNoun="rules"
+        preferencesTitle="Rule preferences"
         selectionType="single"
         selectedItems={selected}
         onSelectionChange={({ detail }) => setSelected(detail.selectedItems)}
         columnDefinitions={[
-          { id: 'priority', header: 'Priority', cell: (item) => item.priority, width: 110, sortingField: 'priority' },
-          { id: 'status', header: 'Tag status', cell: (item) => TAG_STATUS_LABELS[item.tagStatus] || item.tagStatus },
-          { id: 'filters', header: 'Tag filters', cell: (item) => item.filters.join(', ') || '\u2014' },
-          { id: 'criteria', header: 'Match criteria', cell: (item) => `${CRITERIA_LABELS[item.criteria] || item.criteria}: ${item.count}` },
-          { id: 'action', header: 'Action', cell: (item) => (item.action === 'transition' ? 'Archive' : 'Expire'), width: 120 },
+          { id: 'priority', header: 'Priority', width: 110, alwaysVisible: true, sortingField: 'priority', cell: (item) => item.priority },
+          { id: 'status', header: 'Tag status', sortingValue: (item) => TAG_STATUS_LABELS[item.tagStatus] || item.tagStatus, cell: (item) => TAG_STATUS_LABELS[item.tagStatus] || item.tagStatus },
+          { id: 'filters', header: 'Tag filters', sortingValue: (item) => item.filters.join(', '), cell: (item) => item.filters.join(', ') || '\u2014' },
+          { id: 'criteria', header: 'Match criteria', sortingValue: (item) => `${CRITERIA_LABELS[item.criteria] || item.criteria}: ${item.count}`, cell: (item) => `${CRITERIA_LABELS[item.criteria] || item.criteria}: ${item.count}` },
+          { id: 'action', header: 'Action', width: 120, sortingValue: (item) => (item.action === 'transition' ? 'Archive' : 'Expire'), cell: (item) => (item.action === 'transition' ? 'Archive' : 'Expire') },
         ]}
         header={
           <Header
@@ -828,13 +823,15 @@ function PermissionsTab({ name }) {
     <SpaceBetween size="l">
       {flash.length > 0 && <Flashbar items={flash} />}
       {error && <Alert type="error" header="Could not read the permissions policy">{error}</Alert>}
-      <Table
+      <ConsoleTable
+        tableId="ecr-permissions"
         items={statements}
         loading={loading}
+        preferencesTitle="Statement preferences"
         columnDefinitions={[
-          { id: 'id', header: 'Statement id', cell: (item) => <span className="mono">{item.id}</span> },
-          { id: 'effect', header: 'Effect', cell: (item) => item.effect, width: 120 },
-          { id: 'principal', header: 'Principal', cell: (item) => <span className="mono">{item.principal}</span> },
+          { id: 'id', header: 'Statement id', alwaysVisible: true, sortingValue: (item) => item.id, cell: (item) => <span className="mono">{item.id}</span> },
+          { id: 'effect', header: 'Effect', width: 120, cell: (item) => item.effect },
+          { id: 'principal', header: 'Principal', sortingValue: (item) => item.principal, cell: (item) => <span className="mono">{item.principal}</span> },
           { id: 'action', header: 'Action', cell: (item) => item.action },
           { id: 'condition', header: 'Condition', cell: (item) => item.condition },
         ]}
@@ -1005,14 +1002,17 @@ function TagsTab({ name }) {
     <SpaceBetween size="l">
       {flash.length > 0 && <Flashbar items={flash} />}
       {error && <Alert type="error" header="Could not read the tags">{error}</Alert>}
-      <Table
+      <ConsoleTable
+        tableId="ecr-tags"
         items={tags}
         loading={loading}
+        itemNoun="tags"
+        preferencesTitle="Tag preferences"
         selectionType="single"
         selectedItems={selected}
         onSelectionChange={({ detail }) => setSelected(detail.selectedItems)}
         columnDefinitions={[
-          { id: 'key', header: 'Key', cell: (item) => <span className="mono">{item.Key}</span> },
+          { id: 'key', header: 'Key', alwaysVisible: true, sortingValue: (item) => item.Key, cell: (item) => <span className="mono">{item.Key}</span> },
           { id: 'value', header: 'Value', cell: (item) => item.Value },
         ]}
         header={
@@ -1083,7 +1083,6 @@ export function ECRRepositories() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [flash, addFlash] = useFlash()
-  const [preferences, setPreferences] = useState({ pageSize: 20, contentDensity: 'comfortable' })
   const [selected, setSelected] = useState([])
   const [deleting, setDeleting] = useState(null)
   const [deleteImages, setDeleteImages] = useState(false)
@@ -1118,12 +1117,6 @@ export function ECRRepositories() {
     navigate(`/ecr/home?region=${region}`, { replace: true, state: null })
   }, [location.state, navigate, addFlash])
 
-  const { items, collectionProps, paginationProps, filterProps } = useCollection(rows, {
-    filtering: {},
-    sorting: {},
-    pagination: { pageSize: preferences.pageSize },
-  })
-
   const remove = async () => {
     if (!deleting) return
     setBusy(true)
@@ -1157,41 +1150,31 @@ export function ECRRepositories() {
         <SpaceBetween size="l">
           {flash.length > 0 && <Flashbar items={flash} />}
           {error && <Alert type="error" header="Could not read the repositories">{error}</Alert>}
-          <Table
-            {...collectionProps}
-            items={items}
+          <ConsoleTable
+            tableId="ecr-repositories"
+            items={rows}
+            paginated
+            filterPlaceholder="Find repositories"
+            itemNoun="repositories"
+            preferencesTitle="Repository preferences"
             loading={loading}
             selectionType="single"
             selectedItems={selected}
             onSelectionChange={({ detail }) => setSelected(detail.selectedItems)}
             columnDefinitions={[
-              { id: 'name', header: 'Repository name', cell: (item) => <Link href={`/ecr/repositories/${encodeURIComponent(item.name)}?region=${region}`}>{item.name}</Link>, sortingField: 'name', width: 250 },
+              { id: 'name', header: 'Repository name', alwaysVisible: true, sortingField: 'name', width: 190, cell: (item) => <Link href={`/ecr/repositories/${encodeURIComponent(item.name)}?region=${region}`}>{item.name}</Link> },
               // The cell's own wrapper is `nowrap` and `white-space` inherits, so the span re-enables
               // wrapping; the address has no spaces, so a zero-width space after each `/` gives it
               // somewhere sensible to break, at a size where a segment fits.
-              { id: 'uri', header: 'URI', width: 300, cell: (item) => (
+              { id: 'uri', header: 'URI', width: 235, sortingValue: (item) => item.name, cell: (item) => (
                 <span className="mono" style={{ whiteSpace: 'normal', overflowWrap: 'anywhere', fontSize: '12px' }}>
                   {`${registryFor(meta, account, region)}/${item.name}`.split('/').join('/\u200b')}
                 </span>
               ) },
-              { id: 'created', header: 'Created at', cell: (item) => stamp(item.detail?.created), width: 165 },
-              { id: 'immutability', header: 'Tag immutability', cell: (item) => mutabilityLabel(item.detail?.tags), width: 135 },
-              { id: 'encryption', header: 'Encryption type', cell: (item) => item.detail?.encryption || 'AES256', width: 125 },
+              { id: 'created', header: 'Created at', width: 220, sortingValue: (item) => Number(item.detail?.created || 0), cell: (item) => stamp(item.detail?.created) },
+              { id: 'immutability', header: 'Tag immutability', width: 185, sortingValue: (item) => item.detail?.tags, cell: (item) => mutabilityLabel(item.detail?.tags) },
+              { id: 'encryption', header: 'Encryption type', width: 185, sortingValue: (item) => item.detail?.encryption || 'AES256', cell: (item) => item.detail?.encryption || 'AES256' },
             ]}
-            filter={<TextFilter {...filterProps} filteringPlaceholder="Find repositories" />}
-            pagination={<Pagination {...paginationProps} />}
-            preferences={
-              <CollectionPreferences
-                title="Repository preferences"
-                confirmLabel="Confirm"
-                cancelLabel="Cancel"
-                preferences={preferences}
-                onConfirm={({ detail }) => setPreferences(detail)}
-                pageSizePreference={{ title: 'Page size', options: [10, 20, 50].map((value) => ({ value, label: `${value} repositories` })) }}
-                contentDensityPreference={{ title: 'Content density', description: 'Use compact mode to fit more rows on screen.' }}
-              />
-            }
-            contentDensity={preferences.contentDensity}
             header={
               <Header
                 actions={

@@ -86,6 +86,96 @@ export function useRecent(scope) {
   return { recent, addRecent }
 }
 
+const TABLE_PREFIX = 'emuplane:table-preferences'
+const TABLE_EVENT = 'emuplane:table-preferences-changed'
+
+function readJson(key) {
+  try {
+    const stored = localStorage.getItem(key)
+    return stored ? JSON.parse(stored) : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * What is stored, over today's defaults: a column or a setting added since the preference was saved
+ * still appears, and a preference the stored copy lacks still has a value.
+ */
+export function mergePreferences(stored, defaults) {
+  if (!stored || typeof stored !== 'object') return defaults
+  const merged = { ...defaults, ...stored }
+  if (Array.isArray(defaults.contentDisplay)) {
+    const held = Array.isArray(stored.contentDisplay) ? stored.contentDisplay : []
+    const known = new Set(defaults.contentDisplay.map((item) => item.id))
+    const kept = held
+      .filter((item) => known.has(item.id))
+      .map((item) => ({ ...item, visible: item.visible !== false }))
+    const seen = new Set(kept.map((item) => item.id))
+    merged.contentDisplay = [
+      ...kept,
+      ...defaults.contentDisplay.filter((item) => !seen.has(item.id)),
+    ]
+  }
+  return merged
+}
+
+// A table's collection preferences (page size, density, visible columns and their order), kept per
+// account like the rest of the browser state. `defaults` must be stable across renders — pass a
+// module constant — because the effect reads it only when the key changes.
+export function useTablePreferences(table, defaults, scope) {
+  const key = keyFor(`${TABLE_PREFIX}:${table}`, scope)
+  const [preferences, setPreferencesState] = useState(() =>
+    mergePreferences(readJson(key), defaults),
+  )
+
+  useEffect(() => {
+    const sync = () => setPreferencesState(mergePreferences(readJson(key), defaults))
+    sync()
+    window.addEventListener(TABLE_EVENT, sync)
+    return () => window.removeEventListener(TABLE_EVENT, sync)
+    // `defaults` is a module constant at every call site: the key is the only thing that changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key])
+
+  const setPreferences = useCallback(
+    (next) => {
+      localStorage.setItem(key, JSON.stringify(next))
+      window.dispatchEvent(new Event(TABLE_EVENT))
+    },
+    [key],
+  )
+
+  return [preferences, setPreferences]
+}
+
+const DOC_PREFIX = 'emuplane:documentation'
+const DOC_EVENT = 'emuplane:documentation-changed'
+
+// The documentation panel at the top of a resource's pages, kept per service: hiding S3's guide
+// leaves ECR's alone. Dismissing the panel and the toggle in Resource preferences share this value.
+export function useResourceDocumentation(service) {
+  const key = keyFor(DOC_PREFIX, service)
+  const [shown, setShownState] = useState(() => localStorage.getItem(key) !== 'off')
+
+  useEffect(() => {
+    const sync = () => setShownState(localStorage.getItem(key) !== 'off')
+    sync()
+    window.addEventListener(DOC_EVENT, sync)
+    return () => window.removeEventListener(DOC_EVENT, sync)
+  }, [key])
+
+  const setShown = useCallback(
+    (next) => {
+      localStorage.setItem(key, next ? 'on' : 'off')
+      window.dispatchEvent(new Event(DOC_EVENT))
+    },
+    [key],
+  )
+
+  return { shown, setShown }
+}
+
 export function useTheme() {
   const [theme, setThemeState] = useState(
     () => localStorage.getItem('emuplane:theme') || 'system',

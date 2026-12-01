@@ -7,6 +7,7 @@ import enMessages from '@cloudscape-design/components/i18n/messages/all.en'
 import App from './App'
 import { SessionProvider } from './context'
 import { applyTheme } from './prefs'
+import './theme'
 import './styles.css'
 
 const storedTheme = localStorage.getItem('emuplane:theme') || 'system'

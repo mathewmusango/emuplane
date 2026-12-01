@@ -3,15 +3,26 @@
 import Alert from '@cloudscape-design/components/alert'
 import { useLocation } from 'react-router-dom'
 import { guideFor } from '../guides'
+import { useResourceDocumentation } from '../prefs'
+
+const serviceOf = (pathname) => String(pathname || '').split('/')[1] || ''
 
 export default function PageGuide() {
   const { pathname } = useLocation()
   const guide = guideFor(pathname)
-  if (!guide) return null
+  // Named before the early return: the preference is a hook, and every resource page has one.
+  const { shown, setShown } = useResourceDocumentation(serviceOf(pathname))
+  if (!guide || !shown) return null
 
   return (
-    <div style={{ marginBottom: '16px' }}>
-      <Alert type="info" header={`${guide.name} documentation`}>
+    <div className="page-guide">
+      <Alert
+        type="info"
+        header={`${guide.name} documentation`}
+        dismissible
+        dismissAriaLabel={`Hide ${guide.name} documentation`}
+        onDismiss={() => setShown(false)}
+      >
         These pages manage {guide.name} through the gateway. The{' '}
         <a href={guide.consoleHref} target="_blank" rel="noreferrer">
           console guide

@@ -18,9 +18,9 @@ import Textarea from '@cloudscape-design/components/textarea'
 import Toggle from '@cloudscape-design/components/toggle'
 import SpaceBetween from '@cloudscape-design/components/space-between'
 import StatusIndicator from '@cloudscape-design/components/status-indicator'
-import Table from '@cloudscape-design/components/table'
 import Tabs from '@cloudscape-design/components/tabs'
 import { api } from '../api'
+import ConsoleTable from '../components/ConsoleTable'
 import { useSession } from '../context'
 import { regionName } from '../regionNames'
 import { Shell } from '../components/Shell'
@@ -1382,11 +1382,13 @@ export default function BucketDetail() {
             type="search"
           />
         </div>
-        <Table
+        <ConsoleTable
+          tableId="bucket-objects"
           items={rows}
           loading={loading}
           loadingText="Reading objects"
           trackBy="key"
+          preferencesTitle="Object preferences"
           selectionType="multi"
           selectedItems={selected}
           onSelectionChange={({ detail }) => setSelected(detail.selectedItems)}
@@ -1394,17 +1396,18 @@ export default function BucketDetail() {
             {
               id: 'key',
               header: 'Name',
+              alwaysVisible: true,
               cell: (item) => <Link to={viewLink(item.key)}>{item.key}</Link>,
               sortingField: 'key',
             },
-            { id: 'type', header: 'Type', cell: (item) => typeLabel(item.key), width: 110 },
+            { id: 'type', header: 'Type', width: 110, sortingValue: (item) => typeLabel(item.key), cell: (item) => typeLabel(item.key) },
             {
               id: 'modified',
               header: 'Last modified',
               cell: (item) => item.modified,
               width: 230,
             },
-            { id: 'size', header: 'Size', cell: (item) => item.size, width: 110 },
+            { id: 'size', header: 'Size', width: 110, sortingValue: (item) => Number(item.size || 0), cell: (item) => item.size },
             {
               id: 'storage',
               header: 'Storage class',
@@ -1459,16 +1462,20 @@ export default function BucketDetail() {
             {!uploadsError && !uploadsLoading && uploads.length === 0 ? (
               <Box color="text-body-secondary">No incomplete uploads in this folder.</Box>
             ) : uploadsError ? null : (
-              <Table
+              <ConsoleTable
+                tableId="bucket-uploads"
                 items={uploads}
                 loading={uploadsLoading}
                 loadingText="Reading incomplete uploads"
                 trackBy="upload_id"
+                itemNoun="uploads"
+                preferencesTitle="Upload preferences"
                 columnDefinitions={[
-                  { id: 'key', header: 'Name', cell: (item) => item.key },
+                  { id: 'key', header: 'Name', alwaysVisible: true, sortingValue: (item) => item.key, cell: (item) => item.key },
                   {
                     id: 'upload_id',
                     header: 'Upload ID',
+                    sortingValue: (item) => item.upload_id,
                     cell: (item) => <span className="mono">{item.upload_id}</span>,
                   },
                   {
@@ -1487,6 +1494,7 @@ export default function BucketDetail() {
                     id: 'actions',
                     header: '',
                     width: 110,
+                    sortable: false,
                     cell: (item) => (
                       <Button
                         variant="inline-link"
@@ -1855,11 +1863,14 @@ export default function BucketDetail() {
         ) : (settings?.tags || []).length === 0 ? (
           <Box color="text-body-secondary">No tags associated with this bucket.</Box>
         ) : (
-          <Table
+          <ConsoleTable
+            tableId="bucket-tags"
             items={settings.tags}
             trackBy="Key"
+            itemNoun="tags"
+            preferencesTitle="Tag preferences"
             columnDefinitions={[
-              { id: 'key', header: 'Key', cell: (item) => item.Key },
+              { id: 'key', header: 'Key', alwaysVisible: true, sortingValue: (item) => item.Key, cell: (item) => item.Key },
               { id: 'value', header: 'Value', cell: (item) => item.Value },
             ]}
           />
@@ -1908,17 +1919,22 @@ export default function BucketDetail() {
                 : 'Versioning has never been enabled on this bucket, so every object has a single version.'}
             </Box>
           ) : versionsError ? null : (
-            <Table
+            <ConsoleTable
+              tableId="bucket-versions"
               items={versions}
               loading={versionsLoading}
               loadingText="Reading versions"
               // A composite key: every object written before versioning answers the version id `null`.
               trackBy={(item) => `${item.key}:${item.version_id}`}
+              itemNoun="versions"
+              preferencesTitle="Version preferences"
               columnDefinitions={[
                 {
                   id: 'key',
                   header: 'Name',
                   width: 170,
+                  alwaysVisible: true,
+                  sortingValue: (item) => item.key,
                   // Only the current version is what the object view opens; an older one is named, not linked.
                   cell: (item) =>
                     item.latest && !item.delete_marker ? (
@@ -1931,6 +1947,7 @@ export default function BucketDetail() {
                   id: 'version_id',
                   header: 'Version ID',
                   width: 170,
+                  sortingValue: (item) => item.version_id,
                   // The id is 36 characters, so it is elided in the cell and complete in the tooltip.
                   cell: (item) => (
                     <span
@@ -1958,17 +1975,19 @@ export default function BucketDetail() {
                 {
                   id: 'latest',
                   header: 'Latest',
+                  sortingValue: (item) => (item.latest ? 1 : 0),
                   cell: (item) => (item.latest ? 'Yes' : dash),
-                  width: 70,
+                  width: 100,
                 },
                 {
                   id: 'size',
                   header: 'Size',
+                  sortingValue: (item) => Number(item.size || 0),
                   cell: (item) =>
                     item.delete_marker || item.size === ''
                       ? dash
                       : formatSize(Number(item.size)),
-                  width: 80,
+                  width: 100,
                 },
                 {
                   id: 'modified',
@@ -1980,12 +1999,13 @@ export default function BucketDetail() {
                   id: 'storage',
                   header: 'Storage class',
                   cell: (item) => item.storage || dash,
-                  width: 120,
+                  width: 150,
                 },
                 {
                   id: 'actions',
                   header: '',
                   width: 150,
+                  sortable: false,
                   cell: (item) => (
                     // Two icon actions, so a squeezed column cannot break the labels into eight lines.
                     <div style={{ display: 'flex', gap: '0.25rem' }}>
@@ -2227,16 +2247,21 @@ existing grants from applying, and turning them back on does not restore them.
             {filesError}
           </Alert>
         )}
-        <Table
+        <ConsoleTable
+          tableId="bucket-files"
           items={files}
           trackBy="fileSystemId"
+          itemNoun="file systems"
+          preferencesTitle="File system preferences"
           columnDefinitions={[
             {
               id: 'id',
               header: 'File system ID',
+              alwaysVisible: true,
+              sortingValue: (item) => item.fileSystemId,
               cell: (item) => <span className="mono">{item.fileSystemId}</span>,
             },
-            { id: 'name', header: 'Name', cell: (item) => item.name || dash },
+            { id: 'name', header: 'Name', sortingValue: (item) => item.name, cell: (item) => item.name || dash },
             { id: 'status', header: 'Status', cell: (item) => item.status, width: 140 },
           ]}
           empty={
@@ -2290,18 +2315,22 @@ existing grants from applying, and turning them back on does not restore them.
             {pointsError}
           </Alert>
         )}
-        <Table
+        <ConsoleTable
+          tableId="bucket-access-points"
           items={points}
           trackBy={(row) => row.arn || row.name}
+          itemNoun="access points"
+          preferencesTitle="Access point preferences"
           columnDefinitions={[
-            { id: 'name', header: 'Name', cell: (row) => row.name },
-            { id: 'type', header: 'Data source type', cell: () => 'Bucket', width: 150 },
+            { id: 'name', header: 'Name', alwaysVisible: true, sortingValue: (row) => row.name, cell: (row) => row.name },
+            { id: 'type', header: 'Data source type', width: 150, sortingValue: () => 'Bucket', cell: () => 'Bucket' },
             {
               id: 'alias',
               header: 'Access Point alias',
+              sortingValue: (row) => row.alias || '',
               cell: (row) => <span className="mono">{row.alias || dash}</span>,
             },
-            { id: 'origin', header: 'Network origin', cell: (row) => row.network_origin, width: 150 },
+            { id: 'origin', header: 'Network origin', width: 150, sortingValue: (row) => row.network_origin, cell: (row) => row.network_origin },
           ]}
           empty={
             pointsError ? (
@@ -2488,11 +2517,14 @@ existing grants from applying, and turning them back on does not restore them.
                   {(objectMeta?.tags || []).length === 0 && !objectMeta?.errors?.tags ? (
                     <Box color="text-body-secondary">This object has no tags.</Box>
                   ) : (
-                    <Table
+                    <ConsoleTable
+                      tableId="object-tags"
                       items={objectMeta?.tags || []}
                       trackBy="Key"
+                      itemNoun="tags"
+                      preferencesTitle="Tag preferences"
                       columnDefinitions={[
-                        { id: 'key', header: 'Key', cell: (tag) => tag.Key },
+                        { id: 'key', header: 'Key', alwaysVisible: true, sortingValue: (tag) => tag.Key, cell: (tag) => tag.Key },
                         { id: 'value', header: 'Value', cell: (tag) => tag.Value },
                       ]}
                     />
@@ -2561,13 +2593,18 @@ existing grants from applying, and turning them back on does not restore them.
                   {(objectMeta?.annotations || []).length === 0 && !objectMeta?.errors?.annotations ? (
                     <Box color="text-body-secondary">This object has no annotations.</Box>
                   ) : (
-                    <Table
+                    <ConsoleTable
+                      tableId="object-annotations"
                       items={objectMeta?.annotations || []}
                       trackBy="name"
+                      itemNoun="annotations"
+                      preferencesTitle="Annotation preferences"
                       columnDefinitions={[
                         {
                           id: 'name',
                           header: 'Name',
+                          alwaysVisible: true,
+                          sortingValue: (row) => row.name,
                           cell: (row) => (
                             <Button variant="inline-link" onClick={() => openAnnotation(row.name)}>
                               {row.name}
@@ -2578,6 +2615,7 @@ existing grants from applying, and turning them back on does not restore them.
                           id: 'size',
                           header: 'Size',
                           width: 110,
+                          sortingValue: (row) => Number(row.size || 0),
                           cell: (row) => formatSize(Number(row.size)),
                         },
                         { id: 'modified', header: 'Last modified', cell: (row) => row.modified },
@@ -2585,6 +2623,7 @@ existing grants from applying, and turning them back on does not restore them.
                           id: 'actions',
                           header: '',
                           width: 120,
+                          sortable: false,
                           cell: (row) => (
                             <Button
                               variant="inline-link"
@@ -3049,12 +3088,17 @@ existing grants from applying, and turning them back on does not restore them.
                       ? ' · public: a grant names the AllUsers group'
                       : ' · not public'}
                   </Box>
-                  <Table
+                  <ConsoleTable
+                    tableId="object-acl"
                     items={aclRead.grants || []}
+                    itemNoun="grants"
+                    preferencesTitle="Grant preferences"
                     columnDefinitions={[
                       {
                         id: 'grantee',
                         header: 'Grantee',
+                        alwaysVisible: true,
+                        sortingValue: (row) => row.display_name || row.uri || row.id || row.type,
                         cell: (row) => row.display_name || row.uri || row.id || row.type,
                       },
                       {
@@ -3154,20 +3198,24 @@ existing grants from applying, and turning them back on does not restore them.
               <Box variant="awsui-key-label">Upload ID</Box>
               <span className="mono">{uploadView?.upload_id}</span>
             </Box>
-            <Table
+            <ConsoleTable
+              tableId="upload-parts"
               items={parts}
               loading={partsLoading}
               loadingText="Reading parts"
               trackBy="part_number"
+              itemNoun="parts"
+              preferencesTitle="Part preferences"
               columnDefinitions={[
-                { id: 'part', header: 'Part number', cell: (part) => part.part_number, width: 130 },
+                { id: 'part', header: 'Part number', width: 130, alwaysVisible: true, sortingValue: (part) => Number(part.part_number || 0), cell: (part) => part.part_number },
                 {
                   id: 'size',
                   header: 'Size',
+                  sortingValue: (part) => Number(part.size || 0),
                   cell: (part) => formatSize(Number(part.size)),
                   width: 110,
                 },
-                { id: 'etag', header: 'ETag', cell: (part) => part.etag },
+                { id: 'etag', header: 'ETag', sortingValue: (part) => part.etag, cell: (part) => part.etag },
                 { id: 'modified', header: 'Last modified', cell: (part) => part.modified },
               ]}
               empty={

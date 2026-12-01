@@ -16,9 +16,9 @@ import Input from '@cloudscape-design/components/input'
 import Modal from '@cloudscape-design/components/modal'
 import SpaceBetween from '@cloudscape-design/components/space-between'
 import StatusIndicator from '@cloudscape-design/components/status-indicator'
-import Table from '@cloudscape-design/components/table'
 import qrcode from 'qrcode-generator'
 import { api } from '../api'
+import ConsoleTable from '../components/ConsoleTable'
 import { useSession } from '../context'
 import { Shell } from '../components/Shell'
 import { members, parseIam, summary, text } from '../iam'
@@ -372,58 +372,65 @@ export default function IAMDashboard() {
                   </div>
                 </SpaceBetween>
               </Container>
-
-              <Container
-                header={
-                  <Header
-                    variant="h2"
-                    description="Virtual devices the emulator holds. Unassigned devices can be removed."
-                  >
-                    MFA devices
-                  </Header>
-                }
-              >
-                <Table
-                  items={devices}
-                  trackBy="serial"
-                  variant="embedded"
-                  columnDefinitions={[
-                    {
-                      id: 'serial',
-                      header: 'Serial number',
-                      cell: (device) => <span className="mono">{device.serial}</span>,
-                    },
-                    {
-                      id: 'user',
-                      header: 'Assigned to',
-                      cell: (device) => device.user || '—',
-                      width: 130,
-                    },
-                    {
-                      id: 'action',
-                      header: '',
-                      cell: (device) =>
-                        device.user ? (
-                          <Box color="text-body-secondary" fontSize="body-s">
-                            {device.user === me?.user ? 'This user' : 'Another user'}
-                          </Box>
-                        ) : (
-                          <Button
-                            variant="inline-link"
-                            loading={busy}
-                            onClick={() => removeMfa(device.serial)}
-                          >
-                            Remove
-                          </Button>
-                        ),
-                      width: 120,
-                    },
-                  ]}
-                  empty={<Box color="text-body-secondary">No virtual MFA devices.</Box>}
-                />
-              </Container>
             </SpaceBetween>
           </ColumnLayout>
+
+          <Container
+            header={
+              <Header
+                variant="h2"
+                description="Virtual devices the emulator holds. Unassigned devices can be removed."
+              >
+                MFA devices
+              </Header>
+            }
+          >
+            <ConsoleTable
+              tableId="iam-mfa-devices"
+              items={devices}
+              trackBy="serial"
+              variant="embedded"
+              itemNoun="devices"
+              preferencesTitle="MFA device preferences"
+              columnDefinitions={[
+                {
+                  id: 'serial',
+                  header: 'Serial number',
+                  alwaysVisible: true,
+                  sortingValue: (device) => device.serial,
+                  cell: (device) => <span className="mono">{device.serial}</span>,
+                },
+                {
+                  id: 'user',
+                  header: 'Assigned to',
+                  sortingValue: (device) => device.user || '',
+                  cell: (device) => device.user || '—',
+                  width: 150,
+                },
+                {
+                  id: 'action',
+                  header: '',
+                  sortable: false,
+                  cell: (device) =>
+                    device.user ? (
+                      <Box color="text-body-secondary" fontSize="body-s">
+                        {device.user === me?.user ? 'This user' : 'Another user'}
+                      </Box>
+                    ) : (
+                      <Button
+                        variant="inline-link"
+                        loading={busy}
+                        onClick={() => removeMfa(device.serial)}
+                      >
+                        Remove
+                      </Button>
+                    ),
+                  width: 120,
+                },
+              ]}
+              empty={<Box color="text-body-secondary">No virtual MFA devices.</Box>}
+            />
+          </Container>
         </SpaceBetween>
       </ContentLayout>
 

@@ -12,8 +12,8 @@ import Header from '@cloudscape-design/components/header'
 import Input from '@cloudscape-design/components/input'
 import Modal from '@cloudscape-design/components/modal'
 import SpaceBetween from '@cloudscape-design/components/space-between'
-import Table from '@cloudscape-design/components/table'
 import { api } from '../api'
+import ConsoleTable from '../components/ConsoleTable'
 import { useSession } from '../context'
 import { Shell } from '../components/Shell'
 import { downloadCredentials } from '../download'
@@ -204,26 +204,32 @@ export default function SecurityCredentials() {
                 </Alert>
               )}
 
-              <Table
+              <ConsoleTable
+                tableId="account-access-keys"
                 items={keys}
                 loading={loadingKeys}
                 loadingText="Reading access keys"
                 trackBy="access_key_id"
+                itemNoun="keys"
+                preferencesTitle="Access key preferences"
                 columnDefinitions={[
                   {
                     id: 'name',
                     header: 'Name',
+                    alwaysVisible: true,
                     cell: (item) => item.name,
                     sortingField: 'name',
                   },
                   {
                     id: 'access_key_id',
                     header: 'Access key ID',
+                    sortingValue: (item) => item.access_key_id,
                     cell: (item) => <span className="mono">{item.masked}</span>,
                   },
                   {
                     id: 'secret',
                     header: 'Secret access key',
+                    sortingValue: (item) => item.masked_secret,
                     cell: (item) => <span className="mono">{item.masked_secret}</span>,
                   },
                   {
@@ -235,6 +241,7 @@ export default function SecurityCredentials() {
                   {
                     id: 'actions',
                     header: '',
+                    sortable: false,
                     cell: (item) => (
                       <Button
                         variant="inline-link"

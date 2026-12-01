@@ -97,3 +97,35 @@ body.awsui-dark-mode .services-star:hover {
     columns: 1;
   }
 }
+
+/* ---- modern polish ---------------------------------------------------- */
+
+.services-group__title {
+  letter-spacing: -0.01em;
+  color: var(--emu-ink);
+}
+
+/* A service is a row that answers the pointer with a soft pill rather than an underline. */
+.services-group__list a {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18rem 0.45rem;
+  margin-inline-start: -0.45rem;
+  border-radius: 8px;
+  color: var(--emu-ink);
+}
+
+.services-group__list a:hover {
+  background: color-mix(in srgb, var(--emu-ink) 7%, transparent);
+  color: var(--emu-accent-text);
+  text-decoration: none;
+  transform: translateX(2px);
+}
+
+.services-group__icon {
+  border-radius: 5px;
+}
+
+body.awsui-dark-mode .services-group__list a:hover {
+  background: color-mix(in srgb, #ffffff 9%, transparent);
+}

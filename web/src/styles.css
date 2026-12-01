@@ -28,31 +28,147 @@ body {
   }
 }
 
-/* Brand palette from Emuplane's mark; unlayered, so it wins over Cloudscape's @layer tokens. */
-body:not(.awsui-dark-mode) {
-  --color-background-button-primary-default: #ff8a1f;
-  --color-background-button-primary-hover: #ef700a;
-  --color-background-button-primary-active: #d65f05;
-  --color-text-link-default: #1b4fd8;
-  --color-text-link-hover: #123aa8;
-  --color-text-accent: #1b4fd8;
-  --color-border-item-focused: #1b4fd8;
-  --color-background-item-selected: #eaf0ff;
-  --color-background-container-header: #ffffff;
+/* The console's own palette: component colours come from the Cloudscape theme tokens applied in
+   `theme.js`, and these variables are for the surfaces Emuplane draws itself (the bar, menus, and
+   the few page-level pieces below). */
+:root {
+  --emu-page-bg: #f4f7fc;
+  --emu-surface: #ffffff;
+  --emu-surface-soft: #fbfdff;
+  --emu-border: #e3e9f4;
+  --emu-border-strong: #d3ddf0;
+  --emu-ink: #0b1b3f;
+  --emu-ink-soft: #5a6b8c;
+  --emu-accent: #ff8a1f;
+  --emu-accent-text: #1b4fd8;
+  --emu-radius: 16px;
+  --emu-radius-sm: 10px;
+  --emu-shadow-sm: 0 1px 2px rgba(11, 27, 63, 0.05), 0 2px 8px rgba(11, 27, 63, 0.05);
+  --emu-shadow-md: 0 10px 30px rgba(11, 27, 63, 0.1);
+  --emu-shadow-lg: 0 18px 48px rgba(11, 27, 63, 0.18);
+  --emu-ring: 0 0 0 3px rgba(27, 79, 216, 0.16);
+  --emu-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 body.awsui-dark-mode {
-  --color-background-button-primary-default: #ff8a1f;
-  --color-background-button-primary-hover: #ef700a;
-  --color-background-button-primary-active: #d65f05;
-  --color-text-link-default: #6cb6ff;
-  --color-text-link-hover: #9ad2ff;
-  --color-text-accent: #6cb6ff;
-  --color-border-item-focused: #6cb6ff;
-  --color-background-item-selected: #17233d;
+  --emu-page-bg: #0a1220;
+  --emu-surface: #111c31;
+  --emu-surface-soft: #152238;
+  --emu-border: #22314d;
+  --emu-border-strong: #2c3f61;
+  --emu-ink: #e8eefb;
+  --emu-ink-soft: #93a4c4;
+  --emu-accent-text: #7cc0ff;
+  --emu-shadow-sm: 0 1px 2px rgba(0, 4, 12, 0.4);
+  --emu-shadow-md: 0 10px 30px rgba(0, 4, 12, 0.5);
+  --emu-shadow-lg: 0 18px 48px rgba(0, 4, 12, 0.6);
+  --emu-ring: 0 0 0 3px rgba(124, 192, 255, 0.24);
 }
 
-/* Console Home: a widget grid. Two columns on a normal window, one on a narrow one — the widgets themselves decide their own internal layout. */
+/* Smooth by default: the few transitions we add are short and share one easing curve, and the
+   reduced-motion block below turns them off for anyone who asks. */
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--emu-page-bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* Every interactive surface eases between states; Cloudscape's own motion tokens still win where
+   a component declares a transition, so this only adds the ones that had none. */
+a,
+button,
+[role='button'],
+summary {
+  transition:
+    background-color 0.18s var(--emu-ease),
+    border-color 0.18s var(--emu-ease),
+    color 0.18s var(--emu-ease),
+    box-shadow 0.18s var(--emu-ease),
+    transform 0.18s var(--emu-ease),
+    opacity 0.18s var(--emu-ease);
+}
+
+/* A page enters once, when the routed content changes; the shell keys the wrapper by pathname. */
+@keyframes emu-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.page-enter {
+  animation: emu-rise 0.3s var(--emu-ease) both;
+}
+
+/* The few scrollbars the console owns (side panels, code, long menus) get the same quiet thumb. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--emu-border-strong) transparent;
+}
+
+/* Text selection wears the accent, faintly, instead of the browser blue. */
+::selection {
+  background: rgba(255, 138, 31, 0.3);
+  color: inherit;
+}
+
+/* The console's own controls (not Cloudscape's) share one visible focus ring. */
+.topbar__menu button:focus-visible,
+.topbar__suggestions button:focus-visible,
+.services-group__list a:focus-visible,
+.services-menu__item:focus-visible,
+.services-menu__link:focus-visible,
+.signin__theme:focus-visible,
+.signin__textlink:focus-visible {
+  outline: 2px solid var(--emu-accent-text);
+  outline-offset: 2px;
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: var(--emu-border-strong);
+  background-clip: content-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: var(--emu-ink-soft);
+  background-clip: content-box;
+}
+
+/* Cards lift a little on hover, so a grid of widgets answers the pointer. */
+.home-grid > * {
+  border-radius: var(--emu-radius);
+  transition: transform 0.2s var(--emu-ease), box-shadow 0.2s var(--emu-ease);
+}
+
+.home-grid > *:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--emu-shadow-md);
+}
+
+/* The per-resource documentation panel, matching the page rhythm around it. */
+.page-guide {
+  margin-bottom: 16px;
+  animation: emu-rise 0.3s var(--emu-ease) both;
+}
+
+/* Console Home: a widget grid. Two columns on a normal window, one on a narrow one — the widgets
+   themselves decide their own internal layout. */
 .home-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

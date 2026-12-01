@@ -10,9 +10,9 @@ import Header from '@cloudscape-design/components/header'
 import ExpandableSection from '@cloudscape-design/components/expandable-section'
 import SpaceBetween from '@cloudscape-design/components/space-between'
 import StatusIndicator from '@cloudscape-design/components/status-indicator'
-import Table from '@cloudscape-design/components/table'
 import Toggle from '@cloudscape-design/components/toggle'
 import { api } from '../api'
+import ConsoleTable from '../components/ConsoleTable'
 import { useSession } from '../context'
 import { Shell } from '../components/Shell'
 
@@ -269,13 +269,17 @@ export default function Account() {
             headerText={`Supported regions (${regionRows.filter((row) => row.enabled).length} enabled)`}
             defaultExpanded={false}
           >
-            <Table
+            <ConsoleTable
+              tableId="account-regions"
               items={regionRows}
               trackBy="name"
+              itemNoun="regions"
+              preferencesTitle="Region preferences"
               columnDefinitions={[
                 {
                   id: 'name',
                   header: 'Region',
+                  alwaysVisible: true,
                   cell: (item) => (
                     <SpaceBetween direction="horizontal" size="xs">
                       <span className="mono">{item.name}</span>
@@ -291,6 +295,7 @@ export default function Account() {
                 {
                   id: 'enabled',
                   header: 'Enabled',
+                  sortingValue: (item) => Number(Boolean(item.enabled)),
                   cell: (item) => (
                     <Toggle
                       checked={item.enabled}
