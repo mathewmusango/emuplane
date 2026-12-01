@@ -56,7 +56,7 @@ function Widget({ title, description, actions, children }) {
 export default function Dashboard() {
   const navigate = useNavigate()
   const { meta, account, region, refresh: refreshMeta } = useSession()
-  const { recent } = useRecent(meta?.me?.account)
+  const { recent } = useRecent(account)
   const [counts, setCounts] = useState({})
   const [catalogue, setCatalogue] = useState(null)
   const [error, setError] = useState('')
