@@ -1555,6 +1555,11 @@ def secret_client(endpoint) -> tuple[str, str]:
 
 
 def added_secret(endpoint, pool_id: str, client_id: str) -> dict:
+    # MiniStack derives the seeded secret's id from the client's CreationDate and an added
+    # secret's from "now", both at millisecond precision. An Add in the same millisecond as the
+    # create reuses the id, and then delete-by-id cannot be told apart from a no-op. Let the
+    # clock tick first, so this suite tests deletion rather than that collision.
+    time.sleep(0.01)
     return idp(
         endpoint, "AddUserPoolClientSecret", UserPoolId=pool_id, ClientId=client_id
     )["ClientSecretDescriptor"]
