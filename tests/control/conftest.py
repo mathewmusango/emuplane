@@ -191,14 +191,18 @@ def _serve(handler):
 
 @pytest.fixture(scope="session")
 def console(control):
-    server, port = _serve(control.ControlHandler)
+    import web  # noqa: PLC0415 - imported after the stand-in store and endpoint are in place
+
+    server, port = _serve(web.ControlHandler)
     yield f"127.0.0.1:{port}"
     server.shutdown()
 
 
 @pytest.fixture(scope="session")
 def gateway(control):
-    server, port = _serve(control.GatewayHandler)
+    import gateway  # noqa: PLC0415 - imported after the stand-in store and endpoint are in place
+
+    server, port = _serve(gateway.GatewayHandler)
     yield f"127.0.0.1:{port}"
     server.shutdown()
 

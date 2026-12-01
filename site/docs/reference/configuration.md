@@ -39,6 +39,7 @@ is silent:
 | `EP_STORE_URL` | empty | where the control's own tables live; **empty means `EP_BACKEND_URL`**, so repointing the backend moves the accounts with it |
 | `EP_POLL_SECONDS` | `10` | seconds between emulator health polls |
 | `EP_SESSION_SECONDS` | `28800` | session lifetime, extended on activity |
+| `EP_ROLE` | `all` | which half this process runs: `all` starts the console (:4570) and the gateway (:4571), `web` the console only, `gateway` the gateway only. `--role` overrides it |
 | `EP_STARTUP_WAIT_SECONDS` | `60` | how long the container waits for the emulator at startup before it exits with the store's message |
 | `EP_IMAGE_SIZE_CACHE_SECONDS` | `0` | how long the control reuses the image sizes it read from a repository's manifests; **0 means no cache**, so a push shows its size on the next page load. A cached repository shows a new push once the entry expires |
 | `EP_RECENT_LIMIT` | `5` | services under **Recently visited** |
