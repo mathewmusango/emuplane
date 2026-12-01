@@ -1,0 +1,47 @@
+name: "CI: Role smoke"
+
+# Runs the images the release publishes, not just builds them: the first-setup job, the
+# gateway and the console, against a live emulator read from the compatibility chain.
+# The unit pins live in tests/ci/test_role_images.py and tests/control/test_role_process.py.
+
+on:
+  pull_request:
+    paths:
+      - "control/**"
+      - "bootstrap/**"
+      - "web/**"
+      - "Dockerfile"
+      - "scripts/role_smoke.sh"
+      - ".github/workflows/role-smoke.yml"
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  smoke:
+    name: role smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      BOOTSTRAP_IMAGE: emuplane:smoke-bootstrap
+      GATEWAY_IMAGE: emuplane:smoke-gateway
+      WEB_IMAGE: emuplane:smoke-web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build the images the release publishes
+        run: |
+          set -euo pipefail
+          for target in bootstrap gateway web; do
+            docker build --target "$target" -t "emuplane:smoke-$target" .
+          done
+      - name: Run the roles against a live emulator
+        run: bash scripts/role_smoke.sh
