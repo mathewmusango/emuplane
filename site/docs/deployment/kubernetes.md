@@ -59,11 +59,11 @@ kubectl apply -R -f kubernetes/manifest/shared -f kubernetes/manifest/microservi
 kubectl apply -R -f kubernetes/manifest/shared \
   -f kubernetes/manifest/microservices/ministack -f kubernetes/manifest/full
 
-# the umbrella chart, and with the all-in-one image in place of the role images
+# the umbrella chart, and with the all-in-one image in place of the gateway and web
 helm install emuplane kubernetes/helm/emuplane
 helm install emuplane kubernetes/helm/emuplane \
   --set full.enabled=true \
-  --set bootstrap.enabled=false --set gateway.enabled=false --set web.enabled=false
+  --set gateway.enabled=false --set web.enabled=false
 
 # one component on its own
 helm template gateway kubernetes/helm/emuplane/charts/gateway
@@ -79,6 +79,13 @@ The images start at the first release that publishes them (the four-image releas
 every file here pins that release. Set `EP_CONSOLE_URL` and `EP_GATEWAY_URL` to the
 addresses a Gateway or Ingress publishes — the defaults say `localhost` — and fill the
 mail settings in the Secret to send reset links.
+
+MiniStack is a **StatefulSet by default** (one pod, `volumeClaimTemplates`). To use a
+Deployment instead, apply `kubernetes/manifest/alternatives/ministack/{10-pvc,11-deployment}.yaml`
+and skip `11-statefulset.yaml`; with Helm, `--set ministack.controller=Deployment`. The
+`bootstrap` Job must stay enabled in both shapes: without it the control exits
+`StoreNotProvisioned`. To let MiniStack start ECS/DocumentDB containers, mount the node's
+Podman socket with `--set ministack.podmanSocket.enabled=true`.
 
 ## Ordering
 

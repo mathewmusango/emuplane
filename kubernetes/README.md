@@ -56,10 +56,10 @@ kubectl apply -R -f kubernetes/manifest/shared \
 # the chart
 helm install emuplane kubernetes/helm/emuplane
 
-# the chart with the full image in place of the three role images
+# the chart with the full image in place of the gateway and web (bootstrap still runs)
 helm install emuplane kubernetes/helm/emuplane \
   --set full.enabled=true \
-  --set bootstrap.enabled=false --set gateway.enabled=false --set web.enabled=false
+  --set gateway.enabled=false --set web.enabled=false
 
 # one component on its own
 helm template gateway kubernetes/helm/emuplane/charts/gateway
@@ -78,6 +78,15 @@ kubectl apply -f kubernetes/argo-cd/full/application.yaml
 
 Both Applications write the same Namespace, ConfigMap and Secret, so apply one or the
 other in a given cluster, not both.
+
+MiniStack is a **StatefulSet by default** (one pod, `volumeClaimTemplates`). To use a
+Deployment instead, apply `kubernetes/manifest/alternatives/ministack/{10-pvc,11-deployment}.yaml`
+and skip `11-statefulset.yaml`; with Helm, `--set ministack.controller=Deployment`.
+
+To let MiniStack start ECS/DocumentDB containers, mount the node's Podman socket with
+`--set ministack.podmanSocket.enabled=true` (path `/run/user/1000/podman/podman.sock` →
+`/var/run/docker.sock`). A node without the socket (kind, containerd-only) leaves it off:
+the pod stays up but launches no sibling containers.
 
 ## Ordering
 

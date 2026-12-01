@@ -1,4 +1,4 @@
-{{- if .Values.enabled }}
+{{- if and .Values.enabled (eq .Values.controller "Deployment") }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -36,6 +36,10 @@ spec:
               value: "1"
             - name: S3_DATA_DIR
               value: /var/lib/ministack/s3
+{{- if .Values.podmanSocket.enabled }}
+            - name: DOCKER_HOST
+              value: unix:///var/run/docker.sock
+{{- end }}
           ports:
             - name: emulator
               containerPort: 4566
@@ -58,8 +62,18 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /var/lib/ministack
+{{- if .Values.podmanSocket.enabled }}
+            - name: podman
+              mountPath: /var/run/docker.sock
+{{- end }}
       volumes:
         - name: data
           persistentVolumeClaim:
             claimName: ministack-data
+{{- if .Values.podmanSocket.enabled }}
+        - name: podman
+          hostPath:
+            path: {{ .Values.podmanSocket.path | quote }}
+            type: Socket
+{{- end }}
 {{- end }}

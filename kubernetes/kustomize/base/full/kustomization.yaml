@@ -5,8 +5,7 @@ resources:
   - ../../../manifest/shared/00-namespace.yaml
   - ../../../manifest/shared/01-config.yaml
   - ../../../manifest/shared/02-secret.yaml
-  - ../../../manifest/microservices/ministack/10-pvc.yaml
-  - ../../../manifest/microservices/ministack/11-deployment.yaml
+  - ../../../manifest/microservices/ministack/11-statefulset.yaml
   - ../../../manifest/microservices/ministack/12-service.yaml
   - ../../../manifest/full/50-deployment.yaml
   - ../../../manifest/full/51-service.yaml

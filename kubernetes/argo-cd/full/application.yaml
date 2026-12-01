@@ -24,7 +24,7 @@ spec:
         full:
           enabled: true
         bootstrap:
-          enabled: false
+          enabled: true
         gateway:
           enabled: false
         web:
