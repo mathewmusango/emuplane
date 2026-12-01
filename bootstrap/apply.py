@@ -100,7 +100,7 @@ def status() -> str:
 
 
 def missing_tables() -> list[str]:
-    dynamo = Dynamo()
+    dynamo = Dynamo(endpoint())
     return [PREFIX + store for store in TABLES if not dynamo.table_exists(PREFIX + store)]
 
 
@@ -119,7 +119,7 @@ def drop_tables() -> int:
         call("DeleteStack", {"StackName": STACK})
         wait_for_terminal_state()
         print(f"bootstrap: stack {STACK} deleted", flush=True)
-    dynamo = Dynamo()
+    dynamo = Dynamo(endpoint())
     dropped = 0
     for store in TABLES:
         name = PREFIX + store
