@@ -18,6 +18,10 @@ spec:
       labels:
         app.kubernetes.io/name: ministack
     spec:
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: ministack
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
@@ -47,6 +51,8 @@ spec:
               port: emulator
             initialDelaySeconds: 30
             periodSeconds: 20
+          securityContext:
+            allowPrivilegeEscalation: false
           resources:
 {{ toYaml .Values.resources | indent 12 }}
           volumeMounts:

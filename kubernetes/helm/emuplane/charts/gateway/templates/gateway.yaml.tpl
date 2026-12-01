@@ -16,6 +16,7 @@ spec:
       labels:
         app.kubernetes.io/name: gateway
     spec:
+      automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
         seccompProfile:

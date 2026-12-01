@@ -16,6 +16,7 @@ spec:
       labels:
         app.kubernetes.io/name: web
     spec:
+      automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
         seccompProfile:
@@ -34,6 +35,12 @@ spec:
           ports:
             - name: web
               containerPort: 4570
+          startupProbe:
+            httpGet:
+              path: /readyz
+              port: web
+            failureThreshold: 30
+            periodSeconds: 2
           readinessProbe:
             httpGet:
               path: /readyz

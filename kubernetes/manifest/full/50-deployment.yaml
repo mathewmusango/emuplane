@@ -16,6 +16,7 @@ spec:
       labels:
         app.kubernetes.io/name: emuplane
     spec:
+      automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
         seccompProfile:
@@ -36,6 +37,12 @@ spec:
               containerPort: 4570
             - name: gateway
               containerPort: 4571
+          startupProbe:
+            httpGet:
+              path: /health
+              port: console
+            failureThreshold: 30
+            periodSeconds: 2
           readinessProbe:
             httpGet:
               path: /health

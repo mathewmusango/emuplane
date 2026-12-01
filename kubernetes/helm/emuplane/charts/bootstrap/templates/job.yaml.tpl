@@ -18,6 +18,7 @@ spec:
         app.kubernetes.io/name: bootstrap
     spec:
       restartPolicy: OnFailure
+      automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
         seccompProfile:
