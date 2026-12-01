@@ -38,21 +38,21 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `CreateBroker` | — | not yet | tests/control/test_mq_operations.py |
-| `ListBrokers` | — | not yet | tests/control/test_mq_operations.py |
-| `DescribeBrokers` | — | not yet | tests/control/test_mq_operations.py |
-| `DeleteBrokers` | — | not yet | tests/control/test_mq_operations.py |
-| `UpdateBroker` | — | not yet | tests/control/test_mq_operations.py |
-| `RebootBroker` | — | not yet | tests/control/test_mq_operations.py |
-| `DescribeBrokerEngineTypes` | — | not yet | tests/control/test_mq_operations.py |
-| `DescribeBrokerInstanceOptions` | — | not yet | tests/control/test_mq_operations.py |
-| `CreateTags` | — | not yet | tests/control/test_mq_operations.py |
-| `ListTags` | — | not yet | tests/control/test_mq_operations.py |
-| `DeleteTags` | — | not yet | tests/control/test_mq_operations.py |
-| `CreateUser` | — | not yet | tests/control/test_mq_operations.py |
-| `DeleteUser` | — | not yet | tests/control/test_mq_operations.py |
-| `ListUsers` | — | not yet | tests/control/test_mq_operations.py |
-| `UpdateUser` | — | not yet | tests/control/test_mq_operations.py |
-| `DescribeUser` | — | not yet | tests/control/test_mq_operations.py |
+| `CreateBroker` | N/A | not yet | tests/control/test_mq_operations.py |
+| `ListBrokers` | N/A | not yet | tests/control/test_mq_operations.py |
+| `DescribeBrokers` | N/A | not yet | tests/control/test_mq_operations.py |
+| `DeleteBrokers` | N/A | not yet | tests/control/test_mq_operations.py |
+| `UpdateBroker` | N/A | not yet | tests/control/test_mq_operations.py |
+| `RebootBroker` | N/A | not yet | tests/control/test_mq_operations.py |
+| `DescribeBrokerEngineTypes` | N/A | not yet | tests/control/test_mq_operations.py |
+| `DescribeBrokerInstanceOptions` | N/A | not yet | tests/control/test_mq_operations.py |
+| `CreateTags` | N/A | not yet | tests/control/test_mq_operations.py |
+| `ListTags` | N/A | not yet | tests/control/test_mq_operations.py |
+| `DeleteTags` | N/A | not yet | tests/control/test_mq_operations.py |
+| `CreateUser` | N/A | not yet | tests/control/test_mq_operations.py |
+| `DeleteUser` | N/A | not yet | tests/control/test_mq_operations.py |
+| `ListUsers` | N/A | not yet | tests/control/test_mq_operations.py |
+| `UpdateUser` | N/A | not yet | tests/control/test_mq_operations.py |
+| `DescribeUser` | N/A | not yet | tests/control/test_mq_operations.py |
 
 <!-- coverage:end -->

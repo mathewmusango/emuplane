@@ -26,19 +26,19 @@ title: AWS Config coverage
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `PutConfigRule` | — | not yet | tests/control/test_config_operations.py |
-| `DescribeConfigRules` | — | not yet | tests/control/test_config_operations.py |
-| `DeleteConfigRule` | — | not yet | tests/control/test_config_operations.py |
-| `PutConfigurationRecorder` | — | not yet | tests/control/test_config_operations.py |
-| `DescribeConfigurationRecorders` | — | not yet | tests/control/test_config_operations.py |
-| `DescribeConfigurationRecorderStatus` | — | not yet | tests/control/test_config_operations.py |
-| `PutDeliveryChannel` | — | not yet | tests/control/test_config_operations.py |
-| `DescribeDeliveryChannels` | — | not yet | tests/control/test_config_operations.py |
-| `DescribeDeliveryChannelStatus` | — | not yet | tests/control/test_config_operations.py |
-| `StartConfigurationRecorder` | — | not yet | tests/control/test_config_operations.py |
-| `StopConfigurationRecorder` | — | not yet | tests/control/test_config_operations.py |
-| `DescribeComplianceByConfigRule` | — | not yet | tests/control/test_config_operations.py |
-| `GetComplianceDetailsByConfigRule` | — | not yet | tests/control/test_config_operations.py |
-| `DescribeConfigRuleEvaluationStatus` | — | not yet | tests/control/test_config_operations.py |
+| `PutConfigRule` | N/A | not yet | tests/control/test_config_operations.py |
+| `DescribeConfigRules` | N/A | not yet | tests/control/test_config_operations.py |
+| `DeleteConfigRule` | N/A | not yet | tests/control/test_config_operations.py |
+| `PutConfigurationRecorder` | N/A | not yet | tests/control/test_config_operations.py |
+| `DescribeConfigurationRecorders` | N/A | not yet | tests/control/test_config_operations.py |
+| `DescribeConfigurationRecorderStatus` | N/A | not yet | tests/control/test_config_operations.py |
+| `PutDeliveryChannel` | N/A | not yet | tests/control/test_config_operations.py |
+| `DescribeDeliveryChannels` | N/A | not yet | tests/control/test_config_operations.py |
+| `DescribeDeliveryChannelStatus` | N/A | not yet | tests/control/test_config_operations.py |
+| `StartConfigurationRecorder` | N/A | not yet | tests/control/test_config_operations.py |
+| `StopConfigurationRecorder` | N/A | not yet | tests/control/test_config_operations.py |
+| `DescribeComplianceByConfigRule` | N/A | not yet | tests/control/test_config_operations.py |
+| `GetComplianceDetailsByConfigRule` | N/A | not yet | tests/control/test_config_operations.py |
+| `DescribeConfigRuleEvaluationStatus` | N/A | not yet | tests/control/test_config_operations.py |
 
 <!-- coverage:end -->

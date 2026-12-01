@@ -26,15 +26,15 @@ title: AWS Batch coverage
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `CreateComputeEnvironment` | — | not yet | tests/control/test_batch_operations.py |
-| `UpdateComputeEnvironment` | — | not yet | tests/control/test_batch_operations.py |
-| `DescribeComputeEnvironments` | — | not yet | tests/control/test_batch_operations.py |
-| `CreateJobQueue` | — | not yet | tests/control/test_batch_operations.py |
-| `DescribeJobQueues` | — | not yet | tests/control/test_batch_operations.py |
-| `RegisterJobDefinition` | — | not yet | tests/control/test_batch_operations.py |
-| `DescribeJobDefinitions` | — | not yet | tests/control/test_batch_operations.py |
-| `SubmitJob` | — | not yet | tests/control/test_batch_operations.py |
-| `DescribeJobs` | — | not yet | tests/control/test_batch_operations.py |
-| `ListJobs` | — | not yet | tests/control/test_batch_operations.py |
+| `CreateComputeEnvironment` | N/A | not yet | tests/control/test_batch_operations.py |
+| `UpdateComputeEnvironment` | N/A | not yet | tests/control/test_batch_operations.py |
+| `DescribeComputeEnvironments` | N/A | not yet | tests/control/test_batch_operations.py |
+| `CreateJobQueue` | N/A | not yet | tests/control/test_batch_operations.py |
+| `DescribeJobQueues` | N/A | not yet | tests/control/test_batch_operations.py |
+| `RegisterJobDefinition` | N/A | not yet | tests/control/test_batch_operations.py |
+| `DescribeJobDefinitions` | N/A | not yet | tests/control/test_batch_operations.py |
+| `SubmitJob` | N/A | not yet | tests/control/test_batch_operations.py |
+| `DescribeJobs` | N/A | not yet | tests/control/test_batch_operations.py |
+| `ListJobs` | N/A | not yet | tests/control/test_batch_operations.py |
 
 <!-- coverage:end -->

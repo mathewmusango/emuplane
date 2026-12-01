@@ -26,17 +26,17 @@ title: EventBridge Scheduler coverage
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `CreateSchedule` | — | not yet | tests/control/test_scheduler_operations.py |
-| `GetSchedule` | — | not yet | tests/control/test_scheduler_operations.py |
-| `UpdateSchedule` | — | not yet | tests/control/test_scheduler_operations.py |
-| `DeleteSchedule` | — | not yet | tests/control/test_scheduler_operations.py |
-| `ListSchedules` | — | not yet | tests/control/test_scheduler_operations.py |
-| `CreateScheduleGroup` | — | not yet | tests/control/test_scheduler_operations.py |
-| `GetScheduleGroup` | — | not yet | tests/control/test_scheduler_operations.py |
-| `DeleteScheduleGroup` | — | not yet | tests/control/test_scheduler_operations.py |
-| `ListScheduleGroups` | — | not yet | tests/control/test_scheduler_operations.py |
-| `TagResource` | — | not yet | tests/control/test_scheduler_operations.py |
-| `UntagResource` | — | not yet | tests/control/test_scheduler_operations.py |
-| `ListTagsForResource` | — | not yet | tests/control/test_scheduler_operations.py |
+| `CreateSchedule` | N/A | not yet | tests/control/test_scheduler_operations.py |
+| `GetSchedule` | N/A | not yet | tests/control/test_scheduler_operations.py |
+| `UpdateSchedule` | N/A | not yet | tests/control/test_scheduler_operations.py |
+| `DeleteSchedule` | N/A | not yet | tests/control/test_scheduler_operations.py |
+| `ListSchedules` | N/A | not yet | tests/control/test_scheduler_operations.py |
+| `CreateScheduleGroup` | N/A | not yet | tests/control/test_scheduler_operations.py |
+| `GetScheduleGroup` | N/A | not yet | tests/control/test_scheduler_operations.py |
+| `DeleteScheduleGroup` | N/A | not yet | tests/control/test_scheduler_operations.py |
+| `ListScheduleGroups` | N/A | not yet | tests/control/test_scheduler_operations.py |
+| `TagResource` | N/A | not yet | tests/control/test_scheduler_operations.py |
+| `UntagResource` | N/A | not yet | tests/control/test_scheduler_operations.py |
+| `ListTagsForResource` | N/A | not yet | tests/control/test_scheduler_operations.py |
 
 <!-- coverage:end -->

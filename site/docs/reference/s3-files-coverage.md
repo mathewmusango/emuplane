@@ -38,26 +38,26 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `CreateFileSystem` | — | not yet | tests/s3/test_s3files_operations.py (create file system is read back by get and list) |
-| `GetFileSystem` | — | not yet | tests/s3/test_s3files_operations.py (create file system is read back by get and list) |
-| `ListFileSystems` | — | Files page › table, bucket page › File systems | tests/s3/test_children.py (listing parsed) |
-| `DeleteFileSystem` | — | not yet | tests/s3/test_s3files_operations.py (delete file system removes the file system it created) |
-| `CreateMountTarget` | — | not yet | tests/s3/test_s3files_operations.py (mount target lifecycle) |
-| `GetMountTarget` | — | not yet | tests/s3/test_s3files_operations.py (mount target lifecycle) |
-| `ListMountTargets` | — | not yet | tests/s3/test_s3files_operations.py (mount target lifecycle) |
-| `UpdateMountTarget` | — | not yet | tests/s3/test_s3files_operations.py (mount target lifecycle) |
-| `DeleteMountTarget` | — | not yet | tests/s3/test_s3files_operations.py (mount target lifecycle) |
-| `CreateAccessPoint` | — | not yet | tests/s3/test_s3files_operations.py (access point lifecycle) |
-| `GetAccessPoint` | — | not yet | tests/s3/test_s3files_operations.py (access point lifecycle) |
-| `ListAccessPoints` | — | not yet | tests/s3/test_s3files_operations.py (access point lifecycle) |
-| `DeleteAccessPoint` | — | not yet | tests/s3/test_s3files_operations.py (access point lifecycle) |
-| `GetFileSystemPolicy` | — | not yet | tests/s3/test_s3files_operations.py (file system policy is put read and deleted) |
-| `PutFileSystemPolicy` | — | not yet | tests/s3/test_s3files_operations.py (file system policy is put read and deleted) |
-| `DeleteFileSystemPolicy` | — | not yet | tests/s3/test_s3files_operations.py (file system policy is put read and deleted) |
-| `GetSynchronizationConfiguration` | — | not yet | tests/s3/test_s3files_operations.py (synchronization configuration is put and read) |
-| `PutSynchronizationConfiguration` | — | not yet | tests/s3/test_s3files_operations.py (synchronization configuration is put and read) |
-| `TagResource` | — | not yet | tests/s3/test_s3files_operations.py (tags are tagged listed and untagged) |
-| `UntagResource` | — | not yet | tests/s3/test_s3files_operations.py (tags are tagged listed and untagged) |
-| `ListTagsForResource` | — | not yet | tests/s3/test_s3files_operations.py (tags are tagged listed and untagged) |
+| `CreateFileSystem` | N/A | not yet | tests/s3/test_s3files_operations.py (create file system is read back by get and list) |
+| `GetFileSystem` | N/A | not yet | tests/s3/test_s3files_operations.py (create file system is read back by get and list) |
+| `ListFileSystems` | N/A | Files page › table, bucket page › File systems | tests/s3/test_children.py (listing parsed) |
+| `DeleteFileSystem` | N/A | not yet | tests/s3/test_s3files_operations.py (delete file system removes the file system it created) |
+| `CreateMountTarget` | N/A | not yet | tests/s3/test_s3files_operations.py (mount target lifecycle) |
+| `GetMountTarget` | N/A | not yet | tests/s3/test_s3files_operations.py (mount target lifecycle) |
+| `ListMountTargets` | N/A | not yet | tests/s3/test_s3files_operations.py (mount target lifecycle) |
+| `UpdateMountTarget` | N/A | not yet | tests/s3/test_s3files_operations.py (mount target lifecycle) |
+| `DeleteMountTarget` | N/A | not yet | tests/s3/test_s3files_operations.py (mount target lifecycle) |
+| `CreateAccessPoint` | N/A | not yet | tests/s3/test_s3files_operations.py (access point lifecycle) |
+| `GetAccessPoint` | N/A | not yet | tests/s3/test_s3files_operations.py (access point lifecycle) |
+| `ListAccessPoints` | N/A | not yet | tests/s3/test_s3files_operations.py (access point lifecycle) |
+| `DeleteAccessPoint` | N/A | not yet | tests/s3/test_s3files_operations.py (access point lifecycle) |
+| `GetFileSystemPolicy` | N/A | not yet | tests/s3/test_s3files_operations.py (file system policy is put read and deleted) |
+| `PutFileSystemPolicy` | N/A | not yet | tests/s3/test_s3files_operations.py (file system policy is put read and deleted) |
+| `DeleteFileSystemPolicy` | N/A | not yet | tests/s3/test_s3files_operations.py (file system policy is put read and deleted) |
+| `GetSynchronizationConfiguration` | N/A | not yet | tests/s3/test_s3files_operations.py (synchronization configuration is put and read) |
+| `PutSynchronizationConfiguration` | N/A | not yet | tests/s3/test_s3files_operations.py (synchronization configuration is put and read) |
+| `TagResource` | N/A | not yet | tests/s3/test_s3files_operations.py (tags are tagged listed and untagged) |
+| `UntagResource` | N/A | not yet | tests/s3/test_s3files_operations.py (tags are tagged listed and untagged) |
+| `ListTagsForResource` | N/A | not yet | tests/s3/test_s3files_operations.py (tags are tagged listed and untagged) |
 
 <!-- coverage:end -->

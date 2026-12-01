@@ -26,19 +26,19 @@ title: Amazon Inspector2 coverage
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `Enable` | — | not yet | tests/control/test_inspector2_operations.py |
-| `Disable` | — | not yet | tests/control/test_inspector2_operations.py |
-| `ListFindings` | — | not yet | tests/control/test_inspector2_operations.py |
-| `BatchGetFindingDetails` | — | not yet | tests/control/test_inspector2_operations.py |
-| `ListCoverage` | — | not yet | tests/control/test_inspector2_operations.py |
-| `ListCoverageStatistics` | — | not yet | tests/control/test_inspector2_operations.py |
-| `ListFindingAggregations` | — | not yet | tests/control/test_inspector2_operations.py |
-| `SearchVulnerabilities` | — | not yet | tests/control/test_inspector2_operations.py |
-| `TagResource` | — | not yet | tests/control/test_inspector2_operations.py |
-| `UntagResource` | — | not yet | tests/control/test_inspector2_operations.py |
-| `ListTagsForResource` | — | not yet | tests/control/test_inspector2_operations.py |
-| `CreateFilter` | — | not yet | tests/control/test_inspector2_operations.py |
-| `ListFilters` | — | not yet | tests/control/test_inspector2_operations.py |
-| `DeleteFilter` | — | not yet | tests/control/test_inspector2_operations.py |
+| `Enable` | N/A | not yet | tests/control/test_inspector2_operations.py |
+| `Disable` | N/A | not yet | tests/control/test_inspector2_operations.py |
+| `ListFindings` | N/A | not yet | tests/control/test_inspector2_operations.py |
+| `BatchGetFindingDetails` | N/A | not yet | tests/control/test_inspector2_operations.py |
+| `ListCoverage` | N/A | not yet | tests/control/test_inspector2_operations.py |
+| `ListCoverageStatistics` | N/A | not yet | tests/control/test_inspector2_operations.py |
+| `ListFindingAggregations` | N/A | not yet | tests/control/test_inspector2_operations.py |
+| `SearchVulnerabilities` | N/A | not yet | tests/control/test_inspector2_operations.py |
+| `TagResource` | N/A | not yet | tests/control/test_inspector2_operations.py |
+| `UntagResource` | N/A | not yet | tests/control/test_inspector2_operations.py |
+| `ListTagsForResource` | N/A | not yet | tests/control/test_inspector2_operations.py |
+| `CreateFilter` | N/A | not yet | tests/control/test_inspector2_operations.py |
+| `ListFilters` | N/A | not yet | tests/control/test_inspector2_operations.py |
+| `DeleteFilter` | N/A | not yet | tests/control/test_inspector2_operations.py |
 
 <!-- coverage:end -->

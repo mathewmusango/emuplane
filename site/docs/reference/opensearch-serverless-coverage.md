@@ -26,24 +26,24 @@ title: Amazon OpenSearch Serverless coverage
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `CreateCollection` | — | not yet | tests/control/test_aoss_operations.py |
-| `BatchGetCollection` | — | not yet | tests/control/test_aoss_operations.py |
-| `ListCollections` | — | not yet | tests/control/test_aoss_operations.py |
-| `UpdateCollection` | — | not yet | tests/control/test_aoss_operations.py |
-| `DeleteCollection` | — | not yet | tests/control/test_aoss_operations.py |
-| `CreateSecurityPolicy` | — | not yet | tests/control/test_aoss_operations.py |
-| `GetSecurityPolicy` | — | not yet | tests/control/test_aoss_operations.py |
-| `UpdateSecurityPolicy` | — | not yet | tests/control/test_aoss_operations.py |
-| `DeleteSecurityPolicy` | — | not yet | tests/control/test_aoss_operations.py |
-| `ListSecurityPolicies` | — | not yet | tests/control/test_aoss_operations.py |
-| `CreateAccessPolicy` | — | not yet | tests/control/test_aoss_operations.py |
-| `GetAccessPolicy` | — | not yet | tests/control/test_aoss_operations.py |
-| `UpdateAccessPolicy` | — | not yet | tests/control/test_aoss_operations.py |
-| `DeleteAccessPolicy` | — | not yet | tests/control/test_aoss_operations.py |
-| `ListAccessPolicies` | — | not yet | tests/control/test_aoss_operations.py |
-| `GetPoliciesStats` | — | not yet | tests/control/test_aoss_operations.py |
-| `TagResource` | — | not yet | tests/control/test_aoss_operations.py |
-| `UntagResource` | — | not yet | tests/control/test_aoss_operations.py |
-| `ListTagsForResource` | — | not yet | tests/control/test_aoss_operations.py |
+| `CreateCollection` | N/A | not yet | tests/control/test_aoss_operations.py |
+| `BatchGetCollection` | N/A | not yet | tests/control/test_aoss_operations.py |
+| `ListCollections` | N/A | not yet | tests/control/test_aoss_operations.py |
+| `UpdateCollection` | N/A | not yet | tests/control/test_aoss_operations.py |
+| `DeleteCollection` | N/A | not yet | tests/control/test_aoss_operations.py |
+| `CreateSecurityPolicy` | N/A | not yet | tests/control/test_aoss_operations.py |
+| `GetSecurityPolicy` | N/A | not yet | tests/control/test_aoss_operations.py |
+| `UpdateSecurityPolicy` | N/A | not yet | tests/control/test_aoss_operations.py |
+| `DeleteSecurityPolicy` | N/A | not yet | tests/control/test_aoss_operations.py |
+| `ListSecurityPolicies` | N/A | not yet | tests/control/test_aoss_operations.py |
+| `CreateAccessPolicy` | N/A | not yet | tests/control/test_aoss_operations.py |
+| `GetAccessPolicy` | N/A | not yet | tests/control/test_aoss_operations.py |
+| `UpdateAccessPolicy` | N/A | not yet | tests/control/test_aoss_operations.py |
+| `DeleteAccessPolicy` | N/A | not yet | tests/control/test_aoss_operations.py |
+| `ListAccessPolicies` | N/A | not yet | tests/control/test_aoss_operations.py |
+| `GetPoliciesStats` | N/A | not yet | tests/control/test_aoss_operations.py |
+| `TagResource` | N/A | not yet | tests/control/test_aoss_operations.py |
+| `UntagResource` | N/A | not yet | tests/control/test_aoss_operations.py |
+| `ListTagsForResource` | N/A | not yet | tests/control/test_aoss_operations.py |
 
 <!-- coverage:end -->

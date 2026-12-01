@@ -41,25 +41,25 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `PutMetricData` | — | not yet | tests/control/test_cloudwatch_metrics_operations.py |
-| `GetMetricStatistics` | — | not yet | tests/control/test_cloudwatch_metrics_operations.py |
-| `GetMetricData` | — | not yet | tests/control/test_cloudwatch_metrics_operations.py |
-| `ListMetrics` | — | not yet | tests/control/test_cloudwatch_metrics_operations.py |
-| `PutMetricAlarm` | — | not yet | tests/control/test_cloudwatch_metrics_operations.py |
-| `PutCompositeAlarm` | — | not yet | tests/control/test_cloudwatch_metrics_operations.py |
-| `DescribeAlarms` | — | not yet | tests/control/test_cloudwatch_metrics_operations.py |
-| `DescribeAlarmsForMetric` | — | not yet | tests/control/test_cloudwatch_metrics_operations.py |
-| `DescribeAlarmHistory` | — | not yet | tests/control/test_cloudwatch_metrics_operations.py |
-| `DeleteAlarms` | — | not yet | tests/control/test_cloudwatch_metrics_operations.py |
-| `SetAlarmState` | — | not yet | tests/control/test_cloudwatch_metrics_operations.py |
-| `EnableAlarmActions` | — | not yet | tests/control/test_cloudwatch_metrics_operations.py |
-| `DisableAlarmActions` | — | not yet | tests/control/test_cloudwatch_metrics_operations.py |
-| `TagResource` | — | not yet | tests/control/test_cloudwatch_metrics_operations.py |
-| `UntagResource` | — | not yet | tests/control/test_cloudwatch_metrics_operations.py |
-| `ListTagsForResource` | — | not yet | tests/control/test_cloudwatch_metrics_operations.py |
-| `PutDashboard` | — | not yet | tests/control/test_cloudwatch_metrics_operations.py |
-| `GetDashboard` | — | not yet | tests/control/test_cloudwatch_metrics_operations.py |
-| `DeleteDashboards` | — | not yet | tests/control/test_cloudwatch_metrics_operations.py |
-| `ListDashboards` | — | not yet | tests/control/test_cloudwatch_metrics_operations.py |
+| `PutMetricData` | N/A | not yet | tests/control/test_cloudwatch_metrics_operations.py |
+| `GetMetricStatistics` | N/A | not yet | tests/control/test_cloudwatch_metrics_operations.py |
+| `GetMetricData` | N/A | not yet | tests/control/test_cloudwatch_metrics_operations.py |
+| `ListMetrics` | N/A | not yet | tests/control/test_cloudwatch_metrics_operations.py |
+| `PutMetricAlarm` | N/A | not yet | tests/control/test_cloudwatch_metrics_operations.py |
+| `PutCompositeAlarm` | N/A | not yet | tests/control/test_cloudwatch_metrics_operations.py |
+| `DescribeAlarms` | N/A | not yet | tests/control/test_cloudwatch_metrics_operations.py |
+| `DescribeAlarmsForMetric` | N/A | not yet | tests/control/test_cloudwatch_metrics_operations.py |
+| `DescribeAlarmHistory` | N/A | not yet | tests/control/test_cloudwatch_metrics_operations.py |
+| `DeleteAlarms` | N/A | not yet | tests/control/test_cloudwatch_metrics_operations.py |
+| `SetAlarmState` | N/A | not yet | tests/control/test_cloudwatch_metrics_operations.py |
+| `EnableAlarmActions` | N/A | not yet | tests/control/test_cloudwatch_metrics_operations.py |
+| `DisableAlarmActions` | N/A | not yet | tests/control/test_cloudwatch_metrics_operations.py |
+| `TagResource` | N/A | not yet | tests/control/test_cloudwatch_metrics_operations.py |
+| `UntagResource` | N/A | not yet | tests/control/test_cloudwatch_metrics_operations.py |
+| `ListTagsForResource` | N/A | not yet | tests/control/test_cloudwatch_metrics_operations.py |
+| `PutDashboard` | N/A | not yet | tests/control/test_cloudwatch_metrics_operations.py |
+| `GetDashboard` | N/A | not yet | tests/control/test_cloudwatch_metrics_operations.py |
+| `DeleteDashboards` | N/A | not yet | tests/control/test_cloudwatch_metrics_operations.py |
+| `ListDashboards` | N/A | not yet | tests/control/test_cloudwatch_metrics_operations.py |
 
 <!-- coverage:end -->

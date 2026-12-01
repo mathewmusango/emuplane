@@ -45,14 +45,14 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `StartSigningJob` | — | not yet | tests/control/test_signer_operations.py |
-| `DescribeSigningJob` | — | not yet | tests/control/test_signer_operations.py |
-| `ListSigningJobs` | — | not yet | tests/control/test_signer_operations.py |
-| `PutSigningProfile` | — | not yet | tests/control/test_signer_operations.py |
-| `GetSigningProfile` | — | not yet | tests/control/test_signer_operations.py |
-| `CancelSigningProfile` | — | not yet | tests/control/test_signer_operations.py |
-| `AddProfilePermission` | — | not yet | tests/control/test_signer_operations.py |
-| `ListProfilePermissions` | — | not yet | tests/control/test_signer_operations.py |
-| `RemoveProfilePermission` | — | not yet | tests/control/test_signer_operations.py |
+| `StartSigningJob` | N/A | not yet | tests/control/test_signer_operations.py |
+| `DescribeSigningJob` | N/A | not yet | tests/control/test_signer_operations.py |
+| `ListSigningJobs` | N/A | not yet | tests/control/test_signer_operations.py |
+| `PutSigningProfile` | N/A | not yet | tests/control/test_signer_operations.py |
+| `GetSigningProfile` | N/A | not yet | tests/control/test_signer_operations.py |
+| `CancelSigningProfile` | N/A | not yet | tests/control/test_signer_operations.py |
+| `AddProfilePermission` | N/A | not yet | tests/control/test_signer_operations.py |
+| `ListProfilePermissions` | N/A | not yet | tests/control/test_signer_operations.py |
+| `RemoveProfilePermission` | N/A | not yet | tests/control/test_signer_operations.py |
 
 <!-- coverage:end -->

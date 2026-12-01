@@ -46,20 +46,20 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `CreateApplication` | — | not yet | tests/control/test_flink_operations.py |
-| `DescribeApplication` | — | not yet | tests/control/test_flink_operations.py |
-| `UpdateApplication` | — | not yet | tests/control/test_flink_operations.py |
-| `DeleteApplication` | — | not yet | tests/control/test_flink_operations.py |
-| `StartApplication` | — | not yet | tests/control/test_flink_operations.py |
-| `StopApplication` | — | not yet | tests/control/test_flink_operations.py |
-| `CreateApplicationSnapshot` | — | not yet | tests/control/test_flink_operations.py |
-| `ListApplicationSnapshots` | — | not yet | tests/control/test_flink_operations.py |
-| `DescribeApplicationSnapshot` | — | not yet | tests/control/test_flink_operations.py |
-| `DeleteApplicationSnapshot` | — | not yet | tests/control/test_flink_operations.py |
-| `AddApplicationCloudWatchLoggingOption` | — | not yet | tests/control/test_flink_operations.py |
-| `DeleteApplicationCloudWatchLoggingOption` | — | not yet | tests/control/test_flink_operations.py |
-| `TagResource` | — | not yet | tests/control/test_flink_operations.py |
-| `UntagResource` | — | not yet | tests/control/test_flink_operations.py |
-| `ListTagsForResource` | — | not yet | tests/control/test_flink_operations.py |
+| `CreateApplication` | N/A | not yet | tests/control/test_flink_operations.py |
+| `DescribeApplication` | N/A | not yet | tests/control/test_flink_operations.py |
+| `UpdateApplication` | N/A | not yet | tests/control/test_flink_operations.py |
+| `DeleteApplication` | N/A | not yet | tests/control/test_flink_operations.py |
+| `StartApplication` | N/A | not yet | tests/control/test_flink_operations.py |
+| `StopApplication` | N/A | not yet | tests/control/test_flink_operations.py |
+| `CreateApplicationSnapshot` | N/A | not yet | tests/control/test_flink_operations.py |
+| `ListApplicationSnapshots` | N/A | not yet | tests/control/test_flink_operations.py |
+| `DescribeApplicationSnapshot` | N/A | not yet | tests/control/test_flink_operations.py |
+| `DeleteApplicationSnapshot` | N/A | not yet | tests/control/test_flink_operations.py |
+| `AddApplicationCloudWatchLoggingOption` | N/A | not yet | tests/control/test_flink_operations.py |
+| `DeleteApplicationCloudWatchLoggingOption` | N/A | not yet | tests/control/test_flink_operations.py |
+| `TagResource` | N/A | not yet | tests/control/test_flink_operations.py |
+| `UntagResource` | N/A | not yet | tests/control/test_flink_operations.py |
+| `ListTagsForResource` | N/A | not yet | tests/control/test_flink_operations.py |
 
 <!-- coverage:end -->

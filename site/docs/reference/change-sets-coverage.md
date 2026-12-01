@@ -42,10 +42,10 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `CreateChangeSet` | — | not yet | tests/control/test_change_sets_operations.py |
-| `DescribeChangeSet` | — | not yet | tests/control/test_change_sets_operations.py |
-| `ExecuteChangeSet` | — | not yet | tests/control/test_change_sets_operations.py |
-| `DeleteChangeSet` | — | not yet | tests/control/test_change_sets_operations.py |
-| `ListChangeSets` | — | not yet | tests/control/test_change_sets_operations.py |
+| `CreateChangeSet` | N/A | not yet | tests/control/test_change_sets_operations.py |
+| `DescribeChangeSet` | N/A | not yet | tests/control/test_change_sets_operations.py |
+| `ExecuteChangeSet` | N/A | not yet | tests/control/test_change_sets_operations.py |
+| `DeleteChangeSet` | N/A | not yet | tests/control/test_change_sets_operations.py |
+| `ListChangeSets` | N/A | not yet | tests/control/test_change_sets_operations.py |
 
 <!-- coverage:end -->

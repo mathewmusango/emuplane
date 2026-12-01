@@ -175,7 +175,9 @@ def render(spec: dict) -> str:
             action = ", ".join(owned)
             test = evidence(name)
             shown = not_console.get(name) or gui.get(name, DASH)
-            lines.append(f"| `{name}` | {action or DASH} | {shown} | {test} |")
+            # "No GUI" reads as N/A here rather than a dash: the column asks whether a console
+            # action exists, and a dash looks like a value that was not filled in.
+            lines.append(f"| `{name}` | {action or 'N/A'} | {shown} | {test} |")
 
     reads = [name for name in operations if is_read(name)]
     if reads and groups:
@@ -208,7 +210,7 @@ def render(spec: dict) -> str:
             if name in pages:
                 owned.append(pages[name])
             lines.append(
-                f"| `{name}` | {', '.join(owned) or DASH} | "
+                f"| `{name}` | {', '.join(owned) or 'N/A'} | "
                 f"{not_console.get(name) or gui.get(name, 'not yet')} "
                 f"| {evidence(name)} |"
             )

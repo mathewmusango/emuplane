@@ -26,26 +26,26 @@ title: AWS Backup coverage
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `CreateBackupVault` | — | not yet | tests/control/test_backup_operations.py |
-| `DescribeBackupVault` | — | not yet | tests/control/test_backup_operations.py |
-| `DeleteBackupVault` | — | not yet | tests/control/test_backup_operations.py |
-| `ListBackupVaults` | — | not yet | tests/control/test_backup_operations.py |
-| `CreateBackupPlan` | — | not yet | tests/control/test_backup_operations.py |
-| `GetBackupPlan` | — | not yet | tests/control/test_backup_operations.py |
-| `UpdateBackupPlan` | — | not yet | tests/control/test_backup_operations.py |
-| `DeleteBackupPlan` | — | not yet | tests/control/test_backup_operations.py |
-| `ListBackupPlans` | — | not yet | tests/control/test_backup_operations.py |
-| `ListBackupPlanVersions` | — | not yet | tests/control/test_backup_operations.py |
-| `CreateBackupSelection` | — | not yet | tests/control/test_backup_operations.py |
-| `GetBackupSelection` | — | not yet | tests/control/test_backup_operations.py |
-| `DeleteBackupSelection` | — | not yet | tests/control/test_backup_operations.py |
-| `ListBackupSelections` | — | not yet | tests/control/test_backup_operations.py |
-| `StartBackupJob` | — | not yet | tests/control/test_backup_operations.py |
-| `StopBackupJob` | — | not yet | tests/control/test_backup_operations.py |
-| `DescribeBackupJob` | — | not yet | tests/control/test_backup_operations.py |
-| `ListBackupJobs` | — | not yet | tests/control/test_backup_operations.py |
-| `TagResource` | — | not yet | tests/control/test_backup_operations.py |
-| `UntagResource` | — | not yet | tests/control/test_backup_operations.py |
-| `ListTags` | — | not yet | tests/control/test_backup_operations.py |
+| `CreateBackupVault` | N/A | not yet | tests/control/test_backup_operations.py |
+| `DescribeBackupVault` | N/A | not yet | tests/control/test_backup_operations.py |
+| `DeleteBackupVault` | N/A | not yet | tests/control/test_backup_operations.py |
+| `ListBackupVaults` | N/A | not yet | tests/control/test_backup_operations.py |
+| `CreateBackupPlan` | N/A | not yet | tests/control/test_backup_operations.py |
+| `GetBackupPlan` | N/A | not yet | tests/control/test_backup_operations.py |
+| `UpdateBackupPlan` | N/A | not yet | tests/control/test_backup_operations.py |
+| `DeleteBackupPlan` | N/A | not yet | tests/control/test_backup_operations.py |
+| `ListBackupPlans` | N/A | not yet | tests/control/test_backup_operations.py |
+| `ListBackupPlanVersions` | N/A | not yet | tests/control/test_backup_operations.py |
+| `CreateBackupSelection` | N/A | not yet | tests/control/test_backup_operations.py |
+| `GetBackupSelection` | N/A | not yet | tests/control/test_backup_operations.py |
+| `DeleteBackupSelection` | N/A | not yet | tests/control/test_backup_operations.py |
+| `ListBackupSelections` | N/A | not yet | tests/control/test_backup_operations.py |
+| `StartBackupJob` | N/A | not yet | tests/control/test_backup_operations.py |
+| `StopBackupJob` | N/A | not yet | tests/control/test_backup_operations.py |
+| `DescribeBackupJob` | N/A | not yet | tests/control/test_backup_operations.py |
+| `ListBackupJobs` | N/A | not yet | tests/control/test_backup_operations.py |
+| `TagResource` | N/A | not yet | tests/control/test_backup_operations.py |
+| `UntagResource` | N/A | not yet | tests/control/test_backup_operations.py |
+| `ListTags` | N/A | not yet | tests/control/test_backup_operations.py |
 
 <!-- coverage:end -->

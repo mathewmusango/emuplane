@@ -38,14 +38,14 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `CreateTracker` | — | not yet | tests/control/test_location_operations.py |
-| `DescribeTracker` | — | not yet | tests/control/test_location_operations.py |
-| `UpdateTracker` | — | not yet | tests/control/test_location_operations.py |
-| `ListTrackers` | — | not yet | tests/control/test_location_operations.py |
-| `DeleteTracker` | — | not yet | tests/control/test_location_operations.py |
-| `BatchUpdateDevicePosition` | — | not yet | tests/control/test_location_operations.py |
-| `GetDevicePosition` | — | not yet | tests/control/test_location_operations.py |
-| `BatchGetDevicePosition` | — | not yet | tests/control/test_location_operations.py |
-| `GetDevicePositionHistory` | — | not yet | tests/control/test_location_operations.py |
+| `CreateTracker` | N/A | not yet | tests/control/test_location_operations.py |
+| `DescribeTracker` | N/A | not yet | tests/control/test_location_operations.py |
+| `UpdateTracker` | N/A | not yet | tests/control/test_location_operations.py |
+| `ListTrackers` | N/A | not yet | tests/control/test_location_operations.py |
+| `DeleteTracker` | N/A | not yet | tests/control/test_location_operations.py |
+| `BatchUpdateDevicePosition` | N/A | not yet | tests/control/test_location_operations.py |
+| `GetDevicePosition` | N/A | not yet | tests/control/test_location_operations.py |
+| `BatchGetDevicePosition` | N/A | not yet | tests/control/test_location_operations.py |
+| `GetDevicePositionHistory` | N/A | not yet | tests/control/test_location_operations.py |
 
 <!-- coverage:end -->

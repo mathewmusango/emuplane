@@ -26,24 +26,24 @@ title: Amazon Route 53 coverage
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `CreateHostedZone` | — | not yet | tests/control/test_route53_operations.py |
-| `GetHostedZone` | — | not yet | tests/control/test_route53_operations.py |
-| `DeleteHostedZone` | — | not yet | tests/control/test_route53_operations.py |
-| `ListHostedZones` | — | not yet | tests/control/test_route53_operations.py |
-| `ListHostedZonesByName` | — | not yet | tests/control/test_route53_operations.py |
-| `UpdateHostedZoneComment` | — | not yet | tests/control/test_route53_operations.py |
-| `AssociateVPCWithHostedZone` | — | not yet | tests/control/test_route53_operations.py |
-| `DisassociateVPCFromHostedZone` | — | not yet | tests/control/test_route53_operations.py |
-| `ListHostedZonesByVPC` | — | not yet | tests/control/test_route53_operations.py |
-| `ChangeResourceRecordSets` | — | not yet | tests/control/test_route53_operations.py |
-| `ListResourceRecordSets` | — | not yet | tests/control/test_route53_operations.py |
-| `GetChange` | — | not yet | tests/control/test_route53_operations.py |
-| `CreateHealthCheck` | — | not yet | tests/control/test_route53_operations.py |
-| `GetHealthCheck` | — | not yet | tests/control/test_route53_operations.py |
-| `DeleteHealthCheck` | — | not yet | tests/control/test_route53_operations.py |
-| `ListHealthChecks` | — | not yet | tests/control/test_route53_operations.py |
-| `UpdateHealthCheck` | — | not yet | tests/control/test_route53_operations.py |
-| `ChangeTagsForResource` | — | not yet | tests/control/test_route53_operations.py |
-| `ListTagsForResource` | — | not yet | tests/control/test_route53_operations.py |
+| `CreateHostedZone` | N/A | not yet | tests/control/test_route53_operations.py |
+| `GetHostedZone` | N/A | not yet | tests/control/test_route53_operations.py |
+| `DeleteHostedZone` | N/A | not yet | tests/control/test_route53_operations.py |
+| `ListHostedZones` | N/A | not yet | tests/control/test_route53_operations.py |
+| `ListHostedZonesByName` | N/A | not yet | tests/control/test_route53_operations.py |
+| `UpdateHostedZoneComment` | N/A | not yet | tests/control/test_route53_operations.py |
+| `AssociateVPCWithHostedZone` | N/A | not yet | tests/control/test_route53_operations.py |
+| `DisassociateVPCFromHostedZone` | N/A | not yet | tests/control/test_route53_operations.py |
+| `ListHostedZonesByVPC` | N/A | not yet | tests/control/test_route53_operations.py |
+| `ChangeResourceRecordSets` | N/A | not yet | tests/control/test_route53_operations.py |
+| `ListResourceRecordSets` | N/A | not yet | tests/control/test_route53_operations.py |
+| `GetChange` | N/A | not yet | tests/control/test_route53_operations.py |
+| `CreateHealthCheck` | N/A | not yet | tests/control/test_route53_operations.py |
+| `GetHealthCheck` | N/A | not yet | tests/control/test_route53_operations.py |
+| `DeleteHealthCheck` | N/A | not yet | tests/control/test_route53_operations.py |
+| `ListHealthChecks` | N/A | not yet | tests/control/test_route53_operations.py |
+| `UpdateHealthCheck` | N/A | not yet | tests/control/test_route53_operations.py |
+| `ChangeTagsForResource` | N/A | not yet | tests/control/test_route53_operations.py |
+| `ListTagsForResource` | N/A | not yet | tests/control/test_route53_operations.py |
 
 <!-- coverage:end -->

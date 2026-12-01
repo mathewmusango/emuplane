@@ -42,27 +42,27 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 | --- | --- | --- | --- |
 | `CreateStateMachine` | create-state-machine | not yet | tests/control/test_stepfunctions_operations.py |
 | `DeleteStateMachine` | delete-state-machine | not yet | tests/control/test_stepfunctions_operations.py |
-| `DescribeStateMachine` | — | not a console action | tests/control/test_stepfunctions_operations.py |
-| `UpdateStateMachine` | — | not a console action | tests/control/test_stepfunctions_operations.py |
+| `DescribeStateMachine` | N/A | not a console action | tests/control/test_stepfunctions_operations.py |
+| `UpdateStateMachine` | N/A | not a console action | tests/control/test_stepfunctions_operations.py |
 | `ListStateMachines` | list-state-machines | not yet | tests/control/test_stepfunctions_operations.py |
-| `StartExecution` | — | not a console action | tests/control/test_stepfunctions_operations.py |
-| `StartSyncExecution` | — | not a console action | tests/control/test_stepfunctions_operations.py |
-| `StopExecution` | — | not a console action | tests/control/test_stepfunctions_operations.py |
-| `DescribeExecution` | — | not a console action | tests/control/test_stepfunctions_operations.py |
-| `DescribeStateMachineForExecution` | — | not a console action | tests/control/test_stepfunctions_operations.py |
-| `ListExecutions` | — | not a console action | tests/control/test_stepfunctions_operations.py |
-| `GetExecutionHistory` | — | not a console action | tests/control/test_stepfunctions_operations.py |
-| `SendTaskSuccess` | — | not a console action | tests/control/test_stepfunctions_operations.py |
-| `SendTaskFailure` | — | not a console action | tests/control/test_stepfunctions_operations.py |
-| `SendTaskHeartbeat` | — | not a console action | tests/control/test_stepfunctions_operations.py |
-| `CreateActivity` | — | not a console action | tests/control/test_stepfunctions_operations.py |
-| `DeleteActivity` | — | not a console action | tests/control/test_stepfunctions_operations.py |
-| `DescribeActivity` | — | not a console action | tests/control/test_stepfunctions_operations.py |
-| `ListActivities` | — | not a console action | tests/control/test_stepfunctions_operations.py |
-| `GetActivityTask` | — | not a console action | tests/control/test_stepfunctions_operations.py |
-| `TestState` | — | not a console action | tests/control/test_stepfunctions_operations.py |
-| `TagResource` | — | not a console action | tests/control/test_stepfunctions_operations.py |
-| `UntagResource` | — | not a console action | tests/control/test_stepfunctions_operations.py |
-| `ListTagsForResource` | — | not a console action | tests/control/test_stepfunctions_operations.py |
+| `StartExecution` | N/A | not a console action | tests/control/test_stepfunctions_operations.py |
+| `StartSyncExecution` | N/A | not a console action | tests/control/test_stepfunctions_operations.py |
+| `StopExecution` | N/A | not a console action | tests/control/test_stepfunctions_operations.py |
+| `DescribeExecution` | N/A | not a console action | tests/control/test_stepfunctions_operations.py |
+| `DescribeStateMachineForExecution` | N/A | not a console action | tests/control/test_stepfunctions_operations.py |
+| `ListExecutions` | N/A | not a console action | tests/control/test_stepfunctions_operations.py |
+| `GetExecutionHistory` | N/A | not a console action | tests/control/test_stepfunctions_operations.py |
+| `SendTaskSuccess` | N/A | not a console action | tests/control/test_stepfunctions_operations.py |
+| `SendTaskFailure` | N/A | not a console action | tests/control/test_stepfunctions_operations.py |
+| `SendTaskHeartbeat` | N/A | not a console action | tests/control/test_stepfunctions_operations.py |
+| `CreateActivity` | N/A | not a console action | tests/control/test_stepfunctions_operations.py |
+| `DeleteActivity` | N/A | not a console action | tests/control/test_stepfunctions_operations.py |
+| `DescribeActivity` | N/A | not a console action | tests/control/test_stepfunctions_operations.py |
+| `ListActivities` | N/A | not a console action | tests/control/test_stepfunctions_operations.py |
+| `GetActivityTask` | N/A | not a console action | tests/control/test_stepfunctions_operations.py |
+| `TestState` | N/A | not a console action | tests/control/test_stepfunctions_operations.py |
+| `TagResource` | N/A | not a console action | tests/control/test_stepfunctions_operations.py |
+| `UntagResource` | N/A | not a console action | tests/control/test_stepfunctions_operations.py |
+| `ListTagsForResource` | N/A | not a console action | tests/control/test_stepfunctions_operations.py |
 
 <!-- coverage:end -->

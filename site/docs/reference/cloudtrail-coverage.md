@@ -26,20 +26,20 @@ title: AWS CloudTrail coverage
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `LookupEvents` | — | not yet | tests/control/test_cloudtrail_operations.py |
-| `CreateTrail` | — | not yet | tests/control/test_cloudtrail_operations.py |
-| `DeleteTrail` | — | not yet | tests/control/test_cloudtrail_operations.py |
-| `GetTrail` | — | not yet | tests/control/test_cloudtrail_operations.py |
-| `DescribeTrails` | — | not yet | tests/control/test_cloudtrail_operations.py |
-| `ListTrails` | — | not yet | tests/control/test_cloudtrail_operations.py |
-| `UpdateTrail` | — | not yet | tests/control/test_cloudtrail_operations.py |
-| `GetTrailStatus` | — | not yet | tests/control/test_cloudtrail_operations.py |
-| `StartLogging` | — | not yet | tests/control/test_cloudtrail_operations.py |
-| `StopLogging` | — | not yet | tests/control/test_cloudtrail_operations.py |
-| `PutEventSelectors` | — | not yet | tests/control/test_cloudtrail_operations.py |
-| `GetEventSelectors` | — | not yet | tests/control/test_cloudtrail_operations.py |
-| `AddTags` | — | not yet | tests/control/test_cloudtrail_operations.py |
-| `ListTags` | — | not yet | tests/control/test_cloudtrail_operations.py |
-| `RemoveTags` | — | not yet | tests/control/test_cloudtrail_operations.py |
+| `LookupEvents` | N/A | not yet | tests/control/test_cloudtrail_operations.py |
+| `CreateTrail` | N/A | not yet | tests/control/test_cloudtrail_operations.py |
+| `DeleteTrail` | N/A | not yet | tests/control/test_cloudtrail_operations.py |
+| `GetTrail` | N/A | not yet | tests/control/test_cloudtrail_operations.py |
+| `DescribeTrails` | N/A | not yet | tests/control/test_cloudtrail_operations.py |
+| `ListTrails` | N/A | not yet | tests/control/test_cloudtrail_operations.py |
+| `UpdateTrail` | N/A | not yet | tests/control/test_cloudtrail_operations.py |
+| `GetTrailStatus` | N/A | not yet | tests/control/test_cloudtrail_operations.py |
+| `StartLogging` | N/A | not yet | tests/control/test_cloudtrail_operations.py |
+| `StopLogging` | N/A | not yet | tests/control/test_cloudtrail_operations.py |
+| `PutEventSelectors` | N/A | not yet | tests/control/test_cloudtrail_operations.py |
+| `GetEventSelectors` | N/A | not yet | tests/control/test_cloudtrail_operations.py |
+| `AddTags` | N/A | not yet | tests/control/test_cloudtrail_operations.py |
+| `ListTags` | N/A | not yet | tests/control/test_cloudtrail_operations.py |
+| `RemoveTags` | N/A | not yet | tests/control/test_cloudtrail_operations.py |
 
 <!-- coverage:end -->

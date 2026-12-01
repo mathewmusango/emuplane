@@ -26,12 +26,12 @@ title: Cost & Usage Reports coverage
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `DeleteReportDefinition` | — | not yet | tests/control/test_cur_operations.py |
-| `DescribeReportDefinitions` | — | not yet | tests/control/test_cur_operations.py |
-| `ListTagsForResource` | — | not yet | tests/control/test_cur_operations.py |
-| `ModifyReportDefinition` | — | not yet | tests/control/test_cur_operations.py |
-| `PutReportDefinition` | — | not yet | tests/control/test_cur_operations.py |
-| `TagResource` | — | not yet | tests/control/test_cur_operations.py |
-| `UntagResource` | — | not yet | tests/control/test_cur_operations.py |
+| `DeleteReportDefinition` | N/A | not yet | tests/control/test_cur_operations.py |
+| `DescribeReportDefinitions` | N/A | not yet | tests/control/test_cur_operations.py |
+| `ListTagsForResource` | N/A | not yet | tests/control/test_cur_operations.py |
+| `ModifyReportDefinition` | N/A | not yet | tests/control/test_cur_operations.py |
+| `PutReportDefinition` | N/A | not yet | tests/control/test_cur_operations.py |
+| `TagResource` | N/A | not yet | tests/control/test_cur_operations.py |
+| `UntagResource` | N/A | not yet | tests/control/test_cur_operations.py |
 
 <!-- coverage:end -->

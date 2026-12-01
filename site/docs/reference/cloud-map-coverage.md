@@ -26,34 +26,34 @@ title: AWS Cloud Map coverage
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `CreateHttpNamespace` | — | not yet | tests/control/test_cloudmap_operations.py |
-| `CreatePrivateDnsNamespace` | — | not yet | tests/control/test_cloudmap_operations.py |
-| `CreatePublicDnsNamespace` | — | not yet | tests/control/test_cloudmap_operations.py |
-| `GetNamespace` | — | not yet | tests/control/test_cloudmap_operations.py |
-| `ListNamespaces` | — | not yet | tests/control/test_cloudmap_operations.py |
-| `DeleteNamespace` | — | not yet | tests/control/test_cloudmap_operations.py |
-| `UpdateHttpNamespace` | — | not yet | tests/control/test_cloudmap_operations.py |
-| `UpdatePrivateDnsNamespace` | — | not yet | tests/control/test_cloudmap_operations.py |
-| `UpdatePublicDnsNamespace` | — | not yet | tests/control/test_cloudmap_operations.py |
-| `CreateService` | — | not yet | tests/control/test_cloudmap_operations.py |
-| `GetService` | — | not yet | tests/control/test_cloudmap_operations.py |
-| `ListServices` | — | not yet | tests/control/test_cloudmap_operations.py |
-| `DeleteService` | — | not yet | tests/control/test_cloudmap_operations.py |
-| `UpdateService` | — | not yet | tests/control/test_cloudmap_operations.py |
-| `RegisterInstance` | — | not yet | tests/control/test_cloudmap_operations.py |
-| `DeregisterInstance` | — | not yet | tests/control/test_cloudmap_operations.py |
-| `DiscoverInstances` | — | not yet | tests/control/test_cloudmap_operations.py |
-| `DiscoverInstancesRevision` | — | not yet | tests/control/test_cloudmap_operations.py |
-| `ListInstances` | — | not yet | tests/control/test_cloudmap_operations.py |
-| `GetInstancesHealthStatus` | — | not yet | tests/control/test_cloudmap_operations.py |
-| `UpdateInstanceCustomHealthStatus` | — | not yet | tests/control/test_cloudmap_operations.py |
-| `GetServiceAttributes` | — | not yet | tests/control/test_cloudmap_operations.py |
-| `UpdateServiceAttributes` | — | not yet | tests/control/test_cloudmap_operations.py |
-| `DeleteServiceAttributes` | — | not yet | tests/control/test_cloudmap_operations.py |
-| `GetOperation` | — | not yet | tests/control/test_cloudmap_operations.py |
-| `ListOperations` | — | not yet | tests/control/test_cloudmap_operations.py |
-| `TagResource` | — | not yet | tests/control/test_cloudmap_operations.py |
-| `UntagResource` | — | not yet | tests/control/test_cloudmap_operations.py |
-| `ListTagsForResource` | — | not yet | tests/control/test_cloudmap_operations.py |
+| `CreateHttpNamespace` | N/A | not yet | tests/control/test_cloudmap_operations.py |
+| `CreatePrivateDnsNamespace` | N/A | not yet | tests/control/test_cloudmap_operations.py |
+| `CreatePublicDnsNamespace` | N/A | not yet | tests/control/test_cloudmap_operations.py |
+| `GetNamespace` | N/A | not yet | tests/control/test_cloudmap_operations.py |
+| `ListNamespaces` | N/A | not yet | tests/control/test_cloudmap_operations.py |
+| `DeleteNamespace` | N/A | not yet | tests/control/test_cloudmap_operations.py |
+| `UpdateHttpNamespace` | N/A | not yet | tests/control/test_cloudmap_operations.py |
+| `UpdatePrivateDnsNamespace` | N/A | not yet | tests/control/test_cloudmap_operations.py |
+| `UpdatePublicDnsNamespace` | N/A | not yet | tests/control/test_cloudmap_operations.py |
+| `CreateService` | N/A | not yet | tests/control/test_cloudmap_operations.py |
+| `GetService` | N/A | not yet | tests/control/test_cloudmap_operations.py |
+| `ListServices` | N/A | not yet | tests/control/test_cloudmap_operations.py |
+| `DeleteService` | N/A | not yet | tests/control/test_cloudmap_operations.py |
+| `UpdateService` | N/A | not yet | tests/control/test_cloudmap_operations.py |
+| `RegisterInstance` | N/A | not yet | tests/control/test_cloudmap_operations.py |
+| `DeregisterInstance` | N/A | not yet | tests/control/test_cloudmap_operations.py |
+| `DiscoverInstances` | N/A | not yet | tests/control/test_cloudmap_operations.py |
+| `DiscoverInstancesRevision` | N/A | not yet | tests/control/test_cloudmap_operations.py |
+| `ListInstances` | N/A | not yet | tests/control/test_cloudmap_operations.py |
+| `GetInstancesHealthStatus` | N/A | not yet | tests/control/test_cloudmap_operations.py |
+| `UpdateInstanceCustomHealthStatus` | N/A | not yet | tests/control/test_cloudmap_operations.py |
+| `GetServiceAttributes` | N/A | not yet | tests/control/test_cloudmap_operations.py |
+| `UpdateServiceAttributes` | N/A | not yet | tests/control/test_cloudmap_operations.py |
+| `DeleteServiceAttributes` | N/A | not yet | tests/control/test_cloudmap_operations.py |
+| `GetOperation` | N/A | not yet | tests/control/test_cloudmap_operations.py |
+| `ListOperations` | N/A | not yet | tests/control/test_cloudmap_operations.py |
+| `TagResource` | N/A | not yet | tests/control/test_cloudmap_operations.py |
+| `UntagResource` | N/A | not yet | tests/control/test_cloudmap_operations.py |
+| `ListTagsForResource` | N/A | not yet | tests/control/test_cloudmap_operations.py |
 
 <!-- coverage:end -->

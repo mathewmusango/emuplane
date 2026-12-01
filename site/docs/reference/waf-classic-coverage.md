@@ -41,25 +41,25 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `ListActivatedRulesInRuleGroup` | — | not yet | tests/control/test_waf_classic_operations.py |
-| `ListByteMatchSets` | — | not yet | tests/control/test_waf_classic_operations.py |
-| `ListGeoMatchSets` | — | not yet | tests/control/test_waf_classic_operations.py |
-| `ListIPSets` | — | not yet | tests/control/test_waf_classic_operations.py |
-| `ListLoggingConfigurations` | — | not yet | tests/control/test_waf_classic_operations.py |
-| `ListRateBasedRules` | — | not yet | tests/control/test_waf_classic_operations.py |
-| `ListRegexMatchSets` | — | not yet | tests/control/test_waf_classic_operations.py |
-| `ListRegexPatternSets` | — | not yet | tests/control/test_waf_classic_operations.py |
-| `ListResourcesForWebACL` | — | not yet | tests/control/test_waf_classic_operations.py |
-| `ListRuleGroups` | — | not yet | tests/control/test_waf_classic_operations.py |
-| `ListRules` | — | not yet | tests/control/test_waf_classic_operations.py |
-| `ListSizeConstraintSets` | — | not yet | tests/control/test_waf_classic_operations.py |
-| `ListSqlInjectionMatchSets` | — | not yet | tests/control/test_waf_classic_operations.py |
-| `ListSubscribedRuleGroups` | — | not yet | tests/control/test_waf_classic_operations.py |
-| `ListTagsForResource` | — | not yet | tests/control/test_waf_classic_operations.py |
-| `ListWebACLs` | — | not yet | tests/control/test_waf_classic_operations.py |
-| `ListXssMatchSets` | — | not yet | tests/control/test_waf_classic_operations.py |
-| `GetChangeToken` | — | not yet | tests/control/test_waf_classic_operations.py |
-| `GetChangeTokenStatus` | — | not yet | tests/control/test_waf_classic_operations.py |
-| `GetPermissionPolicy` | — | not yet | tests/control/test_waf_classic_operations.py |
+| `ListActivatedRulesInRuleGroup` | N/A | not yet | tests/control/test_waf_classic_operations.py |
+| `ListByteMatchSets` | N/A | not yet | tests/control/test_waf_classic_operations.py |
+| `ListGeoMatchSets` | N/A | not yet | tests/control/test_waf_classic_operations.py |
+| `ListIPSets` | N/A | not yet | tests/control/test_waf_classic_operations.py |
+| `ListLoggingConfigurations` | N/A | not yet | tests/control/test_waf_classic_operations.py |
+| `ListRateBasedRules` | N/A | not yet | tests/control/test_waf_classic_operations.py |
+| `ListRegexMatchSets` | N/A | not yet | tests/control/test_waf_classic_operations.py |
+| `ListRegexPatternSets` | N/A | not yet | tests/control/test_waf_classic_operations.py |
+| `ListResourcesForWebACL` | N/A | not yet | tests/control/test_waf_classic_operations.py |
+| `ListRuleGroups` | N/A | not yet | tests/control/test_waf_classic_operations.py |
+| `ListRules` | N/A | not yet | tests/control/test_waf_classic_operations.py |
+| `ListSizeConstraintSets` | N/A | not yet | tests/control/test_waf_classic_operations.py |
+| `ListSqlInjectionMatchSets` | N/A | not yet | tests/control/test_waf_classic_operations.py |
+| `ListSubscribedRuleGroups` | N/A | not yet | tests/control/test_waf_classic_operations.py |
+| `ListTagsForResource` | N/A | not yet | tests/control/test_waf_classic_operations.py |
+| `ListWebACLs` | N/A | not yet | tests/control/test_waf_classic_operations.py |
+| `ListXssMatchSets` | N/A | not yet | tests/control/test_waf_classic_operations.py |
+| `GetChangeToken` | N/A | not yet | tests/control/test_waf_classic_operations.py |
+| `GetChangeTokenStatus` | N/A | not yet | tests/control/test_waf_classic_operations.py |
+| `GetPermissionPolicy` | N/A | not yet | tests/control/test_waf_classic_operations.py |
 
 <!-- coverage:end -->

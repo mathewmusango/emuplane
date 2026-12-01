@@ -46,13 +46,13 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `Converse` | — | not yet | tests/control/test_bedrock_runtime_operations.py |
-| `ConverseStream` | — | not yet | tests/control/test_bedrock_runtime_operations.py |
-| `InvokeModel` | — | not yet | tests/control/test_bedrock_runtime_operations.py |
-| `InvokeModelWithResponseStream` | — | not yet | tests/control/test_bedrock_runtime_operations.py |
-| `ApplyGuardrail` | — | not yet | tests/control/test_bedrock_runtime_operations.py |
-| `StartAsyncInvoke` | — | not yet | tests/control/test_bedrock_runtime_operations.py |
-| `GetAsyncInvoke` | — | not yet | tests/control/test_bedrock_runtime_operations.py |
-| `ListAsyncInvokes` | — | not yet | tests/control/test_bedrock_runtime_operations.py |
+| `Converse` | N/A | not yet | tests/control/test_bedrock_runtime_operations.py |
+| `ConverseStream` | N/A | not yet | tests/control/test_bedrock_runtime_operations.py |
+| `InvokeModel` | N/A | not yet | tests/control/test_bedrock_runtime_operations.py |
+| `InvokeModelWithResponseStream` | N/A | not yet | tests/control/test_bedrock_runtime_operations.py |
+| `ApplyGuardrail` | N/A | not yet | tests/control/test_bedrock_runtime_operations.py |
+| `StartAsyncInvoke` | N/A | not yet | tests/control/test_bedrock_runtime_operations.py |
+| `GetAsyncInvoke` | N/A | not yet | tests/control/test_bedrock_runtime_operations.py |
+| `ListAsyncInvokes` | N/A | not yet | tests/control/test_bedrock_runtime_operations.py |
 
 <!-- coverage:end -->

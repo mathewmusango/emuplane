@@ -42,33 +42,33 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 | --- | --- | --- | --- |
 | `CreateStream` | create-stream | not yet | tests/control/test_kinesis_operations.py |
 | `DeleteStream` | delete-stream | not yet | tests/control/test_kinesis_operations.py |
-| `DescribeStream` | — | not a console action | tests/control/test_kinesis_operations.py |
-| `DescribeStreamSummary` | — | not a console action | tests/control/test_kinesis_operations.py |
+| `DescribeStream` | N/A | not a console action | tests/control/test_kinesis_operations.py |
+| `DescribeStreamSummary` | N/A | not a console action | tests/control/test_kinesis_operations.py |
 | `ListStreams` | list-streams | not yet | tests/control/test_kinesis_operations.py |
-| `ListShards` | — | not a console action | tests/control/test_kinesis_operations.py |
-| `PutRecord` | — | not a console action | tests/control/test_kinesis_operations.py |
-| `PutRecords` | — | not a console action | tests/control/test_kinesis_operations.py |
-| `GetShardIterator` | — | not a console action | tests/control/test_kinesis_operations.py |
-| `GetRecords` | — | not a console action | tests/control/test_kinesis_operations.py |
-| `IncreaseStreamRetentionPeriod` | — | not a console action | tests/control/test_kinesis_operations.py |
-| `DecreaseStreamRetentionPeriod` | — | not a console action | tests/control/test_kinesis_operations.py |
-| `MergeShards` | — | not a console action | tests/control/test_kinesis_operations.py |
-| `SplitShard` | — | not a console action | tests/control/test_kinesis_operations.py |
-| `UpdateShardCount` | — | not a console action | tests/control/test_kinesis_operations.py |
-| `StartStreamEncryption` | — | not a console action | tests/control/test_kinesis_operations.py |
-| `StopStreamEncryption` | — | not a console action | tests/control/test_kinesis_operations.py |
-| `EnableEnhancedMonitoring` | — | not a console action | tests/control/test_kinesis_operations.py |
-| `DisableEnhancedMonitoring` | — | not a console action | tests/control/test_kinesis_operations.py |
-| `RegisterStreamConsumer` | — | not a console action | tests/control/test_kinesis_operations.py |
-| `DeregisterStreamConsumer` | — | not a console action | tests/control/test_kinesis_operations.py |
-| `ListStreamConsumers` | — | not a console action | tests/control/test_kinesis_operations.py |
-| `DescribeStreamConsumer` | — | not a console action | tests/control/test_kinesis_operations.py |
-| `SubscribeToShard` | — | not a console action | tests/control/test_kinesis_operations.py |
-| `AddTagsToStream` | — | not a console action | tests/control/test_kinesis_operations.py |
-| `RemoveTagsFromStream` | — | not a console action | tests/control/test_kinesis_operations.py |
-| `ListTagsForStream` | — | not a console action | tests/control/test_kinesis_operations.py |
-| `PutResourcePolicy` | — | not a console action | tests/control/test_kinesis_operations.py |
-| `GetResourcePolicy` | — | not a console action | tests/control/test_kinesis_operations.py |
-| `DeleteResourcePolicy` | — | not a console action | tests/control/test_kinesis_operations.py |
+| `ListShards` | N/A | not a console action | tests/control/test_kinesis_operations.py |
+| `PutRecord` | N/A | not a console action | tests/control/test_kinesis_operations.py |
+| `PutRecords` | N/A | not a console action | tests/control/test_kinesis_operations.py |
+| `GetShardIterator` | N/A | not a console action | tests/control/test_kinesis_operations.py |
+| `GetRecords` | N/A | not a console action | tests/control/test_kinesis_operations.py |
+| `IncreaseStreamRetentionPeriod` | N/A | not a console action | tests/control/test_kinesis_operations.py |
+| `DecreaseStreamRetentionPeriod` | N/A | not a console action | tests/control/test_kinesis_operations.py |
+| `MergeShards` | N/A | not a console action | tests/control/test_kinesis_operations.py |
+| `SplitShard` | N/A | not a console action | tests/control/test_kinesis_operations.py |
+| `UpdateShardCount` | N/A | not a console action | tests/control/test_kinesis_operations.py |
+| `StartStreamEncryption` | N/A | not a console action | tests/control/test_kinesis_operations.py |
+| `StopStreamEncryption` | N/A | not a console action | tests/control/test_kinesis_operations.py |
+| `EnableEnhancedMonitoring` | N/A | not a console action | tests/control/test_kinesis_operations.py |
+| `DisableEnhancedMonitoring` | N/A | not a console action | tests/control/test_kinesis_operations.py |
+| `RegisterStreamConsumer` | N/A | not a console action | tests/control/test_kinesis_operations.py |
+| `DeregisterStreamConsumer` | N/A | not a console action | tests/control/test_kinesis_operations.py |
+| `ListStreamConsumers` | N/A | not a console action | tests/control/test_kinesis_operations.py |
+| `DescribeStreamConsumer` | N/A | not a console action | tests/control/test_kinesis_operations.py |
+| `SubscribeToShard` | N/A | not a console action | tests/control/test_kinesis_operations.py |
+| `AddTagsToStream` | N/A | not a console action | tests/control/test_kinesis_operations.py |
+| `RemoveTagsFromStream` | N/A | not a console action | tests/control/test_kinesis_operations.py |
+| `ListTagsForStream` | N/A | not a console action | tests/control/test_kinesis_operations.py |
+| `PutResourcePolicy` | N/A | not a console action | tests/control/test_kinesis_operations.py |
+| `GetResourcePolicy` | N/A | not a console action | tests/control/test_kinesis_operations.py |
+| `DeleteResourcePolicy` | N/A | not a console action | tests/control/test_kinesis_operations.py |
 
 <!-- coverage:end -->

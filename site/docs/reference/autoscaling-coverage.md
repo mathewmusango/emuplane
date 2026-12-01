@@ -26,28 +26,28 @@ title: Amazon EC2 Auto Scaling coverage
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `CreateAutoScalingGroup` | — | not yet | tests/control/test_autoscaling_operations.py |
-| `DescribeAutoScalingGroups` | — | not yet | tests/control/test_autoscaling_operations.py |
-| `UpdateAutoScalingGroup` | — | not yet | tests/control/test_autoscaling_operations.py |
-| `DeleteAutoScalingGroup` | — | not yet | tests/control/test_autoscaling_operations.py |
-| `SetDesiredCapacity` | — | not yet | tests/control/test_autoscaling_operations.py |
-| `DescribeAutoScalingInstances` | — | not yet | tests/control/test_autoscaling_operations.py |
-| `CreateLaunchConfiguration` | — | not yet | tests/control/test_autoscaling_operations.py |
-| `DescribeLaunchConfigurations` | — | not yet | tests/control/test_autoscaling_operations.py |
-| `DeleteLaunchConfiguration` | — | not yet | tests/control/test_autoscaling_operations.py |
-| `PutScalingPolicy` | — | not yet | tests/control/test_autoscaling_operations.py |
-| `DescribePolicies` | — | not yet | tests/control/test_autoscaling_operations.py |
-| `DeletePolicy` | — | not yet | tests/control/test_autoscaling_operations.py |
-| `PutLifecycleHook` | — | not yet | tests/control/test_autoscaling_operations.py |
-| `DescribeLifecycleHooks` | — | not yet | tests/control/test_autoscaling_operations.py |
-| `DeleteLifecycleHook` | — | not yet | tests/control/test_autoscaling_operations.py |
-| `CompleteLifecycleAction` | — | not yet | tests/control/test_autoscaling_operations.py |
-| `RecordLifecycleActionHeartbeat` | — | not yet | tests/control/test_autoscaling_operations.py |
-| `PutScheduledUpdateGroupAction` | — | not yet | tests/control/test_autoscaling_operations.py |
-| `DescribeScheduledActions` | — | not yet | tests/control/test_autoscaling_operations.py |
-| `DeleteScheduledAction` | — | not yet | tests/control/test_autoscaling_operations.py |
-| `CreateOrUpdateTags` | — | not yet | tests/control/test_autoscaling_operations.py |
-| `DescribeTags` | — | not yet | tests/control/test_autoscaling_operations.py |
-| `DeleteTags` | — | not yet | tests/control/test_autoscaling_operations.py |
+| `CreateAutoScalingGroup` | N/A | not yet | tests/control/test_autoscaling_operations.py |
+| `DescribeAutoScalingGroups` | N/A | not yet | tests/control/test_autoscaling_operations.py |
+| `UpdateAutoScalingGroup` | N/A | not yet | tests/control/test_autoscaling_operations.py |
+| `DeleteAutoScalingGroup` | N/A | not yet | tests/control/test_autoscaling_operations.py |
+| `SetDesiredCapacity` | N/A | not yet | tests/control/test_autoscaling_operations.py |
+| `DescribeAutoScalingInstances` | N/A | not yet | tests/control/test_autoscaling_operations.py |
+| `CreateLaunchConfiguration` | N/A | not yet | tests/control/test_autoscaling_operations.py |
+| `DescribeLaunchConfigurations` | N/A | not yet | tests/control/test_autoscaling_operations.py |
+| `DeleteLaunchConfiguration` | N/A | not yet | tests/control/test_autoscaling_operations.py |
+| `PutScalingPolicy` | N/A | not yet | tests/control/test_autoscaling_operations.py |
+| `DescribePolicies` | N/A | not yet | tests/control/test_autoscaling_operations.py |
+| `DeletePolicy` | N/A | not yet | tests/control/test_autoscaling_operations.py |
+| `PutLifecycleHook` | N/A | not yet | tests/control/test_autoscaling_operations.py |
+| `DescribeLifecycleHooks` | N/A | not yet | tests/control/test_autoscaling_operations.py |
+| `DeleteLifecycleHook` | N/A | not yet | tests/control/test_autoscaling_operations.py |
+| `CompleteLifecycleAction` | N/A | not yet | tests/control/test_autoscaling_operations.py |
+| `RecordLifecycleActionHeartbeat` | N/A | not yet | tests/control/test_autoscaling_operations.py |
+| `PutScheduledUpdateGroupAction` | N/A | not yet | tests/control/test_autoscaling_operations.py |
+| `DescribeScheduledActions` | N/A | not yet | tests/control/test_autoscaling_operations.py |
+| `DeleteScheduledAction` | N/A | not yet | tests/control/test_autoscaling_operations.py |
+| `CreateOrUpdateTags` | N/A | not yet | tests/control/test_autoscaling_operations.py |
+| `DescribeTags` | N/A | not yet | tests/control/test_autoscaling_operations.py |
+| `DeleteTags` | N/A | not yet | tests/control/test_autoscaling_operations.py |
 
 <!-- coverage:end -->

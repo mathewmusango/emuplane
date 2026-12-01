@@ -38,7 +38,7 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `DescribeStackSet` | — | not yet | tests/control/test_cloudformation_operations.py |
-| `ListStackInstances` | — | not yet | tests/control/test_cloudformation_operations.py |
+| `DescribeStackSet` | N/A | not yet | tests/control/test_cloudformation_operations.py |
+| `ListStackInstances` | N/A | not yet | tests/control/test_cloudformation_operations.py |
 
 <!-- coverage:end -->

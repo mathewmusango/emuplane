@@ -42,22 +42,22 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `CreateJob` | — | — | tests/control/test_iot_jobs_operations.py |
-| `UpdateJob` | — | — | tests/control/test_iot_jobs_operations.py |
-| `DescribeJob` | — | — | tests/control/test_iot_jobs_operations.py |
-| `ListJobs` | — | — | tests/control/test_iot_jobs_operations.py |
-| `GetJobDocument` | — | — | tests/control/test_iot_jobs_operations.py |
-| `CancelJob` | — | — | tests/control/test_iot_jobs_operations.py |
-| `DeleteJob` | — | — | tests/control/test_iot_jobs_operations.py |
-| `ListJobExecutionsForThing` | — | — | tests/control/test_iot_jobs_operations.py |
-| `ListJobExecutionsForJob` | — | — | tests/control/test_iot_jobs_operations.py |
-| `DescribeJobExecution` | — | — | tests/control/test_iot_jobs_operations.py (control plane and device plane) |
-| `CancelJobExecution` | — | — | tests/control/test_iot_jobs_operations.py |
-| `DeleteJobExecution` | — | — | tests/control/test_iot_jobs_operations.py |
-| `CreateJobTemplate` | — | — | tests/control/test_iot_jobs_operations.py |
-| `DescribeJobTemplate` | — | — | tests/control/test_iot_jobs_operations.py |
-| `ListJobTemplates` | — | — | tests/control/test_iot_jobs_operations.py |
-| `DeleteJobTemplate` | — | — | tests/control/test_iot_jobs_operations.py |
+| `CreateJob` | N/A | — | tests/control/test_iot_jobs_operations.py |
+| `UpdateJob` | N/A | — | tests/control/test_iot_jobs_operations.py |
+| `DescribeJob` | N/A | — | tests/control/test_iot_jobs_operations.py |
+| `ListJobs` | N/A | — | tests/control/test_iot_jobs_operations.py |
+| `GetJobDocument` | N/A | — | tests/control/test_iot_jobs_operations.py |
+| `CancelJob` | N/A | — | tests/control/test_iot_jobs_operations.py |
+| `DeleteJob` | N/A | — | tests/control/test_iot_jobs_operations.py |
+| `ListJobExecutionsForThing` | N/A | — | tests/control/test_iot_jobs_operations.py |
+| `ListJobExecutionsForJob` | N/A | — | tests/control/test_iot_jobs_operations.py |
+| `DescribeJobExecution` | N/A | — | tests/control/test_iot_jobs_operations.py (control plane and device plane) |
+| `CancelJobExecution` | N/A | — | tests/control/test_iot_jobs_operations.py |
+| `DeleteJobExecution` | N/A | — | tests/control/test_iot_jobs_operations.py |
+| `CreateJobTemplate` | N/A | — | tests/control/test_iot_jobs_operations.py |
+| `DescribeJobTemplate` | N/A | — | tests/control/test_iot_jobs_operations.py |
+| `ListJobTemplates` | N/A | — | tests/control/test_iot_jobs_operations.py |
+| `DeleteJobTemplate` | N/A | — | tests/control/test_iot_jobs_operations.py |
 
 
 ## Device data plane (`iot-jobs-data`)
@@ -65,10 +65,10 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `GetPendingJobExecutions` | — | — | tests/control/test_iot_jobs_operations.py |
-| `StartNextPendingJobExecution` | — | — | tests/control/test_iot_jobs_operations.py |
-| `DescribeJobExecution` | — | — | tests/control/test_iot_jobs_operations.py (control plane and device plane) |
-| `UpdateJobExecution` | — | — | tests/control/test_iot_jobs_operations.py |
+| `GetPendingJobExecutions` | N/A | — | tests/control/test_iot_jobs_operations.py |
+| `StartNextPendingJobExecution` | N/A | — | tests/control/test_iot_jobs_operations.py |
+| `DescribeJobExecution` | N/A | — | tests/control/test_iot_jobs_operations.py (control plane and device plane) |
+| `UpdateJobExecution` | N/A | — | tests/control/test_iot_jobs_operations.py |
 
 
 ## GET operations

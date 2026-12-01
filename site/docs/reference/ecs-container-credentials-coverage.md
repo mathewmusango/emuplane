@@ -26,6 +26,6 @@ title: ECS Container Credentials coverage
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `GET /v2/credentials/<uuid>` | — | not yet | tests/control/test_ecs_container_credentials_operations.py |
+| `GET /v2/credentials/<uuid>` | N/A | not yet | tests/control/test_ecs_container_credentials_operations.py |
 
 <!-- coverage:end -->

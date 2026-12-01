@@ -41,23 +41,23 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 | --- | --- | --- | --- |
 | `CreateQueue` | create-queue | not yet | tests/control/test_sqs_operations.py |
 | `DeleteQueue` | delete-queue | not yet | tests/control/test_sqs_operations.py |
-| `ListQueues` | — | not a console action | tests/control/test_sqs_operations.py |
-| `GetQueueUrl` | — | not a console action | tests/control/test_sqs_operations.py |
-| `GetQueueAttributes` | — | not a console action | tests/control/test_sqs_operations.py |
-| `SetQueueAttributes` | — | not a console action | tests/control/test_sqs_operations.py |
+| `ListQueues` | N/A | not a console action | tests/control/test_sqs_operations.py |
+| `GetQueueUrl` | N/A | not a console action | tests/control/test_sqs_operations.py |
+| `GetQueueAttributes` | N/A | not a console action | tests/control/test_sqs_operations.py |
+| `SetQueueAttributes` | N/A | not a console action | tests/control/test_sqs_operations.py |
 | `PurgeQueue` | purge-queue | not yet | tests/control/test_sqs_operations.py |
 | `SendMessage` | send-message | not yet | tests/control/test_sqs_operations.py |
 | `ReceiveMessage` | receive-message | not yet | tests/control/test_sqs_operations.py |
-| `DeleteMessage` | — | not a console action | tests/control/test_sqs_operations.py |
-| `ChangeMessageVisibility` | — | not a console action | tests/control/test_sqs_operations.py |
-| `ChangeMessageVisibilityBatch` | — | not a console action | tests/control/test_sqs_operations.py |
-| `SendMessageBatch` | — | not a console action | tests/control/test_sqs_operations.py |
-| `DeleteMessageBatch` | — | not a console action | tests/control/test_sqs_operations.py |
-| `TagQueue` | — | not a console action | tests/control/test_sqs_operations.py |
-| `UntagQueue` | — | not a console action | tests/control/test_sqs_operations.py |
-| `ListQueueTags` | — | not a console action | tests/control/test_sqs_operations.py |
-| `StartMessageMoveTask` | — | not a console action | tests/control/test_sqs_operations.py |
-| `ListMessageMoveTasks` | — | not a console action | tests/control/test_sqs_operations.py |
-| `CancelMessageMoveTask` | — | not a console action | tests/control/test_sqs_operations.py |
+| `DeleteMessage` | N/A | not a console action | tests/control/test_sqs_operations.py |
+| `ChangeMessageVisibility` | N/A | not a console action | tests/control/test_sqs_operations.py |
+| `ChangeMessageVisibilityBatch` | N/A | not a console action | tests/control/test_sqs_operations.py |
+| `SendMessageBatch` | N/A | not a console action | tests/control/test_sqs_operations.py |
+| `DeleteMessageBatch` | N/A | not a console action | tests/control/test_sqs_operations.py |
+| `TagQueue` | N/A | not a console action | tests/control/test_sqs_operations.py |
+| `UntagQueue` | N/A | not a console action | tests/control/test_sqs_operations.py |
+| `ListQueueTags` | N/A | not a console action | tests/control/test_sqs_operations.py |
+| `StartMessageMoveTask` | N/A | not a console action | tests/control/test_sqs_operations.py |
+| `ListMessageMoveTasks` | N/A | not a console action | tests/control/test_sqs_operations.py |
+| `CancelMessageMoveTask` | N/A | not a console action | tests/control/test_sqs_operations.py |
 
 <!-- coverage:end -->

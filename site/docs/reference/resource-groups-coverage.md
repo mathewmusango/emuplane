@@ -26,24 +26,24 @@ title: AWS Resource Groups coverage
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `CreateGroup` | — | not yet | tests/control/test_resourcegroups_operations.py |
-| `GetGroup` | — | not yet | tests/control/test_resourcegroups_operations.py |
-| `DeleteGroup` | — | not yet | tests/control/test_resourcegroups_operations.py |
-| `UpdateGroup` | — | not yet | tests/control/test_resourcegroups_operations.py |
-| `ListGroups` | — | not yet | tests/control/test_resourcegroups_operations.py |
-| `GetGroupQuery` | — | not yet | tests/control/test_resourcegroups_operations.py |
-| `UpdateGroupQuery` | — | not yet | tests/control/test_resourcegroups_operations.py |
-| `GetGroupConfiguration` | — | not yet | tests/control/test_resourcegroups_operations.py |
-| `PutGroupConfiguration` | — | not yet | tests/control/test_resourcegroups_operations.py |
-| `GroupResources` | — | not yet | tests/control/test_resourcegroups_operations.py |
-| `UngroupResources` | — | not yet | tests/control/test_resourcegroups_operations.py |
-| `ListGroupResources` | — | not yet | tests/control/test_resourcegroups_operations.py |
-| `ListGroupingStatuses` | — | not yet | tests/control/test_resourcegroups_operations.py |
-| `SearchResources` | — | not yet | tests/control/test_resourcegroups_operations.py |
-| `Tag` | — | not yet | tests/control/test_resourcegroups_operations.py |
-| `Untag` | — | not yet | tests/control/test_resourcegroups_operations.py |
-| `GetTags` | — | not yet | tests/control/test_resourcegroups_operations.py |
-| `GetAccountSettings` | — | not yet | tests/control/test_resourcegroups_operations.py |
-| `UpdateAccountSettings` | — | not yet | tests/control/test_resourcegroups_operations.py |
+| `CreateGroup` | N/A | not yet | tests/control/test_resourcegroups_operations.py |
+| `GetGroup` | N/A | not yet | tests/control/test_resourcegroups_operations.py |
+| `DeleteGroup` | N/A | not yet | tests/control/test_resourcegroups_operations.py |
+| `UpdateGroup` | N/A | not yet | tests/control/test_resourcegroups_operations.py |
+| `ListGroups` | N/A | not yet | tests/control/test_resourcegroups_operations.py |
+| `GetGroupQuery` | N/A | not yet | tests/control/test_resourcegroups_operations.py |
+| `UpdateGroupQuery` | N/A | not yet | tests/control/test_resourcegroups_operations.py |
+| `GetGroupConfiguration` | N/A | not yet | tests/control/test_resourcegroups_operations.py |
+| `PutGroupConfiguration` | N/A | not yet | tests/control/test_resourcegroups_operations.py |
+| `GroupResources` | N/A | not yet | tests/control/test_resourcegroups_operations.py |
+| `UngroupResources` | N/A | not yet | tests/control/test_resourcegroups_operations.py |
+| `ListGroupResources` | N/A | not yet | tests/control/test_resourcegroups_operations.py |
+| `ListGroupingStatuses` | N/A | not yet | tests/control/test_resourcegroups_operations.py |
+| `SearchResources` | N/A | not yet | tests/control/test_resourcegroups_operations.py |
+| `Tag` | N/A | not yet | tests/control/test_resourcegroups_operations.py |
+| `Untag` | N/A | not yet | tests/control/test_resourcegroups_operations.py |
+| `GetTags` | N/A | not yet | tests/control/test_resourcegroups_operations.py |
+| `GetAccountSettings` | N/A | not yet | tests/control/test_resourcegroups_operations.py |
+| `UpdateAccountSettings` | N/A | not yet | tests/control/test_resourcegroups_operations.py |
 
 <!-- coverage:end -->

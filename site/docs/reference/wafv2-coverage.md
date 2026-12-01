@@ -38,34 +38,34 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `CreateWebACL` | — | not yet | tests/control/test_wafv2_operations.py |
-| `GetWebACL` | — | not yet | tests/control/test_wafv2_operations.py |
-| `UpdateWebACL` | — | not yet | tests/control/test_wafv2_operations.py |
-| `DeleteWebACL` | — | not yet | tests/control/test_wafv2_operations.py |
-| `ListWebACLs` | — | not yet | tests/control/test_wafv2_operations.py |
-| `AssociateWebACL` | — | not yet | tests/control/test_wafv2_operations.py |
-| `DisassociateWebACL` | — | not yet | tests/control/test_wafv2_operations.py |
-| `GetWebACLForResource` | — | not yet | tests/control/test_wafv2_operations.py |
-| `ListResourcesForWebACL` | — | not yet | tests/control/test_wafv2_operations.py |
-| `CreateIPSet` | — | not yet | tests/control/test_wafv2_operations.py |
-| `GetIPSet` | — | not yet | tests/control/test_wafv2_operations.py |
-| `UpdateIPSet` | — | not yet | tests/control/test_wafv2_operations.py |
-| `DeleteIPSet` | — | not yet | tests/control/test_wafv2_operations.py |
-| `ListIPSets` | — | not yet | tests/control/test_wafv2_operations.py |
-| `CreateRegexPatternSet` | — | not yet | tests/control/test_wafv2_operations.py |
-| `GetRegexPatternSet` | — | not yet | tests/control/test_wafv2_operations.py |
-| `UpdateRegexPatternSet` | — | not yet | tests/control/test_wafv2_operations.py |
-| `DeleteRegexPatternSet` | — | not yet | tests/control/test_wafv2_operations.py |
-| `ListRegexPatternSets` | — | not yet | tests/control/test_wafv2_operations.py |
-| `CreateRuleGroup` | — | not yet | tests/control/test_wafv2_operations.py |
-| `GetRuleGroup` | — | not yet | tests/control/test_wafv2_operations.py |
-| `UpdateRuleGroup` | — | not yet | tests/control/test_wafv2_operations.py |
-| `DeleteRuleGroup` | — | not yet | tests/control/test_wafv2_operations.py |
-| `ListRuleGroups` | — | not yet | tests/control/test_wafv2_operations.py |
-| `TagResource` | — | not yet | tests/control/test_wafv2_operations.py |
-| `UntagResource` | — | not yet | tests/control/test_wafv2_operations.py |
-| `ListTagsForResource` | — | not yet | tests/control/test_wafv2_operations.py |
-| `CheckCapacity` | — | not yet | tests/control/test_wafv2_operations.py |
-| `DescribeManagedRuleGroup` | — | not yet | tests/control/test_wafv2_operations.py |
+| `CreateWebACL` | N/A | not yet | tests/control/test_wafv2_operations.py |
+| `GetWebACL` | N/A | not yet | tests/control/test_wafv2_operations.py |
+| `UpdateWebACL` | N/A | not yet | tests/control/test_wafv2_operations.py |
+| `DeleteWebACL` | N/A | not yet | tests/control/test_wafv2_operations.py |
+| `ListWebACLs` | N/A | not yet | tests/control/test_wafv2_operations.py |
+| `AssociateWebACL` | N/A | not yet | tests/control/test_wafv2_operations.py |
+| `DisassociateWebACL` | N/A | not yet | tests/control/test_wafv2_operations.py |
+| `GetWebACLForResource` | N/A | not yet | tests/control/test_wafv2_operations.py |
+| `ListResourcesForWebACL` | N/A | not yet | tests/control/test_wafv2_operations.py |
+| `CreateIPSet` | N/A | not yet | tests/control/test_wafv2_operations.py |
+| `GetIPSet` | N/A | not yet | tests/control/test_wafv2_operations.py |
+| `UpdateIPSet` | N/A | not yet | tests/control/test_wafv2_operations.py |
+| `DeleteIPSet` | N/A | not yet | tests/control/test_wafv2_operations.py |
+| `ListIPSets` | N/A | not yet | tests/control/test_wafv2_operations.py |
+| `CreateRegexPatternSet` | N/A | not yet | tests/control/test_wafv2_operations.py |
+| `GetRegexPatternSet` | N/A | not yet | tests/control/test_wafv2_operations.py |
+| `UpdateRegexPatternSet` | N/A | not yet | tests/control/test_wafv2_operations.py |
+| `DeleteRegexPatternSet` | N/A | not yet | tests/control/test_wafv2_operations.py |
+| `ListRegexPatternSets` | N/A | not yet | tests/control/test_wafv2_operations.py |
+| `CreateRuleGroup` | N/A | not yet | tests/control/test_wafv2_operations.py |
+| `GetRuleGroup` | N/A | not yet | tests/control/test_wafv2_operations.py |
+| `UpdateRuleGroup` | N/A | not yet | tests/control/test_wafv2_operations.py |
+| `DeleteRuleGroup` | N/A | not yet | tests/control/test_wafv2_operations.py |
+| `ListRuleGroups` | N/A | not yet | tests/control/test_wafv2_operations.py |
+| `TagResource` | N/A | not yet | tests/control/test_wafv2_operations.py |
+| `UntagResource` | N/A | not yet | tests/control/test_wafv2_operations.py |
+| `ListTagsForResource` | N/A | not yet | tests/control/test_wafv2_operations.py |
+| `CheckCapacity` | N/A | not yet | tests/control/test_wafv2_operations.py |
+| `DescribeManagedRuleGroup` | N/A | not yet | tests/control/test_wafv2_operations.py |
 
 <!-- coverage:end -->

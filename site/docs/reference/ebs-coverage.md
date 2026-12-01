@@ -41,22 +41,22 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `CreateVolume` | — | not yet | tests/control/test_ebs_operations.py |
-| `DeleteVolume` | — | not yet | tests/control/test_ebs_operations.py |
-| `DescribeVolumes` | — | not yet | tests/control/test_ebs_operations.py |
-| `DescribeVolumeStatus` | — | not yet | tests/control/test_ebs_operations.py |
-| `AttachVolume` | — | not yet | tests/control/test_ebs_operations.py |
-| `DetachVolume` | — | not yet | tests/control/test_ebs_operations.py |
-| `ModifyVolume` | — | not yet | tests/control/test_ebs_operations.py |
-| `DescribeVolumesModifications` | — | not yet | tests/control/test_ebs_operations.py |
-| `EnableVolumeIO` | — | not yet | tests/control/test_ebs_operations.py |
-| `ModifyVolumeAttribute` | — | not yet | tests/control/test_ebs_operations.py |
-| `DescribeVolumeAttribute` | — | not yet | tests/control/test_ebs_operations.py |
-| `CreateSnapshot` | — | not yet | tests/control/test_ebs_operations.py |
-| `DeleteSnapshot` | — | not yet | tests/control/test_ebs_operations.py |
-| `DescribeSnapshots` | — | not yet | tests/control/test_ebs_operations.py |
-| `CopySnapshot` | — | not yet | tests/control/test_ebs_operations.py |
-| `ModifySnapshotAttribute` | — | not yet | tests/control/test_ebs_operations.py |
-| `DescribeSnapshotAttribute` | — | not yet | tests/control/test_ebs_operations.py |
+| `CreateVolume` | N/A | not yet | tests/control/test_ebs_operations.py |
+| `DeleteVolume` | N/A | not yet | tests/control/test_ebs_operations.py |
+| `DescribeVolumes` | N/A | not yet | tests/control/test_ebs_operations.py |
+| `DescribeVolumeStatus` | N/A | not yet | tests/control/test_ebs_operations.py |
+| `AttachVolume` | N/A | not yet | tests/control/test_ebs_operations.py |
+| `DetachVolume` | N/A | not yet | tests/control/test_ebs_operations.py |
+| `ModifyVolume` | N/A | not yet | tests/control/test_ebs_operations.py |
+| `DescribeVolumesModifications` | N/A | not yet | tests/control/test_ebs_operations.py |
+| `EnableVolumeIO` | N/A | not yet | tests/control/test_ebs_operations.py |
+| `ModifyVolumeAttribute` | N/A | not yet | tests/control/test_ebs_operations.py |
+| `DescribeVolumeAttribute` | N/A | not yet | tests/control/test_ebs_operations.py |
+| `CreateSnapshot` | N/A | not yet | tests/control/test_ebs_operations.py |
+| `DeleteSnapshot` | N/A | not yet | tests/control/test_ebs_operations.py |
+| `DescribeSnapshots` | N/A | not yet | tests/control/test_ebs_operations.py |
+| `CopySnapshot` | N/A | not yet | tests/control/test_ebs_operations.py |
+| `ModifySnapshotAttribute` | N/A | not yet | tests/control/test_ebs_operations.py |
+| `DescribeSnapshotAttribute` | N/A | not yet | tests/control/test_ebs_operations.py |
 
 <!-- coverage:end -->

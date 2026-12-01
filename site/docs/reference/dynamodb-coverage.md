@@ -41,31 +41,31 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
 | `CreateTable` | create-table | not yet | tests/control/test_dynamodb_operations.py |
-| `UpdateTable` | — | not a console action | tests/control/test_dynamodb_operations.py |
+| `UpdateTable` | N/A | not a console action | tests/control/test_dynamodb_operations.py |
 | `DeleteTable` | delete-table | not yet | tests/control/test_dynamodb_operations.py |
-| `DescribeTable` | — | not a console action | tests/control/test_dynamodb_operations.py |
+| `DescribeTable` | N/A | not a console action | tests/control/test_dynamodb_operations.py |
 | `ListTables` | list-tables | not yet | tests/control/test_dynamodb_operations.py |
 | `PutItem` | put-item | not yet | tests/control/test_dynamodb_operations.py |
-| `GetItem` | — | not a console action | tests/control/test_dynamodb_operations.py |
-| `DeleteItem` | — | not a console action | tests/control/test_dynamodb_operations.py |
-| `UpdateItem` | — | not a console action | tests/control/test_dynamodb_operations.py |
-| `Query` | — | not a console action | tests/control/test_dynamodb_operations.py |
+| `GetItem` | N/A | not a console action | tests/control/test_dynamodb_operations.py |
+| `DeleteItem` | N/A | not a console action | tests/control/test_dynamodb_operations.py |
+| `UpdateItem` | N/A | not a console action | tests/control/test_dynamodb_operations.py |
+| `Query` | N/A | not a console action | tests/control/test_dynamodb_operations.py |
 | `Scan` | scan | not yet | tests/control/test_dynamodb_operations.py |
-| `BatchWriteItem` | — | not a console action | tests/control/test_dynamodb_operations.py |
-| `BatchGetItem` | — | not a console action | tests/control/test_dynamodb_operations.py |
-| `TransactWriteItems` | — | not a console action | tests/control/test_dynamodb_operations.py |
-| `TransactGetItems` | — | not a console action | tests/control/test_dynamodb_operations.py |
-| `DescribeTimeToLive` | — | not a console action | tests/control/test_dynamodb_operations.py |
-| `UpdateTimeToLive` | — | not a console action | tests/control/test_dynamodb_operations.py |
-| `DescribeContinuousBackups` | — | not a console action | tests/control/test_dynamodb_operations.py |
-| `UpdateContinuousBackups` | — | not a console action | tests/control/test_dynamodb_operations.py |
-| `DescribeEndpoints` | — | not a console action | tests/control/test_dynamodb_operations.py |
-| `TagResource` | — | not a console action | tests/control/test_dynamodb_operations.py |
-| `UntagResource` | — | not a console action | tests/control/test_dynamodb_operations.py |
-| `ListTagsOfResource` | — | not a console action | tests/control/test_dynamodb_operations.py |
-| `EnableKinesisStreamingDestination` | — | not a console action | tests/control/test_dynamodb_operations.py |
-| `DisableKinesisStreamingDestination` | — | not a console action | tests/control/test_dynamodb_operations.py |
-| `DescribeKinesisStreamingDestination` | — | not a console action | tests/control/test_dynamodb_operations.py |
-| `UpdateKinesisStreamingDestination` | — | not a console action | tests/control/test_dynamodb_operations.py |
+| `BatchWriteItem` | N/A | not a console action | tests/control/test_dynamodb_operations.py |
+| `BatchGetItem` | N/A | not a console action | tests/control/test_dynamodb_operations.py |
+| `TransactWriteItems` | N/A | not a console action | tests/control/test_dynamodb_operations.py |
+| `TransactGetItems` | N/A | not a console action | tests/control/test_dynamodb_operations.py |
+| `DescribeTimeToLive` | N/A | not a console action | tests/control/test_dynamodb_operations.py |
+| `UpdateTimeToLive` | N/A | not a console action | tests/control/test_dynamodb_operations.py |
+| `DescribeContinuousBackups` | N/A | not a console action | tests/control/test_dynamodb_operations.py |
+| `UpdateContinuousBackups` | N/A | not a console action | tests/control/test_dynamodb_operations.py |
+| `DescribeEndpoints` | N/A | not a console action | tests/control/test_dynamodb_operations.py |
+| `TagResource` | N/A | not a console action | tests/control/test_dynamodb_operations.py |
+| `UntagResource` | N/A | not a console action | tests/control/test_dynamodb_operations.py |
+| `ListTagsOfResource` | N/A | not a console action | tests/control/test_dynamodb_operations.py |
+| `EnableKinesisStreamingDestination` | N/A | not a console action | tests/control/test_dynamodb_operations.py |
+| `DisableKinesisStreamingDestination` | N/A | not a console action | tests/control/test_dynamodb_operations.py |
+| `DescribeKinesisStreamingDestination` | N/A | not a console action | tests/control/test_dynamodb_operations.py |
+| `UpdateKinesisStreamingDestination` | N/A | not a console action | tests/control/test_dynamodb_operations.py |
 
 <!-- coverage:end -->

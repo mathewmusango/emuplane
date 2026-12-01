@@ -45,21 +45,21 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `CreateCluster` | — | not yet | tests/control/test_dsql_operations.py |
-| `GetCluster` | — | not yet | tests/control/test_dsql_operations.py |
-| `UpdateCluster` | — | not yet | tests/control/test_dsql_operations.py |
-| `DeleteCluster` | — | not yet | tests/control/test_dsql_operations.py |
-| `ListClusters` | — | not yet | tests/control/test_dsql_operations.py |
-| `PutClusterPolicy` | — | not yet | tests/control/test_dsql_operations.py |
-| `GetClusterPolicy` | — | not yet | tests/control/test_dsql_operations.py |
-| `DeleteClusterPolicy` | — | not yet | tests/control/test_dsql_operations.py |
-| `CreateStream` | — | not yet | tests/control/test_dsql_operations.py |
-| `GetStream` | — | not yet | tests/control/test_dsql_operations.py |
-| `ListStreams` | — | not yet | tests/control/test_dsql_operations.py |
-| `DeleteStream` | — | not yet | tests/control/test_dsql_operations.py |
-| `GetVpcEndpointServiceName` | — | not yet | tests/control/test_dsql_operations.py |
-| `TagResource` | — | not yet | tests/control/test_dsql_operations.py |
-| `UntagResource` | — | not yet | tests/control/test_dsql_operations.py |
-| `ListTagsForResource` | — | not yet | tests/control/test_dsql_operations.py |
+| `CreateCluster` | N/A | not yet | tests/control/test_dsql_operations.py |
+| `GetCluster` | N/A | not yet | tests/control/test_dsql_operations.py |
+| `UpdateCluster` | N/A | not yet | tests/control/test_dsql_operations.py |
+| `DeleteCluster` | N/A | not yet | tests/control/test_dsql_operations.py |
+| `ListClusters` | N/A | not yet | tests/control/test_dsql_operations.py |
+| `PutClusterPolicy` | N/A | not yet | tests/control/test_dsql_operations.py |
+| `GetClusterPolicy` | N/A | not yet | tests/control/test_dsql_operations.py |
+| `DeleteClusterPolicy` | N/A | not yet | tests/control/test_dsql_operations.py |
+| `CreateStream` | N/A | not yet | tests/control/test_dsql_operations.py |
+| `GetStream` | N/A | not yet | tests/control/test_dsql_operations.py |
+| `ListStreams` | N/A | not yet | tests/control/test_dsql_operations.py |
+| `DeleteStream` | N/A | not yet | tests/control/test_dsql_operations.py |
+| `GetVpcEndpointServiceName` | N/A | not yet | tests/control/test_dsql_operations.py |
+| `TagResource` | N/A | not yet | tests/control/test_dsql_operations.py |
+| `UntagResource` | N/A | not yet | tests/control/test_dsql_operations.py |
+| `ListTagsForResource` | N/A | not yet | tests/control/test_dsql_operations.py |
 
 <!-- coverage:end -->

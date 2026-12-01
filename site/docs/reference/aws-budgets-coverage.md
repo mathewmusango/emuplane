@@ -26,21 +26,21 @@ title: AWS Budgets coverage
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `CreateBudget` | — | not yet | tests/control/test_budgets_operations.py |
-| `DescribeBudget` | — | not yet | tests/control/test_budgets_operations.py |
-| `DescribeBudgets` | — | not yet | tests/control/test_budgets_operations.py |
-| `UpdateBudget` | — | not yet | tests/control/test_budgets_operations.py |
-| `DeleteBudget` | — | not yet | tests/control/test_budgets_operations.py |
-| `CreateNotification` | — | not yet | tests/control/test_budgets_operations.py |
-| `UpdateNotification` | — | not yet | tests/control/test_budgets_operations.py |
-| `DeleteNotification` | — | not yet | tests/control/test_budgets_operations.py |
-| `DescribeNotificationsForBudget` | — | not yet | tests/control/test_budgets_operations.py |
-| `CreateSubscriber` | — | not yet | tests/control/test_budgets_operations.py |
-| `UpdateSubscriber` | — | not yet | tests/control/test_budgets_operations.py |
-| `DeleteSubscriber` | — | not yet | tests/control/test_budgets_operations.py |
-| `DescribeSubscribersForNotification` | — | not yet | tests/control/test_budgets_operations.py |
-| `TagResource` | — | not yet | tests/control/test_budgets_operations.py |
-| `UntagResource` | — | not yet | tests/control/test_budgets_operations.py |
-| `ListTagsForResource` | — | not yet | tests/control/test_budgets_operations.py |
+| `CreateBudget` | N/A | not yet | tests/control/test_budgets_operations.py |
+| `DescribeBudget` | N/A | not yet | tests/control/test_budgets_operations.py |
+| `DescribeBudgets` | N/A | not yet | tests/control/test_budgets_operations.py |
+| `UpdateBudget` | N/A | not yet | tests/control/test_budgets_operations.py |
+| `DeleteBudget` | N/A | not yet | tests/control/test_budgets_operations.py |
+| `CreateNotification` | N/A | not yet | tests/control/test_budgets_operations.py |
+| `UpdateNotification` | N/A | not yet | tests/control/test_budgets_operations.py |
+| `DeleteNotification` | N/A | not yet | tests/control/test_budgets_operations.py |
+| `DescribeNotificationsForBudget` | N/A | not yet | tests/control/test_budgets_operations.py |
+| `CreateSubscriber` | N/A | not yet | tests/control/test_budgets_operations.py |
+| `UpdateSubscriber` | N/A | not yet | tests/control/test_budgets_operations.py |
+| `DeleteSubscriber` | N/A | not yet | tests/control/test_budgets_operations.py |
+| `DescribeSubscribersForNotification` | N/A | not yet | tests/control/test_budgets_operations.py |
+| `TagResource` | N/A | not yet | tests/control/test_budgets_operations.py |
+| `UntagResource` | N/A | not yet | tests/control/test_budgets_operations.py |
+| `ListTagsForResource` | N/A | not yet | tests/control/test_budgets_operations.py |
 
 <!-- coverage:end -->
