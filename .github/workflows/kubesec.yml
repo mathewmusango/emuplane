@@ -1,9 +1,6 @@
 name: "CI: Kubesec"
 
-# Kubernetes hardening: kubesec scores each manifest's pod security (runAsNonRoot,
-# dropped capabilities, read-only root, resource requests and limits). The scan lives in
-# the shared `security-kubesec` leaf in my-workflows; this file owns the trigger and the
-# directory. A report, not a gate: findings land in the Security tab.
+# A report, not a gate: findings land in the Security tab and never fail the run.
 on:
   push:
     branches: [main]
@@ -32,7 +29,6 @@ jobs:
     permissions:
       contents: read
       security-events: write
-    # The merge of my-workflows#49; bump to the release tag once it is cut.
-    uses: mathewmusango/my-workflows/.github/workflows/security-kubesec.yml@0e3155649a69d414560f29ad665cf9313438095a
+    uses: mathewmusango/my-workflows/.github/workflows/security-kubesec.yml@0e3155649a69d414560f29ad665cf9313438095a # my-workflows#49, not yet in a tag
     with:
       manifests-dir: kubernetes/manifest
