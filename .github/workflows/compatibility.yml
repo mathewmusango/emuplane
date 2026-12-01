@@ -32,8 +32,8 @@ jobs:
       - name: Validate the chain, then read the window
         id: window
         run: |
-          python3 scripts/compatibility.py --check
-          echo "tags=$(python3 scripts/compatibility.py --matrix)" >> "$GITHUB_OUTPUT"
+          python3 scripts/release/compatibility.py --check
+          echo "tags=$(python3 scripts/release/compatibility.py --matrix)" >> "$GITHUB_OUTPUT"
           echo "ceiling=$(python3 -c 'import json; print(json.load(open("compatibility.json"))["ceiling"])')" >> "$GITHUB_OUTPUT"
 
   compatibility:

@@ -47,7 +47,7 @@ jobs:
         run: pip install --quiet --require-hashes -r ../requirements.txt
       - name: Read the emulator ceiling from the compatibility chain
         # The pages document the ceiling, so it is read rather than typed.
-        run: echo "EMULATOR_TAG=v$(python3 ../scripts/compatibility.py --ceiling)" >> "$GITHUB_ENV"
+        run: echo "EMULATOR_TAG=v$(python3 ../scripts/release/compatibility.py --ceiling)" >> "$GITHUB_ENV"
       - name: Check out the emulator at the tested tag
         # The coverage page is generated from the emulator's own operation list.
         run: git clone --quiet --depth 1 --branch "$EMULATOR_TAG" https://github.com/ministackorg/ministack "$EP_EMULATOR_SRC"

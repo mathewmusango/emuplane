@@ -42,7 +42,7 @@ jobs:
         id: section
         run: |
           set -euo pipefail
-          python3 scripts/changelog.py --version "$GITHUB_REF_NAME" --check
+          python3 scripts/release/changelog.py --version "$GITHUB_REF_NAME" --check
           python3 - "$GITHUB_REF_NAME" > notes.md <<'PY'
           import pathlib, re, sys
 

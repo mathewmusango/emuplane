@@ -69,7 +69,7 @@ review, and nobody pushes to it, including the owner.
 
 ```bash
 export EP_EMULATOR_SRC=/tmp/ministack
-python3 scripts/qa_check.py --tests
+python3 scripts/checks/qa_check.py --tests
 cd web && npx tsc --noEmit && npm test
 npm --prefix site run build
 ```

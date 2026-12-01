@@ -20,7 +20,7 @@ labels, and that rule lives in one place:
 
 The git tag carries a `v` (`v0.6.1`); the image tag does not (`0.6.1`). `latest`
 follows the newest tag, and every compose file pins the release version itself —
-the release pull request rewrites the pins, and `scripts/units.py --check` refuses a
+the release pull request rewrites the pins, and `scripts/release/units.py --check` refuses a
 release where any of them disagrees.
 
 ## These docs are versioned the same way

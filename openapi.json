@@ -3,7 +3,7 @@
   "info": {
     "title": "Emuplane control API",
     "version": "v1",
-    "description": "The console's own HTTP API, served on the control port. Generated from control/web.py by scripts/openapi.py. The AWS gateway on port 4571 is a different API and is not described here."
+    "description": "The console's own HTTP API, served on the control port. Generated from control/web.py by scripts/docs/openapi.py. The AWS gateway on port 4571 is a different API and is not described here."
   },
   "servers": [
     {

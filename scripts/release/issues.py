@@ -5,11 +5,11 @@ The plan is data, in the same shape as `coverage/*.json`: one file per release
 unit, each issue naming its module and its changelog label, so the two triage
 gates and the release notes all read from one place.
 
-    python3 scripts/issues.py                 # every plan, dry run
-    python3 scripts/issues.py s3 --check      # validate the labels and bodies
-    python3 scripts/issues.py s3 --apply      # create them (needs an authenticated gh)
-    python3 scripts/issues.py s3 --project 11 # add them to a board, Module set
-    python3 scripts/issues.py s3 --pr         # the pull request body that closes them
+    python3 scripts/release/issues.py                 # every plan, dry run
+    python3 scripts/release/issues.py s3 --check      # validate the labels and bodies
+    python3 scripts/release/issues.py s3 --apply      # create them (needs an authenticated gh)
+    python3 scripts/release/issues.py s3 --project 11 # add them to a board, Module set
+    python3 scripts/release/issues.py s3 --pr         # the pull request body that closes them
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent.parent
 GITHUB = ROOT / ".github"
 PLANS = GITHUB / "issues"
 CACHE = ROOT / "my-docs" / "issues.json"
@@ -273,8 +273,8 @@ def pull_request(name: str, spec: dict, cache: Path = CACHE) -> int:
         "python3 -m pytest tests -q",
         "cd web && npx tsc --noEmit && npm test",
         "npm --prefix site run build",
-        "python3 scripts/coverage.py --check",
-        "python3 scripts/qa_check.py",
+        "python3 scripts/coverage/coverage.py --check",
+        "python3 scripts/checks/qa_check.py",
         "```",
         "",
         "## Documentation",

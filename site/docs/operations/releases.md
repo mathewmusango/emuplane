@@ -46,8 +46,8 @@ because SemVer reserves the leading number for the first stable API. This projec
 pre-1.0 and says so.
 
 ```bash
-GITHUB_TOKEN=… python3 scripts/changelog.py --next-version             # what the issues imply
-GITHUB_TOKEN=… python3 scripts/changelog.py --next-version --version v0.1.0
+GITHUB_TOKEN=… python3 scripts/release/changelog.py --next-version             # what the issues imply
+GITHUB_TOKEN=… python3 scripts/release/changelog.py --next-version --version v0.1.0
 ```
 
 With no tag and no flag it starts from `0.0.0`, which is what the first release
@@ -92,7 +92,7 @@ flowchart LR
 ```
 
 1. **`.github/workflows/release-plan.yml`** runs on every push to `main`. It asks
-   `scripts/release.py` what the closed issues mean and, if anything is
+   `scripts/release/release.py` what the closed issues mean and, if anything is
    changelog-worthy, opens or updates `release/vX.Y.Z` with the generated section.
 2. **`.github/workflows/release-tag.yml`** fires when that PR is merged: it tags the
    merge commit and starts `release.yml` **at the tag**, which is where the image
@@ -170,14 +170,14 @@ different one.
 | Image digest | the release's `IMAGE-DIGEST`, one line per image | the artifacts job, at the tag |
 | SBOM and checksum | one `emuplane-vX.Y.Z[-role].spdx.json` per image, plus `SHA256SUMS` | the artifacts job, from each image's attestation |
 
-`scripts/units.py --version vX.Y.Z --check` is the guard: it verifies the local
+`scripts/release/units.py --version vX.Y.Z --check` is the guard: it verifies the local
 units (the section, the docs version and its pages, the tag) and fails naming what
 is missing. The release PR runs it before it commits, so a release cannot be
 opened with the docs left behind.
 
 ```bash
-python3 scripts/units.py --version v0.2.0 --check --skip-tag   # before the tag exists
-python3 scripts/units.py --version v0.2.0 --check              # after it
+python3 scripts/release/units.py --version v0.2.0 --check --skip-tag   # before the tag exists
+python3 scripts/release/units.py --version v0.2.0 --check              # after it
 ```
 
 ## Two gates in CI
@@ -189,7 +189,7 @@ python3 scripts/units.py --version v0.2.0 --check              # after it
   exclusion label such as `chore` or `skip-changelog`. Without it the issue would
   fall into a default section, so the workflow refuses it.
 
-Both rules are `scripts/triage.py`, tested in `tests/changelog/`, so the pattern
+Both rules are `scripts/release/triage.py`, tested in `tests/changelog/`, so the pattern
 lives in one place rather than in the workflow YAML.
 
 ## Creating the labels
@@ -198,8 +198,8 @@ lives in one place rather than in the workflow YAML.
 bumps, so the repository's labels are derived from it:
 
 ```bash
-python3 scripts/changelog.py --create-labels --dry-run   # say what is missing
-python3 scripts/changelog.py --create-labels             # create it, leaving the rest alone
+python3 scripts/release/changelog.py --create-labels --dry-run   # say what is missing
+python3 scripts/release/changelog.py --create-labels             # create it, leaving the rest alone
 ```
 
 It is idempotent: a label that already exists is never touched, so colours edited

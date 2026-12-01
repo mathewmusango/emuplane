@@ -23,4 +23,4 @@ jobs:
         with:
           persist-credentials: false
       - name: The body closes exactly one issue
-        run: python3 scripts/triage.py --pr
+        run: python3 scripts/release/triage.py --pr

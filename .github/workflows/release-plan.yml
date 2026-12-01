@@ -41,7 +41,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          python3 scripts/release.py | tee decision.json
+          python3 scripts/release/release.py | tee decision.json
           action=$(python3 -c "import json; print(json.load(open('decision.json'))['action'])")
           version=$(python3 -c "import json; print(json.load(open('decision.json'))['version'])")
           echo "action=$action" >> "$GITHUB_OUTPUT"
@@ -57,7 +57,7 @@ jobs:
         run: |
           set -euo pipefail
           tag="${{ steps.decide.outputs.tag }}"
-          if python3 scripts/changelog.py --version "$tag" --check; then
+          if python3 scripts/release/changelog.py --version "$tag" --check; then
             echo "::notice::$tag is already in CHANGELOG.md"
             echo "prepared=false" >> "$GITHUB_OUTPUT"
             exit 0
@@ -65,7 +65,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch --create "release/$tag"
-          python3 scripts/changelog.py --version "$tag" --write
+          python3 scripts/release/changelog.py --version "$tag" --write
           sed -i "s|ghcr.io/mathewmusango/emuplane:[0-9][0-9.]*|ghcr.io/mathewmusango/emuplane:${tag#v}|" docker-compose.yml
           sed -i "s|ghcr.io/mathewmusango/emuplane:[0-9][0-9.]*|ghcr.io/mathewmusango/emuplane:${tag#v}|" docker-compose.all.yml
           sed -i "s|ghcr.io/mathewmusango/emuplane:[0-9][0-9.]*|ghcr.io/mathewmusango/emuplane:${tag#v}|" docker-compose.socket.yml
@@ -80,9 +80,9 @@ jobs:
           npm --prefix site ci --no-audit --no-fund
           npm --prefix site run version "${tag#v}"
           npm --prefix site run changelog
-          python3 scripts/units.py --version "$tag" --check --skip-tag
+          python3 scripts/release/units.py --version "$tag" --check --skip-tag
           # versions.json now serves the new release, so the claims have to name it too
-          python3 scripts/badge.py --bump-versions
+          python3 scripts/checks/badge.py --bump-versions
           git add --all
           git commit --message "Release $tag"
           git push --force origin "HEAD:refs/heads/release/$tag"
@@ -103,7 +103,7 @@ jobs:
           found = re.search(rf"^## \[{re.escape(tag)}\].*?(?=^## \[|\Z)", text, re.M | re.S)
           print(found.group(0).strip() if found else "")
           PY
-          python3 scripts/changelog.py --documentation >> body.md
+          python3 scripts/release/changelog.py --documentation >> body.md
           # A GraphQL 504 is transient; an empty answer is not the same as "no pull request".
           pr=""
           read_ok=""

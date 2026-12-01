@@ -18,7 +18,7 @@ import sys
 import urllib.parse
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent.parent
 CLAIMS = ROOT / ".bestpractices.json"
 VERSIONS = ROOT / "site" / "versions.json"
 PROJECT = 16933
@@ -189,7 +189,7 @@ def check() -> int:
     for line in stale_versions(claims):
         print(f"::notice::the claims name an older release ({line}); bump them in .bestpractices.json")
     for key in entry_stale(entry, f"v{newest_release()}"):
-        print(f"::notice::the saved entry still names an older release in {key}; re-save it from scripts/badge.py --urls")
+        print(f"::notice::the saved entry still names an older release in {key}; re-save it from scripts/checks/badge.py --urls")
     for line in divergent:
         print(f"::error::{line}", file=sys.stderr)
     print(f"{len(claims)} claims, {len(unanswered)} unanswered, {len(divergent)} divergent")
@@ -227,7 +227,7 @@ def main() -> int:
     if args.check_file:
         stored = json.loads(CLAIMS.read_text(encoding="utf-8"))
         if normalize(stored) != stored:
-            print("::error::.bestpractices.json is not in canonical order; run scripts/badge.py --write", file=sys.stderr)
+            print("::error::.bestpractices.json is not in canonical order; run scripts/checks/badge.py --write", file=sys.stderr)
             return 1
         print(f"{CLAIMS.name} is canonical")
         return 0

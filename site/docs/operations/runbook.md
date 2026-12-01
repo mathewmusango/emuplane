@@ -157,7 +157,7 @@ same one-time token `/forgot` mints, for a deployment with no mail relay.
 ## Before you push
 
 ```bash
-python3 scripts/qa_check.py --tests     # pytest, the task ledger, secrets, compile
+python3 scripts/checks/qa_check.py --tests     # pytest, the task ledger, secrets, compile
 cd web && npx tsc --noEmit && npm test  # the console
 cd web && npx vite build                # dist/, which the container serves
 cd site && npm run build                # these pages

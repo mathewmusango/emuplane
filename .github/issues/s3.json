@@ -59,7 +59,7 @@
       "module": "ci",
       "changelog": "skip-changelog",
       "title": "Coverage: one ledger per service, generated from the emulator README",
-      "body": "`scripts/s3_coverage.py` was one growing script with the S3 operation list pasted into it. It is now data:\n\n- `coverage/<service>.json` names the README row, the page it publishes and what the console does with each operation.\n- `scripts/coverage_engine.py` renders one page from `(data file, README row)` and knows nothing about any one service; `scripts/coverage.py` loops over the data files.\n- Adding a service is a data file, a page with `<!-- coverage:begin -->` markers and a sidebar entry — no code.\n\n`python3 scripts/coverage.py --check` is the gate in `tests.yml`, `docs.yml` and `qa_check.py`, and `tests/s3/test_ledger.py` pins the published floors.\n\nS3 is the first data file. IAM, Account and S3 Files follow in their own modules."
+      "body": "`scripts/s3_coverage.py` was one growing script with the S3 operation list pasted into it. It is now data:\n\n- `coverage/<service>.json` names the README row, the page it publishes and what the console does with each operation.\n- `scripts/coverage/coverage_engine.py` renders one page from `(data file, README row)` and knows nothing about any one service; `scripts/coverage/coverage.py` loops over the data files.\n- Adding a service is a data file, a page with `<!-- coverage:begin -->` markers and a sidebar entry — no code.\n\n`python3 scripts/coverage/coverage.py --check` is the gate in `tests.yml`, `docs.yml` and `qa_check.py`, and `tests/s3/test_ledger.py` pins the published floors.\n\nS3 is the first data file. IAM, Account and S3 Files follow in their own modules."
     },
     {
       "key": "docs",
