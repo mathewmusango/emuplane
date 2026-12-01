@@ -1,9 +1,3 @@
-# Argo CD Application for Emuplane.
-#
-# The committed destination is the cluster Argo CD runs in. To drive a separate
-# workload cluster, put the cluster-specific Application in `application.local.yaml`
-# beside this file (gitignored) with its own `destination` - a name for a cluster
-# registered in Argo CD, or a server URL.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:

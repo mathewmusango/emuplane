@@ -1,51 +1,49 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: gateway
+  name: web
   namespace: emuplane
   labels:
-    app.kubernetes.io/name: gateway
+    app.kubernetes.io/name: web
     app.kubernetes.io/part-of: emuplane
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app.kubernetes.io/name: gateway
+      app.kubernetes.io/name: web
   template:
     metadata:
       labels:
-        app.kubernetes.io/name: gateway
+        app.kubernetes.io/name: web
     spec:
       securityContext:
         runAsNonRoot: true
         seccompProfile:
           type: RuntimeDefault
       containers:
-        - name: gateway
-          image: ghcr.io/mathewmusango/emuplane:0.13.0-gateway
+        - name: web
+          image: ghcr.io/mathewmusango/emuplane:0.13.0-web
           envFrom:
             - configMapRef:
                 name: emuplane-config
             - secretRef:
                 name: emuplane-secrets
           env:
-            # The gateway's own store calls go to the emulator it fronts, never back to
-            # this Service, which waits for the store before it binds :4571.
-            - name: EP_STORE_URL
-              value: http://ministack:4566
+            - name: EP_CLIENT_URL
+              value: http://gateway:4571
           ports:
-            - name: gateway
-              containerPort: 4571
+            - name: web
+              containerPort: 4570
           readinessProbe:
-            # The gateway serves the emulator's own paths, so it has no /health; a TCP
-            # connect on :4571 is its liveness.
-            tcpSocket:
-              port: gateway
+            httpGet:
+              path: /readyz
+              port: web
             initialDelaySeconds: 5
             periodSeconds: 10
           livenessProbe:
-            tcpSocket:
-              port: gateway
+            httpGet:
+              path: /health
+              port: web
             initialDelaySeconds: 20
             periodSeconds: 20
           securityContext:
@@ -55,9 +53,10 @@ spec:
               drop: ["ALL"]
           resources:
             requests:
-              cpu: 50m
-              memory: 64Mi
+              cpu: 100m
+              memory: 128Mi
             limits:
+              cpu: 500m
               memory: 256Mi
           volumeMounts:
             - name: tmp
@@ -65,18 +64,3 @@ spec:
       volumes:
         - name: tmp
           emptyDir: {}
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: gateway
-  namespace: emuplane
-  labels:
-    app.kubernetes.io/part-of: emuplane
-spec:
-  selector:
-    app.kubernetes.io/name: gateway
-  ports:
-    - name: gateway
-      port: 4571
-      targetPort: gateway

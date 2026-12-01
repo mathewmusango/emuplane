@@ -4,14 +4,35 @@ The four role images as a workload: MiniStack, the first-setup Job, the gateway 
 console. It is plain Kubernetes and runs on any conformant cluster; the Argo CD
 Application is one way to keep it there.
 
+The same workload ships in two shapes: the four role images as microservices, or the
+full image that serves the console and the gateway in one process.
+
 ## Layout
 
 | Folder | What it is |
 | --- | --- |
-| `manifest/` | plain YAML; `kubectl apply -f kubernetes/manifest/` |
-| `kustomize/` | a base over `manifest/` and a `local` overlay |
-| `helm/emuplane/` | the chart: images, URLs, mail, resources |
-| `argo-cd/` | the Argo CD Application |
+| `manifest/` | plain YAML, one folder per component; `shared/` holds the Namespace, ConfigMap and Secret |
+| `kustomize/base/` | a `microservices` base and a `full` base over `manifest/` |
+| `kustomize/overlays/` | `local` (microservices) and `full` |
+| `helm/emuplane/` | the umbrella chart: Namespace, ConfigMap, Secret and the wiring |
+| `helm/emuplane/charts/` | one chart per component |
+| `argo-cd/` | one Application per shape |
+
+### The charts
+
+`helm/emuplane` is the whole workload. Each component is its own chart under `charts/`,
+so it can be rendered or installed alone:
+
+| Chart | What it is |
+| --- | --- |
+| `charts/ministack` | the emulator and its volume |
+| `charts/bootstrap` | the first-setup Job |
+| `charts/gateway` | the gateway |
+| `charts/web` | the console |
+| `charts/full` | the console and the gateway in one process |
+
+`full.enabled` swaps the all-in-one image in for the three role charts; the umbrella
+passes the wiring (`backendUrl`, `clientUrl`) and owns the shared objects.
 
 ## Before you apply
 
@@ -25,20 +46,37 @@ Application is one way to keep it there.
 ## Apply
 
 ```bash
-# plain manifests, in order
-kubectl apply -f kubernetes/manifest/
+# plain manifests, microservices
+kubectl apply -R -f kubernetes/manifest/shared -f kubernetes/manifest/microservices
+
+# plain manifests, full
+kubectl apply -R -f kubernetes/manifest/shared -f kubernetes/manifest/full
 
 # the chart
 helm install emuplane kubernetes/helm/emuplane
 
-# kustomize (the base reads the manifests one directory up)
+# the chart with the full image in place of the three role images
+helm install emuplane kubernetes/helm/emuplane \
+  --set full.enabled=true \
+  --set bootstrap.enabled=false --set gateway.enabled=false --set web.enabled=false
+
+# one component on its own
+helm template gateway kubernetes/helm/emuplane/charts/gateway
+
+# kustomize (the bases read the manifests two directories up)
 kubectl kustomize --load-restrictor LoadRestrictionsNone \
   kubernetes/kustomize/overlays/local | kubectl apply -f -
+kubectl kustomize --load-restrictor LoadRestrictionsNone \
+  kubernetes/kustomize/overlays/full | kubectl apply -f -
 
-# with Argo CD: apply it to the cluster that runs Argo CD, then point destination at
-# your target cluster (a private override; see below)
-kubectl apply -f kubernetes/argo-cd/application.yaml
+# with Argo CD: apply one Application to the cluster that runs Argo CD, then point
+# destination at your target cluster (a private override; see below)
+kubectl apply -f kubernetes/argo-cd/microservices/application.yaml
+kubectl apply -f kubernetes/argo-cd/full/application.yaml
 ```
+
+Both Applications write the same Namespace, ConfigMap and Secret, so apply one or the
+other in a given cluster, not both.
 
 ## Ordering
 

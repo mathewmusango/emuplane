@@ -1,0 +1,16 @@
+enabled: false
+
+configMapName: emuplane-config
+secretName: emuplane-secrets
+
+image:
+  repository: ghcr.io/mathewmusango/emuplane
+  tag: 0.13.0
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi

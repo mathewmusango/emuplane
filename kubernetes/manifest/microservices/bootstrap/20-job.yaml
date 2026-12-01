@@ -2,7 +2,7 @@ apiVersion: batch/v1
 kind: Job
 metadata:
   name: bootstrap
-  namespace: {{ .Values.namespace }}
+  namespace: emuplane
   labels:
     app.kubernetes.io/name: bootstrap
     app.kubernetes.io/part-of: emuplane
@@ -24,7 +24,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: bootstrap
-          image: "{{ .Values.images.bootstrap.repository }}:{{ .Values.images.bootstrap.tag }}"
+          image: ghcr.io/mathewmusango/emuplane:0.13.0-bootstrap
           command: ["python", "/app/bootstrap/apply.py"]
           envFrom:
             - configMapRef:
@@ -35,7 +35,11 @@ spec:
             capabilities:
               drop: ["ALL"]
           resources:
-{{ toYaml .Values.resources.bootstrap | indent 12 }}
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              memory: 256Mi
           volumeMounts:
             - name: tmp
               mountPath: /tmp

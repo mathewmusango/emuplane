@@ -1,8 +1,8 @@
+{{- if .Values.enabled }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: web
-  namespace: {{ .Values.namespace }}
   labels:
     app.kubernetes.io/name: web
     app.kubernetes.io/part-of: emuplane
@@ -22,16 +22,15 @@ spec:
           type: RuntimeDefault
       containers:
         - name: web
-          image: "{{ .Values.images.web.repository }}:{{ .Values.images.web.tag }}"
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
           envFrom:
             - configMapRef:
-                name: emuplane-config
+                name: {{ .Values.configMapName }}
             - secretRef:
-                name: emuplane-secrets
+                name: {{ .Values.secretName }}
           env:
-            # The console's own calls, the store included, go through the gateway.
             - name: EP_CLIENT_URL
-              value: http://gateway:4571
+              value: {{ .Values.clientUrl | quote }}
           ports:
             - name: web
               containerPort: 4570
@@ -53,7 +52,7 @@ spec:
             capabilities:
               drop: ["ALL"]
           resources:
-{{ toYaml .Values.resources.web | indent 12 }}
+{{ toYaml .Values.resources | indent 12 }}
           volumeMounts:
             - name: tmp
               mountPath: /tmp
@@ -65,7 +64,6 @@ apiVersion: v1
 kind: Service
 metadata:
   name: web
-  namespace: {{ .Values.namespace }}
   labels:
     app.kubernetes.io/part-of: emuplane
 spec:
@@ -75,3 +73,4 @@ spec:
     - name: web
       port: 4570
       targetPort: web
+{{- end }}

@@ -1,0 +1,16 @@
+enabled: true
+
+image:
+  repository: docker.io/ministackorg/ministack
+  tag: 1.5.45-full
+
+persistence:
+  size: 2Gi
+  storageClass: ""
+
+resources:
+  requests:
+    cpu: 200m
+    memory: 256Mi
+  limits:
+    memory: 1Gi

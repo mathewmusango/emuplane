@@ -1,0 +1,14 @@
+enabled: true
+
+configMapName: emuplane-config
+
+image:
+  repository: ghcr.io/mathewmusango/emuplane
+  tag: 0.13.0-bootstrap
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    memory: 256Mi

@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: emuplane-config
+  namespace: emuplane
+  labels:
+    app.kubernetes.io/part-of: emuplane
+data:
+  EP_BACKEND_URL: "http://ministack:4566"
+  EP_STORE_ACCOUNT: "111111111111"
+  EP_STORE_REGION: "us-east-1"
+  EP_CONSOLE_URL: "http://localhost:4570"
+  EP_GATEWAY_URL: "http://localhost:4571"
+  EP_STARTUP_WAIT_SECONDS: "60"
+  EP_POLL_SECONDS: "10"
+  TZ: "Africa/Nairobi"

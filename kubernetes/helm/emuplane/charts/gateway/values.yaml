@@ -1,0 +1,16 @@
+enabled: true
+
+backendUrl: http://ministack:4566
+configMapName: emuplane-config
+secretName: emuplane-secrets
+
+image:
+  repository: ghcr.io/mathewmusango/emuplane
+  tag: 0.13.0-gateway
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    memory: 256Mi

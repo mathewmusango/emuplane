@@ -1,25 +1,8 @@
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: ministack-data
-  namespace: {{ .Values.namespace }}
-  labels:
-    app.kubernetes.io/part-of: emuplane
-spec:
-  accessModes:
-    - ReadWriteOnce
-  resources:
-    requests:
-      storage: {{ .Values.persistence.size }}
-{{- if .Values.persistence.storageClass }}
-  storageClassName: {{ .Values.persistence.storageClass }}
-{{- end }}
----
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: ministack
-  namespace: {{ .Values.namespace }}
+  namespace: emuplane
   labels:
     app.kubernetes.io/name: ministack
     app.kubernetes.io/part-of: emuplane
@@ -37,7 +20,7 @@ spec:
     spec:
       containers:
         - name: ministack
-          image: "{{ .Values.images.ministack.repository }}:{{ .Values.images.ministack.tag }}"
+          image: docker.io/ministackorg/ministack:1.5.45-full
           env:
             - name: AUTH
               value: "true"
@@ -65,7 +48,11 @@ spec:
             initialDelaySeconds: 30
             periodSeconds: 20
           resources:
-{{ toYaml .Values.resources.ministack | indent 12 }}
+            requests:
+              cpu: 200m
+              memory: 256Mi
+            limits:
+              memory: 1Gi
           volumeMounts:
             - name: data
               mountPath: /var/lib/ministack
@@ -73,18 +60,3 @@ spec:
         - name: data
           persistentVolumeClaim:
             claimName: ministack-data
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: ministack
-  namespace: {{ .Values.namespace }}
-  labels:
-    app.kubernetes.io/part-of: emuplane
-spec:
-  selector:
-    app.kubernetes.io/name: ministack
-  ports:
-    - name: emulator
-      port: 4566
-      targetPort: emulator

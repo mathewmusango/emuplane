@@ -10,7 +10,7 @@
 kubernetes/**/*.local.yaml
 kubernetes/**/*.lab.yaml
 kubernetes/kustomize/overlays/lab/
-kubernetes/helm/**/charts/
+kubernetes/helm/**/charts/*.tgz
 *.kubeconfig
 *.bak
 __pycache__/

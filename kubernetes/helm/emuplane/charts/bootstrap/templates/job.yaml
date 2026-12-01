@@ -1,19 +1,16 @@
+{{- if .Values.enabled }}
 apiVersion: batch/v1
 kind: Job
 metadata:
   name: bootstrap
-  namespace: emuplane
   labels:
     app.kubernetes.io/name: bootstrap
     app.kubernetes.io/part-of: emuplane
   annotations:
-    # Argo CD runs this before the workloads and recreates it each sync, so a changed
-    # template is not an immutable-Job update.
     argocd.argoproj.io/hook: Sync
     argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
     argocd.argoproj.io/sync-wave: "-1"
 spec:
-  # The emulator may still be starting; apply.py exits non-zero and the Job retries.
   backoffLimit: 10
   template:
     metadata:
@@ -27,25 +24,22 @@ spec:
           type: RuntimeDefault
       containers:
         - name: bootstrap
-          image: ghcr.io/mathewmusango/emuplane:0.13.0-bootstrap
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
           command: ["python", "/app/bootstrap/apply.py"]
           envFrom:
             - configMapRef:
-                name: emuplane-config
+                name: {{ .Values.configMapName }}
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
             capabilities:
               drop: ["ALL"]
           resources:
-            requests:
-              cpu: 100m
-              memory: 128Mi
-            limits:
-              memory: 256Mi
+{{ toYaml .Values.resources | indent 12 }}
           volumeMounts:
             - name: tmp
               mountPath: /tmp
       volumes:
         - name: tmp
           emptyDir: {}
+{{- end }}
