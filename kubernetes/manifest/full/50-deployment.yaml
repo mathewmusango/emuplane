@@ -28,6 +28,9 @@ spec:
                 name: emuplane-config
             - secretRef:
                 name: emuplane-secrets
+          env:
+            - name: EP_STORE_URL
+              value: http://ministack:4566
           ports:
             - name: console
               containerPort: 4570

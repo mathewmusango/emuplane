@@ -1,5 +1,6 @@
 enabled: false
 
+backendUrl: http://ministack:4566
 configMapName: emuplane-config
 secretName: emuplane-secrets
 

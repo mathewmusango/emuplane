@@ -55,8 +55,9 @@ own image tag, resources and storage, which is also what the release plan bumps.
 # plain manifests, microservices
 kubectl apply -R -f kubernetes/manifest/shared -f kubernetes/manifest/microservices
 
-# plain manifests, full
-kubectl apply -R -f kubernetes/manifest/shared -f kubernetes/manifest/full
+# plain manifests, full (the all-in-one image, MiniStack still separate)
+kubectl apply -R -f kubernetes/manifest/shared \
+  -f kubernetes/manifest/microservices/ministack -f kubernetes/manifest/full
 
 # the umbrella chart, and with the all-in-one image in place of the role images
 helm install emuplane kubernetes/helm/emuplane
@@ -67,9 +68,11 @@ helm install emuplane kubernetes/helm/emuplane \
 # one component on its own
 helm template gateway kubernetes/helm/emuplane/charts/gateway
 
-# kustomize
+# kustomize, microservices and full
 kubectl kustomize --load-restrictor LoadRestrictionsNone \
   kubernetes/kustomize/overlays/local | kubectl apply -f -
+kubectl kustomize --load-restrictor LoadRestrictionsNone \
+  kubernetes/kustomize/overlays/full | kubectl apply -f -
 ```
 
 The images start at the first release that publishes them (the four-image release), and

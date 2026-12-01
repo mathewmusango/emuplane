@@ -49,8 +49,9 @@ passes the wiring (`backendUrl`, `clientUrl`) and owns the shared objects.
 # plain manifests, microservices
 kubectl apply -R -f kubernetes/manifest/shared -f kubernetes/manifest/microservices
 
-# plain manifests, full
-kubectl apply -R -f kubernetes/manifest/shared -f kubernetes/manifest/full
+# plain manifests, full (the all-in-one image, MiniStack still separate)
+kubectl apply -R -f kubernetes/manifest/shared \
+  -f kubernetes/manifest/microservices/ministack -f kubernetes/manifest/full
 
 # the chart
 helm install emuplane kubernetes/helm/emuplane
