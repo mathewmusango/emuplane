@@ -1,8 +1,9 @@
 name: "CI: Kubesec"
 
 # Kubernetes hardening: kubesec scores each manifest's pod security (runAsNonRoot,
-# dropped capabilities, read-only root, resource requests and limits). A report, not a
-# gate: findings land in the Security tab and never fail the run.
+# dropped capabilities, read-only root, resource requests and limits). The scan lives in
+# the shared `security-kubesec` leaf in my-workflows; this file owns the trigger and the
+# directory. A report, not a gate: findings land in the Security tab.
 on:
   push:
     branches: [main]
@@ -26,56 +27,12 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  list:
-    name: list
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    outputs:
-      files: ${{ steps.find.outputs.files }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - id: find
-        name: The manifests to scan
-        # The action scans one file, so the matrix is built from whatever is in the tree
-        # (a nested layout or a single directory, it does not matter).
-        run: |
-          set -euo pipefail
-          if [ ! -d kubernetes/manifest ]; then
-            echo "files=[]" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          files=$(find kubernetes/manifest -type f -name '*.yaml' | sort | python3 -c 'import json,sys; print(json.dumps([{"path": p.strip(), "name": p.strip().replace("/", "-").replace(".", "-")} for p in sys.stdin if p.strip()]))')
-          echo "files=$files" >> "$GITHUB_OUTPUT"
-
-  scan:
+  kubesec:
     name: kubesec
-    needs: list
-    if: ${{ needs.list.outputs.files != '[]' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
     permissions:
       contents: read
       security-events: write
-    strategy:
-      fail-fast: false
-      matrix:
-        entry: ${{ fromJSON(needs.list.outputs.files) }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Kubesec
-        uses: controlplaneio/kubesec-action@43d0ddff5ffee89a6bb9f29b64cd865411137b14
-        with:
-          input: ${{ matrix.entry.path }}
-          format: template
-          template: template/sarif.tpl
-          output: kubesec.sarif
-          exit-code: "0"
-      # A pull request from a fork cannot write security events, so only its scan runs.
-      - name: Upload the findings
-        if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
-        uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
-        with:
-          sarif_file: kubesec.sarif
-          category: kubesec-${{ matrix.entry.name }}
+    # The merge of my-workflows#49; bump to the release tag once it is cut.
+    uses: mathewmusango/my-workflows/.github/workflows/security-kubesec.yml@0e3155649a69d414560f29ad665cf9313438095a
+    with:
+      manifests-dir: kubernetes/manifest
