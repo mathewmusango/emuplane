@@ -1,9 +1,9 @@
-# Argo CD Application for Emuplane on the lab's workload cluster.
+# Argo CD Application for Emuplane.
 #
-# Argo CD already runs on `k3s-management`; apply this there. It drives `k3s-workload`,
-# registered as a destination named `k3s-workload` (`lab cluster link k3s-workload`).
-# The chart lives in this repository, so the source is the repo at
-# `kubernetes/helm/emuplane`.
+# The committed destination is the cluster Argo CD runs in. To drive a separate
+# workload cluster, put the cluster-specific Application in `application.local.yaml`
+# beside this file (gitignored) with its own `destination` - a name for a cluster
+# registered in Argo CD, or a server URL.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -18,7 +18,7 @@ metadata:
 spec:
   project: default
   destination:
-    name: k3s-workload
+    server: https://kubernetes.default.svc
     namespace: emuplane
   source:
     repoURL: git@github.com:mathewmusango/emuplane.git

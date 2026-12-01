@@ -1,9 +1,9 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
-# The single-node lab cluster this repository's manifests target (k3s-workload),
-# reached through the management cluster's Argo CD. Change the namespace here to
-# run a second copy beside it.
+# A local overlay: change the namespace here to run a second copy beside the first.
+# A cluster-specific overlay (a namespace, a destination, a host) is a `.local.yaml`
+# kustomization, which .gitignore keeps out of the repository.
 namespace: emuplane
 commonLabels:
   app.kubernetes.io/instance: emuplane

@@ -1,8 +1,8 @@
 # Kubernetes
 
 The four role images as a workload: MiniStack, the first-setup Job, the gateway and the
-console. It targets the lab's `k3s-workload` cluster, which the management cluster's
-Argo CD drives by name, but the manifests are plain Kubernetes and run anywhere.
+console. It is plain Kubernetes and runs on any conformant cluster; the Argo CD
+Application is one way to keep it there.
 
 ## Layout
 
@@ -11,7 +11,7 @@ Argo CD drives by name, but the manifests are plain Kubernetes and run anywhere.
 | `manifest/` | plain YAML; `kubectl apply -f kubernetes/manifest/` |
 | `kustomize/` | a base over `manifest/` and a `local` overlay |
 | `helm/emuplane/` | the chart: images, URLs, mail, resources |
-| `argo-cd/` | the Application that points `k3s-workload` at the chart |
+| `argo-cd/` | the Argo CD Application |
 
 ## Before you apply
 
@@ -35,8 +35,9 @@ helm install emuplane kubernetes/helm/emuplane
 kubectl kustomize --load-restrictor LoadRestrictionsNone \
   kubernetes/kustomize/overlays/local | kubectl apply -f -
 
-# across the lab: Argo CD runs on k3s-management and drives k3s-workload
-kubectl --context k3s-management apply -f kubernetes/argo-cd/application.yaml
+# with Argo CD: apply it to the cluster that runs Argo CD, then point destination at
+# your target cluster (a private override; see below)
+kubectl apply -f kubernetes/argo-cd/application.yaml
 ```
 
 ## Ordering
@@ -45,6 +46,12 @@ The `bootstrap` Job creates the control's own DynamoDB tables. Under Argo CD it 
 `sync-wave: "-1"` and runs before the Deployments; elsewhere the gateway and the console
 retry (their pods restart) until the Job completes. Re-run it with
 `kubectl -n emuplane delete job bootstrap` and apply again.
+
+## Private overrides
+
+`application.local.yaml` beside the Application and `values.local.yaml` in the chart are
+gitignored, like `.env` and `compose.lab.yml`: a cluster-specific destination, a secret
+or a value for your own host stays out of the repository.
 
 ## Limits
 

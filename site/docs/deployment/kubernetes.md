@@ -27,7 +27,7 @@ to the emulator it fronts. That is the same routing the role compose file uses.
 | `kubernetes/manifest/` | plain YAML, applied with `kubectl apply -f kubernetes/manifest/` |
 | `kubernetes/kustomize/` | a base over the manifests and a `local` overlay |
 | `kubernetes/helm/emuplane/` | the chart: images, URLs, mail and resources |
-| `kubernetes/argo-cd/` | the Application for the lab's `k3s-workload` cluster |
+| `kubernetes/argo-cd/` | the Argo CD Application |
 
 ## Applying it
 
@@ -48,9 +48,9 @@ mail settings in the Secret to send reset links.
 The `bootstrap` Job creates the control's own DynamoDB tables. Under Argo CD it carries
 `sync-wave: "-1"` and runs before the Deployments; elsewhere the gateway and the console
 keep restarting until the Job completes, then start cleanly. Re-run it with
-`kubectl -n emuplane delete job bootstrap` and apply again. On the lab, Argo CD runs on
-`k3s-management` and drives `k3s-workload` as a registered destination, so
-`argo-cd/application.yaml` is applied to the former.
+`kubectl -n emuplane delete job bootstrap` and apply again. With Argo CD, apply
+`argo-cd/application.yaml` to the cluster that runs it and point `destination` at your
+target cluster.
 
 ## What does not work
 
