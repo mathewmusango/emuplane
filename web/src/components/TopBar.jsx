@@ -69,6 +69,11 @@ export default function TopBar({
   const [search, setSearch] = useState('')
   const [accountOpen, setAccountOpen] = useState(false)
   const [regionOpen, setRegionOpen] = useState(false)
+
+  // A page that fixes the region closes a menu that was already open, so it cannot be picked from.
+  useEffect(() => {
+    if (regionFixed) setRegionOpen(false)
+  }, [regionFixed])
   const [copied, setCopied] = useState(false)
   const [multi, setMulti] = useState(() => multiSessionEnabled())
   const [identities, setIdentities] = useState(() => readIdentities())
@@ -187,7 +192,7 @@ export default function TopBar({
           >
             {REGION_NAMES[region] || region} <ChevronDown size={14} />
           </button>
-          {regionOpen && (
+          {regionOpen && !regionFixed && (
             <ul className="topbar__menu topbar__menu--region" role="menu">
               {(regions || []).map((name) => (
                 <li key={name}>
