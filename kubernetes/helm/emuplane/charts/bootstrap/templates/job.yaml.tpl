@@ -7,9 +7,8 @@ metadata:
     app.kubernetes.io/name: bootstrap
     app.kubernetes.io/part-of: emuplane
   annotations:
-    argocd.argoproj.io/hook: Sync
-    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
-    argocd.argoproj.io/sync-wave: "-1"
+    # Runs after MiniStack is healthy (wave 0) and before the control (wave 2).
+    argocd.argoproj.io/sync-wave: "1"
 spec:
   backoffLimit: 10
   template:

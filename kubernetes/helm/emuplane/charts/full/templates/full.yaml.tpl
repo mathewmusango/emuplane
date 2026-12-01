@@ -6,6 +6,8 @@ metadata:
   labels:
     app.kubernetes.io/name: emuplane
     app.kubernetes.io/part-of: emuplane
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
 spec:
   replicas: 1
   selector:
