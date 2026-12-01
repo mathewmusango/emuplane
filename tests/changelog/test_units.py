@@ -128,3 +128,13 @@ def test_the_release_plan_bumps_every_compose_file():
     ]
     for name in units.COMPOSE_FILES:
         assert any(name in line for line in bumped), f"{name} is never bumped by the plan"
+
+
+def test_the_release_plan_closes_a_superseded_release_pull_request():
+    """A level bump opens a new release PR; the old one must not stay open."""
+    text = (ROOT / ".github" / "workflows" / "release-plan.yml").read_text(encoding="utf-8")
+    step = text[text.index("Open or update the release pull request"):]
+    assert "gh pr list --state open" in step, "the plan never looks for other open release PRs"
+    assert "release/*" in step, "the sweep must not touch non-release branches"
+    assert "gh pr close" in step, "a superseded release pull request is left open"
+    assert "release/$tag" in step, "the sweep must spare the pull request it just opened"

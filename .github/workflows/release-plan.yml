@@ -123,4 +123,21 @@ jobs:
           else
             gh pr create --base main --head "release/$tag" \
               --title "Release $tag" --body-file body.md
+            pr=$(gh pr list --head "release/$tag" --json number --jq '.[0].number')
           fi
+          # A version bump opens a new release pull request; close any older one so
+          # the list never looks like two pending releases. Never touch non-release
+          # branches, and always spare the pull request just prepared.
+          gh pr list --state open --json number,headRefName \
+            --jq '.[] | "\(.number) \(.headRefName)"' |
+          while read -r old head; do
+            case "$head" in
+              release/*) ;;
+              *) continue ;;
+            esac
+            [ "$head" = "release/$tag" ] && continue
+            gh pr comment "$old" --body "Superseded by #$pr (${tag})." || \
+              echo "::warning::could not comment on #$old"
+            gh pr close "$old" --delete-branch || \
+              echo "::warning::could not close #$old"
+          done
