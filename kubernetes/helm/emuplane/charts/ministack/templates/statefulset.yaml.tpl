@@ -20,6 +20,7 @@ spec:
         app.kubernetes.io/part-of: emuplane
     spec:
       automountServiceAccountToken: false
+      serviceAccountName: {{ default "ministack" .Values.serviceAccount.name }}
       securityContext:
         seccompProfile:
           type: RuntimeDefault

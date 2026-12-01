@@ -1,0 +1,34 @@
+{{- if and .Values.enabled .Values.networkPolicy.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: emuplane
+  labels:
+    app.kubernetes.io/part-of: emuplane
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: emuplane
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - ports:
+        - protocol: TCP
+          port: 4570
+        - protocol: TCP
+          port: 4571
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: ministack
+      ports:
+        - protocol: TCP
+          port: 4566
+    - ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+{{- end }}

@@ -13,3 +13,11 @@ resources:
   limits:
     cpu: 500m
     memory: 256Mi
+
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}
+
+networkPolicy:
+  enabled: false

@@ -18,6 +18,7 @@ spec:
     spec:
       restartPolicy: OnFailure
       automountServiceAccountToken: false
+      serviceAccountName: {{ default "bootstrap" .Values.serviceAccount.name }}
       securityContext:
         runAsNonRoot: true
         seccompProfile:

@@ -19,6 +19,7 @@ spec:
         app.kubernetes.io/name: web
     spec:
       automountServiceAccountToken: false
+      serviceAccountName: {{ default "web" .Values.serviceAccount.name }}
       securityContext:
         runAsNonRoot: true
         seccompProfile:
@@ -84,18 +85,4 @@ spec:
       volumes:
         - name: tmp
           emptyDir: {}
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: web
-  labels:
-    app.kubernetes.io/part-of: emuplane
-spec:
-  selector:
-    app.kubernetes.io/name: web
-  ports:
-    - name: web
-      port: 4570
-      targetPort: web
 {{- end }}

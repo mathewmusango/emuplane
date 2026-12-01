@@ -19,6 +19,7 @@ spec:
         app.kubernetes.io/name: ministack
     spec:
       automountServiceAccountToken: false
+      serviceAccountName: {{ default "ministack" .Values.serviceAccount.name }}
       securityContext:
         seccompProfile:
           type: RuntimeDefault

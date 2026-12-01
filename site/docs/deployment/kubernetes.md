@@ -86,6 +86,14 @@ and skip `11-statefulset.yaml`; with Helm, `--set ministack.controller=Deploymen
 `StoreNotProvisioned`. To let MiniStack start ECS/DocumentDB containers, mount the node's
 Podman socket with `--set ministack.podmanSocket.enabled=true`.
 
+`exposure.type` selects how clients reach the console and gateway: `gateway` (default, a
+Gateway API Gateway + HTTPRoutes), `ingress`, `loadbalancer`, or `none` (port-forward).
+Set `exposure.consoleHost`/`gatewayHost` or `exposure.loadBalancer.ip`; `consoleUrl` and
+`gatewayUrl` default to the published address. MiniStack storage is a new volume via
+`ministack.persistence.storageClass` or an existing PVC via `ministack.persistence.existingClaim`.
+Each component ships its own Service, ServiceAccount, PodDisruptionBudget, HPA and
+NetworkPolicy; the last three are off by default.
+
 ## Ordering
 
 The `bootstrap` Job creates the control's own DynamoDB tables. Under Argo CD it carries

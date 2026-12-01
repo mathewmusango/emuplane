@@ -87,6 +87,20 @@ To let MiniStack start ECS/DocumentDB containers, mount the node's Podman socket
 `/var/run/docker.sock`). A node without the socket (kind, containerd-only) leaves it off:
 the pod stays up but launches no sibling containers.
 
+### Exposure and storage
+
+`exposure.type` selects how clients reach the console (:4570) and gateway (:4571):
+`gateway` (default, a Gateway API Gateway + two HTTPRoutes), `ingress`, `loadbalancer`, or
+`none` (ClusterIP; use port-forward). Set `exposure.consoleHost`/`gatewayHost` (and `tls`)
+or `exposure.loadBalancer.ip`; `consoleUrl`/`gatewayUrl` default to the published address.
+
+MiniStack storage: `ministack.persistence.storageClass` provisions a new volume, or
+`ministack.persistence.existingClaim` reuses an existing PVC (Deployment or StatefulSet).
+
+Each component ships its own Service, ServiceAccount, PodDisruptionBudget, HPA and
+NetworkPolicy files; the last three are off by default (`podDisruptionBudget.enabled`,
+`autoscaling.enabled`, `networkPolicy.enabled`).
+
 ## Ordering
 
 The `bootstrap` Job creates the control's own DynamoDB tables. Under Argo CD it carries
