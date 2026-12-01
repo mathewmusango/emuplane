@@ -21,15 +21,9 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlencode, urlsplit  # noqa: F401  (unquote is re-exported)
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-# The flat modules the handlers use are imported here, once, and reach them through the star import.
-import console  # noqa: E402,F401  (local module: action catalogue)
-import buckets  # noqa: E402,F401  (local module: the console's bucket create)
+# Only what this layer itself uses: the console's modules are imported by `web.py`, so a
+# gateway-only image does not have to carry them.
 import signed  # noqa: E402  (local module: the root-signed calls)
-import s3extra  # noqa: E402,F401  (local module: S3 Tables / S3 Files listings)
-import accesspoints  # noqa: E402,F401  (local module: S3 Control access points)
-import ecr_sizes  # noqa: E402,F401  (local module: image sizes from the manifests)
-import mail  # noqa: E402,F401  (local module: the one outbound message)
-import totp  # noqa: E402,F401  (local module: the RFC 6238 code check)
 import traffic  # noqa: E402  (local module: the gateway's bounded request record)
 from dynamo import DynamoError  # noqa: E402
 from backends import profile  # noqa: E402

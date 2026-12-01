@@ -5,6 +5,15 @@ from __future__ import annotations
 from core.state import *  # noqa: F401,F403
 from core.state import _bucket_claim  # noqa: F401
 
+# The console's own modules live here, not in the shared layer, so a gateway-only image omits them.
+import accesspoints
+import buckets
+import console
+import ecr_sizes
+import mail
+import s3extra
+import totp
+
 class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
