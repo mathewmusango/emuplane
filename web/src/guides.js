@@ -1,0 +1,57 @@
+// The guide line every resource page shows: where its pages are documented.
+
+import { docUrl } from './docs'
+import { hasServiceIcon } from './serviceIcons'
+import { serviceLabel } from './serviceLabels'
+
+// The coverage page a service's operations are counted on; the rest land on the map itself.
+const COVERAGE = {
+  account: 'account-coverage',
+  dynamodb: 'dynamodb-coverage',
+  ec2: 'ec2-coverage',
+  ecr: 'ecr-coverage',
+  iam: 'iam-coverage',
+  kinesis: 'kinesis-coverage',
+  lambda: 'lambda-coverage',
+  logs: 'logs-coverage',
+  s3: 's3-coverage',
+  s3files: 's3-files-coverage',
+  secretsmanager: 'secretsmanager-coverage',
+  sns: 'sns-coverage',
+  sqs: 'sqs-coverage',
+  ssm: 'ssm-coverage',
+  states: 'stepfunctions-coverage',
+  sts: 'sts-coverage',
+}
+
+// A page that documents this service beyond the console guide.
+const EXTRA = {
+  ecr: 'guides/registry',
+  s3: 'guides/s3',
+}
+
+const EXTRA_LABEL = {
+  ecr: 'pushing to the registry',
+  s3: 'the S3 guide',
+}
+
+// The console guide is one page per area; ECR has its own section there.
+const ANCHOR = {
+  ecr: '#ecr',
+}
+
+/** A service's guide, or `null` when the path is not a resource page. */
+export function guideFor(pathname) {
+  const service = String(pathname || '').split('/')[1]
+  if (!service || !hasServiceIcon(service)) return null
+  const coverage = COVERAGE[service]
+  const extra = EXTRA[service]
+  return {
+    service,
+    name: serviceLabel(service),
+    consoleHref: `${docUrl('getting-started/console')}${ANCHOR[service] || ''}`,
+    extra: extra ? { label: EXTRA_LABEL[service], href: docUrl(extra) } : null,
+    coverageHref: docUrl(coverage ? `reference/${coverage}` : 'coverage'),
+    coverageLabel: coverage ? `${serviceLabel(service)} coverage` : 'the coverage map',
+  }
+}
