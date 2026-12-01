@@ -17,6 +17,7 @@ x-emuplane: &emuplane
   EP_SESSION_SECONDS: "${EP_SESSION_SECONDS:-28800}"
   EP_STARTUP_WAIT_SECONDS: "${EP_STARTUP_WAIT_SECONDS:-60}"
   EP_RECENT_LIMIT: "${EP_RECENT_LIMIT:-5}"
+  EP_ROLE: "${EP_ROLE:-all}"
   # How long the images tab reuses a repository's sizes; 0 reads them every time.
   EP_IMAGE_SIZE_CACHE_SECONDS: "${EP_IMAGE_SIZE_CACHE_SECONDS:-0}"
   # Mail for the reset link; an empty host turns mail off.
