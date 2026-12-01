@@ -69,7 +69,7 @@ spec:
       volumes:
         - name: data
           persistentVolumeClaim:
-            claimName: ministack-data
+            claimName: {{ default "ministack-data" .Values.persistence.existingClaim }}
 {{- if .Values.podmanSocket.enabled }}
         - name: podman
           hostPath:

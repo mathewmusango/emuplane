@@ -17,6 +17,8 @@ image:
 persistence:
   size: 2Gi
   storageClass: ""
+  # Use an existing PVC instead of provisioning one (StatefulSet and Deployment).
+  existingClaim: ""
 
 resources:
   requests:

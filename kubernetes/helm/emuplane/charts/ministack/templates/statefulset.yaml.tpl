@@ -67,13 +67,21 @@ spec:
             - name: podman
               mountPath: /var/run/docker.sock
 {{- end }}
-{{- if .Values.podmanSocket.enabled }}
+{{- if or .Values.persistence.existingClaim .Values.podmanSocket.enabled }}
       volumes:
+{{- if .Values.persistence.existingClaim }}
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ .Values.persistence.existingClaim }}
+{{- end }}
+{{- if .Values.podmanSocket.enabled }}
         - name: podman
           hostPath:
             path: {{ .Values.podmanSocket.path | quote }}
             type: Socket
 {{- end }}
+{{- end }}
+{{- if not .Values.persistence.existingClaim }}
   volumeClaimTemplates:
     - metadata:
         name: data
@@ -85,5 +93,6 @@ spec:
             storage: {{ .Values.persistence.size }}
 {{- if .Values.persistence.storageClass }}
         storageClassName: {{ .Values.persistence.storageClass }}
+{{- end }}
 {{- end }}
 {{- end }}

@@ -1,4 +1,4 @@
-{{- if and .Values.enabled (eq .Values.controller "Deployment") }}
+{{- if and .Values.enabled (eq .Values.controller "Deployment") (not .Values.persistence.existingClaim) }}
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:

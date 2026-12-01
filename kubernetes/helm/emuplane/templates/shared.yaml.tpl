@@ -1,3 +1,18 @@
+{{- $type := .Values.exposure.type }}
+{{- $scheme := ternary "https" "http" .Values.exposure.tls.enabled }}
+{{- $consoleDefault := "http://localhost:4570" }}
+{{- $gatewayDefault := "http://localhost:4571" }}
+{{- if or (eq $type "ingress") (eq $type "gateway") }}
+{{- $consoleDefault = printf "%s://%s" $scheme .Values.exposure.consoleHost }}
+{{- $gatewayDefault = printf "%s://%s" $scheme .Values.exposure.gatewayHost }}
+{{- else if eq $type "loadbalancer" }}
+{{- if .Values.exposure.loadBalancer.ip }}
+{{- $consoleDefault = printf "http://%s:4570" .Values.exposure.loadBalancer.ip }}
+{{- $gatewayDefault = printf "http://%s:4571" .Values.exposure.loadBalancer.ip }}
+{{- end }}
+{{- end }}
+{{- $consoleUrl := default $consoleDefault .Values.consoleUrl }}
+{{- $gatewayUrl := default $gatewayDefault .Values.gatewayUrl }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -8,8 +23,8 @@ data:
   EP_BACKEND_URL: {{ .Values.backendUrl | quote }}
   EP_STORE_ACCOUNT: {{ .Values.store.account | quote }}
   EP_STORE_REGION: {{ .Values.store.region | quote }}
-  EP_CONSOLE_URL: {{ .Values.consoleUrl | quote }}
-  EP_GATEWAY_URL: {{ .Values.gatewayUrl | quote }}
+  EP_CONSOLE_URL: {{ $consoleUrl | quote }}
+  EP_GATEWAY_URL: {{ $gatewayUrl | quote }}
   EP_STARTUP_WAIT_SECONDS: {{ .Values.startupWaitSeconds | quote }}
   EP_POLL_SECONDS: {{ .Values.pollSeconds | quote }}
   TZ: {{ .Values.timezone | quote }}
