@@ -1,0 +1,73 @@
+# The values the chart reads. The image tags match the release it ships beside; the
+# release plan bumps them with the compose files.
+
+namespace: emuplane
+createNamespace: true
+
+backendUrl: http://ministack:4566
+store:
+  account: "111111111111"
+  region: us-east-1
+
+# What a browser and a client use. Point these at the addresses a Gateway or Ingress
+# publishes; the compose defaults say localhost.
+consoleUrl: http://localhost:4570
+gatewayUrl: http://localhost:4571
+
+startupWaitSeconds: 60
+pollSeconds: 10
+timezone: Africa/Nairobi
+
+mail:
+  host: ""
+  port: "587"
+  security: starttls
+  user: ""
+  password: ""
+  from: ""
+
+images:
+  web:
+    repository: ghcr.io/mathewmusango/emuplane
+    tag: 0.13.0-web
+  gateway:
+    repository: ghcr.io/mathewmusango/emuplane
+    tag: 0.13.0-gateway
+  bootstrap:
+    repository: ghcr.io/mathewmusango/emuplane
+    tag: 0.13.0-bootstrap
+  ministack:
+    repository: docker.io/ministackorg/ministack
+    tag: 1.5.45-full
+
+# A ceiling, not a reservation: keep memory limits comfortable above measured use.
+resources:
+  ministack:
+    requests:
+      cpu: 200m
+      memory: 256Mi
+    limits:
+      memory: 1Gi
+  web:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+  gateway:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+  bootstrap:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      memory: 256Mi
+
+persistence:
+  size: 2Gi
+  storageClass: ""

@@ -1,0 +1,40 @@
+# Argo CD Application for Emuplane on the lab's workload cluster.
+#
+# Argo CD already runs on `k3s-management`; apply this there. It drives `k3s-workload`,
+# registered as a destination named `k3s-workload` (`lab cluster link k3s-workload`).
+# The chart lives in this repository, so the source is the repo at
+# `kubernetes/helm/emuplane`.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: emuplane
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+  labels:
+    app.kubernetes.io/name: emuplane
+    app.kubernetes.io/part-of: emuplane
+    app.kubernetes.io/managed-by: argocd
+spec:
+  project: default
+  destination:
+    name: k3s-workload
+    namespace: emuplane
+  source:
+    repoURL: git@github.com:mathewmusango/emuplane.git
+    targetRevision: main
+    path: kubernetes/helm/emuplane
+    helm:
+      releaseName: emuplane
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 10m

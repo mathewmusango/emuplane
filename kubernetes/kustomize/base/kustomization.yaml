@@ -1,0 +1,13 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# The raw manifests are the single source. A base that names them lets an overlay
+# carry a namespace, a label or a patch without a second copy.
+# Build an overlay with:
+#   kubectl kustomize --load-restrictor LoadRestrictionsNone kubernetes/kustomize/overlays/local
+resources:
+  - ../../manifest/00-namespace-config.yaml
+  - ../../manifest/10-ministack.yaml
+  - ../../manifest/20-bootstrap.yaml
+  - ../../manifest/30-gateway.yaml
+  - ../../manifest/40-web.yaml

@@ -24,6 +24,7 @@ module.exports = {
         {type: 'doc', id: 'deployment/index', label: 'Overview'},
         'deployment/docker',
         'deployment/podman',
+        'deployment/kubernetes',
         'deployment/upgrading',
       ],
     },
