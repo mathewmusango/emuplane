@@ -48,6 +48,8 @@ COPY --chown=10001:10001 control/app.py control/accesspoints.py control/buckets.
      control/s3extra.py control/store.py control/api_token.py control/password.py \
      control/backends.py control/mail.py control/totp.py control/traffic.py \
      control/ecr_sizes.py /app/
+# The shared modules the flat shims re-export: signing, the store and the compatibility chain.
+COPY --chown=10001:10001 control/core /app/core
 # The first-setup job, so `docker compose run bootstrap` needs no mount or checkout.
 COPY --chown=10001:10001 bootstrap /app/bootstrap
 
