@@ -23,22 +23,17 @@ mail:
   password: ""
   from: ""
 
-# Each chart under charts/ carries its own image, resources and storage defaults. The
-# umbrella sets the wiring and the toggles: the microservices are the default, and the
-# full is the all-in-one image; it replaces the three role charts at once.
-ministack:
-  enabled: true
-
-bootstrap:
-  enabled: true
+# One switch for the role-image split. Default false: the chart renders the all-in-one
+# `full` image. Set microservices.enabled=true (with full.enabled=false) to deploy the
+# gateway + web role images instead. MiniStack and the bootstrap job run in both shapes.
+microservices:
+  enabled: false
 
 gateway:
-  enabled: true
   backendUrl: http://ministack:4566
 
 web:
-  enabled: true
   clientUrl: http://gateway:4571
 
 full:
-  enabled: false
+  enabled: true

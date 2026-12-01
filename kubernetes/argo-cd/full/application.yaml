@@ -23,12 +23,6 @@ spec:
       values: |
         full:
           enabled: true
-        bootstrap:
-          enabled: true
-        gateway:
-          enabled: false
-        web:
-          enabled: false
   syncPolicy:
     automated:
       prune: true

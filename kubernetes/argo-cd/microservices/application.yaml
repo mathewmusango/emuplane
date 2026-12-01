@@ -20,6 +20,11 @@ spec:
     path: kubernetes/helm/emuplane
     helm:
       releaseName: emuplane
+      values: |
+        microservices:
+          enabled: true
+        full:
+          enabled: false
   syncPolicy:
     automated:
       prune: true

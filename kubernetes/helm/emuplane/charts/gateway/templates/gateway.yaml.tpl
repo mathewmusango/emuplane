@@ -23,6 +23,22 @@ spec:
         runAsNonRoot: true
         seccompProfile:
           type: RuntimeDefault
+      initContainers:
+        - name: wait-for-ministack
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          command:
+            - python3
+            - -c
+            - |
+              import time, urllib.request
+              for _ in range(90):
+                  try:
+                      urllib.request.urlopen("http://ministack:4566/_ministack/health", timeout=3)
+                      break
+                  except Exception:
+                      time.sleep(2)
+              else:
+                  raise SystemExit(1)
       containers:
         - name: gateway
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"

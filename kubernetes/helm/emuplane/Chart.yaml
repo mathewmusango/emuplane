@@ -7,16 +7,14 @@ appVersion: "0.13.0"
 dependencies:
   - name: ministack
     version: 0.13.0
-    condition: ministack.enabled
   - name: bootstrap
     version: 0.13.0
-    condition: bootstrap.enabled
   - name: gateway
     version: 0.13.0
-    condition: gateway.enabled
+    condition: microservices.enabled
   - name: web
     version: 0.13.0
-    condition: web.enabled
+    condition: microservices.enabled
   - name: full
     version: 0.13.0
     condition: full.enabled

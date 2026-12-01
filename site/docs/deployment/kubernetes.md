@@ -59,11 +59,10 @@ kubectl apply -R -f kubernetes/manifest/shared -f kubernetes/manifest/microservi
 kubectl apply -R -f kubernetes/manifest/shared \
   -f kubernetes/manifest/microservices/ministack -f kubernetes/manifest/full
 
-# the umbrella chart, and with the all-in-one image in place of the gateway and web
+# the umbrella chart (the all-in-one `full` image by default), and the role split
 helm install emuplane kubernetes/helm/emuplane
 helm install emuplane kubernetes/helm/emuplane \
-  --set full.enabled=true \
-  --set gateway.enabled=false --set web.enabled=false
+  --set microservices.enabled=true --set full.enabled=false
 
 # one component on its own
 helm template gateway kubernetes/helm/emuplane/charts/gateway
