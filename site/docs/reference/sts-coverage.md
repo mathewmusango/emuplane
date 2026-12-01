@@ -51,10 +51,10 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `GetCallerIdentity` | — | not a console action (a session is used from a CLI or a tool) | tests/control/test_sts.py |
-| `AssumeRole` | — | not a console action (a session is used from a CLI or a tool) | tests/control/test_sts.py |
-| `GetSessionToken` | — | not a console action (a session is used from a CLI or a tool) | tests/control/test_sts.py |
-| `GetFederationToken` | — | not a console action (a session is used from a CLI or a tool) | tests/control/test_sts.py |
-| `AssumeRoleWithWebIdentity` | — | not a console action (a session is used from a CLI or a tool) | tests/control/test_sts.py |
+| `GetCallerIdentity` | N/A | not a console action (a session is used from a CLI or a tool) | tests/control/test_sts.py |
+| `AssumeRole` | N/A | not a console action (a session is used from a CLI or a tool) | tests/control/test_sts.py |
+| `GetSessionToken` | N/A | not a console action (a session is used from a CLI or a tool) | tests/control/test_sts.py |
+| `GetFederationToken` | N/A | not a console action (a session is used from a CLI or a tool) | tests/control/test_sts.py |
+| `AssumeRoleWithWebIdentity` | N/A | not a console action (a session is used from a CLI or a tool) | tests/control/test_sts.py |
 
 <!-- coverage:end -->

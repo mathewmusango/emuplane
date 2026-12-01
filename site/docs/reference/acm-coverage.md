@@ -37,17 +37,17 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `RequestCertificate` | — | not yet | tests/control/test_acm_operations.py |
-| `DescribeCertificate` | — | not yet | tests/control/test_acm_operations.py |
-| `ListCertificates` | — | not yet | tests/control/test_acm_operations.py |
-| `DeleteCertificate` | — | not yet | tests/control/test_acm_operations.py |
-| `GetCertificate` | — | not yet | tests/control/test_acm_operations.py |
-| `ImportCertificate` | — | not yet | tests/control/test_acm_operations.py |
-| `AddTagsToCertificate` | — | not yet | tests/control/test_acm_operations.py |
-| `RemoveTagsFromCertificate` | — | not yet | tests/control/test_acm_operations.py |
-| `ListTagsForCertificate` | — | not yet | tests/control/test_acm_operations.py |
-| `UpdateCertificateOptions` | — | not yet | tests/control/test_acm_operations.py |
-| `RenewCertificate` | — | not yet | tests/control/test_acm_operations.py |
-| `ResendValidationEmail` | — | not yet | tests/control/test_acm_operations.py |
+| `RequestCertificate` | N/A | not yet | tests/control/test_acm_operations.py |
+| `DescribeCertificate` | N/A | not yet | tests/control/test_acm_operations.py |
+| `ListCertificates` | N/A | not yet | tests/control/test_acm_operations.py |
+| `DeleteCertificate` | N/A | not yet | tests/control/test_acm_operations.py |
+| `GetCertificate` | N/A | not yet | tests/control/test_acm_operations.py |
+| `ImportCertificate` | N/A | not yet | tests/control/test_acm_operations.py |
+| `AddTagsToCertificate` | N/A | not yet | tests/control/test_acm_operations.py |
+| `RemoveTagsFromCertificate` | N/A | not yet | tests/control/test_acm_operations.py |
+| `ListTagsForCertificate` | N/A | not yet | tests/control/test_acm_operations.py |
+| `UpdateCertificateOptions` | N/A | not yet | tests/control/test_acm_operations.py |
+| `RenewCertificate` | N/A | not yet | tests/control/test_acm_operations.py |
+| `ResendValidationEmail` | N/A | not yet | tests/control/test_acm_operations.py |
 
 <!-- coverage:end -->

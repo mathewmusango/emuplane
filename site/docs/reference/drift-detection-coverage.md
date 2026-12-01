@@ -44,9 +44,9 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `DetectStackDrift` | — | not yet | tests/control/test_drift_detection_operations.py |
-| `DescribeStackDriftDetectionStatus` | — | not yet | tests/control/test_drift_detection_operations.py |
-| `DetectStackResourceDrift` | — | not yet | tests/control/test_drift_detection_operations.py |
-| `DescribeStackResourceDrifts` | — | not yet | tests/control/test_drift_detection_operations.py |
+| `DetectStackDrift` | N/A | not yet | tests/control/test_drift_detection_operations.py |
+| `DescribeStackDriftDetectionStatus` | N/A | not yet | tests/control/test_drift_detection_operations.py |
+| `DetectStackResourceDrift` | N/A | not yet | tests/control/test_drift_detection_operations.py |
+| `DescribeStackResourceDrifts` | N/A | not yet | tests/control/test_drift_detection_operations.py |
 
 <!-- coverage:end -->

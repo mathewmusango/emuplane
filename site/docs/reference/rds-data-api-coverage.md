@@ -26,10 +26,10 @@ title: RDS Data API coverage
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `ExecuteStatement` | — | not yet | tests/control/test_rds_data_api_operations.py |
-| `BatchExecuteStatement` | — | not yet | tests/control/test_rds_data_api_live_operations.py |
-| `BeginTransaction` | — | not yet | tests/control/test_rds_data_api_live_operations.py |
-| `CommitTransaction` | — | not yet | tests/control/test_rds_data_api_live_operations.py |
-| `RollbackTransaction` | — | not yet | tests/control/test_rds_data_api_live_operations.py |
+| `ExecuteStatement` | N/A | not yet | tests/control/test_rds_data_api_operations.py |
+| `BatchExecuteStatement` | N/A | not yet | tests/control/test_rds_data_api_live_operations.py |
+| `BeginTransaction` | N/A | not yet | tests/control/test_rds_data_api_live_operations.py |
+| `CommitTransaction` | N/A | not yet | tests/control/test_rds_data_api_live_operations.py |
+| `RollbackTransaction` | N/A | not yet | tests/control/test_rds_data_api_live_operations.py |
 
 <!-- coverage:end -->

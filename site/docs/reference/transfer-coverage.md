@@ -38,17 +38,17 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `CreateServer` | — | not yet | tests/control/test_transfer_operations.py |
-| `DescribeServer` | — | not yet | tests/control/test_transfer_operations.py |
-| `DeleteServer` | — | not yet | tests/control/test_transfer_operations.py |
-| `ListServers` | — | not yet | tests/control/test_transfer_operations.py |
-| `StartServer` | — | not yet | tests/control/test_transfer_operations.py |
-| `StopServer` | — | not yet | tests/control/test_transfer_operations.py |
-| `CreateUser` | — | not yet | tests/control/test_transfer_operations.py |
-| `DescribeUser` | — | not yet | tests/control/test_transfer_operations.py |
-| `DeleteUser` | — | not yet | tests/control/test_transfer_operations.py |
-| `ListUsers` | — | not yet | tests/control/test_transfer_operations.py |
-| `ImportSshPublicKey` | — | not yet | tests/control/test_transfer_operations.py |
-| `DeleteSshPublicKey` | — | not yet | tests/control/test_transfer_operations.py |
+| `CreateServer` | N/A | not yet | tests/control/test_transfer_operations.py |
+| `DescribeServer` | N/A | not yet | tests/control/test_transfer_operations.py |
+| `DeleteServer` | N/A | not yet | tests/control/test_transfer_operations.py |
+| `ListServers` | N/A | not yet | tests/control/test_transfer_operations.py |
+| `StartServer` | N/A | not yet | tests/control/test_transfer_operations.py |
+| `StopServer` | N/A | not yet | tests/control/test_transfer_operations.py |
+| `CreateUser` | N/A | not yet | tests/control/test_transfer_operations.py |
+| `DescribeUser` | N/A | not yet | tests/control/test_transfer_operations.py |
+| `DeleteUser` | N/A | not yet | tests/control/test_transfer_operations.py |
+| `ListUsers` | N/A | not yet | tests/control/test_transfer_operations.py |
+| `ImportSshPublicKey` | N/A | not yet | tests/control/test_transfer_operations.py |
+| `DeleteSshPublicKey` | N/A | not yet | tests/control/test_transfer_operations.py |
 
 <!-- coverage:end -->

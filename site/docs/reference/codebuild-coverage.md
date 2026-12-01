@@ -26,16 +26,16 @@ title: CodeBuild coverage
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `CreateProject` | — | not yet | tests/control/test_codebuild_operations.py |
-| `BatchGetProjects` | — | not yet | tests/control/test_codebuild_operations.py |
-| `ListProjects` | — | not yet | tests/control/test_codebuild_operations.py |
-| `UpdateProject` | — | not yet | tests/control/test_codebuild_operations.py |
-| `DeleteProject` | — | not yet | tests/control/test_codebuild_operations.py |
-| `StartBuild` | — | not yet | tests/control/test_codebuild_operations.py |
-| `BatchGetBuilds` | — | not yet | tests/control/test_codebuild_operations.py |
-| `StopBuild` | — | not yet | tests/control/test_codebuild_operations.py |
-| `ListBuilds` | — | not yet | tests/control/test_codebuild_operations.py |
-| `ListBuildsForProject` | — | not yet | tests/control/test_codebuild_operations.py |
-| `BatchDeleteBuilds` | — | not yet | tests/control/test_codebuild_operations.py |
+| `CreateProject` | N/A | not yet | tests/control/test_codebuild_operations.py |
+| `BatchGetProjects` | N/A | not yet | tests/control/test_codebuild_operations.py |
+| `ListProjects` | N/A | not yet | tests/control/test_codebuild_operations.py |
+| `UpdateProject` | N/A | not yet | tests/control/test_codebuild_operations.py |
+| `DeleteProject` | N/A | not yet | tests/control/test_codebuild_operations.py |
+| `StartBuild` | N/A | not yet | tests/control/test_codebuild_operations.py |
+| `BatchGetBuilds` | N/A | not yet | tests/control/test_codebuild_operations.py |
+| `StopBuild` | N/A | not yet | tests/control/test_codebuild_operations.py |
+| `ListBuilds` | N/A | not yet | tests/control/test_codebuild_operations.py |
+| `ListBuildsForProject` | N/A | not yet | tests/control/test_codebuild_operations.py |
+| `BatchDeleteBuilds` | N/A | not yet | tests/control/test_codebuild_operations.py |
 
 <!-- coverage:end -->

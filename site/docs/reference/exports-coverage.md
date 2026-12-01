@@ -41,6 +41,6 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `ListExports` | — | not yet | tests/control/test_exports_operations.py |
+| `ListExports` | N/A | not yet | tests/control/test_exports_operations.py |
 
 <!-- coverage:end -->

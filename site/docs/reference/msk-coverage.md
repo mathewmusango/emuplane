@@ -26,22 +26,22 @@ title: Amazon MSK coverage
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `CreateCluster` | — | not yet | tests/control/test_msk_operations.py |
-| `ListClusters` | — | not yet | tests/control/test_msk_operations.py |
-| `DescribeCluster` | — | not yet | tests/control/test_msk_operations.py |
-| `DeleteCluster` | — | not yet | tests/control/test_msk_operations.py |
-| `GetBootstrapBrokers` | — | not yet | tests/control/test_msk_operations.py |
-| `ListNodes` | — | not yet | tests/control/test_msk_operations.py |
-| `CreateConfiguration` | — | not yet | tests/control/test_msk_operations.py |
-| `ListConfigurations` | — | not yet | tests/control/test_msk_operations.py |
-| `DescribeConfiguration` | — | not yet | tests/control/test_msk_operations.py |
-| `ListConfigurationRevisions` | — | not yet | tests/control/test_msk_operations.py |
-| `DescribeConfigurationRevision` | — | not yet | tests/control/test_msk_operations.py |
-| `BatchAssociateScramSecret` | — | not yet | tests/control/test_msk_operations.py |
-| `BatchDisassociateScramSecret` | — | not yet | tests/control/test_msk_operations.py |
-| `ListScramSecrets` | — | not yet | tests/control/test_msk_operations.py |
-| `TagResource` | — | not yet | tests/control/test_msk_operations.py |
-| `UntagResource` | — | not yet | tests/control/test_msk_operations.py |
-| `ListTagsForResource` | — | not yet | tests/control/test_msk_operations.py |
+| `CreateCluster` | N/A | not yet | tests/control/test_msk_operations.py |
+| `ListClusters` | N/A | not yet | tests/control/test_msk_operations.py |
+| `DescribeCluster` | N/A | not yet | tests/control/test_msk_operations.py |
+| `DeleteCluster` | N/A | not yet | tests/control/test_msk_operations.py |
+| `GetBootstrapBrokers` | N/A | not yet | tests/control/test_msk_operations.py |
+| `ListNodes` | N/A | not yet | tests/control/test_msk_operations.py |
+| `CreateConfiguration` | N/A | not yet | tests/control/test_msk_operations.py |
+| `ListConfigurations` | N/A | not yet | tests/control/test_msk_operations.py |
+| `DescribeConfiguration` | N/A | not yet | tests/control/test_msk_operations.py |
+| `ListConfigurationRevisions` | N/A | not yet | tests/control/test_msk_operations.py |
+| `DescribeConfigurationRevision` | N/A | not yet | tests/control/test_msk_operations.py |
+| `BatchAssociateScramSecret` | N/A | not yet | tests/control/test_msk_operations.py |
+| `BatchDisassociateScramSecret` | N/A | not yet | tests/control/test_msk_operations.py |
+| `ListScramSecrets` | N/A | not yet | tests/control/test_msk_operations.py |
+| `TagResource` | N/A | not yet | tests/control/test_msk_operations.py |
+| `UntagResource` | N/A | not yet | tests/control/test_msk_operations.py |
+| `ListTagsForResource` | N/A | not yet | tests/control/test_msk_operations.py |
 
 <!-- coverage:end -->

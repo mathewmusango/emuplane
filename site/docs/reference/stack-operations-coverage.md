@@ -39,17 +39,17 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `CreateStack` | — | not yet | tests/control/test_cloudformation_operations.py |
-| `UpdateStack` | — | not yet | tests/control/test_cloudformation_operations.py |
-| `DeleteStack` | — | not yet | tests/control/test_cloudformation_operations.py |
-| `DescribeStacks` | — | not yet | tests/control/test_cloudformation_operations.py |
-| `ListStacks` | — | not yet | tests/control/test_cloudformation_operations.py |
-| `DescribeStackEvents` | — | not yet | tests/control/test_cloudformation_operations.py |
-| `DescribeStackResource` | — | not yet | tests/control/test_cloudformation_operations.py |
-| `DescribeStackResources` | — | not yet | tests/control/test_cloudformation_operations.py |
-| `GetTemplate` | — | not yet | tests/control/test_cloudformation_operations.py |
-| `ValidateTemplate` | — | not yet | tests/control/test_cloudformation_operations.py |
-| `GetTemplateSummary` | — | not yet | tests/control/test_cloudformation_operations.py |
-| `RollbackStack` | — | not yet | tests/control/test_cloudformation_operations.py |
+| `CreateStack` | N/A | not yet | tests/control/test_cloudformation_operations.py |
+| `UpdateStack` | N/A | not yet | tests/control/test_cloudformation_operations.py |
+| `DeleteStack` | N/A | not yet | tests/control/test_cloudformation_operations.py |
+| `DescribeStacks` | N/A | not yet | tests/control/test_cloudformation_operations.py |
+| `ListStacks` | N/A | not yet | tests/control/test_cloudformation_operations.py |
+| `DescribeStackEvents` | N/A | not yet | tests/control/test_cloudformation_operations.py |
+| `DescribeStackResource` | N/A | not yet | tests/control/test_cloudformation_operations.py |
+| `DescribeStackResources` | N/A | not yet | tests/control/test_cloudformation_operations.py |
+| `GetTemplate` | N/A | not yet | tests/control/test_cloudformation_operations.py |
+| `ValidateTemplate` | N/A | not yet | tests/control/test_cloudformation_operations.py |
+| `GetTemplateSummary` | N/A | not yet | tests/control/test_cloudformation_operations.py |
+| `RollbackStack` | N/A | not yet | tests/control/test_cloudformation_operations.py |
 
 <!-- coverage:end -->

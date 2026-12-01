@@ -42,11 +42,11 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `DescribeKeyValueStore` | — | not yet | tests/control/test_cloudfront_kvs_operations.py |
-| `ListKeys` | — | not yet | tests/control/test_cloudfront_kvs_operations.py |
-| `GetKey` | — | not yet | tests/control/test_cloudfront_kvs_operations.py |
-| `PutKey` | — | not yet | tests/control/test_cloudfront_kvs_operations.py |
-| `DeleteKey` | — | not yet | tests/control/test_cloudfront_kvs_operations.py |
-| `UpdateKeys` | — | not yet | tests/control/test_cloudfront_kvs_operations.py |
+| `DescribeKeyValueStore` | N/A | not yet | tests/control/test_cloudfront_kvs_operations.py |
+| `ListKeys` | N/A | not yet | tests/control/test_cloudfront_kvs_operations.py |
+| `GetKey` | N/A | not yet | tests/control/test_cloudfront_kvs_operations.py |
+| `PutKey` | N/A | not yet | tests/control/test_cloudfront_kvs_operations.py |
+| `DeleteKey` | N/A | not yet | tests/control/test_cloudfront_kvs_operations.py |
+| `UpdateKeys` | N/A | not yet | tests/control/test_cloudfront_kvs_operations.py |
 
 <!-- coverage:end -->

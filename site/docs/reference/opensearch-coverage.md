@@ -26,18 +26,18 @@ title: Amazon OpenSearch Service coverage
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `CreateDomain` | — | not yet | tests/control/test_opensearch_operations.py |
-| `DescribeDomain` | — | not yet | tests/control/test_opensearch_operations.py |
-| `DescribeDomains` | — | not yet | tests/control/test_opensearch_operations.py |
-| `DeleteDomain` | — | not yet | tests/control/test_opensearch_operations.py |
-| `ListDomainNames` | — | not yet | tests/control/test_opensearch_operations.py |
-| `UpdateDomainConfig` | — | not yet | tests/control/test_opensearch_operations.py |
-| `DescribeDomainConfig` | — | not yet | tests/control/test_opensearch_operations.py |
-| `DescribeDomainChangeProgress` | — | not yet | tests/control/test_opensearch_operations.py |
-| `ListVersions` | — | not yet | tests/control/test_opensearch_operations.py |
-| `GetCompatibleVersions` | — | not yet | tests/control/test_opensearch_operations.py |
-| `AddTags` | — | not yet | tests/control/test_opensearch_operations.py |
-| `ListTags` | — | not yet | tests/control/test_opensearch_operations.py |
-| `RemoveTags` | — | not yet | tests/control/test_opensearch_operations.py |
+| `CreateDomain` | N/A | not yet | tests/control/test_opensearch_operations.py |
+| `DescribeDomain` | N/A | not yet | tests/control/test_opensearch_operations.py |
+| `DescribeDomains` | N/A | not yet | tests/control/test_opensearch_operations.py |
+| `DeleteDomain` | N/A | not yet | tests/control/test_opensearch_operations.py |
+| `ListDomainNames` | N/A | not yet | tests/control/test_opensearch_operations.py |
+| `UpdateDomainConfig` | N/A | not yet | tests/control/test_opensearch_operations.py |
+| `DescribeDomainConfig` | N/A | not yet | tests/control/test_opensearch_operations.py |
+| `DescribeDomainChangeProgress` | N/A | not yet | tests/control/test_opensearch_operations.py |
+| `ListVersions` | N/A | not yet | tests/control/test_opensearch_operations.py |
+| `GetCompatibleVersions` | N/A | not yet | tests/control/test_opensearch_operations.py |
+| `AddTags` | N/A | not yet | tests/control/test_opensearch_operations.py |
+| `ListTags` | N/A | not yet | tests/control/test_opensearch_operations.py |
+| `RemoveTags` | N/A | not yet | tests/control/test_opensearch_operations.py |
 
 <!-- coverage:end -->

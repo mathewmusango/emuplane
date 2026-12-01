@@ -26,9 +26,9 @@ title: ECS Task Metadata V4 coverage
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `GET /v4/<token>` | — | not yet | tests/control/test_ecs_task_metadata_operations.py |
-| `GET /v4/<token>/task` | — | not yet | tests/control/test_ecs_task_metadata_operations.py |
-| `GET /v4/<token>/stats` | — | not yet | tests/control/test_ecs_task_metadata_operations.py |
-| `GET /v4/<token>/task/stats` | — | not yet | tests/control/test_ecs_task_metadata_operations.py |
+| `GET /v4/<token>` | N/A | not yet | tests/control/test_ecs_task_metadata_operations.py |
+| `GET /v4/<token>/task` | N/A | not yet | tests/control/test_ecs_task_metadata_operations.py |
+| `GET /v4/<token>/stats` | N/A | not yet | tests/control/test_ecs_task_metadata_operations.py |
+| `GET /v4/<token>/task/stats` | N/A | not yet | tests/control/test_ecs_task_metadata_operations.py |
 
 <!-- coverage:end -->

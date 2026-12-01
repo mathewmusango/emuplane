@@ -42,31 +42,31 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 | --- | --- | --- | --- |
 | `CreateTopic` | create-topic | not yet | tests/control/test_sns_operations.py |
 | `DeleteTopic` | delete-topic | not yet | tests/control/test_sns_operations.py |
-| `ListTopics` | — | not a console action | tests/control/test_sns_operations.py |
-| `GetTopicAttributes` | — | not a console action | tests/control/test_sns_operations.py |
-| `SetTopicAttributes` | — | not a console action | tests/control/test_sns_operations.py |
-| `AddPermission` | — | not a console action | tests/control/test_sns_operations.py |
-| `RemovePermission` | — | not a console action | tests/control/test_sns_operations.py |
-| `Subscribe` | — | not a console action | tests/control/test_sns_operations.py |
-| `Unsubscribe` | — | not a console action | tests/control/test_sns_operations.py |
-| `ListSubscriptions` | — | not a console action | tests/control/test_sns_operations.py |
-| `ListSubscriptionsByTopic` | — | not a console action | tests/control/test_sns_operations.py |
-| `GetSubscriptionAttributes` | — | not a console action | tests/control/test_sns_operations.py |
-| `SetSubscriptionAttributes` | — | not a console action | tests/control/test_sns_operations.py |
-| `ConfirmSubscription` | — | not a console action | tests/control/test_sns_operations.py |
+| `ListTopics` | N/A | not a console action | tests/control/test_sns_operations.py |
+| `GetTopicAttributes` | N/A | not a console action | tests/control/test_sns_operations.py |
+| `SetTopicAttributes` | N/A | not a console action | tests/control/test_sns_operations.py |
+| `AddPermission` | N/A | not a console action | tests/control/test_sns_operations.py |
+| `RemovePermission` | N/A | not a console action | tests/control/test_sns_operations.py |
+| `Subscribe` | N/A | not a console action | tests/control/test_sns_operations.py |
+| `Unsubscribe` | N/A | not a console action | tests/control/test_sns_operations.py |
+| `ListSubscriptions` | N/A | not a console action | tests/control/test_sns_operations.py |
+| `ListSubscriptionsByTopic` | N/A | not a console action | tests/control/test_sns_operations.py |
+| `GetSubscriptionAttributes` | N/A | not a console action | tests/control/test_sns_operations.py |
+| `SetSubscriptionAttributes` | N/A | not a console action | tests/control/test_sns_operations.py |
+| `ConfirmSubscription` | N/A | not a console action | tests/control/test_sns_operations.py |
 | `Publish` | publish | not yet | tests/control/test_sns_operations.py |
-| `PublishBatch` | — | not a console action | tests/control/test_sns_operations.py |
-| `TagResource` | — | not a console action | tests/control/test_sns_operations.py |
-| `UntagResource` | — | not a console action | tests/control/test_sns_operations.py |
-| `ListTagsForResource` | — | not a console action | tests/control/test_sns_operations.py |
-| `CreatePlatformApplication` | — | not a console action | tests/control/test_sns_operations.py |
-| `ListPlatformApplications` | — | not a console action | tests/control/test_sns_operations.py |
-| `GetPlatformApplicationAttributes` | — | not a console action | tests/control/test_sns_operations.py |
-| `SetPlatformApplicationAttributes` | — | not a console action | tests/control/test_sns_operations.py |
-| `CreatePlatformEndpoint` | — | not a console action | tests/control/test_sns_operations.py |
-| `GetEndpointAttributes` | — | not a console action | tests/control/test_sns_operations.py |
-| `SetEndpointAttributes` | — | not a console action | tests/control/test_sns_operations.py |
-| `DeleteEndpoint` | — | not a console action | tests/control/test_sns_operations.py |
-| `DeletePlatformApplication` | — | not a console action | tests/control/test_sns_operations.py |
+| `PublishBatch` | N/A | not a console action | tests/control/test_sns_operations.py |
+| `TagResource` | N/A | not a console action | tests/control/test_sns_operations.py |
+| `UntagResource` | N/A | not a console action | tests/control/test_sns_operations.py |
+| `ListTagsForResource` | N/A | not a console action | tests/control/test_sns_operations.py |
+| `CreatePlatformApplication` | N/A | not a console action | tests/control/test_sns_operations.py |
+| `ListPlatformApplications` | N/A | not a console action | tests/control/test_sns_operations.py |
+| `GetPlatformApplicationAttributes` | N/A | not a console action | tests/control/test_sns_operations.py |
+| `SetPlatformApplicationAttributes` | N/A | not a console action | tests/control/test_sns_operations.py |
+| `CreatePlatformEndpoint` | N/A | not a console action | tests/control/test_sns_operations.py |
+| `GetEndpointAttributes` | N/A | not a console action | tests/control/test_sns_operations.py |
+| `SetEndpointAttributes` | N/A | not a console action | tests/control/test_sns_operations.py |
+| `DeleteEndpoint` | N/A | not a console action | tests/control/test_sns_operations.py |
+| `DeletePlatformApplication` | N/A | not a console action | tests/control/test_sns_operations.py |
 
 <!-- coverage:end -->

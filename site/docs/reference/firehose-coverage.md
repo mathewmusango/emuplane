@@ -26,17 +26,17 @@ title: Data Firehose coverage
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `CreateDeliveryStream` | — | not yet | tests/control/test_firehose_operations.py |
-| `DeleteDeliveryStream` | — | not yet | tests/control/test_firehose_operations.py |
-| `DescribeDeliveryStream` | — | not yet | tests/control/test_firehose_operations.py |
-| `ListDeliveryStreams` | — | not yet | tests/control/test_firehose_operations.py |
-| `PutRecord` | — | not yet | tests/control/test_firehose_operations.py |
-| `PutRecordBatch` | — | not yet | tests/control/test_firehose_operations.py |
-| `UpdateDestination` | — | not yet | tests/control/test_firehose_operations.py |
-| `TagDeliveryStream` | — | not yet | tests/control/test_firehose_operations.py |
-| `UntagDeliveryStream` | — | not yet | tests/control/test_firehose_operations.py |
-| `ListTagsForDeliveryStream` | — | not yet | tests/control/test_firehose_operations.py |
-| `StartDeliveryStreamEncryption` | — | not yet | tests/control/test_firehose_operations.py |
-| `StopDeliveryStreamEncryption` | — | not yet | tests/control/test_firehose_operations.py |
+| `CreateDeliveryStream` | N/A | not yet | tests/control/test_firehose_operations.py |
+| `DeleteDeliveryStream` | N/A | not yet | tests/control/test_firehose_operations.py |
+| `DescribeDeliveryStream` | N/A | not yet | tests/control/test_firehose_operations.py |
+| `ListDeliveryStreams` | N/A | not yet | tests/control/test_firehose_operations.py |
+| `PutRecord` | N/A | not yet | tests/control/test_firehose_operations.py |
+| `PutRecordBatch` | N/A | not yet | tests/control/test_firehose_operations.py |
+| `UpdateDestination` | N/A | not yet | tests/control/test_firehose_operations.py |
+| `TagDeliveryStream` | N/A | not yet | tests/control/test_firehose_operations.py |
+| `UntagDeliveryStream` | N/A | not yet | tests/control/test_firehose_operations.py |
+| `ListTagsForDeliveryStream` | N/A | not yet | tests/control/test_firehose_operations.py |
+| `StartDeliveryStreamEncryption` | N/A | not yet | tests/control/test_firehose_operations.py |
+| `StopDeliveryStreamEncryption` | N/A | not yet | tests/control/test_firehose_operations.py |
 
 <!-- coverage:end -->

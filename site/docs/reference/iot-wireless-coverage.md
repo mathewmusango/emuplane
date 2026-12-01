@@ -26,6 +26,6 @@ title: AWS IoT Wireless coverage
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `GetPositionEstimate` | — | not yet | tests/control/test_iotwireless_operations.py |
+| `GetPositionEstimate` | N/A | not yet | tests/control/test_iotwireless_operations.py |
 
 <!-- coverage:end -->

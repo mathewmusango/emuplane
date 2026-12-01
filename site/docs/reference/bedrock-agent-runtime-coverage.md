@@ -46,32 +46,32 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `InvokeAgent` | — | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
-| `InvokeInlineAgent` | — | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
-| `GetAgentMemory` | — | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
-| `DeleteAgentMemory` | — | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
-| `Retrieve` | — | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
-| `RetrieveAndGenerate` | — | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
-| `RetrieveAndGenerateStream` | — | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
-| `Rerank` | — | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
-| `CreateSession` | — | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
-| `GetSession` | — | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
-| `UpdateSession` | — | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
-| `DeleteSession` | — | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
-| `EndSession` | — | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
-| `ListSessions` | — | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
-| `CreateInvocation` | — | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
-| `ListInvocations` | — | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
-| `PutInvocationStep` | — | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
-| `GetInvocationStep` | — | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
-| `ListInvocationSteps` | — | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
-| `InvokeFlow` | — | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
-| `StartFlowExecution` | — | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
-| `StopFlowExecution` | — | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
-| `GetFlowExecution` | — | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
-| `ListFlowExecutions` | — | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
-| `ListFlowExecutionEvents` | — | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
-| `GetExecutionFlowSnapshot` | — | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
-| `OptimizePrompt` | — | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
+| `InvokeAgent` | N/A | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
+| `InvokeInlineAgent` | N/A | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
+| `GetAgentMemory` | N/A | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
+| `DeleteAgentMemory` | N/A | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
+| `Retrieve` | N/A | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
+| `RetrieveAndGenerate` | N/A | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
+| `RetrieveAndGenerateStream` | N/A | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
+| `Rerank` | N/A | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
+| `CreateSession` | N/A | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
+| `GetSession` | N/A | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
+| `UpdateSession` | N/A | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
+| `DeleteSession` | N/A | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
+| `EndSession` | N/A | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
+| `ListSessions` | N/A | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
+| `CreateInvocation` | N/A | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
+| `ListInvocations` | N/A | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
+| `PutInvocationStep` | N/A | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
+| `GetInvocationStep` | N/A | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
+| `ListInvocationSteps` | N/A | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
+| `InvokeFlow` | N/A | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
+| `StartFlowExecution` | N/A | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
+| `StopFlowExecution` | N/A | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
+| `GetFlowExecution` | N/A | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
+| `ListFlowExecutions` | N/A | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
+| `ListFlowExecutionEvents` | N/A | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
+| `GetExecutionFlowSnapshot` | N/A | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
+| `OptimizePrompt` | N/A | not yet | tests/control/test_bedrock_agent_runtime_operations.py |
 
 <!-- coverage:end -->

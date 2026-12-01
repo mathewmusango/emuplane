@@ -41,26 +41,26 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
 | `CreateSecret` | create-secret | not yet | tests/control/test_secretsmanager_operations.py |
-| `GetSecretValue` | — | not a console action | tests/control/test_secretsmanager_operations.py |
+| `GetSecretValue` | N/A | not a console action | tests/control/test_secretsmanager_operations.py |
 | `ListSecrets` | list-secrets | not yet | tests/control/test_secretsmanager_operations.py |
 | `DeleteSecret` | delete-secret | not yet | tests/control/test_secretsmanager_operations.py |
-| `UpdateSecret` | — | not a console action | tests/control/test_secretsmanager_operations.py |
-| `DescribeSecret` | — | not a console action | tests/control/test_secretsmanager_operations.py |
+| `UpdateSecret` | N/A | not a console action | tests/control/test_secretsmanager_operations.py |
+| `DescribeSecret` | N/A | not a console action | tests/control/test_secretsmanager_operations.py |
 | `PutSecretValue` | put-secret-value | not yet | tests/control/test_secretsmanager_operations.py |
-| `UpdateSecretVersionStage` | — | not a console action | tests/control/test_secretsmanager_operations.py |
-| `RestoreSecret` | — | not a console action | tests/control/test_secretsmanager_operations.py |
-| `RotateSecret` | — | not a console action | tests/control/test_secretsmanager_operations.py |
-| `CancelRotateSecret` | — | not a console action | tests/control/test_secretsmanager_operations.py |
-| `GetRandomPassword` | — | not a console action | tests/control/test_secretsmanager_operations.py |
-| `ListSecretVersionIds` | — | not a console action | tests/control/test_secretsmanager_operations.py |
-| `ReplicateSecretToRegions` | — | not a console action | tests/control/test_secretsmanager_operations.py |
-| `RemoveRegionsFromReplication` | — | not a console action | tests/control/test_secretsmanager_operations.py |
-| `StopReplicationToReplica` | — | not a console action | tests/control/test_secretsmanager_operations.py |
-| `TagResource` | — | not a console action | tests/control/test_secretsmanager_operations.py |
-| `UntagResource` | — | not a console action | tests/control/test_secretsmanager_operations.py |
-| `PutResourcePolicy` | — | not a console action | tests/control/test_secretsmanager_operations.py |
-| `GetResourcePolicy` | — | not a console action | tests/control/test_secretsmanager_operations.py |
-| `DeleteResourcePolicy` | — | not a console action | tests/control/test_secretsmanager_operations.py |
-| `ValidateResourcePolicy` | — | not a console action | tests/control/test_secretsmanager_operations.py |
+| `UpdateSecretVersionStage` | N/A | not a console action | tests/control/test_secretsmanager_operations.py |
+| `RestoreSecret` | N/A | not a console action | tests/control/test_secretsmanager_operations.py |
+| `RotateSecret` | N/A | not a console action | tests/control/test_secretsmanager_operations.py |
+| `CancelRotateSecret` | N/A | not a console action | tests/control/test_secretsmanager_operations.py |
+| `GetRandomPassword` | N/A | not a console action | tests/control/test_secretsmanager_operations.py |
+| `ListSecretVersionIds` | N/A | not a console action | tests/control/test_secretsmanager_operations.py |
+| `ReplicateSecretToRegions` | N/A | not a console action | tests/control/test_secretsmanager_operations.py |
+| `RemoveRegionsFromReplication` | N/A | not a console action | tests/control/test_secretsmanager_operations.py |
+| `StopReplicationToReplica` | N/A | not a console action | tests/control/test_secretsmanager_operations.py |
+| `TagResource` | N/A | not a console action | tests/control/test_secretsmanager_operations.py |
+| `UntagResource` | N/A | not a console action | tests/control/test_secretsmanager_operations.py |
+| `PutResourcePolicy` | N/A | not a console action | tests/control/test_secretsmanager_operations.py |
+| `GetResourcePolicy` | N/A | not a console action | tests/control/test_secretsmanager_operations.py |
+| `DeleteResourcePolicy` | N/A | not a console action | tests/control/test_secretsmanager_operations.py |
+| `ValidateResourcePolicy` | N/A | not a console action | tests/control/test_secretsmanager_operations.py |
 
 <!-- coverage:end -->

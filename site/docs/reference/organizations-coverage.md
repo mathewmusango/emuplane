@@ -43,33 +43,33 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `DescribeOrganization` | — | not yet | tests/control/test_organizations_operations.py |
-| `ListRoots` | — | not yet | tests/control/test_organizations_operations.py |
-| `ListAccounts` | — | not yet | tests/control/test_organizations_operations.py |
-| `ListAccountsForParent` | — | not yet | tests/control/test_organizations_operations.py |
-| `DescribeAccount` | — | not yet | tests/control/test_organizations_operations.py |
-| `CreateAccount` | — | not yet | tests/control/test_organizations_operations.py |
-| `DescribeCreateAccountStatus` | — | not yet | tests/control/test_organizations_operations.py |
-| `MoveAccount` | — | not yet | tests/control/test_organizations_operations.py |
-| `CloseAccount` | — | not yet | tests/control/test_organizations_operations.py |
-| `CreateOrganizationalUnit` | — | not yet | tests/control/test_organizations_operations.py |
-| `DescribeOrganizationalUnit` | — | not yet | tests/control/test_organizations_operations.py |
-| `DeleteOrganizationalUnit` | — | not yet | tests/control/test_organizations_operations.py |
-| `ListOrganizationalUnitsForParent` | — | not yet | tests/control/test_organizations_operations.py |
-| `ListParents` | — | not yet | tests/control/test_organizations_operations.py |
-| `CreatePolicy` | — | not yet | tests/control/test_organizations_operations.py |
-| `DescribePolicy` | — | not yet | tests/control/test_organizations_operations.py |
-| `UpdatePolicy` | — | not yet | tests/control/test_organizations_operations.py |
-| `DeletePolicy` | — | not yet | tests/control/test_organizations_operations.py |
-| `ListPolicies` | — | not yet | tests/control/test_organizations_operations.py |
-| `AttachPolicy` | — | not yet | tests/control/test_organizations_operations.py |
-| `DetachPolicy` | — | not yet | tests/control/test_organizations_operations.py |
-| `ListPoliciesForTarget` | — | not yet | tests/control/test_organizations_operations.py |
-| `ListTargetsForPolicy` | — | not yet | tests/control/test_organizations_operations.py |
-| `EnablePolicyType` | — | not yet | tests/control/test_organizations_operations.py |
-| `DisablePolicyType` | — | not yet | tests/control/test_organizations_operations.py |
-| `TagResource` | — | not yet | tests/control/test_organizations_operations.py |
-| `UntagResource` | — | not yet | tests/control/test_organizations_operations.py |
-| `ListTagsForResource` | — | not yet | tests/control/test_organizations_operations.py |
+| `DescribeOrganization` | N/A | not yet | tests/control/test_organizations_operations.py |
+| `ListRoots` | N/A | not yet | tests/control/test_organizations_operations.py |
+| `ListAccounts` | N/A | not yet | tests/control/test_organizations_operations.py |
+| `ListAccountsForParent` | N/A | not yet | tests/control/test_organizations_operations.py |
+| `DescribeAccount` | N/A | not yet | tests/control/test_organizations_operations.py |
+| `CreateAccount` | N/A | not yet | tests/control/test_organizations_operations.py |
+| `DescribeCreateAccountStatus` | N/A | not yet | tests/control/test_organizations_operations.py |
+| `MoveAccount` | N/A | not yet | tests/control/test_organizations_operations.py |
+| `CloseAccount` | N/A | not yet | tests/control/test_organizations_operations.py |
+| `CreateOrganizationalUnit` | N/A | not yet | tests/control/test_organizations_operations.py |
+| `DescribeOrganizationalUnit` | N/A | not yet | tests/control/test_organizations_operations.py |
+| `DeleteOrganizationalUnit` | N/A | not yet | tests/control/test_organizations_operations.py |
+| `ListOrganizationalUnitsForParent` | N/A | not yet | tests/control/test_organizations_operations.py |
+| `ListParents` | N/A | not yet | tests/control/test_organizations_operations.py |
+| `CreatePolicy` | N/A | not yet | tests/control/test_organizations_operations.py |
+| `DescribePolicy` | N/A | not yet | tests/control/test_organizations_operations.py |
+| `UpdatePolicy` | N/A | not yet | tests/control/test_organizations_operations.py |
+| `DeletePolicy` | N/A | not yet | tests/control/test_organizations_operations.py |
+| `ListPolicies` | N/A | not yet | tests/control/test_organizations_operations.py |
+| `AttachPolicy` | N/A | not yet | tests/control/test_organizations_operations.py |
+| `DetachPolicy` | N/A | not yet | tests/control/test_organizations_operations.py |
+| `ListPoliciesForTarget` | N/A | not yet | tests/control/test_organizations_operations.py |
+| `ListTargetsForPolicy` | N/A | not yet | tests/control/test_organizations_operations.py |
+| `EnablePolicyType` | N/A | not yet | tests/control/test_organizations_operations.py |
+| `DisablePolicyType` | N/A | not yet | tests/control/test_organizations_operations.py |
+| `TagResource` | N/A | not yet | tests/control/test_organizations_operations.py |
+| `UntagResource` | N/A | not yet | tests/control/test_organizations_operations.py |
+| `ListTagsForResource` | N/A | not yet | tests/control/test_organizations_operations.py |
 
 <!-- coverage:end -->

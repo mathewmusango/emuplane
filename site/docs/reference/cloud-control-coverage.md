@@ -26,13 +26,13 @@ title: Cloud Control API coverage
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `CreateResource` | — | not yet | tests/control/test_cloudcontrol_operations.py |
-| `GetResource` | — | not yet | tests/control/test_cloudcontrol_operations.py |
-| `UpdateResource` | — | not yet | tests/control/test_cloudcontrol_operations.py |
-| `DeleteResource` | — | not yet | tests/control/test_cloudcontrol_operations.py |
-| `ListResources` | — | not yet | tests/control/test_cloudcontrol_operations.py |
-| `ListResourceRequests` | — | not yet | tests/control/test_cloudcontrol_operations.py |
-| `GetResourceRequestStatus` | — | not yet | tests/control/test_cloudcontrol_operations.py |
-| `CancelResourceRequest` | — | not yet | tests/control/test_cloudcontrol_operations.py |
+| `CreateResource` | N/A | not yet | tests/control/test_cloudcontrol_operations.py |
+| `GetResource` | N/A | not yet | tests/control/test_cloudcontrol_operations.py |
+| `UpdateResource` | N/A | not yet | tests/control/test_cloudcontrol_operations.py |
+| `DeleteResource` | N/A | not yet | tests/control/test_cloudcontrol_operations.py |
+| `ListResources` | N/A | not yet | tests/control/test_cloudcontrol_operations.py |
+| `ListResourceRequests` | N/A | not yet | tests/control/test_cloudcontrol_operations.py |
+| `GetResourceRequestStatus` | N/A | not yet | tests/control/test_cloudcontrol_operations.py |
+| `CancelResourceRequest` | N/A | not yet | tests/control/test_cloudcontrol_operations.py |
 
 <!-- coverage:end -->

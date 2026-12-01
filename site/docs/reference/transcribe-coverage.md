@@ -39,9 +39,9 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `StartTranscriptionJob` | — | not yet | tests/control/test_transcribe_operations.py |
-| `GetTranscriptionJob` | — | not yet | tests/control/test_transcribe_operations.py |
-| `ListTranscriptionJobs` | — | not yet | tests/control/test_transcribe_operations.py |
-| `DeleteTranscriptionJob` | — | not yet | tests/control/test_transcribe_operations.py |
+| `StartTranscriptionJob` | N/A | not yet | tests/control/test_transcribe_operations.py |
+| `GetTranscriptionJob` | N/A | not yet | tests/control/test_transcribe_operations.py |
+| `ListTranscriptionJobs` | N/A | not yet | tests/control/test_transcribe_operations.py |
+| `DeleteTranscriptionJob` | N/A | not yet | tests/control/test_transcribe_operations.py |
 
 <!-- coverage:end -->

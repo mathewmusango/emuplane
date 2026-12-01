@@ -26,27 +26,27 @@ title: Amazon EMR coverage
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `RunJobFlow` | — | not yet | tests/control/test_emr_operations.py |
-| `DescribeCluster` | — | not yet | tests/control/test_emr_operations.py |
-| `ListClusters` | — | not yet | tests/control/test_emr_operations.py |
-| `TerminateJobFlows` | — | not yet | tests/control/test_emr_operations.py |
-| `ModifyCluster` | — | not yet | tests/control/test_emr_operations.py |
-| `SetTerminationProtection` | — | not yet | tests/control/test_emr_operations.py |
-| `SetVisibleToAllUsers` | — | not yet | tests/control/test_emr_operations.py |
-| `AddJobFlowSteps` | — | not yet | tests/control/test_emr_operations.py |
-| `DescribeStep` | — | not yet | tests/control/test_emr_operations.py |
-| `ListSteps` | — | not yet | tests/control/test_emr_operations.py |
-| `CancelSteps` | — | not yet | tests/control/test_emr_operations.py |
-| `AddInstanceFleet` | — | not yet | tests/control/test_emr_operations.py |
-| `ListInstanceFleets` | — | not yet | tests/control/test_emr_operations.py |
-| `ModifyInstanceFleet` | — | not yet | tests/control/test_emr_operations.py |
-| `AddInstanceGroups` | — | not yet | tests/control/test_emr_operations.py |
-| `ListInstanceGroups` | — | not yet | tests/control/test_emr_operations.py |
-| `ModifyInstanceGroups` | — | not yet | tests/control/test_emr_operations.py |
-| `ListBootstrapActions` | — | not yet | tests/control/test_emr_operations.py |
-| `AddTags` | — | not yet | tests/control/test_emr_operations.py |
-| `RemoveTags` | — | not yet | tests/control/test_emr_operations.py |
-| `GetBlockPublicAccessConfiguration` | — | not yet | tests/control/test_emr_operations.py |
-| `PutBlockPublicAccessConfiguration` | — | not yet | tests/control/test_emr_operations.py |
+| `RunJobFlow` | N/A | not yet | tests/control/test_emr_operations.py |
+| `DescribeCluster` | N/A | not yet | tests/control/test_emr_operations.py |
+| `ListClusters` | N/A | not yet | tests/control/test_emr_operations.py |
+| `TerminateJobFlows` | N/A | not yet | tests/control/test_emr_operations.py |
+| `ModifyCluster` | N/A | not yet | tests/control/test_emr_operations.py |
+| `SetTerminationProtection` | N/A | not yet | tests/control/test_emr_operations.py |
+| `SetVisibleToAllUsers` | N/A | not yet | tests/control/test_emr_operations.py |
+| `AddJobFlowSteps` | N/A | not yet | tests/control/test_emr_operations.py |
+| `DescribeStep` | N/A | not yet | tests/control/test_emr_operations.py |
+| `ListSteps` | N/A | not yet | tests/control/test_emr_operations.py |
+| `CancelSteps` | N/A | not yet | tests/control/test_emr_operations.py |
+| `AddInstanceFleet` | N/A | not yet | tests/control/test_emr_operations.py |
+| `ListInstanceFleets` | N/A | not yet | tests/control/test_emr_operations.py |
+| `ModifyInstanceFleet` | N/A | not yet | tests/control/test_emr_operations.py |
+| `AddInstanceGroups` | N/A | not yet | tests/control/test_emr_operations.py |
+| `ListInstanceGroups` | N/A | not yet | tests/control/test_emr_operations.py |
+| `ModifyInstanceGroups` | N/A | not yet | tests/control/test_emr_operations.py |
+| `ListBootstrapActions` | N/A | not yet | tests/control/test_emr_operations.py |
+| `AddTags` | N/A | not yet | tests/control/test_emr_operations.py |
+| `RemoveTags` | N/A | not yet | tests/control/test_emr_operations.py |
+| `GetBlockPublicAccessConfiguration` | N/A | not yet | tests/control/test_emr_operations.py |
+| `PutBlockPublicAccessConfiguration` | N/A | not yet | tests/control/test_emr_operations.py |
 
 <!-- coverage:end -->

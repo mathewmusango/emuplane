@@ -42,27 +42,27 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 | --- | --- | --- | --- |
 | `PutParameter` | put-parameter | not yet | tests/control/test_ssm_operations.py |
 | `GetParameter` | get-parameter | not yet | tests/control/test_ssm_operations.py |
-| `GetParameters` | — | not a console action | tests/control/test_ssm_operations.py |
-| `GetParametersByPath` | — | not a console action | tests/control/test_ssm_operations.py |
+| `GetParameters` | N/A | not a console action | tests/control/test_ssm_operations.py |
+| `GetParametersByPath` | N/A | not a console action | tests/control/test_ssm_operations.py |
 | `DeleteParameter` | delete-parameter | not yet | tests/control/test_ssm_operations.py |
-| `DeleteParameters` | — | not a console action | tests/control/test_ssm_operations.py |
+| `DeleteParameters` | N/A | not a console action | tests/control/test_ssm_operations.py |
 | `DescribeParameters` | describe-parameters | not yet | tests/control/test_ssm_operations.py |
-| `GetParameterHistory` | — | not a console action | tests/control/test_ssm_operations.py |
-| `LabelParameterVersion` | — | not a console action | tests/control/test_ssm_operations.py |
-| `AddTagsToResource` | — | not a console action | tests/control/test_ssm_operations.py |
-| `RemoveTagsFromResource` | — | not a console action | tests/control/test_ssm_operations.py |
-| `ListTagsForResource` | — | not a console action | tests/control/test_ssm_operations.py |
-| `GetServiceSetting` | — | not a console action | tests/control/test_ssm_operations.py |
-| `UpdateServiceSetting` | — | not a console action | tests/control/test_ssm_operations.py |
-| `ResetServiceSetting` | — | not a console action | tests/control/test_ssm_operations.py |
-| `CreateDocument` | — | not a console action | tests/control/test_ssm_operations.py |
-| `DescribeDocument` | — | not a console action | tests/control/test_ssm_operations.py |
-| `GetDocument` | — | not a console action | tests/control/test_ssm_operations.py |
-| `ListDocuments` | — | not a console action | tests/control/test_ssm_operations.py |
-| `DeleteDocument` | — | not a console action | tests/control/test_ssm_operations.py |
-| `StartAutomationExecution` | — | not a console action | tests/control/test_ssm_operations.py |
-| `GetAutomationExecution` | — | not a console action | tests/control/test_ssm_operations.py |
-| `DescribeAutomationExecutions` | — | not a console action | tests/control/test_ssm_operations.py |
-| `StopAutomationExecution` | — | not a console action | tests/control/test_ssm_operations.py |
+| `GetParameterHistory` | N/A | not a console action | tests/control/test_ssm_operations.py |
+| `LabelParameterVersion` | N/A | not a console action | tests/control/test_ssm_operations.py |
+| `AddTagsToResource` | N/A | not a console action | tests/control/test_ssm_operations.py |
+| `RemoveTagsFromResource` | N/A | not a console action | tests/control/test_ssm_operations.py |
+| `ListTagsForResource` | N/A | not a console action | tests/control/test_ssm_operations.py |
+| `GetServiceSetting` | N/A | not a console action | tests/control/test_ssm_operations.py |
+| `UpdateServiceSetting` | N/A | not a console action | tests/control/test_ssm_operations.py |
+| `ResetServiceSetting` | N/A | not a console action | tests/control/test_ssm_operations.py |
+| `CreateDocument` | N/A | not a console action | tests/control/test_ssm_operations.py |
+| `DescribeDocument` | N/A | not a console action | tests/control/test_ssm_operations.py |
+| `GetDocument` | N/A | not a console action | tests/control/test_ssm_operations.py |
+| `ListDocuments` | N/A | not a console action | tests/control/test_ssm_operations.py |
+| `DeleteDocument` | N/A | not a console action | tests/control/test_ssm_operations.py |
+| `StartAutomationExecution` | N/A | not a console action | tests/control/test_ssm_operations.py |
+| `GetAutomationExecution` | N/A | not a console action | tests/control/test_ssm_operations.py |
+| `DescribeAutomationExecutions` | N/A | not a console action | tests/control/test_ssm_operations.py |
+| `StopAutomationExecution` | N/A | not a console action | tests/control/test_ssm_operations.py |
 
 <!-- coverage:end -->

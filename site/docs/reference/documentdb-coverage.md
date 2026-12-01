@@ -54,20 +54,20 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `CreateDBCluster` | — | not yet | tests/control/test_documentdb_operations.py |
-| `CreateDBInstance` | — | not yet | tests/control/test_documentdb_operations.py |
-| `DescribeDBClusters` | — | not yet | tests/control/test_documentdb_operations.py |
-| `DescribeDBInstances` | — | not yet | tests/control/test_documentdb_operations.py |
-| `ModifyDBCluster` | — | not yet | tests/control/test_documentdb_operations.py |
-| `ModifyDBInstance` | — | not yet | tests/control/test_documentdb_operations.py |
-| `RebootDBInstance` | — | not yet | tests/control/test_documentdb_operations.py |
-| `StartDBCluster` | — | not yet | tests/control/test_documentdb_operations.py |
-| `StopDBCluster` | — | not yet | tests/control/test_documentdb_operations.py |
-| `FailoverDBCluster` | — | not yet | tests/control/test_documentdb_operations.py |
-| `DeleteDBCluster` | — | not yet | tests/control/test_documentdb_operations.py |
-| `DeleteDBInstance` | — | not yet | tests/control/test_documentdb_operations.py |
-| `AddTagsToResource` | — | not yet | tests/control/test_documentdb_operations.py |
-| `RemoveTagsFromResource` | — | not yet | tests/control/test_documentdb_operations.py |
-| `ListTagsForResource` | — | not yet | tests/control/test_documentdb_operations.py |
+| `CreateDBCluster` | N/A | not yet | tests/control/test_documentdb_operations.py |
+| `CreateDBInstance` | N/A | not yet | tests/control/test_documentdb_operations.py |
+| `DescribeDBClusters` | N/A | not yet | tests/control/test_documentdb_operations.py |
+| `DescribeDBInstances` | N/A | not yet | tests/control/test_documentdb_operations.py |
+| `ModifyDBCluster` | N/A | not yet | tests/control/test_documentdb_operations.py |
+| `ModifyDBInstance` | N/A | not yet | tests/control/test_documentdb_operations.py |
+| `RebootDBInstance` | N/A | not yet | tests/control/test_documentdb_operations.py |
+| `StartDBCluster` | N/A | not yet | tests/control/test_documentdb_operations.py |
+| `StopDBCluster` | N/A | not yet | tests/control/test_documentdb_operations.py |
+| `FailoverDBCluster` | N/A | not yet | tests/control/test_documentdb_operations.py |
+| `DeleteDBCluster` | N/A | not yet | tests/control/test_documentdb_operations.py |
+| `DeleteDBInstance` | N/A | not yet | tests/control/test_documentdb_operations.py |
+| `AddTagsToResource` | N/A | not yet | tests/control/test_documentdb_operations.py |
+| `RemoveTagsFromResource` | N/A | not yet | tests/control/test_documentdb_operations.py |
+| `ListTagsForResource` | N/A | not yet | tests/control/test_documentdb_operations.py |
 
 <!-- coverage:end -->
