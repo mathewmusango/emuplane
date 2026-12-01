@@ -6,7 +6,7 @@
 # graphql-core is what the emulator builds its AppSync introspection document with.
 #
 # The Dockerfile installs all three ("pyyaml>=6.0", "cryptography>=41.0",
-# "graphql-core==3.2.12") and no requirements file names them, so a client-side
+# "graphql-core==3.3.2") and no requirements file names them, so a client-side
 # install of the tree does not get them. Hash-pinned like every other third-party
 # install, so the suite runs against the tree the image carries instead of
 # whatever the interpreter happens to have installed. cffi and pycparser are
@@ -30,5 +30,5 @@ cffi==2.1.1 \
     --hash=sha256:aeae0e330c9f6acd681f647d46cefd30c29f93e3392882e792e82080c9691399
 pycparser==3.12 \
     --hash=sha256:a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e
-graphql-core==3.2.12 \
+graphql-core==3.3.2 \
     --hash=sha256:3d8f104532070485e13caa4092c1e71cda2ba6cffd96e98f285111ee10ed1e51
