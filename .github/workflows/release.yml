@@ -62,13 +62,35 @@ jobs:
     permissions:
       contents: read
       packages: write
-    uses: mathewmusango/my-workflows/.github/workflows/release-image-ghcr.yml@988ca2b0ea859a18e1dd75e6acadce904acdd278 # v2026.1120.2157Z
+    # One image per role, each with its own tag suffix. Only the all-in-one image
+    # carries `latest`, so the floating tag never names a partial image.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: all
+            suffix: ""
+            latest: true
+          - target: web
+            suffix: "-web"
+            latest: false
+          - target: gateway
+            suffix: "-gateway"
+            latest: false
+          - target: bootstrap
+            suffix: "-bootstrap"
+            latest: false
+    uses: mathewmusango/my-workflows/.github/workflows/release-image-ghcr.yml@414c3b0d825a588ee0312dd67d06179cb0d647a0 # v2026.1201.1513Z
+    with:
+      target: ${{ matrix.target }}
+      tag_suffix: ${{ matrix.suffix }}
+      latest: ${{ matrix.latest }}
 
   release:
     needs: [image, guard]
     permissions:
       contents: write
-    uses: mathewmusango/my-workflows/.github/workflows/release-github.yml@988ca2b0ea859a18e1dd75e6acadce904acdd278 # v2026.1120.2157Z
+    uses: mathewmusango/my-workflows/.github/workflows/release-github.yml@414c3b0d825a588ee0312dd67d06179cb0d647a0 # v2026.1201.1513Z
     with:
       body: ${{ needs.guard.outputs.notes }}
 
@@ -83,17 +105,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: The image this tag published
-        id: image
-        run: echo "ref=ghcr.io/${GITHUB_REPOSITORY}:${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
       - name: Sign in to the registry
         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-      - name: The image's SBOM, read from the attestation the build attached
+      - name: Each image's SBOM, read from the attestation the build attached
         run: |
           set -euo pipefail
-          docker buildx imagetools inspect "${{ steps.image.outputs.ref }}" \
-            --format '{{json .SBOM}}' > sbom-attestation.json
-          python3 - <<'PY'
+          : > refs.txt
+          for suffix in "" -web -gateway -bootstrap; do
+            ref="ghcr.io/${GITHUB_REPOSITORY}:${GITHUB_REF_NAME#v}${suffix}"
+            echo "$ref" >> refs.txt
+            docker buildx imagetools inspect "$ref" \
+              --format '{{json .SBOM}}' > sbom-attestation.json
+            SUFFIX="$suffix" python3 - <<'PY'
           import json, os, pathlib, sys
 
           raw = pathlib.Path("sbom-attestation.json").read_text(encoding="utf-8").strip()
@@ -104,11 +127,15 @@ jobs:
               or next((value for key, value in data.items() if key.startswith("SPDX")), None)
           )
           if not spdx:
-              sys.exit("the image carries no SPDX attestation: was it built with sbom: true?")
-          name = f"emuplane-{os.environ['GITHUB_REF_NAME']}.spdx.json"
+              sys.exit(
+                  f"{os.environ['SUFFIX'] or 'all'}: the image carries no SPDX attestation: "
+                  "was it built with sbom: true?"
+              )
+          name = f"emuplane-{os.environ['GITHUB_REF_NAME']}{os.environ['SUFFIX']}.spdx.json"
           pathlib.Path(name).write_text(json.dumps(spdx, indent=2) + "\n", encoding="utf-8")
           print(f"wrote {name}")
           PY
+          done
       - name: The compose bundle
         # The files a reader needs to run this exact version without cloning: both
         # stacks, both environment examples, and the two commands that matter.
@@ -138,19 +165,23 @@ jobs:
             | gzip -n > "emuplane-${version}-compose.tar.gz"
           tar -tzf "emuplane-${version}-compose.tar.gz"
 
-      - name: Checksums and the digest the tag resolves to
+      - name: Checksums and the digests the tags resolve to
         run: |
           set -euo pipefail
-          sha256sum "emuplane-$GITHUB_REF_NAME.spdx.json" \
-            "emuplane-$GITHUB_REF_NAME-compose.tar.gz" > SHA256SUMS
-          docker buildx imagetools inspect "${{ steps.image.outputs.ref }}" \
-            --format '{{.Manifest.Digest}}' > IMAGE-DIGEST
+          version="$GITHUB_REF_NAME"
+          shopt -s nullglob
+          sha256sum emuplane-"${version}"*.spdx.json "emuplane-${version}-compose.tar.gz" > SHA256SUMS
+          : > IMAGE-DIGEST
+          while read -r ref; do
+            digest="$(docker buildx imagetools inspect "$ref" --format '{{.Manifest.Digest}}')"
+            printf '%s  %s\n' "$digest" "$ref" >> IMAGE-DIGEST
+          done < refs.txt
           cat SHA256SUMS IMAGE-DIGEST
       - name: Attach them to the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: >-
           gh release upload "$GITHUB_REF_NAME"
-          "emuplane-$GITHUB_REF_NAME.spdx.json" "emuplane-$GITHUB_REF_NAME-compose.tar.gz"
+          "emuplane-${GITHUB_REF_NAME}"*.spdx.json "emuplane-${GITHUB_REF_NAME}-compose.tar.gz"
           SHA256SUMS IMAGE-DIGEST
           --repo "$GITHUB_REPOSITORY" --clobber

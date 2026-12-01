@@ -17,12 +17,12 @@ concurrency:
 
 jobs:
   python:
-    uses: mathewmusango/my-workflows/.github/workflows/checks-python.yml@988ca2b0ea859a18e1dd75e6acadce904acdd278 # v2026.1120.2157Z
+    uses: mathewmusango/my-workflows/.github/workflows/checks-python.yml@414c3b0d825a588ee0312dd67d06179cb0d647a0 # v2026.1201.1513Z
   js:
-    uses: mathewmusango/my-workflows/.github/workflows/checks-js.yml@988ca2b0ea859a18e1dd75e6acadce904acdd278 # v2026.1120.2157Z
+    uses: mathewmusango/my-workflows/.github/workflows/checks-js.yml@414c3b0d825a588ee0312dd67d06179cb0d647a0 # v2026.1201.1513Z
   shell:
-    uses: mathewmusango/my-workflows/.github/workflows/checks-shell.yml@988ca2b0ea859a18e1dd75e6acadce904acdd278 # v2026.1120.2157Z
+    uses: mathewmusango/my-workflows/.github/workflows/checks-shell.yml@414c3b0d825a588ee0312dd67d06179cb0d647a0 # v2026.1201.1513Z
   yaml:
-    uses: mathewmusango/my-workflows/.github/workflows/checks-yaml.yml@988ca2b0ea859a18e1dd75e6acadce904acdd278 # v2026.1120.2157Z
+    uses: mathewmusango/my-workflows/.github/workflows/checks-yaml.yml@414c3b0d825a588ee0312dd67d06179cb0d647a0 # v2026.1201.1513Z
   docker:
-    uses: mathewmusango/my-workflows/.github/workflows/checks-docker.yml@988ca2b0ea859a18e1dd75e6acadce904acdd278 # v2026.1120.2157Z
+    uses: mathewmusango/my-workflows/.github/workflows/checks-docker.yml@414c3b0d825a588ee0312dd67d06179cb0d647a0 # v2026.1201.1513Z

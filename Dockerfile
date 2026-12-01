@@ -1,5 +1,5 @@
 # Base images are pinned by tag and index digest, so a scanner can read the patch; Dependabot moves both.
-FROM docker.io/library/node:26.13.1-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS web
+FROM docker.io/library/node:26.13.1-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS console
 
 WORKDIR /src
 
@@ -13,7 +13,9 @@ COPY web/ ./
 RUN --mount=type=cache,target=/src/node_modules/.vite,sharing=locked \
     npm run build
 
-FROM docker.io/library/python:3.15-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
+# Everything every role shares: the interpreter, the one dependency, the user, the version and
+# the layer `app.py` and `core/` need to start.
+FROM docker.io/library/python:3.15-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd AS base
 
 LABEL org.opencontainers.image.title="emuplane" \
       org.opencontainers.image.description="Emuplane console, control API and AWS gateway" \
@@ -41,18 +43,6 @@ COPY requirements.txt /app/requirements.txt
 RUN --mount=type=cache,target=/root/.cache/pip,sharing=locked \
     pip install --no-compile --require-hashes -r requirements.txt
 
-# The built console first, so editing `control/` only rewrites the layer after it.
-COPY --chown=10001:10001 --from=web /src/dist /app/static
-COPY --chown=10001:10001 control/app.py control/accesspoints.py control/buckets.py \
-     control/console.py control/dynamo.py control/signed.py \
-     control/s3extra.py control/store.py control/api_token.py control/password.py \
-     control/backends.py control/mail.py control/totp.py control/traffic.py \
-     control/ecr_sizes.py control/gateway.py control/roles.py control/web.py /app/
-# The shared modules the flat shims re-export: signing, the store and the compatibility chain.
-COPY --chown=10001:10001 control/core /app/core
-# The first-setup job, so `docker compose run bootstrap` needs no mount or checkout.
-COPY --chown=10001:10001 bootstrap /app/bootstrap
-
 # The version About reports, taken from the release the source is at: nothing in a deployment
 # types it. The release build passes no argument, so the newest CHANGELOG entry is baked in;
 # `--build-arg EP_VERSION=dev` says "a source build".
@@ -63,15 +53,44 @@ RUN version="${EP_VERSION:-$(sed -n '/^## \[v\?[0-9][0-9.]*\]/ { s/^## \[v\?\([0
     && chown 10001:10001 /app/VERSION \
     && rm /tmp/CHANGELOG.md
 
-# The control API, and the AWS gateway that fronts the emulator.
-EXPOSE 4570 4571
-
-# Declared in docker-compose.yml, because podman's OCI format ignores HEALTHCHECK.
 # pip is dead weight at runtime: the one pinned dependency is installed above and stays.
 # The paths glob, because a base-image bump moves the interpreter's directory with it.
 RUN rm -rf /usr/local/lib/python3.*/site-packages/pip \
     /usr/local/lib/python3.*/site-packages/pip-*.dist-info \
     /usr/local/lib/python3.*/site-packages/README.txt
 
+# The shared layer: the entrypoint, the role switch, the store, signing and the token tools.
+COPY --chown=10001:10001 control/app.py control/roles.py control/signed.py \
+     control/store.py control/dynamo.py control/backends.py control/traffic.py \
+     control/api_token.py control/password.py /app/
+# The shared modules the flat shims re-export: signing, the store and the compatibility chain.
+COPY --chown=10001:10001 control/core /app/core
+
 USER 10001:10001
+
+# The first-setup job: the store's client and the template, and no server at all.
+FROM base AS bootstrap
+COPY --chown=10001:10001 bootstrap /app/bootstrap
+CMD ["python", "/app/bootstrap/apply.py"]
+
+# The emulator's front door on :4571; it never loads the console.
+FROM base AS gateway
+COPY --chown=10001:10001 control/gateway.py /app/gateway.py
+EXPOSE 4571
+CMD ["python", "/app/app.py", "--role", "gateway"]
+
+# The console and the control API on :4570, with the built React app.
+FROM base AS web
+COPY --chown=10001:10001 --from=console /src/dist /app/static
+COPY --chown=10001:10001 control/web.py control/console.py control/buckets.py \
+     control/s3extra.py control/accesspoints.py control/ecr_sizes.py \
+     control/mail.py control/totp.py /app/
+EXPOSE 4570
+CMD ["python", "/app/app.py", "--role", "web"]
+
+# The default: both servers in one container, plus the first-setup job where it has always been.
+FROM web AS all
+COPY --chown=10001:10001 control/gateway.py /app/gateway.py
+COPY --chown=10001:10001 bootstrap /app/bootstrap
+EXPOSE 4570 4571
 CMD ["python", "/app/app.py"]

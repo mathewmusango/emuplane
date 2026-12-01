@@ -105,10 +105,26 @@ What a release carries, besides the notes and the image:
 
 | Asset | What it is |
 | --- | --- |
-| `emuplane-vX.Y.Z.spdx.json` | the image's SBOM, generated with syft from the published image |
+| `emuplane-vX.Y.Z.spdx.json` | the all-in-one image's SBOM, generated with syft from the published image |
+| `emuplane-vX.Y.Z-web.spdx.json` | the same, for the console image |
+| `emuplane-vX.Y.Z-gateway.spdx.json` | the same, for the gateway image |
+| `emuplane-vX.Y.Z-bootstrap.spdx.json` | the same, for the first-setup image |
 | `emuplane-vX.Y.Z-compose.tar.gz` | both compose files, both environment examples and a README — this version runnable without cloning. Built reproducibly (sorted entries, fixed mtimes), so identical inputs give an identical checksum |
-| `SHA256SUMS` | the digests of the two files above, so a reader can check what they downloaded |
-| `IMAGE-DIGEST` | the registry digest the tag resolves to — pin this, not the tag |
+| `SHA256SUMS` | the digests of every file above, so a reader can check what they downloaded |
+| `IMAGE-DIGEST` | one line per image, `<digest>  <reference>` — pin the digest, not the tag |
+
+Each release publishes four images from the same Dockerfile:
+
+| Tag | Contents |
+| --- | --- |
+| `vX.Y.Z` (and `X.Y.Z`, `latest`) | everything: console, gateway and the first-setup job |
+| `vX.Y.Z-web` (and `latest-web`) | the console and control API only |
+| `vX.Y.Z-gateway` (and `latest-gateway`) | the emulator's front door only |
+| `vX.Y.Z-bootstrap` (and `latest-bootstrap`) | the first-setup job only |
+
+Only the all-in-one image carries `latest`, so the floating tag never names a partial
+image. The compose files pin the all-in-one; the role images are for a deployment that
+runs each part as its own workload (Kubernetes), where `--role` is the same switch.
 
 `workflow_dispatch` is exempt from the `GITHUB_TOKEN` recursion rule, which is why
 the tagging run can start the release itself without a personal token.
@@ -149,9 +165,9 @@ different one.
 | Docs version | `site/versioned_docs/version-X.Y.Z` + `site/versions.json` | `npm --prefix site run version X.Y.Z`, in the release PR |
 | Compose image tags | `docker-compose.yml`, `docker-compose.all.yml` | `release-plan.yml` rewrites both, in the release PR |
 | Docs tag references | a page that names `ghcr.io/…/emuplane:X.Y.Z` outright in `site/docs` | `release-plan.yml` rewrites them **before** the freeze, in the release PR |
-| Image tag | GHCR `X.Y.Z` and `latest` | the image leaf, at the tag |
-| Image digest | the release's `IMAGE-DIGEST` | the artifacts job, at the tag |
-| SBOM and checksum | `emuplane-vX.Y.Z.spdx.json`, `SHA256SUMS` | the artifacts job, from the image's attestation |
+| Image tags | GHCR `X.Y.Z`, `latest`, and a `-web` / `-gateway` / `-bootstrap` suffix per role | the image leaf, at the tag |
+| Image digest | the release's `IMAGE-DIGEST`, one line per image | the artifacts job, at the tag |
+| SBOM and checksum | one `emuplane-vX.Y.Z[-role].spdx.json` per image, plus `SHA256SUMS` | the artifacts job, from each image's attestation |
 
 `scripts/units.py --version vX.Y.Z --check` is the guard: it verifies the local
 units (the section, the docs version and its pages, the tag) and fails naming what

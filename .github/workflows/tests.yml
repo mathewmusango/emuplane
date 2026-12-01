@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   vitest:
-    uses: mathewmusango/my-workflows/.github/workflows/tests-vitest.yml@988ca2b0ea859a18e1dd75e6acadce904acdd278 # v2026.1120.2157Z
+    uses: mathewmusango/my-workflows/.github/workflows/tests-vitest.yml@414c3b0d825a588ee0312dd67d06179cb0d647a0 # v2026.1201.1513Z
     with:
       working-directory: web
 
