@@ -4,6 +4,40 @@ description: Every release, and what it changed.
 hide_table_of_contents: false
 ---
 
+## [v0.12.0] - 2026-12-01
+
+### Added
+
+- Declare the MiniStack support window as a per-version compatibility chain ([#361](https://github.com/mathewmusango/emuplane/issues/361)) ([dc81ddb](https://github.com/mathewmusango/emuplane/commit/dc81ddb2704ccd3625ec1e3ae5344cb383732602))
+- Make the suite green across MiniStack 1.5.41–1.5.45 ([#364](https://github.com/mathewmusango/emuplane/issues/364)) ([2482bef](https://github.com/mathewmusango/emuplane/commit/2482befd36a1f23f6162a568ad14d049e5c4ae31))
+- ECR: a repositories page, laid out as the AWS console's ([#366](https://github.com/mathewmusango/emuplane/issues/366)) ([b5b7925](https://github.com/mathewmusango/emuplane/commit/b5b79255f683b2d5f3b49cf5a013b8568234ec3d))
+- The gateway serves the ECR registry protocol, and the architecture is a test ([#367](https://github.com/mathewmusango/emuplane/issues/367)) ([cb7025a](https://github.com/mathewmusango/emuplane/commit/cb7025a9d83d4c1ea4865d8f9af09a17f58ed3b3))
+- The control says which of the two failures happened, and waits for the emulator at startup ([#368](https://github.com/mathewmusango/emuplane/issues/368)) ([7b1cec2](https://github.com/mathewmusango/emuplane/commit/7b1cec28a028143f38915a171a80533b7404175b))
+- ECR image sizes come from every manifest the repository holds, and the images tab can cache them ([#369](https://github.com/mathewmusango/emuplane/issues/369)) ([4e86911](https://github.com/mathewmusango/emuplane/commit/4e8691167bf592df0c2af06db7fa0b597cbb0603))
+
+### Changed
+
+- MiniStack compatibility: 1.5.40, 1.5.41 and 1.5.42, with a per-version change table ([#286](https://github.com/mathewmusango/emuplane/issues/286))
+- The backend and the version are read, not configured ([#373](https://github.com/mathewmusango/emuplane/issues/373)) ([7dbddd9](https://github.com/mathewmusango/emuplane/commit/7dbddd91b2cdbb0b2fa8517a26003d6cb2fe4e0c))
+- A pull request should run the floor and the ceiling, not the whole emulator window ([#396](https://github.com/mathewmusango/emuplane/issues/396)) ([e7cc4ac](https://github.com/mathewmusango/emuplane/commit/e7cc4ac5fcae249b1f47b11dc13e2d2f19c354a1))
+- Every resource page should say where its documentation lives ([#411](https://github.com/mathewmusango/emuplane/issues/411)) ([14a183d](https://github.com/mathewmusango/emuplane/commit/14a183de2f3c68b94c18cc6a0adcaea7d79eb04e))
+- One table convention across the console, with a modern theme ([#414](https://github.com/mathewmusango/emuplane/issues/414)) ([027f6da](https://github.com/mathewmusango/emuplane/commit/027f6da9ea538cd0b1f0b1a87086065443c6eb0e))
+- Resource pages carry their region in the address, and ECR tables select one row ([#419](https://github.com/mathewmusango/emuplane/issues/419)) ([68b9fe2](https://github.com/mathewmusango/emuplane/commit/68b9fe2bb806f0bd20268f148cfbda2b369a1c5f))
+
+### Fixed
+
+- The region comes from the address bar, and a resource page fixes it ([#370](https://github.com/mathewmusango/emuplane/issues/370)) ([a0507fb](https://github.com/mathewmusango/emuplane/commit/a0507fb4843a1054f7314050640019b79dccbfdc))
+- The badge workflow cannot push: GH_TOKEN is set for one step, not the job ([#390](https://github.com/mathewmusango/emuplane/issues/390)) ([8c8d4ed](https://github.com/mathewmusango/emuplane/commit/8c8d4edf0bd010ea351852730ade9ed6637e4ec8))
+- Release: plan reads a GitHub API error as "no pull request" and tries to create a duplicate ([#392](https://github.com/mathewmusango/emuplane/issues/392)) ([5b6f10e](https://github.com/mathewmusango/emuplane/commit/5b6f10efd856bde5781e2b94fc2559f2f20b1557))
+- The generated badges run their versions together ([#394](https://github.com/mathewmusango/emuplane/issues/394)) ([7a2c103](https://github.com/mathewmusango/emuplane/commit/7a2c103a094b53a885b623b9e1c20717fa7f0378))
+- The version dividers in the generated badges are too faint to see ([#397](https://github.com/mathewmusango/emuplane/issues/397)) ([9d88702](https://github.com/mathewmusango/emuplane/commit/9d8870286e36147e65aee615e7a114183bccffed))
+- A bookends-only run would grey out the three middle emulator versions on the badge ([#400](https://github.com/mathewmusango/emuplane/issues/400)) ([76394ed](https://github.com/mathewmusango/emuplane/commit/76394ed63ee3558a4adc0b2481e0096973408bd6))
+- The badge never repaints the middle releases: the nightly does not publish ([#402](https://github.com/mathewmusango/emuplane/issues/402)) ([e54bcce](https://github.com/mathewmusango/emuplane/commit/e54bccef13b4b91b1584b3e2d40871f3907935a2))
+- Badges list the oldest version first; the newest should lead ([#404](https://github.com/mathewmusango/emuplane/issues/404)) ([81ccc07](https://github.com/mathewmusango/emuplane/commit/81ccc077688cda603165f3ab008978c26e34d7ce))
+- The emulator badge's label should be lowercase, like the interpreter's ([#406](https://github.com/mathewmusango/emuplane/issues/406)) ([d45ee6b](https://github.com/mathewmusango/emuplane/commit/d45ee6b8b8430be6573811cdd6f541a214e8c4a9))
+- Back to a resource list makes the region flip between two values ([#413](https://github.com/mathewmusango/emuplane/issues/413)) ([842a5f0](https://github.com/mathewmusango/emuplane/commit/842a5f09c1cadc643aef0e4c5b131b69c782b8ab))
+- Bump cross-spawn past the published advisory in the docs toolchain ([#417](https://github.com/mathewmusango/emuplane/issues/417)) ([3ff5b88](https://github.com/mathewmusango/emuplane/commit/3ff5b8888847b2bac481f5c4ca9bd93475f7910a))
+
 ## [v0.11.0] - 2026-11-27
 
 ### Added
