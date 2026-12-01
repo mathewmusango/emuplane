@@ -118,9 +118,9 @@ Each release publishes four images from the same Dockerfile:
 | Tag | Contents |
 | --- | --- |
 | `vX.Y.Z` (and `X.Y.Z`, `latest`) | everything: console, gateway and the first-setup job |
-| `vX.Y.Z-web` (and `latest-web`) | the console and control API only |
-| `vX.Y.Z-gateway` (and `latest-gateway`) | the emulator's front door only |
-| `vX.Y.Z-bootstrap` (and `latest-bootstrap`) | the first-setup job only |
+| `vX.Y.Z-web` (and `X.Y.Z-web`) | the console and control API only |
+| `vX.Y.Z-gateway` (and `X.Y.Z-gateway`) | the emulator's front door only |
+| `vX.Y.Z-bootstrap` (and `X.Y.Z-bootstrap`) | the first-setup job only |
 
 Only the all-in-one image carries `latest`, so the floating tag never names a partial
 image. The compose files pin the all-in-one; the role images are for a deployment that
