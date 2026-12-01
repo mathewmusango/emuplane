@@ -216,6 +216,19 @@ describe('ecr', () => {
     expect(await screen.findByText('ECR documentation')).toBeTruthy()
   })
 
+  it('records a service in Recently visited from any of its pages', async () => {
+    localStorage.clear()
+    ecrFetch()
+    renderAt(<App />, ['/ecr/home?region=us-east-1'])
+    await screen.findByText('team/api')
+    await waitFor(() =>
+      expect(
+        JSON.parse(localStorage.getItem('emuplane:recent:111111111111') || '[]'),
+      ).toEqual(['ecr']),
+    )
+    localStorage.clear()
+  })
+
   it('creates a repository from the create page and reports it on the list', async () => {
     const posts = ecrFetch()
     renderAt(<App />, ['/ecr/home'])

@@ -78,7 +78,10 @@ export function useRecent(scope) {
   }, [key])
 
   const addRecent = useCallback((service) => {
-    const next = [service, ...readRecent(key).filter((item) => item !== service)].slice(0, 8)
+    const current = readRecent(key)
+    // Already the most recent visit: nothing to move, and no event for every page in the service.
+    if (current[0] === service) return
+    const next = [service, ...current.filter((item) => item !== service)].slice(0, 8)
     localStorage.setItem(key, JSON.stringify(next))
     window.dispatchEvent(new Event(RECENT_EVENT))
   }, [key])

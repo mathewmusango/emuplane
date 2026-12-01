@@ -17,7 +17,6 @@ import SpaceBetween from '@cloudscape-design/components/space-between'
 import { api } from '../api'
 import ConsoleTable from '../components/ConsoleTable'
 import { useSession } from '../context'
-import { useRecent } from '../prefs'
 import { regionName } from '../regionNames'
 import { ServiceIcon } from '../serviceIcons'
 import { consoleServices } from '../serviceCatalogue'
@@ -48,7 +47,6 @@ export default function Resources() {
   // The address bar is the page's region: after a Back it may still name the previous page's region,
   // while the session has already moved on, so reading the session here would show the wrong list.
   const region = urlRegion || sessionRegion
-  const { addRecent } = useRecent(meta?.me?.account)
 
   const service = routeService || 's3'
   const [catalogue, setCatalogue] = useState(null)
@@ -103,10 +101,6 @@ export default function Resources() {
   useEffect(() => {
     load()
   }, [load])
-
-  useEffect(() => {
-    addRecent(service)
-  }, [service, addRecent])
 
   const serviceOptions = useMemo(() => {
     // Only the services the console can open: the rest redirect back to All services.

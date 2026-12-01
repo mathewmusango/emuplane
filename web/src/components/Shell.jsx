@@ -8,6 +8,7 @@ import { useSession } from '../context'
 import { api } from '../api'
 import { useThemeMode } from './themeToggle'
 import TopBar from './TopBar'
+import { useRecent } from '../prefs'
 import { serviceLabel, serviceLongName } from '../serviceLabels'
 import { serviceHref } from '../serviceRoutes'
 import { consoleServices } from '../serviceCatalogue'
@@ -80,6 +81,7 @@ export function Shell({ activeHref, breadcrumbs = [], children }) {
   const navigate = useNavigate()
   const location = useLocation()
   const { meta, me, account, region, setRegion } = useSession()
+  const { addRecent } = useRecent(account)
   const { dark, toggle: toggleTheme } = useThemeMode()
   const [navOpen, setNavOpen] = useState(true)
   const [search, setSearch] = useState('')
@@ -89,6 +91,13 @@ export function Shell({ activeHref, breadcrumbs = [], children }) {
   useEffect(() => {
     loadCatalogue().then(setCatalogue).catch(() => setCatalogue(null))
   }, [])
+
+  // Every service page counts as a visit: a direct link, a Back press and the service menu all
+  // pass through the shell, so the list no longer depends on which page happened to record it.
+  useEffect(() => {
+    const service = location.pathname.split('/')[1]
+    if (service && hasServiceIcon(service)) addRecent(service)
+  }, [location.pathname, addRecent])
 
   const serviceNames = useMemo(() => consoleServices(catalogue), [catalogue])
 

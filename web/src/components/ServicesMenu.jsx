@@ -2,39 +2,19 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Star } from 'lucide-react'
 import { serviceLabel } from '../serviceLabels'
 import { describeService, groupByCategory } from '../serviceCatalogue'
-import { useFavorites } from '../prefs'
+import { useFavorites, useRecent } from '../prefs'
 import './services-menu.css'
 
 // The services menu: a category rail on the left, the services on the right, alphabetical inside each pane.
-
-const recentKey = (account) => `emuplane:recent:${account || 'anon'}`
-
-export function readRecent(account) {
-  try {
-    const raw = JSON.parse(localStorage.getItem(recentKey(account)) || '[]')
-    return Array.isArray(raw) ? raw.filter((item) => typeof item === 'string') : []
-  } catch {
-    return []
-  }
-}
-
-export function rememberService(account, name) {
-  try {
-    const next = [name, ...readRecent(account).filter((item) => item !== name)].slice(0, 8)
-    localStorage.setItem(recentKey(account), JSON.stringify(next))
-  } catch {
-    // storage denied: the menu just starts empty
-  }
-}
 
 export default function ServicesMenu({ names, account, onClose, onPick }) {
   const [pane, setPane] = useState('recent')
   const panel = useRef(null)
 
   const { favorites, toggleFavorite, isFavorite } = useFavorites(account)
+  const { recent, addRecent } = useRecent(account)
   const grouped = useMemo(() => groupByCategory(names), [names])
   const categories = grouped.map((group) => group.category)
-  const recent = useMemo(() => readRecent(account), [account])
 
   useEffect(() => {
     const onKey = (event) => {
@@ -66,7 +46,7 @@ export default function ServicesMenu({ names, account, onClose, onPick }) {
           : pane
 
   const choose = (name) => {
-    rememberService(account, name)
+    addRecent(name)
     onPick(name)
     onClose()
   }
