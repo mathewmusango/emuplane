@@ -208,3 +208,61 @@ body.awsui-dark-mode .services-menu__star.is-favorite,
 body.awsui-dark-mode .services-menu__star:hover {
   color: #ff8a1f;
 }
+
+/* ---- modern polish ---------------------------------------------------- */
+
+.services-menu__scrim {
+  background: rgba(11, 27, 63, 0.18);
+  background: color-mix(in srgb, #0b1b3f 18%, transparent);
+  backdrop-filter: blur(2px);
+}
+
+.services-menu {
+  border-color: var(--emu-border);
+  border-radius: 0 0 16px 16px;
+  background: var(--emu-surface);
+  box-shadow: var(--emu-shadow-lg);
+  animation: emu-rise 0.18s var(--emu-ease) both;
+}
+
+.services-menu__link {
+  border-radius: 9px;
+  color: var(--emu-ink);
+}
+
+.services-menu__link:hover {
+  background: color-mix(in srgb, var(--emu-ink) 7%, transparent);
+}
+
+.services-menu__link.is-active {
+  color: var(--emu-accent-text);
+  background: color-mix(in srgb, var(--emu-accent-text) 10%, transparent);
+}
+
+.services-menu__item {
+  padding-inline: 0.6rem;
+  margin-inline: -0.6rem;
+  border-radius: 10px;
+}
+
+.services-menu__item:hover {
+  background: color-mix(in srgb, var(--emu-ink) 6%, transparent);
+}
+
+.services-menu__item:hover .services-menu__name {
+  color: var(--emu-accent-text);
+  text-decoration: none;
+}
+
+.services-menu__name,
+.services-menu__title {
+  color: var(--emu-ink);
+}
+
+body.awsui-dark-mode .services-menu__link:hover {
+  background: color-mix(in srgb, #ffffff 8%, transparent);
+}
+
+body.awsui-dark-mode .services-menu__item:hover {
+  background: color-mix(in srgb, #ffffff 7%, transparent);
+}

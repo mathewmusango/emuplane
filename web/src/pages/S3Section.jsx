@@ -7,10 +7,9 @@ import Container from '@cloudscape-design/components/container'
 import ContentLayout from '@cloudscape-design/components/content-layout'
 import Header from '@cloudscape-design/components/header'
 import SpaceBetween from '@cloudscape-design/components/space-between'
-import Table from '@cloudscape-design/components/table'
 import { api } from '../api'
+import ConsoleTable from '../components/ConsoleTable'
 import { useSession } from '../context'
-import { regionName } from '../regionNames'
 import { Shell } from '../components/Shell'
 
 // The S3 console's other tabs, only the ones this emulator backs: S3 Tables and S3 Files are separate APIs; directory and vector buckets have no backend.
@@ -21,15 +20,17 @@ const SECTIONS = {
       'Table buckets are the S3 Tables container for Apache Iceberg tables, their namespaces and policies.',
     source: 'tables',
     columns: [
-      { id: 'name', header: 'Name', cell: (item) => item.name, sortingField: 'name' },
+      { id: 'name', header: 'Name', alwaysVisible: true, sortingValue: (item) => item.name, cell: (item) => item.name, sortingField: 'name' },
       {
         id: 'arn',
         header: 'ARN',
+        sortingValue: (item) => item.arn,
         cell: (item) => <span className="mono">{item.arn}</span>,
       },
       {
         id: 'created',
         header: 'Creation date',
+        sortingValue: (item) => item.createdAt || '',
         cell: (item) => item.createdAt || '\u2014',
         width: 230,
       },
@@ -41,10 +42,11 @@ const SECTIONS = {
       'File systems let S3 data be mounted and shared; each one names the bucket behind it.',
     source: 'files',
     columns: [
-      { id: 'name', header: 'Name', cell: (item) => item.name || item.fileSystemId },
+      { id: 'name', header: 'Name', alwaysVisible: true, sortingValue: (item) => item.name || item.fileSystemId, cell: (item) => item.name || item.fileSystemId },
       {
         id: 'id',
         header: 'File system ID',
+        sortingValue: (item) => item.fileSystemId,
         cell: (item) => <span className="mono">{item.fileSystemId}</span>,
       },
       { id: 'bucket', header: 'Bucket', cell: (item) => item.bucket },
@@ -52,6 +54,7 @@ const SECTIONS = {
       {
         id: 'created',
         header: 'Creation date',
+        sortingValue: (item) => Number(item.creationTime || 0),
         cell: (item) => stamp(item.creationTime),
         width: 230,
       },
@@ -125,12 +128,15 @@ export default function S3Section({ section }) {
                 {error}
               </Alert>
             )}
-            <Table
+            <ConsoleTable
+              tableId={`s3-${section}`}
               items={rows}
               loading={loading}
               loadingText={`Reading ${detail.title.toLowerCase()}`}
               columnDefinitions={detail.columns}
               trackBy={(item) => item.arn || item.fileSystemId || item.name}
+              itemNoun={detail.title.toLowerCase()}
+              preferencesTitle={`${detail.title} preferences`}
               header={<Header counter={`(${rows.length})`}>{detail.title}</Header>}
               empty={
                 <Box textAlign="center" color="text-body-secondary">
@@ -138,10 +144,6 @@ export default function S3Section({ section }) {
                 </Box>
               }
             />
-            <Box color="text-body-secondary" fontSize="body-s">
-              Region <strong>{regionName(region)}</strong>{' '}
-              <span className="mono">{region}</span>
-            </Box>
             <Box>
               <Button variant="link" onClick={() => navigate('/s3/home')}>
                 General purpose buckets

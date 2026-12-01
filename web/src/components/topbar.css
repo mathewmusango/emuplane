@@ -491,3 +491,135 @@ body.awsui-dark-mode .topbar__signout {
   font-size: 0.78rem;
   font-weight: 600;
 }
+
+/* ---- modern polish ---------------------------------------------------- */
+
+/* The bar is a frosted surface over the page, with a hairline instead of a hard edge, so scrolling
+   content passes under it softly rather than being cut off. */
+@keyframes emu-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.topbar {
+  background: var(--emu-surface);
+  background: color-mix(in srgb, var(--emu-surface) 86%, transparent);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  border-block-end: 1px solid color-mix(in srgb, var(--emu-border) 78%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 8px 28px rgba(11, 27, 63, 0.06);
+}
+
+body.awsui-dark-mode .topbar {
+  background: color-mix(in srgb, var(--emu-surface) 82%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 8px 28px rgba(0, 4, 12, 0.5);
+}
+
+.topbar__logo {
+  transition: transform 0.18s var(--emu-ease);
+}
+
+.topbar__logo:hover {
+  transform: scale(1.06);
+}
+
+.topbar__icon,
+.topbar__text {
+  border-radius: 10px;
+  color: var(--emu-ink);
+}
+
+body.awsui-dark-mode .topbar__icon,
+body.awsui-dark-mode .topbar__text {
+  color: var(--emu-ink);
+}
+
+.topbar__icon:hover,
+.topbar__icon.is-active,
+.topbar__text:hover {
+  background: color-mix(in srgb, var(--emu-ink) 7%, transparent);
+}
+
+body.awsui-dark-mode .topbar__icon:hover,
+body.awsui-dark-mode .topbar__icon.is-active,
+body.awsui-dark-mode .topbar__text:hover {
+  background: color-mix(in srgb, var(--emu-ink) 12%, transparent);
+}
+
+.topbar__icon:focus-visible,
+.topbar__text:focus-visible,
+.topbar__chip:focus-visible,
+.topbar__logo:focus-visible {
+  outline: none;
+  box-shadow: var(--emu-ring);
+}
+
+/* The search is a pill that sits quietly on the bar and wakes up on focus. */
+.topbar__search {
+  border-color: transparent;
+  border-radius: 999px;
+  background: var(--emu-page-bg);
+  background: color-mix(in srgb, var(--emu-ink) 5%, transparent);
+  color: var(--emu-ink-soft);
+}
+
+.topbar__search:focus-within {
+  border-color: color-mix(in srgb, var(--emu-accent-text) 45%, transparent);
+  background: var(--emu-surface);
+  box-shadow: var(--emu-ring);
+}
+
+body.awsui-dark-mode .topbar__search {
+  background: color-mix(in srgb, #ffffff 6%, transparent);
+}
+
+body.awsui-dark-mode .topbar__search:focus-within {
+  background: #0a1220;
+}
+
+.topbar__search input {
+  color: var(--emu-ink);
+}
+
+/* The chip carries the brand gradient; it lifts a little under the pointer. */
+.topbar__chip {
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ffb35c, #ff8a1f 55%, #f07a0c);
+  box-shadow: 0 2px 8px rgba(255, 138, 31, 0.32);
+}
+
+.topbar__chip:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 16px rgba(255, 138, 31, 0.42);
+}
+
+/* Menus appear rather than flash into place. */
+.topbar__menu,
+.topbar__suggestions {
+  border-color: var(--emu-border);
+  border-radius: 14px;
+  background: var(--emu-surface);
+  box-shadow: var(--emu-shadow-lg);
+  animation: emu-pop 0.16s var(--emu-ease) both;
+}
+
+.topbar__menu button,
+.topbar__suggestions button {
+  color: var(--emu-ink);
+}
+
+.topbar__menu button:hover,
+.topbar__suggestions button:hover {
+  background: color-mix(in srgb, var(--emu-ink) 7%, transparent);
+}
+
+body.awsui-dark-mode .topbar__menu button:hover,
+body.awsui-dark-mode .topbar__suggestions button:hover {
+  background: color-mix(in srgb, #ffffff 9%, transparent);
+}

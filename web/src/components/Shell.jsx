@@ -325,10 +325,10 @@ export function Shell({ activeHref, breadcrumbs = [], children }) {
           />
         }
         content={
-          <>
+          <div className="page-enter" key={location.pathname}>
             <PageGuide />
             {children}
-          </>
+          </div>
         }
         toolsHide
       />

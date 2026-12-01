@@ -1,12 +1,13 @@
 // The guide line: every resource page shows where its documentation lives.
 
-import { describe, expect, it } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import PageGuide from '../../web/src/components/PageGuide'
 import { guideFor } from '../../web/src/guides'
 
 describe('the guide on a resource page', () => {
+  beforeEach(() => localStorage.clear())
   it('renders above the page for a resource path', () => {
     render(
       <MemoryRouter initialEntries={['/ecr/home']}>
@@ -19,6 +20,19 @@ describe('the guide on a resource page', () => {
     expect(screen.getByText('pushing to the registry')).toBeTruthy()
     expect(screen.getByText('ECR coverage')).toBeTruthy()
   })
+  it('can be dismissed, and the choice is kept for that service', () => {
+    render(
+      <MemoryRouter initialEntries={['/ecr/home']}>
+        <Routes>
+          <Route path="/ecr/home" element={<PageGuide />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Hide ECR documentation' }))
+    expect(screen.queryByText('ECR documentation')).toBeNull()
+    expect(localStorage.getItem('emuplane:documentation:ecr')).toBe('off')
+  })
+
   it('names the service and both documents', () => {
     const guide = guideFor('/ecr/home')
     expect(guide.name).toBe('ECR')

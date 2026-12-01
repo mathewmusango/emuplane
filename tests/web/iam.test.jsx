@@ -1,7 +1,7 @@
 // The IAM console is its own section: dashboard, identities, policies and reports over the emulator's API.
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import IAMSection from '../../web/src/pages/IAMSection'
 import { META, installFetch, renderAt } from './fixtures'
 
@@ -233,10 +233,11 @@ describe('IAM users', () => {
     expect(screen.getByText('readonly')).toBeTruthy()
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Create user' })[0])
-    fireEvent.change(screen.getByLabelText('User name'), {
+    const dialog = await screen.findByRole('dialog', { name: 'Create user' })
+    fireEvent.change(within(dialog).getByLabelText('User name'), {
       target: { value: 'deploy-bot' },
     })
-    fireEvent.change(screen.getByLabelText('Console password'), {
+    fireEvent.change(within(dialog).getByLabelText('Console password'), {
       target: { value: 'long-enough-password' },
     })
     fireEvent.click(screen.getAllByRole('button', { name: 'Create user' }).at(-1))

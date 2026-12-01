@@ -4,7 +4,6 @@ import Alert from '@cloudscape-design/components/alert'
 import Badge from '@cloudscape-design/components/badge'
 import Box from '@cloudscape-design/components/box'
 import Button from '@cloudscape-design/components/button'
-import CollectionPreferences from '@cloudscape-design/components/collection-preferences'
 import Container from '@cloudscape-design/components/container'
 import ContentLayout from '@cloudscape-design/components/content-layout'
 import Flashbar from '@cloudscape-design/components/flashbar'
@@ -12,14 +11,11 @@ import FormField from '@cloudscape-design/components/form-field'
 import Header from '@cloudscape-design/components/header'
 import Input from '@cloudscape-design/components/input'
 import Modal from '@cloudscape-design/components/modal'
-import Pagination from '@cloudscape-design/components/pagination'
 import Select from '@cloudscape-design/components/select'
 import SpaceBetween from '@cloudscape-design/components/space-between'
-import Table from '@cloudscape-design/components/table'
 
-import TextFilter from '@cloudscape-design/components/text-filter'
-import { useCollection } from '@cloudscape-design/collection-hooks'
 import { api } from '../api'
+import ConsoleTable from '../components/ConsoleTable'
 import { useSession } from '../context'
 import { useRecent } from '../prefs'
 import { regionName } from '../regionNames'
@@ -29,7 +25,17 @@ import { serviceLabel, serviceLongName } from '../serviceLabels'
 import { Shell, loadCatalogue } from '../components/Shell'
 import { SERVICE_ROUTES } from '../serviceRoutes'
 
-// A listing is capped, so emptying re-lists after each pass; this bounds the loop in case a bucket never reports empty.
+// The generic list's Detail cell, shared with its sort so ordering follows what the column prints.
+const detailText = (item) =>
+  [
+    ...Object.entries(item.detail || {})
+      .filter(([, value]) => value)
+      .map(([key, value]) => `${key}=${value}`),
+    item.owner?.user ? `created by ${item.owner.user}` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ')
+
 const EMPTY_PASSES = 100
 
 export default function Resources() {
@@ -47,10 +53,6 @@ export default function Resources() {
   const service = routeService || 's3'
   const [catalogue, setCatalogue] = useState(null)
   const [rows, setRows] = useState([])
-  const [preferences, setPreferences] = useState({
-    pageSize: 20,
-    contentDensity: 'comfortable',
-  })
   const [flash, setFlash] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -179,13 +181,6 @@ export default function Resources() {
 
   const visible = rows
 
-  const { items: visibleRows, collectionProps, paginationProps, filterProps } =
-    useCollection(visible, {
-      filtering: {},
-      sorting: {},
-      pagination: { pageSize: preferences.pageSize },
-    })
-
   const addFlash = (type, content) => {
     const id = `flash-${Date.now()}-${Math.random().toString(16).slice(2)}`
     setFlash([
@@ -224,9 +219,15 @@ export default function Resources() {
   }
 
   const resourceTable = (
-    <Table
-      {...collectionProps}
-      items={visibleRows}
+    <ConsoleTable
+      tableId={`${service}-resources`}
+      items={visible}
+      paginated
+      filterPlaceholder={
+        service === 's3' ? 'Find buckets by name' : 'Find a resource'
+      }
+      itemNoun="resources"
+      preferencesTitle="Resource preferences"
       loading={loading}
       loadingText="Reading resources"
       trackBy={(item) => `${item.region || ''}/${item.kind}/${item.name}`}
@@ -245,6 +246,7 @@ export default function Resources() {
         {
           id: 'name',
           header: 'Name',
+          alwaysVisible: true,
           cell: (item) =>
             service === 's3' ? (
               <Button variant="inline-link" onClick={() =>
@@ -273,7 +275,7 @@ export default function Resources() {
               '\u2014'
             ),
           sortingField: 'region',
-          width: 240,
+          width: 300,
         },
         ...(service === 's3'
           ? [
@@ -281,6 +283,7 @@ export default function Resources() {
                 id: 'created',
                 header: 'Creation date',
                 cell: (item) => item.detail?.created || '\u2014',
+                sortingValue: (item) => item.detail?.created || '',
                 width: 230,
               },
             ]
@@ -288,48 +291,11 @@ export default function Resources() {
               {
                 id: 'detail',
                 header: 'Detail',
-                cell: (item) =>
-                  [
-                    ...Object.entries(item.detail || {})
-                      .filter(([, value]) => value)
-                      .map(([key, value]) => `${key}=${value}`),
-                    item.owner?.user ? `created by ${item.owner.user}` : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' · '),
+                cell: detailText,
+                sortingValue: detailText,
               },
             ]),
       ]}
-      filter={
-        <TextFilter
-          {...filterProps}
-          filteringPlaceholder={
-            service === 's3' ? 'Find buckets by name' : 'Find a resource'
-          }
-        />
-      }
-      pagination={<Pagination {...paginationProps} />}
-      preferences={
-        <CollectionPreferences
-          title="Resource preferences"
-          confirmLabel="Confirm"
-          cancelLabel="Cancel"
-          preferences={preferences}
-          onConfirm={({ detail }) => setPreferences(detail)}
-          pageSizePreference={{
-            title: 'Page size',
-            options: [10, 20, 50].map((value) => ({
-              value,
-              label: `${value} resources`,
-            })),
-          }}
-          contentDensityPreference={{
-            title: 'Content density',
-            description: 'Use compact mode to fit more resources on screen.',
-          }}
-        />
-      }
-      contentDensity={preferences.contentDensity}
       {...(service === 's3'
         ? {
             selectionType: 'single',
@@ -451,11 +417,6 @@ export default function Resources() {
                   placeholder="Choose a service"
                   ariaLabel="Service"
                 />
-                <Box color="text-body-secondary" fontSize="body-s">
-                  Account <code>{account}</code> · region <code>{region}</code>
-                  {' · '}
-                  resources are read in that region
-                </Box>
               </SpaceBetween>
             </Container>
           )}

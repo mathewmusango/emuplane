@@ -16,9 +16,9 @@ import Modal from '@cloudscape-design/components/modal'
 import Select from '@cloudscape-design/components/select'
 import SpaceBetween from '@cloudscape-design/components/space-between'
 import StatusIndicator from '@cloudscape-design/components/status-indicator'
-import Table from '@cloudscape-design/components/table'
 import Textarea from '@cloudscape-design/components/textarea'
 import { api } from '../api'
+import ConsoleTable from '../components/ConsoleTable'
 import { useSession } from '../context'
 import { Shell } from '../components/Shell'
 import IAMDashboard from './IAMDashboard'
@@ -287,11 +287,14 @@ function Users() {
       }
     >
       <ErrorAlert error={error} />
-      <Table
+      <ConsoleTable
+        tableId="iam-users"
         items={rows}
         loading={loading}
         loadingText="Reading IAM users"
         trackBy="name"
+        itemNoun="users"
+        preferencesTitle="User preferences"
         selectionType="single"
         selectedItems={selected}
         onSelectionChange={({ detail: change }) => setSelected(change.selectedItems)}
@@ -299,6 +302,7 @@ function Users() {
           {
             id: 'name',
             header: 'User name',
+            alwaysVisible: true,
             cell: (row) => (
               <Button variant="link" onClick={() => openDetail(row)}>
                 {row.name}
@@ -307,7 +311,7 @@ function Users() {
             sortingField: 'name',
           },
           { id: 'path', header: 'Path', cell: (row) => row.path, width: 140 },
-          { id: 'groups', header: 'Groups', cell: (row) => row.groups, width: 100 },
+          { id: 'groups', header: 'Groups', cell: (row) => row.groups, width: 120 },
           {
             id: 'mfa',
             header: 'MFA',
@@ -602,16 +606,19 @@ function Groups() {
       }
     >
       <ErrorAlert error={error} />
-      <Table
+      <ConsoleTable
+        tableId="iam-groups"
         items={rows}
         loading={loading}
         loadingText="Reading IAM user groups"
         trackBy="name"
+        itemNoun="groups"
+        preferencesTitle="Group preferences"
         selectionType="single"
         selectedItems={selected}
         onSelectionChange={({ detail: change }) => setSelected(change.selectedItems)}
         columnDefinitions={[
-          { id: 'name', header: 'Group name', cell: (row) => row.name, sortingField: 'name' },
+          { id: 'name', header: 'Group name', alwaysVisible: true, cell: (row) => row.name, sortingField: 'name' },
           { id: 'path', header: 'Path', cell: (row) => row.path, width: 140 },
           { id: 'users', header: 'Users', cell: (row) => row.users, width: 100 },
           { id: 'policies', header: 'Policies', cell: (row) => row.policies, width: 110 },
@@ -799,21 +806,25 @@ function Roles() {
       }
     >
       <ErrorAlert error={error} />
-      <Table
+      <ConsoleTable
+        tableId="iam-roles"
         items={rows}
         loading={loading}
         loadingText="Reading IAM roles"
         trackBy="name"
+        itemNoun="roles"
+        preferencesTitle="Role preferences"
         selectionType="single"
         selectedItems={selected}
         onSelectionChange={({ detail: change }) => setSelected(change.selectedItems)}
         columnDefinitions={[
-          { id: 'name', header: 'Role name', cell: (row) => row.name, sortingField: 'name' },
+          { id: 'name', header: 'Role name', alwaysVisible: true, cell: (row) => row.name, sortingField: 'name' },
           { id: 'trusted', header: 'Trusted entities', cell: (row) => row.trusted },
           { id: 'path', header: 'Path', cell: (row) => row.path, width: 160 },
           {
             id: 'max',
             header: 'Max session',
+            sortingValue: (row) => Number(row.max || 0),
             cell: (row) => `${row.max}s`,
             width: 130,
           },
@@ -1006,18 +1017,21 @@ function Policies() {
       }
     >
       <ErrorAlert error={error} />
-      <Table
+      <ConsoleTable
+        tableId="iam-policies"
         items={rows}
         loading={loading}
         loadingText="Reading IAM policies"
         trackBy="arn"
+        itemNoun="policies"
+        preferencesTitle="Policy preferences"
         selectionType="single"
         selectedItems={selected}
         onSelectionChange={({ detail: change }) => setSelected(change.selectedItems)}
         columnDefinitions={[
-          { id: 'name', header: 'Policy name', cell: (row) => row.name, sortingField: 'name' },
+          { id: 'name', header: 'Policy name', alwaysVisible: true, cell: (row) => row.name, sortingField: 'name' },
           { id: 'type', header: 'Type', cell: (row) => row.type, width: 170 },
-          { id: 'attachments', header: 'Attachments', cell: (row) => row.attachments, width: 130 },
+          { id: 'attachments', header: 'Attachments', cell: (row) => row.attachments, width: 150 },
           { id: 'description', header: 'Description', cell: (row) => row.description || '—' },
         ]}
         empty={<Box textAlign="center">No policies.</Box>}
@@ -1231,21 +1245,25 @@ function Providers() {
       }
     >
       <ErrorAlert error={error} />
-      <Table
+      <ConsoleTable
+        tableId="iam-providers"
         items={rows}
         loading={loading}
         loadingText="Reading identity providers"
         trackBy="arn"
+        itemNoun="providers"
+        preferencesTitle="Provider preferences"
         selectionType="single"
         selectedItems={selected}
         onSelectionChange={({ detail: change }) => setSelected(change.selectedItems)}
         columnDefinitions={[
-          { id: 'name', header: 'Provider name', cell: (row) => row.name, sortingField: 'name' },
+          { id: 'name', header: 'Provider name', alwaysVisible: true, cell: (row) => row.name, sortingField: 'name' },
           { id: 'type', header: 'Type', cell: (row) => row.type, width: 170 },
           { id: 'created', header: 'Creation time', cell: (row) => row.created || '—' },
           {
             id: 'arn',
             header: 'ARN',
+            sortingValue: (row) => row.arn,
             cell: (row) => <span className="mono">{row.arn}</span>,
           },
         ]}

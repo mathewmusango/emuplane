@@ -131,6 +131,91 @@ describe('ecr', () => {
     expect(screen.getAllByText('Private registry').length).toBeGreaterThan(0)
   })
 
+  it('sorts the repositories by every column, not just the name', async () => {
+    // The address, the created time and the two settings have no top-level field, so each column
+    // compares the value its cell prints; the returned order starts unsorted on purpose.
+    const repository = (name, detail) => ({ ...REPO, name, detail: { ...REPO.detail, ...detail } })
+    ecrFetch({
+      repositories: [
+        repository('zebra', { created: 300, tags: 'immutable', encryption: 'KMS' }),
+        repository('alpha', { created: 100 }),
+        repository('mike', { created: 200, encryption: 'KMS' }),
+      ],
+    })
+    renderAt(<App />, ['/ecr/home'])
+    await screen.findByText('alpha')
+
+    const order = () =>
+      screen
+        .getAllByRole('row')
+        .map((row) => row.textContent)
+        .map((text) => ['alpha', 'mike', 'zebra'].find((name) => text.includes(name)))
+        .filter(Boolean)
+    const clickHeader = (header) => {
+      const cell = screen.getAllByRole('columnheader', { name: header })[0]
+      fireEvent.click(cell.querySelector('[data-focus-id^="sorting-control"]'))
+    }
+
+    expect(order()).toEqual(['zebra', 'alpha', 'mike'])
+
+    clickHeader('Created at')
+    await waitFor(() => expect(order()).toEqual(['alpha', 'mike', 'zebra']))
+
+    clickHeader('Tag immutability')
+    await waitFor(() => expect(order()).toEqual(['zebra', 'alpha', 'mike']))
+
+    clickHeader('Encryption type')
+    await waitFor(() => expect(order()).toEqual(['alpha', 'zebra', 'mike']))
+
+    clickHeader('URI')
+    await waitFor(() => expect(order()).toEqual(['alpha', 'mike', 'zebra']))
+  })
+
+  it('lets a reader resize, hide and reorder the columns', async () => {
+    ecrFetch()
+    renderAt(<App />, ['/ecr/home'])
+    await screen.findByText('team/api')
+
+    // Every column carries a resize control, so a long address can be given its own width.
+    for (const id of ['name', 'uri', 'created', 'immutability', 'encryption']) {
+      expect(document.querySelector(`[data-focus-id="resize-control-${id}"]`)).toBeTruthy()
+    }
+
+    fireEvent.click(screen.getByRole('button', { name: 'Repository preferences' }))
+    const dialog = screen
+      .getAllByRole('dialog')
+      .find((item) => item.textContent.includes('Column preferences'))
+    expect(dialog).toBeTruthy()
+
+    fireEvent.click(within(dialog).getByRole('checkbox', { name: 'URI' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm' }))
+    await waitFor(() =>
+      expect(screen.queryByRole('columnheader', { name: 'URI' })).toBeNull(),
+    )
+    // The name stays on the table: it is the only way into a repository.
+    expect(screen.getByRole('columnheader', { name: 'Repository name' })).toBeTruthy()
+  })
+
+  it('brings the documentation panel back from Repository preferences', async () => {
+    localStorage.clear()
+    ecrFetch()
+    renderAt(<App />, ['/ecr/home'])
+    expect(await screen.findByText('ECR documentation')).toBeTruthy()
+
+    // The panel's own close button hides it...
+    fireEvent.click(screen.getByRole('button', { name: 'Hide ECR documentation' }))
+    await waitFor(() => expect(screen.queryByText('ECR documentation')).toBeNull())
+
+    // ...and the preferences toggle is the second way back.
+    fireEvent.click(screen.getByRole('button', { name: 'Repository preferences' }))
+    const dialog = screen
+      .getAllByRole('dialog')
+      .find((item) => item.textContent.includes('Column preferences'))
+    fireEvent.click(within(dialog).getByRole('checkbox', { name: 'Resource documentation' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm' }))
+    expect(await screen.findByText('ECR documentation')).toBeTruthy()
+  })
+
   it('creates a repository from the create page and reports it on the list', async () => {
     const posts = ecrFetch()
     renderAt(<App />, ['/ecr/home'])

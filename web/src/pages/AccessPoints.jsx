@@ -14,10 +14,10 @@ import Multiselect from '@cloudscape-design/components/multiselect'
 import Select from '@cloudscape-design/components/select'
 import SpaceBetween from '@cloudscape-design/components/space-between'
 import StatusIndicator from '@cloudscape-design/components/status-indicator'
-import Table from '@cloudscape-design/components/table'
 import Tabs from '@cloudscape-design/components/tabs'
 import Textarea from '@cloudscape-design/components/textarea'
 import { api } from '../api'
+import ConsoleTable from '../components/ConsoleTable'
 import { useSession } from '../context'
 import { regionName } from '../regionNames'
 import { Shell } from '../components/Shell'
@@ -74,8 +74,8 @@ const pretty = (text) => {
 
 const COLUMNS = {
   general: [
-    { id: 'name', header: 'Name', cell: (row) => row.name, sortingField: 'name' },
-    { id: 'type', header: 'Data source type', cell: () => 'Bucket', width: 150 },
+    { id: 'name', header: 'Name', alwaysVisible: true, cell: (row) => row.name, sortingField: 'name' },
+    { id: 'type', header: 'Data source type', width: 170, sortingValue: () => 'Bucket', cell: () => 'Bucket' },
     {
       id: 'source',
       header: 'Data source ID',
@@ -85,33 +85,38 @@ const COLUMNS = {
     {
       id: 'alias',
       header: 'Access Point alias',
+      sortingValue: (row) => row.alias,
       cell: (row) => <span className="mono">{row.alias || dash}</span>,
     },
     {
       id: 'origin',
       header: 'Network origin',
+      width: 170,
+      sortingValue: (row) => row.network_origin || 'Internet',
       cell: (row) => row.network_origin || 'Internet',
-      width: 150,
     },
     {
       id: 'vpc',
       header: 'VPC ID',
-      cell: (row) => (row.vpc_id ? <span className="mono">{row.vpc_id}</span> : dash),
       width: 200,
+      sortingValue: (row) => row.vpc_id,
+      cell: (row) => (row.vpc_id ? <span className="mono">{row.vpc_id}</span> : dash),
     },
   ],
   'multi-region': [
-    { id: 'name', header: 'Name', cell: (row) => row.name, sortingField: 'name' },
-    { id: 'alias', header: 'Alias', cell: (row) => <span className="mono">{row.alias}</span> },
+    { id: 'name', header: 'Name', alwaysVisible: true, cell: (row) => row.name, sortingField: 'name' },
+    { id: 'alias', header: 'Alias', sortingValue: (row) => row.alias, cell: (row) => <span className="mono">{row.alias}</span> },
     {
       id: 'status',
       header: 'Status',
-      cell: (row) => <StatusIndicator type="success">{row.status || 'READY'}</StatusIndicator>,
       width: 130,
+      sortingValue: (row) => row.status || 'READY',
+      cell: (row) => <StatusIndicator type="success">{row.status || 'READY'}</StatusIndicator>,
     },
     {
       id: 'regions',
       header: 'Buckets and Regions',
+      sortingValue: (row) => (row.buckets || []).map((item) => `${item.bucket} · ${item.region}`).join(', '),
       cell: (row) =>
         (row.buckets || []).length
           ? row.buckets.map((item) => `${item.bucket} · ${item.region}`).join(', ')
@@ -120,22 +125,25 @@ const COLUMNS = {
     { id: 'created', header: 'Created', cell: (row) => row.created || dash, width: 230 },
   ],
   'object-lambda': [
-    { id: 'name', header: 'Name', cell: (row) => row.name, sortingField: 'name' },
+    { id: 'name', header: 'Name', alwaysVisible: true, cell: (row) => row.name, sortingField: 'name' },
     {
       id: 'alias',
       header: 'Access Point alias',
+      sortingValue: (row) => row.alias,
       cell: (row) => <span className="mono">{row.alias || dash}</span>,
     },
     {
       id: 'arn',
       header: 'ARN',
+      sortingValue: (row) => row.arn,
       cell: (row) => <span className="mono">{row.arn || dash}</span>,
     },
     {
       id: 'status',
       header: 'Alias status',
-      cell: (row) => <StatusIndicator type="success">{row.status || 'READY'}</StatusIndicator>,
       width: 150,
+      sortingValue: (row) => row.status || 'READY',
+      cell: (row) => <StatusIndicator type="success">{row.status || 'READY'}</StatusIndicator>,
     },
   ],
 }
@@ -166,16 +174,20 @@ const OperationDetail = ({ operation }) => (
         {operation.error.message || operation.error.code}
       </Alert>
     )}
-    <Table
+    <ConsoleTable
+      tableId="access-point-operation-regions"
       items={operation.results || []}
       header={<Header variant="h3">Regions</Header>}
       empty={<Box color="text-body-secondary">No Region was reported.</Box>}
+      itemNoun="regions"
+      preferencesTitle="Region preferences"
       columnDefinitions={[
-        { id: 'region', header: 'Region', cell: (row) => row.region || dash },
+        { id: 'region', header: 'Region', sortingValue: (row) => row.region, cell: (row) => row.region || dash },
         {
           id: 'status',
           header: 'Request status',
           width: 200,
+          sortingValue: (row) => row.status,
           cell: (row) => statusOf(row.status),
         },
       ]}
@@ -559,12 +571,15 @@ export default function AccessPoints() {
   const general = section === 'general'
 
   const table = (
-    <Table
+    <ConsoleTable
+      tableId={`access-points-${section}`}
       items={visible}
       loading={loading}
       loadingText="Reading access points"
       columnDefinitions={COLUMNS[section]}
       trackBy={(row) => row.arn || row.name}
+      itemNoun="access points"
+      preferencesTitle="Access point preferences"
       selectionType="single"
       selectedItems={selected}
       onSelectionChange={({ detail: changed }) => setSelected(changed.selectedItems)}
@@ -705,16 +720,6 @@ export default function AccessPoints() {
               content: id === section ? table : null,
             }))}
           />
-          <Box color="text-body-secondary" fontSize="body-s">
-            Region <strong>{regionName(region)}</strong> <span className="mono">{region}</span>
-            {section === 'multi-region' && (
-              <>
-                {' '}
-                · Multi-Region management is served from{' '}
-                <span className="mono">us-west-2</span>
-              </>
-            )}
-          </Box>
         </SpaceBetween>
       </ContentLayout>
 
@@ -934,11 +939,14 @@ export default function AccessPoints() {
 
             {detailView.section === 'multi-region' ? (
               <SpaceBetween size="l">
-                <Table
+                <ConsoleTable
+                  tableId="access-point-buckets"
                   items={detailView.buckets || []}
                   header={<Header variant="h3">Buckets</Header>}
+                  itemNoun="buckets"
+                  preferencesTitle="Bucket preferences"
                   columnDefinitions={[
-                    { id: 'bucket', header: 'Bucket', cell: (row) => row.bucket },
+                    { id: 'bucket', header: 'Bucket', alwaysVisible: true, sortingValue: (row) => row.bucket, cell: (row) => row.bucket },
                     { id: 'region', header: 'Region', cell: (row) => row.region },
                   ]}
                 />
@@ -948,7 +956,8 @@ export default function AccessPoints() {
                   </Alert>
                 )}
                 {routesError && <Alert type="error">{routesError}</Alert>}
-                <Table
+                <ConsoleTable
+                  tableId="access-point-routes"
                   items={detailView.routes || []}
                   header={
                     <Header
@@ -986,13 +995,16 @@ export default function AccessPoints() {
                       Routes
                     </Header>
                   }
+                  itemNoun="routes"
+                  preferencesTitle="Route preferences"
                   columnDefinitions={[
-                    { id: 'bucket', header: 'Bucket', cell: (row) => row.bucket },
+                    { id: 'bucket', header: 'Bucket', alwaysVisible: true, sortingValue: (row) => row.bucket, cell: (row) => row.bucket },
                     { id: 'region', header: 'Region', cell: (row) => row.region },
                     {
                       id: 'traffic',
                       header: 'Traffic dial',
                       width: 200,
+                      sortingValue: (row) => Number(row.traffic || 0),
                       cell: (row) =>
                         routeDials ? (
                           <Select

@@ -89,7 +89,7 @@ function Card({ title, description, info, children }) {
         >
           {dark ? <Sun size={21} strokeWidth={2.2} aria-hidden="true" /> : <Moon size={21} strokeWidth={2.2} aria-hidden="true" />}
         </button>
-        <Container>
+        <Container className="signin__surface">
           <div className="signin__body">
             <img className="signin__mark" src="/emuplane.png" alt="Emuplane" />
             <div className="signin__heading">

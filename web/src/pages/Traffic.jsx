@@ -11,9 +11,9 @@ import Modal from '@cloudscape-design/components/modal'
 import Select from '@cloudscape-design/components/select'
 import SpaceBetween from '@cloudscape-design/components/space-between'
 import StatusIndicator from '@cloudscape-design/components/status-indicator'
-import Table from '@cloudscape-design/components/table'
 import Toggle from '@cloudscape-design/components/toggle'
 import { api } from '../api'
+import ConsoleTable from '../components/ConsoleTable'
 import { Shell } from '../components/Shell'
 
 // The gateway's own record: newest first, paged by id, with a live tail that polls for what is new.
@@ -111,23 +111,25 @@ export default function Traffic() {
   }
 
   const columns = [
-    { id: 'time', header: 'Time', cell: (entry) => clock(entry.time), width: 90 },
-    { id: 'method', header: 'Method', cell: (entry) => entry.method, width: 90 },
-    { id: 'service', header: 'Service', cell: (entry) => entry.service || '—' },
-    { id: 'operation', header: 'Operation', cell: (entry) => entry.operation || '—' },
+    { id: 'time', header: 'Time', width: 90, alwaysVisible: true, cell: (entry) => clock(entry.time) },
+    { id: 'method', header: 'Method', width: 110, cell: (entry) => entry.method },
+    { id: 'service', header: 'Service', sortingValue: (entry) => entry.service || '—', cell: (entry) => entry.service || '—' },
+    { id: 'operation', header: 'Operation', sortingValue: (entry) => entry.operation || '—', cell: (entry) => entry.operation || '—' },
     {
       id: 'status',
       header: 'Status',
+      sortingValue: (entry) => Number(entry.status || 0),
       cell: (entry) => (
         <StatusIndicator type={statusType(entry.status)}>
           {entry.status || 'none'}
         </StatusIndicator>
       ),
     },
-    { id: 'duration', header: 'Duration', cell: (entry) => `${entry.duration_ms} ms` },
+    { id: 'duration', header: 'Duration', sortingValue: (entry) => Number(entry.duration_ms || 0), cell: (entry) => `${entry.duration_ms} ms` },
     {
       id: 'request',
       header: 'Request',
+      sortingValue: (entry) => entry.path || '/',
       cell: (entry) => (
         <Box>
           <code>{entry.path || '/'}</code>
@@ -142,6 +144,7 @@ export default function Traffic() {
     {
       id: 'details',
       header: '',
+      sortable: false,
       cell: (entry) => (
         <Button variant="inline-link" onClick={() => setSelected(entry)}>
           Details
@@ -182,12 +185,15 @@ export default function Traffic() {
               onChange={({ detail }) => setStatus(detail.selectedOption.value)}
             />
           </SpaceBetween>
-          <Table
+          <ConsoleTable
+            tableId="traffic-requests"
             variant="container"
             loading={loading}
             loadingText="Reading the gateway's record"
             items={entries}
             trackBy="id"
+            itemNoun="requests"
+            preferencesTitle="Request preferences"
             columnDefinitions={columns}
             header={
               <Header
