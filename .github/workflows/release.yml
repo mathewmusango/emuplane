@@ -143,16 +143,23 @@ jobs:
           set -euo pipefail
           version="$GITHUB_REF_NAME"
           mkdir -p bundle
-          cp docker-compose.yml docker-compose.all.yml .env.example .env.all.example bundle/
+          cp docker-compose.yml docker-compose.all.yml docker-compose.roles.yml .env.example .env.all.example bundle/
           cat > bundle/README.txt <<TXT
           Emuplane ${version}: the compose files and their environment examples.
 
-          Every stack here pins the image this release published:
-            ghcr.io/${GITHUB_REPOSITORY}:${version#v}
+          Every stack here pins the images this release published:
+            ghcr.io/${GITHUB_REPOSITORY}:${version#v}            (all-in-one)
+            ghcr.io/${GITHUB_REPOSITORY}:${version#v}-web        (the console)
+            ghcr.io/${GITHUB_REPOSITORY}:${version#v}-gateway    (the gateway)
+            ghcr.io/${GITHUB_REPOSITORY}:${version#v}-bootstrap  (the first setup)
 
-          The whole stack, emulator included:
+          The whole stack in one container, emulator included:
             cp .env.all.example .env.all
             docker compose --env-file .env.all -f docker-compose.all.yml up -d
+
+          The four images as four services:
+            cp .env.all.example .env.roles
+            docker compose --env-file .env.roles -f docker-compose.roles.yml up -d
 
           The control only, against an emulator you already run:
             cp .env.example .env        # set EP_BACKEND_URL

@@ -11,6 +11,23 @@ docker compose --env-file .env.all -f docker-compose.all.yml up -d
 The console answers on `127.0.0.1:4570`, the gateway on `127.0.0.1:4571`.
 `docker compose down` stops it; the named volumes keep the emulator's data.
 
+## The roles as separate services
+
+The all-in-one image runs the console and the gateway in one process. The release also
+publishes one image per role, and `docker-compose.roles.yml` runs the parts as four
+services — the emulator, its first-setup job, the gateway on `4571` and the console on
+`4570` — the shape a Kubernetes deployment uses:
+
+```bash
+docker compose -f docker-compose.roles.yml up -d
+```
+
+Each role image carries its role in the command (`--role gateway`, `--role web`), the
+same switch `EP_ROLE` sets. The console's own calls, the store included, go through the
+gateway; the gateway talks to the emulator it fronts. It reads the same environment as
+`.env.all.example` and runs on its defaults without one. More moving parts means more
+hops, so use the all-in-one unless you are splitting the roles on purpose.
+
 ## Services that start containers (optional)
 
 Five things need the Docker API, because they run a sibling container rather than

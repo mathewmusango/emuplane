@@ -18,6 +18,8 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 COMPOSES = ["docker-compose.yml", "docker-compose.all.yml"]
 # Every file that passes the container contract to the `emuplane` service.
 COMPOSE_FILES = ["docker-compose.yml", "docker-compose.all.yml", "docker-compose.socket.yml"]
+# The role images as four services: the same contract, one role per service.
+ROLES_COMPOSE = "docker-compose.roles.yml"
 # The console/control and the gateway: the only two ports a client is ever given.
 CLIENT_PORTS = {"4570", "4571"}
 # Documented but deliberately not passed by compose: it overrides the version baked
@@ -42,8 +44,14 @@ def test_a_client_is_only_ever_given_the_control_or_the_gateway():
         assert set(ports["emuplane"]) == CLIENT_PORTS, f"{name}: {ports['emuplane']}"
 
 
+def test_the_roles_compose_gives_each_client_its_own_port():
+    """The split publishes the console and the gateway from their own services, nothing else."""
+    ports = published(ROOT / ROLES_COMPOSE)
+    assert ports == {"gateway": ["4571"], "web": ["4570"]}, ports
+
+
 def test_no_compose_publishes_the_emulator():
-    for name in COMPOSES:
+    for name in COMPOSES + [ROLES_COMPOSE]:
         ports = published(ROOT / name)
         flattened = {port for entries in ports.values() for port in entries}
         assert "4566" not in flattened, f"{name} publishes the emulator"
@@ -56,6 +64,7 @@ def test_only_the_trusted_half_names_the_backend():
         "docker-compose.yml",
         "docker-compose.all.yml",
         "docker-compose.socket.yml",
+        "docker-compose.roles.yml",
         "test_architecture.py",
     }
     offenders = []
@@ -93,10 +102,10 @@ def documented_settings() -> set[str]:
     return found
 
 
-def compose_settings(path: Path) -> set[str]:
-    """The `EP_` keys a compose file hands the `emuplane` service, anchors resolved."""
+def compose_settings(path: Path, service: str = "emuplane") -> set[str]:
+    """The `EP_` keys a compose file hands one service, anchors resolved."""
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
-    environment = ((data.get("services") or {}).get("emuplane") or {}).get("environment") or {}
+    environment = ((data.get("services") or {}).get(service) or {}).get("environment") or {}
     if isinstance(environment, list):
         environment = dict(entry.split("=", 1) for entry in environment)
     return {key for key in environment if re.fullmatch(r"EP_[A-Z0-9_]+", key)}
@@ -117,6 +126,27 @@ def test_the_documented_settings_and_the_compose_contract_are_the_same_list():
             f"{name}: not passed {sorted(documented - contract)}; "
             f"undocumented {sorted(contract - documented)}"
         )
+
+
+def test_the_roles_stack_passes_the_documented_settings_to_the_console():
+    """`web` is the all-in-one's `emuplane` service; the gateway and the job take less."""
+    documented = documented_settings() - OVERRIDES
+    contract = compose_settings(ROOT / ROLES_COMPOSE, "web")
+    assert contract == documented, (
+        f"{ROLES_COMPOSE} (web): not passed {sorted(documented - contract)}; "
+        f"undocumented {sorted(contract - documented)}"
+    )
+
+
+def test_every_role_passes_only_documented_settings():
+    documented = documented_settings() - OVERRIDES
+    data = yaml.safe_load((ROOT / ROLES_COMPOSE).read_text(encoding="utf-8"))
+    for name, service in (data.get("services") or {}).items():
+        environment = service.get("environment") or {}
+        if isinstance(environment, list):
+            environment = dict(entry.split("=", 1) for entry in environment)
+        keys = {key for key in environment if re.fullmatch(r"EP_[A-Z0-9_]+", key)}
+        assert keys <= documented, f"{name} passes undocumented {sorted(keys - documented)}"
 
 
 def test_every_module_app_imports_is_copied_into_the_image():
