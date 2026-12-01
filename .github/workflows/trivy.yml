@@ -27,12 +27,18 @@ jobs:
       security-events: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Build the image
-        run: docker build -t emuplane:scan .
+      - name: Build every image the release publishes
+        # One stage per role. `all` is the superset of the files and shares the OS and
+        # Python packages, so one scan covers the four; building all four keeps the
+        # per-role targets honest between tags instead of first meeting at release time.
+        run: |
+          for target in all web gateway bootstrap; do
+            docker build --target "$target" -t "emuplane:scan-$target" .
+          done
       - name: Scan the image
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: emuplane:scan
+          image-ref: emuplane:scan-all
           format: sarif
           output: trivy-results.sarif
           severity: HIGH,CRITICAL
