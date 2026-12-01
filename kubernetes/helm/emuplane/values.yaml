@@ -23,20 +23,18 @@ mail:
   password: ""
   from: ""
 
-# One switch for the role-image split. Default false: the chart renders the all-in-one
-# `full` image. Set microservices.enabled=true (with full.enabled=false) to deploy the
-# gateway + web role images instead. MiniStack and the bootstrap job run in both shapes.
-microservices:
-  enabled: false
+# One switch for the shape. Default false: the all-in-one `full` image. Set
+# global.microservices.enabled=true to render the gateway + web role images instead.
+# MiniStack and the bootstrap job run in both shapes.
+global:
+  microservices:
+    enabled: false
 
 gateway:
   backendUrl: http://ministack:4566
 
 web:
   clientUrl: http://gateway:4571
-
-full:
-  enabled: true
 
 # How clients reach the console (:4570) and gateway (:4571). One of:
 #   none         - ClusterIP only; reach it with `kubectl port-forward`.

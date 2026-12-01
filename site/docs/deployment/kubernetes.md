@@ -62,7 +62,7 @@ kubectl apply -R -f kubernetes/manifest/shared \
 # the umbrella chart (the all-in-one `full` image by default), and the role split
 helm install emuplane kubernetes/helm/emuplane
 helm install emuplane kubernetes/helm/emuplane \
-  --set microservices.enabled=true --set full.enabled=false
+  --set global.microservices.enabled=true
 
 # one component on its own
 helm template gateway kubernetes/helm/emuplane/charts/gateway

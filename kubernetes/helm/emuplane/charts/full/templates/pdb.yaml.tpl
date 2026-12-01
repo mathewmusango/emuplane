@@ -1,4 +1,4 @@
-{{- if and .Values.enabled .Values.podDisruptionBudget.enabled }}
+{{- if and .Values.enabled .Values.podDisruptionBudget.enabled (not (dig "microservices" "enabled" false (.Values.global | default dict))) }}
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:

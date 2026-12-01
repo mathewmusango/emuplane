@@ -58,7 +58,7 @@ helm install emuplane kubernetes/helm/emuplane
 
 # the role-image split (gateway + web instead of the all-in-one)
 helm install emuplane kubernetes/helm/emuplane \
-  --set microservices.enabled=true --set full.enabled=false
+  --set global.microservices.enabled=true
 
 # one component on its own
 helm template gateway kubernetes/helm/emuplane/charts/gateway

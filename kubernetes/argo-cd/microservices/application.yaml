@@ -21,10 +21,9 @@ spec:
     helm:
       releaseName: emuplane
       values: |
-        microservices:
-          enabled: true
-        full:
-          enabled: false
+        global:
+          microservices:
+            enabled: true
   syncPolicy:
     automated:
       prune: true

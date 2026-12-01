@@ -2,7 +2,7 @@
 {{- if ne $type "none" }}
 {{- $consoleSvc := "emuplane" }}
 {{- $gatewaySvc := "emuplane" }}
-{{- if .Values.microservices.enabled }}
+{{- if (dig "microservices" "enabled" false (.Values.global | default dict)) }}
 {{- $consoleSvc = "web" }}
 {{- $gatewaySvc = "gateway" }}
 {{- end }}
