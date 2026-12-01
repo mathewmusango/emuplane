@@ -19,8 +19,8 @@ def test_ready_when_the_emulator_answers(console):
     assert body["emulator"]["reachable"] is True
 
 
-def test_liveness_survives_a_dead_emulator(console, monkeypatch):
-    monkeypatch.setattr(control(), "store_reachable", lambda: False)
+def test_liveness_survives_a_dead_emulator(console, web_module, monkeypatch):
+    monkeypatch.setattr(web_module, "store_reachable", lambda: False)
     status, body = api(console, "GET", "/health")
     assert status == 200, body
     assert body["status"] == "ok"
@@ -31,8 +31,8 @@ def test_liveness_survives_a_dead_emulator(console, monkeypatch):
     assert body["emulator"]["reachable"] is False
 
 
-def test_a_read_names_the_emulator_instead_of_answering_an_empty_list(console, monkeypatch):
-    monkeypatch.setattr(control(), "store_reachable", lambda: False)
+def test_a_read_names_the_emulator_instead_of_answering_an_empty_list(console, web_module, monkeypatch):
+    monkeypatch.setattr(web_module, "store_reachable", lambda: False)
     status, body = api(
         console, "GET", f"/api/browse?account={ACCOUNT}&region=us-east-1&service=s3"
     )
@@ -41,8 +41,8 @@ def test_a_read_names_the_emulator_instead_of_answering_an_empty_list(console, m
     assert "not answering" in body["error"]
 
 
-def test_a_count_names_the_emulator_too(console, monkeypatch):
-    monkeypatch.setattr(control(), "store_reachable", lambda: False)
+def test_a_count_names_the_emulator_too(console, web_module, monkeypatch):
+    monkeypatch.setattr(web_module, "store_reachable", lambda: False)
     status, body = api(
         console, "GET", f"/api/counts?account={ACCOUNT}&region=us-east-1"
     )

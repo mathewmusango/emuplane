@@ -16,16 +16,19 @@ from pathlib import Path
 from control_routes import routes, shape
 
 ROOT = Path(__file__).resolve().parent.parent
-APP = ROOT / "control" / "app.py"
+APP = ROOT / "control" / "web.py"
+# The version constant belongs to the shared layer the handlers are built from.
+SHARED = ROOT / "control" / "core" / "state.py"
 SPEC = ROOT / "openapi.json"
 VERSION = re.compile(r'^API_VERSION = "([^"]+)"', re.M)
 
 
 def api_version(app: Path) -> str:
-    found = VERSION.search(app.read_text(encoding="utf-8"))
-    if not found:
-        raise SystemExit(f"openapi: no API_VERSION in {app}")
-    return found.group(1)
+    for source in (app, SHARED):
+        found = VERSION.search(source.read_text(encoding="utf-8"))
+        if found:
+            return found.group(1)
+    raise SystemExit(f"openapi: no API_VERSION in {app} or {SHARED}")
 
 
 def tag(path: str) -> str:
@@ -58,7 +61,7 @@ def document(found: list[tuple[str, str]], version: str) -> dict[str, object]:
             "version": version,
             "description": (
                 "The console's own HTTP API, served on the control port. Generated "
-                "from control/app.py by scripts/openapi.py. The AWS gateway on "
+                "from control/web.py by scripts/openapi.py. The AWS gateway on "
                 "port 4571 is a different API and is not described here."
             ),
         },
