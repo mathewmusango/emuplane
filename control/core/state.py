@@ -33,11 +33,10 @@ import totp  # noqa: E402,F401  (local module: the RFC 6238 code check)
 import traffic  # noqa: E402  (local module: the gateway's bounded request record)
 from dynamo import DynamoError  # noqa: E402
 from backends import profile  # noqa: E402
+from core.net import CONTROL_PORT, GATEWAY_PORT, client_endpoint  # noqa: F401,E402  (re-exported)
 from store import Store, StoreNotProvisioned  # noqa: E402
 
 # No database file: control-plane documents live in the emulator's DynamoDB (control/store.py), whose tables Layer 0 creates.
-CONTROL_PORT = 4570
-GATEWAY_PORT = 4571
 # The API bearer token lives in the settings store as a SHA-256 digest (control/api_token.py mints it), never in `.env`.
 TOKEN_KEY = "admin_token"
 
@@ -2132,7 +2131,7 @@ def signed_rest(
     if node is None:
         return 0, "emulator is not registered"
     return signed.request(
-        node["endpoint"], service, account, region, method, path, body, extra_headers
+        client_endpoint(), service, account, region, method, path, body, extra_headers
     )
 
 
@@ -2150,7 +2149,7 @@ def signed_rest_raw(
     if node is None:
         return 0, {}, b"emulator is not registered"
     return signed.request_bytes(
-        node["endpoint"], service, account, region, method, path, body, extra_headers
+        client_endpoint(), service, account, region, method, path, body, extra_headers
     )
 
 

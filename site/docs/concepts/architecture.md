@@ -4,8 +4,8 @@ title: Architecture
 ---
 
 Three processes matter, and only two of them are Emuplane's: your tools, the
-gateway, and the emulator — with the console and control plane sitting on top of
-the emulator rather than in the request path.
+gateway, and the emulator — and the console and control plane reach the emulator
+through that same gateway, so no read skips its rules.
 
 ```mermaid
 flowchart TB
@@ -27,8 +27,8 @@ flowchart TB
   awscli --> gw
   tf --> gw
   gw --> emu
-  ctl -->|signed reads| emu
-  ctl -->|accounts, sessions,<br/>keys, settings| ddb
+  gw -->|accounts, sessions,<br/>keys, settings| ddb
+  ctl -->|signed reads,<br/>its own store| gw
 ```
 
 ## The gateway owns one rule per request
@@ -40,10 +40,13 @@ flowchart TB
    stops a bucket from appearing in a region the account never turned on.
 3. **Forward.** Everything else the emulator decides.
 
-The gateway checks the *shape* of the request, not the secret behind it: a local
-emulator has no secret to check against, and the console's own calls are signed
-the same way. Treat the gateway as a router with an authorisation rule, not as an
-authenticator.
+The gateway checks the *shape* of the request, not the secret behind it: it routes
+on the credential's account and region, and the emulator decides the rest. With
+`AUTH=true` the emulator verifies every signature and trusts the root key Emuplane
+signs with, so the gateway stays a router with an authorisation rule rather than
+an authenticator. The control takes this path too: it signs as the account root and
+reaches the emulator only through the gateway, so a console read cannot land in a
+region the account never enabled.
 
 ## The control plane owns the rest
 

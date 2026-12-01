@@ -31,12 +31,13 @@ is silent:
 
 | Key | Default | What it does |
 | --- | --- | --- |
-| `EP_BACKEND_URL` | `http://localhost:4566` | the emulator endpoint the control talks to; the default is the single-host lab, and a container sets its own because `localhost` there is the container |
+| `EP_BACKEND_URL` | `http://localhost:4566` | the emulator endpoint the gateway forwards to; the default is the single-host lab, and a container sets its own because `localhost` there is the container |
 | `EP_CONSOLE_URL` | `http://localhost:4570` | the address a browser uses; set it to the proxy's address behind one |
 | `EP_GATEWAY_URL` | `http://localhost:4571` | the address clients sign against; set it to the proxy's address behind one. The console derives every client address from it — the ECR registry host, the endpoints on Home and About — so changing this one value changes them all |
+| `EP_CLIENT_URL` | `http://127.0.0.1:4571` | where the control sends its own emulator calls. It is the gateway, so the console's reads pass the same tenancy and region rules as a client's; a deployment that runs the gateway as its own container names it here |
 | `EP_STORE_ACCOUNT` | `111111111111` | account the control reads its own DynamoDB tables as |
 | `EP_STORE_REGION` | `us-east-1` | region those tables live in |
-| `EP_STORE_URL` | empty | where the control's own tables live; **empty means `EP_BACKEND_URL`**, so repointing the backend moves the accounts with it |
+| `EP_STORE_URL` | empty | where the control's own tables live; **empty means the gateway** (`EP_CLIENT_URL`), so the store takes the same path as every other read. Name an endpoint only to point the store somewhere else deliberately |
 | `EP_POLL_SECONDS` | `10` | seconds between emulator health polls |
 | `EP_SESSION_SECONDS` | `28800` | session lifetime, extended on activity |
 | `EP_ROLE` | `all` | which half this process runs: `all` starts the console (:4570) and the gateway (:4571), `web` the console only, `gateway` the gateway only. `--role` overrides it |

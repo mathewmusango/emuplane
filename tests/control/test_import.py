@@ -15,6 +15,8 @@ def _env(wait: int = 0) -> dict[str, str]:
     return {
         **os.environ,
         "EP_BACKEND_URL": "http://127.0.0.1:1",
+        # The control's own calls go to the gateway; point that at the dead port too.
+        "EP_CLIENT_URL": "http://127.0.0.1:1",
         "EP_GATEWAY_URL": "http://localhost:4571",
         "EP_CONSOLE_URL": "http://localhost:4570",
         # No wait by default: the test asks what happens when the store never arrives.

@@ -158,6 +158,9 @@ def control(s3_endpoint):
     os.environ["EP_GATEWAY_URL"] = "http://gateway.test"
     os.environ["EP_CONSOLE_URL"] = "http://console.test"
     os.environ["EP_POLL_SECONDS"] = "3600"
+    # The suite has no gateway process: the stand-in is both the gateway's upstream and the
+    # endpoint the control's own calls go to, so a read still takes the same path shape.
+    os.environ["EP_CLIENT_URL"] = s3_endpoint
 
     # The split modules read the environment at import, so all of them are dropped and
     # rebuilt against the stand-in endpoint; keeping one would leave a stale endpoint behind.
