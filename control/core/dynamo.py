@@ -9,6 +9,8 @@ import os
 from datetime import datetime, timezone
 from urllib.parse import urlsplit
 
+from .net import client_endpoint
+
 
 class DynamoError(RuntimeError):
     def __init__(self, status: int, code: str, message: str) -> None:
@@ -30,7 +32,7 @@ def _error(body: str) -> tuple[str, str]:
 
 
 class Dynamo:
-    """The control's view of one endpoint and one account."""
+    """The control's view of one endpoint and one account: the gateway, or the store a deployment names."""
 
     def __init__(
         self,
@@ -40,10 +42,7 @@ class Dynamo:
         timeout: float = 10.0,
     ) -> None:
         self.endpoint = (
-            endpoint
-            or os.environ.get("EP_STORE_URL")
-            or os.environ.get("EP_BACKEND_URL")
-            or "http://localhost:4566"
+            endpoint or os.environ.get("EP_STORE_URL") or client_endpoint()
         ).rstrip("/")
         self.account = account or os.environ.get("EP_STORE_ACCOUNT") or "111111111111"
         self.region = region or os.environ.get("EP_STORE_REGION") or "us-east-1"
