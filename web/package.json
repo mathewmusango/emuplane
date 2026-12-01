@@ -12,25 +12,25 @@
     "pretest": "ln -sfn ../web/node_modules ../tests/node_modules"
   },
   "dependencies": {
-    "@cloudscape-design/components": "^3.0.1418",
+    "@cloudscape-design/components": "^3.0.1423",
     "@cloudscape-design/global-styles": "^1.0.67",
-    "lucide-react": "^1.74.0",
+    "lucide-react": "^1.79.0",
     "qrcode-generator": "^2.0.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^7.14.0"
+    "react-router-dom": "^7.18.7"
   },
   "devDependencies": {
     "@testing-library/dom": "^10.4.0",
     "@testing-library/react": "^16.3.0",
-    "@testing-library/user-event": "^14.6.12",
+    "@testing-library/user-event": "^14.6.13",
     "@types/react": "^18.3.28",
     "@types/react-dom": "^18.3.7",
     "@vitejs/plugin-react": "^6.3.0",
-    "fast-check": "^4.10.3",
+    "fast-check": "^4.11.0",
     "jsdom": "^31.0.1",
     "typescript": "^5.9.3",
     "vite": "^8.3.8",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.1"
   }
 }
