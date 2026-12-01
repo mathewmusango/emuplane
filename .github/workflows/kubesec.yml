@@ -29,6 +29,6 @@ jobs:
     permissions:
       contents: read
       security-events: write
-    uses: mathewmusango/my-workflows/.github/workflows/security-kubesec.yml@f78bbc3f1c1a0e2edc0d00260106b50b6f5a851a # my-workflows#51
+    uses: mathewmusango/my-workflows/.github/workflows/security-kubesec.yml@2cc4204cfcabd504cc726c4e60bcaf5ed8ad697c # my-workflows#52
     with:
       manifests-dir: kubernetes/manifest
