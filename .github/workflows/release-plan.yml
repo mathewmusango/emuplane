@@ -70,6 +70,18 @@ jobs:
           sed -i "s|ghcr.io/mathewmusango/emuplane:[0-9][0-9.]*|ghcr.io/mathewmusango/emuplane:${tag#v}|" docker-compose.all.yml
           sed -i "s|ghcr.io/mathewmusango/emuplane:[0-9][0-9.]*|ghcr.io/mathewmusango/emuplane:${tag#v}|" docker-compose.socket.yml
           sed -i "s|ghcr.io/mathewmusango/emuplane:[0-9][0-9.]*|ghcr.io/mathewmusango/emuplane:${tag#v}|" docker-compose.roles.yml
+          # Kubernetes manifests name the role image tags too; bump the version part and
+          # keep the -role suffix. `find` so a nested layout stays covered.
+          if [ -d kubernetes/manifest ]; then
+            find kubernetes/manifest -type f -name '*.yaml' -print0 \
+              | xargs -0 -r sed -i -E "s|ghcr\.io/mathewmusango/emuplane:[0-9]+\.[0-9]+\.[0-9]+|ghcr.io/mathewmusango/emuplane:${tag#v}|g"
+          fi
+          # Helm values name the role tags on a `tag:` line; bump the version and keep
+          # the -role suffix. The emulator tag (1.5.45-full) is not a role, so it stays.
+          if [ -d kubernetes/helm ]; then
+            find kubernetes/helm -type f -name 'values.yaml' -print0 \
+              | xargs -0 -r sed -i -E "s~(tag:[[:space:]]*\"?)[0-9]+\.[0-9]+\.[0-9]+(-(web|gateway|bootstrap))~\1${tag#v}\2~g"
+          fi
           # No EP_VERSION to stamp: the image bakes its version from this same CHANGELOG entry.
           # A page that names a release outright follows it, like the compose pins.
           pages=$(grep -rl "ghcr.io/mathewmusango/emuplane:" site/docs || true)

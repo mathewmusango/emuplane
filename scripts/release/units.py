@@ -94,11 +94,32 @@ def compose_tags(root: Path) -> dict[str, str]:
     return tags
 
 
+KUBERNETES_IMAGE = re.compile(r"ghcr\.io/[^:\s]+/emuplane:(\d+\.\d+\.\d+)")
+# Helm values keep the repository and the tag apart, so a role tag is matched on its
+# own `tag:` line; the emulator's `1.5.45-full` is not a role and is not counted.
+KUBERNETES_ROLE_TAG = re.compile(r"tag:[ \t]*\"?(\d+\.\d+\.\d+)-(?:web|gateway|bootstrap)\b")
+
+
+def kubernetes_tags(root: Path) -> set[str]:
+    """Every release image tag named in the Kubernetes config, nested or flat."""
+    directory = root / "kubernetes"
+    if not directory.is_dir():
+        return set()
+    tags: set[str] = set()
+    for path in directory.rglob("*"):
+        if path.is_file() and path.suffix in {".yaml", ".yml"}:
+            text = path.read_text(encoding="utf-8")
+            tags.update(KUBERNETES_IMAGE.findall(text))
+            tags.update(KUBERNETES_ROLE_TAG.findall(text))
+    return tags
+
+
 def report(root: Path, version: str, number: str = "") -> list[dict]:
     """Each unit with whether it is present; `version` is the tag, `number` its bare form."""
     bare = number or version.lstrip("v")
     docs = docs_versions(root)
     tags = compose_tags(root)
+    kubernetes = kubernetes_tags(root)
     return [
         {"unit": "git tag", "expected": version, "present": tag_exists(root, version)},
         {"unit": "CHANGELOG.md", "expected": f"## [{version}]", "present": changelog_has(root, version)},
@@ -112,6 +133,11 @@ def report(root: Path, version: str, number: str = "") -> list[dict]:
             "unit": "compose image tags",
             "expected": f"every compose file at {bare}",
             "present": bool(tags) and set(tags.values()) == {bare},
+        },
+        {
+            "unit": "kubernetes image tags",
+            "expected": f"every kubernetes image at {bare}",
+            "present": bool(kubernetes) and kubernetes == {bare},
         },
     ]
 
