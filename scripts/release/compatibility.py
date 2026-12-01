@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Check the compatibility chain, print the CI matrix, or inspect two emulator checkouts.
 
-    python3 scripts/compatibility.py --check
-    python3 scripts/compatibility.py --matrix
-    python3 scripts/compatibility.py --bookends
-    python3 scripts/compatibility.py --diff ../.scratch/ministack-src-1543 ../.scratch/ministack-src-1544
+    python3 scripts/release/compatibility.py --check
+    python3 scripts/release/compatibility.py --matrix
+    python3 scripts/release/compatibility.py --bookends
+    python3 scripts/release/compatibility.py --diff ../.scratch/ministack-src-1543 ../.scratch/ministack-src-1544
 
 `--matrix` is the whole window (the nightly sweep); `--bookends` is the floor and
 the ceiling, which is what the pull request path runs. `--diff` is the source
@@ -23,7 +23,7 @@ import re
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "control"))
 
 from compatibility import Compatibility, load, split, version_tuple  # noqa: E402

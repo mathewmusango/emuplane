@@ -73,7 +73,7 @@ one reader:
 
 ```bash
 npm run api                    # this table (reads the control checkout named by CONTROL_SRC)
-python3 scripts/openapi.py     # openapi.json; --check fails when it is stale
+python3 scripts/docs/openapi.py     # openapi.json; --check fails when it is stale
 ```
 
 <!-- routes:begin -->

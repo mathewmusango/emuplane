@@ -12,7 +12,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent.parent
 # The emulator checkout the S3 tests and the coverage check read.
 EMULATOR = Path(os.environ.get("EP_EMULATOR_SRC") or ROOT.parent / "ministack-src")
 MANIFEST = ROOT / "qa" / "tasks.json"
@@ -128,7 +128,7 @@ def test_python() -> list[str]:
 def coverage() -> list[str]:
     """Every generated coverage page is checked, so a stale one is a failure; without the emulator checkout it passes."""
     readme = EMULATOR / "README.md"
-    script = ROOT / "scripts" / "coverage.py"
+    script = ROOT / "scripts" / "coverage" / "coverage.py"
     if not readme.is_file() or not script.is_file():
         print("ministack-src is not checked out: skipped the coverage check")
         return []
@@ -149,25 +149,25 @@ def coverage() -> list[str]:
     return (
         []
         if result.returncode == 0
-        else ["a coverage page is out of date: run scripts/coverage.py"]
+        else ["a coverage page is out of date: run scripts/coverage/coverage.py"]
     )
 
 
 def openapi() -> list[str]:
     """The spec is generated from the control's routes, so a stale one is a failure."""
-    script = ROOT / "scripts" / "openapi.py"
+    script = ROOT / "scripts" / "docs" / "openapi.py"
     result = subprocess.run([sys.executable, str(script), "--check"], cwd=ROOT)
-    return [] if result.returncode == 0 else ["openapi.json is out of date: run scripts/openapi.py"]
+    return [] if result.returncode == 0 else ["openapi.json is out of date: run scripts/docs/openapi.py"]
 
 
 def compatibility() -> list[str]:
     """The support window's chain is data; a malformed chain is a failure before any gate reads it."""
-    script = ROOT / "scripts" / "compatibility.py"
+    script = ROOT / "scripts" / "release" / "compatibility.py"
     result = subprocess.run([sys.executable, str(script), "--check"], cwd=ROOT)
     return (
         []
         if result.returncode == 0
-        else ["compatibility.json is invalid: run scripts/compatibility.py --check"]
+        else ["compatibility.json is invalid: run scripts/release/compatibility.py --check"]
     )
 
 

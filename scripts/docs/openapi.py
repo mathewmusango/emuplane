@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Write `openapi.json` from the control's own route table.
 
-    python3 scripts/openapi.py           # rewrite the document
-    python3 scripts/openapi.py --check   # fail when the document is stale
+    python3 scripts/docs/openapi.py           # rewrite the document
+    python3 scripts/docs/openapi.py --check   # fail when the document is stale
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from pathlib import Path
 
 from control_routes import routes, shape
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent.parent
 APP = ROOT / "control" / "web.py"
 # The version constant belongs to the shared layer the handlers are built from.
 SHARED = ROOT / "control" / "core" / "state.py"
@@ -61,7 +61,7 @@ def document(found: list[tuple[str, str]], version: str) -> dict[str, object]:
             "version": version,
             "description": (
                 "The console's own HTTP API, served on the control port. Generated "
-                "from control/web.py by scripts/openapi.py. The AWS gateway on "
+                "from control/web.py by scripts/docs/openapi.py. The AWS gateway on "
                 "port 4571 is a different API and is not described here."
             ),
         },
@@ -102,7 +102,7 @@ def main() -> int:
     if args.check:
         current = SPEC.read_text(encoding="utf-8") if SPEC.is_file() else ""
         if current != text:
-            print("openapi.json is out of date: run scripts/openapi.py", file=sys.stderr)
+            print("openapi.json is out of date: run scripts/docs/openapi.py", file=sys.stderr)
             return 1
         print(f"openapi.json is current ({len(json.loads(text)['paths'])} paths)")
         return 0

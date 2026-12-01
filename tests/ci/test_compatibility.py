@@ -91,7 +91,7 @@ def test_a_removed_operation_is_disabled_from_the_version_that_removed_it():
 
 def test_the_checked_in_data_passes_its_own_check():
     result = subprocess.run(
-        [sys.executable, str(ROOT / "scripts" / "compatibility.py"), "--check"],
+        [sys.executable, str(ROOT / "scripts" / "release" / "compatibility.py"), "--check"],
         cwd=ROOT,
         text=True,
         capture_output=True,
@@ -102,7 +102,7 @@ def test_the_checked_in_data_passes_its_own_check():
 
 def test_the_matrix_is_the_window_as_tags():
     result = subprocess.run(
-        [sys.executable, str(ROOT / "scripts" / "compatibility.py"), "--matrix"],
+        [sys.executable, str(ROOT / "scripts" / "release" / "compatibility.py"), "--matrix"],
         cwd=ROOT,
         text=True,
         capture_output=True,
@@ -119,7 +119,7 @@ def test_the_matrix_is_the_window_as_tags():
 
 def test_the_ceiling_is_printed_for_the_workflows():
     result = subprocess.run(
-        [sys.executable, str(ROOT / "scripts" / "compatibility.py"), "--ceiling"],
+        [sys.executable, str(ROOT / "scripts" / "release" / "compatibility.py"), "--ceiling"],
         cwd=ROOT,
         text=True,
         capture_output=True,
@@ -130,7 +130,7 @@ def test_the_ceiling_is_printed_for_the_workflows():
 
 def test_the_bookends_are_the_floor_and_the_ceiling():
     result = subprocess.run(
-        [sys.executable, str(ROOT / "scripts" / "compatibility.py"), "--bookends"],
+        [sys.executable, str(ROOT / "scripts" / "release" / "compatibility.py"), "--bookends"],
         cwd=ROOT,
         text=True,
         capture_output=True,

@@ -5,8 +5,8 @@ Two sources, both already in the repository: `changelog.json` decides which labe
 release notes use (and their colours), `modules.json` adds the `module:*` axis so an
 issue can say *what* it changes as well as *how* the release notes should read.
 
-    python3 scripts/labels.py            # print the gh commands
-    python3 scripts/labels.py --apply    # run them (needs an authenticated gh)
+    python3 scripts/release/labels.py            # print the gh commands
+    python3 scripts/release/labels.py --apply    # run them (needs an authenticated gh)
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent.parent
 GITHUB = ROOT / ".github"
 
 

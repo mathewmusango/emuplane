@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT / "scripts" / "checks"))
 
 import badges  # noqa: E402
 
@@ -104,7 +104,7 @@ def test_the_state_is_what_the_next_run_reads():
 
 def test_the_workflow_publishes_the_badges():
     text = (ROOT / ".github" / "workflows" / "badges.yml").read_text(encoding="utf-8")
-    assert "scripts/badges.py" in text
+    assert "scripts/checks/badges.py" in text
     assert "ci/badges" in text
     assert "--state" in text
     # A push proves only the bookends, so the nightly has to repaint the middle.

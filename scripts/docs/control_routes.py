@@ -1,7 +1,7 @@
 """Read the control's route table out of `control/web.py`.
 
 One reader for both consumers — the docs page (`site/scripts/api_reference.py`)
-and the OpenAPI document (`scripts/openapi.py`) — so the two cannot drift.
+and the OpenAPI document (`scripts/docs/openapi.py`) — so the two cannot drift.
 """
 
 from __future__ import annotations

@@ -37,11 +37,11 @@ jobs:
       - name: Validate the chain, then read the window
         id: window
         run: |
-          python3 scripts/compatibility.py --check
+          python3 scripts/release/compatibility.py --check
           {
-            echo "tags=$(python3 scripts/compatibility.py --matrix)"
-            echo "bookends=$(python3 scripts/compatibility.py --bookends)"
-            echo "ceiling=$(python3 scripts/compatibility.py --ceiling)"
+            echo "tags=$(python3 scripts/release/compatibility.py --matrix)"
+            echo "bookends=$(python3 scripts/release/compatibility.py --bookends)"
+            echo "ceiling=$(python3 scripts/release/compatibility.py --ceiling)"
           } >> "$GITHUB_OUTPUT"
 
   # The S3 and access-point tests import the emulator's own service modules, so they
@@ -93,10 +93,10 @@ jobs:
         # File-only checks: one interpreter is enough, and they do not depend on
         # the Python version under test.
         if: matrix.python-version == '3.13'
-        run: python3 scripts/coverage.py --check
+        run: python3 scripts/coverage/coverage.py --check
       - name: Ledger, secrets and compile checks
         if: matrix.python-version == '3.13'
-        run: python3 scripts/qa_check.py
+        run: python3 scripts/checks/qa_check.py
 
   # The two ends of the promise on every push: the floor (oldest supported release)
   # and the ceiling (what the image ships). The three in between are proven nightly

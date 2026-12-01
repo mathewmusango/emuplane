@@ -13,7 +13,7 @@ PAGE = ROOT / "docs" / "reference" / "control-api.md"
 BEGIN = "<!-- routes:begin -->"
 END = "<!-- routes:end -->"
 
-sys.path.insert(0, str(REPOSITORY / "scripts"))
+sys.path.insert(0, str(REPOSITORY / "scripts" / "docs"))
 
 from control_routes import API, routes  # noqa: E402
 

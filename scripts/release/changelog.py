@@ -6,8 +6,8 @@ The unit is the issue: its label picks the section, and its title — or a
 issue closed is appended as a short SHA, so a bullet can be traced to the change that
 made it true; an issue closed by hand simply carries no SHA.
 
-  scripts/changelog.py --version v0.2.0 --write     # insert the section
-  scripts/changelog.py --version v0.2.0 --check     # fail when it is missing
+  scripts/release/changelog.py --version v0.2.0 --write     # insert the section
+  scripts/release/changelog.py --version v0.2.0 --check     # fail when it is missing
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ from http.client import HTTPSConnection
 from pathlib import Path
 from urllib.parse import quote
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent.parent
 CONFIG = ROOT / ".github" / "changelog.json"
 FILE = ROOT / "CHANGELOG.md"
 API_HOST = "api.github.com"
@@ -155,7 +155,7 @@ def check(text: str, version: str) -> int:
         return 0
     print(
         f"CHANGELOG.md has no section for {version}: "
-        f"run scripts/changelog.py --version {version} --write before tagging",
+        f"run scripts/release/changelog.py --version {version} --write before tagging",
         file=sys.stderr,
     )
     return 1

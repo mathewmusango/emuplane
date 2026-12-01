@@ -66,7 +66,7 @@ review, and nobody pushes to it, including the owner.
 ```bash
 # The Python suite reads the emulator's source; point it at a checkout of the tag under test.
 export EP_EMULATOR_SRC=/tmp/ministack
-python3 scripts/qa_check.py --tests
+python3 scripts/checks/qa_check.py --tests
 cd web && npx tsc --noEmit && npm test
 npm --prefix site run build
 ```
@@ -82,7 +82,7 @@ pages are `/emuplane/docs/next/…`). `npm --prefix site run serve` serves the l
 `build/` and never watches, so a page edited after that build looks unchanged until
 the next build — run `build` before pushing either way.
 
-[qa]: scripts/qa_check.py
+[qa]: scripts/checks/qa_check.py
 [web]: web
 [docs-site]: site
 

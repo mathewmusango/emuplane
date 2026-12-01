@@ -51,7 +51,7 @@ jobs:
             -H "Accept: application/vnd.github.raw" > "${RUNNER_TEMP}/state.json" 2>/dev/null \
             || rm -f "${RUNNER_TEMP}/state.json"
       - name: Render the badges
-        run: python3 scripts/badges.py --jobs "${RUNNER_TEMP}/jobs.json" --state "${RUNNER_TEMP}/state.json" --out "${RUNNER_TEMP}/badges"
+        run: python3 scripts/checks/badges.py --jobs "${RUNNER_TEMP}/jobs.json" --state "${RUNNER_TEMP}/state.json" --out "${RUNNER_TEMP}/badges"
       - name: Publish the badge branch
         run: |
           cd "${RUNNER_TEMP}/badges"
