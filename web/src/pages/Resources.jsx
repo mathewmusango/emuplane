@@ -36,9 +36,12 @@ export default function Resources() {
   const { service: routeService } = useParams()
   const navigate = useNavigate()
   const location = useLocation()
-  const { account, region, setRegion, meta } = useSession()
-  const [searchParams, setSearchParams] = useSearchParams()
+  const { account, region: sessionRegion, setRegion, meta } = useSession()
+  const [searchParams] = useSearchParams()
   const urlRegion = searchParams.get('region') || ''
+  // The address bar is the page's region: after a Back it may still name the previous page's region,
+  // while the session has already moved on, so reading the session here would show the wrong list.
+  const region = urlRegion || sessionRegion
   const { addRecent } = useRecent(meta?.me?.account)
 
   const service = routeService || 's3'
@@ -51,21 +54,17 @@ export default function Resources() {
   const [flash, setFlash] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  // A link carries the region it was made in: adopt it once at mount, or the picker's choice gets undone.
+  // A link carries the region it was made in: adopt it once at mount, so the picker and the
+  // stored session agree with the page. Writing the URL again from the session is the shell's job
+  // (`changeRegion` does it on a pick), and doing it here as well fights the browser's Back button.
   const adopted = useRef(false)
   useEffect(() => {
     if (adopted.current) return
     adopted.current = true
-    if (urlRegion && urlRegion !== region) setRegion(urlRegion)
+    if (urlRegion && urlRegion !== sessionRegion) setRegion(urlRegion)
     // Mount only: the URL seeds the page, it does not own it afterwards.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-
-  // From then on the URL follows the selection, so a copied link reproduces it.
-  useEffect(() => {
-    if (urlRegion === region) return
-    setSearchParams({ region }, { replace: true })
-  }, [region, urlRegion, setSearchParams])
 
   const [selected, setSelected] = useState([])
   const [confirmingDelete, setConfirmingDelete] = useState(null)

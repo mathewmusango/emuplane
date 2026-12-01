@@ -162,6 +162,66 @@ describe('s3', () => {
     )
   })
 
+  it('leaves the address bar alone when Back returns to the list', async () => {
+    // The list used to write the session's region into the URL while the session wrote the URL's
+    // region back into itself, so Back to `/s3/home?region=us-east-1` after visiting a west bucket
+    // made the two effects overwrite each other forever.
+    pinRegion('us-east-1')
+    const browse = RESPONSES['/api/browse']
+    RESPONSES['/api/browse'] = {
+      ...browse,
+      resources: [...browse.resources, WEST_BUCKET],
+    }
+    const realReplace = window.history.replaceState.bind(window.history)
+    const realPush = window.history.pushState.bind(window.history)
+    const writes = []
+    try {
+      window.history.replaceState({}, '', '/s3/home?region=us-east-1')
+      render(
+        <BrowserRouter>
+          <SessionProvider>
+            <App />
+          </SessionProvider>
+        </BrowserRouter>,
+      )
+      expect(await screen.findAllByText('General purpose buckets')).toBeTruthy()
+
+      vi.spyOn(window.history, 'replaceState').mockImplementation((state, title, url) => {
+        writes.push(String(url))
+        return realReplace(state, title, url)
+      })
+      vi.spyOn(window.history, 'pushState').mockImplementation((state, title, url) => {
+        writes.push(String(url))
+        return realPush(state, title, url)
+      })
+
+      fireEvent.click(await screen.findByRole('button', { name: 'west-bucket' }))
+      await waitFor(() =>
+        expect(window.location.pathname + window.location.search).toBe(
+          '/s3/buckets/west-bucket?region=us-west-2',
+        ),
+      )
+
+      window.history.back()
+      await waitFor(() =>
+        expect(window.location.pathname + window.location.search).toBe(
+          '/s3/home?region=us-east-1',
+        ),
+      )
+      // Give a looping effect time to fire again, then check the URL stayed where Back put it.
+      await new Promise((resolve) => setTimeout(resolve, 300))
+      expect(window.location.pathname + window.location.search).toBe(
+        '/s3/home?region=us-east-1',
+      )
+      expect(writes.filter((url) => url.startsWith('/s3/home'))).toEqual([])
+      await screen.findByRole('button', { name: /N\. Virginia/ })
+    } finally {
+      RESPONSES['/api/browse'] = browse
+      window.history.replaceState = realReplace
+      window.history.pushState = realPush
+    }
+  })
+
   it('follows the region picker into the URL', async () => {
     pinRegion('us-east-1')
     const Probe = () => {
