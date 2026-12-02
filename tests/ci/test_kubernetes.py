@@ -105,6 +105,17 @@ def test_a_chart_that_waits_for_ministack_may_reach_it():
         assert "port: 4566" in text, policy
 
 
+def test_every_workload_pins_apparmor():
+    """A pod that names its seccomp profile names its AppArmor profile too."""
+    for path in sorted(KUBERNETES.rglob("*")):
+        if path.suffix not in {".yaml", ".tpl"}:
+            continue
+        text = path.read_text(encoding="utf-8")
+        if "seccompProfile" not in text:
+            continue
+        assert "appArmorProfile" in text, path
+
+
 def test_the_console_reaches_the_emulator_only_through_the_gateway():
     """The web is a client: it waits for the gateway, and MiniStack does not admit it."""
     chart = KUBERNETES / "helm/emuplane/charts/web"

@@ -27,6 +27,8 @@ spec:
       securityContext:
         seccompProfile:
           type: RuntimeDefault
+        appArmorProfile:
+          type: RuntimeDefault
       containers:
         - name: ministack
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
