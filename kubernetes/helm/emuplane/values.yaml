@@ -1,6 +1,4 @@
-namespace: emuplane
-createNamespace: true
-
+# The release namespace is the install namespace, chosen on the command line.
 backendUrl: http://ministack:4566
 
 # Deny every flow in the namespace; the per-component policies open what is needed.

@@ -14,22 +14,26 @@ full image that serves the console and the gateway in one process.
 | `manifest/` | plain YAML, one folder per component; `shared/` holds the Namespace, ConfigMap, Secret and bootstrap Job |
 | `kustomize/base/` | a `microservices` base and a `full` base over `manifest/` |
 | `kustomize/overlays/` | `local` (microservices) and `full` |
-| `helm/emuplane/` | the umbrella chart: Namespace, ConfigMap, Secret and the wiring |
-| `helm/emuplane/charts/` | one chart per component |
+| `helm/emuplane/` | the umbrella chart: ConfigMap, Secret and the wiring |
+| `helm/<component>/` | one chart per component, each installable on its own |
 | `argo-cd/` | one Application per shape |
 
 ### The charts
 
-`helm/emuplane` is the whole workload. Each component is its own chart under `charts/`,
-so it can be rendered or installed alone:
+`helm/emuplane` is the whole workload. Each component is its own chart at
+`helm/<component>/`, so it can be installed alone:
 
 | Chart | What it is |
 | --- | --- |
-| `charts/ministack` | the emulator and its volume |
-| `charts/bootstrap` | the first-setup Job |
-| `charts/gateway` | the gateway |
-| `charts/web` | the console |
-| `charts/full` | the console and the gateway in one process |
+| `helm/ministack` | the emulator and its volume |
+| `helm/emuplane-bootstrap` | the first-setup Job |
+| `helm/emuplane-gateway` | the gateway |
+| `helm/emuplane-web` | the console |
+| `helm/emuplane-full` | the console and the gateway in one process |
+
+The umbrella names them as `file://` dependencies, so a checkout builds them once before
+it renders: `helm dependency build kubernetes/helm/emuplane` (writes gitignored `.tgz`
+files under `charts/`). Argo CD runs that build itself when a render needs it.
 
 `global.microservices.enabled=true` swaps the all-in-one image for the three role
 charts; the umbrella passes the wiring (`backendUrl`, `clientUrl`) and owns the shared
@@ -55,14 +59,18 @@ kubectl apply -R -f kubernetes/manifest/shared \
   -f kubernetes/manifest/microservices/ministack -f kubernetes/manifest/full
 
 # the chart (the all-in-one `full` image by default)
-helm install emuplane kubernetes/helm/emuplane
+helm dependency build kubernetes/helm/emuplane
+helm install emuplane kubernetes/helm/emuplane \
+  --namespace emuplane --create-namespace
 
 # the role-image split (gateway + web instead of the all-in-one)
 helm install emuplane kubernetes/helm/emuplane \
+  --namespace emuplane --create-namespace \
   --set global.microservices.enabled=true
 
 # one component on its own
-helm template gateway kubernetes/helm/emuplane/charts/gateway
+helm install ministack kubernetes/helm/ministack \
+  --namespace emuplane-mini --create-namespace
 
 # kustomize (the bases read the manifests two directories up)
 kubectl kustomize --load-restrictor LoadRestrictionsNone \
@@ -78,6 +86,20 @@ kubectl apply -f kubernetes/argo-cd/full/application.yaml
 
 Both Applications write the same Namespace, ConfigMap and Secret, so apply one or the
 other in a given cluster, not both.
+
+### From the chart repository
+
+The charts are published with the docs site:
+
+```bash
+helm repo add emuplane https://mathewmusango.github.io/emuplane/charts
+helm repo update
+helm install emuplane emuplane/emuplane \
+  --namespace emuplane --create-namespace
+```
+
+`emuplane-bootstrap`, `emuplane-gateway`, `emuplane-web` and `ministack` are installable
+on their own; a published chart bundles its dependencies.
 
 MiniStack is a **StatefulSet by default** (one pod, `volumeClaimTemplates`). To use a
 Deployment instead, apply `kubernetes/manifest/alternatives/ministack/{10-pvc,11-deployment}.yaml`

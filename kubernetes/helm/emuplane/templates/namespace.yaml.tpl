@@ -1,9 +1,0 @@
-{{- if .Values.createNamespace }}
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: {{ .Values.namespace }}
-  labels:
-    app.kubernetes.io/part-of: emuplane
-    pod-security.kubernetes.io/enforce: baseline
-{{- end }}

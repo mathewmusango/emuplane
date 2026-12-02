@@ -8,6 +8,9 @@ control that defaults its store to its own gateway instead of the emulator.
 
 from __future__ import annotations
 
+import json
+import subprocess
+import sys
 from pathlib import Path
 
 import yaml
@@ -50,8 +53,8 @@ def test_the_full_deployment_signs_its_store_at_the_emulator():
     """`127.0.0.1:4571` is the control's own gateway; the store lives in MiniStack."""
     workspaces = [
         KUBERNETES / "manifest/full/50-deployment.yaml",
-        KUBERNETES / "helm/emuplane/charts/full/templates/full.yaml.tpl",
-        KUBERNETES / "helm/emuplane/charts/gateway/templates/gateway.yaml.tpl",
+        KUBERNETES / "helm/emuplane-full/templates/full.yaml.tpl",
+        KUBERNETES / "helm/emuplane-gateway/templates/gateway.yaml.tpl",
     ]
     for path in workspaces:
         text = path.read_text(encoding="utf-8")
@@ -71,8 +74,8 @@ def test_ministack_is_immune_to_the_gateway_service_links():
         KUBERNETES / "manifest/microservices/ministack/11-statefulset.yaml",
         KUBERNETES / "manifest/alternatives/ministack/11-deployment.yaml",
         KUBERNETES / "manifest/alternatives/ministack/11-statefulset-podman.yaml",
-        KUBERNETES / "helm/emuplane/charts/ministack/templates/statefulset.yaml.tpl",
-        KUBERNETES / "helm/emuplane/charts/ministack/templates/deployment.yaml.tpl",
+        KUBERNETES / "helm/ministack/templates/statefulset.yaml.tpl",
+        KUBERNETES / "helm/ministack/templates/deployment.yaml.tpl",
     ]
     for path in sources:
         text = path.read_text(encoding="utf-8")
@@ -80,13 +83,60 @@ def test_ministack_is_immune_to_the_gateway_service_links():
         assert "name: GATEWAY_PORT" in text, path
 
 
+def test_the_chart_does_not_choose_its_namespace():
+    """Helm installs into the release namespace; a chart that creates one strands it in `default`."""
+    chart = KUBERNETES / "helm/emuplane"
+    values = _load(chart / "values.yaml")
+    assert "namespace" not in values
+    assert "createNamespace" not in values
+    assert not (chart / "templates/namespace.yaml.tpl").exists()
+
+
 def test_the_chart_conditions_the_role_images_on_the_one_switch():
     chart = _load(KUBERNETES / "helm/emuplane/Chart.yaml")
     conditions = {dep["name"]: dep.get("condition") for dep in chart["dependencies"]}
-    assert conditions["gateway"] == "global.microservices.enabled"
-    assert conditions["web"] == "global.microservices.enabled"
+    assert conditions["emuplane-gateway"] == "global.microservices.enabled"
+    assert conditions["emuplane-web"] == "global.microservices.enabled"
     assert conditions["ministack"] is None
-    assert conditions["bootstrap"] is None
+    assert conditions["emuplane-bootstrap"] is None
+
+
+def test_every_chart_is_named_for_the_repository():
+    """A chart published to a shared index cannot be called `web` or `full`."""
+    for directory in sorted((KUBERNETES / "helm").iterdir()):
+        if not directory.is_dir():
+            continue
+        chart = _load(directory / "Chart.yaml")
+        assert chart["name"] == directory.name, directory
+
+
+def test_the_umbrella_wires_the_sibling_charts_by_file_url():
+    """The component charts live once, as siblings; the umbrella vendors them at build time."""
+    chart = _load(KUBERNETES / "helm/emuplane/Chart.yaml")
+    for dep in chart["dependencies"]:
+        assert dep["repository"] == f"file://../{dep['name']}", dep
+        assert dep.get("alias") in {"bootstrap", "gateway", "web", "ministack", "full"}, dep
+        sibling = KUBERNETES / "helm" / dep["name"] / "Chart.yaml"
+        assert _load(sibling)["version"] == dep["version"], dep
+
+
+def test_every_chart_moves_with_the_release():
+    """One version for all six charts, so a published set is internally consistent."""
+    versions = json.loads((ROOT / "site" / "versions.json").read_text(encoding="utf-8"))
+    for directory in sorted((KUBERNETES / "helm").iterdir()):
+        if not directory.is_dir():
+            continue
+        chart = _load(directory / "Chart.yaml")
+        assert chart["version"] == versions[0], directory
+
+
+def test_the_published_chart_set_is_consistent():
+    result = subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "release" / "charts.py"), "--check"],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
 
 
 def test_a_chart_that_waits_for_ministack_may_reach_it():
@@ -139,7 +189,7 @@ def test_the_umbrella_can_close_the_namespace():
 
 def test_the_console_reaches_the_emulator_only_through_the_gateway():
     """The web is a client: it waits for the gateway, and MiniStack does not admit it."""
-    chart = KUBERNETES / "helm/emuplane/charts/web"
+    chart = KUBERNETES / "helm/emuplane-web"
     templates = "".join(
         path.read_text(encoding="utf-8") for path in chart.rglob("*.tpl")
     )
@@ -148,7 +198,7 @@ def test_the_console_reaches_the_emulator_only_through_the_gateway():
     assert "ministack" not in (chart / "templates/networkpolicy.yaml.tpl").read_text()
     manifest = (KUBERNETES / "manifest/microservices/web/40-deployment.yaml").read_text()
     assert 'socket.create_connection(("gateway", 4571)' in manifest
-    ingress = (KUBERNETES / "helm/emuplane/charts/ministack/templates/networkpolicy.yaml.tpl").read_text()
+    ingress = (KUBERNETES / "helm/ministack/templates/networkpolicy.yaml.tpl").read_text()
     for name in ("gateway", "emuplane", "bootstrap"):
         assert f"app.kubernetes.io/name: {name}" in ingress
     admitted = ingress.split("  ingress:", 1)[1].split("  egress:", 1)[0]

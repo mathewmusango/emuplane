@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+"""Package the Helm charts and build the chart repository the docs site serves.
+
+    python3 scripts/release/charts.py --check
+    python3 scripts/release/charts.py --destination site/static/charts
+
+`--check` is the gate: every published chart exists, is named for the repository
+rather than for a folder, and carries the release the docs serve. `--destination`
+builds the umbrella's dependencies, packages each chart there and writes
+`index.yaml`, merging the index already published so an older release stays
+installable.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import subprocess
+import sys
+import tempfile
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent.parent
+HELM = ROOT / "kubernetes" / "helm"
+UMBRELLA = HELM / "emuplane"
+# What a user installs by name. `emuplane-full` is the umbrella's other shape, not published.
+PUBLISHED = (
+    "emuplane",
+    "emuplane-bootstrap",
+    "emuplane-gateway",
+    "emuplane-web",
+    "ministack",
+)
+ALIASES = {"bootstrap", "gateway", "web", "ministack", "full"}
+URL = "https://mathewmusango.github.io/emuplane/charts"
+
+NAME = re.compile(r"^name:[ \t]*(\S+)[ \t]*$", re.MULTILINE)
+VERSION = re.compile(r"^version:[ \t]*\"?(\d+\.\d+\.\d+)\"?[ \t]*$", re.MULTILINE)
+
+
+def dependencies(text: str) -> list[dict[str, str]]:
+    """The `dependencies:` blocks of a Chart.yaml, key by key."""
+    start = text.find("\ndependencies:")
+    if start < 0:
+        return []
+    found: list[dict[str, str]] = []
+    current: dict[str, str] | None = None
+    for line in text[start:].splitlines()[1:]:
+        if line.strip().startswith("- "):
+            current = {}
+            found.append(current)
+            line = line.strip()[2:]
+        if current is None or ":" not in line:
+            continue
+        key, _, value = line.partition(":")
+        if key.strip():
+            current[key.strip()] = value.strip()
+    return found
+
+
+def release() -> str:
+    """The version the docs site serves; every chart carries it."""
+    versions = json.loads((ROOT / "site" / "versions.json").read_text(encoding="utf-8"))
+    return str(versions[0])
+
+
+def check() -> list[str]:
+    problems: list[str] = []
+    version = release()
+    for name in PUBLISHED:
+        path = HELM / name / "Chart.yaml"
+        if not path.is_file():
+            problems.append(f"{name}: no chart at kubernetes/helm/{name}")
+            continue
+        text = path.read_text(encoding="utf-8")
+        declared = NAME.search(text)
+        if not declared or declared.group(1) != name:
+            problems.append(f"{name}: Chart.yaml names {declared.group(1) if declared else 'nothing'}")
+        found = VERSION.search(text)
+        if not found or found.group(1) != version:
+            problems.append(f"{name}: version is {found.group(1) if found else 'missing'}, site serves {version}")
+    umbrella = UMBRELLA / "Chart.yaml"
+    if not umbrella.is_file():
+        return problems + ["the umbrella chart is missing"]
+    for dep in dependencies(umbrella.read_text(encoding="utf-8")):
+        name = dep.get("name", "")
+        if dep.get("repository") != f"file://../{name}":
+            problems.append(f"emuplane: {name} is not wired as file://../{name}")
+        if dep.get("alias") not in ALIASES:
+            problems.append(f"emuplane: {name} has no alias for the values")
+        if dep.get("version") != version:
+            problems.append(f"emuplane: {name} is pinned at {dep.get('version')}, site serves {version}")
+    return problems
+
+
+def fetch(url: str, destination: Path) -> bool:
+    """The index already published, so an older release stays installable."""
+    try:
+        with urllib.request.urlopen(url, timeout=10) as response:
+            destination.write_bytes(response.read())
+    except (urllib.error.URLError, OSError):
+        return False
+    return True
+
+
+def package(destination: Path, url: str, merge: bool) -> int:
+    destination.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["helm", "dependency", "build", str(UMBRELLA)], check=True)
+    for name in PUBLISHED:
+        subprocess.run(
+            ["helm", "package", str(HELM / name), "--destination", str(destination)],
+            check=True,
+            stdout=subprocess.DEVNULL,
+        )
+    with tempfile.TemporaryDirectory() as scratch:
+        previous = Path(scratch) / "index.yaml"
+        args = ["helm", "repo", "index", str(destination), "--url", url]
+        if merge and fetch(f"{url.rstrip('/')}/index.yaml", previous):
+            args += ["--merge", str(previous)]
+        subprocess.run(args, check=True)
+    print(f"charts: {len(PUBLISHED)} packaged into {destination}, index at {url}")
+    return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--check", action="store_true", help="validate the charts without packaging")
+    parser.add_argument("--destination", type=Path, default=ROOT / "site" / "static" / "charts")
+    parser.add_argument("--url", default=URL, help="the address the index is served from")
+    parser.add_argument("--no-merge", action="store_true", help="do not keep the published versions")
+    args = parser.parse_args()
+
+    problems = check()
+    if problems:
+        for problem in problems:
+            print(f"charts: {problem}", file=sys.stderr)
+        return 1
+    if args.check:
+        print(f"charts: {len(PUBLISHED)} published charts, all at {release()}")
+        return 0
+    return package(args.destination, args.url, not args.no_merge)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

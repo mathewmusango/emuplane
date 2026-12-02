@@ -79,6 +79,15 @@ jobs:
             find kubernetes/helm -type f -name 'values.yaml' -print0 \
               | xargs -0 -r sed -i -E "s~(tag:[[:space:]]*\"?)[0-9]+\.[0-9]+\.[0-9]+(-(web|gateway|bootstrap))?[[:space:]]*$~\\1${tag#v}\\2~g"
           fi
+          # Moves every chart version with the release, the umbrella's pins included.
+          for chart in kubernetes/helm/*/Chart.yaml; do
+            sed -i -E "s|^version: .*|version: ${tag#v}|" "$chart"
+            case "$chart" in
+              */ministack/Chart.yaml) ;;
+              *) sed -i -E "s|^appVersion: .*|appVersion: \"${tag#v}\"|" "$chart" ;;
+            esac
+          done
+          sed -i -E "s|^    version: [0-9]+\.[0-9]+\.[0-9]+|    version: ${tag#v}|" kubernetes/helm/emuplane/Chart.yaml
           # Pages that name a release follow it, like the compose pins.
           pages=$(grep -rl "ghcr.io/mathewmusango/emuplane:" site/docs || true)
           while IFS= read -r page; do
