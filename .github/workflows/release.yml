@@ -93,7 +93,8 @@ jobs:
     needs: [image, release]
     permissions:
       contents: write
-      packages: read
+      packages: write
+      id-token: write
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -102,6 +103,15 @@ jobs:
           persist-credentials: false
       - name: Sign in to the registry
         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Sign each image's digest, keyless
+        run: |
+          set -euo pipefail
+          for suffix in "" -web -gateway -bootstrap; do
+            ref="ghcr.io/${GITHUB_REPOSITORY}:${GITHUB_REF_NAME#v}${suffix}"
+            digest=$(docker buildx imagetools inspect "$ref" --format '{{.Manifest.Digest}}')
+            cosign sign --yes "$ref@$digest"
+          done
       - name: Each image's SBOM, read from the attestation the build attached
         run: |
           set -euo pipefail

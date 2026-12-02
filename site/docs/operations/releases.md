@@ -127,6 +127,20 @@ image. `docker-compose.yml` and `docker-compose.all.yml` pin the all-in-one;
 `docker-compose.roles.yml` runs the role images as four services, the shape a
 Kubernetes deployment uses, where `--role` is the same switch.
 
+### Provenance
+
+Every image digest is signed keyless with Cosign at the tag, and the signature is stored
+in GHCR beside the image:
+
+```bash
+cosign verify ghcr.io/mathewmusango/emuplane:0.13.0 \
+  --certificate-identity-regexp "https://github.com/mathewmusango/emuplane/.*" \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
+A tag resolves to the digest it points at, so verifying the tag verifies the digest
+`IMAGE-DIGEST` names.
+
 `workflow_dispatch` is exempt from the `GITHUB_TOKEN` recursion rule, which is why
 the tagging run can start the release itself without a personal token.
 
@@ -168,6 +182,7 @@ different one.
 | Docs tag references | a page that names `ghcr.io/…/emuplane:X.Y.Z` outright in `site/docs` | `release-plan.yml` rewrites them **before** the freeze, in the release PR |
 | Image tags | GHCR `X.Y.Z`, `latest`, and a `-web` / `-gateway` / `-bootstrap` suffix per role | the image leaf, at the tag |
 | Image digest | the release's `IMAGE-DIGEST`, one line per image | the artifacts job, at the tag |
+| Image signature | cosign keyless, one per image digest, stored in GHCR | the artifacts job, at the tag |
 | SBOM and checksum | one `emuplane-vX.Y.Z[-role].spdx.json` per image, plus `SHA256SUMS` | the artifacts job, from each image's attestation |
 
 `scripts/release/units.py --version vX.Y.Z --check` is the guard: it verifies the local
