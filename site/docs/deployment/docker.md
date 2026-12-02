@@ -9,6 +9,10 @@ docker compose --env-file .env.all -f docker-compose.all.yml up -d
 ```
 
 The console answers on `127.0.0.1:4570`, the gateway on `127.0.0.1:4571`.
+With `EP_GATEWAY_AUTH=on`, the gateway verifies every SigV4 signature it receives and the
+control signs with a per-account key instead of the root marker; an IAM user's request is
+forwarded untouched so the emulator still enforces its policies. It is off in this release
+while the images move together.
 `docker compose down` stops it; the named volumes keep the emulator's data.
 
 ## The roles as separate services
