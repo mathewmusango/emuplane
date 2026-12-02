@@ -23,7 +23,3 @@ dependencies:
     repository: file://../emuplane-web
     version: 0.13.0
     condition: global.microservices.enabled
-  - name: emuplane-full
-    alias: full
-    repository: file://../emuplane-full
-    version: 0.13.0

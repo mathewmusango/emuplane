@@ -53,7 +53,7 @@ def test_the_full_deployment_signs_its_store_at_the_emulator():
     """`127.0.0.1:4571` is the control's own gateway; the store lives in MiniStack."""
     workspaces = [
         KUBERNETES / "manifest/full/50-deployment.yaml",
-        KUBERNETES / "helm/emuplane-full/templates/full.yaml.tpl",
+        KUBERNETES / "helm/emuplane/templates/full.yaml.tpl",
         KUBERNETES / "helm/emuplane-gateway/templates/gateway.yaml.tpl",
     ]
     for path in workspaces:
@@ -121,7 +121,7 @@ def test_the_umbrella_wires_the_sibling_charts_by_file_url():
 
 
 def test_every_chart_moves_with_the_release():
-    """One version for all six charts, so a published set is internally consistent."""
+    """One version for all five charts, so a published set is internally consistent."""
     versions = json.loads((ROOT / "site" / "versions.json").read_text(encoding="utf-8"))
     for directory in sorted((KUBERNETES / "helm").iterdir()):
         if not directory.is_dir():
@@ -141,18 +141,24 @@ def test_the_published_chart_set_is_consistent():
 
 def test_a_chart_that_waits_for_ministack_may_reach_it():
     """The gateway and the bootstrap Job poll the emulator, so their egress policy has to allow it."""
-    policies = sorted((KUBERNETES / "helm").rglob("networkpolicy.yaml.tpl"))
-    assert policies, "no NetworkPolicy template found"
-    for policy in policies:
+    charts = {policy.parent for policy in (KUBERNETES / "helm").rglob("*networkpolicy.yaml.tpl")}
+    assert charts, "no NetworkPolicy template found"
+    for directory in sorted(charts):
         waits = any(
             "wait-for-ministack" in sibling.read_text(encoding="utf-8")
-            for sibling in policy.parent.glob("*.tpl")
+            for sibling in directory.glob("*.tpl")
         )
         if not waits:
             continue
-        text = policy.read_text(encoding="utf-8")
-        assert "name: ministack" in text, policy
-        assert "port: 4566" in text, policy
+        # A chart may carry a default-deny as well as its component policy; the one that
+        # waits for MiniStack is the one that has to allow it.
+        allowed = [
+            policy
+            for policy in directory.glob("*networkpolicy.yaml.tpl")
+            if "name: ministack" in policy.read_text(encoding="utf-8")
+            and "port: 4566" in policy.read_text(encoding="utf-8")
+        ]
+        assert allowed, f"{directory} waits for MiniStack but no policy allows it"
 
 
 def test_every_workload_pins_apparmor():

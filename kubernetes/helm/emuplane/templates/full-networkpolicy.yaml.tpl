@@ -1,4 +1,4 @@
-{{- if and .Values.enabled .Values.networkPolicy.enabled (not (dig "microservices" "enabled" false (.Values.global | default dict))) }}
+{{- if and .Values.full.enabled .Values.full.networkPolicy.enabled (not (dig "microservices" "enabled" false (.Values.global | default dict))) }}
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

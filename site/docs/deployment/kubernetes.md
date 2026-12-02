@@ -36,20 +36,21 @@ the bootstrap Job reach MiniStack, and MiniStack admits only those.
 
 ## The charts
 
-The umbrella is the whole workload; each component is a chart of its own at
-`kubernetes/helm/<component>/`, so it can be installed alone. The umbrella names them as
-`file://` dependencies, so a checkout has to build them once before it renders:
-`helm dependency build kubernetes/helm/emuplane` writes the five `.tgz` files under
+The umbrella is the whole workload; each role is a chart of its own at
+`kubernetes/helm/<component>/`, so it can be installed alone, and the all-in-one
+Deployment lives in the umbrella itself. The umbrella names the role charts as `file://`
+dependencies, so a checkout has to build them once before it renders:
+`helm dependency build kubernetes/helm/emuplane` writes the four `.tgz` files under
 `charts/` (gitignored). Argo CD runs that build itself when a render needs it.
 
 ```mermaid
 flowchart TD
   umbrella["emuplane: ConfigMap, Secret, wiring"]
+  umbrella -. "global.microservices.enabled=false, the default" .-> full["the all-in-one Deployment: console and gateway in one process"]
   umbrella --> ministack["ministack: the emulator and its volume"]
   umbrella --> bootstrap["emuplane-bootstrap: the first-setup Job"]
-  umbrella --> gateway["emuplane-gateway: the gateway"]
-  umbrella --> web["emuplane-web: the console"]
-  umbrella -. "global.microservices.enabled" .-> full["emuplane-full: console and gateway in one process"]
+  umbrella -. "global.microservices.enabled=true" .-> gateway["emuplane-gateway: the gateway"]
+  umbrella -. "global.microservices.enabled=true" .-> web["emuplane-web: the console"]
 ```
 
 Setting `global.microservices.enabled=true` swaps the all-in-one image for the three

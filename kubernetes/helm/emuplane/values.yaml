@@ -33,6 +33,38 @@ global:
   microservices:
     enabled: false
 
+# The all-in-one shape. Rendered by this chart when `global.microservices.enabled` is
+# false; `enabled: false` suppresses it even if no role chart takes its place.
+full:
+  enabled: true
+  backendUrl: http://ministack:4566
+  configMapName: emuplane-config
+  secretName: emuplane-secrets
+  image:
+    repository: ghcr.io/mathewmusango/emuplane
+    tag: 0.13.0
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+  serviceAccount:
+    create: true
+    name: ""
+    annotations: {}
+  podDisruptionBudget:
+    enabled: false
+    minAvailable: 1
+  autoscaling:
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 3
+    targetCPUUtilizationPercentage: 80
+  networkPolicy:
+    enabled: false
+
 gateway:
   backendUrl: http://ministack:4566
 
