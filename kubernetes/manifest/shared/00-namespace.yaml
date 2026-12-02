@@ -4,3 +4,4 @@ metadata:
   name: emuplane
   labels:
     app.kubernetes.io/part-of: emuplane
+    pod-security.kubernetes.io/enforce: baseline

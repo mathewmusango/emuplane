@@ -5,4 +5,5 @@ metadata:
   name: {{ .Values.namespace }}
   labels:
     app.kubernetes.io/part-of: emuplane
+    pod-security.kubernetes.io/enforce: baseline
 {{- end }}

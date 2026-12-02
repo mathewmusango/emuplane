@@ -116,6 +116,16 @@ def test_every_workload_pins_apparmor():
         assert "appArmorProfile" in text, path
 
 
+def test_the_namespace_enforces_baseline():
+    """MiniStack runs as root, so the shared namespace holds at `baseline`."""
+    paths = [KUBERNETES / "manifest/shared/00-namespace.yaml"]
+    chart = KUBERNETES / "helm/emuplane/templates/namespace.yaml.tpl"
+    if chart.exists():
+        paths.append(chart)
+    for path in paths:
+        assert "pod-security.kubernetes.io/enforce: baseline" in path.read_text(encoding="utf-8"), path
+
+
 def test_the_console_reaches_the_emulator_only_through_the_gateway():
     """The web is a client: it waits for the gateway, and MiniStack does not admit it."""
     chart = KUBERNETES / "helm/emuplane/charts/web"
