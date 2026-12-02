@@ -1493,9 +1493,17 @@ def require_emulator_auth() -> None:
         return
     url = urlsplit(node["endpoint"])
     host = f"{url.hostname}:{url.port or 80}"
+    headers = {
+        "Host": host,
+        "Authorization": (
+            "AWS4-HMAC-SHA256 Credential=AKIAEMUPLANEPROBE/20260101/us-east-1/s3"
+            "/aws4_request, SignedHeaders=host, Signature=probe"
+        ),
+        "x-amz-date": "20260101T000000Z",
+    }
     conn = http.client.HTTPConnection(url.hostname, url.port or 80, timeout=10)
     try:
-        conn.request("GET", "/?x-id=ListBuckets", headers={"Host": host})
+        conn.request("GET", "/?x-id=ListBuckets", headers=headers)
         status = conn.getresponse().status
     except OSError as exc:
         print(f"control: cannot reach the emulator at {node['endpoint']}: {exc}", flush=True)
@@ -1504,7 +1512,7 @@ def require_emulator_auth() -> None:
         conn.close()
     if 200 <= status < 300:
         print(
-            "control: the emulator answered an unsigned request, so AUTH is off; "
+            "control: the emulator accepted an unknown access key, so AUTH is off; "
             "start it with AUTH=true (or set EP_REQUIRE_AUTH=0 to accept that)",
             flush=True,
         )

@@ -34,7 +34,7 @@ def _point_at(monkeypatch, server) -> None:
     monkeypatch.setattr(state, "primary_node", lambda: {"endpoint": endpoint, "name": "t"})
 
 
-def test_an_unsigned_answer_stops_the_control(monkeypatch, capsys):
+def test_an_unknown_key_being_accepted_stops_the_control(monkeypatch, capsys):
     monkeypatch.setenv("EP_REQUIRE_AUTH", "1")
     server = _serve(200)
     try:
@@ -46,7 +46,7 @@ def test_an_unsigned_answer_stops_the_control(monkeypatch, capsys):
     assert "AUTH is off" in capsys.readouterr().out
 
 
-def test_a_refused_unsigned_call_is_the_expected_answer(monkeypatch):
+def test_a_refused_unknown_key_is_the_expected_answer(monkeypatch):
     monkeypatch.setenv("EP_REQUIRE_AUTH", "1")
     server = _serve(403)
     try:
