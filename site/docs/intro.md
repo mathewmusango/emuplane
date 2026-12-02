@@ -10,16 +10,16 @@ hide_title: true
 </p>
 
 Emuplane is a **console, control API and gateway in front of an emulator of the AWS APIs**.
-It is the endpoint your tools sign their requests against, and the parts of it a CLI cannot
-show you: the accounts you sign in to, the regions each account has enabled, the access
-keys you hand to a tool, and the pages where a bucket, an object or an access point is read
-rather than inferred.
+It is the endpoint your tools sign their requests against — and where the parts of the
+emulator a CLI cannot show you become readable: the accounts you sign in to, the regions
+each account has enabled, the access keys you hand to a tool, and the pages where a
+bucket, an object or an access point is read rather than inferred.
 
 ```mermaid
 flowchart LR
   cli["Your tools<br/>aws-cli, terraform, SDKs"] -->|SigV4| gw["Gateway<br/>:4571"]
   browser["Your browser"] -->|session cookie| ui["Console + control API<br/>:4570"]
-  ui -->|signed calls, its own state included| gw
+  ui -->|signed calls| gw
   gw -->|forwarded request| emu["Emulator<br/>MiniStack"]
 ```
 
@@ -27,8 +27,8 @@ flowchart LR
 
 | Piece | What it does |
 | --- | --- |
-| **Gateway** | The SigV4 front door for your tools, and the only door to the emulator: it resolves the account from the access key, refuses a region the account has not enabled, and forwards the request. The console's own calls, its state included, go through it too. |
-| **Control plane** | Accounts, users, sessions, access keys, region enablement, and its own state — kept in the emulator's DynamoDB and reached through the gateway, so there is no separate database to run. |
+| **Gateway** | The SigV4 front door for your tools, and the only door to the emulator: it resolves the account from the access key, turns on a region the catalogue carries the first time it is used, refuses one outside it, and forwards the request. The console sends its service calls through it too, the same path a tool takes. |
+| **Control plane** | Accounts, users, sessions, access keys, region enablement, and its own state — kept in the emulator's DynamoDB, so there is no separate database to run. |
 | **Console** | A React + Cloudscape UI: a region menu, service pages, the S3 pages, an API explorer and the sign-in screens. |
 
 Nothing is seeded. The first account is made at `/signup`, and the deployment's
@@ -46,14 +46,14 @@ bearer token is minted once inside the container (`python /app/api_token.py`).
 
 - **Not an emulator.** The emulator is a separate project; Emuplane talks to it
   through one URL. [MiniStack](https://github.com/ministackorg/ministack) is the
-  verified backend in this cycle (1.5.45-full); anything that speaks the same
-  protocol points at the same URL. AWS's own local emulator,
+  verified backend in this cycle (1.5.45-full). Another emulator that speaks the same
+  protocol would point at the same URL; nothing else is verified. AWS's own local emulator,
   [AWS Emulator](https://docs.aws.amazon.com/emulator/), is a different product
   with a different model: Emuplane neither wraps it nor claims compatibility
   with it.
 - **Not a proxy to real AWS.** It is a local lab: no credential leaves the box.
 - **Not production infrastructure.** A control plane for a lab, sized to run
-  beside the emulator on one host.
+  beside the emulator — one host, or the role images on a small cluster.
 
 ## Where to go next
 
