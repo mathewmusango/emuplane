@@ -23,7 +23,7 @@ spec:
           type: RuntimeDefault
       initContainers:
         - name: wait-for-gateway
-          image: ghcr.io/mathewmusango/emuplane:0.13.0-web
+          image: ghcr.io/mathewmusango/emuplane:0.13.1-web
           command:
             - python
             - -c
@@ -44,7 +44,7 @@ spec:
               drop: ["ALL"]
       containers:
         - name: web
-          image: ghcr.io/mathewmusango/emuplane:0.13.0-web
+          image: ghcr.io/mathewmusango/emuplane:0.13.1-web
           envFrom:
             - configMapRef:
                 name: emuplane-config

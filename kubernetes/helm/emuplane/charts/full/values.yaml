@@ -6,7 +6,7 @@ secretName: emuplane-secrets
 
 image:
   repository: ghcr.io/mathewmusango/emuplane
-  tag: 0.13.0
+  tag: 0.13.1
 
 resources:
   requests:

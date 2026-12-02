@@ -23,7 +23,7 @@ spec:
           type: RuntimeDefault
       initContainers:
         - name: wait-for-ministack
-          image: ghcr.io/mathewmusango/emuplane:0.13.0
+          image: ghcr.io/mathewmusango/emuplane:0.13.1
           command:
             - python
             - -c
@@ -44,7 +44,7 @@ spec:
               drop: ["ALL"]
       containers:
         - name: emuplane
-          image: ghcr.io/mathewmusango/emuplane:0.13.0
+          image: ghcr.io/mathewmusango/emuplane:0.13.1
           envFrom:
             - configMapRef:
                 name: emuplane-config

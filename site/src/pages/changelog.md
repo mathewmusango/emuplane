@@ -4,6 +4,13 @@ description: Every release, and what it changed.
 hide_table_of_contents: false
 ---
 
+## [v0.13.1] - 2026-12-02
+
+### Fixed
+
+- The web NetworkPolicy blocks the web's own health poll ([#463](https://github.com/mathewmusango/emuplane/issues/463)) ([b323547](https://github.com/mathewmusango/emuplane/commit/b323547f9ccc938b4e525cf08c284dfce554d29e))
+- The console talks to the emulator through the gateway, health included ([#466](https://github.com/mathewmusango/emuplane/issues/466)) ([069660b](https://github.com/mathewmusango/emuplane/commit/069660b5776a83ef52d19ad0e06276257f1d2379))
+
 ## [v0.13.0] - 2026-12-02
 
 ### Added

@@ -4,7 +4,7 @@ configMapName: emuplane-config
 
 image:
   repository: ghcr.io/mathewmusango/emuplane
-  tag: 0.13.0-bootstrap
+  tag: 0.13.1-bootstrap
 
 resources:
   requests:

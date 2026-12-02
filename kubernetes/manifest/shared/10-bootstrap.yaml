@@ -23,7 +23,7 @@ spec:
           type: RuntimeDefault
       initContainers:
         - name: wait-for-ministack
-          image: ghcr.io/mathewmusango/emuplane:0.13.0-bootstrap
+          image: ghcr.io/mathewmusango/emuplane:0.13.1-bootstrap
           command:
             - python
             - -c
@@ -39,7 +39,7 @@ spec:
                   raise SystemExit(1)
       containers:
         - name: bootstrap
-          image: ghcr.io/mathewmusango/emuplane:0.13.0-bootstrap
+          image: ghcr.io/mathewmusango/emuplane:0.13.1-bootstrap
           command: ["python", "/app/bootstrap/apply.py"]
           envFrom:
             - configMapRef:
