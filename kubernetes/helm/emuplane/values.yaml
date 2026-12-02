@@ -2,6 +2,11 @@ namespace: emuplane
 createNamespace: true
 
 backendUrl: http://ministack:4566
+
+# Deny every flow in the namespace; the per-component policies open what is needed.
+# Turn this on together with `networkPolicy.enabled` on each component.
+networkPolicy:
+  defaultDeny: false
 store:
   account: "111111111111"
   region: us-east-1

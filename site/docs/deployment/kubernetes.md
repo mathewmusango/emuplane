@@ -20,6 +20,10 @@ flowchart TD
 The console's own calls, the store included, go through the gateway; the gateway talks
 to the emulator it fronts. That is the same routing the role compose file uses.
 
+With `networkPolicy.enabled` on the components and `networkPolicy.defaultDeny=true`, the
+namespace starts closed: the console and the gateway accept their ports, the gateway and
+the bootstrap Job reach MiniStack, and MiniStack admits only those.
+
 ## Layout
 
 | Folder | What it is |
