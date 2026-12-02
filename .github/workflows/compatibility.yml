@@ -54,7 +54,7 @@ jobs:
           cache: pip
           cache-dependency-path: |
             requirements.txt
-            tests/requirements-v${{ needs.window.outputs.ceiling }}.txt
+            tests/locks/emulator-v${{ needs.window.outputs.ceiling }}.txt
             tests/requirements-test-extra.txt
       - name: Where the emulator source goes
         run: echo "EP_EMULATOR_SRC=$RUNNER_TEMP/ministack" >> "$GITHUB_ENV"
@@ -64,7 +64,7 @@ jobs:
         run: pip install --quiet --require-hashes -r requirements.txt
       - name: Install pytest and the emulator's tree, by hash
         # One lock serves the window; it is the ceiling's, so a ceiling bump regenerates it.
-        run: pip install --quiet --require-hashes -r "tests/requirements-v${{ needs.window.outputs.ceiling }}.txt"
+        run: pip install --quiet --require-hashes -r "tests/locks/emulator-v${{ needs.window.outputs.ceiling }}.txt"
       - name: Install what the emulator imports but does not declare
         run: pip install --quiet --require-hashes -r tests/requirements-test-extra.txt
       - name: Run the suite against this release
