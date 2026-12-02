@@ -55,11 +55,12 @@ flowchart LR
 ## Regions
 
 - `us-east-1` is always enabled; it cannot be removed.
-- Every other region an account uses has to be **enabled**, either from the
-  console or **on first use** — a request signed for a region the account has not
-  used yet enables it, exactly as the console's region menu does.
-- The gateway enforces this per request, so a bucket cannot be created in a
-  region the account never turned on.
+- Every other region has to be **enabled**, either from the console or **on first
+  use** — a request signed for a catalogue region the account has not used yet
+  enables it, exactly as the console's region menu does.
+- The gateway enforces this per request: a region outside the catalogue
+  (`REGION_CHOICES`) is refused with `403 AccessDenied`, and a catalogue region is
+  enabled before the request is forwarded.
 - A bucket keeps its own home region. A request signed for a different region
   gets `301 PermanentRedirect` with `x-amz-bucket-region`, and the console reads
   that to send the page to the right place.
@@ -70,10 +71,12 @@ Access keys are what your tools use. They are minted per account in the console,
 shown **once**, and the secret is not readable afterwards.
 
 The gateway resolves the key to its account and checks the request's signing
-region. It does **not** verify the signature: a local emulator has no secret to
-verify against, so the gateway is a router with an authorisation rule, not an
-authenticator. Do not put anything in front of it that you would not put on a
-lab network.
+region. By default it does **not** verify the signature: the emulator trusts a
+root-shaped key by name, so the gateway is a router with an authorisation rule,
+not an authenticator. Setting `EP_GATEWAY_AUTH=on` makes it verify the SigV4
+signature itself and refuse a wrong secret, an unknown key or an anonymous call.
+Until that is on, treat account ids as sensitive and keep the endpoint off any
+network you do not control.
 
 ## Sessions
 
