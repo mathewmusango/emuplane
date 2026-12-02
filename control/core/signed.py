@@ -14,18 +14,23 @@ def _payload(body) -> bytes:
     return body if isinstance(body, bytes) else (body or "").encode()
 
 
+def authorization(service: str, account: str, region: str) -> str:
+    """The `Signature=local` header, for a caller that builds its own request."""
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d")
+    return (
+        f"AWS4-HMAC-SHA256 Credential={account}/{stamp}/{region}/{service}"
+        "/aws4_request, SignedHeaders=host, Signature=local"
+    )
+
+
 def _prepare(endpoint, service, account, region, method, path, body, extra_headers):
     """The connection, payload and headers for one signed call."""
     url = urlsplit(endpoint)
     host = f"{url.hostname}:{url.port or 80}"
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%d")
     data = _payload(body)
     headers = {
         "Host": host,
-        "Authorization": (
-            f"AWS4-HMAC-SHA256 Credential={account}/{stamp}/{region}/{service}"
-            "/aws4_request, SignedHeaders=host, Signature=local"
-        ),
+        "Authorization": authorization(service, account, region),
         "x-amz-date": datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"),
         "Content-Length": str(len(data)),
     }

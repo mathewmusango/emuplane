@@ -27,7 +27,14 @@ import signed  # noqa: E402  (local module: the root-signed calls)
 import traffic  # noqa: E402  (local module: the gateway's bounded request record)
 from dynamo import DynamoError  # noqa: E402
 from backends import profile  # noqa: E402
-from core.net import CONTROL_PORT, GATEWAY_PORT, client_endpoint  # noqa: F401,E402  (re-exported)
+from core.net import (  # noqa: F401,E402  (re-exported)
+    CONTROL_PORT,
+    GATEWAY_PORT,
+    client_endpoint,
+    gateway_endpoint,
+    store_account,
+    store_region,
+)
 from store import Store, StoreNotProvisioned  # noqa: E402
 
 # No database file: control-plane documents live in the emulator's DynamoDB (control/store.py), whose tables Layer 0 creates.
@@ -1452,11 +1459,17 @@ def node_request(
     timeout: float = 15,
     extra_headers: dict | None = None,
 ) -> tuple[int, bytes]:
-    url = urlsplit(node["endpoint"])
+    """One call to the emulator's own routes, through this deployment's gateway when it has one."""
+    endpoint = gateway_endpoint() or node["endpoint"]
+    url = urlsplit(endpoint)
     conn = http.client.HTTPConnection(url.hostname, url.port or 80, timeout=timeout)
     headers = {"Host": f"{url.hostname}:{url.port or 80}"}
     if node.get("token"):
         headers["Authorization"] = f"Bearer {node['token']}"
+    elif gateway_endpoint():
+        headers["Authorization"] = signed.authorization(
+            "s3", store_account(), store_region()
+        )
     if extra_headers:
         headers.update(extra_headers)
     if body is not None:

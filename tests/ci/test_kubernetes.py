@@ -90,7 +90,7 @@ def test_the_chart_conditions_the_role_images_on_the_one_switch():
 
 
 def test_a_chart_that_waits_for_ministack_may_reach_it():
-    """The console polls the emulator's own health route, so its egress policy has to allow it."""
+    """The gateway and the bootstrap Job poll the emulator, so their egress policy has to allow it."""
     policies = sorted((KUBERNETES / "helm").rglob("networkpolicy.yaml.tpl"))
     assert policies, "no NetworkPolicy template found"
     for policy in policies:
@@ -103,3 +103,22 @@ def test_a_chart_that_waits_for_ministack_may_reach_it():
         text = policy.read_text(encoding="utf-8")
         assert "name: ministack" in text, policy
         assert "port: 4566" in text, policy
+
+
+def test_the_console_reaches_the_emulator_only_through_the_gateway():
+    """The web is a client: it waits for the gateway, and MiniStack does not admit it."""
+    chart = KUBERNETES / "helm/emuplane/charts/web"
+    templates = "".join(
+        path.read_text(encoding="utf-8") for path in chart.rglob("*.tpl")
+    )
+    assert 'socket.create_connection(("gateway", 4571)' in templates
+    assert "wait-for-ministack" not in templates
+    assert "ministack" not in (chart / "templates/networkpolicy.yaml.tpl").read_text()
+    manifest = (KUBERNETES / "manifest/microservices/web/40-deployment.yaml").read_text()
+    assert 'socket.create_connection(("gateway", 4571)' in manifest
+    ingress = (KUBERNETES / "helm/emuplane/charts/ministack/templates/networkpolicy.yaml.tpl").read_text()
+    for name in ("gateway", "emuplane", "bootstrap"):
+        assert f"app.kubernetes.io/name: {name}" in ingress
+    admitted = ingress.split("  ingress:", 1)[1].split("  egress:", 1)[0]
+    assert admitted.count("podSelector") == 3, "MiniStack admits exactly the gateway, the full image and bootstrap"
+    assert "part-of" not in admitted
