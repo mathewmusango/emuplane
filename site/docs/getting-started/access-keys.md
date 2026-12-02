@@ -17,9 +17,9 @@ The console signs people in with a session; a client signs with a key. An
 3. Choose **Create access key**, give it a name (the machine or pipeline that will
    use it), and create it.
 4. Copy or download the **secret access key** from the success alert. **Download
-   .csv** writes the key id and the secret to a file in the shape the AWS CLI
-   reads. It is shown once: afterwards the table shows only a masked id and a
-   masked secret.
+   .csv** writes the key id and the secret, with the region, account and user, in
+   the AWS console's CSV shape. It is shown once: afterwards the table shows only
+   a masked id and a masked secret.
 
 ![Security credentials: the access-key table before any key exists](/img/console/security-credentials.png)
 
@@ -39,8 +39,8 @@ export AWS_SECRET_ACCESS_KEY=<the secret from the dialog>
 aws s3 ls
 ```
 
-The gateway reads the account from the key, refuses a signing region that account
-has not enabled, and forwards the request. Behind a proxy, `AWS_ENDPOINT_URL` is
+The gateway reads the account from the key, turns on any catalogue region the account
+has not used yet, and forwards the request. Behind a proxy, `AWS_ENDPOINT_URL` is
 the gateway's public address instead of `localhost:4571`.
 
 ## Root accounts and IAM users, today

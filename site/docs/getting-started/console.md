@@ -24,8 +24,9 @@ instead of showing an empty table.
   S3 and its sub-pages, IAM's and ECR's own console sections, and the resource list
   every other service opens. A name with nothing behind it is not offered. The
   request inspector has no entry; its page is `/traffic`.
-- **Account menu** — the signed-in account, its access keys, its regions, and
-  the sign-in screens.
+- **Account menu** — the signed-in account's ID, name and alias, links to Account,
+  Organization (the About page) and Security credentials, multi-session switching,
+  and Sign out.
 
 Signing out is a real session revocation, and a wrong password is answered as a
 wrong password rather than as "your session expired".
@@ -92,9 +93,9 @@ open: what did the client actually send, what came back, and how long did it tak
 operation, status, duration and path — with filters for service and status and a
 **Live tail** that polls for new entries.
 
-One row opens to the request's shape: its header names, its query parameter names,
-the number of request and response bytes, the region, the resolved account and the
-emulator's request id. Header and query **values** are never stored, so
+One **Details** button opens the request's shape: its header names, its query
+parameter names, the number of request and response bytes, the region, the resolved
+account and the emulator's request id. Header and query **values** are never stored, so
 `Authorization`, `Cookie` and `X-Amz-Security-Token` appear as
 `SigV4 (redacted)`, `Cookie (redacted)` and `X-Amz-Security-Token (redacted)`. A
 credential cannot leak through a page that never received one.
@@ -125,49 +126,38 @@ reachable and which are not.
 
 ## ECR
 
-ECR is the third purpose-built section, laid out as AWS's own is: a *Private
-registry* sidebar with **Repositories** and **Registry**, a repositories table with
-search, *View push commands*, *Actions › Delete* and *Create repository*, and a
-create page in the same three blocks AWS uses — general settings, image tag
-settings and encryption.
+ECR is the third purpose-built section, laid out as AWS's: a *Private registry*
+sidebar with **Repositories** and **Registry**, a searchable repositories table with
+*View push commands*, *Actions › Delete* and *Create repository*, and a create page in
+AWS's three blocks.
+
+![The private repositories page: each repository's URI, creation time, tag mutability and encryption](/img/console/ecr-repositories.png)
 
 | Page | What it is |
 | --- | --- |
 | **Private repositories** | Every repository `DescribeRepositories` answers, with its URI and creation time. |
-| **Create private repository** | The name (with the registry's own URI prefix), tag mutability and scan-on-push. |
-| **Repository** | Tabs, in the console's order: Summary, Images, Lifecycle policy, Permissions, Repository tags. |
-| **Registry** | The registry id, its URI and whether replication is configured. |
+| **Create private repository** | Name, tag mutability and scan-on-push. |
+| **Repository** | Summary, Images, Lifecycle policy, Permissions, Repository tags. |
+| **Registry** | Registry id, URI and whether replication is configured. |
 
-[ECR coverage](/docs/reference/ecr-coverage) records the 18 operations the
-console reaches; the eight it does not are the docker client's own push, pull and
-layer upload.
+Summary edits the two settings ECR allows; lifecycle policy builds a rule from a form
+and writes the stored JSON; tags edit one key and value at a time.
 
-Summary is the repository as it is — ARN, URI, mutability, encryption, scan
-setting — with *Edit* for the two settings ECR lets change. Lifecycle policy
-builds a rule from a form (priority, tag status and filters, match criteria, action)
-and writes the policy JSON the emulator stores; Repository tags edits one key and
-value at a time rather than a JSON document.
+Image sizes are the control's own reading: the emulator's `imageSizeInBytes` is the
+manifest's length, so the control sums each image's config and layers.
+`EP_IMAGE_SIZE_CACHE_SECONDS` reuses that reading and is off by default.
 
-Image sizes are the control's own reading, not the emulator's: an image's
-`imageSizeInBytes` there is the manifest document's length, so the control sums each
-image's config and layers from the manifests the repository holds.
-`EP_IMAGE_SIZE_CACHE_SECONDS` reuses that reading for a large repository and is off
-by default, so a push shows its size on the next page load. The page links to the
-console guide, the registry guide and the coverage page from the bottom of the
-repository list.
-
-The registry address the pages show is the **gateway's** own host with the tenant in
-the path — `<gateway host>/<account>/<region>/<repository>` — because the gateway serves
-the registry protocol too: a `docker push` names its account and region there, the
-gateway checks both, and the request is recorded by the request inspector like any
-other. The account is a path segment rather than a hostname prefix, so one name and one
-certificate serve every account. [The registry](../guides/registry.md) covers the
-address, the login and what a client needs.
+The registry address is the **gateway's** host with the tenant in the path,
+`<gateway host>/<account>/<region>/<repository>`, so one name and certificate serve
+every account. [The registry](../guides/registry.md) covers the address and login;
+[ECR coverage](/docs/reference/ecr-coverage) records the 19 operations the console
+reaches and the seven it does not — the docker client's push, pull and layer upload,
+and `GetAuthorizationToken`, whose password the page shows as push commands.
 
 ## IAM
 
 IAM is the second purpose-built section. Its sidebar is the AWS one: a dashboard,
-the four identity lists, account settings, the credential report and the API
+the five identity lists, account settings, the credential report and the API
 explorer for everything the pages do not draw.
 
 ![The IAM dashboard: security recommendations for the signed-in identity, the account card with the IAM users' sign-in URL, the resource counts and the virtual MFA devices](/img/console/iam-dashboard.png)
@@ -191,6 +181,5 @@ which of them the console reaches, and the test that exercises it.
 ## Where the console is deliberately plain
 
 A page never invents a control the backend cannot carry. Directory buckets,
-Storage Lens and S3 Metrics are absent rather than empty; Object Lambda access
-points are listed but not created; a failed read is an error alert, not a
-zero-row table.
+Storage Lens and S3 Metrics are absent rather than empty; a failed read is an error
+alert, not a zero-row table.

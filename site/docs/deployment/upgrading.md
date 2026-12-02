@@ -3,16 +3,16 @@ sidebar_position: 2
 title: Upgrading
 ---
 
-An upgrade replaces one image tag. Everything that matters is written down
-somewhere else, so the procedure is short and the failure modes are few — but
-they are not zero, and this page names them.
+An upgrade replaces one image tag (or one chart version). Everything that matters is
+written down somewhere else, so the procedure is short and the failure modes are few —
+but they are not zero, and this page names them.
 
 ## What an upgrade touches, and what it does not
 
 | Piece | Where it lives | An upgrade touches it? |
 | --- | --- | --- |
 | The console, control API and gateway | the image | **yes** — that is the upgrade |
-| The `emuplane` CloudFormation stack | the emulator, reconciled on every start | **yes**, if the template changed |
+| The `emuplane` CloudFormation stack | the emulator, reconciled by the bootstrap job on every up | **yes**, if the template changed |
 | Accounts, users, sessions, access keys, region enablement, registries, settings | the emulator's `emuplane-*` DynamoDB tables | **no** |
 | The objects and buckets you created | the emulator | **no** |
 | Your `.env` and compose overlays | your host | **no** |
@@ -24,21 +24,23 @@ is also why rolling back costs nothing. See
 
 ## The procedure
 
-The compose files pin a released image tag, so the upgrade is the pin moving:
+An upgrade moves the pin — the compose image tag or the chart version. Pick the shape
+and the runtime:
 
-```bash
-git pull
-docker compose --env-file .env.all -f docker-compose.all.yml up -d
-```
+<UpgradeMatrix />
 
-That is the whole of it, because `up` does the two real steps in order:
+The pin moving is the whole of it, because the first-setup job does the two real steps in
+order:
 
-1. **`bootstrap` runs again** and brings the `emuplane` stack to the template
-   that ships with the new image. It is an `UpdateStack`, and a template that did
-   not change is success too: `No updates are to be performed` is treated as
+1. **The first-setup job runs again** and brings the `emuplane` stack to the
+   template that ships with the new image. It is an `UpdateStack`, and a template
+   that did not change is success too: `No updates are to be performed` is treated as
    "already current", not as an error.
-2. **The control starts** — and only if the job completed, because compose orders
-   the two with `depends_on: … service_completed_successfully`.
+2. **The control starts.** Compose waits for the job
+   (`depends_on: … service_completed_successfully`); on Kubernetes it is a Job at
+   `sync-wave: "1"` under Argo CD, before the control at wave 2. A plain
+   `helm upgrade` applies both at once, so the control may restart until the new job
+   has created any missing table.
 
 A deployment that pins the tag in its own overlay instead can point at a version
 directly, without waiting for a repository change:
@@ -54,16 +56,33 @@ copied from the release page works as written. `latest`
 exists for a quick look at the newest release; a deployment should pin, or the
 image changes under it at the next pull.
 
+### One component at a time (Helm)
+
+When the microservices were installed individually, upgrade each release in the same
+order, after removing the completed Job:
+
+```bash
+kubectl -n emuplane delete job bootstrap
+helm repo update
+helm upgrade ministack emuplane/ministack --namespace emuplane --reuse-values
+helm upgrade bootstrap emuplane/emuplane-bootstrap --namespace emuplane --reuse-values
+helm upgrade gateway emuplane/emuplane-gateway --namespace emuplane --reuse-values
+helm upgrade web emuplane/emuplane-web --namespace emuplane --reuse-values
+```
+
+Under Argo CD, one Application per component syncs the same way; delete the Job before
+the first sync.
+
 ## Verify it took
 
 Three checks, in increasing cost:
 
 - **`/health` answers `200`.** This proves the process is up and nothing more —
   it is liveness only, and it answers `200` while the emulator is down.
-- **The Backend health widget says `reachable`, with a version beside it.** That
+- **The About page's Emulator row says `reachable`, with a version beside it.** That
   is the first honest sign that the control and the emulator agree.
 - **`aws s3 ls` through the gateway (`:4571`) lists your buckets.** That
-  exercises the account lookup and the region rule, so it covers what the widget
+  exercises the account lookup and the region rule, so it covers what the About row
   does not.
 
 If any of the three fails, [Troubleshooting](../guides/troubleshooting.md) is
@@ -74,7 +93,9 @@ indexed by the messages a failed upgrade produces.
 Put the previous tag back and `up -d`. The data does not move in either
 direction: no version in this repository migrates, rewrites or copies table
 contents — `bootstrap` only reconciles the stack's *definition* — so the older
-image reads the same tables the newer one wrote.
+image reads the same tables the newer one wrote. On Kubernetes, `helm rollback
+emuplane <revision>` moves the release back (delete the completed Job first if its pod
+template changed); the stack caveat below applies unchanged.
 
 One caveat, and it is the only real one. The newer image may have **updated the
 stack** to its own template. Rolling the image back makes the older `bootstrap`
@@ -83,7 +104,7 @@ is a job that fails — and because the control waits for that job, compose will
 start it. Read the answer by hand first:
 
 ```bash
-docker compose run --rm bootstrap
+docker compose --env-file .env.all -f docker-compose.all.yml run --rm bootstrap
 ```
 
 If the tables are all present and only the *stack* is the problem, delete the
@@ -92,8 +113,9 @@ warning that they exist without a stack owning them, which is enough for the
 control to start.
 
 ```bash
-docker compose run --rm bootstrap python /app/bootstrap/apply.py --delete
-docker compose up -d
+docker compose --env-file .env.all -f docker-compose.all.yml run --rm bootstrap \
+  python /app/bootstrap/apply.py --delete
+docker compose --env-file .env.all -f docker-compose.all.yml up -d
 ```
 
 The stack itself can only be recreated by dropping the tables first — CloudFormation

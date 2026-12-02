@@ -3,9 +3,9 @@ sidebar_position: 1
 title: Architecture
 ---
 
-Three processes matter, and only two of them are Emuplane's: your tools, the
-gateway, and the emulator — and the console and control plane reach the emulator
-through that same gateway, so no read skips its rules.
+Four processes matter, and two are Emuplane's: your tools, the gateway, the console
+and control plane, and the emulator. The console reaches the emulator through that same
+gateway, so no console read skips its rules.
 
 ```mermaid
 flowchart TB
@@ -14,8 +14,8 @@ flowchart TB
     tf["terraform"]
   end
 
-  subgraph ep["Emuplane (one image, one container)"]
-    gw["Gateway :4571<br/>access key → account<br/>region enabled?<br/>forward"]
+  subgraph ep["Emuplane"]
+    gw["Gateway :4571<br/>access key → account<br/>region served?<br/>forward"]
     ctl["Control :4570<br/>console pages<br/>control API<br/>sessions"]
   end
 
@@ -28,25 +28,43 @@ flowchart TB
   tf --> gw
   gw --> emu
   gw -->|accounts, sessions,<br/>keys, settings| ddb
-  ctl -->|signed reads,<br/>its own store| gw
+  ctl -->|signed reads| gw
 ```
 
 ## The gateway owns one rule per request
 
-1. **Which account?** The access key in the SigV4 header names one account; a key
-   that names none is refused.
-2. **Is its region enabled?** A signing region the account has not enabled is
-   `403 AccessDenied` at the gateway, before the emulator is asked. This is what
-   stops a bucket from appearing in a region the account never turned on.
+1. **Which account?** The access key names one account, and an unknown key is
+   refused. A request with no key is forwarded only for S3, where the bucket's
+   policy decides.
+2. **Is its region served?** A signing region outside the catalogue is
+   `403 AccessDenied` at the gateway, before the emulator is asked. A region in the
+   catalogue is switched on for the account the first time it is used.
 3. **Forward.** Everything else the emulator decides.
 
 The gateway checks the *shape* of the request, not the secret behind it: it routes
 on the credential's account and region, and the emulator decides the rest. With
 `AUTH=true` the emulator verifies every signature and trusts the root key Emuplane
-signs with, so the gateway stays a router with an authorisation rule rather than
-an authenticator. The control takes this path too: it signs as the account root and
-reaches the emulator only through the gateway, so a console read cannot land in a
-region the account never enabled.
+signs with, so by default the gateway stays a router with an authorisation rule rather
+than an authenticator; `EP_GATEWAY_AUTH=on` makes it verify SigV4 itself (next section).
+The control's service calls take this path too, so a console read takes the same region
+rule as a tool's.
+
+## Two ways in, one door
+
+The console and your tools reach that same gateway with different credentials.
+
+| | Console | A tool |
+| --- | --- | --- |
+| Port and proof | `:4570`, a session cookie from the sign-in form | `:4571`, SigV4 with an access key |
+| Identity at the gateway | the account root, signed `Signature=local` by default; the account's control key when `EP_GATEWAY_AUTH=on` | the account the key names; an IAM user's policies are enforced by the emulator |
+| Privilege | everything in the account | what the key allows |
+| Open without a credential | `/health`, `/readyz`, and `/signup` until the console's sign-up setting is turned off | an S3 request its bucket policy allows; `ListBuckets` is refused at the gateway, any other service by the emulator |
+
+The tool path is anonymous until `EP_GATEWAY_AUTH=on`: then the gateway refuses an
+anonymous call, an unknown key and a wrong signature before anything is forwarded. A
+root-shaped key is trusted by name, so treat account ids as sensitive and keep `:4566`
+off any network you do not control; the gateway is a router with an authorisation rule,
+not a second authenticator.
 
 ## The control plane owns the rest
 
@@ -69,8 +87,8 @@ store, prefixed `emuplane-`:
 There is no database container, no data volume and nothing on the host: the
 console is stateless, so replacing the container costs nothing.
 
-The tables are created by the `emuplane` CloudFormation stack, applied on the
-first deployment by the `bootstrap` init job. The control refuses to start on a
+The tables are created by the `emuplane` CloudFormation stack, applied by the
+`bootstrap` job (and reconciled on every up). The control refuses to start on a
 missing table rather than serving and failing later, which is why `bootstrap` runs
 first and why its failure is fatal.
 
@@ -110,7 +128,7 @@ second account is a console action plus a client credential.
 | Account | the access key, else the backend's own account setting | the control's account store |
 | State | partitioned per account and per region for S3 | the emulator image |
 
-The emulator is never published on the host: the control reaches it at
+The emulator is never published on the host: the gateway reaches it at
 `EP_BACKEND_URL`, which on a shared compose network is the emulator's service name.
 
 ## What the gateway adds
