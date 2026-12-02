@@ -20,8 +20,7 @@ jobs:
     with:
       working-directory: web
 
-  # The supported emulator releases are data, so both matrices below read them from
-  # compatibility.json rather than naming a tag: the stack, the docs and CI cannot drift.
+  # Both matrices read the supported window from compatibility.json.
   window:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -44,9 +43,7 @@ jobs:
             echo "ceiling=$(python3 scripts/release/compatibility.py --ceiling)"
           } >> "$GITHUB_OUTPUT"
 
-  # The S3 and access-point tests import the emulator's own service modules, so they
-  # run against a checkout of the tag the images carry rather than a mock of it.
-  # This job's axis is the interpreter; the release axis is the job below.
+  # Runs the suite against a checkout of the emulator's ceiling tag; this axis is Python.
   python:
     needs: window
     runs-on: ubuntu-latest
@@ -62,8 +59,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python-version }}
-          # Every hash-locked install below reads from this cache; the key follows
-          # their contents, so a bump misses only the first job after it.
+          # Every hash-locked install below reads this cache, keyed by the lock files.
           cache: pip
           cache-dependency-path: |
             requirements.txt
@@ -82,25 +78,17 @@ jobs:
         # The image gets these from the emulator's Dockerfile; the tag's lock does not name them.
         run: pip install --quiet --require-hashes -r tests/requirements-test-extra.txt
       - name: Run the suite
-        # One process, and deliberately no pytest-xdist: the suite finishes in under
-        # a minute, so a worker per core would buy seconds while making the live-
-        # gated modules (streams, WebSocket, RDS Data API) order-dependent. Revisit
-        # with `-n auto --dist loadfile` if this ever passes ~3 minutes.
-        # --durations keeps the slowest tests in the log, so a regression shows up
-        # in the job output rather than as a job that quietly got slower.
+        # One pytest process, no xdist; --durations keeps the slowest tests in the log.
         run: python3 -m pytest -q --durations=10 tests
       - name: The published coverage page is current
-        # File-only checks: one interpreter is enough, and they do not depend on
-        # the Python version under test.
+        # File-only checks: one interpreter is enough.
         if: matrix.python-version == '3.13'
         run: python3 scripts/coverage/coverage.py --check
       - name: Ledger, secrets and compile checks
         if: matrix.python-version == '3.13'
         run: python3 scripts/checks/qa_check.py
 
-  # The two ends of the promise on every push: the floor (oldest supported release)
-  # and the ceiling (what the image ships). The three in between are proven nightly
-  # by compatibility.yml, so this path does not carry their flake.
+  # Floor and ceiling on every push; the middle three are proven nightly.
   compatibility:
     needs: window
     runs-on: ubuntu-latest
@@ -128,14 +116,10 @@ jobs:
       - name: Install the control's pinned dependencies
         run: pip install --quiet --require-hashes -r requirements.txt
       - name: Install pytest and the emulator's tree, by hash
-        # One lock serves the window: the emulator's requirements.txt is identical in
-        # every supported release, and the lock is the ceiling's. A ceiling bump still
-        # needs its lock regenerated, or this names a file that does not exist.
+        # The ceiling's lock serves the window; regenerate it when the ceiling moves.
         run: pip install --quiet --require-hashes -r "tests/locks/emulator-v${{ needs.window.outputs.ceiling }}.txt"
       - name: Install what the emulator imports but does not declare
         run: pip install --quiet --require-hashes -r tests/requirements-test-extra.txt
       - name: Run the suite against this release
-        # The version itself is the assertion: conftest skips an operation a release
-        # cannot route, so a pass here means the whole window still runs the surface
-        # it claims to.
+        # The version itself is the assertion: conftest skips what a release cannot route.
         run: python3 -m pytest -q tests
