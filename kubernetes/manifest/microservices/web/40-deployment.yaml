@@ -21,6 +21,8 @@ spec:
         runAsNonRoot: true
         seccompProfile:
           type: RuntimeDefault
+        appArmorProfile:
+          type: RuntimeDefault
       initContainers:
         - name: wait-for-gateway
           image: ghcr.io/mathewmusango/emuplane:0.13.0-web

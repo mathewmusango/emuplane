@@ -26,6 +26,8 @@ spec:
       securityContext:
         seccompProfile:
           type: RuntimeDefault
+        appArmorProfile:
+          type: RuntimeDefault
       containers:
         - name: ministack
           image: docker.io/ministackorg/ministack:1.5.45-full
