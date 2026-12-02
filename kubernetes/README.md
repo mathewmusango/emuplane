@@ -14,14 +14,14 @@ full image that serves the console and the gateway in one process.
 | `manifest/` | plain YAML, one folder per component; `shared/` holds the Namespace, ConfigMap, Secret and bootstrap Job |
 | `kustomize/base/` | a `microservices` base and a `full` base over `manifest/` |
 | `kustomize/overlays/` | `local` (microservices) and `full` |
-| `helm/emuplane/` | the umbrella chart: ConfigMap, Secret and the wiring |
+| `helm/emuplane/` | the umbrella chart: ConfigMap, Secret, wiring and the all-in-one Deployment |
 | `helm/<component>/` | one chart per component, each installable on its own |
 | `argo-cd/` | one Application per shape |
 
 ### The charts
 
-`helm/emuplane` is the whole workload. Each component is its own chart at
-`helm/<component>/`, so it can be installed alone:
+`helm/emuplane` is the whole workload. The all-in-one Deployment lives in the umbrella
+itself; each role is its own chart at `helm/<component>/`, so it can be installed alone:
 
 | Chart | What it is |
 | --- | --- |
@@ -29,11 +29,11 @@ full image that serves the console and the gateway in one process.
 | `helm/emuplane-bootstrap` | the first-setup Job |
 | `helm/emuplane-gateway` | the gateway |
 | `helm/emuplane-web` | the console |
-| `helm/emuplane-full` | the console and the gateway in one process |
 
-The umbrella names them as `file://` dependencies, so a checkout builds them once before
-it renders: `helm dependency build kubernetes/helm/emuplane` (writes gitignored `.tgz`
-files under `charts/`). Argo CD runs that build itself when a render needs it.
+The umbrella names the role charts as `file://` dependencies, so a checkout builds them
+once before it renders: `helm dependency build kubernetes/helm/emuplane` (writes
+gitignored `.tgz` files under `charts/`). Argo CD runs that build itself when a render
+needs it.
 
 `global.microservices.enabled=true` swaps the all-in-one image for the three role
 charts; the umbrella passes the wiring (`backendUrl`, `clientUrl`) and owns the shared

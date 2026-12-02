@@ -1,4 +1,4 @@
-{{- if and .Values.enabled (not (dig "microservices" "enabled" false (.Values.global | default dict))) }}
+{{- if and .Values.full.enabled (not (dig "microservices" "enabled" false (.Values.global | default dict))) }}
 apiVersion: v1
 kind: Service
 metadata:

@@ -41,34 +41,34 @@ as one value, so the chart set does not double.
 
 ## The shape and its defaults
 
-`helm/emuplane` is the whole workload; each component is a chart of its own at
-`kubernetes/helm/<component>/`, installable alone. The umbrella carries the defaults that
-decide the deployment:
+`helm/emuplane` is the whole workload: each role is a chart of its own at
+`kubernetes/helm/<component>/`, installable alone, and the all-in-one Deployment lives in
+the umbrella itself. The umbrella carries the defaults that decide the deployment:
 
 | Value | Default | What it does |
 | --- | --- | --- |
-| `global.microservices.enabled` | `false` | `false` renders the all-in-one `full` chart; `true` renders the `gateway` and `web` role charts |
+| `global.microservices.enabled` | `false` | `false` renders the all-in-one Deployment; `true` renders the `gateway` and `web` role charts |
 | `ministack.enabled` | `true` | MiniStack runs in both shapes |
 
-Setting the shape to `true` turns the `full` chart's templates off and renders `gateway`
+Setting the shape to `true` suppresses the all-in-one Deployment and renders `gateway`
 and `web`; MiniStack and the bootstrap Job run in both shapes. The umbrella passes the
 wiring (`backendUrl`, `clientUrl`) and owns the shared objects. MiniStack has no namespace
 value of its own: Helm puts it in the release namespace, and installing its chart with a
 different `--namespace` is how you move it.
 
-The umbrella names the component charts as `file://` dependencies, so a checkout has to
+The umbrella names the role charts as `file://` dependencies, so a checkout has to
 build them once before it renders: `helm dependency build kubernetes/helm/emuplane`
-writes the five `.tgz` files under `charts/` (gitignored). Argo CD runs that build itself
+writes the four `.tgz` files under `charts/` (gitignored). Argo CD runs that build itself
 when a render needs it; the published charts need no build.
 
 ```mermaid
 flowchart TD
   umbrella["emuplane: ConfigMap, Secret, wiring"]
+  umbrella -. "global.microservices.enabled=false, the default" .-> full["the all-in-one Deployment: console and gateway in one process"]
   umbrella --> ministack["ministack: the emulator and its volume"]
   umbrella --> bootstrap["emuplane-bootstrap: the first-setup Job"]
-  umbrella --> gateway["emuplane-gateway: the gateway"]
-  umbrella --> web["emuplane-web: the console"]
-  umbrella -. "global.microservices.enabled" .-> full["emuplane-full: console and gateway in one process"]
+  umbrella -. "global.microservices.enabled=true" .-> gateway["emuplane-gateway: the gateway"]
+  umbrella -. "global.microservices.enabled=true" .-> web["emuplane-web: the console"]
 ```
 
 ## Install it
