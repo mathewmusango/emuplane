@@ -1,13 +1,10 @@
 name: "Release: Image"
 
-# A release is a tag push (v0.1.0). The library leaf builds the image, scans it
-# with Trivy, and only then pushes, so a failing scan never leaves a tag in GHCR;
-# the GitHub release follows the image.
+# Builds, scans and publishes the image on a `vX.Y.Z` tag, then the GitHub release.
 on:
   push:
     tags: ["v*"]
-  # Also startable at a tag by `.github/workflows/release-now.yml`, which is exempt from
-  # the GITHUB_TOKEN recursion guard and is how a pressed release reaches this run.
+  # Also dispatchable by hand.
   workflow_dispatch:
 
 permissions:
@@ -18,8 +15,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Not part of the library: the tag really has to be the commit that was
-  # released, and a tag ruleset cannot express that (the ref lands first).
+  # The tag must be the released commit, which a tag ruleset cannot express.
   guard:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -62,8 +58,7 @@ jobs:
     permissions:
       contents: read
       packages: write
-    # One image per role, each with its own tag suffix. Only the all-in-one image
-    # carries `latest`, so the floating tag never names a partial image.
+    # One image per role; only the all-in-one carries the floating `latest` tag.
     strategy:
       fail-fast: false
       matrix:
@@ -137,8 +132,7 @@ jobs:
           PY
           done
       - name: The compose bundle
-        # The files a reader needs to run this exact version without cloning: both
-        # stacks, both environment examples, and the two commands that matter.
+        # Attaches the files needed to run this version without cloning.
         run: |
           set -euo pipefail
           version="$GITHUB_REF_NAME"

@@ -1,10 +1,6 @@
 name: "Badges: window"
 
-# One README image per axis, each version in its own colour, so the SVGs are
-# rendered from a finished test run and published to the `ci/badges` branch.
-# A separate workflow because it must survive jobs being added or removed; it listens
-# to the nightly as well, since a push only proves the bookends, and it carries each
-# version's last colour forward when this run skipped that version.
+# Renders the README badges from a finished run and publishes them to `ci/badges`.
 
 on:
   workflow_run:
@@ -44,8 +40,7 @@ jobs:
           fi
           gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/jobs" > "${RUNNER_TEMP}/jobs.json"
       - name: Read the published state
-        # The branch keeps each version's last colour, so a run that skips a version
-        # (a pull request tests the bookends) does not grey it out.
+        # Carries each version's last colour forward when this run skipped it.
         run: |
           gh api "repos/${GITHUB_REPOSITORY}/contents/state.json?ref=ci/badges" \
             -H "Accept: application/vnd.github.raw" > "${RUNNER_TEMP}/state.json" 2>/dev/null \

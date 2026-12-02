@@ -28,9 +28,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Build every image the release publishes
-        # One stage per role. `all` is the superset of the files and shares the OS and
-        # Python packages, so one scan covers the four; building all four keeps the
-        # per-role targets honest between tags instead of first meeting at release time.
+        # One stage per role; the all-in-one covers four, and each role is still built.
         run: |
           for target in all web gateway bootstrap; do
             docker build --target "$target" -t "emuplane:scan-$target" .

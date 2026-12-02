@@ -1,7 +1,6 @@
 name: "Issue: carries a changelog label"
 
-# An issue names the section it belongs to, so nothing reaches the changelog by
-# falling into a default. Bots are exempt: their dashboards are not changelog entries.
+# Every issue carries one changelog label; dependency bots are exempt.
 on:
   issues:
     types: [opened, edited, reopened, labeled, unlabeled]

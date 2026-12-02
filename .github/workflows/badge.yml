@@ -1,7 +1,6 @@
 name: "CI: Best Practices"
 
-# Reads the entry saved at bestpractices.dev and compares it with
-# `.bestpractices.json`; saving the entry happens on their site, not here.
+# Compares the saved bestpractices.dev entry with `.bestpractices.json`.
 on:
   schedule:
     - cron: "17 6 * * 1"

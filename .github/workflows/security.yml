@@ -15,8 +15,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Dependency review needs the dependency graph and GHAS, so it only runs once the
-  # repository is public.
+  # Dependency review needs the dependency graph and GHAS, so it runs once public.
   deps:
     if: ${{ !github.event.repository.private }}
     uses: mathewmusango/my-workflows/.github/workflows/security-dependency-review.yml@414c3b0d825a588ee0312dd67d06179cb0d647a0 # v2026.1201.1513Z

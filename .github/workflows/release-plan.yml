@@ -1,7 +1,6 @@
 name: "Release: plan"
 
-# A release is prepared as a pull request, on a branch the bot owns. The version
-# comes from the closed issues, so nothing is typed.
+# Prepares a release as a pull request on `release/vX.Y.Z`, versioned from closed issues.
 on:
   push:
     branches: [main]
@@ -70,20 +69,17 @@ jobs:
           sed -i "s|ghcr.io/mathewmusango/emuplane:[0-9][0-9.]*|ghcr.io/mathewmusango/emuplane:${tag#v}|" docker-compose.all.yml
           sed -i "s|ghcr.io/mathewmusango/emuplane:[0-9][0-9.]*|ghcr.io/mathewmusango/emuplane:${tag#v}|" docker-compose.socket.yml
           sed -i "s|ghcr.io/mathewmusango/emuplane:[0-9][0-9.]*|ghcr.io/mathewmusango/emuplane:${tag#v}|" docker-compose.roles.yml
-          # Kubernetes manifests name the role image tags too; bump the version part and
-          # keep the -role suffix. `find` so a nested layout stays covered.
+          # Bumps the role image tags in the Kubernetes manifests.
           if [ -d kubernetes/manifest ]; then
             find kubernetes/manifest -type f -name '*.yaml' -print0 \
               | xargs -0 -r sed -i -E "s|ghcr\.io/mathewmusango/emuplane:[0-9]+\.[0-9]+\.[0-9]+|ghcr.io/mathewmusango/emuplane:${tag#v}|g"
           fi
-          # Helm values name the role tags on a `tag:` line; bump the version and keep
-          # the -role suffix. The emulator tag (1.5.45-full) is not a release tag, so it stays.
+          # Bumps the Helm values image tags, leaving the emulator's tag alone.
           if [ -d kubernetes/helm ]; then
             find kubernetes/helm -type f -name 'values.yaml' -print0 \
               | xargs -0 -r sed -i -E "s~(tag:[[:space:]]*\"?)[0-9]+\.[0-9]+\.[0-9]+(-(web|gateway|bootstrap))?[[:space:]]*$~\\1${tag#v}\\2~g"
           fi
-          # No EP_VERSION to stamp: the image bakes its version from this same CHANGELOG entry.
-          # A page that names a release outright follows it, like the compose pins.
+          # Pages that name a release follow it, like the compose pins.
           pages=$(grep -rl "ghcr.io/mathewmusango/emuplane:" site/docs || true)
           while IFS= read -r page; do
             [ -n "$page" ] || continue
@@ -138,9 +134,7 @@ jobs:
               --title "Release $tag" --body-file body.md
             pr=$(gh pr list --head "release/$tag" --json number --jq '.[0].number')
           fi
-          # A version bump opens a new release pull request; close any older one so
-          # the list never looks like two pending releases. Never touch non-release
-          # branches, and always spare the pull request just prepared.
+          # Closes a superseded release pull request, sparing the one just prepared.
           gh pr list --state open --json number,headRefName \
             --jq '.[] | "\(.number) \(.headRefName)"' |
           while read -r old head; do

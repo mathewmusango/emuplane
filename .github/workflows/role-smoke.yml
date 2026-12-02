@@ -1,8 +1,6 @@
 name: "CI: Role smoke"
 
-# Runs the images the release publishes, not just builds them: the first-setup job, the
-# gateway and the console, against a live emulator read from the compatibility chain.
-# The unit pins live in tests/ci/test_role_images.py and tests/control/test_role_process.py.
+# Runs the published role images against a live emulator from the compatibility chain.
 
 on:
   pull_request:

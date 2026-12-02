@@ -1,7 +1,6 @@
 name: "PR: links an issue"
 
-# A pull request names the issue it closes, because the changelog is built from
-# issues. Dependency bots and release pull requests are exempt: neither closes one.
+# A pull request must say Closes #N; bots and release pull requests are exempt.
 on:
   pull_request:
     types: [opened, edited, reopened, synchronize]
