@@ -126,6 +126,17 @@ def test_the_namespace_enforces_baseline():
         assert "pod-security.kubernetes.io/enforce: baseline" in path.read_text(encoding="utf-8"), path
 
 
+def test_the_umbrella_can_close_the_namespace():
+    """Default-deny is opt-in, and composes with the per-component allow rules."""
+    values = _load(KUBERNETES / "helm/emuplane/values.yaml")
+    assert values["networkPolicy"]["defaultDeny"] is False
+    template = (KUBERNETES / "helm/emuplane/templates/networkpolicy.yaml.tpl").read_text(
+        encoding="utf-8"
+    )
+    assert "podSelector: {}" in template
+    assert "- Ingress" in template and "- Egress" in template
+
+
 def test_the_console_reaches_the_emulator_only_through_the_gateway():
     """The web is a client: it waits for the gateway, and MiniStack does not admit it."""
     chart = KUBERNETES / "helm/emuplane/charts/web"
