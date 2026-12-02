@@ -47,6 +47,8 @@ def main() -> None:
     except StoreNotProvisioned as exc:
         print(f"control: {exc}", flush=True)
         raise SystemExit(1)
+    if role != "web":
+        require_emulator_auth()
     load_sessions()
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     servers = [
