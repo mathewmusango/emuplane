@@ -131,6 +131,8 @@ sidebar with **Repositories** and **Registry**, a searchable repositories table 
 *View push commands*, *Actions › Delete* and *Create repository*, and a create page in
 AWS's three blocks.
 
+![The private repositories page: each repository's URI, creation time, tag mutability and encryption](/img/console/ecr-repositories.png)
+
 | Page | What it is |
 | --- | --- |
 | **Private repositories** | Every repository `DescribeRepositories` answers, with its URI and creation time. |
