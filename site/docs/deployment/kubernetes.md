@@ -119,7 +119,9 @@ NetworkPolicy; the last three are off by default.
 The `bootstrap` Job creates the control's own DynamoDB tables. It carries
 `sync-wave: "1"` under Argo CD — after MiniStack (wave 0) and before the control
 (wave 2) — and an init container that waits for MiniStack's health endpoint.
-Elsewhere the gateway and the console wait on the same endpoint, then start cleanly.
+The gateway and the bootstrap Job wait on that endpoint; the console waits for the
+gateway and reaches the emulator only through it, health included. With
+`networkPolicy.enabled`, MiniStack accepts those two and nothing else.
 Re-run the Job with `kubectl -n emuplane delete job bootstrap` and apply again.
 
 With Argo CD, apply `argo-cd/microservices/application.yaml` or

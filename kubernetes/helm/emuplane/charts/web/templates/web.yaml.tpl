@@ -25,18 +25,18 @@ spec:
         seccompProfile:
           type: RuntimeDefault
       initContainers:
-        - name: wait-for-ministack
+        - name: wait-for-gateway
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
           command:
             - python3
             - -c
             - |
-              import time, urllib.request
+              import socket, time
               for _ in range(90):
                   try:
-                      urllib.request.urlopen("http://ministack:4566/_ministack/health", timeout=3)
+                      socket.create_connection(("gateway", 4571), timeout=3).close()
                       break
-                  except Exception:
+                  except OSError:
                       time.sleep(2)
               else:
                   raise SystemExit(1)

@@ -1,0 +1,18 @@
+dependencies:
+- name: ministack
+  repository: file://../ministack
+  version: 0.13.0
+- name: emuplane-bootstrap
+  repository: file://../emuplane-bootstrap
+  version: 0.13.0
+- name: emuplane-gateway
+  repository: file://../emuplane-gateway
+  version: 0.13.0
+- name: emuplane-web
+  repository: file://../emuplane-web
+  version: 0.13.0
+- name: emuplane-full
+  repository: file://../emuplane-full
+  version: 0.13.0
+digest: sha256:a7ff7dce0d8a21ddf746218e84f0d3a545c1a548ed4a9223adb5a11ad99e5cdd
+generated: "2026-12-02T14:21:25.880966603+03:00"

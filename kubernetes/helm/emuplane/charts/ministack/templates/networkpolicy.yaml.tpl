@@ -16,7 +16,13 @@ spec:
     - from:
         - podSelector:
             matchLabels:
-              app.kubernetes.io/part-of: emuplane
+              app.kubernetes.io/name: gateway
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: emuplane
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: bootstrap
       ports:
         - protocol: TCP
           port: 4566

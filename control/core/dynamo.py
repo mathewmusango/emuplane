@@ -9,7 +9,7 @@ import os
 from datetime import datetime, timezone
 from urllib.parse import urlsplit
 
-from .net import client_endpoint
+from .net import client_endpoint, store_account, store_region
 
 
 class DynamoError(RuntimeError):
@@ -44,8 +44,8 @@ class Dynamo:
         self.endpoint = (
             endpoint or os.environ.get("EP_STORE_URL") or client_endpoint()
         ).rstrip("/")
-        self.account = account or os.environ.get("EP_STORE_ACCOUNT") or "111111111111"
-        self.region = region or os.environ.get("EP_STORE_REGION") or "us-east-1"
+        self.account = account or store_account()
+        self.region = region or store_region()
         self.timeout = timeout
 
     # -- transport ---------------------------------------------------------

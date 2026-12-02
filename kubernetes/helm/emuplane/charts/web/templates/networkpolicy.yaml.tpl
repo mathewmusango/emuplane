@@ -24,13 +24,6 @@ spec:
       ports:
         - protocol: TCP
           port: 4571
-    - to:
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/name: ministack
-      ports:
-        - protocol: TCP
-          port: 4566
     - ports:
         - protocol: UDP
           port: 53
