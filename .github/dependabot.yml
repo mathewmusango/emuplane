@@ -28,6 +28,11 @@ updates:
       python:
         patterns: ["*"]
         update-types: ["minor", "patch"]
+    # The emulator's own trees live in tests/locks/; these three follow that window.
+    ignore:
+      - dependency-name: botocore
+      - dependency-name: boto3
+      - dependency-name: graphql-core
     commit-message:
       prefix: chore
 

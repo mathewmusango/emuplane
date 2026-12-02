@@ -153,6 +153,26 @@ def test_the_workflows_read_the_window_instead_of_naming_a_tag():
         assert not re.search(r"v1\.5\.\d+", text), "a workflow names an emulator tag literally"
 
 
+def test_the_emulator_locks_stay_out_of_dependabots_reach():
+    """Dependabot's pip finder reads `requirements*.txt`; the emulator's trees must not be there.
+
+    A lock is generated from the emulator's own requirements at a tag, so a bot bump is a
+    lie about that tag. Naming the file without `requirements` keeps every package in it —
+    including the ones a future release adds — out of the weekly scan.
+    """
+    locks = sorted((ROOT / "tests" / "locks").glob("emulator-*.txt"))
+    assert locks, "no emulator lock is checked in"
+    for path in locks:
+        assert "requirements" not in path.name, path
+    visible = [ROOT / "requirements.txt", *sorted((ROOT / "tests").glob("requirements*.txt"))]
+    for path in visible:
+        text = path.read_text(encoding="utf-8", errors="ignore")
+        for name in ("botocore", "boto3"):
+            assert f"\n{name}==" not in f"\n{text}", f"{path} pins {name}; the emulator's lock owns it"
+    tests = (ROOT / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8")
+    assert "tests/locks/emulator-v${{ needs.window.outputs.ceiling }}.txt" in tests
+
+
 def test_the_docs_table_is_the_chain():
     import compatibility_page
 
