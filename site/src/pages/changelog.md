@@ -4,6 +4,24 @@ description: Every release, and what it changed.
 hide_table_of_contents: false
 ---
 
+## [v0.13.0] - 2026-12-02
+
+### Added
+
+- Start one role at a time: --role / EP_ROLE ([#432](https://github.com/mathewmusango/emuplane/issues/432)) ([cba8f5e](https://github.com/mathewmusango/emuplane/commit/cba8f5e4684753a694b2c8bc9dca37bd79a90824))
+- Publish one image per role ([#436](https://github.com/mathewmusango/emuplane/issues/436)) ([0bb3653](https://github.com/mathewmusango/emuplane/commit/0bb3653539cdc36ef4c71b044749925eafd5823b))
+- A compose file for the role images ([#446](https://github.com/mathewmusango/emuplane/issues/446)) ([4a5f5a9](https://github.com/mathewmusango/emuplane/commit/4a5f5a9e1ee260978cdd2fc2c2e83d587bb58c85))
+- Kubernetes deployment assets for the role images ([#448](https://github.com/mathewmusango/emuplane/issues/448)) ([b2832c4](https://github.com/mathewmusango/emuplane/commit/b2832c4ac3f605a996ebeef96f2eecd3ce892ece))
+
+### Changed
+
+- The gateway is the only path to the emulator's APIs, DynamoDB included ([#133](https://github.com/mathewmusango/emuplane/issues/133)) ([34afcc8](https://github.com/mathewmusango/emuplane/commit/34afcc8528390fbaa87cfadacfb86749d799662a))
+
+### Fixed
+
+- Recently visited only records the generic resource list ([#423](https://github.com/mathewmusango/emuplane/issues/423)) ([0e77eaf](https://github.com/mathewmusango/emuplane/commit/0e77eaf00eed407d553f01e0aa83297bb5728524))
+- Release: plan leaves a superseded release pull request open ([#438](https://github.com/mathewmusango/emuplane/issues/438)) ([af0c732](https://github.com/mathewmusango/emuplane/commit/af0c73273e7eaff7b471ca1b6028161f81e08d04))
+
 ## [v0.12.0] - 2026-12-01
 
 ### Added

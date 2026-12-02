@@ -59,7 +59,7 @@ def test_no_compose_publishes_the_emulator():
 
 def test_only_the_trusted_half_names_the_backend():
     """`EP_BACKEND_URL` is the control's and the bootstrap's own path, never a client's."""
-    trusted = {"control", "bootstrap", "tests", "qa", "scripts", ".github"}
+    trusted = {"control", "bootstrap", "tests", "qa", "scripts", ".github", "kubernetes"}
     allowed = {
         "docker-compose.yml",
         "docker-compose.all.yml",

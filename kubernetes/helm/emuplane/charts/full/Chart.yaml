@@ -1,0 +1,6 @@
+apiVersion: v2
+name: full
+description: The console, control API and gateway in one process
+type: application
+version: 0.13.0
+appVersion: "0.13.0"

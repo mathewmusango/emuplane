@@ -1,0 +1,38 @@
+name: "CI: Kubesec"
+
+# A report, not a gate: findings land in the Security tab and never fail the run.
+# It scans the plain manifests. The Helm templates are `*.yaml.tpl` (Go templating,
+# not YAML), so the chart path is covered by rendering it first:
+#   helm template emuplane kubernetes/helm/emuplane | kubesec scan -
+# The input directory is a caller choice, so a nested layout needs no change here.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "kubernetes/**"
+      - ".github/workflows/kubesec.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "kubernetes/**"
+      - ".github/workflows/kubesec.yml"
+  schedule:
+    - cron: "29 5 * * 4"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  kubesec:
+    name: kubesec
+    permissions:
+      contents: read
+      security-events: write
+    uses: mathewmusango/my-workflows/.github/workflows/security-kubesec.yml@2cc4204cfcabd504cc726c4e60bcaf5ed8ad697c # my-workflows#52
+    with:
+      manifests-dir: kubernetes/manifest
