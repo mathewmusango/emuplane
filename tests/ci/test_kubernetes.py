@@ -87,3 +87,19 @@ def test_the_chart_conditions_the_role_images_on_the_one_switch():
     assert conditions["web"] == "global.microservices.enabled"
     assert conditions["ministack"] is None
     assert conditions["bootstrap"] is None
+
+
+def test_a_chart_that_waits_for_ministack_may_reach_it():
+    """The console polls the emulator's own health route, so its egress policy has to allow it."""
+    policies = sorted((KUBERNETES / "helm").rglob("networkpolicy.yaml.tpl"))
+    assert policies, "no NetworkPolicy template found"
+    for policy in policies:
+        waits = any(
+            "wait-for-ministack" in sibling.read_text(encoding="utf-8")
+            for sibling in policy.parent.glob("*.tpl")
+        )
+        if not waits:
+            continue
+        text = policy.read_text(encoding="utf-8")
+        assert "name: ministack" in text, policy
+        assert "port: 4566" in text, policy
