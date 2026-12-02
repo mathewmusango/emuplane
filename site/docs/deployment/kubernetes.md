@@ -82,6 +82,9 @@ The images start at the first release that publishes them (the four-image releas
 every file here pins that release. `kubernetes/manifest/shared/10-bootstrap.yaml` is
 shared by both shapes, and both kustomize bases include it.
 
+The `emuplane` Namespace enforces the Pod Security `baseline` profile. `restricted` is out
+of reach while MiniStack runs as root; its own namespace is the way to get there.
+
 ## Reaching the console and gateway
 
 `exposure.type` selects how clients reach the console (:4570) and gateway (:4571):
