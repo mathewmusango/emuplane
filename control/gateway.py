@@ -2,6 +2,11 @@
 
 from __future__ import annotations
 
+import hashlib
+import hmac
+import re
+from urllib.parse import parse_qsl, quote, urlencode
+
 from core.state import *  # noqa: F401,F403
 
 class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
@@ -61,9 +66,17 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
         self._send(status, [("Content-Type", "application/xml")], body)
 
     def _forward(self, node: dict, region: str, body: bytes) -> None:
+        headers = self.headers
+        if self._control_key:
+            headers = dict(self.headers)
+            headers["Authorization"] = signed.authorization(
+                self._verified_service or "s3",
+                self._verified_account,
+                self._verified_region or region,
+            )
         try:
             status, headers, payload = proxy(
-                node, self.command, self.path, self.headers, body
+                node, self.command, self.path, headers, body
             )
         except OSError as exc:
             self._error(
@@ -185,6 +198,10 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
         self._request_id = ""
         self._request_body = b""
         self._request_bytes = 0
+        self._verified_account = ""
+        self._verified_region = ""
+        self._verified_service = ""
+        self._control_key = False
         self._traffic_service = ""
         self._traffic_account = ""
         self._traffic_region = ""
@@ -216,15 +233,137 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
         except Exception as exc:  # the inspector must never fail a forwarded request
             print(f"gateway: traffic record failed: {exc}", flush=True)
 
+    def _credential(self) -> dict:
+        """The SigV4 credential on this request: the header form, else a presigned query."""
+        auth = (self.headers.get("Authorization") or "").strip()
+        if auth.startswith("AWS4-HMAC-SHA256 "):
+            fields = {}
+            for part in auth[len("AWS4-HMAC-SHA256 ") :].split(","):
+                name, _, value = part.strip().partition("=")
+                fields[name.strip().lower()] = value.strip()
+            credential = fields.get("credential", "")
+            signature = fields.get("signature", "")
+            signed_headers = fields.get("signedheaders", "host")
+            presigned = False
+        else:
+            params = dict(parse_qsl(urlsplit(self.path).query, keep_blank_values=True))
+            if params.get("X-Amz-Algorithm") != "AWS4-HMAC-SHA256":
+                return {}
+            credential = params.get("X-Amz-Credential", "")
+            signature = params.get("X-Amz-Signature", "")
+            signed_headers = params.get("X-Amz-SignedHeaders", "host")
+            presigned = True
+        parts = credential.split("/")
+        if len(parts) != 5 or parts[-1] != "aws4_request" or not signature:
+            return {}
+        return {
+            "key": parts[0],
+            "day": parts[1],
+            "region": parts[2],
+            "service": parts[3],
+            "signature": signature,
+            "signed_headers": signed_headers,
+            "presigned": presigned,
+        }
+
+    def _verify(self, body: bytes) -> tuple[bool, str, str, dict]:
+        """Whether the request carries a signature this deployment can verify, and for whom."""
+        headers = {name.lower(): value for name, value in self.headers.items()}
+        cred = self._credential()
+        if not cred:
+            return False, "AccessDenied", "anonymous requests are not accepted", {}
+        record = ACCOUNTS.credential_for_key(cred["key"])
+        if not record or not record.get("secret"):
+            return (
+                False,
+                "InvalidAccessKeyId",
+                f"the access key {cred['key']} is not known here",
+                {},
+            )
+        stamp = (headers.get("x-amz-date") or "").strip()
+        if not stamp:
+            params = dict(parse_qsl(urlsplit(self.path).query, keep_blank_values=True))
+            stamp = params.get("X-Amz-Date", "")
+        if not stamp:
+            return False, "SignatureDoesNotMatch", "x-amz-date is missing", {}
+        payload = (headers.get("x-amz-content-sha256") or "").strip()
+        if not payload:
+            payload = hashlib.sha256(body or b"").hexdigest()
+        elif re.fullmatch(r"[0-9a-fA-F]{64}", payload):
+            if hashlib.sha256(body or b"").hexdigest() != payload.lower():
+                return (
+                    False,
+                    "XAmzContentSHA256Mismatch",
+                    "the body does not match the x-amz-content-sha256 header",
+                    {},
+                )
+        split = urlsplit(self.path)
+        path = split.path or "/"
+        if cred["presigned"]:
+            pairs = [
+                (name, value)
+                for name, value in parse_qsl(split.query, keep_blank_values=True)
+                if name != "X-Amz-Signature"
+            ]
+            query = urlencode(sorted(pairs), quote_via=quote)
+        else:
+            query = signed.canonical_query(split.query)
+        canonical_headers = "".join(
+            f"{name}:{(headers.get(name) or '').strip()}\n"
+            for name in cred["signed_headers"].split(";")
+        )
+        canonical_request = "\n".join(
+            [
+                self.command,
+                quote(path),
+                query,
+                canonical_headers,
+                cred["signed_headers"],
+                payload,
+            ]
+        )
+        scope = f"{cred['day']}/{cred['region']}/{cred['service']}/aws4_request"
+        to_sign = "\n".join(
+            [
+                "AWS4-HMAC-SHA256",
+                stamp,
+                scope,
+                hashlib.sha256(canonical_request.encode()).hexdigest(),
+            ]
+        )
+        key = signed.signing_key(
+            record["secret"], cred["day"], cred["region"], cred["service"]
+        )
+        expected = hmac.new(key, to_sign.encode(), hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(expected, cred["signature"]):
+            return (
+                False,
+                "SignatureDoesNotMatch",
+                "the request signature we calculated does not match the one you provided",
+                {},
+            )
+        return True, "", "", {**record, "region": cred["region"], "service": cred["service"]}
+
     def _dispatch(self) -> None:
         body = self._read_body()
         self._request_body = body
         self._request_bytes = len(body)
+        if gateway_auth_enabled():
+            ok, code, message, record = self._verify(body)
+            if not ok:
+                self._error(403, code, message)
+                return
+            self._verified_account = record["account"]
+            self._verified_region = record.get("region", "")
+            self._verified_service = record.get("service", "")
+            self._control_key = bool(record.get("control"))
         if is_registry_path(self.path):
             self._dispatch_registry(body)
             return
         region, service = detect_region_service(self.headers, urlsplit(self.path).query)
         account = request_account(self.headers, urlsplit(self.path).query)
+        if self._verified_account:
+            account = self._verified_account
         self._traffic_service = service
         self._traffic_account = account
         self._traffic_region = region
