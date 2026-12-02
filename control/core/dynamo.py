@@ -9,7 +9,8 @@ import os
 from datetime import datetime, timezone
 from urllib.parse import urlsplit
 
-from .net import client_endpoint, store_account, store_region
+from .net import client_endpoint, gateway_auth_enabled, store_account, store_region
+from .signed import sign
 
 
 class DynamoError(RuntimeError):
@@ -34,6 +35,8 @@ def _error(body: str) -> tuple[str, str]:
 class Dynamo:
     """The control's view of one endpoint and one account: the gateway, or the store a deployment names."""
 
+    key_provider = None  # set by core.state: account -> (key_id, secret)
+
     def __init__(
         self,
         endpoint: str | None = None,
@@ -44,6 +47,7 @@ class Dynamo:
         self.endpoint = (
             endpoint or os.environ.get("EP_STORE_URL") or client_endpoint()
         ).rstrip("/")
+        self.via_gateway = not (endpoint or os.environ.get("EP_STORE_URL"))
         self.account = account or store_account()
         self.region = region or store_region()
         self.timeout = timeout
@@ -65,6 +69,22 @@ class Dynamo:
             "Content-Type": "application/x-amz-json-1.0",
             "Content-Length": str(len(body)),
         }
+        if self.via_gateway and gateway_auth_enabled() and self.key_provider:
+            key, secret = self.key_provider(self.account)
+            if key:
+                headers.update(
+                    sign(
+                        key,
+                        secret,
+                        headers["Host"],
+                        "POST",
+                        url.path or "/",
+                        url.query,
+                        body,
+                        self.region,
+                        "dynamodb",
+                    )
+                )
         conn = http.client.HTTPConnection(
             url.hostname, url.port or 80, timeout=self.timeout
         )

@@ -24,3 +24,17 @@ def store_account() -> str:
 
 def store_region() -> str:
     return os.environ.get("EP_STORE_REGION") or "us-east-1"
+
+
+def gateway_auth_enabled() -> bool:
+    """Whether the control signs, and the gateway verifies, real SigV4 credentials.
+
+    Off until the verifier and the credential rewrite ship in the same image; the release
+    that carries them flips this default to `on`.
+    """
+    return os.environ.get("EP_GATEWAY_AUTH", "off").strip().lower() not in {
+        "off",
+        "0",
+        "false",
+        "no",
+    }
