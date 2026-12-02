@@ -26,6 +26,16 @@ def authorization(service: str, account: str, region: str) -> str:
     )
 
 
+def content_hash(data: bytes) -> str:
+    """The SHA-256 a SigV4 payload and canonical request are hashed with."""
+    return hashlib.sha256(data or b"").hexdigest()
+
+
+def signature_hash(data: bytes) -> str:
+    """The SHA-256 of the canonical request, as SigV4 names it."""
+    return hashlib.sha256(data).hexdigest()
+
+
 def canonical_query(query: str) -> str:
     """Sorted, encoded query pairs, the way SigV4 canonicalises them."""
     pairs = parse_qsl(query or "", keep_blank_values=True)
@@ -60,7 +70,7 @@ def sign(
     stamp = now or datetime.now(timezone.utc)
     amz_date = stamp.strftime("%Y%m%dT%H%M%SZ")
     day = stamp.strftime("%Y%m%d")
-    payload = hashlib.sha256(body or b"").hexdigest()
+    payload = content_hash(body or b"")
     canonical_headers = (
         f"host:{host}\nx-amz-content-sha256:{payload}\nx-amz-date:{amz_date}\n"
     )
@@ -80,7 +90,7 @@ def sign(
             "AWS4-HMAC-SHA256",
             amz_date,
             scope,
-            hashlib.sha256(canonical_request.encode()).hexdigest(),
+            signature_hash(canonical_request.encode()),
         ]
     )
     signature = hmac.new(
