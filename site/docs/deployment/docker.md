@@ -28,6 +28,10 @@ gateway; the gateway talks to the emulator it fronts. It reads the same environm
 `.env.all.example` and runs on its defaults without one. More moving parts means more
 hops, so use the all-in-one unless you are splitting the roles on purpose.
 
+Start the emulator with `AUTH=true`. The control checks it: an unsigned `ListBuckets` the
+emulator answers stops the gateway with a message, so the deployment cannot end up with
+an open front door behind a closed one. `EP_REQUIRE_AUTH=0` is the explicit override.
+
 ## Services that start containers (optional)
 
 Five things need the Docker API, because they run a sibling container rather than

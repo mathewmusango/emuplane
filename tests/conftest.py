@@ -29,6 +29,9 @@ if not LIVE_ENDPOINT:
 sys.path[:0] = [str(ROOT / "control"), str(EMULATOR)]
 
 # The S3 handlers read `AUTH` from `ministack.app`, which drags in the server's dependencies; a stand-in is enough here.
+# The in-process emulator runs with AUTH off, so the control must not demand it here.
+os.environ.setdefault("EP_REQUIRE_AUTH", "0")
+
 if "ministack.app" not in sys.modules:
     _stub = types.ModuleType("ministack.app")
     _stub.AUTH = False

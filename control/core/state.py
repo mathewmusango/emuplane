@@ -1484,6 +1484,33 @@ def node_request(
         conn.close()
 
 
+def require_emulator_auth() -> None:
+    """Refuse to front an emulator that answers unsigned calls, so AUTH is never off behind us."""
+    if os.environ.get("EP_REQUIRE_AUTH", "1") == "0":
+        return
+    node = primary_node()
+    if node is None:
+        return
+    url = urlsplit(node["endpoint"])
+    host = f"{url.hostname}:{url.port or 80}"
+    conn = http.client.HTTPConnection(url.hostname, url.port or 80, timeout=10)
+    try:
+        conn.request("GET", "/?x-id=ListBuckets", headers={"Host": host})
+        status = conn.getresponse().status
+    except OSError as exc:
+        print(f"control: cannot reach the emulator at {node['endpoint']}: {exc}", flush=True)
+        raise SystemExit(1)
+    finally:
+        conn.close()
+    if 200 <= status < 300:
+        print(
+            "control: the emulator answered an unsigned request, so AUTH is off; "
+            "start it with AUTH=true (or set EP_REQUIRE_AUTH=0 to accept that)",
+            flush=True,
+        )
+        raise SystemExit(1)
+
+
 def read_health(node: dict) -> tuple[dict, dict]:
     """Return (node health, {service: state}) from one live call, naming the backend that answered.
 
