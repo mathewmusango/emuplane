@@ -31,6 +31,7 @@ from core.net import (  # noqa: F401,E402  (re-exported)
     CONTROL_PORT,
     GATEWAY_PORT,
     client_endpoint,
+    gateway_auth_enabled,
     gateway_endpoint,
     store_account,
     store_region,
@@ -517,6 +518,43 @@ class Accounts:
                         return account["account_id"]
         return ""
 
+    def control_key(self, account_id: str) -> tuple[str, str]:
+        """The key pair the control signs with for this account, minted on first use."""
+        account = self.accounts.get(account_id)
+        if account is None:
+            return "", ""
+        held = account.get("control_key") or {}
+        if held.get("access_key_id") and held.get("secret_access_key"):
+            return held["access_key_id"], held["secret_access_key"]
+        alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
+        key_id = "AKIA" + "".join(secrets.choice(alphabet) for _ in range(16))
+        secret = "".join(secrets.choice(alphabet) for _ in range(40))
+        account["control_key"] = {"access_key_id": key_id, "secret_access_key": secret}
+        self._put(account)
+        return key_id, secret
+
+    def credential_for_key(self, key_id: str) -> dict:
+        """Who a key belongs to: the account, the secret, and whether it is the control's own."""
+        if not key_id:
+            return {}
+        for account in self.accounts.values():
+            held = account.get("control_key") or {}
+            if held.get("access_key_id") == key_id:
+                return {
+                    "account": account["account_id"],
+                    "secret": held.get("secret_access_key", ""),
+                    "control": True,
+                }
+            for user in (account.get("users") or {}).values():
+                for key in user.get("access_keys") or []:
+                    if key.get("access_key_id") == key_id:
+                        return {
+                            "account": account["account_id"],
+                            "secret": key.get("secret_access_key", ""),
+                            "control": False,
+                        }
+        return {}
+
     def key_count(self, account: dict) -> int:
         """Every IAM key the account holds, across its principals."""
         return sum(
@@ -897,6 +935,7 @@ class _Lazy:
 
 DB = Store()
 ACCOUNTS = _Lazy(lambda: Accounts(DB))
+DB.key_provider = lambda account: ACCOUNTS.control_key(account)
 USERS = _Lazy(lambda: UserStore(DB))
 SETTINGS = _Lazy(lambda: Settings(DB))
 OWNERS = _Lazy(lambda: Owners(DB))
@@ -1458,18 +1497,39 @@ def node_request(
     body: bytes | None = None,
     timeout: float = 15,
     extra_headers: dict | None = None,
+    account: str = "",
 ) -> tuple[int, bytes]:
     """One call to the emulator's own routes, through this deployment's gateway when it has one."""
-    endpoint = gateway_endpoint() or node["endpoint"]
+    gateway = gateway_endpoint()
+    endpoint = gateway or node["endpoint"]
     url = urlsplit(endpoint)
     conn = http.client.HTTPConnection(url.hostname, url.port or 80, timeout=timeout)
     headers = {"Host": f"{url.hostname}:{url.port or 80}"}
     if node.get("token"):
         headers["Authorization"] = f"Bearer {node['token']}"
-    elif gateway_endpoint():
-        headers["Authorization"] = signed.authorization(
-            "s3", store_account(), store_region()
-        )
+    elif gateway:
+        key, secret = ("", "")
+        if gateway_auth_enabled():
+            key, secret = ACCOUNTS.control_key(account or store_account())
+        if key:
+            split = urlsplit(path)
+            headers.update(
+                signed.sign(
+                    key,
+                    secret,
+                    headers["Host"],
+                    method,
+                    split.path or "/",
+                    split.query,
+                    body or b"",
+                    store_region(),
+                    "s3",
+                )
+            )
+        else:
+            headers["Authorization"] = signed.authorization(
+                "s3", account or store_account(), store_region()
+            )
     if extra_headers:
         headers.update(extra_headers)
     if body is not None:
@@ -1593,15 +1653,8 @@ def list_bucket_names(
 ) -> tuple[bool, dict[str, str]]:
     """List one account's buckets in one region; ListBuckets is regional, so inventory is a union."""
     region = region or DEFAULT_REGION
-    extra = {}
-    if account:
-        stamp = datetime.now(timezone.utc).strftime("%Y%m%d")
-        extra["Authorization"] = (
-            f"AWS4-HMAC-SHA256 Credential={account}/{stamp}/{region}"
-            "/s3/aws4_request, SignedHeaders=host, Signature=local"
-        )
     status, body = node_request(
-        node, "GET", "/?x-id=ListBuckets", timeout=10, extra_headers=extra
+        node, "GET", "/?x-id=ListBuckets", timeout=10, account=account
     )
     if status != 200:
         return False, {}
@@ -2139,8 +2192,9 @@ def signed_rest(
     node = primary_node()
     if node is None:
         return 0, "emulator is not registered"
+    key, secret = ACCOUNTS.control_key(account) if gateway_auth_enabled() else ("", "")
     return signed.request(
-        client_endpoint(), service, account, region, method, path, body, extra_headers
+        client_endpoint(), service, key or account, region, method, path, body, extra_headers, secret
     )
 
 
@@ -2157,8 +2211,9 @@ def signed_rest_raw(
     node = primary_node()
     if node is None:
         return 0, {}, b"emulator is not registered"
+    key, secret = ACCOUNTS.control_key(account) if gateway_auth_enabled() else ("", "")
     return signed.request_bytes(
-        client_endpoint(), service, account, region, method, path, body, extra_headers
+        client_endpoint(), service, key or account, region, method, path, body, extra_headers, secret
     )
 
 

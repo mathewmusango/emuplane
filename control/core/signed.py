@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import http.client
 from datetime import datetime, timezone
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, quote, urlencode, urlsplit
 
 # Signed, sized or inferred here; a caller may not supply them, and `Content-Type` stays the upload's.
 RESERVED = ("host", "authorization", "content-length")
+SIGNED_HEADERS = "host;x-amz-content-sha256;x-amz-date"
 
 
 def _payload(body) -> bytes:
@@ -23,23 +26,102 @@ def authorization(service: str, account: str, region: str) -> str:
     )
 
 
-def _prepare(endpoint, service, account, region, method, path, body, extra_headers):
+def canonical_query(query: str) -> str:
+    """Sorted, encoded query pairs, the way SigV4 canonicalises them."""
+    pairs = parse_qsl(query or "", keep_blank_values=True)
+    if not pairs:
+        return ""
+    return urlencode(sorted(pairs), quote_via=quote)
+
+
+def signing_key(secret: str, day: str, region: str, service: str) -> bytes:
+    def digest(key: bytes, message: str) -> bytes:
+        return hmac.new(key, message.encode(), hashlib.sha256).digest()
+
+    key = digest(("AWS4" + secret).encode(), day)
+    key = digest(key, region)
+    key = digest(key, service)
+    return digest(key, "aws4_request")
+
+
+def sign(
+    key: str,
+    secret: str,
+    host: str,
+    method: str,
+    path: str,
+    query: str = "",
+    body: bytes = b"",
+    region: str = "us-east-1",
+    service: str = "s3",
+    now: datetime | None = None,
+) -> dict[str, str]:
+    """The headers for one SigV4 request, signed the way an SDK signs it."""
+    stamp = now or datetime.now(timezone.utc)
+    amz_date = stamp.strftime("%Y%m%dT%H%M%SZ")
+    day = stamp.strftime("%Y%m%d")
+    payload = hashlib.sha256(body or b"").hexdigest()
+    canonical_headers = (
+        f"host:{host}\nx-amz-content-sha256:{payload}\nx-amz-date:{amz_date}\n"
+    )
+    canonical_request = "\n".join(
+        [
+            method,
+            quote(path or "/"),
+            canonical_query(query),
+            canonical_headers,
+            SIGNED_HEADERS,
+            payload,
+        ]
+    )
+    scope = f"{day}/{region}/{service}/aws4_request"
+    to_sign = "\n".join(
+        [
+            "AWS4-HMAC-SHA256",
+            amz_date,
+            scope,
+            hashlib.sha256(canonical_request.encode()).hexdigest(),
+        ]
+    )
+    signature = hmac.new(
+        signing_key(secret, day, region, service), to_sign.encode(), hashlib.sha256
+    ).hexdigest()
+    return {
+        "Host": host,
+        "x-amz-date": amz_date,
+        "x-amz-content-sha256": payload,
+        "Authorization": (
+            f"AWS4-HMAC-SHA256 Credential={key}/{scope}, "
+            f"SignedHeaders={SIGNED_HEADERS}, Signature={signature}"
+        ),
+    }
+
+
+def _prepare(endpoint, service, account, region, method, path, body, extra_headers, secret=""):
     """The connection, payload and headers for one signed call."""
     url = urlsplit(endpoint)
     host = f"{url.hostname}:{url.port or 80}"
     data = _payload(body)
-    headers = {
-        "Host": host,
-        "Authorization": authorization(service, account, region),
-        "x-amz-date": datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"),
-        "Content-Length": str(len(data)),
-    }
+    if secret:
+        split = urlsplit(path)
+        headers = sign(
+            account, secret, host, method, split.path or "/", split.query, data, region, service
+        )
+        headers["Content-Length"] = str(len(data))
+    else:
+        headers = {
+            "Host": host,
+            "Authorization": authorization(service, account, region),
+            "x-amz-date": datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"),
+            "Content-Length": str(len(data)),
+        }
     if data:
         if isinstance(body, bytes):
-            headers["Content-Type"] = "application/octet-stream"
+            headers.setdefault("Content-Type", "application/octet-stream")
         else:
-            headers["Content-Type"] = (
-                "application/xml" if service == "s3" else "application/json"
+            headers.setdefault(
+                "Content-Type",
+                "application/xml" if service == "s3" else "application/json",
             )
     for name, value in (extra_headers or {}).items():
         if name.lower() not in RESERVED:
@@ -56,10 +138,11 @@ def request_bytes(
     path: str,
     body=b"",
     extra_headers: dict | None = None,
+    secret: str = "",
 ) -> tuple[int, dict, bytes]:
     """One signed call, answered as `(status, headers, body bytes)`, headers lower-cased."""
     url, data, headers = _prepare(
-        endpoint, service, account, region, method, path, body, extra_headers
+        endpoint, service, account, region, method, path, body, extra_headers, secret
     )
     conn = http.client.HTTPConnection(url.hostname, url.port or 80, timeout=30)
     try:
@@ -85,9 +168,10 @@ def request(
     path: str,
     body="",
     extra_headers: dict | None = None,
+    secret: str = "",
 ) -> tuple[int, str]:
     """One signed call, answered as `(status, body text)`; bytes go out as they are and the answer decodes leniently."""
     status, _headers, payload = request_bytes(
-        endpoint, service, account, region, method, path, body, extra_headers
+        endpoint, service, account, region, method, path, body, extra_headers, secret
     )
     return status, payload.decode(errors="replace")
