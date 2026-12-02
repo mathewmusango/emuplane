@@ -119,6 +119,6 @@ documentation is what is wrong. File an issue naming the emulator version and th
 operation, and the delta entry is added to `compatibility.json` before the page is
 edited — so the matrix, the ledger and this table move together.
 
-`python3 scripts/compatibility.py --check` validates the chain: a version out of
+`python3 scripts/release/compatibility.py --check` validates the chain: a version out of
 order, a delta naming an undeclared service, or an operation that is both added
 and removed in one window fails the gate.

@@ -1,6 +1,10 @@
 name: "CI: Kubesec"
 
 # A report, not a gate: findings land in the Security tab and never fail the run.
+# It scans the plain manifests. The Helm templates are `*.yaml.tpl` (Go templating,
+# not YAML), so the chart path is covered by rendering it first:
+#   helm template emuplane kubernetes/helm/emuplane | kubesec scan -
+# The input directory is a caller choice, so a nested layout needs no change here.
 on:
   push:
     branches: [main]

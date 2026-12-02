@@ -1,8 +1,9 @@
 {{- $type := .Values.exposure.type }}
+{{- if eq $type "gateway" }}{{- $type = "apigateway" }}{{- end }}
 {{- $scheme := ternary "https" "http" .Values.exposure.tls.enabled }}
 {{- $consoleDefault := "http://localhost:4570" }}
 {{- $gatewayDefault := "http://localhost:4571" }}
-{{- if or (eq $type "ingress") (eq $type "gateway") }}
+{{- if or (eq $type "ingress") (eq $type "apigateway") }}
 {{- $consoleDefault = printf "%s://%s" $scheme .Values.exposure.consoleHost }}
 {{- $gatewayDefault = printf "%s://%s" $scheme .Values.exposure.gatewayHost }}
 {{- else if eq $type "loadbalancer" }}

@@ -19,6 +19,9 @@ spec:
         app.kubernetes.io/name: ministack
     spec:
       automountServiceAccountToken: false
+      # The `gateway` Service would inject GATEWAY_PORT=tcp://..., the emulator's own
+      # listen-port variable; service links are not needed here.
+      enableServiceLinks: false
       serviceAccountName: {{ default "ministack" .Values.serviceAccount.name }}
       securityContext:
         seccompProfile:
@@ -27,6 +30,8 @@ spec:
         - name: ministack
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
           env:
+            - name: GATEWAY_PORT
+              value: "4566"
             - name: AUTH
               value: "true"
             - name: PERSIST_STATE

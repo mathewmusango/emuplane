@@ -5,9 +5,9 @@ resources:
   - ../../../manifest/shared/00-namespace.yaml
   - ../../../manifest/shared/01-config.yaml
   - ../../../manifest/shared/02-secret.yaml
+  - ../../../manifest/shared/10-bootstrap.yaml
   - ../../../manifest/microservices/ministack/11-statefulset.yaml
   - ../../../manifest/microservices/ministack/12-service.yaml
-  - ../../../manifest/microservices/bootstrap/20-job.yaml
   - ../../../manifest/microservices/gateway/30-deployment.yaml
   - ../../../manifest/microservices/gateway/31-service.yaml
   - ../../../manifest/microservices/web/40-deployment.yaml

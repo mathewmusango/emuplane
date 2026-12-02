@@ -1,4 +1,5 @@
 {{- $type := .Values.exposure.type }}
+{{- if eq $type "gateway" }}{{- $type = "apigateway" }}{{- end }}
 {{- if ne $type "none" }}
 {{- $consoleSvc := "emuplane" }}
 {{- $gatewaySvc := "emuplane" }}
@@ -49,7 +50,7 @@ spec:
         - {{ .Values.exposure.gatewayHost | quote }}
       secretName: {{ .Values.exposure.tls.secretName | quote }}
   {{- end }}
-{{- else if eq $type "gateway" }}
+{{- else if eq $type "apigateway" }}
 {{- if .Values.exposure.gateway.create }}
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
@@ -118,7 +119,7 @@ spec:
         - name: {{ $gatewaySvc }}
           port: 4571
 {{- else if eq $type "loadbalancer" }}
-{{- if .Values.microservices.enabled }}
+{{- if (dig "microservices" "enabled" false (.Values.global | default dict)) }}
 apiVersion: v1
 kind: Service
 metadata:

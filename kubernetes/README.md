@@ -11,7 +11,7 @@ full image that serves the console and the gateway in one process.
 
 | Folder | What it is |
 | --- | --- |
-| `manifest/` | plain YAML, one folder per component; `shared/` holds the Namespace, ConfigMap and Secret |
+| `manifest/` | plain YAML, one folder per component; `shared/` holds the Namespace, ConfigMap, Secret and bootstrap Job |
 | `kustomize/base/` | a `microservices` base and a `full` base over `manifest/` |
 | `kustomize/overlays/` | `local` (microservices) and `full` |
 | `helm/emuplane/` | the umbrella chart: Namespace, ConfigMap, Secret and the wiring |
@@ -31,8 +31,9 @@ so it can be rendered or installed alone:
 | `charts/web` | the console |
 | `charts/full` | the console and the gateway in one process |
 
-`full.enabled` swaps the all-in-one image in for the three role charts; the umbrella
-passes the wiring (`backendUrl`, `clientUrl`) and owns the shared objects.
+`global.microservices.enabled=true` swaps the all-in-one image for the three role
+charts; the umbrella passes the wiring (`backendUrl`, `clientUrl`) and owns the shared
+objects. MiniStack and the bootstrap Job run in both shapes.
 
 ## Before you apply
 
@@ -82,17 +83,30 @@ MiniStack is a **StatefulSet by default** (one pod, `volumeClaimTemplates`). To 
 Deployment instead, apply `kubernetes/manifest/alternatives/ministack/{10-pvc,11-deployment}.yaml`
 and skip `11-statefulset.yaml`; with Helm, `--set ministack.controller=Deployment`.
 
-To let MiniStack start ECS/DocumentDB containers, mount the node's Podman socket with
-`--set ministack.podmanSocket.enabled=true` (path `/run/user/1000/podman/podman.sock` →
-`/var/run/docker.sock`). A node without the socket (kind, containerd-only) leaves it off:
-the pod stays up but launches no sibling containers.
+To let MiniStack start ECS/EKS/DocumentDB/RDS containers, mount the node's Podman socket:
+apply `kubernetes/manifest/alternatives/ministack/11-statefulset-podman.yaml` instead of
+the default, or `--set ministack.podmanSocket.enabled=true` with Helm (path
+`/run/user/1000/podman/podman.sock` → `/var/run/docker.sock`). The node must run Podman;
+a containerd-only node (including this lab's k3s guests) has no such socket, so those
+services stay control-plane records.
 
 ### Exposure and storage
 
 `exposure.type` selects how clients reach the console (:4570) and gateway (:4571):
-`gateway` (default, a Gateway API Gateway + two HTTPRoutes), `ingress`, `loadbalancer`, or
-`none` (ClusterIP; use port-forward). Set `exposure.consoleHost`/`gatewayHost` (and `tls`)
-or `exposure.loadBalancer.ip`; `consoleUrl`/`gatewayUrl` default to the published address.
+`apigateway` (default, a Gateway API Gateway + two HTTPRoutes; `gateway` is an alias),
+`ingress`, `loadbalancer`, or `none` (ClusterIP). Set `exposure.consoleHost`/`gatewayHost`
+(and `tls`) or `exposure.loadBalancer.ip`; `consoleUrl`/`gatewayUrl` default to the
+published address. With `none` — and with a LoadBalancer before it has an address —
+they say `localhost` and assume a port-forward:
+
+```bash
+kubectl -n emuplane port-forward service/emuplane 4570 4571   # full image
+kubectl -n emuplane port-forward service/web 4570 &           # role images
+kubectl -n emuplane port-forward service/gateway 4571
+```
+
+The same localhost defaults are in the plain-manifest ConfigMap; edit
+`EP_CONSOLE_URL`/`EP_GATEWAY_URL` there when clients reach the pods directly.
 
 MiniStack storage: `ministack.persistence.storageClass` provisions a new volume, or
 `ministack.persistence.existingClaim` reuses an existing PVC (Deployment or StatefulSet).
@@ -103,9 +117,9 @@ NetworkPolicy files; the last three are off by default (`podDisruptionBudget.ena
 
 ## Ordering
 
-The `bootstrap` Job creates the control's own DynamoDB tables. Under Argo CD it carries
-`sync-wave: "-1"` and runs before the Deployments; elsewhere the gateway and the console
-retry (their pods restart) until the Job completes. Re-run it with
+The `bootstrap` Job creates the control's own DynamoDB tables. It carries
+`sync-wave: "1"` under Argo CD (after MiniStack, before the control) and an init
+container that waits for MiniStack. Re-run it with
 `kubectl -n emuplane delete job bootstrap` and apply again.
 
 ## Private overrides

@@ -37,13 +37,14 @@ web:
   clientUrl: http://gateway:4571
 
 # How clients reach the console (:4570) and gateway (:4571). One of:
-#   none         - ClusterIP only; reach it with `kubectl port-forward`.
+#   apigateway   - a Gateway API Gateway + two HTTPRoutes (default; `gateway` is an alias).
 #   ingress      - an Ingress with a host per port.
-#   gateway      - a Gateway API Gateway + two HTTPRoutes (or an existing Gateway).
 #   loadbalancer - a Service of type LoadBalancer (pin the IP via annotations).
-# With a real type, consoleUrl/gatewayUrl default to the published address.
+#   none         - ClusterIP only; reach it with `kubectl port-forward`.
+# consoleUrl/gatewayUrl default to the published address; with `none` they say
+# localhost and assume a port-forward.
 exposure:
-  type: gateway
+  type: apigateway
   className: cilium
   consoleHost: emuplane.example.com
   gatewayHost: gateway.example.com

@@ -14,7 +14,7 @@ npm run build     # the static site, in build/
 | Page | Generated from | Command |
 | --- | --- | --- |
 | `docs/reference/control-api.md` | the control's route dispatcher | `npm run api` |
-| `docs/reference/s3-coverage.md` | `coverage/s3.json` + the emulator README | `npm run coverage` (`../scripts/coverage.py`) |
+| `docs/reference/s3-coverage.md` | `coverage/s3.json` + the emulator README | `npm run coverage` (`../scripts/coverage/coverage.py`) |
 | `docs/reference/s3-files-coverage.md` | `coverage/s3-files.json` + the emulator README | `npm run coverage` |
 | `docs/reference/iam-coverage.md` | `coverage/iam.json` + the emulator README | `npm run coverage` |
 | `docs/reference/account-coverage.md` | `coverage/account.json` + the emulator README | `npm run coverage` |

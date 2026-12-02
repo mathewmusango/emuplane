@@ -24,7 +24,7 @@ to the emulator it fronts. That is the same routing the role compose file uses.
 
 | Folder | What it is |
 | --- | --- |
-| `kubernetes/manifest/` | plain YAML, one folder per component, with `shared/` for the Namespace, ConfigMap and Secret |
+| `kubernetes/manifest/` | plain YAML, one folder per component, with `shared/` for the Namespace, ConfigMap, Secret and bootstrap Job |
 | `kubernetes/kustomize/` | a `microservices` base and a `full` base, each with an overlay |
 | `kubernetes/helm/emuplane/` | the umbrella chart: shared objects and the wiring |
 | `kubernetes/helm/emuplane/charts/` | one chart per component |
@@ -42,12 +42,16 @@ flowchart TD
   umbrella --> bootstrap["charts/bootstrap: the first-setup Job"]
   umbrella --> gateway["charts/gateway: the gateway"]
   umbrella --> web["charts/web: the console"]
-  umbrella -. "full.enabled" .-> full["charts/full: console and gateway in one process"]
+  umbrella -. "global.microservices.enabled" .-> full["charts/full: console and gateway in one process"]
 ```
 
-`full.enabled` swaps the all-in-one image in for the three role charts. Each chart
-carries its
-own image tag, resources and storage, which is also what the release plan bumps.
+Setting `global.microservices.enabled=true` swaps the all-in-one image for the three
+role charts. Each chart carries its own image tag, resources and storage, which is also
+what the release plan bumps.
+
+There is one shape switch: `global.microservices.enabled` (default `false`, the
+all-in-one `full` image). Set it to `true` to render the gateway and web role images.
+MiniStack and the bootstrap Job run in both shapes.
 
 ## Applying it
 
@@ -75,31 +79,48 @@ kubectl kustomize --load-restrictor LoadRestrictionsNone \
 ```
 
 The images start at the first release that publishes them (the four-image release), and
-every file here pins that release. Set `EP_CONSOLE_URL` and `EP_GATEWAY_URL` to the
-addresses a Gateway or Ingress publishes — the defaults say `localhost` — and fill the
-mail settings in the Secret to send reset links.
+every file here pins that release. `kubernetes/manifest/shared/10-bootstrap.yaml` is
+shared by both shapes, and both kustomize bases include it.
+
+## Reaching the console and gateway
+
+`exposure.type` selects how clients reach the console (:4570) and gateway (:4571):
+`apigateway` (default; a Gateway API Gateway + two HTTPRoutes), `ingress`,
+`loadbalancer`, or `none` (ClusterIP only). `gateway` is accepted as an alias for
+`apigateway`. Set `exposure.consoleHost`/`gatewayHost` (and `tls`) or
+`exposure.loadBalancer.ip`; `consoleUrl`/`gatewayUrl` default to the published address.
+
+For `none` — and for a LoadBalancer before it has an address — the URLs say
+`localhost` and assume a port-forward:
+
+```bash
+kubectl -n emuplane port-forward service/emuplane 4570 4571   # full image
+kubectl -n emuplane port-forward service/web 4570 &           # role images
+kubectl -n emuplane port-forward service/gateway 4571
+```
 
 MiniStack is a **StatefulSet by default** (one pod, `volumeClaimTemplates`). To use a
 Deployment instead, apply `kubernetes/manifest/alternatives/ministack/{10-pvc,11-deployment}.yaml`
 and skip `11-statefulset.yaml`; with Helm, `--set ministack.controller=Deployment`. The
 `bootstrap` Job must stay enabled in both shapes: without it the control exits
-`StoreNotProvisioned`. To let MiniStack start ECS/DocumentDB containers, mount the node's
-Podman socket with `--set ministack.podmanSocket.enabled=true`.
-
-`exposure.type` selects how clients reach the console and gateway: `gateway` (default, a
-Gateway API Gateway + HTTPRoutes), `ingress`, `loadbalancer`, or `none` (port-forward).
-Set `exposure.consoleHost`/`gatewayHost` or `exposure.loadBalancer.ip`; `consoleUrl` and
-`gatewayUrl` default to the published address. MiniStack storage is a new volume via
+`StoreNotProvisioned`. MiniStack storage is a new volume via
 `ministack.persistence.storageClass` or an existing PVC via `ministack.persistence.existingClaim`.
+
+To let MiniStack start ECS/EKS/DocumentDB/RDS containers, mount the node's Podman socket:
+a plain manifest in `kubernetes/manifest/alternatives/ministack/11-statefulset-podman.yaml`,
+or `--set ministack.podmanSocket.enabled=true` with Helm. The node must run Podman; a
+containerd-only k3s node has no such socket, so those services stay records.
+
 Each component ships its own Service, ServiceAccount, PodDisruptionBudget, HPA and
 NetworkPolicy; the last three are off by default.
 
 ## Ordering
 
-The `bootstrap` Job creates the control's own DynamoDB tables. Under Argo CD it carries
-`sync-wave: "-1"` and runs before the Deployments; elsewhere the gateway and the console
-keep restarting until the Job completes, then start cleanly. Re-run it with
-`kubectl -n emuplane delete job bootstrap` and apply again.
+The `bootstrap` Job creates the control's own DynamoDB tables. It carries
+`sync-wave: "1"` under Argo CD — after MiniStack (wave 0) and before the control
+(wave 2) — and an init container that waits for MiniStack's health endpoint.
+Elsewhere the gateway and the console wait on the same endpoint, then start cleanly.
+Re-run the Job with `kubectl -n emuplane delete job bootstrap` and apply again.
 
 With Argo CD, apply `argo-cd/microservices/application.yaml` or
 `argo-cd/full/application.yaml` to the cluster that runs it and point `destination` at
