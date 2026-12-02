@@ -1,0 +1,47 @@
+enabled: true
+
+# StatefulSet (default, one pod) or Deployment. The Deployment uses the
+# standalone ministack-data PVC; the StatefulSet uses volumeClaimTemplates.
+controller: StatefulSet
+
+# Mount the node's Podman socket so MiniStack can start ECS/DocumentDB
+# containers. Needs a node that has the socket; off by default.
+podmanSocket:
+  enabled: false
+  path: /run/user/1000/podman/podman.sock
+
+image:
+  repository: docker.io/ministackorg/ministack
+  tag: 1.5.45-full
+
+persistence:
+  size: 2Gi
+  storageClass: ""
+  # Use an existing PVC instead of provisioning one (StatefulSet and Deployment).
+  existingClaim: ""
+
+resources:
+  requests:
+    cpu: 200m
+    memory: 256Mi
+  limits:
+    cpu: "1"
+    memory: 1Gi
+
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}
+
+podDisruptionBudget:
+  enabled: false
+  minAvailable: 1
+
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 3
+  targetCPUUtilizationPercentage: 80
+
+networkPolicy:
+  enabled: false

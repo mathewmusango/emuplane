@@ -8,7 +8,7 @@
   "intro": [
     "The gateway is a passthrough, but nothing here is left to it: every",
     "operation names the emuplane test that exercises it, and",
-    "`scripts/qa_check.py --tests` runs them on every run. The operations the",
+    "`scripts/checks/qa_check.py --tests` runs them on every run. The operations the",
     "console does not drive live in `tests/s3/test_operations.py`; the rest are",
     "tested beside the page that shows them.",
     "",

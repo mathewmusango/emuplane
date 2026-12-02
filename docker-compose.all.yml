@@ -18,7 +18,7 @@ x-shared: &shared
   EP_BACKEND_URL: "http://ministack:4566"
   EP_STORE_ACCOUNT: "${EP_STORE_ACCOUNT:-111111111111}"
   EP_STORE_REGION: "${EP_STORE_REGION:-us-east-1}"
-  EP_STORE_URL: "${EP_STORE_URL:-}"
+  EP_STORE_URL: "${EP_STORE_URL:-http://ministack:4566}"
 
 # The console, the gateway and their mail: the job needs none of it.
 x-emuplane: &emuplane

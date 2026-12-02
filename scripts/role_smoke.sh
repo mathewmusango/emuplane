@@ -16,7 +16,7 @@ NETWORK="role-smoke"
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 if [ -z "${MINISTACK_IMAGE:-}" ]; then
-  ceiling="$(python3 "$script_dir/compatibility.py" --ceiling)"
+  ceiling="$(python3 "$script_dir/release/compatibility.py" --ceiling)"
   MINISTACK_IMAGE="docker.io/ministackorg/ministack:${ceiling}-full"
 fi
 

@@ -1,0 +1,19 @@
+apiVersion: v2
+name: emuplane
+description: Emuplane - the console, control API and gateway in front of MiniStack
+type: application
+version: 0.13.0
+appVersion: "0.13.0"
+dependencies:
+  - name: ministack
+    version: 0.13.0
+  - name: bootstrap
+    version: 0.13.0
+  - name: gateway
+    version: 0.13.0
+    condition: global.microservices.enabled
+  - name: web
+    version: 0.13.0
+    condition: global.microservices.enabled
+  - name: full
+    version: 0.13.0

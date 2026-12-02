@@ -1,0 +1,59 @@
+namespace: emuplane
+createNamespace: true
+
+backendUrl: http://ministack:4566
+store:
+  account: "111111111111"
+  region: us-east-1
+
+# What a browser and a client use. Leave empty to derive from `exposure` below; set
+# either to override the published address.
+consoleUrl: ""
+gatewayUrl: ""
+
+startupWaitSeconds: 60
+pollSeconds: 10
+timezone: Africa/Nairobi
+
+mail:
+  host: ""
+  port: "587"
+  security: starttls
+  user: ""
+  password: ""
+  from: ""
+
+# One switch for the shape. Default false: the all-in-one `full` image. Set
+# global.microservices.enabled=true to render the gateway + web role images instead.
+# MiniStack and the bootstrap job run in both shapes.
+global:
+  microservices:
+    enabled: false
+
+gateway:
+  backendUrl: http://ministack:4566
+
+web:
+  clientUrl: http://gateway:4571
+
+# How clients reach the console (:4570) and gateway (:4571). One of:
+#   apigateway   - a Gateway API Gateway + two HTTPRoutes (default; `gateway` is an alias).
+#   ingress      - an Ingress with a host per port.
+#   loadbalancer - a Service of type LoadBalancer (pin the IP via annotations).
+#   none         - ClusterIP only; reach it with `kubectl port-forward`.
+# consoleUrl/gatewayUrl default to the published address; with `none` they say
+# localhost and assume a port-forward.
+exposure:
+  type: apigateway
+  className: cilium
+  consoleHost: emuplane.example.com
+  gatewayHost: gateway.example.com
+  tls:
+    enabled: false
+    secretName: ""
+  gateway:
+    create: true
+    existingGateway: ""
+  loadBalancer:
+    ip: ""
+    annotations: {}

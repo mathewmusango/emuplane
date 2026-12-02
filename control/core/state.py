@@ -1737,7 +1737,9 @@ def proxy(
         if key.lower() not in HOP_BY_HOP
     }
     # Keep the client's Host: the SigV4 signature covers it, and rewriting it breaks every signed request.
-    forwarded.setdefault("Host", f"{url.hostname}:{url.port or 80}")
+    # Case-insensitive: a proxy may hand us `host`, and adding `Host` beside it sends two.
+    if not any(key.lower() == "host" for key in forwarded):
+        forwarded["Host"] = f"{url.hostname}:{url.port or 80}"
     if body is not None:
         forwarded["Content-Length"] = str(len(body))
     try:

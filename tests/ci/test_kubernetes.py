@@ -1,0 +1,89 @@
+"""Committed Kubernetes config is generic, and the full shape is complete.
+
+A cluster-specific override belongs in a gitignored file (see `.gitignore`), so the
+files in `kubernetes/` must be importable by someone else. The render invariants pin
+the defects the first live run found: a full shape without a bootstrap Job, and a
+control that defaults its store to its own gateway instead of the emulator.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parent.parent.parent
+KUBERNETES = ROOT / "kubernetes"
+PRIVATE = ("my-labs", "mus.com", "musango.dev", "k3s-workload", "k3s-management")
+
+
+def _load(path: Path) -> dict:
+    return yaml.safe_load(path.read_text(encoding="utf-8"))
+
+
+def test_no_private_host_or_lab_name_is_committed():
+    offenders = []
+    for path in sorted(KUBERNETES.rglob("*")):
+        if not path.is_file() or path.suffix not in {".yaml", ".yml", ".md"}:
+            continue
+        text = path.read_text(encoding="utf-8", errors="ignore")
+        for marker in PRIVATE:
+            if marker in text:
+                offenders.append(f"{path.relative_to(ROOT).as_posix()}: {marker}")
+    assert not offenders, (
+        "a private host or lab name is committed; move it to a gitignored override: "
+        + ", ".join(offenders)
+    )
+
+
+def test_the_bootstrap_job_is_shared_by_both_shapes():
+    """The Job provisions the store, so no shape may be applied without it."""
+    job = KUBERNETES / "manifest/shared/10-bootstrap.yaml"
+    assert job.exists()
+    assert _load(job)["kind"] == "Job"
+    for shape in ("full", "microservices"):
+        kustomization = KUBERNETES / f"kustomize/base/{shape}/kustomization.yaml"
+        assert "manifest/shared/10-bootstrap.yaml" in kustomization.read_text()
+
+
+def test_the_full_deployment_signs_its_store_at_the_emulator():
+    """`127.0.0.1:4571` is the control's own gateway; the store lives in MiniStack."""
+    workspaces = [
+        KUBERNETES / "manifest/full/50-deployment.yaml",
+        KUBERNETES / "helm/emuplane/charts/full/templates/full.yaml.tpl",
+        KUBERNETES / "helm/emuplane/charts/gateway/templates/gateway.yaml.tpl",
+    ]
+    for path in workspaces:
+        text = path.read_text(encoding="utf-8")
+        assert "EP_STORE_URL" in text, path
+        assert "wait-for-ministack" in text, path
+
+
+def test_one_shape_switch_defaults_to_the_full_image():
+    values = _load(KUBERNETES / "helm/emuplane/values.yaml")
+    assert values["global"]["microservices"]["enabled"] is False
+    assert values["exposure"]["type"] == "apigateway"
+
+
+def test_ministack_is_immune_to_the_gateway_service_links():
+    """Kubernetes injects GATEWAY_PORT from the `gateway` Service; the emulator reads it."""
+    sources = [
+        KUBERNETES / "manifest/microservices/ministack/11-statefulset.yaml",
+        KUBERNETES / "manifest/alternatives/ministack/11-deployment.yaml",
+        KUBERNETES / "manifest/alternatives/ministack/11-statefulset-podman.yaml",
+        KUBERNETES / "helm/emuplane/charts/ministack/templates/statefulset.yaml.tpl",
+        KUBERNETES / "helm/emuplane/charts/ministack/templates/deployment.yaml.tpl",
+    ]
+    for path in sources:
+        text = path.read_text(encoding="utf-8")
+        assert "enableServiceLinks: false" in text, path
+        assert "name: GATEWAY_PORT" in text, path
+
+
+def test_the_chart_conditions_the_role_images_on_the_one_switch():
+    chart = _load(KUBERNETES / "helm/emuplane/Chart.yaml")
+    conditions = {dep["name"]: dep.get("condition") for dep in chart["dependencies"]}
+    assert conditions["gateway"] == "global.microservices.enabled"
+    assert conditions["web"] == "global.microservices.enabled"
+    assert conditions["ministack"] is None
+    assert conditions["bootstrap"] is None

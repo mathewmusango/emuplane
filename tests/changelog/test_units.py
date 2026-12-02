@@ -90,6 +90,7 @@ def test_check_reports_what_is_missing(repo, capsys):
         "site/versions.json",
         "versioned docs",
         "compose image tags",
+        "kubernetes image tags",
     ]
 
 
