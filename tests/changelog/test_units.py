@@ -91,6 +91,7 @@ def test_check_reports_what_is_missing(repo, capsys):
         "versioned docs",
         "compose image tags",
         "kubernetes image tags",
+        "helm chart versions",
     ]
 
 

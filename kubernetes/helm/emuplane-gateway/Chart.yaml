@@ -1,5 +1,5 @@
 apiVersion: v2
-name: gateway
+name: emuplane-gateway
 description: The Emuplane gateway that fronts MiniStack
 type: application
 version: 0.13.0

@@ -59,6 +59,10 @@ jobs:
           npm run coverage
           npm run changelog
           git diff --exit-code -- docs src/pages/changelog.md
+      - name: Package the Helm charts into the site
+        # The chart repository is served from the docs site, so the packages ride the same artifact.
+        if: github.event_name != 'pull_request'
+        run: python3 ../scripts/release/charts.py
       - name: Build the site
         run: npm run build
       - name: Upload the site

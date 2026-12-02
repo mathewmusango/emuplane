@@ -5,7 +5,7 @@ title: Running Kubernetes
 
 The four role images run as four workloads: the emulator, its first-setup Job, the
 gateway and the console. The repository carries plain manifests, Kustomize bases and
-overlays, a Helm umbrella chart with one chart per component, and an Argo CD Application
+overlays, Helm charts (an umbrella and one per component), and an Argo CD Application
 for each shape, so the same objects work with `kubectl`, `helm` or a GitOps controller.
 
 ```mermaid
@@ -31,22 +31,25 @@ the bootstrap Job reach MiniStack, and MiniStack admits only those.
 | `kubernetes/manifest/` | plain YAML, one folder per component, with `shared/` for the Namespace, ConfigMap, Secret and bootstrap Job |
 | `kubernetes/kustomize/` | a `microservices` base and a `full` base, each with an overlay |
 | `kubernetes/helm/emuplane/` | the umbrella chart: shared objects and the wiring |
-| `kubernetes/helm/emuplane/charts/` | one chart per component |
+| `kubernetes/helm/<component>/` | one chart per component, each installable on its own |
 | `kubernetes/argo-cd/` | an Application per shape |
 
 ## The charts
 
-The umbrella is the whole workload; each component is a chart of its own, so it can be
-rendered or installed alone.
+The umbrella is the whole workload; each component is a chart of its own at
+`kubernetes/helm/<component>/`, so it can be installed alone. The umbrella names them as
+`file://` dependencies, so a checkout has to build them once before it renders:
+`helm dependency build kubernetes/helm/emuplane` writes the five `.tgz` files under
+`charts/` (gitignored). Argo CD runs that build itself when a render needs it.
 
 ```mermaid
 flowchart TD
-  umbrella["emuplane: Namespace, ConfigMap, Secret, wiring"]
-  umbrella --> ministack["charts/ministack: the emulator and its volume"]
-  umbrella --> bootstrap["charts/bootstrap: the first-setup Job"]
-  umbrella --> gateway["charts/gateway: the gateway"]
-  umbrella --> web["charts/web: the console"]
-  umbrella -. "global.microservices.enabled" .-> full["charts/full: console and gateway in one process"]
+  umbrella["emuplane: ConfigMap, Secret, wiring"]
+  umbrella --> ministack["ministack: the emulator and its volume"]
+  umbrella --> bootstrap["emuplane-bootstrap: the first-setup Job"]
+  umbrella --> gateway["emuplane-gateway: the gateway"]
+  umbrella --> web["emuplane-web: the console"]
+  umbrella -. "global.microservices.enabled" .-> full["emuplane-full: console and gateway in one process"]
 ```
 
 Setting `global.microservices.enabled=true` swaps the all-in-one image for the three
@@ -68,12 +71,16 @@ kubectl apply -R -f kubernetes/manifest/shared \
   -f kubernetes/manifest/microservices/ministack -f kubernetes/manifest/full
 
 # the umbrella chart (the all-in-one `full` image by default), and the role split
-helm install emuplane kubernetes/helm/emuplane
+helm dependency build kubernetes/helm/emuplane
 helm install emuplane kubernetes/helm/emuplane \
+  --namespace emuplane --create-namespace
+helm install emuplane kubernetes/helm/emuplane \
+  --namespace emuplane --create-namespace \
   --set global.microservices.enabled=true
 
 # one component on its own
-helm template gateway kubernetes/helm/emuplane/charts/gateway
+helm install ministack kubernetes/helm/ministack \
+  --namespace emuplane-mini --create-namespace
 
 # kustomize, microservices and full
 kubectl kustomize --load-restrictor LoadRestrictionsNone \
@@ -86,8 +93,31 @@ The images start at the first release that publishes them (the four-image releas
 every file here pins that release. `kubernetes/manifest/shared/10-bootstrap.yaml` is
 shared by both shapes, and both kustomize bases include it.
 
+Helm installs a chart into the release namespace, so the chart does not create one: name
+it with `--namespace` (and `--create-namespace` on a fresh cluster). Installing without
+those puts everything in `default`.
+
 The `emuplane` Namespace enforces the Pod Security `baseline` profile. `restricted` is out
 of reach while MiniStack runs as root; its own namespace is the way to get there.
+
+### From the chart repository
+
+The charts are published with this site, so no checkout is needed:
+
+```bash
+helm repo add emuplane https://mathewmusango.github.io/emuplane/charts
+helm repo update
+
+helm install emuplane emuplane/emuplane \
+  --namespace emuplane --create-namespace
+helm install emuplane emuplane/emuplane \
+  --namespace emuplane --create-namespace \
+  --set global.microservices.enabled=true
+```
+
+`emuplane` is the whole workload; `emuplane-bootstrap`, `emuplane-gateway`,
+`emuplane-web` and `ministack` install one component each. A published chart bundles its
+dependencies, so the repository fetch is the only one.
 
 ## Reaching the console and gateway
 
@@ -96,6 +126,8 @@ of reach while MiniStack runs as root; its own namespace is the way to get there
 `loadbalancer`, or `none` (ClusterIP only). `gateway` is accepted as an alias for
 `apigateway`. Set `exposure.consoleHost`/`gatewayHost` (and `tls`) or
 `exposure.loadBalancer.ip`; `consoleUrl`/`gatewayUrl` default to the published address.
+`loadbalancer` with the role images needs one address per Service (`web-lb` and
+`gateway-lb`), so let the provider allocate or use `apigateway`/`ingress`.
 
 For `none` — and for a LoadBalancer before it has an address — the URLs say
 `localhost` and assume a port-forward:

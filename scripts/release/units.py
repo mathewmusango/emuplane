@@ -94,6 +94,17 @@ def compose_tags(root: Path) -> dict[str, str]:
     return tags
 
 
+def chart_versions(root: Path) -> set[str]:
+    """Every Helm chart version, the umbrella's dependency pins included."""
+    directory = root / "kubernetes" / "helm"
+    if not directory.is_dir():
+        return set()
+    versions: set[str] = set()
+    for path in directory.rglob("Chart.yaml"):
+        versions.update(CHART_VERSION.findall(path.read_text(encoding="utf-8")))
+    return versions
+
+
 KUBERNETES_IMAGE = re.compile(r"ghcr\.io/[^:\s]+/emuplane:(\d+\.\d+\.\d+)")
 # Helm values keep the repository and the tag apart, so a role tag is matched on its
 # own `tag:` line, with or without the role suffix; the emulator's `1.5.45-full` is not
@@ -101,6 +112,8 @@ KUBERNETES_IMAGE = re.compile(r"ghcr\.io/[^:\s]+/emuplane:(\d+\.\d+\.\d+)")
 KUBERNETES_ROLE_TAG = re.compile(
     r"tag:[ \t]*\"?(\d+\.\d+\.\d+)(?:-(?:web|gateway|bootstrap))?(?![\w.-])"
 )
+# A chart's own version and each dependency pin sit on their own line.
+CHART_VERSION = re.compile(r"^[ \t]*version:[ \t]*\"?(\d+\.\d+\.\d+)\"?[ \t]*$", re.MULTILINE)
 
 
 def kubernetes_tags(root: Path) -> set[str]:
@@ -123,6 +136,7 @@ def report(root: Path, version: str, number: str = "") -> list[dict]:
     docs = docs_versions(root)
     tags = compose_tags(root)
     kubernetes = kubernetes_tags(root)
+    charts = chart_versions(root)
     return [
         {"unit": "git tag", "expected": version, "present": tag_exists(root, version)},
         {"unit": "CHANGELOG.md", "expected": f"## [{version}]", "present": changelog_has(root, version)},
@@ -141,6 +155,11 @@ def report(root: Path, version: str, number: str = "") -> list[dict]:
             "unit": "kubernetes image tags",
             "expected": f"every kubernetes image at {bare}",
             "present": bool(kubernetes) and kubernetes == {bare},
+        },
+        {
+            "unit": "helm chart versions",
+            "expected": f"every Chart.yaml at {bare}",
+            "present": bool(charts) and charts == {bare},
         },
     ]
 

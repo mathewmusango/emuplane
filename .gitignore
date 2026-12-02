@@ -11,6 +11,8 @@ kubernetes/**/*.local.yaml
 kubernetes/**/*.lab.yaml
 kubernetes/kustomize/overlays/lab/
 kubernetes/helm/**/charts/*.tgz
+kubernetes/helm/*/Chart.lock
+site/static/charts/
 *.kubeconfig
 *.bak
 __pycache__/
