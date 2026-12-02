@@ -48,6 +48,22 @@ an authenticator. The control takes this path too: it signs as the account root 
 reaches the emulator only through the gateway, so a console read cannot land in a
 region the account never enabled.
 
+## Two ways in, one door
+
+The console and your tools reach that same gateway with different credentials.
+
+| | Console | A tool |
+| --- | --- | --- |
+| Port and proof | `:4570`, a session cookie from the sign-in form | `:4571`, SigV4 with an access key |
+| Identity at the gateway | the account root, signed `Signature=local` | the account the key names; an IAM user's policies are enforced by the emulator |
+| Privilege | everything in the account | what the key allows |
+| Open without a credential | `/health`, `/readyz`, and `/signup` until the console's sign-up setting is turned off | none |
+
+Neither path is anonymous, but the tool path's real lock is the emulator's signature
+check, and a root-shaped key is trusted by name. Treat account ids as sensitive and
+keep `:4566` off any network you do not control; the gateway is a router with an
+authorisation rule, not a second authenticator.
+
 ## The control plane owns the rest
 
 Logins and credentials are Emuplane state: accounts, their users, their sessions,
