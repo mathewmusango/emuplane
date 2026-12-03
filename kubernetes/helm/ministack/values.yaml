@@ -5,15 +5,15 @@ dind:
   image:
     repository: docker
     tag: 27-dind
-  # e.g. `vfs` on an overlay-backed volume (k3s local-path)
   storageDriver: ""
+  # storageDriver: vfs
   persistence:
     enabled: false
     size: 20Gi
-    # e.g. `gp3`, `local-path`
     storageClass: ""
-    # e.g. `dind-data`
+    # storageClass: standard
     existingClaim: ""
+    # existingClaim: dind-data
   resources:
     requests:
       cpu: 100m
@@ -27,13 +27,14 @@ dind:
 service:
   headless: false
   type: ClusterIP
-  # e.g. {service.beta.kubernetes.io/aws-load-balancer-type: nlb}
   annotations: {}
-  # e.g. `203.0.113.10`; provider-supplied when empty
+  # annotations:
+  #   example.com/annotation: value
   loadBalancerIP: ""
+  # loadBalancerIP: 203.0.113.10
 
-# e.g. `ministack.emuplane-emulator.svc.cluster.local`; empty keeps `localhost`
 host: ""
+# host: ministack.emuplane-emulator.svc.cluster.local
 
 # A dind pod needs time to stop the containers nested in it.
 terminationGracePeriodSeconds: 30
@@ -43,20 +44,25 @@ image:
   tag: 1.5.45-full
   pullPolicy: IfNotPresent
 
-# e.g. [{name: regcred}]
 imagePullSecrets: []
+# imagePullSecrets:
+#   - name: regcred
 
-# e.g. [{name: USE_SSL, value: "1"}]
 extraEnv: []
-# e.g. [{configMapRef: {name: extra}}]
+# extraEnv:
+#   - name: USE_SSL
+#     value: "1"
 extraEnvFrom: []
+# extraEnvFrom:
+#   - configMapRef:
+#       name: extra
 
 persistence:
   size: 2Gi
-  # e.g. `gp3`, `local-path`
   storageClass: ""
-  # e.g. `ministack-data`
+  # storageClass: standard
   existingClaim: ""
+  # existingClaim: ministack-data
 
 resources:
   requests:
@@ -66,21 +72,26 @@ resources:
     cpu: "1"
     memory: 1Gi
 
-# e.g. {disk: ssd}
 nodeSelector: {}
-# e.g. [{key: dedicated, operator: Exists}]
+# nodeSelector:
+#   disk: ssd
 tolerations: []
-# e.g. a nodeAffinity block
+# tolerations:
+#   - key: dedicated
+#     operator: Exists
 affinity: {}
-# e.g. `high-priority`
+# affinity:
+#   nodeAffinity: {}
 priorityClassName: ""
+# priorityClassName: high-priority
 
 serviceAccount:
   create: true
-  # e.g. `ministack`
   name: ""
-  # e.g. {eks.amazonaws.com/role-arn: arn:aws:iam::123456789012:role/ministack}
+  # name: ministack
   annotations: {}
+  # annotations:
+  #   example.com/annotation: value
 
 podDisruptionBudget:
   enabled: false
@@ -88,12 +99,24 @@ podDisruptionBudget:
 
 networkPolicy:
   enabled: false
-  # Cross-namespace clients (a name, or {name, matchLabels, ports}).
-  # e.g. [{name: emuplane, matchLabels: {app.kubernetes.io/name: gateway}, ports: [{protocol: TCP, port: 4566}]}]
   allowedNamespaces: []
-  # Same-namespace clients; the umbrella supplies these when it bundles MiniStack.
-  # e.g. [{from: [{podSelector: {matchLabels: {app.kubernetes.io/name: gateway}}}], ports: [{protocol: TCP, port: 4566}]}]
+  # allowedNamespaces:
+  #   - name: emuplane
+  #     matchLabels:
+  #       app.kubernetes.io/name: gateway
+  #       app.kubernetes.io/part-of: emuplane
+  #     ports:
+  #       - protocol: TCP
+  #         port: 4566
   ingress: []
+  # ingress:
+  #   - from:
+  #       - podSelector:
+  #           matchLabels:
+  #             app.kubernetes.io/name: gateway
+  #     ports:
+  #       - protocol: TCP
+  #         port: 4566
   egress:
     - ports:
         - protocol: UDP

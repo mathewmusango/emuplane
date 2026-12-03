@@ -11,26 +11,26 @@ store:
 
 # What a browser and a client use. Leave empty to derive from `exposure` below; set
 # either to override the published address.
-# e.g. https://emuplane.example.com
 consoleUrl: ""
-# e.g. https://gateway.example.com
+# consoleUrl: https://emuplane.example.com
 gatewayUrl: ""
+# gatewayUrl: https://gateway.example.com
 
 startupWaitSeconds: 60
 pollSeconds: 10
 timezone: Africa/Nairobi
 
 mail:
-  # e.g. smtp.example.com
   host: ""
+  # host: smtp.example.com
   port: "587"
   security: starttls
-  # e.g. notices
   user: ""
-  # e.g. a password
+  # user: notices
   password: ""
-  # e.g. emuplane@example.com
+  # password: a-password
   from: ""
+  # from: emuplane@example.com
 
 # One switch for the shape. Default false: the all-in-one `full` image. Set
 # global.microservices.enabled=true to render the gateway + web role images instead.
@@ -39,12 +39,12 @@ global:
   # One address for the emulator, wherever it runs. Empty keeps each
   # component's own backendUrl (the in-namespace `ministack` Service); point it
   # at a headless Service when the emulator has its own namespace.
-  # e.g. http://ministack.emuplane-emulator.svc.cluster.local:4566
   backendUrl: ""
+  # backendUrl: http://ministack.emuplane-emulator.svc.cluster.local:4566
   # The emulator's namespace when it is not this one; the component egress
   # policies then use namespaceSelector + podSelector.
-  # e.g. emuplane-emulator
   backendNamespace: ""
+  # backendNamespace: emuplane-emulator
   microservices:
     enabled: false
 
@@ -67,10 +67,11 @@ full:
       memory: 256Mi
   serviceAccount:
     create: true
-    # e.g. emuplane
     name: ""
-    # e.g. {eks.amazonaws.com/role-arn: arn:aws:iam::123456789012:role/emuplane}
+    # name: emuplane
     annotations: {}
+    # annotations:
+    #   example.com/annotation: value
   podDisruptionBudget:
     enabled: false
     minAvailable: 1
@@ -82,8 +83,8 @@ full:
   networkPolicy:
     enabled: false
     # The emulator's namespace when it is not this one.
-    # e.g. emuplane-emulator
     backendNamespace: ""
+    # backendNamespace: emuplane-emulator
 
 ministack:
   # Set false to use an emulator in another namespace or cluster
@@ -132,14 +133,15 @@ exposure:
   gatewayHost: gateway.example.com
   tls:
     enabled: false
-    # e.g. emuplane-tls
     secretName: ""
+    # secretName: emuplane-tls
   gateway:
     create: true
-    # e.g. cilium-gateway
     existingGateway: ""
+    # existingGateway: cilium-gateway
   loadBalancer:
-    # e.g. 203.0.113.10
     ip: ""
-    # e.g. {service.beta.kubernetes.io/aws-load-balancer-type: nlb}
+    # ip: 203.0.113.10
     annotations: {}
+    # annotations:
+    #   example.com/annotation: value

@@ -16,10 +16,11 @@ resources:
 
 serviceAccount:
   create: true
-  # e.g. web
   name: ""
-  # e.g. {eks.amazonaws.com/role-arn: arn:aws:iam::123456789012:role/web}
+  # name: web
   annotations: {}
+  # annotations:
+  #   example.com/annotation: value
 
 podDisruptionBudget:
   enabled: false

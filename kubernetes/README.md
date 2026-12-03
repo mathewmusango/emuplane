@@ -118,7 +118,7 @@ and the `networkPolicy.ingress`/`egress` rule lists (the component chart's `ingr
 empty; the umbrella supplies the bundled peers). With policies on, an `allowedNamespaces`
 entry (`{name, matchLabels, ports: 4566}`) admits the control namespace, and
 `global.backendNamespace` makes the control egress cross the namespace. Every empty value
-in a chart's `values.yaml` carries an `# e.g.` line.
+in a chart's `values.yaml` has a YAML example below it.
 
 ```bash
 kubectl create namespace emuplane-emulator
