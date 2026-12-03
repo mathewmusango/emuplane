@@ -1,7 +1,0 @@
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: emuplane
-  labels:
-    app.kubernetes.io/part-of: emuplane
-    pod-security.kubernetes.io/enforce: baseline

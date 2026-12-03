@@ -39,6 +39,15 @@ host: ""
 # A dind pod needs time to stop the containers nested in it.
 terminationGracePeriodSeconds: 30
 
+# Create the release namespace from the chart, with the admission label dind
+# needs. Helm will not adopt a namespace it did not create, so an existing
+# namespace needs --take-ownership.
+namespace:
+  create: false
+  name: ""
+  # name: emuplane-emulator
+  podSecurityEnforce: privileged
+
 image:
   repository: docker.io/ministackorg/ministack
   tag: 1.5.45-full

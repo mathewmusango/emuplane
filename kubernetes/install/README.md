@@ -16,6 +16,5 @@ The three topologies are the same charts with different values:
 | one cluster, two namespaces | `emuplane/` with `ministack.enabled=false` and a `ministack` install |
 | two clusters | `ministack/` in the emulator's cluster, `emuplane/` in the control's |
 
-`kubernetes/manifest/` carries the plain YAML for a `kubectl apply -R` install;
-it is the non-dind baseline, so the chart or the Argo CD Application is the
-route to dind, a headless Service and the NetworkPolicy rules.
+The charts under `../helm/` are the only workload source; there is no committed
+plain-manifest copy to drift.

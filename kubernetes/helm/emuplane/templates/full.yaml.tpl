@@ -45,6 +45,11 @@ spec:
                       time.sleep(2)
               else:
                   raise SystemExit(1)
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
       containers:
         - name: emuplane
           image: "{{ .Values.full.image.repository }}:{{ .Values.full.image.tag }}"

@@ -35,7 +35,9 @@ helm install emuplane kubernetes/helm/emuplane \
 ```
 
 The published charts work the same way: `helm repo add emuplane
-https://mathewmusango.github.io/emuplane/charts`.
+https://mathewmusango.github.io/emuplane/charts`. `namespace.create=true` on the
+emulator install creates and labels its namespace; add `--take-ownership` when it
+already exists.
 
 `kubernetes/install/ministack/` is the emulator on its own, for a cluster that
 runs no control plane. A control plane in a different cluster points

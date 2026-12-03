@@ -43,9 +43,6 @@ def test_no_private_host_or_lab_name_is_committed():
 
 def test_the_bootstrap_job_is_shared_by_both_shapes():
     """The Job provisions the store, so no shape may be applied without it."""
-    job = KUBERNETES / "manifest/shared/10-bootstrap.yaml"
-    assert job.exists()
-    assert _load(job)["kind"] == "Job"
     umbrella = _load(KUBERNETES / "helm/emuplane/Chart.yaml")
     bootstrap = next(dep for dep in umbrella["dependencies"] if dep["alias"] == "bootstrap")
     assert "condition" not in bootstrap
@@ -55,7 +52,6 @@ def test_the_bootstrap_job_is_shared_by_both_shapes():
 def test_the_full_deployment_signs_its_store_at_the_emulator():
     """`127.0.0.1:4571` is the control's own gateway; the store lives in MiniStack."""
     workspaces = [
-        KUBERNETES / "manifest/full/50-deployment.yaml",
         KUBERNETES / "helm/emuplane/templates/full.yaml.tpl",
         KUBERNETES / "helm/emuplane-gateway/templates/gateway.yaml.tpl",
     ]
@@ -271,6 +267,38 @@ def test_ministack_can_render_a_routable_service_for_another_cluster():
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_ministack_can_create_and_label_its_namespace():
+    """An opt-in Namespace object, so the privileged admission is a chart value."""
+    chart = KUBERNETES / "helm/ministack"
+
+    def render(*settings):
+        result = subprocess.run(
+            [
+                shutil.which("helm"),
+                "template",
+                "ministack",
+                str(chart),
+                "--namespace",
+                "emuplane-emulator",
+                *settings,
+            ],
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 0, result.stderr
+        return [document for document in yaml.safe_load_all(result.stdout) if document]
+
+    assert not any(document["kind"] == "Namespace" for document in render())
+    namespace = next(
+        document
+        for document in render("--set", "namespace.create=true")
+        if document["kind"] == "Namespace"
+    )
+    assert namespace["metadata"]["name"] == "emuplane-emulator"
+    assert namespace["metadata"]["labels"]["pod-security.kubernetes.io/enforce"] == "privileged"
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
 def test_ministack_renders_the_escape_hatches():
     chart = KUBERNETES / "helm/ministack"
     result = subprocess.run(
@@ -435,7 +463,6 @@ def test_the_umbrella_has_one_emulator_address_for_every_component():
 def test_ministack_is_immune_to_the_gateway_service_links():
     """Kubernetes injects GATEWAY_PORT from the `gateway` Service; the emulator reads it."""
     sources = [
-        KUBERNETES / "manifest/microservices/ministack/11-statefulset.yaml",
         KUBERNETES / "helm/ministack/templates/statefulset.yaml.tpl",
     ]
     for path in sources:
@@ -537,14 +564,17 @@ def test_every_workload_pins_apparmor():
         assert "appArmorProfile" in text, path
 
 
-def test_the_namespace_enforces_baseline():
-    """MiniStack runs as root, so the shared namespace holds at `baseline`."""
-    paths = [KUBERNETES / "manifest/shared/00-namespace.yaml"]
-    chart = KUBERNETES / "helm/emuplane/templates/namespace.yaml.tpl"
-    if chart.exists():
-        paths.append(chart)
-    for path in paths:
-        assert "pod-security.kubernetes.io/enforce: baseline" in path.read_text(encoding="utf-8"), path
+def test_each_namespace_gets_the_admission_it_needs():
+    """The control plane holds at baseline; the dind namespace is privileged."""
+    applications = _load(KUBERNETES / "install/emuplane/argo-cd/applicationset.yaml")
+    elements = {
+        element["name"]: element
+        for element in applications["spec"]["generators"][0]["list"]["elements"]
+    }
+    assert elements["emuplane"]["pss"] == "baseline"
+    assert elements["emuplane-emulator"]["pss"] == "privileged"
+    values = _load(KUBERNETES / "helm/ministack/values.yaml")
+    assert values["namespace"]["podSecurityEnforce"] == "privileged"
 
 
 def test_the_umbrella_can_close_the_namespace():
@@ -567,8 +597,6 @@ def test_the_console_reaches_the_emulator_only_through_the_gateway():
     assert 'socket.create_connection(("gateway", 4571)' in templates
     assert "wait-for-ministack" not in templates
     assert "ministack" not in (chart / "templates/networkpolicy.yaml.tpl").read_text()
-    manifest = (KUBERNETES / "manifest/microservices/web/40-deployment.yaml").read_text()
-    assert 'socket.create_connection(("gateway", 4571)' in manifest
     ingress = _load(KUBERNETES / "helm/emuplane/values.yaml")["ministack"]["networkPolicy"]["ingress"]
     peers = [peer for rule in ingress for peer in rule.get("from", [])]
     assert [peer["podSelector"]["matchLabels"] for peer in peers] == [

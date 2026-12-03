@@ -24,6 +24,9 @@ data:
   EP_BACKEND_URL: {{ include "emuplane.backendUrl" . | quote }}
   EP_STORE_ACCOUNT: {{ .Values.store.account | quote }}
   EP_STORE_REGION: {{ .Values.store.region | quote }}
+  # The addresses a browser and a client use. These defaults assume a local
+  # `kubectl port-forward`; set them to the Ingress/LoadBalancer address when
+  # clients reach the pods directly.
   EP_CONSOLE_URL: {{ $consoleUrl | quote }}
   EP_GATEWAY_URL: {{ $gatewayUrl | quote }}
   EP_STARTUP_WAIT_SECONDS: {{ .Values.startupWaitSeconds | quote }}

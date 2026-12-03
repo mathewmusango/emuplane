@@ -69,11 +69,6 @@ jobs:
           sed -i "s|ghcr.io/mathewmusango/emuplane:[0-9][0-9.]*|ghcr.io/mathewmusango/emuplane:${tag#v}|" docker-compose.all.yml
           sed -i "s|ghcr.io/mathewmusango/emuplane:[0-9][0-9.]*|ghcr.io/mathewmusango/emuplane:${tag#v}|" docker-compose.socket.yml
           sed -i "s|ghcr.io/mathewmusango/emuplane:[0-9][0-9.]*|ghcr.io/mathewmusango/emuplane:${tag#v}|" docker-compose.roles.yml
-          # Bumps the role image tags in the Kubernetes manifests.
-          if [ -d kubernetes/manifest ]; then
-            find kubernetes/manifest -type f -name '*.yaml' -print0 \
-              | xargs -0 -r sed -i -E "s|ghcr\.io/mathewmusango/emuplane:[0-9]+\.[0-9]+\.[0-9]+|ghcr.io/mathewmusango/emuplane:${tag#v}|g"
-          fi
           # Bumps the Helm values image tags, leaving the emulator's tag alone.
           if [ -d kubernetes/helm ]; then
             find kubernetes/helm -type f -name 'values.yaml' -print0 \
@@ -88,6 +83,9 @@ jobs:
             esac
           done
           sed -i -E "s|^    version: [0-9]+\.[0-9]+\.[0-9]+|    version: ${tag#v}|" kubernetes/helm/emuplane/Chart.yaml
+          # The version bump changes the dependency digest, and the docs deploy builds
+          # the published charts from this lock.
+          helm dependency update kubernetes/helm/emuplane
           # Pages that name a release follow it, like the compose pins.
           pages=$(grep -rl "ghcr.io/mathewmusango/emuplane:" site/docs || true)
           while IFS= read -r page; do

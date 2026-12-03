@@ -5,9 +5,9 @@ title: Running Kubernetes
 
 Emuplane ships in two shapes: the all-in-one image as one workload, or the role images as
 four — MiniStack, its first-setup Job, the gateway and the console. The repository
-carries plain manifests, Helm charts (an umbrella and one per component), and two Argo CD
-install manifests — the whole workload, and the emulator on its own — so the same objects
-work with `kubectl`, `helm` or a GitOps controller.
+carries Helm charts (an umbrella and one per component) and two Argo CD installs — the
+whole workload, and the emulator on its own — so the same objects work with `helm` or a
+GitOps controller.
 
 ```mermaid
 flowchart TD
@@ -29,12 +29,10 @@ the bootstrap Job reach MiniStack, and MiniStack admits only those.
 
 ## Layout
 
-`manifest` carries the two shapes as folders; Helm and the Argo CD install manifests
-carry them as one value, so neither set doubles.
+Helm carries the two shapes as one value, so the set does not double.
 
 | Folder | What it is |
 | --- | --- |
-| `kubernetes/manifest/` | plain YAML: `shared/` (Namespace, ConfigMap, Secret and bootstrap Job), `full/` (the all-in-one) and `microservices/` (MiniStack, gateway, console) |
 | `kubernetes/helm/` | the `emuplane` umbrella and one chart per component; the shape is `global.microservices.enabled`, not a folder |
 | `kubernetes/install/emuplane/` | the control plane: the ApplicationSet (control and emulator) and the install steps |
 | `kubernetes/install/ministack/` | the emulator alone in another cluster: one Application and the install steps |
@@ -100,7 +98,9 @@ helm install emuplane emuplane/emuplane \
 
 `--namespace` is the release namespace, and Helm installs a chart there; without it
 everything lands in `default`. The published umbrella bundles its dependencies, so the
-repository fetch is the only one.
+repository fetch is the only one. `--create-namespace` creates a bare namespace; label
+it `pod-security.kubernetes.io/enforce=baseline` for the admission the Argo CD
+ApplicationSet applies.
 
 ### One microservice at a time
 
@@ -111,8 +111,9 @@ separately — MiniStack first, then the first-setup Job, the gateway and the co
 kubectl create namespace emuplane
 
 # the shared ConfigMap and Secret are not part of a component chart
-kubectl -n emuplane apply -f kubernetes/manifest/shared/01-config.yaml \
-  -f kubernetes/manifest/shared/02-secret.yaml
+helm template emuplane emuplane/emuplane --namespace emuplane \
+  --show-only templates/shared.yaml.tpl \
+  | kubectl apply -n emuplane -f -
 
 helm install ministack emuplane/ministack --namespace emuplane
 helm install bootstrap emuplane/emuplane-bootstrap --namespace emuplane
@@ -121,10 +122,9 @@ helm install web emuplane/emuplane-web --namespace emuplane
 ```
 
 Each chart reads `configMapName`/`secretName` (default `emuplane-config` /
-`emuplane-secrets`); create them once, from the manifests above or from
-`.env.all.example` and your mail settings. Those shared objects are plain YAML in the
-repository, so this step alone reads a checkout (or an equivalent pair you keep
-yourself). The umbrella is what creates the exposure objects (Gateway, Ingress or
+`emuplane-secrets`); create them once, from the umbrella's shared template as above
+(and adjust its values for your mail settings). The umbrella is what creates the
+exposure objects (Gateway, Ingress or
 LoadBalancer); components installed alone leave their Services ClusterIP, so reach them
 with `kubectl port-forward` or your own route. The bootstrap Job must run in both
 shapes: without it the control exits `StoreNotProvisioned`.
@@ -146,6 +146,13 @@ helm install emuplane-emulator emuplane/ministack \
   --set host=ministack.emuplane-emulator.svc.cluster.local \
   --set terminationGracePeriodSeconds=60
 ```
+
+The namespace can come from the chart instead of `kubectl`: `namespace.create=true`
+renders a `Namespace` (named by `namespace.name`, or the release namespace) labelled
+`pod-security.kubernetes.io/enforce=privileged`; `namespace.podSecurityEnforce`
+changes the level. Helm will not adopt a namespace it did not create, so keep the
+two `kubectl` lines above, or install with `--create-namespace --take-ownership`
+and `--set namespace.create=true`.
 
 `service.headless` makes the Service resolve to the pod IP with no port list, so the
 dynamic ports an emulated EKS cluster publishes are reachable from another pod. `host`
@@ -177,28 +184,6 @@ cluster (`--set service.type=LoadBalancer`, or a NodePort/Ingress you provide) a
 local MiniStack (`ministack.enabled=false`). A headless Service is for dynamic ports
 inside one cluster: a LoadBalancer exposes 4566 only, so an emulated EKS API server does
 not cross clusters without exposing its assigned port yourself.
-
-## From a checkout
-
-Plain manifests:
-
-```bash
-# plain manifests, microservices
-kubectl apply -R -f kubernetes/manifest/shared -f kubernetes/manifest/microservices
-
-# plain manifests, full (the all-in-one image, MiniStack still separate)
-kubectl apply -R -f kubernetes/manifest/shared \
-  -f kubernetes/manifest/microservices/ministack -f kubernetes/manifest/full
-```
-
-The manifests create the `emuplane` Namespace with the Pod Security `baseline` label.
-`helm install --create-namespace` creates a bare namespace, so label it yourself for the
-same admission; the Argo CD ApplicationSet labels it through `managedNamespaceMetadata`.
-`restricted` is out of reach while MiniStack runs as root.
-
-The images start at the first release that publishes them (the four-image release), and
-every file here pins that release. `kubernetes/manifest/shared/10-bootstrap.yaml` is
-applied with both shapes, and the chart includes the same Job unconditionally.
 
 ## Argo CD
 
@@ -284,9 +269,8 @@ spec:
 Repeat it with `chart: ministack`, `chart: emuplane-bootstrap` and `chart: emuplane-web`;
 `targetRevision` is the chart version the release publishes. Apply them in that order:
 Argo CD orders resources inside an Application, not across Applications. No component
-chart creates the shared ConfigMap and Secret, so apply
-`kubernetes/manifest/shared/01-config.yaml` and `02-secret.yaml` first (or keep them in
-their own Application).
+chart creates the shared ConfigMap and Secret, so render them from the umbrella
+(`--show-only templates/shared.yaml.tpl`) into their own Application first.
 
 ## Reaching the console and gateway
 
@@ -360,5 +344,4 @@ keeps the Podman socket on a VM for the container services it wants to run.
 
 Every file here is generic, so another user can import it. A cluster-specific override —
 a destination, a host, a secret — goes in a gitignored file: a `*.local.yaml` or
-`*.lab.yaml` beside the manifests or the Argo CD manifest, or a `values.local.yaml` in a
-chart.
+`*.lab.yaml` beside the Argo CD manifest, or a `values.local.yaml` in a chart.

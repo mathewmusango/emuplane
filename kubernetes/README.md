@@ -12,7 +12,6 @@ its own namespace with a `docker:dind` sidecar when the cluster has no Docker AP
 
 | Folder | What it is |
 | --- | --- |
-| `manifest/` | plain YAML, one folder per component; `shared/` holds the Namespace, ConfigMap, Secret and bootstrap Job |
 | `helm/emuplane/` | the umbrella chart: ConfigMap, Secret, wiring and the all-in-one Deployment |
 | `helm/<component>/` | one chart per component, each installable on its own |
 | `install/emuplane/` | the control plane: the ApplicationSet and the install steps |
@@ -51,13 +50,6 @@ objects. MiniStack and the bootstrap Job run in both shapes.
 ## Apply
 
 ```bash
-# plain manifests, microservices
-kubectl apply -R -f kubernetes/manifest/shared -f kubernetes/manifest/microservices
-
-# plain manifests, full (the all-in-one image, MiniStack still separate)
-kubectl apply -R -f kubernetes/manifest/shared \
-  -f kubernetes/manifest/microservices/ministack -f kubernetes/manifest/full
-
 # the chart (the all-in-one `full` image by default)
 helm dependency build kubernetes/helm/emuplane
 helm install emuplane kubernetes/helm/emuplane \
@@ -79,6 +71,9 @@ kubectl apply -f kubernetes/install/emuplane/argo-cd/applicationset.yaml
 # with Argo CD: the emulator alone, in its own cluster
 kubectl apply -f kubernetes/install/ministack/argo-cd/application.yaml
 ```
+
+Helm and the Argo CD installs are the two ways in; there is no committed manifest
+copy, so the charts are the only workload source.
 
 The ApplicationSet renders the control plane and the emulator as separate Applications.
 The control carries the chart's shape switch (`microservices: true` is the role images,
@@ -132,9 +127,10 @@ helm install emuplane emuplane/emuplane --namespace emuplane --create-namespace 
 
 The headless Service resolves to the pod IP, so an emulated EKS cluster's dynamic port is
 reachable from another pod; from a laptop, `kubectl -n emuplane-emulator port-forward
-pod/ministack-0 <port>`. `dind.persistence.enabled` keeps the nested containers across a
-restart; on an overlay-backed volume (k3s `local-path`) set `dind.storageDriver=vfs` or use
-block storage.
+pod/ministack-0 <port>`. `namespace.create=true` makes the emulator chart own and label
+its namespace (add `--take-ownership` when it already exists). `dind.persistence.enabled`
+keeps the nested containers across a restart; on an overlay-backed volume (k3s
+`local-path`) set `dind.storageDriver=vfs` or use block storage.
 
 The same chart works in another cluster: `--set service.type=LoadBalancer` (or a
 NodePort/Ingress) and `--set global.backendUrl=http://<address>:4566` on the control, with
@@ -157,8 +153,8 @@ kubectl -n emuplane port-forward service/web 4570 &           # role images
 kubectl -n emuplane port-forward service/gateway 4571
 ```
 
-The same localhost defaults are in the plain-manifest ConfigMap; edit
-`EP_CONSOLE_URL`/`EP_GATEWAY_URL` there when clients reach the pods directly.
+The same localhost defaults are in the chart's ConfigMap; set `consoleUrl`/
+`gatewayUrl` when clients reach the pods directly.
 
 MiniStack storage: `ministack.persistence.storageClass` provisions a new volume, or
 `ministack.persistence.existingClaim` reuses an existing PVC (Deployment or StatefulSet).
@@ -180,7 +176,6 @@ container that waits for MiniStack. Re-run it with
 Every committed file is generic, and every shape has a gitignored place for a
 cluster-specific override, like `.env` and `compose.lab.yml`:
 
-- manifest: a `*.local.yaml` or `*.lab.yaml` beside the manifests
 - helm: `values.local.yaml` / `values.lab.yaml` in a chart
 - argo-cd: `application.local.yaml` / `application.lab.yaml` beside the Application or ApplicationSet
 - credentials: any `*.kubeconfig`

@@ -19,5 +19,5 @@ The pages below go deeper on each runtime.
 | --- | --- |
 | [Running Docker](docker.md) | the all-in-one and the role compose files, the environment they read, and the socket that lets the emulator start containers |
 | [Running Podman](podman.md) | the same on a rootless host, the role services included: the user socket, the SELinux label, and the cgroup delegation EKS needs |
-| [Running Kubernetes](kubernetes.md) | the role images as separate workloads — MiniStack, the first-setup Job, the gateway and the console — with plain manifests, Helm (including the published chart repository) and Argo CD installs for the whole workload or the emulator alone |
+| [Running Kubernetes](kubernetes.md) | the role images as separate workloads — MiniStack, the first-setup Job, the gateway and the console — with Helm (including the published chart repository) and Argo CD installs for the whole workload or the emulator alone |
 | [Upgrading](upgrading.md) | moving a running instance to a new tag, and what a release changed |

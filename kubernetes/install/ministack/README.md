@@ -26,11 +26,20 @@ helm install emuplane-emulator emuplane/ministack \
 pod in the same cluster. A control plane in another cluster needs a routable
 `service.type` and only ever uses 4566.
 
-The namespace is labelled `privileged` because the dind sidecar is; apply the
-label yourself for a Helm install:
+The namespace is labelled `privileged` because the dind sidecar is. Argo CD sets it
+through `managedNamespaceMetadata`; a Helm install can label it once, or let the
+chart own the namespace with `namespace.create=true`. Helm will not adopt a
+namespace it did not create, so an existing one needs `--take-ownership`:
 
 ```bash
-kubectl label namespace emuplane-emulator pod-security.kubernetes.io/enforce=privileged
+# let the chart create and label the namespace
+helm install emuplane-emulator kubernetes/helm/ministack \
+  --namespace emuplane-emulator --create-namespace --take-ownership \
+  --set namespace.create=true --set dind.enabled=true
+
+# or label a namespace you create yourself
+kubectl label --overwrite namespace emuplane-emulator \
+  pod-security.kubernetes.io/enforce=privileged
 ```
 
 `kubernetes/helm/ministack/values.yaml` carries every value, each empty one with
