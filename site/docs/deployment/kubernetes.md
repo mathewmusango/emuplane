@@ -309,6 +309,14 @@ To let MiniStack start ECS/EKS/DocumentDB/RDS containers, give it a Docker API:
 `dind.enabled=true` adds a privileged `docker:dind` sidecar behind a shared socket (above).
 Without it the pod has no API and those services stay records.
 
+The chart also takes the usual escape hatches: `extraEnv`/`extraEnvFrom` for MiniStack's
+own variables (`USE_SSL`, `SMTP_HOST`, `LAMBDA_EXECUTOR`, `MINISTACK_IMAGE_PREFIX`, ...),
+`image.pullPolicy`/`imagePullSecrets`, `nodeSelector`/`tolerations`/`affinity`/
+`priorityClassName`, and `networkPolicy.allowedNamespaces` for a client in another namespace
+(all ports, so it covers the dynamic EKS ports too). The policy's `networkPolicy.ingress`
+and `networkPolicy.egress` rule lists are values too; the defaults are the bundled
+same-namespace rules.
+
 Every workload ships a ServiceAccount and a NetworkPolicy; the console, gateway, full
 image and MiniStack also ship a Service and a PodDisruptionBudget. The PDB and the
 NetworkPolicy are off by default (`podDisruptionBudget.enabled`,

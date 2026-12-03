@@ -142,6 +142,38 @@ def test_ministack_can_run_dind_behind_a_headless_service():
     assert values["service"]["loadBalancerIP"] == ""
 
 
+def test_ministack_exposes_the_usual_helm_escape_hatches():
+    chart = KUBERNETES / "helm/ministack"
+    values = _load(chart / "values.yaml")
+    assert values["image"]["pullPolicy"] == "IfNotPresent"
+    assert values["imagePullSecrets"] == []
+    assert values["extraEnv"] == []
+    assert values["extraEnvFrom"] == []
+    assert values["nodeSelector"] == {}
+    assert values["tolerations"] == []
+    assert values["affinity"] == {}
+    assert values["priorityClassName"] == ""
+    assert values["networkPolicy"]["allowedNamespaces"] == []
+    assert values["networkPolicy"]["ingress"]
+    assert values["networkPolicy"]["egress"]
+    template = (chart / "templates/statefulset.yaml.tpl").read_text()
+    for key in (
+        "imagePullSecrets",
+        "priorityClassName",
+        "nodeSelector",
+        "tolerations",
+        "affinity",
+        "extraEnvFrom",
+        "extraEnv",
+        "image.pullPolicy",
+    ):
+        assert key in template, key
+    policy = (chart / "templates/networkpolicy.yaml.tpl").read_text()
+    assert ".Values.networkPolicy.allowedNamespaces" in policy
+    assert ".Values.networkPolicy.ingress" in policy
+    assert ".Values.networkPolicy.egress" in policy
+
+
 def test_component_charts_have_no_umbrella_switch():
     """A chart installed alone renders; only the umbrella disables a dependency."""
     for name in ("ministack", "emuplane-bootstrap", "emuplane-gateway", "emuplane-web"):
@@ -200,6 +232,54 @@ def test_ministack_can_render_a_routable_service_for_another_cluster():
     service = next(document for document in documents if document["kind"] == "Service")
     assert service["spec"]["type"] == "LoadBalancer"
     assert "clusterIP" not in service["spec"]
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_ministack_renders_the_escape_hatches():
+    chart = KUBERNETES / "helm/ministack"
+    result = subprocess.run(
+        [
+            shutil.which("helm"),
+            "template",
+            "ministack",
+            str(chart),
+            "--set",
+            "image.pullPolicy=Always",
+            "--set",
+            "imagePullSecrets[0].name=regcred",
+            "--set",
+            "priorityClassName=high",
+            "--set",
+            "nodeSelector.disk=ssd",
+            "--set",
+            "extraEnv[0].name=USE_SSL",
+            "--set-string",
+            "extraEnv[0].value=1",
+            "--set",
+            "extraEnvFrom[0].configMapRef.name=extra",
+            "--set",
+            "networkPolicy.enabled=true",
+            "--set",
+            "networkPolicy.allowedNamespaces[0]=emuplane",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    documents = [document for document in yaml.safe_load_all(result.stdout) if document]
+    statefulset = next(document for document in documents if document["kind"] == "StatefulSet")
+    pod = statefulset["spec"]["template"]["spec"]
+    assert pod["priorityClassName"] == "high"
+    assert pod["nodeSelector"] == {"disk": "ssd"}
+    assert pod["imagePullSecrets"] == [{"name": "regcred"}]
+    container = next(item for item in pod["containers"] if item["name"] == "ministack")
+    assert container["imagePullPolicy"] == "Always"
+    assert {"configMapRef": {"name": "extra"}} in container["envFrom"]
+    env = {item["name"]: item.get("value") for item in container["env"]}
+    assert env["USE_SSL"] == "1"
+    policy = next(document for document in documents if document["kind"] == "NetworkPolicy")
+    peers = [peer for rule in policy["spec"]["ingress"] for peer in rule.get("from", [])]
+    assert {"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "emuplane"}}} in peers
 
 
 def test_the_umbrella_has_one_emulator_address_for_every_component():
@@ -358,9 +438,10 @@ def test_the_console_reaches_the_emulator_only_through_the_gateway():
     assert "ministack" not in (chart / "templates/networkpolicy.yaml.tpl").read_text()
     manifest = (KUBERNETES / "manifest/microservices/web/40-deployment.yaml").read_text()
     assert 'socket.create_connection(("gateway", 4571)' in manifest
-    ingress = (KUBERNETES / "helm/ministack/templates/networkpolicy.yaml.tpl").read_text()
-    for name in ("gateway", "emuplane", "bootstrap"):
-        assert f"app.kubernetes.io/name: {name}" in ingress
-    admitted = ingress.split("  ingress:", 1)[1].split("  egress:", 1)[0]
-    assert admitted.count("podSelector") == 3, "MiniStack admits exactly the gateway, the full image and bootstrap"
-    assert "part-of" not in admitted
+    ingress = _load(KUBERNETES / "helm/ministack/values.yaml")["networkPolicy"]["ingress"]
+    peers = [peer for rule in ingress for peer in rule.get("from", [])]
+    assert [
+        peer["podSelector"]["matchLabels"]["app.kubernetes.io/name"] for peer in peers
+    ] == ["gateway", "emuplane", "bootstrap"]
+    assert len(peers) == 3, "MiniStack admits exactly the gateway, the full image and bootstrap"
+    assert "part-of" not in yaml.safe_dump(ingress)
