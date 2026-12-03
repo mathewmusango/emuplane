@@ -31,3 +31,6 @@ autoscaling:
 
 networkPolicy:
   enabled: false
+  # The emulator's namespace when it is not this one; the egress peer then
+  # uses namespaceSelector + podSelector.
+  backendNamespace: ""

@@ -309,6 +309,54 @@ def test_the_admitted_pods_carry_both_labels():
     assert full.count("app.kubernetes.io/part-of: emuplane") >= 2
 
 
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_the_split_policies_cross_the_namespace():
+    def render(chart, *settings):
+        result = subprocess.run(
+            [shutil.which("helm"), "template", chart, str(KUBERNETES / "helm" / chart), *settings],
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 0, result.stderr
+        return [document for document in yaml.safe_load_all(result.stdout) if document]
+
+    documents = render(
+        "ministack", "--set", "networkPolicy.enabled=true", "--set", "networkPolicy.clientNamespace=emuplane"
+    )
+    policy = next(document for document in documents if document["kind"] == "NetworkPolicy")
+    peers = [peer for rule in policy["spec"]["ingress"] for peer in rule.get("from", [])]
+    namespaced = [peer for peer in peers if "namespaceSelector" in peer]
+    assert [peer["podSelector"]["matchLabels"]["app.kubernetes.io/name"] for peer in namespaced] == [
+        "gateway",
+        "emuplane",
+        "bootstrap",
+    ]
+    assert all(
+        peer["namespaceSelector"]["matchLabels"]["kubernetes.io/metadata.name"] == "emuplane"
+        for peer in namespaced
+    )
+
+    documents = render(
+        "emuplane-gateway",
+        "--set",
+        "networkPolicy.enabled=true",
+        "--set",
+        "networkPolicy.backendNamespace=emuplane-emulator",
+    )
+    policy = next(document for document in documents if document["kind"] == "NetworkPolicy")
+    peer = policy["spec"]["egress"][0]["to"][0]
+    assert peer["namespaceSelector"]["matchLabels"]["kubernetes.io/metadata.name"] == "emuplane-emulator"
+    assert peer["podSelector"]["matchLabels"]["app.kubernetes.io/name"] == "ministack"
+
+
+def test_the_umbrella_carries_the_emulator_namespace():
+    values = _load(KUBERNETES / "helm/emuplane/values.yaml")
+    assert values["global"]["backendNamespace"] == ""
+    assert values["full"]["networkPolicy"]["backendNamespace"] == ""
+    full = (KUBERNETES / "helm/emuplane/templates/full-networkpolicy.yaml.tpl").read_text()
+    assert 'include "emuplane.full.backendNamespace"' in full
+
+
 def test_the_umbrella_has_one_emulator_address_for_every_component():
     """`global.backendUrl` reaches the store, the wait loops and the bootstrap job."""
     values = _load(KUBERNETES / "helm/emuplane/values.yaml")

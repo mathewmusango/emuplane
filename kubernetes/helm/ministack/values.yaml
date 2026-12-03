@@ -93,6 +93,10 @@ networkPolicy:
   #   matchLabels:
   #     app.kubernetes.io/name: gateway
   #     app.kubernetes.io/part-of: emuplane
+  # The control plane's namespace when it is not the emulator's. Emits the
+  # gateway/full/bootstrap peers across that namespace on 4566; empty keeps
+  # only the same-namespace rules in `ingress`.
+  clientNamespace: ""
   # The rules are values, so a deployment changes what the emulator admits and
   # reaches without touching the template. `matchLabels` is a free map: every
   # label in it must match, and a second peer under `from` is an OR.

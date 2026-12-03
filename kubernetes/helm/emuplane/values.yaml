@@ -34,6 +34,9 @@ global:
   # component's own backendUrl (the in-namespace `ministack` Service); point it
   # at a headless Service when the emulator has its own namespace.
   backendUrl: ""
+  # The emulator's namespace when it is not this one; the component egress
+  # policies then use namespaceSelector + podSelector.
+  backendNamespace: ""
   microservices:
     enabled: false
 
@@ -68,6 +71,8 @@ full:
     targetCPUUtilizationPercentage: 80
   networkPolicy:
     enabled: false
+    # The emulator's namespace when it is not this one.
+    backendNamespace: ""
 
 ministack:
   # Set false to use an emulator in another namespace or cluster

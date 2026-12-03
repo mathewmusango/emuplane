@@ -22,3 +22,5 @@ serviceAccount:
 
 networkPolicy:
   enabled: false
+  # The emulator's namespace when it is not this one.
+  backendNamespace: ""

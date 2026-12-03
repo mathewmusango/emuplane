@@ -14,10 +14,21 @@ spec:
     - Egress
   egress:
     - to:
+{{- $backendNamespace := include "emuplane-bootstrap.backendNamespace" . }}
+{{- if $backendNamespace }}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ $backendNamespace | quote }}
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: ministack
+              app.kubernetes.io/part-of: emuplane
+{{- else }}
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: ministack
               app.kubernetes.io/part-of: emuplane
+{{- end }}
       ports:
         - protocol: TCP
           port: 4566

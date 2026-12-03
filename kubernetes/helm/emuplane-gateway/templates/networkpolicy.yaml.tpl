@@ -19,10 +19,21 @@ spec:
           port: 4571
   egress:
     - to:
+{{- $backendNamespace := include "emuplane-gateway.backendNamespace" . }}
+{{- if $backendNamespace }}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ $backendNamespace | quote }}
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: ministack
+              app.kubernetes.io/part-of: emuplane
+{{- else }}
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: ministack
               app.kubernetes.io/part-of: emuplane
+{{- end }}
       ports:
         - protocol: TCP
           port: 4566

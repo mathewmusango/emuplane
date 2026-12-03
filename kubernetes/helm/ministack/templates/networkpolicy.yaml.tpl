@@ -37,6 +37,33 @@ spec:
 {{- end }}
 {{- end }}
 {{- end }}
+{{- with .Values.networkPolicy.clientNamespace }}
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ . | quote }}
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: gateway
+              app.kubernetes.io/part-of: emuplane
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ . | quote }}
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: emuplane
+              app.kubernetes.io/part-of: emuplane
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ . | quote }}
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: bootstrap
+              app.kubernetes.io/part-of: emuplane
+      ports:
+        - protocol: TCP
+          port: 4566
+{{- end }}
 {{- end }}
 {{- with .Values.networkPolicy.egress }}
   egress:
