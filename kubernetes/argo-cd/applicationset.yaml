@@ -1,0 +1,58 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: emuplane
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: emuplane
+    app.kubernetes.io/part-of: emuplane
+    app.kubernetes.io/managed-by: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions:
+    - missingkey=error
+  generators:
+    - list:
+        elements:
+          # One element: one Application, one shape. `true` renders the role images
+          # (`gateway` + `web`); set it to `false` for the all-in-one image. Both shapes
+          # create the same Namespace, ConfigMap, Secret and MiniStack, so keep one
+          # shape per cluster.
+          - name: emuplane
+            microservices: true
+  template:
+    metadata:
+      name: '{{.name}}'
+      finalizers:
+        - resources-finalizer.argocd.argoproj.io
+      labels:
+        app.kubernetes.io/name: emuplane
+        app.kubernetes.io/part-of: emuplane
+        app.kubernetes.io/managed-by: argocd
+    spec:
+      project: default
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: emuplane
+      source:
+        repoURL: git@github.com:mathewmusango/emuplane.git
+        targetRevision: main
+        path: kubernetes/helm/emuplane
+        helm:
+          releaseName: '{{.name}}'
+          # A string, not `valuesObject`: ApplicationSet templates text, so a bool
+          # there would arrive as the string "true"/"false" and Helm would read
+          # "false" as truthy. Helm parses this string as YAML.
+          values: '{global: {microservices: {enabled: {{.microservices}}}}}'
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
+        retry:
+          limit: 5
+          backoff:
+            duration: 30s
+            factor: 2
+            maxDuration: 10m

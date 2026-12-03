@@ -68,6 +68,29 @@ def test_one_shape_switch_defaults_to_the_full_image():
     assert values["exposure"]["type"] == "apigateway"
 
 
+def test_argo_cd_is_one_applicationset_with_one_shape_switch():
+    """The two Applications differed by one value and write one namespace, so only one runs."""
+    manifests = sorted((KUBERNETES / "argo-cd").rglob("*.yaml"))
+    assert [path.relative_to(KUBERNETES).as_posix() for path in manifests] == [
+        "argo-cd/applicationset.yaml"
+    ]
+    manifest = _load(manifests[0])
+    assert manifest["kind"] == "ApplicationSet"
+    spec = manifest["spec"]
+    elements = spec["generators"][0]["list"]["elements"]
+    assert len(elements) == 1
+    switch = elements[0]["microservices"]
+    assert switch is True
+    template = spec["template"]["spec"]
+    assert template["destination"]["namespace"] == "emuplane"
+    assert template["source"]["path"] == "kubernetes/helm/emuplane"
+    assert template["source"]["targetRevision"] == "main"
+    rendered = template["source"]["helm"]["values"].replace(
+        "{{.microservices}}", str(switch).lower()
+    )
+    assert yaml.safe_load(rendered) == {"global": {"microservices": {"enabled": True}}}
+
+
 def test_ministack_is_immune_to_the_gateway_service_links():
     """Kubernetes injects GATEWAY_PORT from the `gateway` Service; the emulator reads it."""
     sources = [

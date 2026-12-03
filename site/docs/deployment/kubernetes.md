@@ -5,8 +5,9 @@ title: Running Kubernetes
 
 The four role images run as four workloads: the emulator, its first-setup Job, the
 gateway and the console. The repository carries plain manifests, Kustomize bases and
-overlays, Helm charts (an umbrella and one per component), and an Argo CD Application
-for each shape, so the same objects work with `kubectl`, `helm` or a GitOps controller.
+overlays, Helm charts (an umbrella and one per component), and an Argo CD
+ApplicationSet whose one value picks the shape, so the same objects work with `kubectl`,
+`helm` or a GitOps controller.
 
 ```mermaid
 flowchart TD
@@ -32,7 +33,7 @@ the bootstrap Job reach MiniStack, and MiniStack admits only those.
 | `kubernetes/kustomize/` | a `microservices` base and a `full` base, each with an overlay |
 | `kubernetes/helm/emuplane/` | the umbrella chart: shared objects and the wiring |
 | `kubernetes/helm/<component>/` | one chart per component, each installable on its own |
-| `kubernetes/argo-cd/` | an Application per shape |
+| `kubernetes/argo-cd/` | an ApplicationSet: one Application, the shape as its one value |
 
 ## The charts
 
@@ -163,10 +164,24 @@ gateway and reaches the emulator only through it, health included. With
 `networkPolicy.enabled`, MiniStack accepts those two and nothing else.
 Re-run the Job with `kubectl -n emuplane delete job bootstrap` and apply again.
 
-With Argo CD, apply `argo-cd/microservices/application.yaml` or
-`argo-cd/full/application.yaml` to the cluster that runs it and point `destination` at
-your target cluster. Both write the same Namespace, ConfigMap and Secret, so apply one or
-the other, not both.
+With Argo CD, apply `argo-cd/applicationset.yaml` to the cluster that runs it and point
+`destination` at your target cluster. The ApplicationSet renders one Application and
+carries the chart's switch: `microservices: true` for the role images, `false` for the
+all-in-one image. Both shapes write the same Namespace, ConfigMap and Secret, so a cluster
+runs one shape.
+
+An Application applied from the 0.13.0 manifests is not owned by the ApplicationSet, so
+Argo CD will not adopt it. Remove it first — strip its finalizer, or the delete cascades
+to the workloads it manages:
+
+```bash
+kubectl -n argocd patch application emuplane --type=merge \
+  -p '{"metadata":{"finalizers":null}}'
+kubectl -n argocd delete application emuplane
+kubectl apply -f kubernetes/argo-cd/applicationset.yaml
+```
+
+The delete orphans the resources; the ApplicationSet's first sync adopts them.
 
 ## What does not work
 
