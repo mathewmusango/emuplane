@@ -139,18 +139,18 @@ def test_the_argo_installs_pin_the_release_the_site_serves():
         assert "targetRevision: main" not in text, path
 
 
-def test_the_two_installs_agree_on_the_emulator():
-    """The ApplicationSet element and the standalone Application duplicate one values block."""
+def test_the_emulator_values_agree_across_the_installs():
+    """The ApplicationSet element, the Application and the Helm values file carry one set."""
     applications = _load(KUBERNETES / "install/emuplane/argo-cd/applicationset.yaml")
     element = next(
         item
         for item in applications["spec"]["generators"][0]["list"]["elements"]
         if item["name"] == "emuplane-emulator"
     )
+    values = yaml.safe_load(element["helmValues"])
     standalone = _load(KUBERNETES / "install/ministack/argo-cd/application.yaml")
-    assert yaml.safe_load(element["helmValues"]) == yaml.safe_load(
-        standalone["spec"]["source"]["helm"]["values"]
-    )
+    assert yaml.safe_load(standalone["spec"]["source"]["helm"]["values"]) == values
+    assert _load(KUBERNETES / "install/ministack/values.yaml") == values
 
 
 def test_every_chart_ignores_its_private_values():

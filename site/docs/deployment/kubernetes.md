@@ -233,7 +233,10 @@ kubectl apply -f kubernetes/install/ministack/argo-cd/application.yaml
 That Application installs the `ministack` chart in `emuplane-emulator` with dind, a
 headless Service and the `privileged` namespace label. Point the control plane in the
 first cluster at the Service this one publishes (`global.backendUrl`) and leave its own
-`ministack.enabled=false`.
+`ministack.enabled=false`. The same values are in
+`kubernetes/install/ministack/values.yaml`, so a Helm install reproduces the
+Application with `-f` and `--set namespace.create=true --take-ownership`; a Helm
+without `--take-ownership` can label the namespace instead.
 
 To run the components individually, register the chart repository in Argo CD and use one
 Application per component chart:
