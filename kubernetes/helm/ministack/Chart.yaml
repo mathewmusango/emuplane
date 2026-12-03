@@ -3,7 +3,6 @@ name: ministack
 description: MiniStack, the local AWS emulator Emuplane fronts
 type: application
 version: 0.13.0
-# `version` moves with each release (release-plan); `appVersion` is MiniStack's.
 appVersion: "1.5.45"
 home: https://github.com/mathewmusango/emuplane
 sources:
