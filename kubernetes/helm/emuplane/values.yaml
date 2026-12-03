@@ -11,7 +11,9 @@ store:
 
 # What a browser and a client use. Leave empty to derive from `exposure` below; set
 # either to override the published address.
+# e.g. https://emuplane.example.com
 consoleUrl: ""
+# e.g. https://gateway.example.com
 gatewayUrl: ""
 
 startupWaitSeconds: 60
@@ -19,11 +21,15 @@ pollSeconds: 10
 timezone: Africa/Nairobi
 
 mail:
+  # e.g. smtp.example.com
   host: ""
   port: "587"
   security: starttls
+  # e.g. notices
   user: ""
+  # e.g. a password
   password: ""
+  # e.g. emuplane@example.com
   from: ""
 
 # One switch for the shape. Default false: the all-in-one `full` image. Set
@@ -33,9 +39,11 @@ global:
   # One address for the emulator, wherever it runs. Empty keeps each
   # component's own backendUrl (the in-namespace `ministack` Service); point it
   # at a headless Service when the emulator has its own namespace.
+  # e.g. http://ministack.emuplane-emulator.svc.cluster.local:4566
   backendUrl: ""
   # The emulator's namespace when it is not this one; the component egress
   # policies then use namespaceSelector + podSelector.
+  # e.g. emuplane-emulator
   backendNamespace: ""
   microservices:
     enabled: false
@@ -59,7 +67,9 @@ full:
       memory: 256Mi
   serviceAccount:
     create: true
+    # e.g. emuplane
     name: ""
+    # e.g. {eks.amazonaws.com/role-arn: arn:aws:iam::123456789012:role/emuplane}
     annotations: {}
   podDisruptionBudget:
     enabled: false
@@ -72,12 +82,32 @@ full:
   networkPolicy:
     enabled: false
     # The emulator's namespace when it is not this one.
+    # e.g. emuplane-emulator
     backendNamespace: ""
 
 ministack:
   # Set false to use an emulator in another namespace or cluster
   # (`global.backendUrl` carries its address).
   enabled: true
+  # The bundled emulator shares this namespace with the control.
+  networkPolicy:
+    ingress:
+      - from:
+          - podSelector:
+              matchLabels:
+                app.kubernetes.io/name: gateway
+                app.kubernetes.io/part-of: emuplane
+          - podSelector:
+              matchLabels:
+                app.kubernetes.io/name: emuplane
+                app.kubernetes.io/part-of: emuplane
+          - podSelector:
+              matchLabels:
+                app.kubernetes.io/name: bootstrap
+                app.kubernetes.io/part-of: emuplane
+        ports:
+          - protocol: TCP
+            port: 4566
 
 gateway:
   backendUrl: http://ministack:4566
@@ -102,10 +132,14 @@ exposure:
   gatewayHost: gateway.example.com
   tls:
     enabled: false
+    # e.g. emuplane-tls
     secretName: ""
   gateway:
     create: true
+    # e.g. cilium-gateway
     existingGateway: ""
   loadBalancer:
+    # e.g. 203.0.113.10
     ip: ""
+    # e.g. {service.beta.kubernetes.io/aws-load-balancer-type: nlb}
     annotations: {}

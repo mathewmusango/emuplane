@@ -16,7 +16,9 @@ resources:
 
 serviceAccount:
   create: true
+  # e.g. gateway
   name: ""
+  # e.g. {eks.amazonaws.com/role-arn: arn:aws:iam::123456789012:role/gateway}
   annotations: {}
 
 podDisruptionBudget:
@@ -33,4 +35,5 @@ networkPolicy:
   enabled: false
   # The emulator's namespace when it is not this one; the egress peer then
   # uses namespaceSelector + podSelector.
+  # e.g. emuplane-emulator
   backendNamespace: ""

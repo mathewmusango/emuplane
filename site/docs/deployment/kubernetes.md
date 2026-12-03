@@ -221,9 +221,11 @@ kubectl apply -f kubernetes/argo-cd/applicationset.yaml
 ```
 
 It points at the charts on `main` and sets `global.backendUrl` to the emulator's Service,
-so the control reaches it across namespaces. `microservices: true` in the control's values
-renders the role images and `false` the all-in-one image. Point `destination` at your
-target cluster with a private override.
+so the control reaches it across namespaces. It also sets `global.backendNamespace` and
+enables the component policies, with the emulator admitting the `emuplane` namespace on
+4566; those allow rules only bite once `networkPolicy.defaultDeny` is on. `microservices:
+true` in the control's values renders the role images and `false` the all-in-one image.
+Point `destination` at your target cluster with a private override.
 
 The emulator's PVC is namespace-scoped, so the split starts a new store. An existing
 `emuplane` Application keeps its PVC (`data-ministack-0`) in `emuplane` until you remove
@@ -315,11 +317,12 @@ own variables (`USE_SSL`, `SMTP_HOST`, `LAMBDA_EXECUTOR`, `MINISTACK_IMAGE_PREFI
 `priorityClassName`, and `networkPolicy.allowedNamespaces` for a client in another namespace
 (all ports, so it covers the dynamic EKS ports too; an entry is a namespace name or
 `{name, matchLabels}` to require the pod labels as well). The policy's
-`networkPolicy.ingress` and `networkPolicy.egress` rule lists are values too; the defaults
-are the bundled same-namespace rules. With policies on, the split adds an
-`allowedNamespaces` entry (`{name, matchLabels, ports: 4566}`) for the control namespace
-and sets the control's `global.backendNamespace` to the emulator namespace, so the peers
-cross the namespace.
+`networkPolicy.ingress` and `networkPolicy.egress` rule lists are values too; the component
+chart's `ingress` is empty and the umbrella supplies the bundled same-namespace peers. With
+policies on, the split adds an `allowedNamespaces` entry (`{name, matchLabels, ports: 4566}`)
+for the control namespace and sets the control's `global.backendNamespace` to the emulator
+namespace, so the peers cross the namespace. Every empty value in the chart's `values.yaml`
+carries an `# e.g.` line.
 
 Every workload ships a ServiceAccount and a NetworkPolicy; the console, gateway, full
 image and MiniStack also ship a Service and a PodDisruptionBudget. The PDB and the

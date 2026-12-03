@@ -20,7 +20,7 @@ spec:
             namespace: emuplane
             path: kubernetes/helm/emuplane
             pss: baseline
-            helmValues: '{global: {microservices: {enabled: true}, backendUrl: "http://ministack.emuplane-emulator.svc.cluster.local:4566"}, ministack: {enabled: false}}'
+            helmValues: '{global: {microservices: {enabled: true}, backendUrl: "http://ministack.emuplane-emulator.svc.cluster.local:4566", backendNamespace: "emuplane-emulator"}, ministack: {enabled: false}, gateway: {networkPolicy: {enabled: true}}, bootstrap: {networkPolicy: {enabled: true}}, web: {networkPolicy: {enabled: true}}, full: {networkPolicy: {enabled: true}}}'
           # The emulator: its own namespace so the dind sidecar can be
           # privileged without relaxing the control plane's admission. The
           # headless Service resolves to the pod IP, which is how the dynamic
@@ -29,7 +29,7 @@ spec:
             namespace: emuplane-emulator
             path: kubernetes/helm/ministack
             pss: privileged
-            helmValues: '{dind: {enabled: true}, service: {headless: true}, host: "ministack.emuplane-emulator.svc.cluster.local", terminationGracePeriodSeconds: 60}'
+            helmValues: '{dind: {enabled: true}, service: {headless: true}, host: "ministack.emuplane-emulator.svc.cluster.local", terminationGracePeriodSeconds: 60, networkPolicy: {enabled: true, allowedNamespaces: [{name: emuplane, matchLabels: {app.kubernetes.io/name: gateway, app.kubernetes.io/part-of: emuplane}, ports: [{protocol: TCP, port: 4566}]}, {name: emuplane, matchLabels: {app.kubernetes.io/name: emuplane, app.kubernetes.io/part-of: emuplane}, ports: [{protocol: TCP, port: 4566}]}, {name: emuplane, matchLabels: {app.kubernetes.io/name: bootstrap, app.kubernetes.io/part-of: emuplane}, ports: [{protocol: TCP, port: 4566}]}]}}'
   template:
     metadata:
       name: '{{.name}}'

@@ -91,6 +91,9 @@ def test_argo_cd_renders_the_control_and_the_emulator():
     assert control_values["global"]["backendUrl"] == (
         "http://ministack.emuplane-emulator.svc.cluster.local:4566"
     )
+    assert control_values["global"]["backendNamespace"] == "emuplane-emulator"
+    for name in ("gateway", "bootstrap", "web", "full"):
+        assert control_values[name]["networkPolicy"]["enabled"] is True
 
     emulator = elements["emuplane-emulator"]
     assert emulator["namespace"] == "emuplane-emulator"
@@ -99,6 +102,15 @@ def test_argo_cd_renders_the_control_and_the_emulator():
     assert emulator_values["dind"]["enabled"] is True
     assert emulator_values["service"]["headless"] is True
     assert emulator_values["host"] == "ministack.emuplane-emulator.svc.cluster.local"
+    assert emulator_values["networkPolicy"]["enabled"] is True
+    allowed = emulator_values["networkPolicy"]["allowedNamespaces"]
+    assert [entry["matchLabels"]["app.kubernetes.io/name"] for entry in allowed] == [
+        "gateway",
+        "emuplane",
+        "bootstrap",
+    ]
+    assert all(entry["name"] == "emuplane" for entry in allowed)
+    assert all(entry["ports"] == [{"protocol": "TCP", "port": 4566}] for entry in allowed)
 
     template = spec["template"]["spec"]
     assert template["source"]["path"] == "{{.path}}"
@@ -154,7 +166,9 @@ def test_ministack_exposes_the_usual_helm_escape_hatches():
     assert values["affinity"] == {}
     assert values["priorityClassName"] == ""
     assert values["networkPolicy"]["allowedNamespaces"] == []
-    assert values["networkPolicy"]["ingress"]
+    assert values["networkPolicy"]["ingress"] == []
+    bundled = _load(KUBERNETES / "helm/emuplane/values.yaml")["ministack"]["networkPolicy"]["ingress"]
+    assert len(bundled) == 1
     assert values["networkPolicy"]["egress"]
     template = (chart / "templates/statefulset.yaml.tpl").read_text()
     for key in (
@@ -516,7 +530,7 @@ def test_the_console_reaches_the_emulator_only_through_the_gateway():
     assert "ministack" not in (chart / "templates/networkpolicy.yaml.tpl").read_text()
     manifest = (KUBERNETES / "manifest/microservices/web/40-deployment.yaml").read_text()
     assert 'socket.create_connection(("gateway", 4571)' in manifest
-    ingress = _load(KUBERNETES / "helm/ministack/values.yaml")["networkPolicy"]["ingress"]
+    ingress = _load(KUBERNETES / "helm/emuplane/values.yaml")["ministack"]["networkPolicy"]["ingress"]
     peers = [peer for rule in ingress for peer in rule.get("from", [])]
     assert [
         peer["podSelector"]["matchLabels"]["app.kubernetes.io/name"] for peer in peers

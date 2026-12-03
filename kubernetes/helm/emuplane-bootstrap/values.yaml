@@ -17,10 +17,13 @@ resources:
 
 serviceAccount:
   create: true
+  # e.g. bootstrap
   name: ""
+  # e.g. {eks.amazonaws.com/role-arn: arn:aws:iam::123456789012:role/bootstrap}
   annotations: {}
 
 networkPolicy:
   enabled: false
   # The emulator's namespace when it is not this one.
+  # e.g. emuplane-emulator
   backendNamespace: ""

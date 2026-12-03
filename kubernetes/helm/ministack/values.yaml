@@ -1,18 +1,18 @@
-# A Docker daemon in the pod: the emulator's container-backed services (ECS,
-# EKS, RDS, DocumentDB, ElastiCache) need a Docker API. Privileged, so the pod
-# cannot run in a `baseline` namespace.
+# A privileged Docker daemon for the container-backed services (ECS, EKS, RDS,
+# DocumentDB, ElastiCache); needs a `privileged` namespace.
 dind:
   enabled: false
   image:
     repository: docker
     tag: 27-dind
-  # overlay2 fails on an overlay-backed volume (k3s local-path); set `vfs`
-  # there. Empty lets Docker choose.
+  # e.g. `vfs` on an overlay-backed volume (k3s local-path)
   storageDriver: ""
   persistence:
     enabled: false
     size: 20Gi
+    # e.g. `gp3`, `local-path`
     storageClass: ""
+    # e.g. `dind-data`
     existingClaim: ""
   resources:
     requests:
@@ -22,19 +22,17 @@ dind:
       cpu: "2"
       memory: 2Gi
 
-# The Service is headless when clients must reach the ports MiniStack publishes
-# dynamically (an emulated EKS API server): DNS resolves to the pod IP, and
-# kube-proxy opens no port list. A headless Service has no type; for another
-# cluster use a routable `type` (LoadBalancer/NodePort) or an Ingress instead.
+# Headless reaches the dynamic EKS ports; a routable `type` serves another
+# cluster.
 service:
   headless: false
   type: ClusterIP
+  # e.g. {service.beta.kubernetes.io/aws-load-balancer-type: nlb}
   annotations: {}
+  # e.g. `203.0.113.10`; provider-supplied when empty
   loadBalancerIP: ""
 
-# The host MiniStack puts in the URLs it returns (EKS cluster endpoints). Empty
-# keeps `localhost`, reachable only inside the pod. Set it to the headless
-# Service name, e.g. `ministack.emuplane-emulator.svc.cluster.local`.
+# e.g. `ministack.emuplane-emulator.svc.cluster.local`; empty keeps `localhost`
 host: ""
 
 # A dind pod needs time to stop the containers nested in it.
@@ -45,18 +43,19 @@ image:
   tag: 1.5.45-full
   pullPolicy: IfNotPresent
 
+# e.g. [{name: regcred}]
 imagePullSecrets: []
 
-# Extra environment for anything the chart does not model (USE_SSL, SMTP_HOST,
-# LAMBDA_EXECUTOR, DOCKER_NETWORK, MINISTACK_IMAGE_PREFIX, ...). Appended after
-# the built-in env, so a later duplicate wins.
+# e.g. [{name: USE_SSL, value: "1"}]
 extraEnv: []
+# e.g. [{configMapRef: {name: extra}}]
 extraEnvFrom: []
 
 persistence:
   size: 2Gi
+  # e.g. `gp3`, `local-path`
   storageClass: ""
-  # Use an existing PVC instead of provisioning one.
+  # e.g. `ministack-data`
   existingClaim: ""
 
 resources:
@@ -67,14 +66,20 @@ resources:
     cpu: "1"
     memory: 1Gi
 
+# e.g. {disk: ssd}
 nodeSelector: {}
+# e.g. [{key: dedicated, operator: Exists}]
 tolerations: []
+# e.g. a nodeAffinity block
 affinity: {}
+# e.g. `high-priority`
 priorityClassName: ""
 
 serviceAccount:
   create: true
+  # e.g. `ministack`
   name: ""
+  # e.g. {eks.amazonaws.com/role-arn: arn:aws:iam::123456789012:role/ministack}
   annotations: {}
 
 podDisruptionBudget:
@@ -83,39 +88,12 @@ podDisruptionBudget:
 
 networkPolicy:
   enabled: false
-  # Cross-namespace clients. An entry is a namespace name, or a map with
-  # `name`, optional `matchLabels` (namespace AND pod labels) and optional
-  # `ports` (omit for every port, e.g. the dynamic EKS ports). Each entry is
-  # its own ingress rule.
+  # Cross-namespace clients (a name, or {name, matchLabels, ports}).
+  # e.g. [{name: emuplane, matchLabels: {app.kubernetes.io/name: gateway}, ports: [{protocol: TCP, port: 4566}]}]
   allowedNamespaces: []
-  # - emuplane
-  # - name: emuplane
-  #   matchLabels:
-  #     app.kubernetes.io/name: gateway
-  #     app.kubernetes.io/part-of: emuplane
-  #   ports:
-  #     - protocol: TCP
-  #       port: 4566
-  # The rules are values, so a deployment changes what the emulator admits and
-  # reaches without touching the template. `matchLabels` is a free map: every
-  # label in it must match, and a second peer under `from` is an OR.
-  ingress:
-    - from:
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/name: gateway
-              app.kubernetes.io/part-of: emuplane
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/name: emuplane
-              app.kubernetes.io/part-of: emuplane
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/name: bootstrap
-              app.kubernetes.io/part-of: emuplane
-      ports:
-        - protocol: TCP
-          port: 4566
+  # Same-namespace clients; the umbrella supplies these when it bundles MiniStack.
+  # e.g. [{from: [{podSelector: {matchLabels: {app.kubernetes.io/name: gateway}}}], ports: [{protocol: TCP, port: 4566}]}]
+  ingress: []
   egress:
     - ports:
         - protocol: UDP
