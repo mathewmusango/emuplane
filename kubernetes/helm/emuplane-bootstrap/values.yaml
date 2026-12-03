@@ -73,6 +73,25 @@ serviceAccount:
 
 networkPolicy:
   enabled: false
-  # The emulator's namespace when it is not this one.
-  backendNamespace: ""
-  # backendNamespace: emuplane-emulator
+  # Directions the policy isolates; an isolated direction with no rules denies it.
+  policyTypes:
+    - Ingress
+    - Egress
+  # Rules are values: `ingress` and `egress` are the two directions, and the
+  # chart's default egress is DNS. An empty list with `enabled` denies it.
+  ingress: []
+  # ingress:
+  #   - from:
+  #       - podSelector:
+  #           matchLabels:
+  #             emuplane.io/role-emulator: "true"
+  #             app.kubernetes.io/part-of: emuplane
+  #     ports:
+  #       - protocol: TCP
+  #         port: 4566
+  egress:
+    - ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53

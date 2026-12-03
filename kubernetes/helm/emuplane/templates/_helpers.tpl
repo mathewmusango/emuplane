@@ -16,8 +16,3 @@
 {{- default (default "http://ministack:4566" .Values.full.backendUrl) $global -}}
 {{- end }}
 
-{{- define "emuplane.full.backendNamespace" -}}
-{{- $global := "" -}}
-{{- with .Values.global -}}{{- $global = .backendNamespace | default "" -}}{{- end -}}
-{{- default .Values.full.networkPolicy.backendNamespace $global -}}
-{{- end }}

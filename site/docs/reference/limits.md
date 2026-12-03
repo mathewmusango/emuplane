@@ -361,10 +361,11 @@ port 4566 from the gateway, the all-in-one image and the bootstrap Job. The sele
 `role-console`, so one gateway peer covers it. A split deployment
 (the control in `emuplane`, the emulator in `emuplane-emulator`) needs a
 `namespaceSelector` on both sides, and an EKS client needs the dynamic port admitted as
-well; leave the policies off or extend them with those two rules. NetworkPolicy matches
-labels, not identity: a pod in the same namespace with the same labels is admitted, and a
-bare `allowedNamespaces` entry admits every pod in that namespace. Use `{name,
-matchLabels}` to require pod labels too, and treat namespace RBAC as the real boundary.
+well; leave the policies off or extend the `ingress`/`egress` lists with those rules.
+NetworkPolicy matches labels, not identity: a pod in the same namespace with the same
+labels is admitted, and a peer with only a `namespaceSelector` admits every pod in that
+namespace. Add a `podSelector` to require labels too, and treat namespace RBAC as the real
+boundary.
 
 The clean long-term replacement for the socket is a Kubernetes runtime in MiniStack:
 create Pods and Jobs through the API instead of asking the host for a Docker daemon. That
@@ -374,11 +375,11 @@ a microVM, which lowers the blast radius, but it is isolation rather than a Dock
 PSS admission still requires the `privileged` namespace, and the node needs Kata installed
 and KVM.
 
-For the split with policies on, add an `allowedNamespaces` entry for the control namespace
-(`{name: emuplane, matchLabels: {...}, ports: 4566}`) and set the control's
-`global.backendNamespace` to the emulator namespace; the peers then carry a
-`namespaceSelector` as well as the pod labels. The same applies to
-`full.networkPolicy.backendNamespace` for the all-in-one shape.
+For the split with policies on, add an `ingress` peer to the emulator's
+`networkPolicy.ingress` that carries `namespaceSelector` for `emuplane` plus the control's
+`podSelector`, and give the control's egress a peer with `namespaceSelector` for
+`emuplane-emulator`. `kubernetes/install/ministack/helm/values.yaml` and
+`kubernetes/install/emuplane/helm/values.yaml` are the worked examples.
 
 Cross-cluster works for the emulator API through a routable Service; the headless Service
 and the dynamic EKS ports are cluster-local, and a LoadBalancer exposes only 4566.

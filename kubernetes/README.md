@@ -16,6 +16,7 @@ its own namespace with a `docker:dind` sidecar when the cluster has no Docker AP
 | `helm/<component>/` | one chart per component, each installable on its own |
 | `install/emuplane/` | the control plane: `argo-cd/` and `helm/` |
 | `install/ministack/` | the emulator alone: `argo-cd/` and `helm/` |
+| `install/bootstrap/` | the first-setup Job alone: `argo-cd/` and `helm/` |
 
 ### The charts
 
@@ -112,14 +113,14 @@ it the pod has no API and those services stay records. The chart also takes
 `extraEnv`/`extraEnvFrom`, `image.pullPolicy`/`imagePullSecrets`, `appArmorProfile`
 (`Unconfined` on the emulator and bootstrap charts, `RuntimeDefault` elsewhere; empty
 omits it), the scheduling fields,
-`networkPolicy.allowedNamespaces` (a name, or `{name, matchLabels}` to require pod labels),
-and the `networkPolicy.ingress`/`egress` rule lists (the component chart's `ingress` is
-empty; the umbrella supplies the bundled peers). Workloads carry
-`emuplane.io/role-<role>`; the all-in-one pod carries `role-gateway` and `role-console`,
-so one peer covers both. With policies on, an `allowedNamespaces` entry
-(`{name, matchLabels, ports: 4566}`) admits the control namespace, and
-`global.backendNamespace` makes the control egress cross the namespace. Every empty value
-in a chart's `values.yaml` has a YAML example below it.
+`networkPolicy.policyTypes` (`[Ingress, Egress]` by default) and the
+`networkPolicy.ingress`/`egress` rule lists: peers, ports and `namespaceSelector`s all live
+in values (the component chart's `ingress` is empty; the umbrella supplies the bundled
+same-namespace peers). Workloads carry `emuplane.io/role-<role>`; the all-in-one pod
+carries `role-gateway` and `role-console`, so one peer covers both. A same-namespace peer
+is a bare `podSelector`; the split install adds a `namespaceSelector` for `emuplane` on the
+emulator and for `emuplane-emulator` on the control's egress. Every empty value in a
+chart's `values.yaml` has a YAML example below it.
 
 ```bash
 kubectl create namespace emuplane-emulator

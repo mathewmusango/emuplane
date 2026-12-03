@@ -69,7 +69,19 @@ autoscaling:
 
 networkPolicy:
   enabled: false
-  # The emulator's namespace when it is not this one; the egress peer then
-  # uses namespaceSelector + podSelector.
-  backendNamespace: ""
-  # backendNamespace: emuplane-emulator
+  # Directions the policy isolates; an isolated direction with no rules denies it.
+  policyTypes:
+    - Ingress
+    - Egress
+  # Rules are values: the chart accepts its port and egresses DNS by default;
+  # the emulator peer is supplied with the deployment.
+  ingress:
+    - ports:
+        - protocol: TCP
+          port: 4571
+  egress:
+    - ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53

@@ -48,10 +48,6 @@ global:
   # at a headless Service when the emulator has its own namespace.
   backendUrl: ""
   # backendUrl: http://ministack.emuplane-emulator.svc.cluster.local:4566
-  # The emulator's namespace when it is not this one; the component egress
-  # policies then use namespaceSelector + podSelector.
-  backendNamespace: ""
-  # backendNamespace: emuplane-emulator
   microservices:
     enabled: false
 
@@ -89,9 +85,30 @@ full:
     targetCPUUtilizationPercentage: 80
   networkPolicy:
     enabled: false
-    # The emulator's namespace when it is not this one.
-    backendNamespace: ""
-    # backendNamespace: emuplane-emulator
+    # Directions the policy isolates; an isolated direction with no rules denies it.
+    policyTypes:
+      - Ingress
+      - Egress
+    ingress:
+      - ports:
+          - protocol: TCP
+            port: 4570
+          - protocol: TCP
+            port: 4571
+    egress:
+      - to:
+          - podSelector:
+              matchLabels:
+                emuplane.io/role-emulator: "true"
+                app.kubernetes.io/part-of: emuplane
+        ports:
+          - protocol: TCP
+            port: 4566
+      - ports:
+          - protocol: UDP
+            port: 53
+          - protocol: TCP
+            port: 53
 
 ministack:
   # Set false to use an emulator in another namespace or cluster
@@ -119,17 +136,62 @@ gateway:
   appArmorProfile: RuntimeDefault
   configMapName: emuplane-config
   secretName: emuplane-secrets
+  networkPolicy:
+    egress:
+      - to:
+          - podSelector:
+              matchLabels:
+                emuplane.io/role-emulator: "true"
+                app.kubernetes.io/part-of: emuplane
+        ports:
+          - protocol: TCP
+            port: 4566
+      - ports:
+          - protocol: UDP
+            port: 53
+          - protocol: TCP
+            port: 53
 
 bootstrap:
   backendUrl: http://ministack:4566
   appArmorProfile: Unconfined
   configMapName: emuplane-config
+  networkPolicy:
+    egress:
+      - to:
+          - podSelector:
+              matchLabels:
+                emuplane.io/role-emulator: "true"
+                app.kubernetes.io/part-of: emuplane
+        ports:
+          - protocol: TCP
+            port: 4566
+      - ports:
+          - protocol: UDP
+            port: 53
+          - protocol: TCP
+            port: 53
 
 web:
   clientUrl: http://gateway:4571
   appArmorProfile: RuntimeDefault
   configMapName: emuplane-config
   secretName: emuplane-secrets
+  networkPolicy:
+    egress:
+      - to:
+          - podSelector:
+              matchLabels:
+                emuplane.io/role-gateway: "true"
+                app.kubernetes.io/part-of: emuplane
+        ports:
+          - protocol: TCP
+            port: 4571
+      - ports:
+          - protocol: UDP
+            port: 53
+          - protocol: TCP
+            port: 53
 
 # How clients reach the console (:4570) and gateway (:4571). One of:
 #   apigateway   - a Gateway API Gateway + two HTTPRoutes (default; `gateway` is an alias).

@@ -4,18 +4,88 @@ global:
   microservices:
     enabled: true
   backendUrl: http://ministack.emuplane-emulator.svc.cluster.local:4566
-  backendNamespace: emuplane-emulator
 ministack:
   enabled: false
 gateway:
   networkPolicy:
     enabled: true
+    egress:
+      - to:
+          - namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: emuplane-emulator
+            podSelector:
+              matchLabels:
+                emuplane.io/role-emulator: "true"
+                app.kubernetes.io/part-of: emuplane
+        ports:
+          - protocol: TCP
+            port: 4566
+      - ports:
+          - protocol: UDP
+            port: 53
+          - protocol: TCP
+            port: 53
 bootstrap:
   networkPolicy:
     enabled: true
+    egress:
+      - to:
+          - namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: emuplane-emulator
+            podSelector:
+              matchLabels:
+                emuplane.io/role-emulator: "true"
+                app.kubernetes.io/part-of: emuplane
+        ports:
+          - protocol: TCP
+            port: 4566
+      - ports:
+          - protocol: UDP
+            port: 53
+          - protocol: TCP
+            port: 53
 web:
   networkPolicy:
     enabled: true
+    egress:
+      - to:
+          - podSelector:
+              matchLabels:
+                emuplane.io/role-gateway: "true"
+                app.kubernetes.io/part-of: emuplane
+        ports:
+          - protocol: TCP
+            port: 4571
+      - ports:
+          - protocol: UDP
+            port: 53
+          - protocol: TCP
+            port: 53
 full:
   networkPolicy:
     enabled: true
+    ingress:
+      - ports:
+          - protocol: TCP
+            port: 4570
+          - protocol: TCP
+            port: 4571
+    egress:
+      - to:
+          - namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: emuplane-emulator
+            podSelector:
+              matchLabels:
+                emuplane.io/role-emulator: "true"
+                app.kubernetes.io/part-of: emuplane
+        ports:
+          - protocol: TCP
+            port: 4566
+      - ports:
+          - protocol: UDP
+            port: 53
+          - protocol: TCP
+            port: 53

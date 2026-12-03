@@ -84,7 +84,6 @@ def test_argo_cd_renders_the_control_and_the_emulator():
     assert control_values["global"]["backendUrl"] == (
         "http://ministack.emuplane-emulator.svc.cluster.local:4566"
     )
-    assert control_values["global"]["backendNamespace"] == "emuplane-emulator"
     for name in ("gateway", "bootstrap", "web", "full"):
         assert control_values[name]["networkPolicy"]["enabled"] is True
 
@@ -96,13 +95,17 @@ def test_argo_cd_renders_the_control_and_the_emulator():
     assert emulator_values["service"]["headless"] is True
     assert emulator_values["host"] == "ministack.emuplane-emulator.svc.cluster.local"
     assert emulator_values["networkPolicy"]["enabled"] is True
-    allowed = emulator_values["networkPolicy"]["allowedNamespaces"]
-    assert [entry["matchLabels"] for entry in allowed] == [
+    ingress = emulator_values["networkPolicy"]["ingress"]
+    peers = [peer for rule in ingress for peer in rule["from"]]
+    assert [peer["podSelector"]["matchLabels"] for peer in peers] == [
         {"emuplane.io/role-gateway": "true", "app.kubernetes.io/part-of": "emuplane"},
         {"emuplane.io/role-bootstrap": "true", "app.kubernetes.io/part-of": "emuplane"},
     ]
-    assert all(entry["name"] == "emuplane" for entry in allowed)
-    assert all(entry["ports"] == [{"protocol": "TCP", "port": 4566}] for entry in allowed)
+    assert all(
+        peer["namespaceSelector"]["matchLabels"] == {"kubernetes.io/metadata.name": "emuplane"}
+        for peer in peers
+    )
+    assert all(rule["ports"] == [{"protocol": "TCP", "port": 4566}] for rule in ingress)
 
     template = spec["template"]["spec"]
     assert template["source"]["path"] == "{{.path}}"
@@ -133,6 +136,7 @@ def test_the_argo_installs_pin_the_release_the_site_serves():
     for path in (
         KUBERNETES / "install/emuplane/argo-cd/applicationset.yaml",
         KUBERNETES / "install/ministack/argo-cd/application.yaml",
+        KUBERNETES / "install/bootstrap/argo-cd/application.yaml",
     ):
         text = path.read_text(encoding="utf-8")
         assert f"targetRevision: v{version}" in text, path
@@ -167,9 +171,32 @@ def test_the_control_values_match_the_application_set():
     )
 
 
+def test_the_bootstrap_values_match_the_application():
+    """The Job's Application and Helm values are the same set, on the headless Service."""
+    application = _load(KUBERNETES / "install/bootstrap/argo-cd/application.yaml")
+    values = _load(KUBERNETES / "install/bootstrap/helm/values.yaml")
+    assert yaml.safe_load(application["spec"]["source"]["helm"]["values"]) == values
+    assert values["backendUrl"] == "http://ministack.emuplane-emulator.svc.cluster.local:4566"
+    egress = values["networkPolicy"]["egress"]
+    assert egress[0]["to"] == [
+        {
+            "namespaceSelector": {
+                "matchLabels": {"kubernetes.io/metadata.name": "emuplane-emulator"}
+            },
+            "podSelector": {
+                "matchLabels": {
+                    "emuplane.io/role-emulator": "true",
+                    "app.kubernetes.io/part-of": "emuplane",
+                }
+            },
+        }
+    ]
+    assert egress[-1] == {"ports": [{"protocol": "UDP", "port": 53}, {"protocol": "TCP", "port": 53}]}
+
+
 def test_each_install_carries_its_methods():
     """Every install directory holds the chart's two install methods."""
-    for install in ("emuplane", "ministack"):
+    for install in ("bootstrap", "emuplane", "ministack"):
         present = {
             path.name
             for path in (KUBERNETES / "install" / install).iterdir()
@@ -234,8 +261,8 @@ def test_ministack_exposes_the_usual_helm_escape_hatches():
     assert values["tolerations"] == []
     assert values["affinity"] == {}
     assert values["priorityClassName"] == ""
-    assert values["networkPolicy"]["allowedNamespaces"] == []
     assert values["networkPolicy"]["ingress"] == []
+    assert values["networkPolicy"]["policyTypes"] == ["Ingress", "Egress"]
     bundled = _load(KUBERNETES / "helm/emuplane/values.yaml")["ministack"]["networkPolicy"]["ingress"]
     assert len(bundled) == 1
     assert values["networkPolicy"]["egress"]
@@ -252,9 +279,9 @@ def test_ministack_exposes_the_usual_helm_escape_hatches():
     ):
         assert key in template, key
     policy = (chart / "templates/networkpolicy.yaml.tpl").read_text()
-    assert ".Values.networkPolicy.allowedNamespaces" in policy
     assert ".Values.networkPolicy.ingress" in policy
     assert ".Values.networkPolicy.egress" in policy
+    assert ".Values.networkPolicy.policyTypes" in policy
 
 
 def test_component_charts_have_no_umbrella_switch():
@@ -401,7 +428,7 @@ def test_ministack_renders_the_escape_hatches():
             "--set",
             "networkPolicy.enabled=true",
             "--set-json",
-            'networkPolicy.allowedNamespaces=[{"name":"emuplane","matchLabels":{"app.kubernetes.io/name":"gateway"}}]',
+            'networkPolicy.ingress=[{"from":[{"namespaceSelector":{"matchLabels":{"kubernetes.io/metadata.name":"emuplane"}},"podSelector":{"matchLabels":{"app.kubernetes.io/name":"gateway"}}}],"ports":[{"protocol":"TCP","port":4566}]}]',
         ],
         capture_output=True,
         text=True,
@@ -537,6 +564,41 @@ def test_the_umbrella_mounts_one_shared_config():
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_bootstrap_policy_reaches_the_emulator():
+    """The Job egress is its allowed peers plus DNS, and nothing else."""
+    result = subprocess.run(
+        [
+            shutil.which("helm"),
+            "template",
+            "bootstrap",
+            str(KUBERNETES / "helm/emuplane-bootstrap"),
+            "-f",
+            str(KUBERNETES / "install/bootstrap/helm/values.yaml"),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    documents = [document for document in yaml.safe_load_all(result.stdout) if document]
+    policy = next(document for document in documents if document["kind"] == "NetworkPolicy")
+    assert policy["spec"]["policyTypes"] == ["Ingress", "Egress"]
+    peers = [peer for rule in policy["spec"]["egress"] for peer in rule.get("to", [])]
+    assert {
+        "namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "emuplane-emulator"}},
+        "podSelector": {
+            "matchLabels": {
+                "emuplane.io/role-emulator": "true",
+                "app.kubernetes.io/part-of": "emuplane",
+            }
+        },
+    } in peers
+    assert policy["spec"]["egress"][-1]["ports"] == [
+        {"protocol": "UDP", "port": 53},
+        {"protocol": "TCP", "port": 53},
+    ]
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
 def test_the_admitted_pods_carry_both_labels():
     """The NetworkPolicy peers select on the role + part-of, so every pod must carry both."""
     roles = {
@@ -585,7 +647,7 @@ def test_the_split_policies_cross_the_namespace():
         "--set",
         "networkPolicy.enabled=true",
         "--set-json",
-        'networkPolicy.allowedNamespaces=[{"name":"emuplane","matchLabels":{"emuplane.io/role-gateway":"true","app.kubernetes.io/part-of":"emuplane"},"ports":[{"protocol":"TCP","port":4566}]}]',
+        'networkPolicy.ingress=[{"from":[{"namespaceSelector":{"matchLabels":{"kubernetes.io/metadata.name":"emuplane"}},"podSelector":{"matchLabels":{"emuplane.io/role-gateway":"true","app.kubernetes.io/part-of":"emuplane"}}}],"ports":[{"protocol":"TCP","port":4566}]}]',
     )
     policy = next(document for document in documents if document["kind"] == "NetworkPolicy")
     allowed = [
@@ -606,8 +668,8 @@ def test_the_split_policies_cross_the_namespace():
         "emuplane-gateway",
         "--set",
         "networkPolicy.enabled=true",
-        "--set",
-        "networkPolicy.backendNamespace=emuplane-emulator",
+        "--set-json",
+        'networkPolicy.egress=[{"to":[{"namespaceSelector":{"matchLabels":{"kubernetes.io/metadata.name":"emuplane-emulator"}},"podSelector":{"matchLabels":{"emuplane.io/role-emulator":"true","app.kubernetes.io/part-of":"emuplane"}}}],"ports":[{"protocol":"TCP","port":4566}]}]',
     )
     policy = next(document for document in documents if document["kind"] == "NetworkPolicy")
     peer = policy["spec"]["egress"][0]["to"][0]
@@ -618,12 +680,23 @@ def test_the_split_policies_cross_the_namespace():
     }
 
 
-def test_the_umbrella_carries_the_emulator_namespace():
+def test_the_bundled_emulator_stays_in_the_umbrella_namespace():
+    """A same-namespace peer is a bare `podSelector`; the split install adds a namespaceSelector."""
     values = _load(KUBERNETES / "helm/emuplane/values.yaml")
-    assert values["global"]["backendNamespace"] == ""
-    assert values["full"]["networkPolicy"]["backendNamespace"] == ""
-    full = (KUBERNETES / "helm/emuplane/templates/full-networkpolicy.yaml.tpl").read_text()
-    assert 'include "emuplane.full.backendNamespace"' in full
+    peers = [
+        peer
+        for rule in values["ministack"]["networkPolicy"]["ingress"]
+        for peer in rule["from"]
+    ]
+    assert peers
+    assert all("namespaceSelector" not in peer for peer in peers)
+
+    split = _load(KUBERNETES / "install/ministack/helm/values.yaml")
+    peers = [peer for rule in split["networkPolicy"]["ingress"] for peer in rule["from"]]
+    assert all(
+        peer["namespaceSelector"]["matchLabels"] == {"kubernetes.io/metadata.name": "emuplane"}
+        for peer in peers
+    )
 
 
 def test_the_umbrella_has_one_emulator_address_for_every_component():
@@ -754,6 +827,12 @@ def test_the_published_chart_set_is_consistent():
 
 def test_a_chart_that_waits_for_ministack_may_reach_it():
     """The gateway and the bootstrap Job poll the emulator, so their egress policy has to allow it."""
+    installs = {
+        "emuplane": KUBERNETES / "helm/emuplane/values.yaml",
+        "emuplane-bootstrap": KUBERNETES / "install/bootstrap/helm/values.yaml",
+        "emuplane-gateway": KUBERNETES / "install/emuplane/helm/values.yaml",
+        "emuplane-web": KUBERNETES / "install/emuplane/helm/values.yaml",
+    }
     charts = {policy.parent for policy in (KUBERNETES / "helm").rglob("*networkpolicy.yaml.tpl")}
     assert charts, "no NetworkPolicy template found"
     for directory in sorted(charts):
@@ -764,16 +843,17 @@ def test_a_chart_that_waits_for_ministack_may_reach_it():
         if not waits:
             continue
         # A chart may carry a default-deny as well as its component policy; the one that
-        # waits for MiniStack is the one that has to allow it.
-        allowed = []
-        for policy in directory.glob("*networkpolicy.yaml.tpl"):
-            text = policy.read_text(encoding="utf-8")
-            if (
-                ("name: ministack" in text or "emuplane.io/role-emulator" in text)
-                and "port: 4566" in text
-            ):
-                allowed.append(policy)
-        assert allowed, f"{directory} waits for MiniStack but no policy allows it"
+        # waits for MiniStack is the one that has to allow it. Rules may be values, so
+        # the install values count as a source too.
+        sources = [policy.read_text(encoding="utf-8") for policy in directory.glob("*networkpolicy.yaml.tpl")]
+        install = installs.get(directory.parent.name)
+        if install and install.is_file():
+            sources.append(install.read_text(encoding="utf-8"))
+        assert any(
+            ("name: ministack" in text or "emuplane.io/role-emulator" in text)
+            and "port: 4566" in text
+            for text in sources
+        ), f"{directory} waits for MiniStack but no policy allows it"
 
 
 def test_every_workload_pins_apparmor():

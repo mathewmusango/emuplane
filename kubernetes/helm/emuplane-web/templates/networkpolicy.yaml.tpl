@@ -12,24 +12,13 @@ spec:
       app.kubernetes.io/part-of: emuplane
       emuplane.io/role-console: "true"
   policyTypes:
-    - Ingress
-    - Egress
+{{ toYaml .Values.networkPolicy.policyTypes | indent 4 }}
+{{- with .Values.networkPolicy.ingress }}
   ingress:
-    - ports:
-        - protocol: TCP
-          port: 4570
+{{ toYaml . | indent 4 }}
+{{- end }}
+{{- with .Values.networkPolicy.egress }}
   egress:
-    - to:
-        - podSelector:
-            matchLabels:
-              emuplane.io/role-gateway: "true"
-              app.kubernetes.io/part-of: emuplane
-      ports:
-        - protocol: TCP
-          port: 4571
-    - ports:
-        - protocol: UDP
-          port: 53
-        - protocol: TCP
-          port: 53
+{{ toYaml . | indent 4 }}
+{{- end }}
 {{- end }}

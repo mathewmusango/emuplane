@@ -12,34 +12,10 @@ spec:
       app.kubernetes.io/part-of: emuplane
       emuplane.io/role-emulator: "true"
   policyTypes:
-    - Ingress
-    - Egress
-{{- if or .Values.networkPolicy.ingress .Values.networkPolicy.allowedNamespaces }}
-  ingress:
+{{ toYaml .Values.networkPolicy.policyTypes | indent 4 }}
 {{- with .Values.networkPolicy.ingress }}
+  ingress:
 {{ toYaml . | indent 4 }}
-{{- end }}
-{{- range .Values.networkPolicy.allowedNamespaces }}
-    - from:
-{{- if kindIs "string" . }}
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: {{ . | quote }}
-{{- else }}
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: {{ .name | quote }}
-{{- with .matchLabels }}
-          podSelector:
-            matchLabels:
-{{ toYaml . | indent 14 }}
-{{- end }}
-{{- with .ports }}
-      ports:
-{{ toYaml . | indent 8 }}
-{{- end }}
-{{- end }}
-{{- end }}
 {{- end }}
 {{- with .Values.networkPolicy.egress }}
   egress:

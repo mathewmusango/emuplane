@@ -116,19 +116,19 @@ podDisruptionBudget:
 
 networkPolicy:
   enabled: false
-  allowedNamespaces: []
-  # allowedNamespaces:
-  #   - name: emuplane
-  #     matchLabels:
-  #       emuplane.io/role-gateway: "true"
-  #       app.kubernetes.io/part-of: emuplane
-  #     ports:
-  #       - protocol: TCP
-  #         port: 4566
+  # Directions the policy isolates; an isolated direction with no rules denies it.
+  policyTypes:
+    - Ingress
+    - Egress
+  # Rules are values: `ingress` and `egress`. An empty list with `enabled`
+  # denies the direction; the chart's default egress is DNS.
   ingress: []
   # ingress:
   #   - from:
-  #       - podSelector:
+  #       - namespaceSelector:
+  #           matchLabels:
+  #             kubernetes.io/metadata.name: emuplane
+  #         podSelector:
   #           matchLabels:
   #             emuplane.io/role-gateway: "true"
   #             app.kubernetes.io/part-of: emuplane

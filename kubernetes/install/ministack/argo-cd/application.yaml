@@ -31,18 +31,26 @@ spec:
         terminationGracePeriodSeconds: 60
         networkPolicy:
           enabled: true
-          allowedNamespaces:
-            - name: emuplane
-              matchLabels:
-                emuplane.io/role-gateway: "true"
-                app.kubernetes.io/part-of: emuplane
+          ingress:
+            - from:
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: emuplane
+                  podSelector:
+                    matchLabels:
+                      emuplane.io/role-gateway: "true"
+                      app.kubernetes.io/part-of: emuplane
               ports:
                 - protocol: TCP
                   port: 4566
-            - name: emuplane
-              matchLabels:
-                emuplane.io/role-bootstrap: "true"
-                app.kubernetes.io/part-of: emuplane
+            - from:
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: emuplane
+                  podSelector:
+                    matchLabels:
+                      emuplane.io/role-bootstrap: "true"
+                      app.kubernetes.io/part-of: emuplane
               ports:
                 - protocol: TCP
                   port: 4566

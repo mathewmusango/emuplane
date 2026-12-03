@@ -70,3 +70,19 @@ autoscaling:
 
 networkPolicy:
   enabled: false
+  # Directions the policy isolates; an isolated direction with no rules denies it.
+  policyTypes:
+    - Ingress
+    - Egress
+  # Rules are values: the chart accepts its port and egresses DNS by default;
+  # the gateway peer is supplied with the deployment.
+  ingress:
+    - ports:
+        - protocol: TCP
+          port: 4570
+  egress:
+    - ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53

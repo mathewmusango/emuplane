@@ -204,9 +204,9 @@ kubectl apply -f kubernetes/install/emuplane/argo-cd/applicationset.yaml
 ```
 
 It points at the charts at the release tag (not `main`) and sets `global.backendUrl` to
-the emulator's Service, so the control reaches it across namespaces. It also sets
-`global.backendNamespace` and enables the component policies, with the emulator
-admitting the `emuplane` namespace on 4566; those allow rules only bite once
+the emulator's Service, so the control reaches it across namespaces. It also enables the
+component policies and supplies the cross-namespace `ingress`/`egress` peers, with the
+emulator admitting the `emuplane` namespace on 4566; those allow rules only bite once
 `networkPolicy.defaultDeny` is on. `microservices: true` in the control's values renders
 the role images and `false` the all-in-one image. Point `destination` at your target
 cluster with a private override. `release-plan` moves `targetRevision` with each release.
@@ -314,16 +314,14 @@ own variables (`USE_SSL`, `SMTP_HOST`, `LAMBDA_EXECUTOR`, `MINISTACK_IMAGE_PREFI
 `image.pullPolicy`/`imagePullSecrets`, `appArmorProfile` (`Unconfined` on the emulator
 and bootstrap charts, `RuntimeDefault` elsewhere; empty omits it),
 `nodeSelector`/`tolerations`/`affinity`/
-`priorityClassName`, and `networkPolicy.allowedNamespaces` for a client in another namespace
-(all ports, so it covers the dynamic EKS ports too; an entry is a namespace name or
-`{name, matchLabels}` to require the pod labels as well). The policy's
-`networkPolicy.ingress` and `networkPolicy.egress` rule lists are values too; the component
-chart's `ingress` is empty and the umbrella supplies the bundled same-namespace peers.
-Workloads carry `emuplane.io/role-<role>` labels, and the all-in-one pod carries
-`role-gateway` **and** `role-console`, so one `role-gateway` peer covers the gateway and the
-full image. With policies on, the split adds an `allowedNamespaces` entry (`{name,
-matchLabels, ports: 4566}`) for the control namespace and sets the control's
-`global.backendNamespace` to the emulator namespace, so the peers cross the namespace.
+`priorityClassName`, and the `networkPolicy.ingress`/`egress` rule lists plus
+`networkPolicy.policyTypes` (both directions by default). The component chart's `ingress`
+is empty and the umbrella supplies the bundled same-namespace peers. Workloads carry
+`emuplane.io/role-<role>` labels, and the all-in-one pod carries `role-gateway` **and**
+`role-console`, so one `role-gateway` peer covers the gateway and the full image. With
+policies on, the split adds a `namespaceSelector` peer on both sides (the emulator admits
+`emuplane` on 4566; the control's egress names `emuplane-emulator`), so the rules cross the
+namespace.
 Every empty value in a chart's `values.yaml` has a YAML example below it.
 
 Every workload ships a ServiceAccount and a NetworkPolicy; the console, gateway, full
