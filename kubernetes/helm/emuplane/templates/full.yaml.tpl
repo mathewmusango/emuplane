@@ -18,6 +18,8 @@ spec:
       labels:
         app.kubernetes.io/name: emuplane
         app.kubernetes.io/part-of: emuplane
+        emuplane.io/role-gateway: "true"
+        emuplane.io/role-console: "true"
     spec:
       automountServiceAccountToken: false
       serviceAccountName: {{ default "emuplane" .Values.full.serviceAccount.name }}

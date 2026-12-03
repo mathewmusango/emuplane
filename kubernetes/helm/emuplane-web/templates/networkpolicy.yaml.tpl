@@ -10,6 +10,7 @@ spec:
     matchLabels:
       app.kubernetes.io/name: web
       app.kubernetes.io/part-of: emuplane
+      emuplane.io/role-console: "true"
   policyTypes:
     - Ingress
     - Egress
@@ -21,7 +22,7 @@ spec:
     - to:
         - podSelector:
             matchLabels:
-              app.kubernetes.io/name: gateway
+              emuplane.io/role-gateway: "true"
               app.kubernetes.io/part-of: emuplane
       ports:
         - protocol: TCP

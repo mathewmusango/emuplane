@@ -17,6 +17,7 @@ spec:
       labels:
         app.kubernetes.io/name: web
         app.kubernetes.io/part-of: emuplane
+        emuplane.io/role-console: "true"
     spec:
       automountServiceAccountToken: false
       serviceAccountName: {{ default "web" .Values.serviceAccount.name }}

@@ -318,11 +318,13 @@ own variables (`USE_SSL`, `SMTP_HOST`, `LAMBDA_EXECUTOR`, `MINISTACK_IMAGE_PREFI
 (all ports, so it covers the dynamic EKS ports too; an entry is a namespace name or
 `{name, matchLabels}` to require the pod labels as well). The policy's
 `networkPolicy.ingress` and `networkPolicy.egress` rule lists are values too; the component
-chart's `ingress` is empty and the umbrella supplies the bundled same-namespace peers. With
-policies on, the split adds an `allowedNamespaces` entry (`{name, matchLabels, ports: 4566}`)
-for the control namespace and sets the control's `global.backendNamespace` to the emulator
-namespace, so the peers cross the namespace. Every empty value in a chart's `values.yaml`
-has a YAML example below it.
+chart's `ingress` is empty and the umbrella supplies the bundled same-namespace peers.
+Workloads carry `emuplane.io/role-<role>` labels, and the all-in-one pod carries
+`role-gateway` **and** `role-console`, so one `role-gateway` peer covers the gateway and the
+full image. With policies on, the split adds an `allowedNamespaces` entry (`{name,
+matchLabels, ports: 4566}`) for the control namespace and sets the control's
+`global.backendNamespace` to the emulator namespace, so the peers cross the namespace.
+Every empty value in a chart's `values.yaml` has a YAML example below it.
 
 Every workload ships a ServiceAccount and a NetworkPolicy; the console, gateway, full
 image and MiniStack also ship a Service and a PodDisruptionBudget. The PDB and the

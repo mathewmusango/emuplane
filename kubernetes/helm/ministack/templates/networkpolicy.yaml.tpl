@@ -10,6 +10,7 @@ spec:
     matchLabels:
       app.kubernetes.io/name: ministack
       app.kubernetes.io/part-of: emuplane
+      emuplane.io/role-emulator: "true"
   policyTypes:
     - Ingress
     - Egress

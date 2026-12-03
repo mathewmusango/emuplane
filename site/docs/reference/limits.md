@@ -356,7 +356,9 @@ restart, but Docker comes back with the nested containers stopped — treat a su
 cluster as unproven until a `DescribeCluster` and a `kubectl get nodes` say otherwise.
 
 With `networkPolicy.enabled`, the bundled policies are namespace-scoped and admit only
-port 4566 from the gateway, the all-in-one image and the bootstrap Job. A split deployment
+port 4566 from the gateway, the all-in-one image and the bootstrap Job. The selectors match
+`emuplane.io/role-*` plus `part-of`; the all-in-one pod carries both `role-gateway` and
+`role-console`, so one gateway peer covers it. A split deployment
 (the control in `emuplane`, the emulator in `emuplane-emulator`) needs a
 `namespaceSelector` on both sides, and an EKS client needs the dynamic port admitted as
 well; leave the policies off or extend them with those two rules. NetworkPolicy matches

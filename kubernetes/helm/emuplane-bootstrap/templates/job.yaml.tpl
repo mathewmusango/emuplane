@@ -15,6 +15,7 @@ spec:
       labels:
         app.kubernetes.io/name: bootstrap
         app.kubernetes.io/part-of: emuplane
+        emuplane.io/role-bootstrap: "true"
     spec:
       restartPolicy: OnFailure
       automountServiceAccountToken: false

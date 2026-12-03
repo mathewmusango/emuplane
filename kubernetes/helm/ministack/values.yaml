@@ -103,7 +103,7 @@ networkPolicy:
   # allowedNamespaces:
   #   - name: emuplane
   #     matchLabels:
-  #       app.kubernetes.io/name: gateway
+  #       emuplane.io/role-gateway: "true"
   #       app.kubernetes.io/part-of: emuplane
   #     ports:
   #       - protocol: TCP
@@ -113,7 +113,8 @@ networkPolicy:
   #   - from:
   #       - podSelector:
   #           matchLabels:
-  #             app.kubernetes.io/name: gateway
+  #             emuplane.io/role-gateway: "true"
+  #             app.kubernetes.io/part-of: emuplane
   #     ports:
   #       - protocol: TCP
   #         port: 4566

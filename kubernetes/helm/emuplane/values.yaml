@@ -96,15 +96,11 @@ ministack:
       - from:
           - podSelector:
               matchLabels:
-                app.kubernetes.io/name: gateway
+                emuplane.io/role-gateway: "true"
                 app.kubernetes.io/part-of: emuplane
           - podSelector:
               matchLabels:
-                app.kubernetes.io/name: emuplane
-                app.kubernetes.io/part-of: emuplane
-          - podSelector:
-              matchLabels:
-                app.kubernetes.io/name: bootstrap
+                emuplane.io/role-bootstrap: "true"
                 app.kubernetes.io/part-of: emuplane
         ports:
           - protocol: TCP

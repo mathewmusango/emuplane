@@ -104,10 +104,9 @@ def test_argo_cd_renders_the_control_and_the_emulator():
     assert emulator_values["host"] == "ministack.emuplane-emulator.svc.cluster.local"
     assert emulator_values["networkPolicy"]["enabled"] is True
     allowed = emulator_values["networkPolicy"]["allowedNamespaces"]
-    assert [entry["matchLabels"]["app.kubernetes.io/name"] for entry in allowed] == [
-        "gateway",
-        "emuplane",
-        "bootstrap",
+    assert [entry["matchLabels"] for entry in allowed] == [
+        {"emuplane.io/role-gateway": "true", "app.kubernetes.io/part-of": "emuplane"},
+        {"emuplane.io/role-bootstrap": "true", "app.kubernetes.io/part-of": "emuplane"},
     ]
     assert all(entry["name"] == "emuplane" for entry in allowed)
     assert all(entry["ports"] == [{"protocol": "TCP", "port": 4566}] for entry in allowed)
@@ -301,7 +300,13 @@ def test_ministack_renders_the_escape_hatches():
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
 def test_the_admitted_pods_carry_both_labels():
-    """The NetworkPolicy peers select on name + part-of, so every pod must carry both."""
+    """The NetworkPolicy peers select on the role + part-of, so every pod must carry both."""
+    roles = {
+        "emuplane-gateway": "gateway",
+        "emuplane-bootstrap": "bootstrap",
+        "emuplane-web": "console",
+        "ministack": "emulator",
+    }
     for chart, kind in (
         ("emuplane-gateway", "Deployment"),
         ("emuplane-bootstrap", "Job"),
@@ -319,8 +324,11 @@ def test_the_admitted_pods_carry_both_labels():
         labels = document["spec"]["template"]["metadata"]["labels"]
         assert labels["app.kubernetes.io/name"] == chart.removeprefix("emuplane-")
         assert labels["app.kubernetes.io/part-of"] == "emuplane"
+        assert labels[f"emuplane.io/role-{roles[chart]}"] == "true"
     full = (KUBERNETES / "helm/emuplane/templates/full.yaml.tpl").read_text()
     assert full.count("app.kubernetes.io/part-of: emuplane") >= 2
+    assert 'emuplane.io/role-gateway: "true"' in full
+    assert 'emuplane.io/role-console: "true"' in full
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
@@ -339,7 +347,7 @@ def test_the_split_policies_cross_the_namespace():
         "--set",
         "networkPolicy.enabled=true",
         "--set-json",
-        'networkPolicy.allowedNamespaces=[{"name":"emuplane","matchLabels":{"app.kubernetes.io/name":"gateway"},"ports":[{"protocol":"TCP","port":4566}]}]',
+        'networkPolicy.allowedNamespaces=[{"name":"emuplane","matchLabels":{"emuplane.io/role-gateway":"true","app.kubernetes.io/part-of":"emuplane"},"ports":[{"protocol":"TCP","port":4566}]}]',
     )
     policy = next(document for document in documents if document["kind"] == "NetworkPolicy")
     allowed = [
@@ -350,7 +358,10 @@ def test_the_split_policies_cross_the_namespace():
     assert len(allowed) == 1
     peer = allowed[0]["from"][0]
     assert peer["namespaceSelector"]["matchLabels"]["kubernetes.io/metadata.name"] == "emuplane"
-    assert peer["podSelector"]["matchLabels"]["app.kubernetes.io/name"] == "gateway"
+    assert peer["podSelector"]["matchLabels"] == {
+        "emuplane.io/role-gateway": "true",
+        "app.kubernetes.io/part-of": "emuplane",
+    }
     assert allowed[0]["ports"] == [{"protocol": "TCP", "port": 4566}]
 
     documents = render(
@@ -363,7 +374,10 @@ def test_the_split_policies_cross_the_namespace():
     policy = next(document for document in documents if document["kind"] == "NetworkPolicy")
     peer = policy["spec"]["egress"][0]["to"][0]
     assert peer["namespaceSelector"]["matchLabels"]["kubernetes.io/metadata.name"] == "emuplane-emulator"
-    assert peer["podSelector"]["matchLabels"]["app.kubernetes.io/name"] == "ministack"
+    assert peer["podSelector"]["matchLabels"] == {
+        "emuplane.io/role-emulator": "true",
+        "app.kubernetes.io/part-of": "emuplane",
+    }
 
 
 def test_the_umbrella_carries_the_emulator_namespace():
@@ -478,12 +492,14 @@ def test_a_chart_that_waits_for_ministack_may_reach_it():
             continue
         # A chart may carry a default-deny as well as its component policy; the one that
         # waits for MiniStack is the one that has to allow it.
-        allowed = [
-            policy
-            for policy in directory.glob("*networkpolicy.yaml.tpl")
-            if "name: ministack" in policy.read_text(encoding="utf-8")
-            and "port: 4566" in policy.read_text(encoding="utf-8")
-        ]
+        allowed = []
+        for policy in directory.glob("*networkpolicy.yaml.tpl"):
+            text = policy.read_text(encoding="utf-8")
+            if (
+                ("name: ministack" in text or "emuplane.io/role-emulator" in text)
+                and "port: 4566" in text
+            ):
+                allowed.append(policy)
         assert allowed, f"{directory} waits for MiniStack but no policy allows it"
 
 
@@ -532,11 +548,8 @@ def test_the_console_reaches_the_emulator_only_through_the_gateway():
     assert 'socket.create_connection(("gateway", 4571)' in manifest
     ingress = _load(KUBERNETES / "helm/emuplane/values.yaml")["ministack"]["networkPolicy"]["ingress"]
     peers = [peer for rule in ingress for peer in rule.get("from", [])]
-    assert [
-        peer["podSelector"]["matchLabels"]["app.kubernetes.io/name"] for peer in peers
-    ] == ["gateway", "emuplane", "bootstrap"]
-    assert len(peers) == 3, "MiniStack admits exactly the gateway, the full image and bootstrap"
-    assert all(
-        peer["podSelector"]["matchLabels"]["app.kubernetes.io/part-of"] == "emuplane"
-        for peer in peers
-    )
+    assert [peer["podSelector"]["matchLabels"] for peer in peers] == [
+        {"emuplane.io/role-gateway": "true", "app.kubernetes.io/part-of": "emuplane"},
+        {"emuplane.io/role-bootstrap": "true", "app.kubernetes.io/part-of": "emuplane"},
+    ]
+    assert len(peers) == 2, "role-gateway covers the gateway and the full image; bootstrap is the other"

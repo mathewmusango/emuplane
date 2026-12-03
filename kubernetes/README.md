@@ -115,8 +115,10 @@ it the pod has no API and those services stay records. The chart also takes
 `extraEnv`/`extraEnvFrom`, `image.pullPolicy`/`imagePullSecrets`, the scheduling fields,
 `networkPolicy.allowedNamespaces` (a name, or `{name, matchLabels}` to require pod labels),
 and the `networkPolicy.ingress`/`egress` rule lists (the component chart's `ingress` is
-empty; the umbrella supplies the bundled peers). With policies on, an `allowedNamespaces`
-entry (`{name, matchLabels, ports: 4566}`) admits the control namespace, and
+empty; the umbrella supplies the bundled peers). Workloads carry
+`emuplane.io/role-<role>`; the all-in-one pod carries `role-gateway` and `role-console`,
+so one peer covers both. With policies on, an `allowedNamespaces` entry
+(`{name, matchLabels, ports: 4566}`) admits the control namespace, and
 `global.backendNamespace` makes the control egress cross the namespace. Every empty value
 in a chart's `values.yaml` has a YAML example below it.
 

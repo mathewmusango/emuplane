@@ -18,6 +18,7 @@ spec:
       labels:
         app.kubernetes.io/name: ministack
         app.kubernetes.io/part-of: emuplane
+        emuplane.io/role-emulator: "true"
     spec:
       automountServiceAccountToken: false
       # The `gateway` Service would inject GATEWAY_PORT=tcp://..., the emulator's own

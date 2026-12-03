@@ -29,7 +29,7 @@ spec:
             namespace: emuplane-emulator
             path: kubernetes/helm/ministack
             pss: privileged
-            helmValues: '{dind: {enabled: true}, service: {headless: true}, host: "ministack.emuplane-emulator.svc.cluster.local", terminationGracePeriodSeconds: 60, networkPolicy: {enabled: true, allowedNamespaces: [{name: emuplane, matchLabels: {app.kubernetes.io/name: gateway, app.kubernetes.io/part-of: emuplane}, ports: [{protocol: TCP, port: 4566}]}, {name: emuplane, matchLabels: {app.kubernetes.io/name: emuplane, app.kubernetes.io/part-of: emuplane}, ports: [{protocol: TCP, port: 4566}]}, {name: emuplane, matchLabels: {app.kubernetes.io/name: bootstrap, app.kubernetes.io/part-of: emuplane}, ports: [{protocol: TCP, port: 4566}]}]}}'
+            helmValues: '{dind: {enabled: true}, service: {headless: true}, host: "ministack.emuplane-emulator.svc.cluster.local", terminationGracePeriodSeconds: 60, networkPolicy: {enabled: true, allowedNamespaces: [{name: emuplane, matchLabels: {emuplane.io/role-gateway: "true", app.kubernetes.io/part-of: emuplane}, ports: [{protocol: TCP, port: 4566}]}, {name: emuplane, matchLabels: {emuplane.io/role-bootstrap: "true", app.kubernetes.io/part-of: emuplane}, ports: [{protocol: TCP, port: 4566}]}]}}'
   template:
     metadata:
       name: '{{.name}}'

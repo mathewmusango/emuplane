@@ -17,6 +17,7 @@ spec:
       labels:
         app.kubernetes.io/name: gateway
         app.kubernetes.io/part-of: emuplane
+        emuplane.io/role-gateway: "true"
     spec:
       automountServiceAccountToken: false
       serviceAccountName: {{ default "gateway" .Values.serviceAccount.name }}

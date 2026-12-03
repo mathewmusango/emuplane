@@ -10,6 +10,7 @@ spec:
     matchLabels:
       app.kubernetes.io/name: emuplane
       app.kubernetes.io/part-of: emuplane
+      emuplane.io/role-gateway: "true"
   policyTypes:
     - Ingress
     - Egress
@@ -28,12 +29,12 @@ spec:
               kubernetes.io/metadata.name: {{ $backendNamespace | quote }}
           podSelector:
             matchLabels:
-              app.kubernetes.io/name: ministack
+              emuplane.io/role-emulator: "true"
               app.kubernetes.io/part-of: emuplane
 {{- else }}
         - podSelector:
             matchLabels:
-              app.kubernetes.io/name: ministack
+              emuplane.io/role-emulator: "true"
               app.kubernetes.io/part-of: emuplane
 {{- end }}
       ports:
