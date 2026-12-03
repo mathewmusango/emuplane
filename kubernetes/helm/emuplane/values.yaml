@@ -20,6 +20,12 @@ startupWaitSeconds: 60
 pollSeconds: 10
 timezone: Africa/Nairobi
 
+# The all-in-one pod's AppArmor profile. The role charts carry their own
+# (`gateway.appArmorProfile`, `web.appArmorProfile`, ...); `Unconfined` or an
+# empty value is for a node where AppArmor is not enabled.
+appArmorProfile: RuntimeDefault
+# appArmorProfile: Unconfined
+
 mail:
   host: ""
   # host: smtp.example.com
@@ -90,6 +96,7 @@ ministack:
   # Set false to use an emulator in another namespace or cluster
   # (`global.backendUrl` carries its address).
   enabled: true
+  appArmorProfile: RuntimeDefault
   # The bundled emulator shares this namespace with the control.
   networkPolicy:
     ingress:
@@ -108,12 +115,15 @@ ministack:
 
 gateway:
   backendUrl: http://ministack:4566
+  appArmorProfile: RuntimeDefault
 
 bootstrap:
   backendUrl: http://ministack:4566
+  appArmorProfile: RuntimeDefault
 
 web:
   clientUrl: http://gateway:4571
+  appArmorProfile: RuntimeDefault
 
 # How clients reach the console (:4570) and gateway (:4571). One of:
 #   apigateway   - a Gateway API Gateway + two HTTPRoutes (default; `gateway` is an alias).

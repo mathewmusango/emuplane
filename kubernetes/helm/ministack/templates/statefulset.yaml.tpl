@@ -35,8 +35,10 @@ spec:
       securityContext:
         seccompProfile:
           type: RuntimeDefault
+{{- with .Values.appArmorProfile }}
         appArmorProfile:
-          type: RuntimeDefault
+          type: {{ . }}
+{{- end }}
 {{- with .Values.nodeSelector }}
       nodeSelector:
 {{ toYaml . | indent 8 }}

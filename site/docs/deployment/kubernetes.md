@@ -305,7 +305,8 @@ Without it the pod has no API and those services stay records.
 
 The chart also takes the usual escape hatches: `extraEnv`/`extraEnvFrom` for MiniStack's
 own variables (`USE_SSL`, `SMTP_HOST`, `LAMBDA_EXECUTOR`, `MINISTACK_IMAGE_PREFIX`, ...),
-`image.pullPolicy`/`imagePullSecrets`, `nodeSelector`/`tolerations`/`affinity`/
+`image.pullPolicy`/`imagePullSecrets`, `appArmorProfile` (`RuntimeDefault`, or
+`Unconfined`/empty when the node has no AppArmor), `nodeSelector`/`tolerations`/`affinity`/
 `priorityClassName`, and `networkPolicy.allowedNamespaces` for a client in another namespace
 (all ports, so it covers the dynamic EKS ports too; an entry is a namespace name or
 `{name, matchLabels}` to require the pod labels as well). The policy's

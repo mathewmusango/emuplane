@@ -2,6 +2,11 @@ backendUrl: http://ministack:4566
 configMapName: emuplane-config
 secretName: emuplane-secrets
 
+# The AppArmor profile every pod asks for. `Unconfined`, or an empty value, is
+# for a node where AppArmor is not enabled.
+appArmorProfile: RuntimeDefault
+# appArmorProfile: Unconfined
+
 image:
   repository: ghcr.io/mathewmusango/emuplane
   tag: 0.13.0-gateway

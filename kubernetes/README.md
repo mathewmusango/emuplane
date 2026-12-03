@@ -104,7 +104,8 @@ via `ministack.persistence.existingClaim`.
 To let MiniStack start ECS/EKS/DocumentDB/RDS containers, give it a Docker API:
 `dind.enabled=true` adds a privileged `docker:dind` sidecar behind a shared socket. Without
 it the pod has no API and those services stay records. The chart also takes
-`extraEnv`/`extraEnvFrom`, `image.pullPolicy`/`imagePullSecrets`, the scheduling fields,
+`extraEnv`/`extraEnvFrom`, `image.pullPolicy`/`imagePullSecrets`, `appArmorProfile`
+(`RuntimeDefault`, or `Unconfined`/empty on a node without AppArmor), the scheduling fields,
 `networkPolicy.allowedNamespaces` (a name, or `{name, matchLabels}` to require pod labels),
 and the `networkPolicy.ingress`/`egress` rule lists (the component chart's `ingress` is
 empty; the umbrella supplies the bundled peers). Workloads carry

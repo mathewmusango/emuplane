@@ -25,8 +25,10 @@ spec:
         runAsNonRoot: true
         seccompProfile:
           type: RuntimeDefault
+{{- with .Values.appArmorProfile }}
         appArmorProfile:
-          type: RuntimeDefault
+          type: {{ . }}
+{{- end }}
       initContainers:
         - name: wait-for-gateway
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"

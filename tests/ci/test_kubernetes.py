@@ -325,6 +325,32 @@ def test_ministack_can_create_and_label_its_namespace():
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_ministack_apparmor_is_a_value():
+    """A node without AppArmor needs `Unconfined`; an empty value omits the field."""
+    chart = KUBERNETES / "helm/ministack"
+
+    def security_context(*settings):
+        result = subprocess.run(
+            [shutil.which("helm"), "template", "ministack", str(chart), *settings],
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 0, result.stderr
+        statefulset = next(
+            document
+            for document in yaml.safe_load_all(result.stdout)
+            if document and document["kind"] == "StatefulSet"
+        )
+        return statefulset["spec"]["template"]["spec"]["securityContext"]
+
+    assert security_context()["appArmorProfile"] == {"type": "RuntimeDefault"}
+    assert security_context("--set", "appArmorProfile=Unconfined")["appArmorProfile"] == {
+        "type": "Unconfined"
+    }
+    assert "appArmorProfile" not in security_context("--set", "appArmorProfile=")
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
 def test_ministack_renders_the_escape_hatches():
     chart = KUBERNETES / "helm/ministack"
     result = subprocess.run(

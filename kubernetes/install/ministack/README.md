@@ -38,4 +38,6 @@ kubectl label --overwrite namespace emuplane-emulator \
 
 `values.yaml` holds the install's values, and a test keeps it equal to the
 Application's. Every chart value, each empty one with an example, is in
-`kubernetes/helm/ministack/values.yaml`.
+`kubernetes/helm/ministack/values.yaml`. A node without AppArmor rejects the
+default `appArmorProfile: RuntimeDefault` with `Cannot enforce AppArmor`; add
+`--set appArmorProfile=Unconfined` (or `--set appArmorProfile=`) there.

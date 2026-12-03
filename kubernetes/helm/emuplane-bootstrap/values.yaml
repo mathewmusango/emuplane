@@ -3,6 +3,11 @@ configMapName: emuplane-config
 # Where the emulator is; `global.backendUrl` from the umbrella overrides it.
 backendUrl: http://ministack:4566
 
+# The AppArmor profile every pod asks for. `Unconfined`, or an empty value, is
+# for a node where AppArmor is not enabled.
+appArmorProfile: RuntimeDefault
+# appArmorProfile: Unconfined
+
 image:
   repository: ghcr.io/mathewmusango/emuplane
   tag: 0.13.0-bootstrap

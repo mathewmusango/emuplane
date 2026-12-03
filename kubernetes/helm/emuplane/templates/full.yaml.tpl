@@ -27,8 +27,10 @@ spec:
         runAsNonRoot: true
         seccompProfile:
           type: RuntimeDefault
+{{- with .Values.appArmorProfile }}
         appArmorProfile:
-          type: RuntimeDefault
+          type: {{ . }}
+{{- end }}
       initContainers:
         - name: wait-for-ministack
           image: "{{ .Values.full.image.repository }}:{{ .Values.full.image.tag }}"
