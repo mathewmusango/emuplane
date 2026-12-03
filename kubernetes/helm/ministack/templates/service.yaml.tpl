@@ -6,6 +6,9 @@ metadata:
   labels:
     app.kubernetes.io/part-of: emuplane
 spec:
+{{- if .Values.service.headless }}
+  clusterIP: None
+{{- end }}
   selector:
     app.kubernetes.io/name: ministack
   ports:

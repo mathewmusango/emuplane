@@ -1,14 +1,48 @@
 enabled: true
 
-# StatefulSet (default, one pod) or Deployment. The Deployment uses the
-# standalone ministack-data PVC; the StatefulSet uses volumeClaimTemplates.
-controller: StatefulSet
-
 # Mount the node's Podman socket so MiniStack can start ECS/DocumentDB
 # containers. Needs a node that has the socket; off by default.
 podmanSocket:
   enabled: false
   path: /run/user/1000/podman/podman.sock
+
+# A Docker daemon in the pod, for a containerd/CRI-O node with no Docker API.
+# Privileged, so this pod cannot run in a `baseline` namespace. Mutually
+# exclusive with `podmanSocket`.
+dind:
+  enabled: false
+  image:
+    repository: docker
+    tag: 27-dind
+  # overlay2 fails on an overlay-backed volume (k3s local-path); set `vfs`
+  # there. Empty lets Docker choose.
+  storageDriver: ""
+  persistence:
+    enabled: false
+    size: 20Gi
+    storageClass: ""
+    existingClaim: ""
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: "2"
+      memory: 2Gi
+
+# The Service is headless when clients must reach the ports MiniStack publishes
+# dynamically (an emulated EKS API server): DNS resolves to the pod IP, and
+# kube-proxy opens no port list.
+service:
+  headless: false
+
+# The host MiniStack puts in the URLs it returns (EKS cluster endpoints). Empty
+# keeps `localhost`, reachable only inside the pod. Set it to the headless
+# Service name, e.g. `ministack.emuplane-emulator.svc.cluster.local`.
+host: ""
+
+# A dind pod needs time to stop the containers nested in it.
+terminationGracePeriodSeconds: 30
 
 image:
   repository: docker.io/ministackorg/ministack
@@ -17,7 +51,7 @@ image:
 persistence:
   size: 2Gi
   storageClass: ""
-  # Use an existing PVC instead of provisioning one (StatefulSet and Deployment).
+  # Use an existing PVC instead of provisioning one.
   existingClaim: ""
 
 resources:
@@ -36,12 +70,6 @@ serviceAccount:
 podDisruptionBudget:
   enabled: false
   minAvailable: 1
-
-autoscaling:
-  enabled: false
-  minReplicas: 1
-  maxReplicas: 3
-  targetCPUUtilizationPercentage: 80
 
 networkPolicy:
   enabled: false

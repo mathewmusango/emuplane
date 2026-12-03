@@ -9,10 +9,12 @@ control that defaults its store to its own gateway instead of the emulator.
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 
+import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent.parent
@@ -68,14 +70,102 @@ def test_one_shape_switch_defaults_to_the_full_image():
     assert values["exposure"]["type"] == "apigateway"
 
 
+def test_ministack_is_a_statefulset_only():
+    """The emulator keeps one identity and its volumeClaimTemplates; no Deployment path."""
+    chart = KUBERNETES / "helm/ministack"
+    assert (chart / "templates/statefulset.yaml.tpl").exists()
+    assert not (chart / "templates/deployment.yaml.tpl").exists()
+    assert not (chart / "templates/pvc.yaml.tpl").exists()
+    assert "controller" not in _load(chart / "values.yaml")
+    assert "autoscaling" not in _load(chart / "values.yaml")
+    assert not (chart / "templates/hpa.yaml.tpl").exists()
+    alternatives = KUBERNETES / "manifest/alternatives/ministack"
+    assert not list(alternatives.glob("*deployment*.yaml"))
+
+
+def test_ministack_can_run_dind_behind_a_headless_service():
+    """The containerd-node path: a privileged dind sidecar and a Service with no port list."""
+    chart = KUBERNETES / "helm/ministack"
+    values = _load(chart / "values.yaml")
+    assert values["dind"]["enabled"] is False
+    assert values["service"]["headless"] is False
+    assert values["host"] == ""
+    template = (chart / "templates/statefulset.yaml.tpl").read_text()
+    assert "mutually exclusive" in template
+    assert "privileged: true" in template
+    assert "docker-init" in template
+    assert "name: DOCKER_HOST" in template
+    assert "name: MINISTACK_HOST" in template
+    # The dind entrypoint would add an unauthenticated TCP 2375 listener.
+    assert "DOCKER_TLS_CERTDIR" not in template
+    service = (chart / "templates/service.yaml.tpl").read_text()
+    assert "clusterIP: None" in service
+    assert ".Values.service.headless" in service
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_ministack_renders_the_dind_pod_and_the_headless_service():
+    chart = KUBERNETES / "helm/ministack"
+    result = subprocess.run(
+        [
+            shutil.which("helm"),
+            "template",
+            "ministack",
+            str(chart),
+            "--set",
+            "dind.enabled=true",
+            "--set",
+            "service.headless=true",
+            "--set",
+            "host=ministack.emuplane-emulator.svc.cluster.local",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    documents = [document for document in yaml.safe_load_all(result.stdout) if document]
+    service = next(document for document in documents if document["kind"] == "Service")
+    assert service["spec"]["clusterIP"] == "None"
+    statefulset = next(document for document in documents if document["kind"] == "StatefulSet")
+    containers = {
+        container["name"]: container
+        for container in statefulset["spec"]["template"]["spec"]["containers"]
+    }
+    assert containers["dind"]["securityContext"]["privileged"] is True
+    env = {item["name"]: item.get("value") for item in containers["ministack"]["env"]}
+    assert env["DOCKER_HOST"] == "unix:///var/run/docker.sock"
+    assert env["MINISTACK_HOST"] == "ministack.emuplane-emulator.svc.cluster.local"
+    mounts = {mount["name"]: mount["mountPath"] for mount in containers["ministack"]["volumeMounts"]}
+    assert mounts["docker-sock"] == "/var/run"
+
+
+def test_the_umbrella_has_one_emulator_address_for_every_component():
+    """`global.backendUrl` reaches the store, the wait loops and the bootstrap job."""
+    values = _load(KUBERNETES / "helm/emuplane/values.yaml")
+    assert values["global"]["backendUrl"] == ""
+    assert values["bootstrap"]["backendUrl"] == "http://ministack:4566"
+    shared = (KUBERNETES / "helm/emuplane/templates/shared.yaml.tpl").read_text()
+    assert 'include "emuplane.backendUrl"' in shared
+    full = (KUBERNETES / "helm/emuplane/templates/full.yaml.tpl").read_text()
+    assert 'include "emuplane.full.backendUrl"' in full
+    gateway = (KUBERNETES / "helm/emuplane-gateway/templates/gateway.yaml.tpl").read_text()
+    assert 'include "emuplane-gateway.backendUrl"' in gateway
+    bootstrap = (KUBERNETES / "helm/emuplane-bootstrap/templates/job.yaml.tpl").read_text()
+    assert 'include "emuplane-bootstrap.backendUrl"' in bootstrap
+    for path in (
+        KUBERNETES / "helm/emuplane/templates/full.yaml.tpl",
+        KUBERNETES / "helm/emuplane-gateway/templates/gateway.yaml.tpl",
+        KUBERNETES / "helm/emuplane-bootstrap/templates/job.yaml.tpl",
+    ):
+        assert "http://ministack:4566/_ministack/health" not in path.read_text(), path
+
+
 def test_ministack_is_immune_to_the_gateway_service_links():
     """Kubernetes injects GATEWAY_PORT from the `gateway` Service; the emulator reads it."""
     sources = [
         KUBERNETES / "manifest/microservices/ministack/11-statefulset.yaml",
-        KUBERNETES / "manifest/alternatives/ministack/11-deployment.yaml",
         KUBERNETES / "manifest/alternatives/ministack/11-statefulset-podman.yaml",
         KUBERNETES / "helm/ministack/templates/statefulset.yaml.tpl",
-        KUBERNETES / "helm/ministack/templates/deployment.yaml.tpl",
     ]
     for path in sources:
         text = path.read_text(encoding="utf-8")
