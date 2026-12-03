@@ -1,6 +1,36 @@
+backendUrl: http://ministack:4566
 clientUrl: http://gateway:4571
-configMapName: emuplane-config
-secretName: emuplane-secrets
+# The public addresses the console and gateway display; the umbrella derives them
+# from `exposure` and puts them in the shared ConfigMap.
+consoleUrl: http://localhost:4570
+gatewayUrl: http://localhost:4571
+
+store:
+  account: "111111111111"
+  region: us-east-1
+
+startupWaitSeconds: 60
+pollSeconds: 10
+timezone: Africa/Nairobi
+
+mail:
+  host: ""
+  # host: smtp.example.com
+  port: "587"
+  security: starttls
+  user: ""
+  # user: notices
+  password: ""
+  # password: a-password
+  from: ""
+  # from: emuplane@example.com
+
+# The shared ConfigMap and Secret, when another chart creates them. Empty creates
+# `<release>-config` and `<release>-secrets` from this chart's values.
+configMapName: ""
+# configMapName: emuplane-config
+secretName: ""
+# secretName: emuplane-secrets
 
 # The AppArmor profile every pod asks for. `Unconfined`, or an empty value, is
 # for a node where AppArmor is not enabled.

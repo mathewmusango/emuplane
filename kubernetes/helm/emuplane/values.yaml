@@ -116,14 +116,19 @@ ministack:
 gateway:
   backendUrl: http://ministack:4566
   appArmorProfile: RuntimeDefault
+  configMapName: emuplane-config
+  secretName: emuplane-secrets
 
 bootstrap:
   backendUrl: http://ministack:4566
   appArmorProfile: Unconfined
+  configMapName: emuplane-config
 
 web:
   clientUrl: http://gateway:4571
   appArmorProfile: RuntimeDefault
+  configMapName: emuplane-config
+  secretName: emuplane-secrets
 
 # How clients reach the console (:4570) and gateway (:4571). One of:
 #   apigateway   - a Gateway API Gateway + two HTTPRoutes (default; `gateway` is an alias).

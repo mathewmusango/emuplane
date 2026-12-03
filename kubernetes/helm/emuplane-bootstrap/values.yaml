@@ -1,7 +1,15 @@
-configMapName: emuplane-config
+# The shared ConfigMap, when another chart creates it. Empty creates
+# `<release>-config` from this chart's values.
+configMapName: ""
+# configMapName: emuplane-config
 
 # Where the emulator is; `global.backendUrl` from the umbrella overrides it.
 backendUrl: http://ministack:4566
+
+# The store the first-setup Job provisions.
+store:
+  account: "111111111111"
+  region: us-east-1
 
 # The AppArmor profile every pod asks for. `Unconfined` runs on a node where
 # AppArmor is not enabled; `RuntimeDefault` is the hardened choice where it is.

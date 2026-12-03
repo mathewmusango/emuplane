@@ -110,20 +110,25 @@ separately — MiniStack first, then the first-setup Job, the gateway and the co
 ```bash
 kubectl create namespace emuplane
 
-# the shared ConfigMap and Secret are not part of a component chart
-helm template emuplane emuplane/emuplane --namespace emuplane \
-  --show-only templates/shared.yaml.tpl \
-  | kubectl apply -n emuplane -f -
-
 helm install ministack emuplane/ministack --namespace emuplane
 helm install bootstrap emuplane/emuplane-bootstrap --namespace emuplane
 helm install gateway emuplane/emuplane-gateway --namespace emuplane
 helm install web emuplane/emuplane-web --namespace emuplane
 ```
 
-Each chart reads `configMapName`/`secretName` (default `emuplane-config` /
-`emuplane-secrets`); create them once, from the umbrella's shared template as above
-(and adjust its values for your mail settings). The umbrella is what creates the
+Each component creates its own `<release>-config` and `<release>-secrets` from its
+values (the bootstrap Job only needs a ConfigMap), so a standalone install needs no
+shared object and two releases cannot claim the same one. To share one pair instead,
+create it once from the umbrella's shared template and point each release at it:
+
+```bash
+helm template emuplane emuplane/emuplane --namespace emuplane \
+  --show-only templates/shared.yaml.tpl | kubectl apply -n emuplane -f -
+helm install gateway emuplane/emuplane-gateway --namespace emuplane \
+  --set configMapName=emuplane-config --set secretName=emuplane-secrets
+```
+
+The umbrella is what creates the
 exposure objects (Gateway, Ingress or
 LoadBalancer); components installed alone leave their Services ClusterIP, so reach them
 with `kubectl port-forward` or your own route. The bootstrap Job must run in both
@@ -272,9 +277,10 @@ spec:
 
 Repeat it with `chart: ministack`, `chart: emuplane-bootstrap` and `chart: emuplane-web`;
 `targetRevision` is the chart version the release publishes. Apply them in that order:
-Argo CD orders resources inside an Application, not across Applications. No component
-chart creates the shared ConfigMap and Secret, so render them from the umbrella
-(`--show-only templates/shared.yaml.tpl`) into their own Application first.
+Argo CD orders resources inside an Application, not across Applications. Each chart
+creates its own `<release>-config`/`<release>-secrets` by default; set
+`configMapName`/`secretName` to share the umbrella's pair (render it once from
+`--show-only templates/shared.yaml.tpl`).
 
 ## Reaching the console and gateway
 

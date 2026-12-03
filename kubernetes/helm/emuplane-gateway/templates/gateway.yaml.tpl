@@ -18,6 +18,15 @@ spec:
         app.kubernetes.io/name: gateway
         app.kubernetes.io/part-of: emuplane
         emuplane.io/role-gateway: "true"
+{{- if or (not .Values.configMapName) (not .Values.secretName) }}
+      annotations:
+{{- if not .Values.configMapName }}
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml.tpl") . | sha256sum }}
+{{- end }}
+{{- if not .Values.secretName }}
+        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml.tpl") . | sha256sum }}
+{{- end }}
+{{- end }}
     spec:
       automountServiceAccountToken: false
       serviceAccountName: {{ default "gateway" .Values.serviceAccount.name }}
@@ -55,9 +64,9 @@ spec:
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
           envFrom:
             - configMapRef:
-                name: {{ .Values.configMapName }}
+                name: {{ default (printf "%s-config" .Release.Name) .Values.configMapName }}
             - secretRef:
-                name: {{ .Values.secretName }}
+                name: {{ default (printf "%s-secrets" .Release.Name) .Values.secretName }}
           env:
             - name: EP_STORE_URL
               value: {{ include "emuplane-gateway.backendUrl" . | quote }}

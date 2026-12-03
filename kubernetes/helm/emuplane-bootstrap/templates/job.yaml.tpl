@@ -79,7 +79,7 @@ spec:
           command: ["python", "/app/bootstrap/apply.py"]
           envFrom:
             - configMapRef:
-                name: {{ .Values.configMapName }}
+                name: {{ default (printf "%s-config" .Release.Name) .Values.configMapName }}
 {{- with .Values.extraEnvFrom }}
 {{ toYaml . | indent 12 }}
 {{- end }}

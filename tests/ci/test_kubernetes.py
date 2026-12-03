@@ -475,6 +475,68 @@ def test_bootstrap_renders_the_escape_hatches():
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_a_component_creates_its_own_config_when_unshared():
+    """Installed alone, a chart renders <release>-config/-secrets and mounts them."""
+    for chart, kind, config, secret in (
+        ("emuplane-bootstrap", "Job", "bootstrap-config", None),
+        ("emuplane-gateway", "Deployment", "gateway-config", "gateway-secrets"),
+        ("emuplane-web", "Deployment", "web-config", "web-secrets"),
+    ):
+        result = subprocess.run(
+            [shutil.which("helm"), "template", chart.removeprefix("emuplane-"), str(KUBERNETES / "helm" / chart)],
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 0, result.stderr
+        documents = [document for document in yaml.safe_load_all(result.stdout) if document]
+        names = {(document["kind"], document["metadata"]["name"]) for document in documents}
+        assert ("ConfigMap", config) in names, chart
+        if secret:
+            assert ("Secret", secret) in names, chart
+        workload = next(document for document in documents if document["kind"] == kind)
+        container = workload["spec"]["template"]["spec"]["containers"][-1]
+        refs = container["envFrom"]
+        assert {"configMapRef": {"name": config}} in refs, chart
+        if secret:
+            assert {"secretRef": {"name": secret}} in refs, chart
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_the_umbrella_mounts_one_shared_config():
+    """With the names set by the umbrella, the subcharts create nothing of their own."""
+    result = subprocess.run(
+        [
+            shutil.which("helm"),
+            "template",
+            "emuplane",
+            str(KUBERNETES / "helm/emuplane"),
+            "--namespace",
+            "emuplane",
+            "--set",
+            "global.microservices.enabled=true",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    documents = [document for document in yaml.safe_load_all(result.stdout) if document]
+    names = {(document["kind"], document["metadata"]["name"]) for document in documents}
+    assert ("ConfigMap", "emuplane-config") in names
+    assert ("Secret", "emuplane-secrets") in names
+    for generated in ("gateway-config", "gateway-secrets", "web-config", "web-secrets", "bootstrap-config"):
+        assert not any(name == generated for _, name in names), generated
+    for name in ("gateway", "web"):
+        deployment = next(
+            document
+            for document in documents
+            if document["kind"] == "Deployment" and document["metadata"]["name"] == name
+        )
+        refs = deployment["spec"]["template"]["spec"]["containers"][-1]["envFrom"]
+        assert {"configMapRef": {"name": "emuplane-config"}} in refs, name
+        assert {"secretRef": {"name": "emuplane-secrets"}} in refs, name
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
 def test_the_admitted_pods_carry_both_labels():
     """The NetworkPolicy peers select on the role + part-of, so every pod must carry both."""
     roles = {

@@ -34,6 +34,11 @@ once before it renders: `helm dependency build kubernetes/helm/emuplane` (writes
 gitignored `.tgz` files under `charts/`). Argo CD runs that build itself when a render
 needs it.
 
+Each component creates `<release>-config` and `<release>-secrets` from its own values
+when `configMapName`/`secretName` are empty; the umbrella sets both to the shared
+`emuplane-config`/`emuplane-secrets` it renders, so a standalone chart needs no shared
+object and two releases cannot claim the same one.
+
 `global.microservices.enabled=true` swaps the all-in-one image for the three role
 charts; the umbrella passes the wiring (`backendUrl`, `clientUrl`) and owns the shared
 objects. MiniStack and the bootstrap Job run in both shapes.
