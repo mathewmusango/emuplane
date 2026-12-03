@@ -46,9 +46,10 @@ def test_the_bootstrap_job_is_shared_by_both_shapes():
     job = KUBERNETES / "manifest/shared/10-bootstrap.yaml"
     assert job.exists()
     assert _load(job)["kind"] == "Job"
-    for shape in ("full", "microservices"):
-        kustomization = KUBERNETES / f"kustomize/base/{shape}/kustomization.yaml"
-        assert "manifest/shared/10-bootstrap.yaml" in kustomization.read_text()
+    umbrella = _load(KUBERNETES / "helm/emuplane/Chart.yaml")
+    bootstrap = next(dep for dep in umbrella["dependencies"] if dep["alias"] == "bootstrap")
+    assert "condition" not in bootstrap
+    assert (KUBERNETES / "helm/emuplane-bootstrap/templates/job.yaml.tpl").exists()
 
 
 def test_the_full_deployment_signs_its_store_at_the_emulator():
@@ -72,11 +73,7 @@ def test_one_shape_switch_defaults_to_the_full_image():
 
 def test_argo_cd_renders_the_control_and_the_emulator():
     """One ApplicationSet, two Applications: the control at baseline, the emulator privileged."""
-    manifests = sorted((KUBERNETES / "argo-cd").rglob("*.yaml"))
-    assert [path.relative_to(KUBERNETES).as_posix() for path in manifests] == [
-        "argo-cd/applicationset.yaml"
-    ]
-    manifest = _load(manifests[0])
+    manifest = _load(KUBERNETES / "install/emuplane/argo-cd/applicationset.yaml")
     assert manifest["kind"] == "ApplicationSet"
     spec = manifest["spec"]
     elements = {element["name"]: element for element in spec["generators"][0]["list"]["elements"]}
@@ -116,6 +113,32 @@ def test_argo_cd_renders_the_control_and_the_emulator():
     assert template["destination"]["namespace"] == "{{.namespace}}"
     labels = template["syncPolicy"]["managedNamespaceMetadata"]["labels"]
     assert labels["pod-security.kubernetes.io/enforce"] == "{{.pss}}"
+
+
+def test_the_emulator_can_be_installed_alone_in_another_cluster():
+    """One Application for MiniStack only, so a second cluster needs no control plane."""
+    manifest = _load(KUBERNETES / "install/ministack/argo-cd/application.yaml")
+    assert manifest["kind"] == "Application"
+    spec = manifest["spec"]
+    assert spec["destination"]["namespace"] == "emuplane-emulator"
+    assert spec["source"]["path"] == "kubernetes/helm/ministack"
+    values = yaml.safe_load(spec["source"]["helm"]["values"])
+    assert values["dind"]["enabled"] is True
+    assert values["service"]["headless"] is True
+    assert values["networkPolicy"]["enabled"] is True
+    assert spec["syncPolicy"]["managedNamespaceMetadata"]["labels"] == {
+        "pod-security.kubernetes.io/enforce": "privileged"
+    }
+
+
+def test_every_chart_ignores_its_private_values():
+    """A values override beside a chart must not be packaged into the chart."""
+    for chart in sorted((KUBERNETES / "helm").iterdir()):
+        if not (chart / "Chart.yaml").exists():
+            continue
+        ignore = (chart / ".helmignore").read_text(encoding="utf-8")
+        for pattern in ("*.local.yaml", "*.lab.yaml"):
+            assert pattern in ignore, chart
 
 
 def test_ministack_is_a_statefulset_only():

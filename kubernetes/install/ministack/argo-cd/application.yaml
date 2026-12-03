@@ -1,0 +1,63 @@
+# The emulator alone, for a cluster that runs its own Argo CD: MiniStack in its
+# own privileged namespace, reachable from a control plane in another cluster.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: emuplane-emulator
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+  labels:
+    app.kubernetes.io/name: ministack
+    app.kubernetes.io/part-of: emuplane
+    app.kubernetes.io/managed-by: argocd
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: emuplane-emulator
+  source:
+    repoURL: git@github.com:mathewmusango/emuplane.git
+    targetRevision: main
+    path: kubernetes/helm/ministack
+    helm:
+      releaseName: emuplane-emulator
+      values: |
+        dind:
+          enabled: true
+        service:
+          headless: true
+        host: ministack.emuplane-emulator.svc.cluster.local
+        terminationGracePeriodSeconds: 60
+        networkPolicy:
+          enabled: true
+          allowedNamespaces:
+            - name: emuplane
+              matchLabels:
+                emuplane.io/role-gateway: "true"
+                app.kubernetes.io/part-of: emuplane
+              ports:
+                - protocol: TCP
+                  port: 4566
+            - name: emuplane
+              matchLabels:
+                emuplane.io/role-bootstrap: "true"
+                app.kubernetes.io/part-of: emuplane
+              ports:
+                - protocol: TCP
+                  port: 4566
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+    managedNamespaceMetadata:
+      labels:
+        pod-security.kubernetes.io/enforce: privileged
+    retry:
+      limit: 5
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 10m

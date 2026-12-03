@@ -1,8 +1,8 @@
 # Kubernetes
 
 The four role images as a workload: MiniStack, the first-setup Job, the gateway and the
-console. It is plain Kubernetes and runs on any conformant cluster; the Argo CD
-ApplicationSet is one way to keep it there.
+console. It is plain Kubernetes and runs on any conformant cluster; the Argo CD installs
+are one way to keep it there.
 
 The same workload ships in two shapes: the four role images as microservices, or the
 full image that serves the console and the gateway in one process. MiniStack can live in
@@ -13,11 +13,10 @@ its own namespace with a `docker:dind` sidecar when the cluster has no Docker AP
 | Folder | What it is |
 | --- | --- |
 | `manifest/` | plain YAML, one folder per component; `shared/` holds the Namespace, ConfigMap, Secret and bootstrap Job |
-| `kustomize/base/` | a `microservices` base and a `full` base over `manifest/` |
-| `kustomize/overlays/` | `local` (microservices) and `full` |
 | `helm/emuplane/` | the umbrella chart: ConfigMap, Secret, wiring and the all-in-one Deployment |
 | `helm/<component>/` | one chart per component, each installable on its own |
-| `argo-cd/` | one ApplicationSet: the control plane and the emulator, in their own namespaces |
+| `install/emuplane/` | the control plane: the ApplicationSet and the install steps |
+| `install/ministack/` | the emulator alone in another cluster: one Application and the install steps |
 
 ### The charts
 
@@ -73,23 +72,21 @@ helm install emuplane kubernetes/helm/emuplane \
 helm install ministack kubernetes/helm/ministack \
   --namespace emuplane-mini --create-namespace
 
-# kustomize (the bases read the manifests two directories up)
-kubectl kustomize --load-restrictor LoadRestrictionsNone \
-  kubernetes/kustomize/overlays/local | kubectl apply -f -
-kubectl kustomize --load-restrictor LoadRestrictionsNone \
-  kubernetes/kustomize/overlays/full | kubectl apply -f -
-
 # with Argo CD: apply the ApplicationSet to the cluster that runs Argo CD, then point
 # destination at your target cluster (a private override; see below)
-kubectl apply -f kubernetes/argo-cd/applicationset.yaml
+kubectl apply -f kubernetes/install/emuplane/argo-cd/applicationset.yaml
+
+# with Argo CD: the emulator alone, in its own cluster
+kubectl apply -f kubernetes/install/ministack/argo-cd/application.yaml
 ```
 
 The ApplicationSet renders the control plane and the emulator as separate Applications.
 The control carries the chart's shape switch (`microservices: true` is the role images,
 `false` the all-in-one image); the emulator is the `ministack` chart in its own
-`emuplane-emulator` namespace, with dind and a headless Service. An Application applied from the 0.13.0
-manifests is not owned by the set: strip its finalizer and delete it first, or the delete
-cascades to the workloads.
+`emuplane-emulator` namespace, with dind and a headless Service. `install/ministack/`
+holds the emulator's own Application for a cluster with no control plane. An Application
+applied from the 0.13.0 manifests is not owned by the set: strip its finalizer and delete
+it first, or the delete cascades to the workloads.
 
 ### From the chart repository
 
@@ -184,9 +181,8 @@ Every committed file is generic, and every shape has a gitignored place for a
 cluster-specific override, like `.env` and `compose.lab.yml`:
 
 - manifest: a `*.local.yaml` or `*.lab.yaml` beside the manifests
-- kustomize: an overlay under `kubernetes/kustomize/overlays/lab/`, or any `*.local.yaml`
 - helm: `values.local.yaml` / `values.lab.yaml` in a chart
-- argo-cd: `application.local.yaml` / `application.lab.yaml` beside the ApplicationSet
+- argo-cd: `application.local.yaml` / `application.lab.yaml` beside the Application or ApplicationSet
 - credentials: any `*.kubeconfig`
 
 ## Limits

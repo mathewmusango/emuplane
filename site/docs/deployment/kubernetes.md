@@ -5,10 +5,9 @@ title: Running Kubernetes
 
 Emuplane ships in two shapes: the all-in-one image as one workload, or the role images as
 four — MiniStack, its first-setup Job, the gateway and the console. The repository
-carries plain manifests, Kustomize bases and overlays, Helm charts (an umbrella and one per
-component), and one Argo CD ApplicationSet that renders the control plane and the emulator
-as separate Applications, so the same objects work with `kubectl`, `helm` or a GitOps
-controller.
+carries plain manifests, Helm charts (an umbrella and one per component), and two Argo CD
+install manifests — the whole workload, and the emulator on its own — so the same objects
+work with `kubectl`, `helm` or a GitOps controller.
 
 ```mermaid
 flowchart TD
@@ -30,15 +29,15 @@ the bootstrap Job reach MiniStack, and MiniStack admits only those.
 
 ## Layout
 
-`manifest` and `kustomize` carry the two shapes as folders; Helm and the Argo CD
-ApplicationSet carry them as one value, so neither set doubles.
+`manifest` carries the two shapes as folders; Helm and the Argo CD install manifests
+carry them as one value, so neither set doubles.
 
 | Folder | What it is |
 | --- | --- |
 | `kubernetes/manifest/` | plain YAML: `shared/` (Namespace, ConfigMap, Secret and bootstrap Job), `full/` (the all-in-one) and `microservices/` (MiniStack, gateway, console) |
-| `kubernetes/kustomize/` | `base/full` and `base/microservices` over the manifests, with `overlays/full` and `overlays/local` |
 | `kubernetes/helm/` | the `emuplane` umbrella and one chart per component; the shape is `global.microservices.enabled`, not a folder |
-| `kubernetes/argo-cd/` | `applicationset.yaml`: the control plane and the emulator, in their own namespaces |
+| `kubernetes/install/emuplane/` | the control plane: the ApplicationSet (control and emulator) and the install steps |
+| `kubernetes/install/ministack/` | the emulator alone in another cluster: one Application and the install steps |
 
 ## The shape and its defaults
 
@@ -181,7 +180,7 @@ not cross clusters without exposing its assigned port yourself.
 
 ## From a checkout
 
-Plain manifests and Kustomize:
+Plain manifests:
 
 ```bash
 # plain manifests, microservices
@@ -190,12 +189,6 @@ kubectl apply -R -f kubernetes/manifest/shared -f kubernetes/manifest/microservi
 # plain manifests, full (the all-in-one image, MiniStack still separate)
 kubectl apply -R -f kubernetes/manifest/shared \
   -f kubernetes/manifest/microservices/ministack -f kubernetes/manifest/full
-
-# kustomize, microservices and full
-kubectl kustomize --load-restrictor LoadRestrictionsNone \
-  kubernetes/kustomize/overlays/local | kubectl apply -f -
-kubectl kustomize --load-restrictor LoadRestrictionsNone \
-  kubernetes/kustomize/overlays/full | kubectl apply -f -
 ```
 
 The manifests create the `emuplane` Namespace with the Pod Security `baseline` label.
@@ -205,7 +198,7 @@ same admission; the Argo CD ApplicationSet labels it through `managedNamespaceMe
 
 The images start at the first release that publishes them (the four-image release), and
 every file here pins that release. `kubernetes/manifest/shared/10-bootstrap.yaml` is
-shared by both shapes, and both kustomize bases include it.
+applied with both shapes, and the chart includes the same Job unconditionally.
 
 ## Argo CD
 
@@ -217,7 +210,7 @@ namespace needs (`pss: baseline` and `pss: privileged`), which `managedNamespace
 applies when Argo creates the namespace.
 
 ```bash
-kubectl apply -f kubernetes/argo-cd/applicationset.yaml
+kubectl apply -f kubernetes/install/emuplane/argo-cd/applicationset.yaml
 ```
 
 It points at the charts on `main` and sets `global.backendUrl` to the emulator's Service,
@@ -239,11 +232,22 @@ to the workloads it manages:
 kubectl -n argocd patch application emuplane --type=merge \
   -p '{"metadata":{"finalizers":null}}'
 kubectl -n argocd delete application emuplane
-kubectl apply -f kubernetes/argo-cd/applicationset.yaml
+kubectl apply -f kubernetes/install/emuplane/argo-cd/applicationset.yaml
 ```
 
 The delete orphans the control's resources, and the ApplicationSet's first sync adopts
 them. The emulator is a new install, not a moved one.
+
+A second cluster can take the emulator alone, with no control plane:
+
+```bash
+kubectl apply -f kubernetes/install/ministack/argo-cd/application.yaml
+```
+
+That Application installs the `ministack` chart in `emuplane-emulator` with dind, a
+headless Service and the `privileged` namespace label. Point the control plane in the
+first cluster at the Service this one publishes (`global.backendUrl`) and leave its own
+`ministack.enabled=false`.
 
 To run the components individually, register the chart repository in Argo CD and use one
 Application per component chart:
@@ -356,6 +360,5 @@ keeps the Podman socket on a VM for the container services it wants to run.
 
 Every file here is generic, so another user can import it. A cluster-specific override —
 a destination, a host, a secret — goes in a gitignored file: a `*.local.yaml` or
-`*.lab.yaml` beside the manifests, a `lab/` overlay under `kubernetes/kustomize/overlays/`,
-a `values.local.yaml` in a chart, or an `application.local.yaml` beside the Argo CD
-ApplicationSet.
+`*.lab.yaml` beside the manifests or the Argo CD manifest, or a `values.local.yaml` in a
+chart.
