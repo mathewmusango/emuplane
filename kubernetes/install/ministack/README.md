@@ -1,13 +1,12 @@
 # MiniStack alone
 
-The emulator in its own cluster, installed one of four ways:
+The emulator in its own cluster, with the chart's values and the Argo CD
+Application that applies them.
 
 | Directory | What it is |
 | --- | --- |
 | `argo-cd/` | the Application, for a cluster that runs Argo CD |
 | `helm/` | the chart's values, for `helm install` |
-| `docker/` | a compose file, with the Docker socket |
-| `podman/` | a compose file, with Podman's user socket |
 
 ```bash
 # Argo CD
@@ -25,10 +24,6 @@ helm install emuplane-emulator emuplane/ministack \
   --namespace emuplane-emulator --create-namespace --take-ownership \
   --set namespace.create=true \
   -f kubernetes/install/ministack/helm/values.yaml
-
-# Docker, then Podman (the socket default differs)
-docker compose -f kubernetes/install/ministack/docker/compose.yaml up -d
-podman-compose -f kubernetes/install/ministack/podman/compose.yaml up -d
 ```
 
 `service.headless` reaches the dynamic ports of an emulated EKS cluster from a
@@ -38,7 +33,8 @@ pod in the same cluster. A control plane in another cluster needs a routable
 The namespace is labelled `privileged` because the dind sidecar is: Argo CD sets it
 through `managedNamespaceMetadata`, and the Helm commands above create it with
 `namespace.create=true`. Helm will not adopt a namespace it did not create, hence
-`--take-ownership`; if you create the namespace yourself, label it instead:
+`--take-ownership` (Helm 3.17+); if your Helm predates it, create and label the
+namespace yourself and drop `namespace.create`:
 
 ```bash
 kubectl label --overwrite namespace emuplane-emulator \

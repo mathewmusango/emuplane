@@ -1,13 +1,11 @@
 # Install
 
-One directory per installation, each with one directory per method:
+One directory per installation, each with the chart's two install methods:
 
 ```
 install/<component>/
   argo-cd/   the Application or ApplicationSet
   helm/      the values, for `helm install`
-  docker/    a compose file or the root compose files
-  podman/    the same, with Podman's user socket
 ```
 
 | Directory | What it installs |

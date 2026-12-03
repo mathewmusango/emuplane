@@ -14,8 +14,8 @@ its own namespace with a `docker:dind` sidecar when the cluster has no Docker AP
 | --- | --- |
 | `helm/emuplane/` | the umbrella chart: ConfigMap, Secret, wiring and the all-in-one Deployment |
 | `helm/<component>/` | one chart per component, each installable on its own |
-| `install/emuplane/` | the control plane: `argo-cd/`, `helm/`, `docker/` and `podman/` |
-| `install/ministack/` | the emulator alone: `argo-cd/`, `helm/`, `docker/` and `podman/` |
+| `install/emuplane/` | the control plane: `argo-cd/` and `helm/` |
+| `install/ministack/` | the emulator alone: `argo-cd/` and `helm/` |
 
 ### The charts
 

@@ -168,14 +168,14 @@ def test_the_control_values_match_the_application_set():
 
 
 def test_each_install_carries_its_methods():
-    """Every install directory holds the four ways to run it."""
+    """Every install directory holds the chart's two install methods."""
     for install in ("emuplane", "ministack"):
         present = {
             path.name
             for path in (KUBERNETES / "install" / install).iterdir()
             if path.is_dir()
         }
-        assert {"argo-cd", "helm", "docker", "podman"} <= present, install
+        assert {"argo-cd", "helm"} <= present, install
 
 
 def test_every_chart_ignores_its_private_values():

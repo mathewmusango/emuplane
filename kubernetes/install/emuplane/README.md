@@ -7,8 +7,6 @@ bundled in the same namespace or installed separately.
 | --- | --- |
 | `argo-cd/` | the ApplicationSet (control at baseline, emulator at privileged) |
 | `helm/` | the values the ApplicationSet applies, for `helm install` |
-| `docker/` | the root compose files (the stack stays at the repository root) |
-| `podman/` | the same under `podman-compose`, with Podman's socket |
 
 From a checkout, build the umbrella's dependencies once, then:
 
