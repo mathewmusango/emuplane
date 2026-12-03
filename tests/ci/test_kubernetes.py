@@ -115,9 +115,8 @@ def test_ministack_is_a_statefulset_only():
     assert not (chart / "templates/pvc.yaml.tpl").exists()
     assert "controller" not in _load(chart / "values.yaml")
     assert "autoscaling" not in _load(chart / "values.yaml")
+    assert "enabled" not in _load(chart / "values.yaml")
     assert not (chart / "templates/hpa.yaml.tpl").exists()
-    alternatives = KUBERNETES / "manifest/alternatives/ministack"
-    assert not list(alternatives.glob("*deployment*.yaml"))
 
 
 def test_ministack_can_run_dind_behind_a_headless_service():
@@ -128,7 +127,6 @@ def test_ministack_can_run_dind_behind_a_headless_service():
     assert values["service"]["headless"] is False
     assert values["host"] == ""
     template = (chart / "templates/statefulset.yaml.tpl").read_text()
-    assert "mutually exclusive" in template
     assert "privileged: true" in template
     assert "docker-init" in template
     assert "name: DOCKER_HOST" in template
@@ -138,6 +136,19 @@ def test_ministack_can_run_dind_behind_a_headless_service():
     service = (chart / "templates/service.yaml.tpl").read_text()
     assert "clusterIP: None" in service
     assert ".Values.service.headless" in service
+    assert ".Values.service.type" in service
+    assert ".Values.service.loadBalancerIP" in service
+    assert values["service"]["type"] == "ClusterIP"
+    assert values["service"]["loadBalancerIP"] == ""
+
+
+def test_component_charts_have_no_umbrella_switch():
+    """A chart installed alone renders; only the umbrella disables a dependency."""
+    for name in ("ministack", "emuplane-bootstrap", "emuplane-gateway", "emuplane-web"):
+        chart = KUBERNETES / "helm" / name
+        assert "enabled" not in _load(chart / "values.yaml"), name
+        for template in (chart / "templates").glob("*.tpl"):
+            assert ".Values.enabled" not in template.read_text(), template
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
@@ -176,6 +187,21 @@ def test_ministack_renders_the_dind_pod_and_the_headless_service():
     assert mounts["docker-sock"] == "/var/run"
 
 
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_ministack_can_render_a_routable_service_for_another_cluster():
+    chart = KUBERNETES / "helm/ministack"
+    result = subprocess.run(
+        [shutil.which("helm"), "template", "ministack", str(chart), "--set", "service.type=LoadBalancer"],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    documents = [document for document in yaml.safe_load_all(result.stdout) if document]
+    service = next(document for document in documents if document["kind"] == "Service")
+    assert service["spec"]["type"] == "LoadBalancer"
+    assert "clusterIP" not in service["spec"]
+
+
 def test_the_umbrella_has_one_emulator_address_for_every_component():
     """`global.backendUrl` reaches the store, the wait loops and the bootstrap job."""
     values = _load(KUBERNETES / "helm/emuplane/values.yaml")
@@ -201,7 +227,6 @@ def test_ministack_is_immune_to_the_gateway_service_links():
     """Kubernetes injects GATEWAY_PORT from the `gateway` Service; the emulator reads it."""
     sources = [
         KUBERNETES / "manifest/microservices/ministack/11-statefulset.yaml",
-        KUBERNETES / "manifest/alternatives/ministack/11-statefulset-podman.yaml",
         KUBERNETES / "helm/ministack/templates/statefulset.yaml.tpl",
     ]
     for path in sources:
@@ -224,8 +249,10 @@ def test_the_chart_conditions_the_role_images_on_the_one_switch():
     conditions = {dep["name"]: dep.get("condition") for dep in chart["dependencies"]}
     assert conditions["emuplane-gateway"] == "global.microservices.enabled"
     assert conditions["emuplane-web"] == "global.microservices.enabled"
-    assert conditions["ministack"] is None
+    assert conditions["ministack"] == "ministack.enabled"
     assert conditions["emuplane-bootstrap"] is None
+    values = _load(KUBERNETES / "helm/emuplane/values.yaml")
+    assert values["ministack"]["enabled"] is True
 
 
 def test_every_chart_is_named_for_the_repository():

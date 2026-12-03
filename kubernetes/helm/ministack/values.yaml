@@ -1,14 +1,6 @@
-enabled: true
-
-# Mount the node's Podman socket so MiniStack can start ECS/DocumentDB
-# containers. Needs a node that has the socket; off by default.
-podmanSocket:
-  enabled: false
-  path: /run/user/1000/podman/podman.sock
-
-# A Docker daemon in the pod, for a containerd/CRI-O node with no Docker API.
-# Privileged, so this pod cannot run in a `baseline` namespace. Mutually
-# exclusive with `podmanSocket`.
+# A Docker daemon in the pod: the emulator's container-backed services (ECS,
+# EKS, RDS, DocumentDB, ElastiCache) need a Docker API. Privileged, so the pod
+# cannot run in a `baseline` namespace.
 dind:
   enabled: false
   image:
@@ -32,9 +24,13 @@ dind:
 
 # The Service is headless when clients must reach the ports MiniStack publishes
 # dynamically (an emulated EKS API server): DNS resolves to the pod IP, and
-# kube-proxy opens no port list.
+# kube-proxy opens no port list. A headless Service has no type; for another
+# cluster use a routable `type` (LoadBalancer/NodePort) or an Ingress instead.
 service:
   headless: false
+  type: ClusterIP
+  annotations: {}
+  loadBalancerIP: ""
 
 # The host MiniStack puts in the URLs it returns (EKS cluster endpoints). Empty
 # keeps `localhost`, reachable only inside the pod. Set it to the headless

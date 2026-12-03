@@ -69,6 +69,11 @@ full:
   networkPolicy:
     enabled: false
 
+ministack:
+  # Set false to use an emulator in another namespace or cluster
+  # (`global.backendUrl` carries its address).
+  enabled: true
+
 gateway:
   backendUrl: http://ministack:4566
 

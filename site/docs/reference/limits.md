@@ -343,8 +343,8 @@ cluster is genuinely running.
 
 ### EKS and the container-backed services on Kubernetes
 
-MiniStack starts those containers through a Docker API. A pod has none, so with neither
-`dind.enabled` nor a node Podman socket the five services stay control-plane records.
+MiniStack starts those containers through a Docker API. A pod has none, so without
+`dind.enabled` the five services stay control-plane records.
 `dind.enabled=true` puts a privileged `docker:dind` sidecar in the emulator pod; that pod
 must live in a namespace that admits `privileged`
 (`pod-security.kubernetes.io/enforce=privileged`), which is why the shipped deployment
@@ -368,6 +368,9 @@ dind stays the interim path. A Kata `RuntimeClass` can contain the privileged di
 a microVM, which lowers the blast radius, but it is isolation rather than a Docker API:
 PSS admission still requires the `privileged` namespace, and the node needs Kata installed
 and KVM.
+
+Cross-cluster works for the emulator API through a routable Service; the headless Service
+and the dynamic EKS ports are cluster-local, and a LoadBalancer exposes only 4566.
 
 ### Bedrock Agent versions have no create route
 

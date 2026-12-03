@@ -35,7 +35,7 @@ ApplicationSet carry them as one value, so neither set doubles.
 
 | Folder | What it is |
 | --- | --- |
-| `kubernetes/manifest/` | plain YAML: `shared/` (Namespace, ConfigMap, Secret and bootstrap Job), `full/` (the all-in-one) and `microservices/` (MiniStack, gateway, console), plus `alternatives/` |
+| `kubernetes/manifest/` | plain YAML: `shared/` (Namespace, ConfigMap, Secret and bootstrap Job), `full/` (the all-in-one) and `microservices/` (MiniStack, gateway, console) |
 | `kubernetes/kustomize/` | `base/full` and `base/microservices` over the manifests, with `overlays/full` and `overlays/local` |
 | `kubernetes/helm/` | the `emuplane` umbrella and one chart per component; the shape is `global.microservices.enabled`, not a folder |
 | `kubernetes/argo-cd/` | `applicationset.yaml`: the control plane and the emulator, in their own namespaces |
@@ -50,7 +50,7 @@ the umbrella itself. The umbrella carries the defaults that decide the deploymen
 | --- | --- | --- |
 | `global.microservices.enabled` | `false` | `false` renders the all-in-one Deployment; `true` renders the `gateway` and `web` role charts |
 | `global.backendUrl` | `""` | the emulator address every component uses; empty keeps `http://ministack:4566` in the release namespace |
-| `ministack.enabled` | `true` | MiniStack runs in both shapes, in the release namespace |
+| `ministack.enabled` | `true` | the umbrella's dependency condition; `false` leaves the emulator to another namespace or cluster |
 
 Setting the shape to `true` suppresses the all-in-one Deployment and renders `gateway`
 and `web`; MiniStack and the bootstrap Job run in both shapes. The umbrella passes the
@@ -58,7 +58,9 @@ wiring (`global.backendUrl`, `clientUrl`) and owns the shared objects. MiniStack
 namespace value of its own: Helm puts it in the release namespace, so moving it means
 installing the `ministack` chart separately in its own namespace and pointing
 `global.backendUrl` there. That is the only way to give the emulator a privileged
-namespace without relaxing the control plane's admission.
+namespace without relaxing the control plane's admission. Every component chart renders
+on its own; the umbrella disables one through a `condition:` in `Chart.yaml`, so a
+standalone `helm install` of a component needs no `enabled` value.
 
 The umbrella names the role charts as `file://` dependencies, so a checkout has to
 build them once before it renders: `helm dependency build kubernetes/helm/emuplane`
@@ -169,6 +171,13 @@ is already on its PVC). A volume backed by overlay (k3s `local-path`) needs
 `dind.storageDriver=vfs`, or use a block-backed StorageClass. Raise `dind.resources` when
 you run an emulated EKS cluster; the emulator's own requests are small, the nested k3s
 container is not.
+
+The same chart works in another cluster. Give the emulator Service a routable type in its
+cluster (`--set service.type=LoadBalancer`, or a NodePort/Ingress you provide) and point
+`global.backendUrl` at the address it gets; the control in the other cluster needs no
+local MiniStack (`ministack.enabled=false`). A headless Service is for dynamic ports
+inside one cluster: a LoadBalancer exposes 4566 only, so an emulated EKS API server does
+not cross clusters without exposing its assigned port yourself.
 
 ## From a checkout
 
@@ -296,11 +305,9 @@ MiniStack is a **StatefulSet** (one pod, `volumeClaimTemplates`); there is no De
 path. Storage is a new volume via `ministack.persistence.storageClass` or an existing PVC
 via `ministack.persistence.existingClaim`.
 
-To let MiniStack start ECS/EKS/DocumentDB/RDS containers, give it a Docker API. In its own
-namespace, `dind.enabled=true` adds a privileged `docker:dind` sidecar behind a shared
-socket (above); on a node that runs Podman, `podmanSocket.enabled=true` mounts the node's
-socket instead. The two are mutually exclusive. A containerd-only node with neither keeps
-those services as records.
+To let MiniStack start ECS/EKS/DocumentDB/RDS containers, give it a Docker API:
+`dind.enabled=true` adds a privileged `docker:dind` sidecar behind a shared socket (above).
+Without it the pod has no API and those services stay records.
 
 Every workload ships a ServiceAccount and a NetworkPolicy; the console, gateway, full
 image and MiniStack also ship a Service and a PodDisruptionBudget. The PDB and the
@@ -321,13 +328,12 @@ Re-run the Job with `kubectl -n emuplane delete job bootstrap` and apply again.
 ## What does not work
 
 The emulator starts sibling containers for ECS, EKS, DocumentDB, RDS and the RDS Data
-API by talking to a Docker API. Without `dind.enabled` or a node Podman socket, a pod has
-no such API, so those five services stay control-plane records. With dind they run, but
-nested in a privileged pod, and an emulated EKS cluster's API server is reachable only
-where the pod's dynamic port is: another pod through the headless Service, or a
-`kubectl port-forward` from a laptop. This is the same limitation listed in
-[Limits](../reference/limits.md); the lab keeps the Podman socket on a VM for the
-container services it wants to run.
+API by talking to a Docker API. Without `dind.enabled`, a pod has no such API, so those
+five services stay control-plane records. With dind they run, but nested in a privileged
+pod, and an emulated EKS cluster's API server is reachable only where the pod's dynamic
+port is: another pod through the headless Service, or a `kubectl port-forward` from a
+laptop. This is the same limitation listed in [Limits](../reference/limits.md); the lab
+keeps the Podman socket on a VM for the container services it wants to run.
 
 ## Private overrides
 
