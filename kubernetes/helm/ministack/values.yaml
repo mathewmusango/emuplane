@@ -36,6 +36,9 @@ service:
 host: ""
 # host: ministack.emuplane-emulator.svc.cluster.local
 
+# IANA zone; an offset like GMT+3 is POSIX and means UTC-3, so use the name.
+timezone: Africa/Nairobi
+
 # A dind pod needs time to stop the containers nested in it.
 terminationGracePeriodSeconds: 30
 

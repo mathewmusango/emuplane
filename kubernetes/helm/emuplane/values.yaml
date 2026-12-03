@@ -18,6 +18,7 @@ gatewayUrl: ""
 
 startupWaitSeconds: 60
 pollSeconds: 10
+# IANA zone; an offset like GMT+3 is POSIX and means UTC-3, so use the name.
 timezone: Africa/Nairobi
 
 # The all-in-one pod's AppArmor profile. The role charts carry their own

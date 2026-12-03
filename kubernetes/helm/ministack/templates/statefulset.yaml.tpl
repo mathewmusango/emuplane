@@ -72,6 +72,8 @@ spec:
               value: "1"
             - name: S3_DATA_DIR
               value: /var/lib/ministack/s3
+            - name: TZ
+              value: {{ .Values.timezone | quote }}
 {{- if .Values.host }}
             - name: MINISTACK_HOST
               value: {{ .Values.host | quote }}

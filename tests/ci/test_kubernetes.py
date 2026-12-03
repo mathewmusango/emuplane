@@ -678,6 +678,42 @@ def test_the_chart_conditions_the_role_images_on_the_one_switch():
     assert values["ministack"]["enabled"] is True
 
 
+def test_every_chart_carries_a_timezone():
+    """One IANA default, and every rendered workload actually exports TZ."""
+    for name in ("emuplane", "ministack", "emuplane-bootstrap", "emuplane-gateway", "emuplane-web"):
+        values = _load(KUBERNETES / "helm" / name / "values.yaml")
+        assert values["timezone"] == "Africa/Nairobi", name
+    for name in ("emuplane", "emuplane-bootstrap", "emuplane-gateway", "emuplane-web"):
+        templates = "".join(
+            path.read_text(encoding="utf-8")
+            for path in (KUBERNETES / "helm" / name / "templates").glob("*.tpl")
+        )
+        assert "TZ:" in templates, name
+    assert "name: TZ" in (KUBERNETES / "helm/ministack/templates/statefulset.yaml.tpl").read_text(
+        encoding="utf-8"
+    )
+
+
+def test_every_chart_carries_the_publisher_metadata():
+    """Artifact Hub reads these; every chart names the same publisher and icon."""
+    for name in ("emuplane", "ministack", "emuplane-bootstrap", "emuplane-gateway", "emuplane-web"):
+        chart = _load(KUBERNETES / "helm" / name / "Chart.yaml")
+        assert chart["home"] == "https://github.com/mathewmusango/emuplane", name
+        assert chart["icon"] == "https://mathewmusango.github.io/emuplane/img/mark.png", name
+        assert chart["maintainers"] == [
+            {"name": "Mathew Musango", "url": "https://mathewmusango.github.io/my-portfolio/"}
+        ], name
+
+
+def test_every_chart_shares_the_search_keywords():
+    """One searchable set, plus each chart's own facet."""
+    shared = {"aws", "emulator", "mock", "testing", "local-development", "kubernetes"}
+    for name in ("emuplane", "ministack", "emuplane-bootstrap", "emuplane-gateway", "emuplane-web"):
+        keywords = set(_load(KUBERNETES / "helm" / name / "Chart.yaml")["keywords"])
+        assert shared <= keywords, name
+        assert keywords - shared, f"{name} has no specific keyword"
+
+
 def test_every_chart_is_named_for_the_repository():
     """A chart published to a shared index cannot be called `web` or `full`."""
     for directory in sorted((KUBERNETES / "helm").iterdir()):

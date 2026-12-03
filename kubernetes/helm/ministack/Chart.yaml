@@ -13,6 +13,16 @@ keywords:
   - emulator
   - mock
   - testing
+  - local-development
+  - kubernetes
+  - s3
+  - dynamodb
+  - sqs
+  - sns
+  - lambda
+  - eks
+  - rds
+  - cloudformation
 maintainers:
   - name: Mathew Musango
     url: https://mathewmusango.github.io/my-portfolio/

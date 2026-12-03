@@ -11,6 +11,9 @@ store:
   account: "111111111111"
   region: us-east-1
 
+# IANA zone; an offset like GMT+3 is POSIX and means UTC-3, so use the name.
+timezone: Africa/Nairobi
+
 # The AppArmor profile every pod asks for. `Unconfined` runs on a node where
 # AppArmor is not enabled; `RuntimeDefault` is the hardened choice where it is.
 appArmorProfile: Unconfined
