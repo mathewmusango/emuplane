@@ -2,7 +2,7 @@
 
 The four role images as a workload: MiniStack, the first-setup Job, the gateway and the
 console. It is plain Kubernetes and runs on any conformant cluster; the Argo CD
-Application is one way to keep it there.
+ApplicationSet is one way to keep it there.
 
 The same workload ships in two shapes: the four role images as microservices, or the
 full image that serves the console and the gateway in one process.
@@ -16,7 +16,7 @@ full image that serves the console and the gateway in one process.
 | `kustomize/overlays/` | `local` (microservices) and `full` |
 | `helm/emuplane/` | the umbrella chart: ConfigMap, Secret, wiring and the all-in-one Deployment |
 | `helm/<component>/` | one chart per component, each installable on its own |
-| `argo-cd/` | one Application per shape |
+| `argo-cd/` | one ApplicationSet: one Application, the shape as its one value |
 
 ### The charts
 
@@ -78,14 +78,16 @@ kubectl kustomize --load-restrictor LoadRestrictionsNone \
 kubectl kustomize --load-restrictor LoadRestrictionsNone \
   kubernetes/kustomize/overlays/full | kubectl apply -f -
 
-# with Argo CD: apply one Application to the cluster that runs Argo CD, then point
+# with Argo CD: apply the ApplicationSet to the cluster that runs Argo CD, then point
 # destination at your target cluster (a private override; see below)
-kubectl apply -f kubernetes/argo-cd/microservices/application.yaml
-kubectl apply -f kubernetes/argo-cd/full/application.yaml
+kubectl apply -f kubernetes/argo-cd/applicationset.yaml
 ```
 
-Both Applications write the same Namespace, ConfigMap and Secret, so apply one or the
-other in a given cluster, not both.
+The ApplicationSet renders one Application and carries the chart's own switch: `true` is
+the role images, `false` the all-in-one image. Both shapes write the same Namespace,
+ConfigMap and Secret, so a cluster runs one shape. An Application applied from the 0.13.0
+manifests is not owned by the set: strip its finalizer and delete it first, or the delete
+cascades to the workloads.
 
 ### From the chart repository
 
@@ -152,7 +154,7 @@ cluster-specific override, like `.env` and `compose.lab.yml`:
 - manifest: a `*.local.yaml` or `*.lab.yaml` beside the manifests
 - kustomize: an overlay under `kubernetes/kustomize/overlays/lab/`, or any `*.local.yaml`
 - helm: `values.local.yaml` / `values.lab.yaml` in a chart
-- argo-cd: `application.local.yaml` / `application.lab.yaml` beside the Application
+- argo-cd: `application.local.yaml` / `application.lab.yaml` beside the ApplicationSet
 - credentials: any `*.kubeconfig`
 
 ## Limits

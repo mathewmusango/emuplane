@@ -6,8 +6,8 @@ title: Running Kubernetes
 Emuplane ships in two shapes: the all-in-one image as one workload, or the role images as
 four — MiniStack, its first-setup Job, the gateway and the console. The repository
 carries plain manifests, Kustomize bases and overlays, Helm charts (an umbrella and one per
-component), and an Argo CD Application for each shape, so the same objects work with
-`kubectl`, `helm` or a GitOps controller.
+component), and one Argo CD ApplicationSet whose one value picks the shape, so the same
+objects work with `kubectl`, `helm` or a GitOps controller.
 
 ```mermaid
 flowchart TD
@@ -29,15 +29,15 @@ the bootstrap Job reach MiniStack, and MiniStack admits only those.
 
 ## Layout
 
-`manifest`, `kustomize` and `argo-cd` carry the two shapes as folders; Helm carries them
-as one value, so the chart set does not double.
+`manifest` and `kustomize` carry the two shapes as folders; Helm and the Argo CD
+ApplicationSet carry them as one value, so neither set doubles.
 
 | Folder | What it is |
 | --- | --- |
 | `kubernetes/manifest/` | plain YAML: `shared/` (Namespace, ConfigMap, Secret and bootstrap Job), `full/` (the all-in-one) and `microservices/` (MiniStack, gateway, console), plus `alternatives/` |
 | `kubernetes/kustomize/` | `base/full` and `base/microservices` over the manifests, with `overlays/full` and `overlays/local` |
 | `kubernetes/helm/` | the `emuplane` umbrella and one chart per component; the shape is `global.microservices.enabled`, not a folder |
-| `kubernetes/argo-cd/` | `full/application.yaml` and `microservices/application.yaml` |
+| `kubernetes/argo-cd/` | `applicationset.yaml`: one Application, the shape as its one value |
 
 ## The shape and its defaults
 
@@ -154,17 +154,31 @@ shared by both shapes, and both kustomize bases include it.
 
 ## Argo CD
 
-Two Applications ship, one per shape:
+One ApplicationSet ships. It renders one Application for the shape named by the chart's
+own switch, so only one shape ever runs in the namespace:
 
 ```bash
-kubectl apply -f kubernetes/argo-cd/full/application.yaml
-kubectl apply -f kubernetes/argo-cd/microservices/application.yaml
+kubectl apply -f kubernetes/argo-cd/applicationset.yaml
 ```
 
-Each points at the umbrella chart on `main` and sets the shape value; both install into
-the same namespace and create the same ConfigMap and Secret, so apply one or the other in
-a cluster, not both. Point `destination` at your target cluster with a private override,
-and let Argo CD create the namespace (`CreateNamespace=true`).
+It points at the umbrella chart on `main`; `microservices: true` in its one list element
+renders the role images and `false` the all-in-one image. Both install into the same
+namespace and create the same ConfigMap and Secret, so a cluster runs one shape. Point
+`destination` at your target cluster with a private override, and let Argo CD create the
+namespace (`CreateNamespace=true`).
+
+An Application applied from the 0.13.0 manifests is not owned by the ApplicationSet, so
+Argo CD will not adopt it. Remove it first — strip its finalizer, or the delete cascades
+to the workloads it manages:
+
+```bash
+kubectl -n argocd patch application emuplane --type=merge \
+  -p '{"metadata":{"finalizers":null}}'
+kubectl -n argocd delete application emuplane
+kubectl apply -f kubernetes/argo-cd/applicationset.yaml
+```
+
+The delete orphans the resources; the ApplicationSet's first sync adopts them.
 
 To run the components individually, register the chart repository in Argo CD and use one
 Application per component chart:
@@ -265,4 +279,4 @@ Every file here is generic, so another user can import it. A cluster-specific ov
 a destination, a host, a secret — goes in a gitignored file: a `*.local.yaml` or
 `*.lab.yaml` beside the manifests, a `lab/` overlay under `kubernetes/kustomize/overlays/`,
 a `values.local.yaml` in a chart, or an `application.local.yaml` beside the Argo CD
-Application.
+ApplicationSet.
