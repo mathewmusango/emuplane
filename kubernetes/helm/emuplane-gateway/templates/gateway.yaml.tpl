@@ -36,7 +36,7 @@ spec:
               import time, urllib.request
               for _ in range(90):
                   try:
-                      urllib.request.urlopen("http://ministack:4566/_ministack/health", timeout=3)
+                      urllib.request.urlopen("{{ include "emuplane-gateway.backendUrl" . }}/_ministack/health", timeout=3)
                       break
                   except Exception:
                       time.sleep(2)
@@ -52,7 +52,7 @@ spec:
                 name: {{ .Values.secretName }}
           env:
             - name: EP_STORE_URL
-              value: {{ .Values.backendUrl | quote }}
+              value: {{ include "emuplane-gateway.backendUrl" . | quote }}
           ports:
             - name: gateway
               containerPort: 4571

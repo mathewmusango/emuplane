@@ -6,8 +6,9 @@ title: Running Kubernetes
 Emuplane ships in two shapes: the all-in-one image as one workload, or the role images as
 four — MiniStack, its first-setup Job, the gateway and the console. The repository
 carries plain manifests, Kustomize bases and overlays, Helm charts (an umbrella and one per
-component), and one Argo CD ApplicationSet whose one value picks the shape, so the same
-objects work with `kubectl`, `helm` or a GitOps controller.
+component), and one Argo CD ApplicationSet that renders the control plane and the emulator
+as separate Applications, so the same objects work with `kubectl`, `helm` or a GitOps
+controller.
 
 ```mermaid
 flowchart TD
@@ -37,7 +38,7 @@ ApplicationSet carry them as one value, so neither set doubles.
 | `kubernetes/manifest/` | plain YAML: `shared/` (Namespace, ConfigMap, Secret and bootstrap Job), `full/` (the all-in-one) and `microservices/` (MiniStack, gateway, console), plus `alternatives/` |
 | `kubernetes/kustomize/` | `base/full` and `base/microservices` over the manifests, with `overlays/full` and `overlays/local` |
 | `kubernetes/helm/` | the `emuplane` umbrella and one chart per component; the shape is `global.microservices.enabled`, not a folder |
-| `kubernetes/argo-cd/` | `applicationset.yaml`: one Application, the shape as its one value |
+| `kubernetes/argo-cd/` | `applicationset.yaml`: the control plane and the emulator, in their own namespaces |
 
 ## The shape and its defaults
 
@@ -48,13 +49,16 @@ the umbrella itself. The umbrella carries the defaults that decide the deploymen
 | Value | Default | What it does |
 | --- | --- | --- |
 | `global.microservices.enabled` | `false` | `false` renders the all-in-one Deployment; `true` renders the `gateway` and `web` role charts |
-| `ministack.enabled` | `true` | MiniStack runs in both shapes |
+| `global.backendUrl` | `""` | the emulator address every component uses; empty keeps `http://ministack:4566` in the release namespace |
+| `ministack.enabled` | `true` | MiniStack runs in both shapes, in the release namespace |
 
 Setting the shape to `true` suppresses the all-in-one Deployment and renders `gateway`
 and `web`; MiniStack and the bootstrap Job run in both shapes. The umbrella passes the
-wiring (`backendUrl`, `clientUrl`) and owns the shared objects. MiniStack has no namespace
-value of its own: Helm puts it in the release namespace, and installing its chart with a
-different `--namespace` is how you move it.
+wiring (`global.backendUrl`, `clientUrl`) and owns the shared objects. MiniStack has no
+namespace value of its own: Helm puts it in the release namespace, so moving it means
+installing the `ministack` chart separately in its own namespace and pointing
+`global.backendUrl` there. That is the only way to give the emulator a privileged
+namespace without relaxing the control plane's admission.
 
 The umbrella names the role charts as `file://` dependencies, so a checkout has to
 build them once before it renders: `helm dependency build kubernetes/helm/emuplane`
@@ -124,6 +128,48 @@ LoadBalancer); components installed alone leave their Services ClusterIP, so rea
 with `kubectl port-forward` or your own route. The bootstrap Job must run in both
 shapes: without it the control exits `StoreNotProvisioned`.
 
+### The emulator in its own namespace
+
+MiniStack can run separately, which is what the container-backed services need: the
+`docker:dind` sidecar is privileged, and the control plane should stay at `baseline`.
+Create a namespace that admits it, then install the emulator chart there:
+
+```bash
+kubectl create namespace emuplane-emulator
+kubectl label namespace emuplane-emulator pod-security.kubernetes.io/enforce=privileged
+
+helm install emuplane-emulator emuplane/ministack \
+  --namespace emuplane-emulator \
+  --set dind.enabled=true \
+  --set service.headless=true \
+  --set host=ministack.emuplane-emulator.svc.cluster.local \
+  --set terminationGracePeriodSeconds=60
+```
+
+`service.headless` makes the Service resolve to the pod IP with no port list, so the
+dynamic ports an emulated EKS cluster publishes are reachable from another pod. `host`
+is the address MiniStack writes into the EKS cluster endpoints, so a client in the
+cluster can use the kubeconfig it returns; from a laptop, forward the assigned port:
+`kubectl -n emuplane-emulator port-forward pod/ministack-0 <port>` (a headless Service
+has no ClusterIP to forward).
+
+Then install the control plane against it, with its own MiniStack disabled:
+
+```bash
+helm install emuplane emuplane/emuplane \
+  --namespace emuplane --create-namespace \
+  --set global.microservices.enabled=true \
+  --set ministack.enabled=false \
+  --set global.backendUrl=http://ministack.emuplane-emulator.svc.cluster.local:4566
+```
+
+`dind.persistence.enabled` keeps `/var/lib/docker` on a second volume, so the nested
+containers survive a pod restart; without it they are recreated (MiniStack's own state
+is already on its PVC). A volume backed by overlay (k3s `local-path`) needs
+`dind.storageDriver=vfs`, or use a block-backed StorageClass. Raise `dind.resources` when
+you run an emulated EKS cluster; the emulator's own requests are small, the nested k3s
+container is not.
+
 ## From a checkout
 
 Plain manifests and Kustomize:
@@ -144,9 +190,9 @@ kubectl kustomize --load-restrictor LoadRestrictionsNone \
 ```
 
 The manifests create the `emuplane` Namespace with the Pod Security `baseline` label.
-`helm install --create-namespace` (and an Argo CD `CreateNamespace`) creates a bare
-namespace, so label it yourself for the same admission. `restricted` is out of reach
-while MiniStack runs as root.
+`helm install --create-namespace` creates a bare namespace, so label it yourself for the
+same admission; the Argo CD ApplicationSet labels it through `managedNamespaceMetadata`.
+`restricted` is out of reach while MiniStack runs as root.
 
 The images start at the first release that publishes them (the four-image release), and
 every file here pins that release. `kubernetes/manifest/shared/10-bootstrap.yaml` is
@@ -154,18 +200,25 @@ shared by both shapes, and both kustomize bases include it.
 
 ## Argo CD
 
-One ApplicationSet ships. It renders one Application for the shape named by the chart's
-own switch, so only one shape ever runs in the namespace:
+One ApplicationSet ships, rendering two Applications. `emuplane` in the `emuplane`
+namespace is the control plane (`microservices: true`) with its own MiniStack disabled;
+`emuplane-emulator` in `emuplane-emulator` is the `ministack` chart with `dind.enabled`,
+a headless Service and `host` set to that Service. Each element names the admission its
+namespace needs (`pss: baseline` and `pss: privileged`), which `managedNamespaceMetadata`
+applies when Argo creates the namespace.
 
 ```bash
 kubectl apply -f kubernetes/argo-cd/applicationset.yaml
 ```
 
-It points at the umbrella chart on `main`; `microservices: true` in its one list element
-renders the role images and `false` the all-in-one image. Both install into the same
-namespace and create the same ConfigMap and Secret, so a cluster runs one shape. Point
-`destination` at your target cluster with a private override, and let Argo CD create the
-namespace (`CreateNamespace=true`).
+It points at the charts on `main` and sets `global.backendUrl` to the emulator's Service,
+so the control reaches it across namespaces. `microservices: true` in the control's values
+renders the role images and `false` the all-in-one image. Point `destination` at your
+target cluster with a private override.
+
+The emulator's PVC is namespace-scoped, so the split starts a new store. An existing
+`emuplane` Application keeps its PVC (`data-ministack-0`) in `emuplane` until you remove
+it; copy anything you need before relying on the new emulator.
 
 An Application applied from the 0.13.0 manifests is not owned by the ApplicationSet, so
 Argo CD will not adopt it. Remove it first — strip its finalizer, or the delete cascades
@@ -178,7 +231,8 @@ kubectl -n argocd delete application emuplane
 kubectl apply -f kubernetes/argo-cd/applicationset.yaml
 ```
 
-The delete orphans the resources; the ApplicationSet's first sync adopts them.
+The delete orphans the control's resources, and the ApplicationSet's first sync adopts
+them. The emulator is a new install, not a moved one.
 
 To run the components individually, register the chart repository in Argo CD and use one
 Application per component chart:
@@ -238,22 +292,21 @@ kubectl -n emuplane port-forward service/web 4570 &           # role images
 kubectl -n emuplane port-forward service/gateway 4571
 ```
 
-MiniStack is a **StatefulSet by default** (one pod, `volumeClaimTemplates`). To use a
-Deployment instead, apply `kubernetes/manifest/alternatives/ministack/{10-pvc,11-deployment}.yaml`
-and skip `kubernetes/manifest/microservices/ministack/11-statefulset.yaml`; with Helm,
-`--set ministack.controller=Deployment`. MiniStack storage is a new volume via
-`ministack.persistence.storageClass` or an existing PVC via
-`ministack.persistence.existingClaim`.
+MiniStack is a **StatefulSet** (one pod, `volumeClaimTemplates`); there is no Deployment
+path. Storage is a new volume via `ministack.persistence.storageClass` or an existing PVC
+via `ministack.persistence.existingClaim`.
 
-To let MiniStack start ECS/EKS/DocumentDB/RDS containers, mount the node's Podman socket:
-a plain manifest in `kubernetes/manifest/alternatives/ministack/11-statefulset-podman.yaml`,
-or `--set ministack.podmanSocket.enabled=true` with Helm. The node must run Podman; a
-containerd-only k3s node has no such socket, so those services stay records.
+To let MiniStack start ECS/EKS/DocumentDB/RDS containers, give it a Docker API. In its own
+namespace, `dind.enabled=true` adds a privileged `docker:dind` sidecar behind a shared
+socket (above); on a node that runs Podman, `podmanSocket.enabled=true` mounts the node's
+socket instead. The two are mutually exclusive. A containerd-only node with neither keeps
+those services as records.
 
 Every workload ships a ServiceAccount and a NetworkPolicy; the console, gateway, full
-image and MiniStack also ship a Service, a PodDisruptionBudget and an HPA. The PDB, the
-HPA and the NetworkPolicy are off by default (`podDisruptionBudget.enabled`,
-`autoscaling.enabled`, `networkPolicy.enabled`).
+image and MiniStack also ship a Service and a PodDisruptionBudget. The PDB and the
+NetworkPolicy are off by default (`podDisruptionBudget.enabled`,
+`networkPolicy.enabled`). MiniStack keeps one pod and has no HPA: a second replica would
+own a second copy of the emulator's state.
 
 ## Ordering
 
@@ -268,10 +321,13 @@ Re-run the Job with `kubectl -n emuplane delete job bootstrap` and apply again.
 ## What does not work
 
 The emulator starts sibling containers for ECS, EKS, DocumentDB, RDS and the RDS Data
-API by talking to a Docker API. A pod has no such socket by default, so those five
-services stay control-plane records unless you mount a node's Podman socket (above).
-This is the same limitation listed in [Limits](../reference/limits.md), and why the lab
-runs those services on a VM with the Podman socket mounted.
+API by talking to a Docker API. Without `dind.enabled` or a node Podman socket, a pod has
+no such API, so those five services stay control-plane records. With dind they run, but
+nested in a privileged pod, and an emulated EKS cluster's API server is reachable only
+where the pod's dynamic port is: another pod through the headless Service, or a
+`kubectl port-forward` from a laptop. This is the same limitation listed in
+[Limits](../reference/limits.md); the lab keeps the Podman socket on a VM for the
+container services it wants to run.
 
 ## Private overrides
 

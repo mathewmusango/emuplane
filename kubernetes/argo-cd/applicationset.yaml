@@ -14,12 +14,22 @@ spec:
   generators:
     - list:
         elements:
-          # One element: one Application, one shape. `true` renders the role images
-          # (`gateway` + `web`); set it to `false` for the all-in-one image. Both shapes
-          # create the same Namespace, ConfigMap, Secret and MiniStack, so keep one
-          # shape per cluster.
+          # The control plane: one shape, its own MiniStack disabled, and the
+          # emulator reached across namespaces through a headless Service.
           - name: emuplane
-            microservices: true
+            namespace: emuplane
+            path: kubernetes/helm/emuplane
+            pss: baseline
+            helmValues: '{global: {microservices: {enabled: true}, backendUrl: "http://ministack.emuplane-emulator.svc.cluster.local:4566"}, ministack: {enabled: false}}'
+          # The emulator: its own namespace so the dind sidecar can be
+          # privileged without relaxing the control plane's admission. The
+          # headless Service resolves to the pod IP, which is how the dynamic
+          # ports of an emulated EKS cluster are reached.
+          - name: emuplane-emulator
+            namespace: emuplane-emulator
+            path: kubernetes/helm/ministack
+            pss: privileged
+            helmValues: '{dind: {enabled: true}, service: {headless: true}, host: "ministack.emuplane-emulator.svc.cluster.local", terminationGracePeriodSeconds: 60}'
   template:
     metadata:
       name: '{{.name}}'
@@ -33,23 +43,29 @@ spec:
       project: default
       destination:
         server: https://kubernetes.default.svc
-        namespace: emuplane
+        namespace: '{{.namespace}}'
       source:
         repoURL: git@github.com:mathewmusango/emuplane.git
         targetRevision: main
-        path: kubernetes/helm/emuplane
+        path: '{{.path}}'
         helm:
           releaseName: '{{.name}}'
           # A string, not `valuesObject`: ApplicationSet templates text, so a bool
           # there would arrive as the string "true"/"false" and Helm would read
           # "false" as truthy. Helm parses this string as YAML.
-          values: '{global: {microservices: {enabled: {{.microservices}}}}}'
+          values: '{{.helmValues}}'
       syncPolicy:
         automated:
           prune: true
           selfHeal: true
         syncOptions:
           - CreateNamespace=true
+        # `CreateNamespace` alone makes a bare namespace; this labels it for the
+        # admission the workload needs (baseline for the control, privileged for
+        # the dind sidecar).
+        managedNamespaceMetadata:
+          labels:
+            pod-security.kubernetes.io/enforce: '{{.pss}}'
         retry:
           limit: 5
           backoff:

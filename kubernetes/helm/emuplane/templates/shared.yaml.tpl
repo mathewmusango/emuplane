@@ -21,7 +21,7 @@ metadata:
   labels:
     app.kubernetes.io/part-of: emuplane
 data:
-  EP_BACKEND_URL: {{ .Values.backendUrl | quote }}
+  EP_BACKEND_URL: {{ include "emuplane.backendUrl" . | quote }}
   EP_STORE_ACCOUNT: {{ .Values.store.account | quote }}
   EP_STORE_REGION: {{ .Values.store.region | quote }}
   EP_CONSOLE_URL: {{ $consoleUrl | quote }}
