@@ -1,4 +1,3 @@
-{{- if .Values.enabled }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -87,4 +86,3 @@ spec:
       volumes:
         - name: tmp
           emptyDir: {}
-{{- end }}

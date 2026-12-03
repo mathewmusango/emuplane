@@ -1,4 +1,3 @@
-{{- if .Values.enabled }}
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -61,4 +60,3 @@ spec:
       volumes:
         - name: tmp
           emptyDir: {}
-{{- end }}

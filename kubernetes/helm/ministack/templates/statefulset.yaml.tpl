@@ -1,7 +1,3 @@
-{{- if .Values.enabled }}
-{{- if and .Values.dind.enabled .Values.podmanSocket.enabled }}
-{{- fail "ministack: dind.enabled and podmanSocket.enabled are mutually exclusive" }}
-{{- end }}
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -53,7 +49,7 @@ spec:
             - name: MINISTACK_HOST
               value: {{ .Values.host | quote }}
 {{- end }}
-{{- if or .Values.podmanSocket.enabled .Values.dind.enabled }}
+{{- if .Values.dind.enabled }}
             - name: DOCKER_HOST
               value: unix:///var/run/docker.sock
 {{- end }}
@@ -79,10 +75,6 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /var/lib/ministack
-{{- if .Values.podmanSocket.enabled }}
-            - name: podman
-              mountPath: /var/run/docker.sock
-{{- end }}
 {{- if .Values.dind.enabled }}
             - name: docker-sock
               mountPath: /var/run
@@ -114,18 +106,12 @@ spec:
               mountPath: /var/lib/docker
 {{- end }}
 {{- end }}
-{{- if or .Values.persistence.existingClaim .Values.podmanSocket.enabled .Values.dind.enabled }}
+{{- if or .Values.persistence.existingClaim .Values.dind.enabled }}
       volumes:
 {{- if .Values.persistence.existingClaim }}
         - name: data
           persistentVolumeClaim:
             claimName: {{ .Values.persistence.existingClaim }}
-{{- end }}
-{{- if .Values.podmanSocket.enabled }}
-        - name: podman
-          hostPath:
-            path: {{ .Values.podmanSocket.path | quote }}
-            type: Socket
 {{- end }}
 {{- if .Values.dind.enabled }}
         - name: docker-sock
@@ -163,7 +149,6 @@ spec:
             storage: {{ .Values.dind.persistence.size }}
 {{- if .Values.dind.persistence.storageClass }}
         storageClassName: {{ .Values.dind.persistence.storageClass }}
-{{- end }}
 {{- end }}
 {{- end }}
 {{- end }}

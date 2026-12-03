@@ -109,11 +109,9 @@ MiniStack is a **StatefulSet** (one pod, `volumeClaimTemplates`); there is no De
 path. Storage is a new volume via `ministack.persistence.storageClass` or an existing PVC
 via `ministack.persistence.existingClaim`.
 
-To let MiniStack start ECS/EKS/DocumentDB/RDS containers, give it a Docker API. In its own
-namespace, `dind.enabled=true` adds a privileged `docker:dind` sidecar behind a shared
-socket; on a node that runs Podman, `podmanSocket.enabled=true` mounts the node's socket
-instead. The two are mutually exclusive. A containerd-only node with neither keeps those
-services as records.
+To let MiniStack start ECS/EKS/DocumentDB/RDS containers, give it a Docker API:
+`dind.enabled=true` adds a privileged `docker:dind` sidecar behind a shared socket. Without
+it the pod has no API and those services stay records.
 
 ```bash
 kubectl create namespace emuplane-emulator
@@ -131,6 +129,12 @@ reachable from another pod; from a laptop, `kubectl -n emuplane-emulator port-fo
 pod/ministack-0 <port>`. `dind.persistence.enabled` keeps the nested containers across a
 restart; on an overlay-backed volume (k3s `local-path`) set `dind.storageDriver=vfs` or use
 block storage.
+
+The same chart works in another cluster: `--set service.type=LoadBalancer` (or a
+NodePort/Ingress) and `--set global.backendUrl=http://<address>:4566` on the control, with
+`ministack.enabled=false`. A headless Service is in-cluster only; a LoadBalancer exposes
+4566, not the dynamic EKS ports. Every component chart renders on its own; the umbrella
+disables one through a `Chart.yaml` condition, not a child `enabled` value.
 
 ### Exposure and storage
 

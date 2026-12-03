@@ -1,5 +1,3 @@
-enabled: true
-
 clientUrl: http://gateway:4571
 configMapName: emuplane-config
 secretName: emuplane-secrets
