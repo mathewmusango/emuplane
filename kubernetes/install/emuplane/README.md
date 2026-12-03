@@ -1,7 +1,12 @@
 # The control plane
 
 The console, control API, gateway and first-setup Job, with MiniStack either
-bundled in the same namespace or installed separately.
+bundled in the same namespace or installed separately. From a checkout, build
+the umbrella's dependencies once:
+
+```bash
+helm dependency build kubernetes/helm/emuplane
+```
 
 ```bash
 # Argo CD: both Applications (control at baseline, emulator at privileged)
@@ -17,15 +22,20 @@ helm install emuplane kubernetes/helm/emuplane \
   --set global.microservices.enabled=true
 
 # Helm, the emulator in its own namespace
-helm install emuplane-emulator emuplane/ministack \
-  --namespace emuplane-emulator --create-namespace \
+kubectl create namespace emuplane-emulator
+kubectl label namespace emuplane-emulator pod-security.kubernetes.io/enforce=privileged
+helm install emuplane-emulator kubernetes/helm/ministack \
+  --namespace emuplane-emulator \
   --set dind.enabled=true --set service.headless=true \
   --set host=ministack.emuplane-emulator.svc.cluster.local
-helm install emuplane emuplane/emuplane \
+helm install emuplane kubernetes/helm/emuplane \
   --namespace emuplane --create-namespace \
   --set ministack.enabled=false \
   --set global.backendUrl=http://ministack.emuplane-emulator.svc.cluster.local:4566
 ```
+
+The published charts work the same way: `helm repo add emuplane
+https://mathewmusango.github.io/emuplane/charts`.
 
 `kubernetes/install/ministack/` is the emulator on its own, for a cluster that
 runs no control plane. A control plane in a different cluster points
