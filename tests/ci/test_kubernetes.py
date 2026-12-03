@@ -127,6 +127,32 @@ def test_the_emulator_can_be_installed_alone_in_another_cluster():
     }
 
 
+def test_the_argo_installs_pin_the_release_the_site_serves():
+    """A tag, not `main`: an install file applies the release it ships with."""
+    version = json.loads((ROOT / "site" / "versions.json").read_text(encoding="utf-8"))[0]
+    for path in (
+        KUBERNETES / "install/emuplane/argo-cd/applicationset.yaml",
+        KUBERNETES / "install/ministack/argo-cd/application.yaml",
+    ):
+        text = path.read_text(encoding="utf-8")
+        assert f"targetRevision: v{version}" in text, path
+        assert "targetRevision: main" not in text, path
+
+
+def test_the_two_installs_agree_on_the_emulator():
+    """The ApplicationSet element and the standalone Application duplicate one values block."""
+    applications = _load(KUBERNETES / "install/emuplane/argo-cd/applicationset.yaml")
+    element = next(
+        item
+        for item in applications["spec"]["generators"][0]["list"]["elements"]
+        if item["name"] == "emuplane-emulator"
+    )
+    standalone = _load(KUBERNETES / "install/ministack/argo-cd/application.yaml")
+    assert yaml.safe_load(element["helmValues"]) == yaml.safe_load(
+        standalone["spec"]["source"]["helm"]["values"]
+    )
+
+
 def test_every_chart_ignores_its_private_values():
     """A values override beside a chart must not be packaged into the chart."""
     for chart in sorted((KUBERNETES / "helm").iterdir()):

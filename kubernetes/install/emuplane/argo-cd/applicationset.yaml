@@ -46,7 +46,7 @@ spec:
         namespace: '{{.namespace}}'
       source:
         repoURL: git@github.com:mathewmusango/emuplane.git
-        targetRevision: main
+        targetRevision: v0.13.0
         path: '{{.path}}'
         helm:
           releaseName: '{{.name}}'

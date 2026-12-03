@@ -198,12 +198,13 @@ applies when Argo creates the namespace.
 kubectl apply -f kubernetes/install/emuplane/argo-cd/applicationset.yaml
 ```
 
-It points at the charts on `main` and sets `global.backendUrl` to the emulator's Service,
-so the control reaches it across namespaces. It also sets `global.backendNamespace` and
-enables the component policies, with the emulator admitting the `emuplane` namespace on
-4566; those allow rules only bite once `networkPolicy.defaultDeny` is on. `microservices:
-true` in the control's values renders the role images and `false` the all-in-one image.
-Point `destination` at your target cluster with a private override.
+It points at the charts at the release tag (not `main`) and sets `global.backendUrl` to
+the emulator's Service, so the control reaches it across namespaces. It also sets
+`global.backendNamespace` and enables the component policies, with the emulator
+admitting the `emuplane` namespace on 4566; those allow rules only bite once
+`networkPolicy.defaultDeny` is on. `microservices: true` in the control's values renders
+the role images and `false` the all-in-one image. Point `destination` at your target
+cluster with a private override. `release-plan` moves `targetRevision` with each release.
 
 The emulator's PVC is namespace-scoped, so the split starts a new store. An existing
 `emuplane` Application keeps its PVC (`data-ministack-0`) in `emuplane` until you remove

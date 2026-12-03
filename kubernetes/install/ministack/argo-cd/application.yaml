@@ -18,7 +18,7 @@ spec:
     namespace: emuplane-emulator
   source:
     repoURL: git@github.com:mathewmusango/emuplane.git
-    targetRevision: main
+    targetRevision: v0.13.0
     path: kubernetes/helm/ministack
     helm:
       releaseName: emuplane-emulator

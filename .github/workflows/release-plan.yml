@@ -86,6 +86,9 @@ jobs:
           # The version bump changes the dependency digest, and the docs deploy builds
           # the published charts from this lock.
           helm dependency update kubernetes/helm/emuplane
+          # The Argo CD installs apply the tag they ship with.
+          find kubernetes/install -type f -name '*.yaml' -print0 \
+            | xargs -0 -r sed -i -E "s|^([[:space:]]*)targetRevision: .*$|\1targetRevision: ${tag}|"
           # Pages that name a release follow it, like the compose pins.
           pages=$(grep -rl "ghcr.io/mathewmusango/emuplane:" site/docs || true)
           while IFS= read -r page; do
