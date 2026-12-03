@@ -1,0 +1,21 @@
+# The control plane alone, with the emulator in its own namespace: the values the
+# Argo CD ApplicationSet applies.
+global:
+  microservices:
+    enabled: true
+  backendUrl: http://ministack.emuplane-emulator.svc.cluster.local:4566
+  backendNamespace: emuplane-emulator
+ministack:
+  enabled: false
+gateway:
+  networkPolicy:
+    enabled: true
+bootstrap:
+  networkPolicy:
+    enabled: true
+web:
+  networkPolicy:
+    enabled: true
+full:
+  networkPolicy:
+    enabled: true

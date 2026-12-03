@@ -34,8 +34,8 @@ Helm carries the two shapes as one value, so the set does not double.
 | Folder | What it is |
 | --- | --- |
 | `kubernetes/helm/` | the `emuplane` umbrella and one chart per component; the shape is `global.microservices.enabled`, not a folder |
-| `kubernetes/install/emuplane/` | the control plane: the ApplicationSet (control and emulator) and the install steps |
-| `kubernetes/install/ministack/` | the emulator alone in another cluster: one Application and the install steps |
+| `kubernetes/install/emuplane/` | the control plane: `argo-cd/`, `helm/`, `docker/` and `podman/` |
+| `kubernetes/install/ministack/` | the emulator alone: `argo-cd/`, `helm/`, `docker/` and `podman/` |
 
 ## The shape and its defaults
 
@@ -234,7 +234,7 @@ That Application installs the `ministack` chart in `emuplane-emulator` with dind
 headless Service and the `privileged` namespace label. Point the control plane in the
 first cluster at the Service this one publishes (`global.backendUrl`) and leave its own
 `ministack.enabled=false`. The same values are in
-`kubernetes/install/ministack/values.yaml`, so a Helm install reproduces the
+`kubernetes/install/ministack/helm/values.yaml`, so a Helm install reproduces the
 Application with `-f` and `--set namespace.create=true --take-ownership`; a Helm
 without `--take-ownership` can label the namespace instead.
 

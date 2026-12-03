@@ -151,7 +151,31 @@ def test_the_emulator_values_agree_across_the_installs():
     values = yaml.safe_load(element["helmValues"])
     standalone = _load(KUBERNETES / "install/ministack/argo-cd/application.yaml")
     assert yaml.safe_load(standalone["spec"]["source"]["helm"]["values"]) == values
-    assert _load(KUBERNETES / "install/ministack/values.yaml") == values
+    assert _load(KUBERNETES / "install/ministack/helm/values.yaml") == values
+
+
+def test_the_control_values_match_the_application_set():
+    """The Helm values and the ApplicationSet's control element are one set."""
+    applications = _load(KUBERNETES / "install/emuplane/argo-cd/applicationset.yaml")
+    element = next(
+        item
+        for item in applications["spec"]["generators"][0]["list"]["elements"]
+        if item["name"] == "emuplane"
+    )
+    assert _load(KUBERNETES / "install/emuplane/helm/values.yaml") == yaml.safe_load(
+        element["helmValues"]
+    )
+
+
+def test_each_install_carries_its_methods():
+    """Every install directory holds the four ways to run it."""
+    for install in ("emuplane", "ministack"):
+        present = {
+            path.name
+            for path in (KUBERNETES / "install" / install).iterdir()
+            if path.is_dir()
+        }
+        assert {"argo-cd", "helm", "docker", "podman"} <= present, install
 
 
 def test_every_chart_ignores_its_private_values():

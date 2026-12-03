@@ -1,15 +1,21 @@
 # The control plane
 
 The console, control API, gateway and first-setup Job, with MiniStack either
-bundled in the same namespace or installed separately. From a checkout, build
-the umbrella's dependencies once:
+bundled in the same namespace or installed separately.
+
+| Directory | What it is |
+| --- | --- |
+| `argo-cd/` | the ApplicationSet (control at baseline, emulator at privileged) |
+| `helm/` | the values the ApplicationSet applies, for `helm install` |
+| `docker/` | the root compose files (the stack stays at the repository root) |
+| `podman/` | the same under `podman-compose`, with Podman's socket |
+
+From a checkout, build the umbrella's dependencies once, then:
 
 ```bash
 helm dependency build kubernetes/helm/emuplane
-```
 
-```bash
-# Argo CD: both Applications (control at baseline, emulator at privileged)
+# Argo CD
 kubectl apply -f kubernetes/install/emuplane/argo-cd/applicationset.yaml
 
 # Helm, everything in one namespace (the all-in-one image)
@@ -21,17 +27,15 @@ helm install emuplane kubernetes/helm/emuplane \
   --namespace emuplane --create-namespace \
   --set global.microservices.enabled=true
 
-# Helm, the emulator in its own namespace
+# Helm, the emulator in its own namespace (the ApplicationSet's values)
 kubectl create namespace emuplane-emulator
 kubectl label namespace emuplane-emulator pod-security.kubernetes.io/enforce=privileged
 helm install emuplane-emulator kubernetes/helm/ministack \
   --namespace emuplane-emulator \
-  --set dind.enabled=true --set service.headless=true \
-  --set host=ministack.emuplane-emulator.svc.cluster.local
+  -f kubernetes/install/ministack/helm/values.yaml
 helm install emuplane kubernetes/helm/emuplane \
   --namespace emuplane --create-namespace \
-  --set ministack.enabled=false \
-  --set global.backendUrl=http://ministack.emuplane-emulator.svc.cluster.local:4566
+  -f kubernetes/install/emuplane/helm/values.yaml
 ```
 
 The published charts work the same way: `helm repo add emuplane
