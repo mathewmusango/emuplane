@@ -321,20 +321,23 @@ def test_the_split_policies_cross_the_namespace():
         return [document for document in yaml.safe_load_all(result.stdout) if document]
 
     documents = render(
-        "ministack", "--set", "networkPolicy.enabled=true", "--set", "networkPolicy.clientNamespace=emuplane"
+        "ministack",
+        "--set",
+        "networkPolicy.enabled=true",
+        "--set-json",
+        'networkPolicy.allowedNamespaces=[{"name":"emuplane","matchLabels":{"app.kubernetes.io/name":"gateway"},"ports":[{"protocol":"TCP","port":4566}]}]',
     )
     policy = next(document for document in documents if document["kind"] == "NetworkPolicy")
-    peers = [peer for rule in policy["spec"]["ingress"] for peer in rule.get("from", [])]
-    namespaced = [peer for peer in peers if "namespaceSelector" in peer]
-    assert [peer["podSelector"]["matchLabels"]["app.kubernetes.io/name"] for peer in namespaced] == [
-        "gateway",
-        "emuplane",
-        "bootstrap",
+    allowed = [
+        rule
+        for rule in policy["spec"]["ingress"]
+        if any("namespaceSelector" in peer for peer in rule.get("from", []))
     ]
-    assert all(
-        peer["namespaceSelector"]["matchLabels"]["kubernetes.io/metadata.name"] == "emuplane"
-        for peer in namespaced
-    )
+    assert len(allowed) == 1
+    peer = allowed[0]["from"][0]
+    assert peer["namespaceSelector"]["matchLabels"]["kubernetes.io/metadata.name"] == "emuplane"
+    assert peer["podSelector"]["matchLabels"]["app.kubernetes.io/name"] == "gateway"
+    assert allowed[0]["ports"] == [{"protocol": "TCP", "port": 4566}]
 
     documents = render(
         "emuplane-gateway",

@@ -18,9 +18,8 @@ spec:
 {{- with .Values.networkPolicy.ingress }}
 {{ toYaml . | indent 4 }}
 {{- end }}
-{{- with .Values.networkPolicy.allowedNamespaces }}
+{{- range .Values.networkPolicy.allowedNamespaces }}
     - from:
-{{- range . }}
 {{- if kindIs "string" . }}
         - namespaceSelector:
             matchLabels:
@@ -34,35 +33,11 @@ spec:
             matchLabels:
 {{ toYaml . | indent 14 }}
 {{- end }}
-{{- end }}
-{{- end }}
-{{- end }}
-{{- with .Values.networkPolicy.clientNamespace }}
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: {{ . | quote }}
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/name: gateway
-              app.kubernetes.io/part-of: emuplane
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: {{ . | quote }}
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/name: emuplane
-              app.kubernetes.io/part-of: emuplane
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: {{ . | quote }}
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/name: bootstrap
-              app.kubernetes.io/part-of: emuplane
+{{- with .ports }}
       ports:
-        - protocol: TCP
-          port: 4566
+{{ toYaml . | indent 8 }}
+{{- end }}
+{{- end }}
 {{- end }}
 {{- end }}
 {{- with .Values.networkPolicy.egress }}

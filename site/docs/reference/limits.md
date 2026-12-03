@@ -372,10 +372,11 @@ a microVM, which lowers the blast radius, but it is isolation rather than a Dock
 PSS admission still requires the `privileged` namespace, and the node needs Kata installed
 and KVM.
 
-For the split with policies on, set the emulator's `networkPolicy.clientNamespace` to the
-control namespace and the control's `global.backendNamespace` to the emulator namespace;
-the peers then carry a `namespaceSelector` as well as the pod labels, on 4566. The same
-applies to `full.networkPolicy.backendNamespace` for the all-in-one shape.
+For the split with policies on, add an `allowedNamespaces` entry for the control namespace
+(`{name: emuplane, matchLabels: {...}, ports: 4566}`) and set the control's
+`global.backendNamespace` to the emulator namespace; the peers then carry a
+`namespaceSelector` as well as the pod labels. The same applies to
+`full.networkPolicy.backendNamespace` for the all-in-one shape.
 
 Cross-cluster works for the emulator API through a routable Service; the headless Service
 and the dynamic EKS ports are cluster-local, and a LoadBalancer exposes only 4566.

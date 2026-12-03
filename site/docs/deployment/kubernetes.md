@@ -316,10 +316,10 @@ own variables (`USE_SSL`, `SMTP_HOST`, `LAMBDA_EXECUTOR`, `MINISTACK_IMAGE_PREFI
 (all ports, so it covers the dynamic EKS ports too; an entry is a namespace name or
 `{name, matchLabels}` to require the pod labels as well). The policy's
 `networkPolicy.ingress` and `networkPolicy.egress` rule lists are values too; the defaults
-are the bundled same-namespace rules. With policies on, the split sets the emulator's
-`networkPolicy.clientNamespace` to the control namespace and the control's
-`global.backendNamespace` to the emulator namespace, so the bundled peers cross the
-namespace on 4566.
+are the bundled same-namespace rules. With policies on, the split adds an
+`allowedNamespaces` entry (`{name, matchLabels, ports: 4566}`) for the control namespace
+and sets the control's `global.backendNamespace` to the emulator namespace, so the peers
+cross the namespace.
 
 Every workload ships a ServiceAccount and a NetworkPolicy; the console, gateway, full
 image and MiniStack also ship a Service and a PodDisruptionBudget. The PDB and the

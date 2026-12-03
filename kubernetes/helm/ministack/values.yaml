@@ -83,20 +83,19 @@ podDisruptionBudget:
 
 networkPolicy:
   enabled: false
-  # Namespaces admitted to every port, for a client in another namespace and
-  # for the dynamic EKS ports; appended to `ingress`. An entry is a namespace
-  # name, or `{name, matchLabels}` to require the namespace and the pod labels
-  # (a bare name admits every pod in that namespace).
+  # Cross-namespace clients. An entry is a namespace name, or a map with
+  # `name`, optional `matchLabels` (namespace AND pod labels) and optional
+  # `ports` (omit for every port, e.g. the dynamic EKS ports). Each entry is
+  # its own ingress rule.
   allowedNamespaces: []
   # - emuplane
   # - name: emuplane
   #   matchLabels:
   #     app.kubernetes.io/name: gateway
   #     app.kubernetes.io/part-of: emuplane
-  # The control plane's namespace when it is not the emulator's. Emits the
-  # gateway/full/bootstrap peers across that namespace on 4566; empty keeps
-  # only the same-namespace rules in `ingress`.
-  clientNamespace: ""
+  #   ports:
+  #     - protocol: TCP
+  #       port: 4566
   # The rules are values, so a deployment changes what the emulator admits and
   # reaches without touching the template. `matchLabels` is a free map: every
   # label in it must match, and a second peer under `from` is an OR.
