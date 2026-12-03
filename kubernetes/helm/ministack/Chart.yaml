@@ -3,6 +3,7 @@ name: ministack
 description: MiniStack, the local AWS emulator Emuplane fronts
 type: application
 version: 0.13.0
+# `version` moves with each release (release-plan); `appVersion` is MiniStack's.
 appVersion: "1.5.45"
 home: https://github.com/mathewmusango/emuplane
 sources:
@@ -14,6 +15,6 @@ keywords:
   - mock
   - testing
 maintainers:
-  - name: mathewmusango
-    url: https://github.com/mathewmusango
+  - name: Mathew Musango
+    url: https://mathewmusango.github.io/my-portfolio/
 icon: https://mathewmusango.github.io/emuplane/img/mark.png
