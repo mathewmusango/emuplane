@@ -9,6 +9,7 @@ spec:
   podSelector:
     matchLabels:
       app.kubernetes.io/name: web
+      app.kubernetes.io/part-of: emuplane
   policyTypes:
     - Ingress
     - Egress
@@ -21,6 +22,7 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: gateway
+              app.kubernetes.io/part-of: emuplane
       ports:
         - protocol: TCP
           port: 4571

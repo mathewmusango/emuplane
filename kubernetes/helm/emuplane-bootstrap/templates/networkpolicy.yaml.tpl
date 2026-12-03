@@ -9,6 +9,7 @@ spec:
   podSelector:
     matchLabels:
       app.kubernetes.io/name: bootstrap
+      app.kubernetes.io/part-of: emuplane
   policyTypes:
     - Egress
   egress:
@@ -16,6 +17,7 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: ministack
+              app.kubernetes.io/part-of: emuplane
       ports:
         - protocol: TCP
           port: 4566

@@ -313,9 +313,10 @@ The chart also takes the usual escape hatches: `extraEnv`/`extraEnvFrom` for Min
 own variables (`USE_SSL`, `SMTP_HOST`, `LAMBDA_EXECUTOR`, `MINISTACK_IMAGE_PREFIX`, ...),
 `image.pullPolicy`/`imagePullSecrets`, `nodeSelector`/`tolerations`/`affinity`/
 `priorityClassName`, and `networkPolicy.allowedNamespaces` for a client in another namespace
-(all ports, so it covers the dynamic EKS ports too). The policy's `networkPolicy.ingress`
-and `networkPolicy.egress` rule lists are values too; the defaults are the bundled
-same-namespace rules.
+(all ports, so it covers the dynamic EKS ports too; an entry is a namespace name or
+`{name, matchLabels}` to require the pod labels as well). The policy's
+`networkPolicy.ingress` and `networkPolicy.egress` rule lists are values too; the defaults
+are the bundled same-namespace rules.
 
 Every workload ships a ServiceAccount and a NetworkPolicy; the console, gateway, full
 image and MiniStack also ship a Service and a PodDisruptionBudget. The PDB and the

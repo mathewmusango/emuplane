@@ -14,6 +14,7 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: bootstrap
+        app.kubernetes.io/part-of: emuplane
     spec:
       restartPolicy: OnFailure
       automountServiceAccountToken: false

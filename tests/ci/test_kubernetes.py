@@ -259,8 +259,8 @@ def test_ministack_renders_the_escape_hatches():
             "extraEnvFrom[0].configMapRef.name=extra",
             "--set",
             "networkPolicy.enabled=true",
-            "--set",
-            "networkPolicy.allowedNamespaces[0]=emuplane",
+            "--set-json",
+            'networkPolicy.allowedNamespaces=[{"name":"emuplane","matchLabels":{"app.kubernetes.io/name":"gateway"}}]',
         ],
         capture_output=True,
         text=True,
@@ -279,7 +279,34 @@ def test_ministack_renders_the_escape_hatches():
     assert env["USE_SSL"] == "1"
     policy = next(document for document in documents if document["kind"] == "NetworkPolicy")
     peers = [peer for rule in policy["spec"]["ingress"] for peer in rule.get("from", [])]
-    assert {"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "emuplane"}}} in peers
+    assert {
+        "namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "emuplane"}},
+        "podSelector": {"matchLabels": {"app.kubernetes.io/name": "gateway"}},
+    } in peers
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_the_admitted_pods_carry_both_labels():
+    """The NetworkPolicy peers select on name + part-of, so every pod must carry both."""
+    for chart, kind in (
+        ("emuplane-gateway", "Deployment"),
+        ("emuplane-bootstrap", "Job"),
+        ("emuplane-web", "Deployment"),
+        ("ministack", "StatefulSet"),
+    ):
+        result = subprocess.run(
+            [shutil.which("helm"), "template", chart, str(KUBERNETES / "helm" / chart)],
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 0, result.stderr
+        documents = [document for document in yaml.safe_load_all(result.stdout) if document]
+        document = next(document for document in documents if document["kind"] == kind)
+        labels = document["spec"]["template"]["metadata"]["labels"]
+        assert labels["app.kubernetes.io/name"] == chart.removeprefix("emuplane-")
+        assert labels["app.kubernetes.io/part-of"] == "emuplane"
+    full = (KUBERNETES / "helm/emuplane/templates/full.yaml.tpl").read_text()
+    assert full.count("app.kubernetes.io/part-of: emuplane") >= 2
 
 
 def test_the_umbrella_has_one_emulator_address_for_every_component():
@@ -444,4 +471,7 @@ def test_the_console_reaches_the_emulator_only_through_the_gateway():
         peer["podSelector"]["matchLabels"]["app.kubernetes.io/name"] for peer in peers
     ] == ["gateway", "emuplane", "bootstrap"]
     assert len(peers) == 3, "MiniStack admits exactly the gateway, the full image and bootstrap"
-    assert "part-of" not in yaml.safe_dump(ingress)
+    assert all(
+        peer["podSelector"]["matchLabels"]["app.kubernetes.io/part-of"] == "emuplane"
+        for peer in peers
+    )

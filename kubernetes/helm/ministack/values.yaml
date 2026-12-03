@@ -84,8 +84,15 @@ podDisruptionBudget:
 networkPolicy:
   enabled: false
   # Namespaces admitted to every port, for a client in another namespace and
-  # for the dynamic EKS ports; appended to `ingress`.
+  # for the dynamic EKS ports; appended to `ingress`. An entry is a namespace
+  # name, or `{name, matchLabels}` to require the namespace and the pod labels
+  # (a bare name admits every pod in that namespace).
   allowedNamespaces: []
+  # - emuplane
+  # - name: emuplane
+  #   matchLabels:
+  #     app.kubernetes.io/name: gateway
+  #     app.kubernetes.io/part-of: emuplane
   # The rules are values, so a deployment changes what the emulator admits and
   # reaches without touching the template. `matchLabels` is a free map: every
   # label in it must match, and a second peer under `from` is an OR.
@@ -94,12 +101,15 @@ networkPolicy:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: gateway
+              app.kubernetes.io/part-of: emuplane
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: emuplane
+              app.kubernetes.io/part-of: emuplane
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: bootstrap
+              app.kubernetes.io/part-of: emuplane
       ports:
         - protocol: TCP
           port: 4566
