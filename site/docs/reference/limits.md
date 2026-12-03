@@ -361,6 +361,14 @@ port 4566 from the gateway, the all-in-one image and the bootstrap Job. A split 
 `namespaceSelector` on both sides, and an EKS client needs the dynamic port admitted as
 well; leave the policies off or extend them with those two rules.
 
+The clean long-term replacement for the socket is a Kubernetes runtime in MiniStack:
+create Pods and Jobs through the API instead of asking the host for a Docker daemon. That
+is an upstream MiniStack feature (or a Docker-API-to-Kubernetes shim), not a chart option;
+dind stays the interim path. A Kata `RuntimeClass` can contain the privileged dind pod in
+a microVM, which lowers the blast radius, but it is isolation rather than a Docker API:
+PSS admission still requires the `privileged` namespace, and the node needs Kata installed
+and KVM.
+
 ### Bedrock Agent versions have no create route
 
 MiniStack serves `ListAgentVersions`, `GetAgentVersion` and
