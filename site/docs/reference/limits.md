@@ -359,7 +359,10 @@ With `networkPolicy.enabled`, the bundled policies are namespace-scoped and admi
 port 4566 from the gateway, the all-in-one image and the bootstrap Job. A split deployment
 (the control in `emuplane`, the emulator in `emuplane-emulator`) needs a
 `namespaceSelector` on both sides, and an EKS client needs the dynamic port admitted as
-well; leave the policies off or extend them with those two rules.
+well; leave the policies off or extend them with those two rules. NetworkPolicy matches
+labels, not identity: a pod in the same namespace with the same labels is admitted, and a
+bare `allowedNamespaces` entry admits every pod in that namespace. Use `{name,
+matchLabels}` to require pod labels too, and treat namespace RBAC as the real boundary.
 
 The clean long-term replacement for the socket is a Kubernetes runtime in MiniStack:
 create Pods and Jobs through the API instead of asking the host for a Docker daemon. That

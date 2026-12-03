@@ -9,6 +9,7 @@ spec:
   podSelector:
     matchLabels:
       app.kubernetes.io/name: ministack
+      app.kubernetes.io/part-of: emuplane
   policyTypes:
     - Ingress
     - Egress
@@ -20,9 +21,20 @@ spec:
 {{- with .Values.networkPolicy.allowedNamespaces }}
     - from:
 {{- range . }}
+{{- if kindIs "string" . }}
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: {{ . | quote }}
+{{- else }}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .name | quote }}
+{{- with .matchLabels }}
+          podSelector:
+            matchLabels:
+{{ toYaml . | indent 14 }}
+{{- end }}
+{{- end }}
 {{- end }}
 {{- end }}
 {{- end }}

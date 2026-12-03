@@ -16,6 +16,7 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: web
+        app.kubernetes.io/part-of: emuplane
     spec:
       automountServiceAccountToken: false
       serviceAccountName: {{ default "web" .Values.serviceAccount.name }}

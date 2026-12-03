@@ -16,6 +16,7 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: gateway
+        app.kubernetes.io/part-of: emuplane
     spec:
       automountServiceAccountToken: false
       serviceAccountName: {{ default "gateway" .Values.serviceAccount.name }}
