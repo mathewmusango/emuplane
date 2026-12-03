@@ -3,14 +3,33 @@ configMapName: emuplane-config
 # Where the emulator is; `global.backendUrl` from the umbrella overrides it.
 backendUrl: http://ministack:4566
 
-# The AppArmor profile every pod asks for. `Unconfined`, or an empty value, is
-# for a node where AppArmor is not enabled.
-appArmorProfile: RuntimeDefault
-# appArmorProfile: Unconfined
+# The AppArmor profile every pod asks for. `Unconfined` runs on a node where
+# AppArmor is not enabled; `RuntimeDefault` is the hardened choice where it is.
+appArmorProfile: Unconfined
+# appArmorProfile: RuntimeDefault
 
 image:
   repository: ghcr.io/mathewmusango/emuplane
   tag: 0.13.0-bootstrap
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+# imagePullSecrets:
+#   - name: regcred
+
+extraEnv: []
+# extraEnv:
+#   - name: USE_SSL
+#     value: "1"
+extraEnvFrom: []
+# extraEnvFrom:
+#   - configMapRef:
+#       name: extra
+
+job:
+  backoffLimit: 10
+  ttlSecondsAfterFinished: ""
+  # ttlSecondsAfterFinished: 600
 
 resources:
   requests:
@@ -19,6 +38,19 @@ resources:
   limits:
     cpu: 500m
     memory: 256Mi
+
+nodeSelector: {}
+# nodeSelector:
+#   disk: ssd
+tolerations: []
+# tolerations:
+#   - key: dedicated
+#     operator: Exists
+affinity: {}
+# affinity:
+#   nodeAffinity: {}
+priorityClassName: ""
+# priorityClassName: high-priority
 
 serviceAccount:
   create: true

@@ -427,6 +427,54 @@ def test_ministack_renders_the_escape_hatches():
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_bootstrap_renders_the_escape_hatches():
+    chart = KUBERNETES / "helm/emuplane-bootstrap"
+    result = subprocess.run(
+        [
+            shutil.which("helm"),
+            "template",
+            "bootstrap",
+            str(chart),
+            "--set",
+            "image.pullPolicy=Always",
+            "--set",
+            "imagePullSecrets[0].name=regcred",
+            "--set",
+            "priorityClassName=high",
+            "--set",
+            "nodeSelector.disk=ssd",
+            "--set",
+            "extraEnv[0].name=USE_SSL",
+            "--set-string",
+            "extraEnv[0].value=1",
+            "--set",
+            "extraEnvFrom[0].configMapRef.name=extra",
+            "--set",
+            "job.ttlSecondsAfterFinished=600",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    documents = [document for document in yaml.safe_load_all(result.stdout) if document]
+    job = next(document for document in documents if document["kind"] == "Job")
+    assert job["spec"]["backoffLimit"] == 10
+    assert job["spec"]["ttlSecondsAfterFinished"] == 600
+    pod = job["spec"]["template"]["spec"]
+    assert pod["priorityClassName"] == "high"
+    assert pod["nodeSelector"] == {"disk": "ssd"}
+    assert pod["imagePullSecrets"] == [{"name": "regcred"}]
+    assert pod["securityContext"]["appArmorProfile"] == {"type": "Unconfined"}
+    container = next(item for item in pod["containers"] if item["name"] == "bootstrap")
+    assert container["imagePullPolicy"] == "Always"
+    assert {"configMapRef": {"name": "extra"}} in container["envFrom"]
+    env = {item["name"]: item.get("value") for item in container["env"]}
+    assert env["USE_SSL"] == "1"
+    init = next(item for item in pod["initContainers"] if item["name"] == "wait-for-ministack")
+    assert init["imagePullPolicy"] == "Always"
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
 def test_the_admitted_pods_carry_both_labels():
     """The NetworkPolicy peers select on the role + part-of, so every pod must carry both."""
     roles = {

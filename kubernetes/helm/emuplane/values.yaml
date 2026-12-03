@@ -119,7 +119,7 @@ gateway:
 
 bootstrap:
   backendUrl: http://ministack:4566
-  appArmorProfile: RuntimeDefault
+  appArmorProfile: Unconfined
 
 web:
   clientUrl: http://gateway:4571
