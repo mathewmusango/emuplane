@@ -24,14 +24,38 @@ spec:
       enableServiceLinks: false
       serviceAccountName: {{ default "ministack" .Values.serviceAccount.name }}
       terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
+{{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+{{ toYaml . | indent 8 }}
+{{- end }}
+{{- if .Values.priorityClassName }}
+      priorityClassName: {{ .Values.priorityClassName | quote }}
+{{- end }}
       securityContext:
         seccompProfile:
           type: RuntimeDefault
         appArmorProfile:
           type: RuntimeDefault
+{{- with .Values.nodeSelector }}
+      nodeSelector:
+{{ toYaml . | indent 8 }}
+{{- end }}
+{{- with .Values.tolerations }}
+      tolerations:
+{{ toYaml . | indent 8 }}
+{{- end }}
+{{- with .Values.affinity }}
+      affinity:
+{{ toYaml . | indent 8 }}
+{{- end }}
       containers:
         - name: ministack
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+{{- with .Values.extraEnvFrom }}
+          envFrom:
+{{ toYaml . | indent 12 }}
+{{- end }}
           env:
             - name: GATEWAY_PORT
               value: "4566"
@@ -52,6 +76,9 @@ spec:
 {{- if .Values.dind.enabled }}
             - name: DOCKER_HOST
               value: unix:///var/run/docker.sock
+{{- end }}
+{{- with .Values.extraEnv }}
+{{ toYaml . | indent 12 }}
 {{- end }}
           ports:
             - name: emulator

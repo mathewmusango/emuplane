@@ -12,24 +12,22 @@ spec:
   policyTypes:
     - Ingress
     - Egress
+{{- if or .Values.networkPolicy.ingress .Values.networkPolicy.allowedNamespaces }}
   ingress:
+{{- with .Values.networkPolicy.ingress }}
+{{ toYaml . | indent 4 }}
+{{- end }}
+{{- with .Values.networkPolicy.allowedNamespaces }}
     - from:
-        - podSelector:
+{{- range . }}
+        - namespaceSelector:
             matchLabels:
-              app.kubernetes.io/name: gateway
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/name: emuplane
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/name: bootstrap
-      ports:
-        - protocol: TCP
-          port: 4566
+              kubernetes.io/metadata.name: {{ . | quote }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- with .Values.networkPolicy.egress }}
   egress:
-    - ports:
-        - protocol: UDP
-          port: 53
-        - protocol: TCP
-          port: 53
+{{ toYaml . | indent 4 }}
+{{- end }}
 {{- end }}

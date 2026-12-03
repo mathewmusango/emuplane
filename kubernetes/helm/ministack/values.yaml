@@ -43,6 +43,15 @@ terminationGracePeriodSeconds: 30
 image:
   repository: docker.io/ministackorg/ministack
   tag: 1.5.45-full
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+# Extra environment for anything the chart does not model (USE_SSL, SMTP_HOST,
+# LAMBDA_EXECUTOR, DOCKER_NETWORK, MINISTACK_IMAGE_PREFIX, ...). Appended after
+# the built-in env, so a later duplicate wins.
+extraEnv: []
+extraEnvFrom: []
 
 persistence:
   size: 2Gi
@@ -58,6 +67,11 @@ resources:
     cpu: "1"
     memory: 1Gi
 
+nodeSelector: {}
+tolerations: []
+affinity: {}
+priorityClassName: ""
+
 serviceAccount:
   create: true
   name: ""
@@ -69,3 +83,29 @@ podDisruptionBudget:
 
 networkPolicy:
   enabled: false
+  # Namespaces admitted to every port, for a client in another namespace and
+  # for the dynamic EKS ports; appended to `ingress`.
+  allowedNamespaces: []
+  # The rules are values, so a deployment changes what the emulator admits and
+  # reaches without touching the template. `matchLabels` is a free map: every
+  # label in it must match, and a second peer under `from` is an OR.
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: gateway
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: emuplane
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: bootstrap
+      ports:
+        - protocol: TCP
+          port: 4566
+  egress:
+    - ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
