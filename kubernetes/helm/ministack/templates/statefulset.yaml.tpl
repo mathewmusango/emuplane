@@ -1,4 +1,7 @@
-{{- if and .Values.enabled (ne .Values.controller "Deployment") }}
+{{- if .Values.enabled }}
+{{- if and .Values.dind.enabled .Values.podmanSocket.enabled }}
+{{- fail "ministack: dind.enabled and podmanSocket.enabled are mutually exclusive" }}
+{{- end }}
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -24,6 +27,7 @@ spec:
       # listen-port variable; service links are not needed here.
       enableServiceLinks: false
       serviceAccountName: {{ default "ministack" .Values.serviceAccount.name }}
+      terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
       securityContext:
         seccompProfile:
           type: RuntimeDefault
@@ -45,7 +49,11 @@ spec:
               value: "1"
             - name: S3_DATA_DIR
               value: /var/lib/ministack/s3
-{{- if .Values.podmanSocket.enabled }}
+{{- if .Values.host }}
+            - name: MINISTACK_HOST
+              value: {{ .Values.host | quote }}
+{{- end }}
+{{- if or .Values.podmanSocket.enabled .Values.dind.enabled }}
             - name: DOCKER_HOST
               value: unix:///var/run/docker.sock
 {{- end }}
@@ -75,7 +83,38 @@ spec:
             - name: podman
               mountPath: /var/run/docker.sock
 {{- end }}
-{{- if or .Values.persistence.existingClaim .Values.podmanSocket.enabled }}
+{{- if .Values.dind.enabled }}
+            - name: docker-sock
+              mountPath: /var/run
+{{- end }}
+{{- if .Values.dind.enabled }}
+        - name: dind
+          image: "{{ .Values.dind.image.repository }}:{{ .Values.dind.image.tag }}"
+          # `docker-init` reaps the nested shims, and running dockerd directly skips
+          # the image entrypoint's unauthenticated TCP 2375 listener: a headless
+          # Service makes every pod port reachable, so the unix socket is the only
+          # listener this pod should have.
+          command: ["docker-init"]
+          args:
+            - --
+            - dockerd
+            - --host=unix:///var/run/docker.sock
+{{- if .Values.dind.storageDriver }}
+            - --storage-driver={{ .Values.dind.storageDriver }}
+{{- end }}
+          securityContext:
+            privileged: true
+          resources:
+{{ toYaml .Values.dind.resources | indent 12 }}
+          volumeMounts:
+            - name: docker-sock
+              mountPath: /var/run
+{{- if .Values.dind.persistence.enabled }}
+            - name: dind-data
+              mountPath: /var/lib/docker
+{{- end }}
+{{- end }}
+{{- if or .Values.persistence.existingClaim .Values.podmanSocket.enabled .Values.dind.enabled }}
       volumes:
 {{- if .Values.persistence.existingClaim }}
         - name: data
@@ -88,9 +127,19 @@ spec:
             path: {{ .Values.podmanSocket.path | quote }}
             type: Socket
 {{- end }}
+{{- if .Values.dind.enabled }}
+        - name: docker-sock
+          emptyDir: {}
+{{- if and .Values.dind.persistence.enabled .Values.dind.persistence.existingClaim }}
+        - name: dind-data
+          persistentVolumeClaim:
+            claimName: {{ .Values.dind.persistence.existingClaim }}
 {{- end }}
-{{- if not .Values.persistence.existingClaim }}
+{{- end }}
+{{- end }}
+{{- if or (not .Values.persistence.existingClaim) (and .Values.dind.enabled .Values.dind.persistence.enabled (not .Values.dind.persistence.existingClaim)) }}
   volumeClaimTemplates:
+{{- if not .Values.persistence.existingClaim }}
     - metadata:
         name: data
       spec:
@@ -101,6 +150,20 @@ spec:
             storage: {{ .Values.persistence.size }}
 {{- if .Values.persistence.storageClass }}
         storageClassName: {{ .Values.persistence.storageClass }}
+{{- end }}
+{{- end }}
+{{- if and .Values.dind.enabled .Values.dind.persistence.enabled (not .Values.dind.persistence.existingClaim) }}
+    - metadata:
+        name: dind-data
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        resources:
+          requests:
+            storage: {{ .Values.dind.persistence.size }}
+{{- if .Values.dind.persistence.storageClass }}
+        storageClassName: {{ .Values.dind.persistence.storageClass }}
+{{- end }}
 {{- end }}
 {{- end }}
 {{- end }}

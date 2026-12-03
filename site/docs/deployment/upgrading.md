@@ -70,8 +70,8 @@ helm upgrade gateway emuplane/emuplane-gateway --namespace emuplane --reuse-valu
 helm upgrade web emuplane/emuplane-web --namespace emuplane --reuse-values
 ```
 
-Under Argo CD, one Application per component syncs the same way; delete the Job before
-the first sync.
+Under Argo CD, the ApplicationSet renders the control plane and the emulator as separate
+Applications; delete the Job in `emuplane` before the first sync.
 
 ## Verify it took
 

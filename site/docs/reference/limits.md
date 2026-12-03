@@ -341,6 +341,26 @@ user namespace, so `crun` refuses. EKS reads the cluster certificate through suc
 an exec, which is why `certificateAuthority.data` can come back empty while the
 cluster is genuinely running.
 
+### EKS and the container-backed services on Kubernetes
+
+MiniStack starts those containers through a Docker API. A pod has none, so with neither
+`dind.enabled` nor a node Podman socket the five services stay control-plane records.
+`dind.enabled=true` puts a privileged `docker:dind` sidecar in the emulator pod; that pod
+must live in a namespace that admits `privileged`
+(`pod-security.kubernetes.io/enforce=privileged`), which is why the shipped deployment
+gives MiniStack its own `emuplane-emulator` namespace and keeps the control plane at
+`baseline`. The emulated EKS API server listens on a port MiniStack assigns at
+`CreateCluster`, so the pod needs a headless Service for another pod to reach it; a laptop
+needs `kubectl port-forward`. `dind.persistence.enabled` keeps `/var/lib/docker` across a
+restart, but Docker comes back with the nested containers stopped — treat a surviving
+cluster as unproven until a `DescribeCluster` and a `kubectl get nodes` say otherwise.
+
+With `networkPolicy.enabled`, the bundled policies are namespace-scoped and admit only
+port 4566 from the gateway, the all-in-one image and the bootstrap Job. A split deployment
+(the control in `emuplane`, the emulator in `emuplane-emulator`) needs a
+`namespaceSelector` on both sides, and an EKS client needs the dynamic port admitted as
+well; leave the policies off or extend them with those two rules.
+
 ### Bedrock Agent versions have no create route
 
 MiniStack serves `ListAgentVersions`, `GetAgentVersion` and
