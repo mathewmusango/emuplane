@@ -45,7 +45,7 @@ spec:
         server: https://kubernetes.default.svc
         namespace: '{{.namespace}}'
       source:
-        repoURL: git@github.com:mathewmusango/emuplane.git
+        repoURL: https://github.com/mathewmusango/emuplane.git
         targetRevision: v0.13.0
         path: '{{.path}}'
         helm:

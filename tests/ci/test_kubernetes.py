@@ -137,6 +137,7 @@ def test_the_argo_installs_pin_the_release_the_site_serves():
         text = path.read_text(encoding="utf-8")
         assert f"targetRevision: v{version}" in text, path
         assert "targetRevision: main" not in text, path
+        assert "repoURL: https://github.com/mathewmusango/emuplane.git" in text, path
 
 
 def test_the_emulator_values_agree_across_the_installs():
@@ -343,9 +344,9 @@ def test_ministack_apparmor_is_a_value():
         )
         return statefulset["spec"]["template"]["spec"]["securityContext"]
 
-    assert security_context()["appArmorProfile"] == {"type": "RuntimeDefault"}
-    assert security_context("--set", "appArmorProfile=Unconfined")["appArmorProfile"] == {
-        "type": "Unconfined"
+    assert security_context()["appArmorProfile"] == {"type": "Unconfined"}
+    assert security_context("--set", "appArmorProfile=RuntimeDefault")["appArmorProfile"] == {
+        "type": "RuntimeDefault"
     }
     assert "appArmorProfile" not in security_context("--set", "appArmorProfile=")
 

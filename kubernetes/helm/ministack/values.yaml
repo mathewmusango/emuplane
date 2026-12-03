@@ -48,10 +48,10 @@ namespace:
   # name: emuplane-emulator
   podSecurityEnforce: privileged
 
-# The AppArmor profile every pod asks for. `Unconfined`, or an empty value, is
-# for a node where AppArmor is not enabled.
-appArmorProfile: RuntimeDefault
-# appArmorProfile: Unconfined
+# The AppArmor profile every pod asks for. `Unconfined` runs on a node where
+# AppArmor is not enabled; `RuntimeDefault` is the hardened choice where it is.
+appArmorProfile: Unconfined
+# appArmorProfile: RuntimeDefault
 
 image:
   repository: docker.io/ministackorg/ministack
