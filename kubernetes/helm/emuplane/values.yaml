@@ -154,7 +154,7 @@ gateway:
 
 bootstrap:
   backendUrl: http://ministack:4566
-  appArmorProfile: Unconfined
+  appArmorProfile: ""
   configMapName: emuplane-config
   networkPolicy:
     egress:

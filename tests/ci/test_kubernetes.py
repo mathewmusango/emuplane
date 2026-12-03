@@ -478,6 +478,8 @@ def test_bootstrap_renders_the_escape_hatches():
             "extraEnvFrom[0].configMapRef.name=extra",
             "--set",
             "job.ttlSecondsAfterFinished=600",
+            "--set",
+            "appArmorProfile=Unconfined",
         ],
         capture_output=True,
         text=True,
@@ -492,6 +494,19 @@ def test_bootstrap_renders_the_escape_hatches():
     assert pod["nodeSelector"] == {"disk": "ssd"}
     assert pod["imagePullSecrets"] == [{"name": "regcred"}]
     assert pod["securityContext"]["appArmorProfile"] == {"type": "Unconfined"}
+
+    default = subprocess.run(
+        [shutil.which("helm"), "template", "bootstrap", str(chart)],
+        capture_output=True,
+        text=True,
+    )
+    assert default.returncode == 0, default.stderr
+    default_job = next(
+        document
+        for document in yaml.safe_load_all(default.stdout)
+        if document and document["kind"] == "Job"
+    )
+    assert "appArmorProfile" not in default_job["spec"]["template"]["spec"]["securityContext"]
     container = next(item for item in pod["containers"] if item["name"] == "bootstrap")
     assert container["imagePullPolicy"] == "Always"
     assert {"configMapRef": {"name": "extra"}} in container["envFrom"]

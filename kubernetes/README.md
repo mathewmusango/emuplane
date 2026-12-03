@@ -111,8 +111,8 @@ To let MiniStack start ECS/EKS/DocumentDB/RDS containers, give it a Docker API:
 `dind.enabled=true` adds a privileged `docker:dind` sidecar behind a shared socket. Without
 it the pod has no API and those services stay records. The chart also takes
 `extraEnv`/`extraEnvFrom`, `image.pullPolicy`/`imagePullSecrets`, `appArmorProfile`
-(`Unconfined` on the emulator and bootstrap charts, `RuntimeDefault` elsewhere; empty
-omits it), the scheduling fields,
+(`Unconfined` on the emulator, empty on bootstrap so a `baseline` namespace can
+admit it, `RuntimeDefault` elsewhere; empty omits the field), the scheduling fields,
 `networkPolicy.policyTypes` (`[Ingress, Egress]` by default) and the
 `networkPolicy.ingress`/`egress` rule lists: peers, ports and `namespaceSelector`s all live
 in values (the component chart's `ingress` is empty; the umbrella supplies the bundled

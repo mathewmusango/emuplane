@@ -1,5 +1,7 @@
 # The first-setup Job, alone, against the emulator's headless Service.
 backendUrl: http://ministack.emuplane-emulator.svc.cluster.local:4566
+# PSS baseline forbids `Unconfined`; empty omits the field.
+appArmorProfile: ""
 networkPolicy:
   enabled: true
   egress:

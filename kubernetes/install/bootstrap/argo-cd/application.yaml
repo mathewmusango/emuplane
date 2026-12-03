@@ -24,6 +24,7 @@ spec:
       releaseName: bootstrap
       values: |
         backendUrl: http://ministack.emuplane-emulator.svc.cluster.local:4566
+        appArmorProfile: ""
         networkPolicy:
           enabled: true
           egress:

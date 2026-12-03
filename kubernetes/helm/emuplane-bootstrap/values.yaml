@@ -14,9 +14,10 @@ store:
 # IANA zone; an offset like GMT+3 is POSIX and means UTC-3, so use the name.
 timezone: Africa/Nairobi
 
-# The AppArmor profile every pod asks for. `Unconfined` runs on a node where
-# AppArmor is not enabled; `RuntimeDefault` is the hardened choice where it is.
-appArmorProfile: Unconfined
+# The AppArmor profile every pod asks for. Empty omits the field, which is
+# what a PSS `baseline` namespace needs on a node without AppArmor: it forbids
+# `Unconfined`, and `RuntimeDefault` cannot be enforced without AppArmor.
+appArmorProfile: ""
 # appArmorProfile: RuntimeDefault
 
 image:
