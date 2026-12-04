@@ -23,7 +23,7 @@ spec:
       # The `gateway` Service would inject GATEWAY_PORT=tcp://..., the emulator's own
       # listen-port variable; service links are not needed here.
       enableServiceLinks: false
-      serviceAccountName: {{ include "ministack.serviceAccountName" . }}
+      serviceAccountName: {{ default "ministack" .Values.serviceAccount.name }}
       terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
 {{- with .Values.imagePullSecrets }}
       imagePullSecrets:

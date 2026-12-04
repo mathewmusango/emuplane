@@ -22,7 +22,7 @@ spec:
     spec:
       restartPolicy: OnFailure
       automountServiceAccountToken: false
-      serviceAccountName: {{ include "emuplane-bootstrap.serviceAccountName" . }}
+      serviceAccountName: {{ default "bootstrap" .Values.serviceAccount.name }}
 {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
 {{ toYaml . | indent 8 }}

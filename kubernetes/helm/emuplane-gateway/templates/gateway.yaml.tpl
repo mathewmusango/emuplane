@@ -34,7 +34,7 @@ spec:
 {{- end }}
     spec:
       automountServiceAccountToken: false
-      serviceAccountName: {{ include "emuplane-gateway.serviceAccountName" . }}
+      serviceAccountName: {{ default "gateway" .Values.serviceAccount.name }}
       securityContext:
         runAsNonRoot: true
         seccompProfile:
