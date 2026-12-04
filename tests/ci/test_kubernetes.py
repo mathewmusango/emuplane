@@ -588,7 +588,7 @@ def test_ministack_can_run_dind_behind_a_headless_service():
     chart = CHARTS / "ministack"
     values = _load(chart / "values.yaml")
     assert values["dind"]["enabled"] is False
-    assert values["service"]["headless"] is False
+    assert values["service"]["headless"] is True
     assert values["host"] == ""
     template = (chart / "templates/statefulset.yaml.tpl").read_text()
     assert "privileged: true" in template
@@ -685,9 +685,13 @@ def test_ministack_renders_the_dind_pod_and_the_headless_service():
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
 def test_ministack_service_is_cluster_ip_or_headless():
-    """The chart offers no routable type; another cluster fronts it with its own object."""
+    """Headless by default; the chart offers no routable type."""
     chart = CHARTS / "ministack"
-    for settings in ((), ("--set", "service.type=LoadBalancer")):
+    for settings, headless in (
+        ((), True),
+        (("--set", "service.type=LoadBalancer"), True),
+        (("--set", "service.headless=false"), False),
+    ):
         result = subprocess.run(
             [shutil.which("helm"), "template", "ministack", str(chart), *settings],
             capture_output=True,
@@ -696,8 +700,8 @@ def test_ministack_service_is_cluster_ip_or_headless():
         assert result.returncode == 0, result.stderr
         documents = [document for document in yaml.safe_load_all(result.stdout) if document]
         service = next(document for document in documents if document["kind"] == "Service")
+        assert ("clusterIP" in service["spec"]) is headless, settings
         assert "type" not in service["spec"], settings
-        assert "clusterIP" not in service["spec"], settings
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")

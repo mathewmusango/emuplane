@@ -26,8 +26,9 @@ helm install ministack emuplane/ministack \
   -f install/kubernetes/ministack/helm/values.yaml
 ```
 
-`service.headless` reaches the dynamic ports of an emulated EKS cluster from a
-pod in the same cluster. The Service is ClusterIP or headless; a control plane in
+`service.headless` (on by default) reaches the dynamic ports of an emulated EKS cluster
+from a pod in the same cluster; `headless: false` gives a plain ClusterIP (4566 only). A
+control plane in
 another cluster needs a routable Service or Ingress of your own in front, and only
 ever uses 4566.
 

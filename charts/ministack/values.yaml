@@ -22,13 +22,13 @@ dind:
       cpu: "2"
       memory: 2Gi
 
-# The Service is ClusterIP, or headless when `headless` is true: headless resolves
-# to the pod IP, which is how an emulated EKS cluster's dynamic port is reached
-# from another pod. Its name resolves to `ministack-0`'s IP, so
-# `ministack.<ns>` and `ministack-0.ministack.<ns>` are the same address; port
-# 4566 works either way.
+# The Service is headless by default: it resolves to the pod IP, which is how an
+# emulated EKS cluster's dynamic port is reached from another pod. Its name
+# resolves to `ministack-0`'s IP, so `ministack.<ns>` and
+# `ministack-0.ministack.<ns>` are the same address; port 4566 works either way.
+# Set `headless: false` for a plain ClusterIP (4566 only).
 service:
-  headless: false
+  headless: true
   annotations: {}
   # annotations:
   #   example.com/annotation: value

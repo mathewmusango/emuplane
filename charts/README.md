@@ -156,7 +156,7 @@ chart's `values.yaml` has a YAML example below it.
 kubectl create namespace ministack
 kubectl label namespace ministack pod-security.kubernetes.io/enforce=privileged
 helm install ministack emuplane/ministack --namespace ministack \
-  --set dind.enabled=true --set service.headless=true \
+  --set dind.enabled=true \
   --set host=ministack.ministack.svc.cluster.local
 helm install emuplane emuplane/emuplane --namespace emuplane --create-namespace \
   --set global.backendUrl=http://ministack.ministack.svc.cluster.local:4566
@@ -170,7 +170,7 @@ keeps the nested containers across a restart; on an overlay-backed volume (k3s
 `local-path`) set `dind.storageDriver=vfs` or use block storage.
 
 The same chart works in another cluster: put your own routable Service or Ingress in
-front of `ministack` (its Service is ClusterIP or headless) and
+front of `ministack` (its Service is headless by default) and
 `--set global.backendUrl=http://<address>:4566` on the control. A headless Service is
 in-cluster only; anything routable
 serves 4566 and not the dynamic EKS ports. Every component chart renders on its own; the umbrella
