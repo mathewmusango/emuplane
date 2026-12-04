@@ -19,12 +19,4 @@ spec:
         target:
           type: Utilization
           averageUtilization: {{ .Values.full.autoscaling.targetCPUUtilizationPercentage }}
-{{- with .Values.full.autoscaling.targetMemoryUtilizationPercentage }}
-    - type: Resource
-      resource:
-        name: memory
-        target:
-          type: Utilization
-          averageUtilization: {{ . }}
-{{- end }}
 {{- end }}

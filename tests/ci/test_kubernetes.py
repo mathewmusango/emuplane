@@ -356,38 +356,6 @@ def test_an_autoscaled_deployment_leaves_replicas_to_the_hpa():
         assert plain["spec"]["replicas"] == 1, chart
 
 
-@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
-def test_the_hpa_takes_a_memory_target_only_when_set():
-    """CPU drives the scale; memory is opt-in because a Python process keeps its RSS."""
-    cases = (
-        ("emuplane-web", "autoscaling"),
-        ("emuplane-gateway", "autoscaling"),
-        ("emuplane", "full.autoscaling"),
-    )
-    for chart, prefix in cases:
-        def metrics(*settings):
-            result = subprocess.run(
-                [shutil.which("helm"), "template", chart, str(KUBERNETES / "helm" / chart), *settings],
-                capture_output=True,
-                text=True,
-            )
-            assert result.returncode == 0, chart + result.stderr
-            policy = next(
-                document
-                for document in yaml.safe_load_all(result.stdout)
-                if document and document["kind"] == "HorizontalPodAutoscaler"
-            )
-            return [metric["resource"]["name"] for metric in policy["spec"]["metrics"]]
-
-        assert metrics("--set", prefix + ".enabled=true") == ["cpu"]
-        assert metrics(
-            "--set",
-            prefix + ".enabled=true",
-            "--set",
-            prefix + ".targetMemoryUtilizationPercentage=75",
-        ) == ["cpu", "memory"]
-
-
 def test_each_install_carries_its_methods():
     """Every install directory holds the chart's two install methods."""
     for install in ("bootstrap", "emuplane", "gateway", "ministack", "web"):
