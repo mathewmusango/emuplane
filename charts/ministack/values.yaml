@@ -24,7 +24,9 @@ dind:
 
 # The Service is ClusterIP, or headless when `headless` is true: headless resolves
 # to the pod IP, which is how an emulated EKS cluster's dynamic port is reached
-# from another pod. Port 4566 works either way.
+# from another pod. Its name resolves to `ministack-0`'s IP, so
+# `ministack.<ns>` and `ministack-0.ministack.<ns>` are the same address; port
+# 4566 works either way.
 service:
   headless: false
   annotations: {}
