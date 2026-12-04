@@ -66,6 +66,8 @@ priorityClassName: ""
 # priorityClassName: high-priority
 
 serviceAccount:
+  # A ServiceAccount for the pod; no token is mounted. Set create=false and name
+  # to use one you made (the chart then creates none).
   create: true
   name: ""
   # name: bootstrap

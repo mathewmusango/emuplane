@@ -27,3 +27,12 @@
 {{- default "password" (dig "mail" "passwordKey" "" $global) -}}
 {{- end }}
 
+{{/* A pre-created ServiceAccount needs a name; otherwise the chart's own is used. */}}
+{{- define "emuplane.full.serviceAccountName" -}}
+{{- $sa := .Values.full.serviceAccount -}}
+{{- if and (not $sa.create) (not $sa.name) -}}
+{{- fail "full.serviceAccount.create=false requires full.serviceAccount.name" -}}
+{{- end -}}
+{{- default "emuplane" $sa.name -}}
+{{- end }}
+

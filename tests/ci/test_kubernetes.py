@@ -522,6 +522,50 @@ def test_the_mail_password_can_come_from_its_own_secret():
     }
 
 
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_a_precreated_service_account_needs_a_name():
+    """create=false without a name points the pod at a ServiceAccount nobody made."""
+    cases = (
+        ("emuplane-gateway", "serviceAccount"),
+        ("emuplane-web", "serviceAccount"),
+        ("emuplane-bootstrap", "serviceAccount"),
+        ("ministack", "serviceAccount"),
+        ("emuplane", "full.serviceAccount"),
+    )
+    for chart, prefix in cases:
+        missing = subprocess.run(
+            [
+                shutil.which("helm"),
+                "template",
+                chart,
+                str(KUBERNETES / "helm" / chart),
+                "--set",
+                prefix + ".create=false",
+            ],
+            capture_output=True,
+            text=True,
+        )
+        assert missing.returncode != 0, chart
+        assert "requires" in missing.stderr, chart
+
+        named = subprocess.run(
+            [
+                shutil.which("helm"),
+                "template",
+                chart,
+                str(KUBERNETES / "helm" / chart),
+                "--set",
+                prefix + ".create=false",
+                "--set",
+                prefix + ".name=existing",
+            ],
+            capture_output=True,
+            text=True,
+        )
+        assert named.returncode == 0, chart + named.stderr
+        assert "serviceAccountName: existing" in named.stdout, chart
+
+
 def test_each_install_carries_its_methods():
     """Every install directory holds the chart's two install methods."""
     for install in ("bootstrap", "emuplane", "gateway", "ministack", "web"):

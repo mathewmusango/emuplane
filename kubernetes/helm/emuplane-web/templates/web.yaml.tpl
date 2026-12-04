@@ -34,7 +34,7 @@ spec:
 {{- end }}
     spec:
       automountServiceAccountToken: false
-      serviceAccountName: {{ default "web" .Values.serviceAccount.name }}
+      serviceAccountName: {{ include "emuplane-web.serviceAccountName" . }}
       securityContext:
         runAsNonRoot: true
         seccompProfile:
