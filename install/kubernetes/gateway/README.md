@@ -1,51 +1,29 @@
-# The gateway alone
+# The gateway
 
-The gateway in the control namespace, against an emulator installed from
-`../ministack/` and provisioned by `../bootstrap/`.
+The gateway (:4571) in the control namespace, against an emulator from
+[`../ministack/`](../ministack/) provisioned by [`../bootstrap/`](../bootstrap/). The
+chart is [`charts/emuplane-gateway`](../../../charts/emuplane-gateway/).
 
 | Directory | What it is |
 | --- | --- |
-| `argo-cd/` | the Application, for a cluster that runs Argo CD |
-| `helm/` | the chart's values, for `helm install` |
+| [`argo-cd/`](argo-cd/) | the Application (`emuplane-gateway`) |
+| [`helm/`](helm/) | the values, for `helm install` |
 
 ```bash
 # Argo CD
 kubectl apply -f install/kubernetes/gateway/argo-cd/application.yaml
 
-# Helm from a checkout
-kubectl create namespace emuplane
-helm install gateway charts/emuplane-gateway \
-  --namespace emuplane \
-  -f install/kubernetes/gateway/helm/values.yaml
-
-# Helm from the published repository (the values file still comes from a checkout)
-helm install gateway emuplane/emuplane-gateway \
+# Helm from the published repository
+helm install emuplane-gateway emuplane/emuplane-gateway \
   --namespace emuplane \
   -f install/kubernetes/gateway/helm/values.yaml
 ```
 
-`backendUrl` is the emulator's headless Service. With `networkPolicy.enabled`,
-egress is the emulator's namespace and `role-emulator` pods on 4566 plus DNS,
-and ingress accepts 4571 from any source: the exposure object (an
-Ingress) lives in the umbrella and its data plane is the
-client, so a `podSelector`-only peer would cut the published gateway off. The
-chart creates `gateway-config`/`gateway-secrets` unless `configMapName`/
-`secretName` name the shared pair.
-
-Installed alone the Service stays ClusterIP; reach it with
-`kubectl -n emuplane port-forward svc/emuplane-gateway 4571:4571` or your own route.
-`consoleUrl`/`gatewayUrl` are the public addresses the UI shows and reset e-mails
-link to; the chart defaults assume that port-forward, so set them to the route's
-address when an Ingress fronts the Service. They cannot be empty:
-the control refuses to start without both.
-`appArmorProfile` is empty by default (the field omitted); set `RuntimeDefault`
-where AppArmor is enforced.
-
-The chart's Secret carries every `EP_MAIL_*` key. To keep the password out of it,
-create a Secret with one key and set `mail.passwordSecret`/`mail.passwordKey`:
-the chart then omits `EP_MAIL_PASSWORD` and the pod reads it with `secretKeyRef`.
-Rotate with Reloader through `podAnnotations`, since that object has no checksum.
-
-The emulator's own NetworkPolicy must admit the `emuplane` namespace's
-`role-gateway` pods; `../ministack/helm/values.yaml` does that. The gateway
-also waits for the emulator's health endpoint and needs the store provisioned.
+`backendUrl` is the emulator's Service; the console's `clientUrl` points at this chart's
+Service. It is a plain ClusterIP, so reach it with
+`kubectl -n emuplane port-forward svc/emuplane-gateway 4571:4571` or your own Ingress;
+`consoleUrl`/`gatewayUrl` must name what clients use (the defaults assume the
+port-forward). With `networkPolicy.enabled`, egress is the emulator on 4566 plus DNS, and
+ingress accepts 4571 from the exposure data plane. `mail.passwordSecret` /
+`mail.passwordKey` keep `EP_MAIL_PASSWORD` in your own Secret — rotate it with Reloader
+through `podAnnotations`, since that object has no checksum.

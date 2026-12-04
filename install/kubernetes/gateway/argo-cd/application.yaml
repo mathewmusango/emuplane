@@ -3,12 +3,12 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: gateway
+  name: emuplane-gateway
   namespace: argocd
   finalizers:
     - resources-finalizer.argocd.argoproj.io
   labels:
-    app.kubernetes.io/name: gateway
+    app.kubernetes.io/name: emuplane-gateway
     app.kubernetes.io/part-of: emuplane
     app.kubernetes.io/managed-by: argocd
 spec:
@@ -21,7 +21,7 @@ spec:
     targetRevision: v0.13.0
     path: charts/emuplane-gateway
     helm:
-      releaseName: gateway
+      releaseName: emuplane-gateway
       values: |
         backendUrl: http://ministack.ministack.svc.cluster.local:4566
         appArmorProfile: ""

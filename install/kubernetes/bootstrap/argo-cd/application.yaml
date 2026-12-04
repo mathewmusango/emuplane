@@ -3,12 +3,12 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: bootstrap
+  name: emuplane-bootstrap
   namespace: argocd
   finalizers:
     - resources-finalizer.argocd.argoproj.io
   labels:
-    app.kubernetes.io/name: bootstrap
+    app.kubernetes.io/name: emuplane-bootstrap
     app.kubernetes.io/part-of: emuplane
     app.kubernetes.io/managed-by: argocd
 spec:
@@ -21,7 +21,7 @@ spec:
     targetRevision: v0.13.0
     path: charts/emuplane-bootstrap
     helm:
-      releaseName: bootstrap
+      releaseName: emuplane-bootstrap
       values: |
         backendUrl: http://ministack.ministack.svc.cluster.local:4566
         appArmorProfile: ""
