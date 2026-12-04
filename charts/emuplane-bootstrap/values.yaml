@@ -4,8 +4,9 @@
 configMapName: ""
 # configMapName: emuplane-config
 
-# Where the emulator is; `global.backendUrl` from the umbrella overrides it.
-backendUrl: http://ministack:4566
+# Where the emulator is (its own chart's namespace by default); `global.backendUrl`
+# from the umbrella overrides it.
+backendUrl: http://ministack.ministack.svc.cluster.local:4566
 
 # The store the first-setup Job provisions.
 store:

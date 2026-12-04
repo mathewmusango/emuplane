@@ -1,4 +1,6 @@
-backendUrl: http://ministack:4566
+# The emulator's Service. The default is the emulator chart's own namespace;
+# `global.backendUrl` from the umbrella overrides it.
+backendUrl: http://ministack.ministack.svc.cluster.local:4566
 # The public addresses the console and gateway display; the umbrella derives them
 # from `exposure` and puts them in the shared ConfigMap.
 consoleUrl: http://localhost:4570

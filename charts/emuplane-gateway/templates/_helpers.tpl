@@ -6,7 +6,7 @@
 {{- if and (not $url) (hasKey .Values "global") -}}
 {{- fail "set global.backendUrl to the emulator's Service" -}}
 {{- end -}}
-{{- default "http://ministack:4566" $url -}}
+{{- default "http://ministack.ministack.svc.cluster.local:4566" $url -}}
 {{- end }}
 
 {{/* This chart's key wins, then `global`, then (as a subchart) `<release>-config`, which

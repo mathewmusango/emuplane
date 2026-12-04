@@ -6,7 +6,7 @@
 {{- if and (not $url) (hasKey .Values "global") -}}
 {{- fail "set global.backendUrl to the emulator's Service" -}}
 {{- end -}}
-{{- default "http://ministack:4566" $url -}}
+{{- default "http://ministack.ministack.svc.cluster.local:4566" $url -}}
 {{- end }}
 
 {{/* The gateway this console calls: its own value, else the in-release Service. */}}
