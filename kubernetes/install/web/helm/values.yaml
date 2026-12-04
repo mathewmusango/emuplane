@@ -1,0 +1,24 @@
+# The console alone, against the gateway in the same namespace.
+clientUrl: http://gateway:4571
+# Empty omits the field; a node without AppArmor cannot enforce `RuntimeDefault`.
+appArmorProfile: ""
+networkPolicy:
+  enabled: true
+  ingress:
+    - ports:
+        - protocol: TCP
+          port: 4570
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              emuplane.io/role-gateway: "true"
+              app.kubernetes.io/part-of: emuplane
+      ports:
+        - protocol: TCP
+          port: 4571
+    - ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53

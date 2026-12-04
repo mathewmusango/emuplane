@@ -45,14 +45,17 @@ spec:
             - python3
             - -c
             - |
-              import socket, time
-              for _ in range(90):
+              import sys, time, socket
+              for attempt in range(1, 91):
                   try:
                       socket.create_connection(("gateway", 4571), timeout=3).close()
+                      print("wait-for-gateway: gateway:4571 reachable", flush=True)
                       break
-                  except OSError:
+                  except OSError as error:
+                      print(f"wait-for-gateway: attempt {attempt}: {error}", flush=True)
                       time.sleep(2)
               else:
+                  print("wait-for-gateway: gateway:4571 unreachable", file=sys.stderr, flush=True)
                   raise SystemExit(1)
           securityContext:
             allowPrivilegeEscalation: false

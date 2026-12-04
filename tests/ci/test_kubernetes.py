@@ -138,6 +138,7 @@ def test_the_argo_installs_pin_the_release_the_site_serves():
         KUBERNETES / "install/ministack/argo-cd/application.yaml",
         KUBERNETES / "install/bootstrap/argo-cd/application.yaml",
         KUBERNETES / "install/gateway/argo-cd/application.yaml",
+        KUBERNETES / "install/web/argo-cd/application.yaml",
     ):
         text = path.read_text(encoding="utf-8")
         assert f"targetRevision: v{version}" in text, path
@@ -259,9 +260,77 @@ def test_the_gateway_renders_its_install():
     assert env["EP_STORE_URL"] == "http://ministack.emuplane-emulator.svc.cluster.local:4566"
 
 
+def test_the_console_can_be_installed_alone():
+    """The console's Application and Helm values are one set, against the gateway's Service."""
+    application = _load(KUBERNETES / "install/web/argo-cd/application.yaml")
+    values = _load(KUBERNETES / "install/web/helm/values.yaml")
+    assert yaml.safe_load(application["spec"]["source"]["helm"]["values"]) == values
+    spec = application["spec"]
+    assert spec["destination"]["namespace"] == "emuplane"
+    assert spec["source"]["path"] == "kubernetes/helm/emuplane-web"
+    assert spec["syncPolicy"]["managedNamespaceMetadata"]["labels"] == {
+        "pod-security.kubernetes.io/enforce": "baseline"
+    }
+    assert values["clientUrl"] == "http://gateway:4571"
+    assert values["appArmorProfile"] == ""
+    assert values["networkPolicy"]["ingress"] == [{"ports": [{"protocol": "TCP", "port": 4570}]}]
+    egress = values["networkPolicy"]["egress"]
+    assert egress[0]["to"] == [
+        {
+            "podSelector": {
+                "matchLabels": {
+                    "emuplane.io/role-gateway": "true",
+                    "app.kubernetes.io/part-of": "emuplane",
+                }
+            }
+        }
+    ]
+    assert egress[0]["ports"] == [{"protocol": "TCP", "port": 4571}]
+    assert egress[-1] == {"ports": [{"protocol": "UDP", "port": 53}, {"protocol": "TCP", "port": 53}]}
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_the_console_renders_its_install():
+    """The install values isolate 4570 in and the gateway's 4571 out."""
+    result = subprocess.run(
+        [
+            shutil.which("helm"),
+            "template",
+            "web",
+            str(KUBERNETES / "helm/emuplane-web"),
+            "-f",
+            str(KUBERNETES / "install/web/helm/values.yaml"),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    documents = [document for document in yaml.safe_load_all(result.stdout) if document]
+    policy = next(document for document in documents if document["kind"] == "NetworkPolicy")
+    assert policy["spec"]["policyTypes"] == ["Ingress", "Egress"]
+    assert policy["spec"]["ingress"] == [{"ports": [{"protocol": "TCP", "port": 4570}]}]
+    assert policy["spec"]["egress"][0]["ports"] == [{"protocol": "TCP", "port": 4571}]
+    assert policy["spec"]["egress"][-1] == {
+        "ports": [{"protocol": "UDP", "port": 53}, {"protocol": "TCP", "port": 53}]
+    }
+    deployment = next(document for document in documents if document["kind"] == "Deployment")
+    assert "appArmorProfile" not in deployment["spec"]["template"]["spec"]["securityContext"]
+    env = {
+        item["name"]: item.get("value")
+        for item in deployment["spec"]["template"]["spec"]["containers"][0]["env"]
+    }
+    assert env["EP_CLIENT_URL"] == "http://gateway:4571"
+    init = next(
+        item
+        for item in deployment["spec"]["template"]["spec"]["initContainers"]
+        if item["name"] == "wait-for-gateway"
+    )
+    assert "flush=True" in init["command"][-1]
+
+
 def test_each_install_carries_its_methods():
     """Every install directory holds the chart's two install methods."""
-    for install in ("bootstrap", "emuplane", "gateway", "ministack"):
+    for install in ("bootstrap", "emuplane", "gateway", "ministack", "web"):
         present = {
             path.name
             for path in (KUBERNETES / "install" / install).iterdir()
@@ -940,7 +1009,7 @@ def test_a_chart_that_waits_for_ministack_may_reach_it():
 def test_every_wait_loop_logs_and_compiles():
     """`wait-for-ministack` says what it is doing, and the rendered script is valid Python."""
     seen = 0
-    for chart in ("emuplane", "emuplane-bootstrap", "emuplane-gateway"):
+    for chart in ("emuplane", "emuplane-bootstrap", "emuplane-gateway", "emuplane-web"):
         result = subprocess.run(
             [shutil.which("helm"), "template", chart, str(KUBERNETES / "helm" / chart)],
             capture_output=True,
@@ -952,7 +1021,7 @@ def test_every_wait_loop_logs_and_compiles():
                 continue
             pod = document["spec"]["template"]["spec"]
             for container in pod.get("initContainers", []):
-                if container["name"] != "wait-for-ministack":
+                if not container["name"].startswith("wait-for-"):
                     continue
                 script = container["command"][-1]
                 compile(script, "wait-for-ministack", "exec")

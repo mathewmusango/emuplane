@@ -38,6 +38,7 @@ Helm carries the two shapes as one value, so the set does not double.
 | `kubernetes/install/ministack/` | the emulator alone: `argo-cd/` and `helm/` |
 | `kubernetes/install/bootstrap/` | the first-setup Job alone: `argo-cd/` and `helm/` |
 | `kubernetes/install/gateway/` | the gateway alone: `argo-cd/` and `helm/` |
+| `kubernetes/install/web/` | the console alone: `argo-cd/` and `helm/` |
 
 ## The shape and its defaults
 

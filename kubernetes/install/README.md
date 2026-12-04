@@ -14,6 +14,7 @@ install/<component>/
 | `ministack/` | the emulator alone, in its own cluster |
 | `bootstrap/` | the first-setup Job alone, against the emulator's headless Service |
 | `gateway/` | the gateway alone, against the emulator's headless Service |
+| `web/` | the console alone, against the gateway's Service |
 
 The three topologies are the same charts with different values:
 
