@@ -6,18 +6,8 @@ chart is [`charts/emuplane-gateway`](../../../charts/emuplane-gateway/).
 
 | Directory | What it is |
 | --- | --- |
-| [`argo-cd/`](argo-cd/) | the Application (`emuplane-gateway`) |
-| [`helm/`](helm/) | the values, for `helm install` |
-
-```bash
-# Argo CD
-kubectl apply -f install/kubernetes/gateway/argo-cd/application.yaml
-
-# Helm from the published repository
-helm install emuplane-gateway emuplane/emuplane-gateway \
-  --namespace emuplane \
-  -f install/kubernetes/gateway/helm/values.yaml
-```
+| `argo-cd/` | the Application (`emuplane-gateway`)<br>`kubectl apply -f install/kubernetes/gateway/argo-cd/application.yaml` |
+| `helm/` | the values, for `helm install`<br>`helm repo add emuplane https://mathewmusango.github.io/emuplane/charts`<br>`helm repo update`<br>`helm install emuplane-gateway emuplane/emuplane-gateway --namespace emuplane -f install/kubernetes/gateway/helm/values.yaml` |
 
 `backendUrl` is the emulator's Service; the console's `clientUrl` points at this chart's
 Service. It is a plain ClusterIP, so reach it with

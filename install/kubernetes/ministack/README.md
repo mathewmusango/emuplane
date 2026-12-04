@@ -5,21 +5,8 @@ chart is [`charts/ministack`](../../../charts/ministack/).
 
 | Directory | What it is |
 | --- | --- |
-| [`argo-cd/`](argo-cd/) | the Application (`ministack`, `privileged`) |
-| [`helm/`](helm/) | the values, for `helm install` |
-
-```bash
-helm repo add emuplane https://mathewmusango.github.io/emuplane/charts
-
-# Argo CD
-kubectl apply -f install/kubernetes/ministack/argo-cd/application.yaml
-
-# Helm (the values from this repository)
-helm install ministack emuplane/ministack \
-  --namespace ministack --create-namespace --take-ownership \
-  --set namespace.create=true \
-  -f install/kubernetes/ministack/helm/values.yaml
-```
+| `argo-cd/` | the Application (`ministack`, `privileged`)<br>`kubectl apply -f install/kubernetes/ministack/argo-cd/application.yaml` |
+| `helm/` | the values, for `helm install`<br>`helm repo add emuplane https://mathewmusango.github.io/emuplane/charts`<br>`helm repo update`<br>`helm install ministack emuplane/ministack --namespace ministack --create-namespace --take-ownership --set namespace.create=true -f install/kubernetes/ministack/helm/values.yaml` |
 
 `service.headless` (on by default) resolves to the pod IP, which is how an emulated EKS
 cluster's dynamic port is reached from another pod; `headless: false` gives a plain
