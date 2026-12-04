@@ -27,6 +27,9 @@ timezone: Africa/Nairobi
 appArmorProfile: RuntimeDefault
 # appArmorProfile: Unconfined
 
+# The relay credentials land in the shared Secret. Pass the password at install
+# time, never in a committed values file, and scope the credential to this relay;
+# `mail.host` only matters with an egress rule for its port.
 mail:
   host: ""
   # host: smtp.example.com
@@ -115,6 +118,20 @@ full:
             port: 53
           - protocol: TCP
             port: 53
+    # SMTP to the relay on 587. A NetworkPolicy cannot name a hostname, so this
+    # allows the port to any address; pin the relay with ipBlock where it is stable.
+    # - ports:
+    #     - protocol: TCP
+    #       port: 587
+    # Outbound internet for a webhook, public API or proxy. Scope the ports you
+    # need; the private ranges stay excluded.
+    # - to:
+    #     - ipBlock:
+    #         cidr: 0.0.0.0/0
+    #         except:
+    #           - 10.0.0.0/8
+    #           - 172.16.0.0/12
+    #           - 192.168.0.0/16
     # Cilium's rules, used when `provider` is `cilium`. An explicit empty list
     # isolates that direction; an omitted key leaves it unrestricted.
     cilium:
@@ -144,6 +161,18 @@ full:
       #       - ports:
       #           - port: "53"
       #             protocol: UDP
+      #   - toFQDNs:
+      #       - matchName: smtp.example.com
+      #     toPorts:
+      #       - ports:
+      #           - port: "587"
+      #             protocol: TCP
+      #   - toEntities:
+      #       - world
+      #     toPorts:
+      #       - ports:
+      #           - port: "443"
+      #             protocol: TCP
 
 ministack:
   # Set false to use an emulator in another namespace or cluster
