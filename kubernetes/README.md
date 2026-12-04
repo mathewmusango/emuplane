@@ -117,17 +117,23 @@ no error. `install/ministack/helm/values.yaml` carries that rule. The chart also
 `extraEnv`/`extraEnvFrom`, `image.pullPolicy`/`imagePullSecrets`, `appArmorProfile`
 (empty by default, so the field is omitted and both a `baseline` namespace and an
 AppArmor-less node accept it; set `RuntimeDefault` where AppArmor is enforced), the
-scheduling fields,
-`networkPolicy.policyTypes` (`[Ingress, Egress]` by default) and the
-`networkPolicy.ingress`/`egress` rule lists: peers, ports and `namespaceSelector`s all live
-in values (the component chart's `ingress` is empty; the umbrella supplies the bundled
-same-namespace peers). `networkPolicy.provider` picks the resource: `default` renders a
-`networking.k8s.io/v1` `NetworkPolicy` (Cilium enforces it natively), and `cilium` renders
-a `cilium.io/v2` `CiliumNetworkPolicy` from `networkPolicy.cilium.ingress`/`egress` in
-Cilium's own shape (`fromEndpoints`, `toPorts`, `toFQDNs`), passed verbatim rather than
-translated. `networkPolicy.cilium.policyType` is `CiliumNetworkPolicy` or
+scheduling fields, and the NetworkPolicy rule lists.
+
+`networkPolicy.ingress`/`egress` are the rules, and `networkPolicy.policyTypes`
+(`[Ingress, Egress]` by default) says which directions are isolated; peers, ports and
+`namespaceSelector`s all live in values. The umbrella has one `global.networkPolicy` —
+the same shape a standalone component chart takes — rendered once per control workload
+(full, gateway, web, bootstrap) with that workload's own pod selector; the components
+carry no policy of their own. MiniStack keeps its own `networkPolicy`, because it
+usually runs in another namespace. `networkPolicy.provider` picks the resource:
+`default` renders a `networking.k8s.io/v1` `NetworkPolicy` (Cilium
+enforces it natively), and `cilium` renders a `cilium.io/v2` `CiliumNetworkPolicy` from
+`networkPolicy.cilium.ingress`/`egress` in Cilium's own shape (`fromEndpoints`,
+`toPorts`, `toFQDNs`), passed verbatim rather than translated.
+`networkPolicy.cilium.policyType` is `CiliumNetworkPolicy` or
 `CiliumClusterwideNetworkPolicy` (cluster-scoped, so its name carries the release
-namespace). An explicit empty list isolates that direction; an omitted key does not. Workloads carry
+namespace). An explicit empty list isolates that direction; an omitted key does not, so
+`enabled: true` with empty rule lists is the default-deny. Workloads carry
 `emuplane.io/role-<role>`; the all-in-one pod carries `role-gateway` and `role-console`,
 so one peer covers both. A same-namespace peer
 is a bare `podSelector`; the split install adds a `namespaceSelector` for `emuplane` on the
@@ -179,9 +185,10 @@ The same localhost defaults are in the chart's ConfigMap; set `consoleUrl`/
 MiniStack storage: `ministack.persistence.storageClass` provisions a new volume, or
 `ministack.persistence.existingClaim` reuses an existing PVC (Deployment or StatefulSet).
 
-Each component ships its own Service, ServiceAccount, PodDisruptionBudget and
-NetworkPolicy; the PDB and the NetworkPolicy are off by default
-(`podDisruptionBudget.enabled`, `networkPolicy.enabled`). MiniStack keeps one pod and
+Each component ships its own Service, ServiceAccount and PodDisruptionBudget; the PDB is
+off by default (`podDisruptionBudget.enabled`). The control workloads share one
+`global.networkPolicy` (off by default), rendered once per workload, and MiniStack keeps
+its own `networkPolicy`. MiniStack keeps one pod and
 has no HPA: a second replica would own a second copy of the emulator's state.
 
 ## Ordering

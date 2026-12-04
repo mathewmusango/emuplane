@@ -6,9 +6,9 @@ global:
   backendUrl: http://ministack.emuplane-emulator.svc.cluster.local:4566
   ministack:
     enabled: false
-appArmorProfile: ""
-gateway:
   appArmorProfile: ""
+  # One rule set for the control workloads; the emulator sits in another
+  # namespace, so its peer carries a namespaceSelector.
   networkPolicy:
     enabled: true
     egress:
@@ -23,37 +23,6 @@ gateway:
         ports:
           - protocol: TCP
             port: 4566
-      - ports:
-          - protocol: UDP
-            port: 53
-          - protocol: TCP
-            port: 53
-bootstrap:
-  appArmorProfile: ""
-  networkPolicy:
-    enabled: true
-    egress:
-      - to:
-          - namespaceSelector:
-              matchLabels:
-                kubernetes.io/metadata.name: emuplane-emulator
-            podSelector:
-              matchLabels:
-                emuplane.io/role-emulator: "true"
-                app.kubernetes.io/part-of: emuplane
-        ports:
-          - protocol: TCP
-            port: 4566
-      - ports:
-          - protocol: UDP
-            port: 53
-          - protocol: TCP
-            port: 53
-web:
-  appArmorProfile: ""
-  networkPolicy:
-    enabled: true
-    egress:
       - to:
           - podSelector:
               matchLabels:
@@ -62,32 +31,6 @@ web:
         ports:
           - protocol: TCP
             port: 4571
-      - ports:
-          - protocol: UDP
-            port: 53
-          - protocol: TCP
-            port: 53
-full:
-  networkPolicy:
-    enabled: true
-    ingress:
-      - ports:
-          - protocol: TCP
-            port: 4570
-          - protocol: TCP
-            port: 4571
-    egress:
-      - to:
-          - namespaceSelector:
-              matchLabels:
-                kubernetes.io/metadata.name: emuplane-emulator
-            podSelector:
-              matchLabels:
-                emuplane.io/role-emulator: "true"
-                app.kubernetes.io/part-of: emuplane
-        ports:
-          - protocol: TCP
-            port: 4566
       - ports:
           - protocol: UDP
             port: 53

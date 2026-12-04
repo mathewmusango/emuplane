@@ -23,9 +23,11 @@ gateway talks to the emulator it fronts. That is the same routing the role compo
 uses. The all-in-one image serves both ports from one process and reads its own tables
 before its gateway binds.
 
-With `networkPolicy.enabled` on the components and `networkPolicy.defaultDeny=true`, the
-namespace starts closed: the console and the gateway accept their ports, the gateway and
-the bootstrap Job reach MiniStack, and MiniStack admits only those.
+With `global.networkPolicy.enabled` — one rule set for the control, rendered once per
+workload — the namespace starts closed: the console and the gateway accept their ports,
+the gateway and the bootstrap Job reach MiniStack, and MiniStack, which keeps its own
+policy, admits only those. An empty rule list with `policyTypes` still set is a
+default-deny for that workload.
 
 ## Layout
 
@@ -208,9 +210,10 @@ kubectl apply -f kubernetes/install/emuplane/argo-cd/applicationset.yaml
 
 It points at the charts at the release tag (not `main`) and sets `global.backendUrl` to
 the emulator's Service, so the control reaches it across namespaces. It also enables the
-component policies and supplies the cross-namespace `ingress`/`egress` peers, with the
-emulator admitting the `emuplane` namespace on 4566; those allow rules only bite once
-`networkPolicy.defaultDeny` is on. `microservices: true` in the control's values renders
+single `global.networkPolicy` and supplies the cross-namespace peers (the emulator's
+`ingress` admits the `emuplane` namespace on 4566; the control's `egress` names
+`emuplane-emulator`), so the policies only bite once `global.networkPolicy.enabled` is
+on. `microservices: true` in the control's values renders
 the role images and `false` the all-in-one image. Point `destination` at your target
 cluster with a private override. `release-plan` moves `targetRevision` with each release.
 
@@ -327,8 +330,10 @@ natively), and `cilium` is a `cilium.io/v2` `CiliumNetworkPolicy` built from
 `networkPolicy.cilium.ingress`/`egress` in Cilium's own shape (`fromEndpoints`,
 `toPorts`, `toFQDNs`), passed verbatim. `networkPolicy.cilium.policyType` is
 `CiliumNetworkPolicy` or `CiliumClusterwideNetworkPolicy` (cluster-scoped; the name then
-carries the release namespace). The component chart's `ingress`
-is empty and the umbrella supplies the bundled same-namespace peers. Workloads carry
+carries the release namespace). The umbrella keeps one `global.networkPolicy`, the same
+shape a standalone chart takes, and renders it once per control workload with that
+workload's pod selector; the components carry no policy of their own, and MiniStack keeps
+its own. Workloads carry
 `emuplane.io/role-<role>` labels, and the all-in-one pod carries `role-gateway` **and**
 `role-console`, so one `role-gateway` peer covers the gateway and the full image. With
 policies on, the split adds a `namespaceSelector` peer on both sides (the emulator admits
@@ -336,10 +341,10 @@ policies on, the split adds a `namespaceSelector` peer on both sides (the emulat
 namespace.
 Every empty value in a chart's `values.yaml` has a YAML example below it.
 
-Every workload ships a ServiceAccount and a NetworkPolicy; the console, gateway, full
-image and MiniStack also ship a Service and a PodDisruptionBudget. The PDB and the
-NetworkPolicy are off by default (`podDisruptionBudget.enabled`,
-`networkPolicy.enabled`). MiniStack keeps one pod and has no HPA: a second replica would
+Every workload ships a ServiceAccount; the console, gateway, full
+image and MiniStack also ship a Service and a PodDisruptionBudget. The PDB is off by
+default (`podDisruptionBudget.enabled`), as is the shared `global.networkPolicy`.
+MiniStack keeps one pod and has no HPA: a second replica would
 own a second copy of the emulator's state.
 
 ## Ordering
@@ -349,7 +354,7 @@ The `bootstrap` Job creates the control's own DynamoDB tables. It carries
 (wave 2) — and an init container that waits for MiniStack's health endpoint.
 The gateway and the bootstrap Job wait on that endpoint; the console waits for the
 gateway and reaches the emulator only through it, health included. With
-`networkPolicy.enabled`, MiniStack accepts those two and nothing else.
+`global.networkPolicy.enabled`, MiniStack accepts those two and nothing else.
 Re-run the Job with `kubectl -n emuplane delete job bootstrap` and apply again.
 
 ## What does not work

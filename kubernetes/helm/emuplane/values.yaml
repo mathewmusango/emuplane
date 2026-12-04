@@ -45,69 +45,9 @@ global:
     passwordKey: password
     from: ""
     # from: emuplane@example.com
-  # A namespace-wide default-deny; the per-component policies open what is needed.
-  # `provider: default` renders a NetworkPolicy, `cilium` a cluster-scoped
-  # CiliumClusterwideNetworkPolicy (or a namespaced CiliumNetworkPolicy).
-  networkPolicy:
-    defaultDeny: false
-    provider: default
-    # provider: cilium
-    cilium:
-      policyType: CiliumClusterwideNetworkPolicy
-      # policyType: CiliumNetworkPolicy
-  # One switch for the shape. false renders the all-in-one `full` image; true
-  # renders the gateway + web role images. MiniStack and bootstrap run in both.
-  microservices:
-    enabled: false
-  # Bundle the emulator. When false, `global.backendUrl` (or a component's own)
-  # must name the external emulator; the chart has no default then.
-  ministack:
-    enabled: true
-  # One ConfigMap and Secret for the whole release, built from these values;
-  # every component mounts them instead of generating its own.
-  configMapName: emuplane-config
-  secretName: emuplane-secrets
-
-# The all-in-one shape. Rendered when `global.microservices.enabled` is false;
-# `enabled: false` suppresses it even if no role chart takes its place.
-full:
-  enabled: true
-  backendUrl: ""
-  # backendUrl: http://ministack:4566
-  appArmorProfile: ""
-  # appArmorProfile: RuntimeDefault
-  # Annotations on the pod. With the shared Secret there is no per-release
-  # checksum to roll the pod on rotation, so point Reloader at it (or restart):
-  # podAnnotations:
-  #   reloader.stakater.com/auto: "true"
-  podAnnotations: {}
-  image:
-    repository: ghcr.io/mathewmusango/emuplane
-    tag: 0.13.0
-  resources:
-    requests:
-      cpu: 100m
-      memory: 128Mi
-    limits:
-      cpu: 500m
-      memory: 256Mi
-  serviceAccount:
-    create: true
-    name: ""
-    # name: emuplane
-    annotations: {}
-    # annotations:
-    #   example.com/annotation: value
-  podDisruptionBudget:
-    enabled: false
-    minAvailable: 1
-  # The HPA owns the replica count when it is on. The all-in-one image keeps
-  # sessions in memory, so scale it only behind sticky routing.
-  autoscaling:
-    enabled: false
-    minReplicas: 1
-    maxReplicas: 3
-    targetCPUUtilizationPercentage: 80
+  # One rule set for the control plane, the same shape a standalone gateway, web
+  # or bootstrap chart takes. It is rendered once per workload (full, gateway,
+  # web, bootstrap) with that workload's own selector; MiniStack keeps its own.
   networkPolicy:
     enabled: false
     # `default` renders networking.k8s.io/v1; `cilium` renders cilium.io/v2 from
@@ -118,6 +58,7 @@ full:
     policyTypes:
       - Ingress
       - Egress
+    # Port-only, so port-forward and the exposure data plane both work.
     ingress:
       - ports:
           - protocol: TCP
@@ -193,6 +134,59 @@ full:
       #       - ports:
       #           - port: "443"
       #             protocol: TCP
+  # One switch for the shape. false renders the all-in-one `full` image; true
+  # renders the gateway + web role images. MiniStack and bootstrap run in both.
+  microservices:
+    enabled: false
+  # Bundle the emulator. When false, `global.backendUrl` (or a component's own)
+  # must name the external emulator; the chart has no default then.
+  ministack:
+    enabled: true
+  # One ConfigMap and Secret for the whole release, built from these values;
+  # every component mounts them instead of generating its own.
+  configMapName: emuplane-config
+  secretName: emuplane-secrets
+
+# The all-in-one shape. Rendered when `global.microservices.enabled` is false;
+# `enabled: false` suppresses it even if no role chart takes its place.
+full:
+  enabled: true
+  backendUrl: ""
+  # backendUrl: http://ministack:4566
+  appArmorProfile: ""
+  # appArmorProfile: RuntimeDefault
+  # Annotations on the pod. With the shared Secret there is no per-release
+  # checksum to roll the pod on rotation, so point Reloader at it (or restart):
+  # podAnnotations:
+  #   reloader.stakater.com/auto: "true"
+  podAnnotations: {}
+  image:
+    repository: ghcr.io/mathewmusango/emuplane
+    tag: 0.13.0
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+  serviceAccount:
+    create: true
+    name: ""
+    # name: emuplane
+    annotations: {}
+    # annotations:
+    #   example.com/annotation: value
+  podDisruptionBudget:
+    enabled: false
+    minAvailable: 1
+  # The HPA owns the replica count when it is on. The all-in-one image keeps
+  # sessions in memory, so scale it only behind sticky routing.
+  autoscaling:
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 3
+    targetCPUUtilizationPercentage: 80
 
 # The emulator, bundled when `global.ministack.enabled` is true.
 ministack:
@@ -383,56 +377,6 @@ gateway:
     minReplicas: 1
     maxReplicas: 3
     targetCPUUtilizationPercentage: 80
-  networkPolicy:
-    enabled: false
-    provider: default
-    # provider: cilium
-    policyTypes:
-      - Ingress
-      - Egress
-    ingress:
-      - ports:
-          - protocol: TCP
-            port: 4571
-    egress:
-      - to:
-          - podSelector:
-              matchLabels:
-                emuplane.io/role-emulator: "true"
-                app.kubernetes.io/part-of: emuplane
-        ports:
-          - protocol: TCP
-            port: 4566
-      - ports:
-          - protocol: UDP
-            port: 53
-          - protocol: TCP
-            port: 53
-    # SMTP and outbound internet examples are in `full.networkPolicy`.
-    cilium:
-      policyType: CiliumNetworkPolicy
-      # policyType: CiliumClusterwideNetworkPolicy
-      ingress: []
-      # ingress:
-      #   - toPorts:
-      #       - ports:
-      #           - port: "4571"
-      #             protocol: TCP
-      egress: []
-      # egress:
-      #   - toEndpoints:
-      #       - matchLabels:
-      #           k8s:io.kubernetes.pod.namespace: emuplane
-      #           k8s:app.kubernetes.io/part-of: emuplane
-      #           k8s:emuplane.io/role-emulator: "true"
-      #     toPorts:
-      #       - ports:
-      #           - port: "4566"
-      #             protocol: TCP
-      #   - toPorts:
-      #       - ports:
-      #           - port: "53"
-      #             protocol: UDP
 
 bootstrap:
   backendUrl: ""
@@ -484,47 +428,6 @@ bootstrap:
     annotations: {}
     # annotations:
     #   example.com/annotation: value
-  networkPolicy:
-    enabled: false
-    provider: default
-    # provider: cilium
-    policyTypes:
-      - Ingress
-      - Egress
-    ingress: []
-    egress:
-      - to:
-          - podSelector:
-              matchLabels:
-                emuplane.io/role-emulator: "true"
-                app.kubernetes.io/part-of: emuplane
-        ports:
-          - protocol: TCP
-            port: 4566
-      - ports:
-          - protocol: UDP
-            port: 53
-          - protocol: TCP
-            port: 53
-    cilium:
-      policyType: CiliumNetworkPolicy
-      # policyType: CiliumClusterwideNetworkPolicy
-      ingress: []
-      egress: []
-      # egress:
-      #   - toEndpoints:
-      #       - matchLabels:
-      #           k8s:io.kubernetes.pod.namespace: emuplane
-      #           k8s:app.kubernetes.io/part-of: emuplane
-      #           k8s:emuplane.io/role-emulator: "true"
-      #     toPorts:
-      #       - ports:
-      #           - port: "4566"
-      #             protocol: TCP
-      #   - toPorts:
-      #       - ports:
-      #           - port: "53"
-      #             protocol: UDP
 
 web:
   clientUrl: ""
@@ -559,59 +462,6 @@ web:
     minReplicas: 1
     maxReplicas: 3
     targetCPUUtilizationPercentage: 80
-  networkPolicy:
-    enabled: false
-    provider: default
-    # provider: cilium
-    policyTypes:
-      - Ingress
-      - Egress
-    ingress:
-      - ports:
-          - protocol: TCP
-            port: 4570
-    egress:
-      - to:
-          - podSelector:
-              matchLabels:
-                emuplane.io/role-gateway: "true"
-                app.kubernetes.io/part-of: emuplane
-        ports:
-          - protocol: TCP
-            port: 4571
-      - ports:
-          - protocol: UDP
-            port: 53
-          - protocol: TCP
-            port: 53
-    cilium:
-      policyType: CiliumNetworkPolicy
-      # policyType: CiliumClusterwideNetworkPolicy
-      ingress: []
-      # ingress:
-      #   - toPorts:
-      #       - ports:
-      #           - port: "4570"
-      #             protocol: TCP
-      egress: []
-      # egress:
-      #   - toEndpoints:
-      #       - matchLabels:
-      #           k8s:io.kubernetes.pod.namespace: emuplane
-      #           k8s:app.kubernetes.io/part-of: emuplane
-      #           k8s:emuplane.io/role-gateway: "true"
-      #     toPorts:
-      #       - ports:
-      #           - port: "4571"
-      #             protocol: TCP
-
-# How clients reach the console (:4570) and gateway (:4571). One of:
-#   apigateway   - a Gateway API Gateway + two HTTPRoutes (default; `gateway` is an alias).
-#   ingress      - an Ingress with a host per port.
-#   loadbalancer - a Service of type LoadBalancer (pin the IP via annotations).
-#   none         - ClusterIP only; reach it with `kubectl port-forward`.
-# consoleUrl/gatewayUrl default to the published address; with `none` they say
-# localhost and assume a port-forward.
 exposure:
   type: apigateway
   className: cilium

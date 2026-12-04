@@ -85,7 +85,8 @@ def test_argo_cd_renders_the_control_and_the_emulator():
         "http://ministack.emuplane-emulator.svc.cluster.local:4566"
     )
     for name in ("gateway", "bootstrap", "web", "full"):
-        assert control_values[name]["networkPolicy"]["enabled"] is True
+        assert name not in control_values, f"{name} carries its own values again"
+    assert control_values["global"]["networkPolicy"]["enabled"] is True
 
     emulator = elements["emuplane-emulator"]
     assert emulator["namespace"] == "emuplane-emulator"
@@ -1295,9 +1296,8 @@ def test_a_chart_that_waits_for_ministack_may_reach_it():
         )
         if not waits:
             continue
-        # A chart may carry a default-deny as well as its component policy; the one that
-        # waits for MiniStack is the one that has to allow it. Rules may be values, so
-        # the install values count as a source too.
+        # One policy per chart, whose rules may be values; the install values
+        # therefore count as a source too.
         sources = [policy.read_text(encoding="utf-8") for policy in directory.glob("*networkpolicy.yaml.tpl")]
         install = installs.get(directory.parent.name)
         if install and install.is_file():
@@ -1358,16 +1358,76 @@ def test_each_namespace_gets_the_admission_it_needs():
     assert values["namespace"]["podSecurityEnforce"] == "privileged"
 
 
-def test_the_umbrella_can_close_the_namespace():
-    """Default-deny is opt-in, and composes with the per-component allow rules."""
+def test_the_umbrella_has_one_policy_source():
+    """`global.networkPolicy` is the only rule set; the components carry none."""
     values = _load(KUBERNETES / "helm/emuplane/values.yaml")
-    assert values["global"]["networkPolicy"]["defaultDeny"] is False
-    assert values["global"]["networkPolicy"]["provider"] == "default"
-    template = (KUBERNETES / "helm/emuplane/templates/networkpolicy.yaml.tpl").read_text(
+    policy = values["global"]["networkPolicy"]
+    assert policy["enabled"] is False
+    assert policy["provider"] == "default"
+    assert policy["policyTypes"] == ["Ingress", "Egress"]
+    assert policy["egress"]
+    for name in ("full", "gateway", "bootstrap", "web"):
+        assert "networkPolicy" not in values[name], name
+    # MiniStack keeps its own: it usually runs in another namespace.
+    assert "networkPolicy" in values["ministack"]
+    template = (KUBERNETES / "helm/emuplane/templates/full-networkpolicy.yaml.tpl").read_text(
         encoding="utf-8"
     )
-    assert "podSelector: {}" in template
-    assert "- Ingress" in template and "- Egress" in template
+    assert "$global.networkPolicy" in template
+    for chart in ("emuplane-gateway", "emuplane-web", "emuplane-bootstrap"):
+        policy = (KUBERNETES / "helm" / chart / "templates/networkpolicy.yaml.tpl").read_text(
+            encoding="utf-8"
+        )
+        assert 'hasKey $global "networkPolicy"' in policy, chart
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_one_global_policy_renders_once_per_workload():
+    """Every control workload is selected by its own pod selector, from one rule set."""
+
+    def documents(*settings):
+        result = subprocess.run(
+            [
+                shutil.which("helm"),
+                "template",
+                "emuplane",
+                str(KUBERNETES / "helm/emuplane"),
+                "--namespace",
+                "emuplane",
+                "--set",
+                "global.networkPolicy.enabled=true",
+                "--set",
+                "global.ministack.enabled=false",
+                "--set",
+                "global.backendUrl=http://ministack:4566",
+                *settings,
+            ],
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 0, result.stderr
+        return [document for document in yaml.safe_load_all(result.stdout) if document]
+
+    rules = [{"ports": [{"protocol": "TCP", "port": 4570}, {"protocol": "TCP", "port": 4571}]}]
+    split = documents("--set", "global.microservices.enabled=true")
+    names = {
+        document["metadata"]["name"]
+        for document in split
+        if document["kind"] == "NetworkPolicy"
+    }
+    assert names == {"gateway", "web", "bootstrap"}
+    for document in split:
+        if document["kind"] != "NetworkPolicy":
+            continue
+        assert document["spec"]["ingress"] == rules
+        assert document["spec"]["egress"][0]["ports"] == [{"protocol": "TCP", "port": 4566}]
+    # The all-in-one pod is the same rule set, selected on its own role.
+    full = next(
+        document
+        for document in documents()
+        if document["kind"] == "NetworkPolicy" and document["metadata"]["name"] == "emuplane"
+    )
+    assert full["spec"]["podSelector"]["matchLabels"]["emuplane.io/role-gateway"] == "true"
 
 
 def test_the_console_reaches_the_emulator_only_through_the_gateway():

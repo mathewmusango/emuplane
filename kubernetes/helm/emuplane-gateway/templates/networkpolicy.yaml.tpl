@@ -1,7 +1,10 @@
-{{- if .Values.networkPolicy.enabled }}
-{{- $cilium := .Values.networkPolicy.cilium | default dict }}
+{{- $global := .Values.global | default dict }}
+{{- $np := .Values.networkPolicy | default dict }}
+{{- if hasKey $global "networkPolicy" }}{{ $np = $global.networkPolicy }}{{ end }}
+{{- if $np.enabled }}
+{{- $cilium := $np.cilium | default dict }}
 {{- $kind := $cilium.policyType | default "CiliumNetworkPolicy" }}
-{{- if eq (.Values.networkPolicy.provider | default "default") "cilium" }}
+{{- if eq ($np.provider | default "default") "cilium" }}
 apiVersion: cilium.io/v2
 kind: {{ $kind }}
 metadata:
@@ -36,12 +39,12 @@ spec:
       app.kubernetes.io/part-of: emuplane
       emuplane.io/role-gateway: "true"
   policyTypes:
-{{ toYaml .Values.networkPolicy.policyTypes | indent 4 }}
-{{- with .Values.networkPolicy.ingress }}
+{{ toYaml $np.policyTypes | indent 4 }}
+{{- with $np.ingress }}
   ingress:
 {{ toYaml . | indent 4 }}
 {{- end }}
-{{- with .Values.networkPolicy.egress }}
+{{- with $np.egress }}
   egress:
 {{ toYaml . | indent 4 }}
 {{- end }}
