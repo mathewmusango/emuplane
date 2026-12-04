@@ -61,6 +61,11 @@ full:
   backendUrl: http://ministack:4566
   configMapName: emuplane-config
   secretName: emuplane-secrets
+  # Annotations on the pod. With the shared Secret there is no per-release
+  # checksum to roll the pod on rotation, so point Reloader at it (or restart):
+  # podAnnotations:
+  #   reloader.stakater.com/auto: "true"
+  podAnnotations: {}
   image:
     repository: ghcr.io/mathewmusango/emuplane
     tag: 0.13.0

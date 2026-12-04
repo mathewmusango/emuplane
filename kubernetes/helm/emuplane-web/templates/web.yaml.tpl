@@ -20,8 +20,11 @@ spec:
         app.kubernetes.io/name: web
         app.kubernetes.io/part-of: emuplane
         emuplane.io/role-console: "true"
-{{- if or (not .Values.configMapName) (not .Values.secretName) }}
+{{- if or .Values.podAnnotations (not .Values.configMapName) (not .Values.secretName) }}
       annotations:
+{{- with .Values.podAnnotations }}
+{{ toYaml . | indent 8 }}
+{{- end }}
 {{- if not .Values.configMapName }}
         checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml.tpl") . | sha256sum }}
 {{- end }}

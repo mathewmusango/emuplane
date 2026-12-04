@@ -424,6 +424,38 @@ def test_a_cilium_provider_renders_a_cilium_policy():
     assert policy["spec"]["egress"] == []
 
 
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_pod_annotations_reach_the_pod_template():
+    """A pre-created Secret has no checksum, so a pod annotation is the rotation hook."""
+    cases = (
+        ("emuplane-gateway", "podAnnotations", True),
+        ("emuplane-web", "podAnnotations", True),
+        ("emuplane", "full.podAnnotations", False),
+    )
+    for chart, key, checksum in cases:
+        result = subprocess.run(
+            [
+                shutil.which("helm"),
+                "template",
+                chart,
+                str(KUBERNETES / "helm" / chart),
+                "--set-json",
+                key + '={"example.com/note":"rotated"}',
+            ],
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 0, chart + result.stderr
+        deployment = next(
+            document
+            for document in yaml.safe_load_all(result.stdout)
+            if document and document["kind"] == "Deployment"
+        )
+        annotations = deployment["spec"]["template"]["metadata"]["annotations"]
+        assert annotations["example.com/note"] == "rotated", chart
+        assert ("checksum/config" in annotations) is checksum, chart
+
+
 def test_each_install_carries_its_methods():
     """Every install directory holds the chart's two install methods."""
     for install in ("bootstrap", "emuplane", "gateway", "ministack", "web"):

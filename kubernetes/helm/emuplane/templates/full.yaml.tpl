@@ -22,6 +22,10 @@ spec:
         app.kubernetes.io/part-of: emuplane
         emuplane.io/role-gateway: "true"
         emuplane.io/role-console: "true"
+{{- with .Values.full.podAnnotations }}
+      annotations:
+{{ toYaml . | indent 8 }}
+{{- end }}
     spec:
       automountServiceAccountToken: false
       serviceAccountName: {{ default "emuplane" .Values.full.serviceAccount.name }}

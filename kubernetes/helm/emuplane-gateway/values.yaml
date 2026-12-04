@@ -37,6 +37,12 @@ configMapName: ""
 secretName: ""
 # secretName: emuplane-secrets
 
+# Annotations on the pod. With a pre-created Secret there is no checksum to roll
+# the pod on rotation, so point Reloader at it (or restart after rotating):
+# podAnnotations:
+#   reloader.stakater.com/auto: "true"
+podAnnotations: {}
+
 # The AppArmor profile every pod asks for. Empty omits the field, which works on
 # any node; set `RuntimeDefault` where AppArmor is enforced.
 appArmorProfile: ""
