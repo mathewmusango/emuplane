@@ -11,5 +11,5 @@ dependencies:
 - name: emuplane-web
   repository: file://../emuplane-web
   version: 0.13.0
-digest: sha256:245f8bfdf876185adb2cd7e9ae120bb8eca6b4e21b95d35df24d316d2f9e6714
-generated: "2026-12-04T16:01:31.075102773+03:00"
+digest: sha256:b46b8369160bcb1db58e126b686339027c9d3cd98913ebcf8f2105cf7526157c
+generated: "2026-12-04T17:15:56.119821939+03:00"

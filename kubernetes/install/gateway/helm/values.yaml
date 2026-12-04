@@ -1,5 +1,5 @@
 # The gateway alone, against the emulator's headless Service.
-backendUrl: http://ministack.emuplane-emulator.svc.cluster.local:4566
+backendUrl: http://ministack.ministack.svc.cluster.local:4566
 # The public addresses the UI shows and reset e-mails link to. The default is the
 # port-forward case; set them to the route when an Ingress fronts it.
 # gatewayUrl: https://gateway.example.com
@@ -16,7 +16,7 @@ networkPolicy:
     - to:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: emuplane-emulator
+              kubernetes.io/metadata.name: ministack
           podSelector:
             matchLabels:
               emuplane.io/role-emulator: "true"

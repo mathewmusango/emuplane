@@ -23,7 +23,7 @@ spec:
     helm:
       releaseName: bootstrap
       values: |
-        backendUrl: http://ministack.emuplane-emulator.svc.cluster.local:4566
+        backendUrl: http://ministack.ministack.svc.cluster.local:4566
         appArmorProfile: ""
         networkPolicy:
           enabled: true
@@ -31,7 +31,7 @@ spec:
             - to:
                 - namespaceSelector:
                     matchLabels:
-                      kubernetes.io/metadata.name: emuplane-emulator
+                      kubernetes.io/metadata.name: ministack
                   podSelector:
                     matchLabels:
                       emuplane.io/role-emulator: "true"

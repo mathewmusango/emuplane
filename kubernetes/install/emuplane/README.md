@@ -19,19 +19,19 @@ kubectl apply -f kubernetes/install/emuplane/argo-cd/applicationset.yaml
 # Helm, everything in one namespace (the all-in-one image)
 helm install emuplane kubernetes/helm/emuplane \
   --namespace emuplane --create-namespace \
-  --set global.ministack.enabled=true
+  --set global.emulator.enabled=true
 
 # Helm, everything in one namespace (the role images)
 helm install emuplane kubernetes/helm/emuplane \
   --namespace emuplane --create-namespace \
   --set global.microservices.enabled=true \
-  --set global.ministack.enabled=true
+  --set global.emulator.enabled=true
 
 # Helm, the emulator in its own namespace (the ApplicationSet's values)
-kubectl create namespace emuplane-emulator
-kubectl label namespace emuplane-emulator pod-security.kubernetes.io/enforce=privileged
-helm install emuplane-emulator kubernetes/helm/ministack \
-  --namespace emuplane-emulator \
+kubectl create namespace ministack
+kubectl label namespace ministack pod-security.kubernetes.io/enforce=privileged
+helm install ministack kubernetes/helm/ministack \
+  --namespace ministack \
   -f kubernetes/install/ministack/helm/values.yaml
 helm install emuplane kubernetes/helm/emuplane \
   --namespace emuplane --create-namespace \
@@ -49,7 +49,7 @@ enforced.
 `kubernetes/install/ministack/` is the emulator on its own, for a cluster that
 runs no control plane. A control plane in a different cluster points
 `global.backendUrl` at that cluster's routable Service and leaves
-`global.ministack.enabled=false`.
+`global.emulator.enabled=false`.
 
 The ApplicationSet is one way to keep the release on a cluster; each Application
 owns its namespace through `managedNamespaceMetadata`, and `pss` selects the

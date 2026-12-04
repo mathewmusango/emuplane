@@ -3,10 +3,10 @@
 
 global:
   # One address for the emulator, wherever it runs. Empty derives
-  # `http://ministack:4566` when `global.ministack.enabled`; set it (or a
+  # `http://ministack:4566` when `global.emulator.enabled`; set it (or a
   # component's own `backendUrl`) when the emulator is elsewhere.
   backendUrl: ""
-  # backendUrl: http://ministack.emuplane-emulator.svc.cluster.local:4566
+  # backendUrl: http://ministack.ministack.svc.cluster.local:4566
   # The gateway address the console calls.
   clientUrl: ""
   # clientUrl: http://gateway:4571
@@ -138,11 +138,13 @@ global:
   # renders the gateway + web role images. MiniStack and bootstrap run in both.
   microservices:
     enabled: false
-  # Bundle the emulator in this release. Off by default, so the umbrella fronts an
+  # Bundle an emulator in this release. Off by default, so the umbrella fronts an
   # emulator installed elsewhere and `global.backendUrl` must name it; set true to
-  # bundle MiniStack, and the address defaults to `http://ministack:4566`.
-  ministack:
+  # bundle one, and the address defaults to `http://ministack:4566`.
+  emulator:
     enabled: false
+    # The bundled emulator; `default` is MiniStack.
+    type: default
   # One ConfigMap and Secret for the whole release, built from these values;
   # every component mounts them instead of generating its own.
   configMapName: emuplane-config
@@ -150,9 +152,9 @@ global:
 
 # The all-in-one shape. Rendered whenever `global.microservices.enabled` is
 # false, so it has no switch of its own.
-full:
+emuplane:
   backendUrl: ""
-  # backendUrl: http://ministack:4566
+  # backendUrl: http://ministack.ministack.svc.cluster.local:4566
   appArmorProfile: ""
   # appArmorProfile: RuntimeDefault
   image:
@@ -188,8 +190,127 @@ full:
   #   reloader.stakater.com/auto: "true"
   podAnnotations: {}
 
-# The emulator, bundled when `global.ministack.enabled` is true.
-ministack:
+emuplane-web:
+  clientUrl: ""
+  # clientUrl: http://gateway:4571
+  appArmorProfile: ""
+  # appArmorProfile: RuntimeDefault
+  podAnnotations: {}
+  # podAnnotations:
+  #   reloader.stakater.com/auto: "true"
+  image:
+    repository: ghcr.io/mathewmusango/emuplane
+    tag: 0.13.0-web
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+  serviceAccount:
+    create: true
+    name: ""
+    # name: web
+    annotations: {}
+    # annotations:
+    #   example.com/annotation: value
+  podDisruptionBudget:
+    enabled: false
+    minAvailable: 1
+  autoscaling:
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 3
+    targetCPUUtilizationPercentage: 80
+
+emuplane-gateway:
+  backendUrl: ""
+  # backendUrl: http://ministack.ministack.svc.cluster.local:4566
+  appArmorProfile: ""
+  # appArmorProfile: RuntimeDefault
+  podAnnotations: {}
+  # podAnnotations:
+  #   reloader.stakater.com/auto: "true"
+  image:
+    repository: ghcr.io/mathewmusango/emuplane
+    tag: 0.13.0-gateway
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+  serviceAccount:
+    create: true
+    name: ""
+    # name: gateway
+    annotations: {}
+    # annotations:
+    #   example.com/annotation: value
+  podDisruptionBudget:
+    enabled: false
+    minAvailable: 1
+  autoscaling:
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 3
+    targetCPUUtilizationPercentage: 80
+
+emuplane-bootstrap:
+  backendUrl: ""
+  # backendUrl: http://ministack.ministack.svc.cluster.local:4566
+  appArmorProfile: ""
+  # appArmorProfile: RuntimeDefault
+  image:
+    repository: ghcr.io/mathewmusango/emuplane
+    tag: 0.13.0-bootstrap
+    pullPolicy: IfNotPresent
+  imagePullSecrets: []
+  # imagePullSecrets:
+  #   - name: regcred
+  extraEnv: []
+  # extraEnv:
+  #   - name: USE_SSL
+  #     value: "1"
+  extraEnvFrom: []
+  # extraEnvFrom:
+  #   - configMapRef:
+  #       name: extra
+  job:
+    backoffLimit: 10
+    ttlSecondsAfterFinished: ""
+    # ttlSecondsAfterFinished: 600
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+  nodeSelector: {}
+  # nodeSelector:
+  #   disk: ssd
+  tolerations: []
+  # tolerations:
+  #   - key: dedicated
+  #     operator: Exists
+  affinity: {}
+  # affinity:
+  #   nodeAffinity: {}
+  priorityClassName: ""
+  # priorityClassName: high-priority
+  serviceAccount:
+    create: true
+    name: ""
+    # name: bootstrap
+    annotations: {}
+    # annotations:
+    #   example.com/annotation: value
+
+# The emulator, bundled when `global.emulator.enabled` is true.
+emulator-ministack:
   appArmorProfile: ""
   # appArmorProfile: RuntimeDefault
   # A privileged Docker daemon for the container-backed services; needs a
@@ -215,15 +336,17 @@ ministack:
       limits:
         cpu: "2"
         memory: 2Gi
-  # Headless reaches the dynamic EKS ports. Put your own routable Service or
-  # Ingress in front when another cluster has to reach 4566.
+  # Headless resolves the Service to the pod IP, which is how an emulated EKS
+  # cluster's dynamic port is reached from another pod; `backendUrl` names the
+  # Service on 4566 either way. Put your own routable Service or Ingress in front
+  # when another cluster has to reach 4566.
   service:
     headless: false
     annotations: {}
     # annotations:
     #   example.com/annotation: value
   host: ""
-  # host: ministack.emuplane-emulator.svc.cluster.local
+  # host: ministack.ministack.svc.cluster.local
   terminationGracePeriodSeconds: 30
   # Create the release namespace from the chart, with the admission label dind
   # needs. Helm will not adopt a namespace it did not create, so an existing
@@ -231,7 +354,7 @@ ministack:
   namespace:
     create: false
     name: ""
-    # name: emuplane-emulator
+    # name: ministack
     podSecurityEnforce: privileged
   image:
     repository: docker.io/ministackorg/ministack
@@ -342,124 +465,6 @@ ministack:
       #           - port: "53"
       #             protocol: TCP
 
-gateway:
-  backendUrl: ""
-  # backendUrl: http://ministack:4566
-  appArmorProfile: ""
-  # appArmorProfile: RuntimeDefault
-  podAnnotations: {}
-  # podAnnotations:
-  #   reloader.stakater.com/auto: "true"
-  image:
-    repository: ghcr.io/mathewmusango/emuplane
-    tag: 0.13.0-gateway
-  resources:
-    requests:
-      cpu: 50m
-      memory: 64Mi
-    limits:
-      cpu: 500m
-      memory: 256Mi
-  serviceAccount:
-    create: true
-    name: ""
-    # name: gateway
-    annotations: {}
-    # annotations:
-    #   example.com/annotation: value
-  podDisruptionBudget:
-    enabled: false
-    minAvailable: 1
-  autoscaling:
-    enabled: false
-    minReplicas: 1
-    maxReplicas: 3
-    targetCPUUtilizationPercentage: 80
-
-bootstrap:
-  backendUrl: ""
-  # backendUrl: http://ministack:4566
-  appArmorProfile: ""
-  # appArmorProfile: RuntimeDefault
-  image:
-    repository: ghcr.io/mathewmusango/emuplane
-    tag: 0.13.0-bootstrap
-    pullPolicy: IfNotPresent
-  imagePullSecrets: []
-  # imagePullSecrets:
-  #   - name: regcred
-  extraEnv: []
-  # extraEnv:
-  #   - name: USE_SSL
-  #     value: "1"
-  extraEnvFrom: []
-  # extraEnvFrom:
-  #   - configMapRef:
-  #       name: extra
-  job:
-    backoffLimit: 10
-    ttlSecondsAfterFinished: ""
-    # ttlSecondsAfterFinished: 600
-  resources:
-    requests:
-      cpu: 100m
-      memory: 128Mi
-    limits:
-      cpu: 500m
-      memory: 256Mi
-  nodeSelector: {}
-  # nodeSelector:
-  #   disk: ssd
-  tolerations: []
-  # tolerations:
-  #   - key: dedicated
-  #     operator: Exists
-  affinity: {}
-  # affinity:
-  #   nodeAffinity: {}
-  priorityClassName: ""
-  # priorityClassName: high-priority
-  serviceAccount:
-    create: true
-    name: ""
-    # name: bootstrap
-    annotations: {}
-    # annotations:
-    #   example.com/annotation: value
-
-web:
-  clientUrl: ""
-  # clientUrl: http://gateway:4571
-  appArmorProfile: ""
-  # appArmorProfile: RuntimeDefault
-  podAnnotations: {}
-  # podAnnotations:
-  #   reloader.stakater.com/auto: "true"
-  image:
-    repository: ghcr.io/mathewmusango/emuplane
-    tag: 0.13.0-web
-  resources:
-    requests:
-      cpu: 100m
-      memory: 128Mi
-    limits:
-      cpu: 500m
-      memory: 256Mi
-  serviceAccount:
-    create: true
-    name: ""
-    # name: web
-    annotations: {}
-    # annotations:
-    #   example.com/annotation: value
-  podDisruptionBudget:
-    enabled: false
-    minAvailable: 1
-  autoscaling:
-    enabled: false
-    minReplicas: 1
-    maxReplicas: 3
-    targetCPUUtilizationPercentage: 80
 # How clients reach the console (:4570) and gateway (:4571). One of:
 #   ingress - an Ingress with a host per port.
 #   none    - ClusterIP only; reach it with `kubectl port-forward`.

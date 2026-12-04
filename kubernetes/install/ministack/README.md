@@ -13,15 +13,15 @@ Application that applies them.
 kubectl apply -f kubernetes/install/ministack/argo-cd/application.yaml
 
 # Helm from a checkout, with the same values the Application carries
-helm install emuplane-emulator kubernetes/helm/ministack \
-  --namespace emuplane-emulator --create-namespace --take-ownership \
+helm install ministack kubernetes/helm/ministack \
+  --namespace ministack --create-namespace --take-ownership \
   --set namespace.create=true \
   -f kubernetes/install/ministack/helm/values.yaml
 
 # Helm from the published repository (the values file still comes from a checkout)
 helm repo add emuplane https://mathewmusango.github.io/emuplane/charts
-helm install emuplane-emulator emuplane/ministack \
-  --namespace emuplane-emulator --create-namespace --take-ownership \
+helm install ministack emuplane/ministack \
+  --namespace ministack --create-namespace --take-ownership \
   --set namespace.create=true \
   -f kubernetes/install/ministack/helm/values.yaml
 ```
@@ -43,7 +43,7 @@ through `managedNamespaceMetadata`, and the Helm commands above create it with
 namespace yourself and drop `namespace.create`:
 
 ```bash
-kubectl label --overwrite namespace emuplane-emulator \
+kubectl label --overwrite namespace ministack \
   pod-security.kubernetes.io/enforce=privileged
 ```
 

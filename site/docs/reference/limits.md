@@ -348,7 +348,7 @@ MiniStack starts those containers through a Docker API. A pod has none, so witho
 `dind.enabled=true` puts a privileged `docker:dind` sidecar in the emulator pod; that pod
 must live in a namespace that admits `privileged`
 (`pod-security.kubernetes.io/enforce=privileged`), which is why the shipped deployment
-gives MiniStack its own `emuplane-emulator` namespace and keeps the control plane at
+gives MiniStack its own `ministack` namespace and keeps the control plane at
 `baseline`. The emulated EKS API server listens on a port MiniStack assigns at
 `CreateCluster`, so the pod needs a headless Service for another pod to reach it; a laptop
 needs `kubectl port-forward`. `dind.persistence.enabled` keeps `/var/lib/docker` across a
@@ -359,7 +359,7 @@ With `networkPolicy.enabled`, the bundled policies are namespace-scoped and admi
 port 4566 from the gateway, the all-in-one image and the bootstrap Job. The selectors match
 `emuplane.io/role-*` plus `part-of`; the all-in-one pod carries both `role-gateway` and
 `role-console`, so one gateway peer covers it. A split deployment
-(the control in `emuplane`, the emulator in `emuplane-emulator`) needs a
+(the control in `emuplane`, the emulator in `ministack`) needs a
 `namespaceSelector` on both sides, and an EKS client needs the dynamic port admitted as
 well; leave the policies off or extend the `ingress`/`egress` lists with those rules.
 NetworkPolicy matches labels, not identity: a pod in the same namespace with the same
@@ -378,11 +378,11 @@ and KVM.
 For the split with policies on, add an `ingress` peer to the emulator's
 `networkPolicy.ingress` that carries `namespaceSelector` for `emuplane` plus the control's
 `podSelector`, and give the control's egress a peer with `namespaceSelector` for
-`emuplane-emulator`. `kubernetes/install/ministack/helm/values.yaml` and
+`ministack`. `kubernetes/install/ministack/helm/values.yaml` and
 `kubernetes/install/emuplane/helm/values.yaml` are the worked examples.
 
 Cross-cluster works for the emulator API through a routable Service; the headless Service
-and the dynamic EKS ports are cluster-local, and a LoadBalancer exposes only 4566.
+and the dynamic EKS ports are cluster-local, and anything routable exposes only 4566.
 
 ### Bedrock Agent versions have no create route
 

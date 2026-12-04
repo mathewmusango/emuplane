@@ -34,7 +34,7 @@ PUBLISHED = (
     "emuplane-web",
     "ministack",
 )
-ALIASES = {"bootstrap", "gateway", "web", "ministack", "full"}
+ALIASES = {"emulator-ministack"}
 URL = "https://mathewmusango.github.io/emuplane/charts"
 
 NAME = re.compile(r"^name:[ \t]*(\S+)[ \t]*$", re.MULTILINE)
@@ -89,8 +89,10 @@ def check() -> list[str]:
         name = dep.get("name", "")
         if dep.get("repository") != f"file://../{name}":
             problems.append(f"emuplane: {name} is not wired as file://../{name}")
-        if dep.get("alias") not in ALIASES:
-            problems.append(f"emuplane: {name} has no alias for the values")
+        # The values key is the chart name, or an explicit alias when it differs.
+        alias = dep.get("alias")
+        if alias and alias not in ALIASES:
+            problems.append(f"emuplane: {name} has an unknown alias {alias}")
         if dep.get("version") != version:
             problems.append(f"emuplane: {name} is pinned at {dep.get('version')}, site serves {version}")
     return problems

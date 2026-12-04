@@ -1,5 +1,5 @@
 {{- $global := .Values.global | default dict }}
-{{- if and .Values.full.autoscaling.enabled (not (dig "microservices" "enabled" false $global)) }}
+{{- if and .Values.emuplane.autoscaling.enabled (not (dig "microservices" "enabled" false $global)) }}
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
@@ -11,13 +11,13 @@ spec:
     apiVersion: apps/v1
     kind: Deployment
     name: emuplane
-  minReplicas: {{ .Values.full.autoscaling.minReplicas }}
-  maxReplicas: {{ .Values.full.autoscaling.maxReplicas }}
+  minReplicas: {{ .Values.emuplane.autoscaling.minReplicas }}
+  maxReplicas: {{ .Values.emuplane.autoscaling.maxReplicas }}
   metrics:
     - type: Resource
       resource:
         name: cpu
         target:
           type: Utilization
-          averageUtilization: {{ .Values.full.autoscaling.targetCPUUtilizationPercentage }}
+          averageUtilization: {{ .Values.emuplane.autoscaling.targetCPUUtilizationPercentage }}
 {{- end }}

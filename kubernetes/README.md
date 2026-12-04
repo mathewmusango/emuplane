@@ -62,13 +62,13 @@ objects. MiniStack and the bootstrap Job run in both shapes.
 helm dependency build kubernetes/helm/emuplane
 helm install emuplane kubernetes/helm/emuplane \
   --namespace emuplane --create-namespace \
-  --set global.ministack.enabled=true
+  --set global.emulator.enabled=true
 
 # the role-image split (gateway + web instead of the all-in-one)
 helm install emuplane kubernetes/helm/emuplane \
   --namespace emuplane --create-namespace \
   --set global.microservices.enabled=true \
-  --set global.ministack.enabled=true
+  --set global.emulator.enabled=true
 
 # one component on its own
 helm install ministack kubernetes/helm/ministack \
@@ -87,8 +87,8 @@ copy, so the charts are the only workload source.
 
 The ApplicationSet renders the control plane and the emulator as separate Applications.
 The control carries the chart's shape switch (`microservices: true` is the role images,
-`false` the all-in-one image); the emulator is the `ministack` chart in its own
-`emuplane-emulator` namespace, with dind and a headless Service. `install/ministack/`
+`false` the all-in-one image); the emulator is an Application named `ministack` in the
+`ministack` namespace running the `ministack` chart, with dind and a headless Service. `install/ministack/`
 holds the emulator's own Application for a cluster with no control plane. An Application
 applied from the 0.13.0 manifests is not owned by the set: strip its finalizer and delete
 it first, or the delete cascades to the workloads.
@@ -102,20 +102,20 @@ helm repo add emuplane https://mathewmusango.github.io/emuplane/charts
 helm repo update
 helm install emuplane emuplane/emuplane \
   --namespace emuplane --create-namespace \
-  --set global.ministack.enabled=true
+  --set global.emulator.enabled=true
 ```
 
 MiniStack is not bundled unless you ask for it: the control plane fronts an emulator
 installed elsewhere (another namespace, cluster or chart) and `global.backendUrl` must
-name it. `--set global.ministack.enabled=true` bundles the emulator in the release
+name it. `--set global.emulator.enabled=true` bundles the emulator in the release
 namespace, and the address then defaults to `http://ministack:4566`.
 
 `emuplane-bootstrap`, `emuplane-gateway`, `emuplane-web` and `ministack` are installable
 on their own; a published chart bundles its dependencies.
 
 MiniStack is a **StatefulSet** (one pod, `volumeClaimTemplates`); there is no Deployment
-path. Storage is a new volume via `ministack.persistence.storageClass` or an existing PVC
-via `ministack.persistence.existingClaim`.
+path. Storage is a new volume via `emulator-ministack.persistence.storageClass` or an existing PVC
+via `emulator-ministack.persistence.existingClaim`.
 
 To let MiniStack start ECS/EKS/DocumentDB/RDS containers, give it a Docker API:
 `dind.enabled=true` adds a privileged `docker:dind` sidecar behind a shared socket. Without
@@ -145,22 +145,22 @@ namespace). An explicit empty list isolates that direction; an omitted key does 
 `emuplane.io/role-<role>`; the all-in-one pod carries `role-gateway` and `role-console`,
 so one peer covers both. A same-namespace peer
 is a bare `podSelector`; the split install adds a `namespaceSelector` for `emuplane` on the
-emulator and for `emuplane-emulator` on the control's egress. Every empty value in a
+emulator and for `ministack` on the control's egress. Every empty value in a
 chart's `values.yaml` has a YAML example below it.
 
 ```bash
-kubectl create namespace emuplane-emulator
-kubectl label namespace emuplane-emulator pod-security.kubernetes.io/enforce=privileged
-helm install emuplane-emulator emuplane/ministack --namespace emuplane-emulator \
+kubectl create namespace ministack
+kubectl label namespace ministack pod-security.kubernetes.io/enforce=privileged
+helm install ministack emuplane/ministack --namespace ministack \
   --set dind.enabled=true --set service.headless=true \
-  --set host=ministack.emuplane-emulator.svc.cluster.local
+  --set host=ministack.ministack.svc.cluster.local
 helm install emuplane emuplane/emuplane --namespace emuplane --create-namespace \
-  --set global.ministack.enabled=false \
-  --set global.backendUrl=http://ministack.emuplane-emulator.svc.cluster.local:4566
+  --set global.emulator.enabled=false \
+  --set global.backendUrl=http://ministack.ministack.svc.cluster.local:4566
 ```
 
 The headless Service resolves to the pod IP, so an emulated EKS cluster's dynamic port is
-reachable from another pod; from a laptop, `kubectl -n emuplane-emulator port-forward
+reachable from another pod; from a laptop, `kubectl -n ministack port-forward
 pod/ministack-0 <port>`. `namespace.create=true` makes the emulator chart own and label
 its namespace (add `--take-ownership` when it already exists). `dind.persistence.enabled`
 keeps the nested containers across a restart; on an overlay-backed volume (k3s
@@ -169,7 +169,7 @@ keeps the nested containers across a restart; on an overlay-backed volume (k3s
 The same chart works in another cluster: put your own routable Service or Ingress in
 front of `ministack` (its Service is ClusterIP or headless) and
 `--set global.backendUrl=http://<address>:4566` on the control, with
-`global.ministack.enabled=false`. A headless Service is in-cluster only; anything routable
+`global.emulator.enabled=false`. A headless Service is in-cluster only; anything routable
 serves 4566 and not the dynamic EKS ports. Every component chart renders on its own; the umbrella
 disables one through a `Chart.yaml` condition, not a child `enabled` value.
 
@@ -191,8 +191,8 @@ kubectl -n emuplane port-forward service/gateway 4571
 The same localhost defaults are in the chart's ConfigMap; set `consoleUrl`/
 `gatewayUrl` when clients reach the pods directly.
 
-MiniStack storage: `ministack.persistence.storageClass` provisions a new volume, or
-`ministack.persistence.existingClaim` reuses an existing PVC (Deployment or StatefulSet).
+MiniStack storage: `emulator-ministack.persistence.storageClass` provisions a new volume, or
+`emulator-ministack.persistence.existingClaim` reuses an existing PVC (Deployment or StatefulSet).
 
 Each component ships its own Service, ServiceAccount and PodDisruptionBudget; the PDB is
 off by default (`podDisruptionBudget.enabled`). The control workloads share one

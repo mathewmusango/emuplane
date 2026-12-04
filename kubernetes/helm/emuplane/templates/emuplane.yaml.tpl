@@ -10,7 +10,7 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "2"
 spec:
-{{- if not .Values.full.autoscaling.enabled }}
+{{- if not .Values.emuplane.autoscaling.enabled }}
   replicas: 1
 {{- end }}
   selector:
@@ -23,30 +23,30 @@ spec:
         app.kubernetes.io/part-of: emuplane
         emuplane.io/role-gateway: "true"
         emuplane.io/role-console: "true"
-{{- with .Values.full.podAnnotations }}
+{{- with .Values.emuplane.podAnnotations }}
       annotations:
 {{ toYaml . | indent 8 }}
 {{- end }}
     spec:
       automountServiceAccountToken: false
-      serviceAccountName: {{ default "emuplane" .Values.full.serviceAccount.name }}
+      serviceAccountName: {{ default "emuplane" .Values.emuplane.serviceAccount.name }}
       securityContext:
         runAsNonRoot: true
         seccompProfile:
           type: RuntimeDefault
-{{- with (default (dig "appArmorProfile" "" (.Values.global | default dict)) .Values.full.appArmorProfile) }}
+{{- with (default (dig "appArmorProfile" "" (.Values.global | default dict)) .Values.emuplane.appArmorProfile) }}
         appArmorProfile:
           type: {{ . }}
 {{- end }}
       initContainers:
         - name: wait-for-ministack
-          image: "{{ .Values.full.image.repository }}:{{ .Values.full.image.tag }}"
+          image: "{{ .Values.emuplane.image.repository }}:{{ .Values.emuplane.image.tag }}"
           command:
             - python3
             - -c
             - |
               import sys, time, urllib.request
-              url = "{{ include "emuplane.full.backendUrl" . }}/_ministack/health"
+              url = "{{ include "emuplane.app.backendUrl" . }}/_ministack/health"
               for attempt in range(1, 91):
                   try:
                       urllib.request.urlopen(url, timeout=3)
@@ -65,15 +65,15 @@ spec:
               drop: ["ALL"]
       containers:
         - name: emuplane
-          image: "{{ .Values.full.image.repository }}:{{ .Values.full.image.tag }}"
+          image: "{{ .Values.emuplane.image.repository }}:{{ .Values.emuplane.image.tag }}"
           envFrom:
             - configMapRef:
-                name: {{ include "emuplane.full.configMapName" . }}
+                name: {{ include "emuplane.app.configMapName" . }}
             - secretRef:
-                name: {{ include "emuplane.full.secretName" . }}
+                name: {{ include "emuplane.app.secretName" . }}
           env:
             - name: EP_STORE_URL
-              value: {{ include "emuplane.full.backendUrl" . | quote }}
+              value: {{ include "emuplane.app.backendUrl" . | quote }}
 {{- $pwSecret := include "emuplane.mailPasswordSecret" . }}
 {{- if $pwSecret }}
             - name: EP_MAIL_PASSWORD
@@ -111,7 +111,7 @@ spec:
             capabilities:
               drop: ["ALL"]
           resources:
-{{ toYaml .Values.full.resources | indent 12 }}
+{{ toYaml .Values.emuplane.resources | indent 12 }}
           volumeMounts:
             - name: tmp
               mountPath: /tmp

@@ -3,9 +3,11 @@
 global:
   microservices:
     enabled: true
-  backendUrl: http://ministack.emuplane-emulator.svc.cluster.local:4566
-  ministack:
+  backendUrl: http://ministack.ministack.svc.cluster.local:4566
+  emulator:
     enabled: false
+    # The bundled emulator; `default` is MiniStack.
+    type: default
   appArmorProfile: ""
   # One rule set for the control workloads; the emulator sits in another
   # namespace, so its peer carries a namespaceSelector.
@@ -15,7 +17,7 @@ global:
       - to:
           - namespaceSelector:
               matchLabels:
-                kubernetes.io/metadata.name: emuplane-emulator
+                kubernetes.io/metadata.name: ministack
             podSelector:
               matchLabels:
                 emuplane.io/role-emulator: "true"

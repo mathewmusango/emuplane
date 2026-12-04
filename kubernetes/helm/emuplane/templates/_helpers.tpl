@@ -10,26 +10,26 @@
 {{- default (default "http://ministack:4566" .Values.backendUrl) $global -}}
 {{- end }}
 
-{{- define "emuplane.full.backendUrl" -}}
+{{- define "emuplane.app.backendUrl" -}}
 {{- $global := .Values.global | default dict -}}
 {{- $bundled := true -}}
-{{- if hasKey $global "ministack" -}}{{- $bundled = (dig "ministack" "enabled" true $global) -}}{{- end -}}
-{{- $url := default (dig "backendUrl" "" $global) (default "" .Values.full.backendUrl) -}}
+{{- if hasKey $global "emulator" -}}{{- $bundled = (dig "emulator" "enabled" false $global) -}}{{- end -}}
+{{- $url := default (dig "backendUrl" "" $global) (default "" .Values.emuplane.backendUrl) -}}
 {{- if and (not $url) (not $bundled) -}}
-{{- fail "set global.backendUrl when global.ministack.enabled is false" -}}
+{{- fail "set global.backendUrl when global.emulator.enabled is false" -}}
 {{- end -}}
 {{- default "http://ministack:4566" $url -}}
 {{- end }}
 
 {{/* The shared ConfigMap/Secret: the global name, then the full value, else generated. */}}
-{{- define "emuplane.full.configMapName" -}}
+{{- define "emuplane.app.configMapName" -}}
 {{- $global := .Values.global | default dict -}}
-{{- default (default "" .Values.full.configMapName) (dig "configMapName" "" $global) -}}
+{{- default (default "" .Values.emuplane.configMapName) (dig "configMapName" "" $global) -}}
 {{- end }}
 
-{{- define "emuplane.full.secretName" -}}
+{{- define "emuplane.app.secretName" -}}
 {{- $global := .Values.global | default dict -}}
-{{- default (default "" .Values.full.secretName) (dig "secretName" "" $global) -}}
+{{- default (default "" .Values.emuplane.secretName) (dig "secretName" "" $global) -}}
 {{- end }}
 
 {{/* The Secret holding EP_MAIL_PASSWORD: set `global.mail.passwordSecret` so the components see it too. */}}

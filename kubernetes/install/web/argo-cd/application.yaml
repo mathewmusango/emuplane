@@ -24,7 +24,7 @@ spec:
       releaseName: web
       values: |
         clientUrl: http://gateway:4571
-        backendUrl: http://ministack.emuplane-emulator.svc.cluster.local:4566
+        backendUrl: http://ministack.ministack.svc.cluster.local:4566
         appArmorProfile: ""
         networkPolicy:
           enabled: true

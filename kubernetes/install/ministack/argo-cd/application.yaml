@@ -3,7 +3,7 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: emuplane-emulator
+  name: ministack
   namespace: argocd
   finalizers:
     - resources-finalizer.argocd.argoproj.io
@@ -15,19 +15,19 @@ spec:
   project: default
   destination:
     server: https://kubernetes.default.svc
-    namespace: emuplane-emulator
+    namespace: ministack
   source:
     repoURL: https://github.com/mathewmusango/emuplane.git
     targetRevision: v0.13.0
     path: kubernetes/helm/ministack
     helm:
-      releaseName: emuplane-emulator
+      releaseName: ministack
       values: |
         dind:
           enabled: true
         service:
           headless: true
-        host: ministack.emuplane-emulator.svc.cluster.local
+        host: ministack.ministack.svc.cluster.local
         terminationGracePeriodSeconds: 60
         appArmorProfile: ""
         networkPolicy:

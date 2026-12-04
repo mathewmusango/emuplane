@@ -22,8 +22,9 @@ dind:
       cpu: "2"
       memory: 2Gi
 
-# Headless reaches the dynamic EKS ports; a routable `type` serves another
-# cluster.
+# The Service is ClusterIP, or headless when `headless` is true: headless resolves
+# to the pod IP, which is how an emulated EKS cluster's dynamic port is reached
+# from another pod. Port 4566 works either way.
 service:
   headless: false
   annotations: {}
@@ -31,7 +32,7 @@ service:
   #   example.com/annotation: value
 
 host: ""
-# host: ministack.emuplane-emulator.svc.cluster.local
+# host: ministack.ministack.svc.cluster.local
 
 # IANA zone; an offset like GMT+3 is POSIX and means UTC-3, so use the name.
 timezone: Africa/Nairobi
@@ -45,7 +46,7 @@ terminationGracePeriodSeconds: 30
 namespace:
   create: false
   name: ""
-  # name: emuplane-emulator
+  # name: ministack
   podSecurityEnforce: privileged
 
 # The AppArmor profile every pod asks for. Empty omits the field, which works on
