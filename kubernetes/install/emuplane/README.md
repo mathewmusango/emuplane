@@ -18,12 +18,14 @@ kubectl apply -f kubernetes/install/emuplane/argo-cd/applicationset.yaml
 
 # Helm, everything in one namespace (the all-in-one image)
 helm install emuplane kubernetes/helm/emuplane \
-  --namespace emuplane --create-namespace
+  --namespace emuplane --create-namespace \
+  --set global.ministack.enabled=true
 
 # Helm, everything in one namespace (the role images)
 helm install emuplane kubernetes/helm/emuplane \
   --namespace emuplane --create-namespace \
-  --set global.microservices.enabled=true
+  --set global.microservices.enabled=true \
+  --set global.ministack.enabled=true
 
 # Helm, the emulator in its own namespace (the ApplicationSet's values)
 kubectl create namespace emuplane-emulator
