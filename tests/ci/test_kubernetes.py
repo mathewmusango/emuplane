@@ -69,17 +69,16 @@ def test_one_shape_switch_defaults_to_the_full_image():
 
 
 def test_argo_cd_renders_the_control_and_the_emulator():
-    """One ApplicationSet, two Applications: the control at baseline, the emulator privileged."""
-    manifest = _load(KUBERNETES / "install/emuplane/argo-cd/applicationset.yaml")
-    assert manifest["kind"] == "ApplicationSet"
-    spec = manifest["spec"]
-    elements = {element["name"]: element for element in spec["generators"][0]["list"]["elements"]}
-    assert set(elements) == {"emuplane", "ministack"}
-
-    control = elements["emuplane"]
-    assert control["namespace"] == "emuplane"
-    assert control["pss"] == "baseline"
-    control_values = yaml.safe_load(control["helmValues"])
+    """Two Applications, one file each: the control at baseline, the emulator privileged."""
+    control = _load(KUBERNETES / "install/emuplane/argo-cd/application.yaml")
+    assert control["kind"] == "Application"
+    assert control["metadata"]["name"] == "emuplane"
+    spec = control["spec"]
+    assert spec["destination"]["namespace"] == "emuplane"
+    assert spec["source"]["path"] == "kubernetes/helm/emuplane"
+    labels = spec["syncPolicy"]["managedNamespaceMetadata"]["labels"]
+    assert labels["pod-security.kubernetes.io/enforce"] == "baseline"
+    control_values = yaml.safe_load(spec["source"]["helm"]["values"])
     assert "emulator" not in control_values["global"]
     assert control_values["global"]["microservices"]["enabled"] is True
     assert control_values["global"]["backendUrl"] == (
@@ -89,10 +88,11 @@ def test_argo_cd_renders_the_control_and_the_emulator():
         assert name not in control_values, f"{name} carries its own values again"
     assert control_values["global"]["networkPolicy"]["enabled"] is True
 
-    emulator = elements["ministack"]
-    assert emulator["namespace"] == "ministack"
-    assert emulator["pss"] == "privileged"
-    emulator_values = yaml.safe_load(emulator["helmValues"])
+    emulator = _load(KUBERNETES / "install/ministack/argo-cd/application.yaml")
+    assert emulator["metadata"]["name"] == "ministack"
+    es = emulator["spec"]
+    assert es["destination"]["namespace"] == "ministack"
+    emulator_values = yaml.safe_load(es["source"]["helm"]["values"])
     assert emulator_values["dind"]["enabled"] is True
     assert emulator_values["service"]["headless"] is True
     assert emulator_values["host"] == "ministack.ministack.svc.cluster.local"
@@ -108,12 +108,9 @@ def test_argo_cd_renders_the_control_and_the_emulator():
         for peer in peers
     )
     assert all(rule["ports"] == [{"protocol": "TCP", "port": 4566}] for rule in ingress)
-
-    template = spec["template"]["spec"]
-    assert template["source"]["path"] == "{{.path}}"
-    assert template["destination"]["namespace"] == "{{.namespace}}"
-    labels = template["syncPolicy"]["managedNamespaceMetadata"]["labels"]
-    assert labels["pod-security.kubernetes.io/enforce"] == "{{.pss}}"
+    assert es["syncPolicy"]["managedNamespaceMetadata"]["labels"] == {
+        "pod-security.kubernetes.io/enforce": "privileged"
+    }
 
 
 def test_the_emulator_can_be_installed_alone_in_another_cluster():
@@ -136,7 +133,7 @@ def test_the_argo_installs_pin_the_release_the_site_serves():
     """A tag, not `main`: an install file applies the release it ships with."""
     version = json.loads((ROOT / "site" / "versions.json").read_text(encoding="utf-8"))[0]
     for path in (
-        KUBERNETES / "install/emuplane/argo-cd/applicationset.yaml",
+        KUBERNETES / "install/emuplane/argo-cd/application.yaml",
         KUBERNETES / "install/ministack/argo-cd/application.yaml",
         KUBERNETES / "install/bootstrap/argo-cd/application.yaml",
         KUBERNETES / "install/gateway/argo-cd/application.yaml",
@@ -149,29 +146,17 @@ def test_the_argo_installs_pin_the_release_the_site_serves():
 
 
 def test_the_emulator_values_agree_across_the_installs():
-    """The ApplicationSet element, the Application and the Helm values file carry one set."""
-    applications = _load(KUBERNETES / "install/emuplane/argo-cd/applicationset.yaml")
-    element = next(
-        item
-        for item in applications["spec"]["generators"][0]["list"]["elements"]
-        if item["name"] == "ministack"
-    )
-    values = yaml.safe_load(element["helmValues"])
+    """The Application and the Helm values file carry one set."""
     standalone = _load(KUBERNETES / "install/ministack/argo-cd/application.yaml")
-    assert yaml.safe_load(standalone["spec"]["source"]["helm"]["values"]) == values
+    values = yaml.safe_load(standalone["spec"]["source"]["helm"]["values"])
     assert _load(KUBERNETES / "install/ministack/helm/values.yaml") == values
 
 
-def test_the_control_values_match_the_application_set():
-    """The Helm values and the ApplicationSet's control element are one set."""
-    applications = _load(KUBERNETES / "install/emuplane/argo-cd/applicationset.yaml")
-    element = next(
-        item
-        for item in applications["spec"]["generators"][0]["list"]["elements"]
-        if item["name"] == "emuplane"
-    )
+def test_the_control_values_match_the_application():
+    """The Helm values and the Application are one set."""
+    application = _load(KUBERNETES / "install/emuplane/argo-cd/application.yaml")
     assert _load(KUBERNETES / "install/emuplane/helm/values.yaml") == yaml.safe_load(
-        element["helmValues"]
+        application["spec"]["source"]["helm"]["values"]
     )
 
 
@@ -1377,13 +1362,12 @@ def test_every_workload_pins_apparmor():
 
 def test_each_namespace_gets_the_admission_it_needs():
     """The control plane holds at baseline; the dind namespace is privileged."""
-    applications = _load(KUBERNETES / "install/emuplane/argo-cd/applicationset.yaml")
-    elements = {
-        element["name"]: element
-        for element in applications["spec"]["generators"][0]["list"]["elements"]
-    }
-    assert elements["emuplane"]["pss"] == "baseline"
-    assert elements["ministack"]["pss"] == "privileged"
+    def admission(path):
+        labels = _load(path)["spec"]["syncPolicy"]["managedNamespaceMetadata"]["labels"]
+        return labels["pod-security.kubernetes.io/enforce"]
+
+    assert admission(KUBERNETES / "install/emuplane/argo-cd/application.yaml") == "baseline"
+    assert admission(KUBERNETES / "install/ministack/argo-cd/application.yaml") == "privileged"
     values = _load(KUBERNETES / "helm/ministack/values.yaml")
     assert values["namespace"]["podSecurityEnforce"] == "privileged"
 

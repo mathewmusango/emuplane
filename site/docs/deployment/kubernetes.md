@@ -108,7 +108,7 @@ helm install emuplane emuplane/emuplane \
 everything lands in `default`. The published umbrella bundles its component charts, so the
 repository fetch is the only one. `--create-namespace` creates a bare namespace; label
 it `pod-security.kubernetes.io/enforce=baseline` for the admission the Argo CD
-ApplicationSet applies.
+Application applies.
 
 ### One microservice at a time
 
@@ -199,43 +199,33 @@ not cross clusters without exposing its assigned port yourself.
 
 ## Argo CD
 
-One ApplicationSet ships, rendering two Applications. `emuplane` in the `emuplane`
-namespace is the control plane (`microservices: true`) with its own emulator disabled;
-`ministack` in the `ministack` namespace runs the emulator chart with `dind.enabled`,
-a headless Service and `host` set to that Service. Each element names the admission its
-namespace needs (`pss: baseline` and `pss: privileged`), which `managedNamespaceMetadata`
-applies when Argo creates the namespace.
+Two Applications ship, one per install: `emuplane` in the `emuplane` namespace
+(baseline) is the control plane (`microservices: true`, `global.backendUrl`); `ministack`
+in the `ministack` namespace runs the emulator chart with `dind.enabled`, a headless
+Service and `host` set to that Service (privileged). Each names the admission its
+namespace needs through `managedNamespaceMetadata`, which Argo applies when it creates
+the namespace.
 
 ```bash
-kubectl apply -f kubernetes/install/emuplane/argo-cd/applicationset.yaml
+kubectl apply -f kubernetes/install/emuplane/argo-cd/application.yaml
+kubectl apply -f kubernetes/install/ministack/argo-cd/application.yaml
 ```
 
-It points at the charts at the release tag (not `main`) and sets `global.backendUrl` to
-the emulator's Service, so the control reaches it across namespaces. It also enables the
-single `global.networkPolicy` and supplies the cross-namespace peers (the emulator's
+They point at the charts at the release tag (not `main`). The control's values set
+`global.backendUrl` to the emulator's Service, so it reaches it across namespaces, and
+enable the single `global.networkPolicy` with the cross-namespace peers (the emulator's
 `ingress` admits the `emuplane` namespace on 4566; the control's `egress` names
-`ministack`), so the policies only bite once `global.networkPolicy.enabled` is
-on. `microservices: true` in the control's values renders
+`ministack`). `microservices: true` renders
 the role images and `false` the all-in-one image. Point `destination` at your target
 cluster with a private override. `release-plan` moves `targetRevision` with each release.
 
 The emulator's PVC is namespace-scoped, so the split starts a new store. An existing
-`emuplane` Application keeps its PVC (`data-ministack-0`) in `emuplane` until you remove
+`emuplane` release keeps its PVC (`data-ministack-0`) in `emuplane` until you remove
 it; copy anything you need before relying on the new emulator.
 
-An Application applied from the 0.13.0 manifests is not owned by the ApplicationSet, so
-Argo CD will not adopt it. Remove it first — strip its finalizer, or the delete cascades
-to the workloads it manages:
-
-```bash
-kubectl -n argocd patch application emuplane --type=merge \
-  -p '{"metadata":{"finalizers":null}}'
-kubectl -n argocd delete application emuplane
-kubectl apply -f kubernetes/install/emuplane/argo-cd/applicationset.yaml
-```
-
-The delete orphans the control's resources, and the ApplicationSet's first sync adopts
-them. The emulator is a new install, not a moved one.
+An `Application/emuplane` applied from the 0.13.0 manifests has the same name, and
+`kubectl apply` replaces its spec in place. The emulator is a new install, not a moved
+one.
 
 A second cluster can take the emulator alone, with no control plane:
 

@@ -5,8 +5,8 @@ chart and release.
 
 | Directory | What it is |
 | --- | --- |
-| `argo-cd/` | the ApplicationSet (control at baseline, emulator at privileged) |
-| `helm/` | the values the ApplicationSet applies, for `helm install` |
+| `argo-cd/` | the Application (the control at `baseline`) |
+| `helm/` | the values the Application applies, for `helm install` |
 
 From a checkout, build the umbrella's dependencies once, then:
 
@@ -14,7 +14,7 @@ From a checkout, build the umbrella's dependencies once, then:
 helm dependency build kubernetes/helm/emuplane
 
 # Argo CD
-kubectl apply -f kubernetes/install/emuplane/argo-cd/applicationset.yaml
+kubectl apply -f kubernetes/install/emuplane/argo-cd/application.yaml
 
 # Helm, the control plane against an emulator in the same namespace
 helm install emuplane kubernetes/helm/emuplane \
@@ -27,7 +27,7 @@ helm install emuplane kubernetes/helm/emuplane \
   --set global.microservices.enabled=true \
   --set global.backendUrl=http://ministack:4566
 
-# Helm, the emulator in its own namespace (the ApplicationSet's values)
+# Helm, the emulator in its own namespace (the install's values)
 kubectl create namespace ministack
 kubectl label namespace ministack pod-security.kubernetes.io/enforce=privileged
 helm install ministack kubernetes/helm/ministack \
@@ -50,6 +50,5 @@ enforced.
 release, in the control's namespace or in `ministack`, and point
 `global.backendUrl` at its Service.
 
-The ApplicationSet is one way to keep the release on a cluster; each Application
-owns its namespace through `managedNamespaceMetadata`, and `pss` selects the
-admission it needs.
+The Application is one way to keep the release on a cluster; it owns its namespace
+through `managedNamespaceMetadata`, which selects the admission it needs.

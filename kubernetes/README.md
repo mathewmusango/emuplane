@@ -77,24 +77,23 @@ helm install ministack kubernetes/helm/ministack \
   --namespace emuplane --create-namespace \
   -f kubernetes/install/ministack/helm/values.yaml
 
-# with Argo CD: apply the ApplicationSet to the cluster that runs Argo CD, then point
-# destination at your target cluster (a private override; see below)
-kubectl apply -f kubernetes/install/emuplane/argo-cd/applicationset.yaml
+# with Argo CD: the control's Application, then point destination at your target
+# cluster (a private override; see below)
+kubectl apply -f kubernetes/install/emuplane/argo-cd/application.yaml
 
-# with Argo CD: the emulator alone, in its own cluster
+# with Argo CD: the emulator, in its own cluster or namespace
 kubectl apply -f kubernetes/install/ministack/argo-cd/application.yaml
 ```
 
 Helm and the Argo CD installs are the two ways in; there is no committed manifest
 copy, so the charts are the only workload source.
 
-The ApplicationSet renders the control plane and the emulator as separate Applications.
-The control carries the chart's shape switch (`microservices: true` is the role images,
-`false` the all-in-one image); the emulator is an Application named `ministack` in the
-`ministack` namespace running the `ministack` chart, with dind and a headless Service. `install/ministack/`
-holds the emulator's own Application for a cluster with no control plane. An Application
-applied from the 0.13.0 manifests is not owned by the set: strip its finalizer and delete
-it first, or the delete cascades to the workloads.
+Two Applications ship, one per install: `emuplane` in the control's namespace at
+`baseline`, `ministack` in `ministack` at `privileged`. The control carries the chart's
+shape switch (`microservices: true` is the role images, `false` the all-in-one image) and
+`global.backendUrl`; the emulator runs the `ministack` chart with dind and a headless
+Service. An `Application/emuplane` from the 0.13.0 manifests has the same name and is
+replaced in place by `kubectl apply`.
 
 ### From the chart repository
 
@@ -216,7 +215,7 @@ Every committed file is generic, and every shape has a gitignored place for a
 cluster-specific override, like `.env` and `compose.lab.yml`:
 
 - helm: `values.local.yaml` / `values.lab.yaml` in a chart
-- argo-cd: `application.local.yaml` / `application.lab.yaml` beside the Application or ApplicationSet
+- argo-cd: `application.local.yaml` / `application.lab.yaml` beside the Application
 - credentials: any `*.kubeconfig`
 
 ## Limits

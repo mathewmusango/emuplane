@@ -4,7 +4,7 @@ One directory per installation, each with the chart's two install methods:
 
 ```
 install/<component>/
-  argo-cd/   the Application or ApplicationSet
+  argo-cd/   the Application
   helm/      the values, for `helm install`
 ```
 
