@@ -78,11 +78,17 @@ full:
   podDisruptionBudget:
     enabled: false
     minAvailable: 1
+  # The HPA owns the replica count when it is on. The all-in-one image keeps
+  # sessions in memory, so scale it only behind sticky routing.
   autoscaling:
     enabled: false
     minReplicas: 1
     maxReplicas: 3
     targetCPUUtilizationPercentage: 80
+    # Memory is opt-in: a Python process rarely returns freed memory to the OS, so a
+    # memory target tends to scale out and stay out. Watch it; drive on CPU.
+    targetMemoryUtilizationPercentage: ""
+    # targetMemoryUtilizationPercentage: 80
   networkPolicy:
     enabled: false
     # Directions the policy isolates; an isolated direction with no rules denies it.

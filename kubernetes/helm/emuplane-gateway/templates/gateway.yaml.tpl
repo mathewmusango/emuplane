@@ -8,7 +8,9 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "2"
 spec:
+{{- if not .Values.autoscaling.enabled }}
   replicas: 1
+{{- end }}
   selector:
     matchLabels:
       app.kubernetes.io/name: gateway

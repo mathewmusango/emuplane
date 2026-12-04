@@ -62,11 +62,18 @@ podDisruptionBudget:
   enabled: false
   minAvailable: 1
 
+# The HPA owns the replica count when it is on. The console keeps sessions in
+# memory, so scale it only behind sticky routing: two replicas sign each other's
+# users out and their session saves overwrite one another.
 autoscaling:
   enabled: false
   minReplicas: 1
   maxReplicas: 3
   targetCPUUtilizationPercentage: 80
+  # Memory is opt-in: a Python process rarely returns freed memory to the OS, so a
+  # memory target tends to scale out and stay out. Watch it; drive on CPU.
+  targetMemoryUtilizationPercentage: ""
+  # targetMemoryUtilizationPercentage: 80
 
 networkPolicy:
   enabled: false
