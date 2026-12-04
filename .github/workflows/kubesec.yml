@@ -6,12 +6,12 @@ on:
   push:
     branches: [main]
     paths:
-      - "kubernetes/**"
+      - "charts/**"
       - ".github/workflows/kubesec.yml"
   pull_request:
     branches: [main]
     paths:
-      - "kubernetes/**"
+      - "charts/**"
       - ".github/workflows/kubesec.yml"
   schedule:
     - cron: "29 5 * * 4"
@@ -47,8 +47,8 @@ jobs:
           VALUES: ${{ matrix.values }}
         run: |
           set -euo pipefail
-          helm dependency build kubernetes/helm/emuplane
-          helm template emuplane kubernetes/helm/emuplane \
+          helm dependency build charts/emuplane
+          helm template emuplane charts/emuplane \
             --namespace emuplane --set "$VALUES" > "$RUNNER_TEMP/rendered.yaml"
       - name: Kubesec
         uses: controlplaneio/kubesec-action@43d0ddff5ffee89a6bb9f29b64cd865411137b14

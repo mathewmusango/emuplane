@@ -19,7 +19,7 @@ spec:
   source:
     repoURL: https://github.com/mathewmusango/emuplane.git
     targetRevision: v0.13.0
-    path: kubernetes/helm/emuplane-bootstrap
+    path: charts/emuplane-bootstrap
     helm:
       releaseName: bootstrap
       values: |

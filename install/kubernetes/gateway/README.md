@@ -10,18 +10,18 @@ The gateway in the control namespace, against an emulator installed from
 
 ```bash
 # Argo CD
-kubectl apply -f kubernetes/install/gateway/argo-cd/application.yaml
+kubectl apply -f install/kubernetes/gateway/argo-cd/application.yaml
 
 # Helm from a checkout
 kubectl create namespace emuplane
-helm install gateway kubernetes/helm/emuplane-gateway \
+helm install gateway charts/emuplane-gateway \
   --namespace emuplane \
-  -f kubernetes/install/gateway/helm/values.yaml
+  -f install/kubernetes/gateway/helm/values.yaml
 
 # Helm from the published repository (the values file still comes from a checkout)
 helm install gateway emuplane/emuplane-gateway \
   --namespace emuplane \
-  -f kubernetes/install/gateway/helm/values.yaml
+  -f install/kubernetes/gateway/helm/values.yaml
 ```
 
 `backendUrl` is the emulator's headless Service. With `networkPolicy.enabled`,

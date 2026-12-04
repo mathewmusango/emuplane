@@ -7,9 +7,11 @@
 # Kubernetes: cluster-specific applications, values and credentials are private,
 # like compose.lab.yml and .env. Every committed file is generic; an override for
 # your own cluster goes in one of these.
-kubernetes/**/*.local.yaml
-kubernetes/**/*.lab.yaml
-kubernetes/helm/**/charts/*.tgz
+charts/**/*.local.yaml
+install/kubernetes/**/*.local.yaml
+charts/**/*.lab.yaml
+install/kubernetes/**/*.lab.yaml
+charts/**/charts/*.tgz
 site/static/charts/
 *.kubeconfig
 *.bak

@@ -11,18 +11,18 @@ chart and release.
 From a checkout, build the umbrella's dependencies once, then:
 
 ```bash
-helm dependency build kubernetes/helm/emuplane
+helm dependency build charts/emuplane
 
 # Argo CD
-kubectl apply -f kubernetes/install/emuplane/argo-cd/application.yaml
+kubectl apply -f install/kubernetes/emuplane/argo-cd/application.yaml
 
 # Helm, the control plane against an emulator in the same namespace
-helm install emuplane kubernetes/helm/emuplane \
+helm install emuplane charts/emuplane \
   --namespace emuplane --create-namespace \
   --set global.backendUrl=http://ministack:4566
 
 # Helm, the role images
-helm install emuplane kubernetes/helm/emuplane \
+helm install emuplane charts/emuplane \
   --namespace emuplane --create-namespace \
   --set global.microservices.enabled=true \
   --set global.backendUrl=http://ministack:4566
@@ -30,12 +30,12 @@ helm install emuplane kubernetes/helm/emuplane \
 # Helm, the emulator in its own namespace (the install's values)
 kubectl create namespace ministack
 kubectl label namespace ministack pod-security.kubernetes.io/enforce=privileged
-helm install ministack kubernetes/helm/ministack \
+helm install ministack charts/ministack \
   --namespace ministack \
-  -f kubernetes/install/ministack/helm/values.yaml
-helm install emuplane kubernetes/helm/emuplane \
+  -f install/kubernetes/ministack/helm/values.yaml
+helm install emuplane charts/emuplane \
   --namespace emuplane --create-namespace \
-  -f kubernetes/install/emuplane/helm/values.yaml
+  -f install/kubernetes/emuplane/helm/values.yaml
 ```
 
 The published charts work the same way: `helm repo add emuplane
@@ -46,7 +46,7 @@ already exists. The chart defaults and the install's values set `appArmorProfile
 AppArmor-less node need; set `RuntimeDefault` on each component where AppArmor is
 enforced.
 
-`kubernetes/install/ministack/` is the emulator on its own: install it as its own
+`install/kubernetes/ministack/` is the emulator on its own: install it as its own
 release, in the control's namespace or in `ministack`, and point
 `global.backendUrl` at its Service.
 

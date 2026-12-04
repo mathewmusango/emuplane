@@ -378,8 +378,8 @@ and KVM.
 For the split with policies on, add an `ingress` peer to the emulator's
 `networkPolicy.ingress` that carries `namespaceSelector` for `emuplane` plus the control's
 `podSelector`, and give the control's egress a peer with `namespaceSelector` for
-`ministack`. `kubernetes/install/ministack/helm/values.yaml` and
-`kubernetes/install/emuplane/helm/values.yaml` are the worked examples.
+`ministack`. `install/kubernetes/ministack/helm/values.yaml` and
+`install/kubernetes/emuplane/helm/values.yaml` are the worked examples.
 
 Cross-cluster works for the emulator API through a routable Service; the headless Service
 and the dynamic EKS ports are cluster-local, and anything routable exposes only 4566.

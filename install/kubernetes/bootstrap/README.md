@@ -10,18 +10,18 @@ The Job that creates Emuplane's own tables, against an emulator installed from
 
 ```bash
 # Argo CD
-kubectl apply -f kubernetes/install/bootstrap/argo-cd/application.yaml
+kubectl apply -f install/kubernetes/bootstrap/argo-cd/application.yaml
 
 # Helm from a checkout
 kubectl create namespace emuplane
-helm install bootstrap kubernetes/helm/emuplane-bootstrap \
+helm install bootstrap charts/emuplane-bootstrap \
   --namespace emuplane \
-  -f kubernetes/install/bootstrap/helm/values.yaml
+  -f install/kubernetes/bootstrap/helm/values.yaml
 
 # Helm from the published repository (the values file still comes from a checkout)
 helm install bootstrap emuplane/emuplane-bootstrap \
   --namespace emuplane \
-  -f kubernetes/install/bootstrap/helm/values.yaml
+  -f install/kubernetes/bootstrap/helm/values.yaml
 ```
 
 `backendUrl` is the emulator's headless Service, so the Job reaches a MiniStack

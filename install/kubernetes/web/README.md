@@ -11,18 +11,18 @@ The console in the control namespace, against the gateway from `../gateway/`
 
 ```bash
 # Argo CD
-kubectl apply -f kubernetes/install/web/argo-cd/application.yaml
+kubectl apply -f install/kubernetes/web/argo-cd/application.yaml
 
 # Helm from a checkout
 kubectl create namespace emuplane
-helm install web kubernetes/helm/emuplane-web \
+helm install web charts/emuplane-web \
   --namespace emuplane \
-  -f kubernetes/install/web/helm/values.yaml
+  -f install/kubernetes/web/helm/values.yaml
 
 # Helm from the published repository (the values file still comes from a checkout)
 helm install web emuplane/emuplane-web \
   --namespace emuplane \
-  -f kubernetes/install/web/helm/values.yaml
+  -f install/kubernetes/web/helm/values.yaml
 ```
 
 `clientUrl` is the gateway's Service, and the `wait-for-gateway` init holds the

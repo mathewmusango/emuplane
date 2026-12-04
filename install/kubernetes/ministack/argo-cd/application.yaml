@@ -19,7 +19,7 @@ spec:
   source:
     repoURL: https://github.com/mathewmusango/emuplane.git
     targetRevision: v0.13.0
-    path: kubernetes/helm/ministack
+    path: charts/ministack
     helm:
       releaseName: ministack
       values: |

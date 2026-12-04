@@ -70,24 +70,24 @@ jobs:
           sed -i "s|ghcr.io/mathewmusango/emuplane:[0-9][0-9.]*|ghcr.io/mathewmusango/emuplane:${tag#v}|" docker-compose.socket.yml
           sed -i "s|ghcr.io/mathewmusango/emuplane:[0-9][0-9.]*|ghcr.io/mathewmusango/emuplane:${tag#v}|" docker-compose.roles.yml
           # Bumps the Helm values image tags, leaving the emulator's tag alone.
-          if [ -d kubernetes/helm ]; then
-            find kubernetes/helm -type f -name 'values.yaml' -print0 \
+          if [ -d charts ]; then
+            find charts -type f -name 'values.yaml' -print0 \
               | xargs -0 -r sed -i -E "s~(tag:[[:space:]]*\"?)[0-9]+\.[0-9]+\.[0-9]+(-(web|gateway|bootstrap))?[[:space:]]*$~\\1${tag#v}\\2~g"
           fi
           # Moves every chart version with the release, the umbrella's pins included.
-          for chart in kubernetes/helm/*/Chart.yaml; do
+          for chart in charts/*/Chart.yaml; do
             sed -i -E "s|^version: .*|version: ${tag#v}|" "$chart"
             case "$chart" in
               */ministack/Chart.yaml) ;;
               *) sed -i -E "s|^appVersion: .*|appVersion: \"${tag#v}\"|" "$chart" ;;
             esac
           done
-          sed -i -E "s|^    version: [0-9]+\.[0-9]+\.[0-9]+|    version: ${tag#v}|" kubernetes/helm/emuplane/Chart.yaml
+          sed -i -E "s|^    version: [0-9]+\.[0-9]+\.[0-9]+|    version: ${tag#v}|" charts/emuplane/Chart.yaml
           # The version bump changes the dependency digest, and the docs deploy builds
           # the published charts from this lock.
-          helm dependency update kubernetes/helm/emuplane
+          helm dependency update charts/emuplane
           # The Argo CD installs apply the tag they ship with.
-          find kubernetes/install -type f -name '*.yaml' -print0 \
+          find install/kubernetes -type f -name '*.yaml' -print0 \
             | xargs -0 -r sed -i -E "s|^([[:space:]]*)targetRevision: .*$|\1targetRevision: ${tag}|"
           # Pages that name a release follow it, like the compose pins.
           pages=$(grep -rl "ghcr.io/mathewmusango/emuplane:" site/docs || true)

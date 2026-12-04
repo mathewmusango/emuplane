@@ -33,7 +33,7 @@ itself; each role is its own chart at `helm/<component>/`, so it can be installe
 | `helm/emuplane-web` | the console |
 
 The umbrella names the role charts as `file://` dependencies, so a checkout builds them
-once before it renders: `helm dependency build kubernetes/helm/emuplane` (writes
+once before it renders: `helm dependency build charts/emuplane` (writes
 gitignored `.tgz` files under `charts/`). Argo CD runs that build itself when a render
 needs it.
 
@@ -61,28 +61,28 @@ objects. MiniStack and the bootstrap Job run in both shapes.
 
 ```bash
 # the control plane (the all-in-one image by default)
-helm dependency build kubernetes/helm/emuplane
-helm install emuplane kubernetes/helm/emuplane \
+helm dependency build charts/emuplane
+helm install emuplane charts/emuplane \
   --namespace emuplane --create-namespace \
   --set global.backendUrl=http://ministack:4566
 
 # the role-image split (gateway + web instead of the all-in-one)
-helm install emuplane kubernetes/helm/emuplane \
+helm install emuplane charts/emuplane \
   --namespace emuplane --create-namespace \
   --set global.microservices.enabled=true \
   --set global.backendUrl=http://ministack:4566
 
 # the emulator, its own release (same namespace above, or `ministack` below)
-helm install ministack kubernetes/helm/ministack \
+helm install ministack charts/ministack \
   --namespace emuplane --create-namespace \
-  -f kubernetes/install/ministack/helm/values.yaml
+  -f install/kubernetes/ministack/helm/values.yaml
 
 # with Argo CD: the control's Application, then point destination at your target
 # cluster (a private override; see below)
-kubectl apply -f kubernetes/install/emuplane/argo-cd/application.yaml
+kubectl apply -f install/kubernetes/emuplane/argo-cd/application.yaml
 
 # with Argo CD: the emulator, in its own cluster or namespace
-kubectl apply -f kubernetes/install/ministack/argo-cd/application.yaml
+kubectl apply -f install/kubernetes/ministack/argo-cd/application.yaml
 ```
 
 Helm and the Argo CD installs are the two ways in; there is no committed manifest

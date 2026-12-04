@@ -27,5 +27,5 @@ The three topologies are the same charts with different values:
 The umbrella never includes the emulator: one Helm release is one namespace. Every
 control topology names the emulator's Service with `global.backendUrl`.
 
-The charts under `../helm/` are the only workload source; there is no committed
+The charts under `charts/` are the only workload source; there is no committed
 plain-manifest copy to drift.

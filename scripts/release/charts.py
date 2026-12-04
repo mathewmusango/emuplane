@@ -24,7 +24,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-HELM = ROOT / "kubernetes" / "helm"
+HELM = ROOT / "charts"
 UMBRELLA = HELM / "emuplane"
 # What a user installs by name.
 PUBLISHED = (
@@ -73,7 +73,7 @@ def check() -> list[str]:
     for name in PUBLISHED:
         path = HELM / name / "Chart.yaml"
         if not path.is_file():
-            problems.append(f"{name}: no chart at kubernetes/helm/{name}")
+            problems.append(f"{name}: no chart at charts/{name}")
             continue
         text = path.read_text(encoding="utf-8")
         declared = NAME.search(text)

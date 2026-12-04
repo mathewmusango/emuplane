@@ -35,17 +35,17 @@ Helm carries the two shapes as one value, so the set does not double.
 
 | Folder | What it is |
 | --- | --- |
-| `kubernetes/helm/` | the `emuplane` umbrella and one chart per component; the shape is `global.microservices.enabled`, not a folder |
-| `kubernetes/install/emuplane/` | the control plane: `argo-cd/` and `helm/` |
-| `kubernetes/install/ministack/` | the emulator alone: `argo-cd/` and `helm/` |
-| `kubernetes/install/bootstrap/` | the first-setup Job alone: `argo-cd/` and `helm/` |
-| `kubernetes/install/gateway/` | the gateway alone: `argo-cd/` and `helm/` |
-| `kubernetes/install/web/` | the console alone: `argo-cd/` and `helm/` |
+| `charts/` | the `emuplane` umbrella and one chart per component; the shape is `global.microservices.enabled`, not a folder |
+| `install/kubernetes/emuplane/` | the control plane: `argo-cd/` and `helm/` |
+| `install/kubernetes/ministack/` | the emulator alone: `argo-cd/` and `helm/` |
+| `install/kubernetes/bootstrap/` | the first-setup Job alone: `argo-cd/` and `helm/` |
+| `install/kubernetes/gateway/` | the gateway alone: `argo-cd/` and `helm/` |
+| `install/kubernetes/web/` | the console alone: `argo-cd/` and `helm/` |
 
 ## The shape and its defaults
 
 `helm/emuplane` is the whole workload: each role is a chart of its own at
-`kubernetes/helm/<component>/`, installable alone, and the all-in-one Deployment lives in
+`charts/<component>/`, installable alone, and the all-in-one Deployment lives in
 the umbrella itself. The umbrella carries the defaults that decide the deployment:
 
 | Value | Default | What it does |
@@ -65,7 +65,7 @@ on its own; the umbrella disables one through a `condition:` in `Chart.yaml`, so
 standalone `helm install` of a component needs no `enabled` value.
 
 The umbrella names the role charts as `file://` dependencies, so a checkout has to
-build them once before it renders: `helm dependency build kubernetes/helm/emuplane`
+build them once before it renders: `helm dependency build charts/emuplane`
 writes the four `.tgz` files under `charts/` (gitignored). Argo CD runs that build itself
 when a render needs it; the published charts need no build.
 
@@ -207,8 +207,8 @@ namespace needs through `managedNamespaceMetadata`, which Argo applies when it c
 the namespace.
 
 ```bash
-kubectl apply -f kubernetes/install/emuplane/argo-cd/application.yaml
-kubectl apply -f kubernetes/install/ministack/argo-cd/application.yaml
+kubectl apply -f install/kubernetes/emuplane/argo-cd/application.yaml
+kubectl apply -f install/kubernetes/ministack/argo-cd/application.yaml
 ```
 
 They point at the charts at the release tag (not `main`). The control's values set
@@ -230,13 +230,13 @@ one.
 A second cluster can take the emulator alone, with no control plane:
 
 ```bash
-kubectl apply -f kubernetes/install/ministack/argo-cd/application.yaml
+kubectl apply -f install/kubernetes/ministack/argo-cd/application.yaml
 ```
 
 That Application installs the `ministack` chart in `ministack` with dind, a
 headless Service and the `privileged` namespace label. Point the control plane in the
 first cluster at the Service this one publishes (`global.backendUrl`). The same values are in
-`kubernetes/install/ministack/helm/values.yaml`, so a Helm install reproduces the
+`install/kubernetes/ministack/helm/values.yaml`, so a Helm install reproduces the
 Application with `-f` and `--set namespace.create=true --take-ownership`; a Helm
 without `--take-ownership` can label the namespace instead.
 
