@@ -936,6 +936,31 @@ def test_a_chart_that_waits_for_ministack_may_reach_it():
         ), f"{directory} waits for MiniStack but no policy allows it"
 
 
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_every_wait_loop_logs_and_compiles():
+    """`wait-for-ministack` says what it is doing, and the rendered script is valid Python."""
+    seen = 0
+    for chart in ("emuplane", "emuplane-bootstrap", "emuplane-gateway"):
+        result = subprocess.run(
+            [shutil.which("helm"), "template", chart, str(KUBERNETES / "helm" / chart)],
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 0, chart + result.stderr
+        for document in yaml.safe_load_all(result.stdout):
+            if not document or document["kind"] not in {"Job", "Deployment"}:
+                continue
+            pod = document["spec"]["template"]["spec"]
+            for container in pod.get("initContainers", []):
+                if container["name"] != "wait-for-ministack":
+                    continue
+                script = container["command"][-1]
+                compile(script, "wait-for-ministack", "exec")
+                assert "flush=True" in script, chart
+                seen += 1
+    assert seen >= 2
+
+
 def test_every_workload_pins_apparmor():
     """A pod that names its seccomp profile names its AppArmor profile too."""
     for path in sorted(KUBERNETES.rglob("*")):

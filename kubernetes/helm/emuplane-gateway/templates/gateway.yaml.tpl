@@ -45,14 +45,18 @@ spec:
             - python3
             - -c
             - |
-              import time, urllib.request
-              for _ in range(90):
+              import sys, time, urllib.request
+              url = "{{ include "emuplane-gateway.backendUrl" . }}/_ministack/health"
+              for attempt in range(1, 91):
                   try:
-                      urllib.request.urlopen("{{ include "emuplane-gateway.backendUrl" . }}/_ministack/health", timeout=3)
+                      urllib.request.urlopen(url, timeout=3)
+                      print(f"wait-for-ministack: {url} reachable", flush=True)
                       break
-                  except Exception:
+                  except Exception as error:
+                      print(f"wait-for-ministack: attempt {attempt}: {error}", flush=True)
                       time.sleep(2)
               else:
+                  print(f"wait-for-ministack: {url} unreachable", file=sys.stderr, flush=True)
                   raise SystemExit(1)
           securityContext:
             allowPrivilegeEscalation: false
