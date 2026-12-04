@@ -3,7 +3,7 @@
 {{- $global := .Values.global | default dict -}}
 {{- $bundled := true -}}
 {{- if hasKey $global "ministack" -}}{{- $bundled = (dig "ministack" "enabled" true $global) -}}{{- end -}}
-{{- $url := default (default "" .Values.backendUrl) (dig "backendUrl" "" $global) -}}
+{{- $url := default (dig "backendUrl" "" $global) (default "" .Values.backendUrl) -}}
 {{- if and (not $url) (not $bundled) -}}
 {{- fail "set global.backendUrl when global.ministack.enabled is false" -}}
 {{- end -}}

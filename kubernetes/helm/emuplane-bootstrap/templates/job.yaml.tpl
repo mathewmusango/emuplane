@@ -34,7 +34,7 @@ spec:
         runAsNonRoot: true
         seccompProfile:
           type: RuntimeDefault
-{{- with .Values.appArmorProfile }}
+{{- with (default (dig "appArmorProfile" "" (.Values.global | default dict)) .Values.appArmorProfile) }}
         appArmorProfile:
           type: {{ . }}
 {{- end }}

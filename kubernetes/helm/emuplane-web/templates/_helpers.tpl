@@ -3,7 +3,7 @@
 {{- $global := .Values.global | default dict -}}
 {{- $bundled := true -}}
 {{- if hasKey $global "ministack" -}}{{- $bundled = (dig "ministack" "enabled" true $global) -}}{{- end -}}
-{{- $url := default (default "" .Values.backendUrl) (dig "backendUrl" "" $global) -}}
+{{- $url := default (dig "backendUrl" "" $global) (default "" .Values.backendUrl) -}}
 {{- if and (not $url) (not $bundled) -}}
 {{- fail "set global.backendUrl when global.ministack.enabled is false" -}}
 {{- end -}}
@@ -13,7 +13,7 @@
 {{/* The gateway this console calls: its own value, else the in-release Service. */}}
 {{- define "emuplane-web.clientUrl" -}}
 {{- $global := .Values.global | default dict -}}
-{{- $url := default "" .Values.clientUrl -}}
+{{- $url := default (dig "clientUrl" "" $global) (default "" .Values.clientUrl) -}}
 {{- if not $url -}}
 {{- $micro := true -}}
 {{- if hasKey $global "microservices" -}}{{- $micro = (dig "microservices" "enabled" false $global) -}}{{- end -}}

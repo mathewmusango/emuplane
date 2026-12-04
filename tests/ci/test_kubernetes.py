@@ -1132,6 +1132,46 @@ def test_the_umbrella_derives_its_addresses_and_has_one_config_pair():
     assert "global.backendUrl" in missing.stderr
 
 
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_a_component_value_overrides_the_global_default():
+    """`global` supplies the default; a non-empty component value wins."""
+    chart = KUBERNETES / "helm/emuplane"
+
+    def gateway(*settings):
+        result = subprocess.run(
+            [shutil.which("helm"), "template", "e", str(chart), *settings],
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 0, result.stderr
+        document = next(
+            item
+            for item in yaml.safe_load_all(result.stdout)
+            if item and item["kind"] == "Deployment" and item["metadata"]["name"] == "gateway"
+        )
+        pod = document["spec"]["template"]["spec"]
+        env = {item["name"]: item.get("value") for item in pod["containers"][0]["env"]}
+        return pod["securityContext"].get("appArmorProfile"), env["EP_STORE_URL"]
+
+    common = (
+        "--set",
+        "global.microservices.enabled=true",
+        "--set",
+        "global.appArmorProfile=RuntimeDefault",
+        "--set",
+        "global.backendUrl=http://global:4566",
+    )
+    assert gateway(*common) == ({"type": "RuntimeDefault"}, "http://global:4566")
+
+    overridden = common + (
+        "--set",
+        "gateway.appArmorProfile=Unconfined",
+        "--set",
+        "gateway.backendUrl=http://component:4566",
+    )
+    assert gateway(*overridden) == ({"type": "Unconfined"}, "http://component:4566")
+
+
 def test_ministack_is_immune_to_the_gateway_service_links():
     """Kubernetes injects GATEWAY_PORT from the `gateway` Service; the emulator reads it."""
     sources = [
@@ -1167,7 +1207,8 @@ def test_every_chart_carries_a_timezone():
     """One IANA default, and every rendered workload actually exports TZ."""
     for name in ("emuplane", "ministack", "emuplane-bootstrap", "emuplane-gateway", "emuplane-web"):
         values = _load(KUBERNETES / "helm" / name / "values.yaml")
-        assert values["timezone"] == "Africa/Nairobi", name
+        timezone = values["global"]["timezone"] if name == "emuplane" else values["timezone"]
+        assert timezone == "Africa/Nairobi", name
     for name in ("emuplane", "emuplane-bootstrap", "emuplane-gateway", "emuplane-web"):
         templates = "".join(
             path.read_text(encoding="utf-8")
@@ -1320,7 +1361,8 @@ def test_each_namespace_gets_the_admission_it_needs():
 def test_the_umbrella_can_close_the_namespace():
     """Default-deny is opt-in, and composes with the per-component allow rules."""
     values = _load(KUBERNETES / "helm/emuplane/values.yaml")
-    assert values["networkPolicy"]["defaultDeny"] is False
+    assert values["global"]["networkPolicy"]["defaultDeny"] is False
+    assert values["global"]["networkPolicy"]["provider"] == "default"
     template = (KUBERNETES / "helm/emuplane/templates/networkpolicy.yaml.tpl").read_text(
         encoding="utf-8"
     )

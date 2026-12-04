@@ -1,80 +1,81 @@
-# The release namespace is the install namespace, chosen on the command line.
-backendUrl: http://ministack:4566
+# Everything an install can set, in one file. `global` holds the defaults every
+# component reads; a component's own key overrides the global one when set.
 
-# Deny every flow in the namespace; the per-component policies open what is needed.
-# Turn this on together with `networkPolicy.enabled` on each component.
-networkPolicy:
-  defaultDeny: false
-store:
-  account: "111111111111"
-  region: us-east-1
-
-# What a browser and a client use. Leave empty to derive from `exposure` below; set
-# either to override the published address.
-consoleUrl: ""
-# consoleUrl: https://emuplane.example.com
-gatewayUrl: ""
-# gatewayUrl: https://gateway.example.com
-
-startupWaitSeconds: 60
-pollSeconds: 10
-# IANA zone; an offset like GMT+3 is POSIX and means UTC-3, so use the name.
-timezone: Africa/Nairobi
-
-# The all-in-one pod's AppArmor profile. The role charts carry their own
-# (`gateway.appArmorProfile`, `web.appArmorProfile`, ...). Empty omits the field,
-# which works on any node; set `RuntimeDefault` where AppArmor is enforced.
-appArmorProfile: ""
-# appArmorProfile: RuntimeDefault
-
-# The relay credentials land in the shared Secret. Pass the password at install
-# time, never in a committed values file, and scope the credential to this relay;
-# `mail.host` only matters with an egress rule for its port.
-mail:
-  host: ""
-  # host: smtp.example.com
-  port: "587"
-  security: starttls
-  user: ""
-  # user: notices
-  password: ""
-  # password: a-password
-  from: ""
-  # from: emuplane@example.com
-
-# One switch for the shape. Default false: the all-in-one `full` image. Set
-# global.microservices.enabled=true to render the gateway + web role images instead.
-# MiniStack and the bootstrap job run in both shapes.
 global:
   # One address for the emulator, wherever it runs. Empty derives
   # `http://ministack:4566` when `global.ministack.enabled`; set it (or a
   # component's own `backendUrl`) when the emulator is elsewhere.
   backendUrl: ""
   # backendUrl: http://ministack.emuplane-emulator.svc.cluster.local:4566
+  # The gateway address the console calls.
+  clientUrl: ""
+  # clientUrl: http://gateway:4571
+  # What a browser and a client use. Leave empty to derive from `exposure`; set
+  # either to override the published address.
+  gatewayUrl: ""
+  # gatewayUrl: https://gateway.example.com
+  consoleUrl: ""
+  # consoleUrl: https://emuplane.example.com
+  # The AppArmor profile every pod asks for. Empty omits the field.
+  appArmorProfile: ""
+  # appArmorProfile: RuntimeDefault
+  store:
+    account: "111111111111"
+    region: us-east-1
+  startupWaitSeconds: 60
+  pollSeconds: 10
+  # IANA zone; an offset like GMT+3 is POSIX and means UTC-3, so use the name.
+  timezone: Africa/Nairobi
+  # The relay credentials land in the shared Secret. Pass the password at install
+  # time, never in a committed values file, and scope the credential to this relay.
+  mail:
+    host: ""
+    # host: smtp.example.com
+    port: "587"
+    security: starttls
+    user: ""
+    # user: notices
+    password: ""
+    # password: a-password
+    # Inject `EP_MAIL_PASSWORD` from a Secret you create instead: the shared
+    # Secret omits the key and every pod reads this ref.
+    # passwordSecret: smtp-credentials
+    # passwordKey: password
+    passwordSecret: ""
+    passwordKey: password
+    from: ""
+    # from: emuplane@example.com
+  # A namespace-wide default-deny; the per-component policies open what is needed.
+  # `provider: default` renders a NetworkPolicy, `cilium` a cluster-scoped
+  # CiliumClusterwideNetworkPolicy (or a namespaced CiliumNetworkPolicy).
+  networkPolicy:
+    defaultDeny: false
+    provider: default
+    # provider: cilium
+    cilium:
+      policyType: CiliumClusterwideNetworkPolicy
+      # policyType: CiliumNetworkPolicy
+  # One switch for the shape. false renders the all-in-one `full` image; true
+  # renders the gateway + web role images. MiniStack and bootstrap run in both.
   microservices:
     enabled: false
-  # Bundle the emulator. When false, `global.backendUrl` (or a component's own
-  # `backendUrl`) must name the external emulator; the chart has no default then.
+  # Bundle the emulator. When false, `global.backendUrl` (or a component's own)
+  # must name the external emulator; the chart has no default then.
   ministack:
     enabled: true
-  # One ConfigMap and Secret for the whole release, built from these values; every
-  # component mounts them instead of generating its own.
+  # One ConfigMap and Secret for the whole release, built from these values;
+  # every component mounts them instead of generating its own.
   configMapName: emuplane-config
   secretName: emuplane-secrets
-  # Inject `EP_MAIL_PASSWORD` from a Secret you create: the shared Secret omits the
-  # key and every pod — the split's components too — reads this ref. A standalone
-  # chart uses `mail.passwordSecret`.
-  mail:
-    passwordSecret: ""
-    # passwordSecret: smtp-credentials
-    passwordKey: password
 
-# The all-in-one shape. Rendered by this chart when `global.microservices.enabled` is
-# false; `enabled: false` suppresses it even if no role chart takes its place.
+# The all-in-one shape. Rendered when `global.microservices.enabled` is false;
+# `enabled: false` suppresses it even if no role chart takes its place.
 full:
   enabled: true
   backendUrl: ""
   # backendUrl: http://ministack:4566
+  appArmorProfile: ""
+  # appArmorProfile: RuntimeDefault
   # Annotations on the pod. With the shared Secret there is no per-release
   # checksum to roll the pod on rotation, so point Reloader at it (or restart):
   # podAnnotations:
@@ -193,12 +194,111 @@ full:
       #           - port: "443"
       #             protocol: TCP
 
+# The emulator, bundled when `global.ministack.enabled` is true.
 ministack:
-  # Bundled when `global.ministack.enabled` is true; set it false for an emulator
-  # in another namespace or cluster. The old `ministack.enabled` key is gone.
   appArmorProfile: ""
-  # The bundled emulator shares this namespace with the control.
+  # appArmorProfile: RuntimeDefault
+  # A privileged Docker daemon for the container-backed services; needs a
+  # `privileged` namespace.
+  dind:
+    enabled: false
+    image:
+      repository: docker
+      tag: 27-dind
+    storageDriver: ""
+    # storageDriver: vfs
+    persistence:
+      enabled: false
+      size: 20Gi
+      storageClass: ""
+      # storageClass: standard
+      existingClaim: ""
+      # existingClaim: dind-data
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        cpu: "2"
+        memory: 2Gi
+  # Headless reaches the dynamic EKS ports; a routable `type` serves another cluster.
+  service:
+    headless: false
+    type: ClusterIP
+    annotations: {}
+    # annotations:
+    #   example.com/annotation: value
+    loadBalancerIP: ""
+    # loadBalancerIP: 203.0.113.10
+  host: ""
+  # host: ministack.emuplane-emulator.svc.cluster.local
+  terminationGracePeriodSeconds: 30
+  # Create the release namespace from the chart, with the admission label dind
+  # needs. Helm will not adopt a namespace it did not create, so an existing
+  # namespace needs --take-ownership.
+  namespace:
+    create: false
+    name: ""
+    # name: emuplane-emulator
+    podSecurityEnforce: privileged
+  image:
+    repository: docker.io/ministackorg/ministack
+    tag: 1.5.45-full
+    pullPolicy: IfNotPresent
+  imagePullSecrets: []
+  # imagePullSecrets:
+  #   - name: regcred
+  extraEnv: []
+  # extraEnv:
+  #   - name: USE_SSL
+  #     value: "1"
+  extraEnvFrom: []
+  # extraEnvFrom:
+  #   - configMapRef:
+  #       name: extra
+  persistence:
+    size: 2Gi
+    storageClass: ""
+    # storageClass: standard
+    existingClaim: ""
+    # existingClaim: ministack-data
+  resources:
+    requests:
+      cpu: 200m
+      memory: 256Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
+  nodeSelector: {}
+  # nodeSelector:
+  #   disk: ssd
+  tolerations: []
+  # tolerations:
+  #   - key: dedicated
+  #     operator: Exists
+  affinity: {}
+  # affinity:
+  #   nodeAffinity: {}
+  priorityClassName: ""
+  # priorityClassName: high-priority
+  serviceAccount:
+    create: true
+    name: ""
+    # name: ministack
+    annotations: {}
+    # annotations:
+    #   example.com/annotation: value
+  podDisruptionBudget:
+    enabled: false
+    minAvailable: 1
   networkPolicy:
+    enabled: false
+    provider: default
+    # provider: cilium
+    policyTypes:
+      - Ingress
+      - Egress
+    # The bundled emulator shares this namespace with the control.
     ingress:
       - from:
           - podSelector:
@@ -212,12 +312,88 @@ ministack:
         ports:
           - protocol: TCP
             port: 4566
+    egress:
+      - ports:
+          - protocol: UDP
+            port: 53
+          - protocol: TCP
+            port: 53
+    # EKS, ECS, RDS, ElastiCache and DocumentDB start containers, so the dind
+    # sidecar pulls images: allow the registry on 443.
+    # - ports:
+    #     - protocol: TCP
+    #       port: 443
+    cilium:
+      policyType: CiliumNetworkPolicy
+      # policyType: CiliumClusterwideNetworkPolicy
+      ingress: []
+      # ingress:
+      #   - fromEndpoints:
+      #       - matchLabels:
+      #           k8s:io.kubernetes.pod.namespace: emuplane
+      #           k8s:app.kubernetes.io/part-of: emuplane
+      #           k8s:emuplane.io/role-gateway: "true"
+      #     toPorts:
+      #       - ports:
+      #           - port: "4566"
+      #             protocol: TCP
+      egress: []
+      # egress:
+      #   - toPorts:
+      #       - ports:
+      #           - port: "443"
+      #             protocol: TCP
+      #   - toPorts:
+      #       - ports:
+      #           - port: "53"
+      #             protocol: UDP
+      #           - port: "53"
+      #             protocol: TCP
 
 gateway:
   backendUrl: ""
   # backendUrl: http://ministack:4566
   appArmorProfile: ""
+  # appArmorProfile: RuntimeDefault
+  podAnnotations: {}
+  # podAnnotations:
+  #   reloader.stakater.com/auto: "true"
+  image:
+    repository: ghcr.io/mathewmusango/emuplane
+    tag: 0.13.0-gateway
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+  serviceAccount:
+    create: true
+    name: ""
+    # name: gateway
+    annotations: {}
+    # annotations:
+    #   example.com/annotation: value
+  podDisruptionBudget:
+    enabled: false
+    minAvailable: 1
+  autoscaling:
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 3
+    targetCPUUtilizationPercentage: 80
   networkPolicy:
+    enabled: false
+    provider: default
+    # provider: cilium
+    policyTypes:
+      - Ingress
+      - Egress
+    ingress:
+      - ports:
+          - protocol: TCP
+            port: 4571
     egress:
       - to:
           - podSelector:
@@ -232,12 +408,90 @@ gateway:
             port: 53
           - protocol: TCP
             port: 53
+    # SMTP and outbound internet examples are in `full.networkPolicy`.
+    cilium:
+      policyType: CiliumNetworkPolicy
+      # policyType: CiliumClusterwideNetworkPolicy
+      ingress: []
+      # ingress:
+      #   - toPorts:
+      #       - ports:
+      #           - port: "4571"
+      #             protocol: TCP
+      egress: []
+      # egress:
+      #   - toEndpoints:
+      #       - matchLabels:
+      #           k8s:io.kubernetes.pod.namespace: emuplane
+      #           k8s:app.kubernetes.io/part-of: emuplane
+      #           k8s:emuplane.io/role-emulator: "true"
+      #     toPorts:
+      #       - ports:
+      #           - port: "4566"
+      #             protocol: TCP
+      #   - toPorts:
+      #       - ports:
+      #           - port: "53"
+      #             protocol: UDP
 
 bootstrap:
   backendUrl: ""
   # backendUrl: http://ministack:4566
   appArmorProfile: ""
+  # appArmorProfile: RuntimeDefault
+  image:
+    repository: ghcr.io/mathewmusango/emuplane
+    tag: 0.13.0-bootstrap
+    pullPolicy: IfNotPresent
+  imagePullSecrets: []
+  # imagePullSecrets:
+  #   - name: regcred
+  extraEnv: []
+  # extraEnv:
+  #   - name: USE_SSL
+  #     value: "1"
+  extraEnvFrom: []
+  # extraEnvFrom:
+  #   - configMapRef:
+  #       name: extra
+  job:
+    backoffLimit: 10
+    ttlSecondsAfterFinished: ""
+    # ttlSecondsAfterFinished: 600
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+  nodeSelector: {}
+  # nodeSelector:
+  #   disk: ssd
+  tolerations: []
+  # tolerations:
+  #   - key: dedicated
+  #     operator: Exists
+  affinity: {}
+  # affinity:
+  #   nodeAffinity: {}
+  priorityClassName: ""
+  # priorityClassName: high-priority
+  serviceAccount:
+    create: true
+    name: ""
+    # name: bootstrap
+    annotations: {}
+    # annotations:
+    #   example.com/annotation: value
   networkPolicy:
+    enabled: false
+    provider: default
+    # provider: cilium
+    policyTypes:
+      - Ingress
+      - Egress
+    ingress: []
     egress:
       - to:
           - podSelector:
@@ -252,12 +506,70 @@ bootstrap:
             port: 53
           - protocol: TCP
             port: 53
+    cilium:
+      policyType: CiliumNetworkPolicy
+      # policyType: CiliumClusterwideNetworkPolicy
+      ingress: []
+      egress: []
+      # egress:
+      #   - toEndpoints:
+      #       - matchLabels:
+      #           k8s:io.kubernetes.pod.namespace: emuplane
+      #           k8s:app.kubernetes.io/part-of: emuplane
+      #           k8s:emuplane.io/role-emulator: "true"
+      #     toPorts:
+      #       - ports:
+      #           - port: "4566"
+      #             protocol: TCP
+      #   - toPorts:
+      #       - ports:
+      #           - port: "53"
+      #             protocol: UDP
 
 web:
   clientUrl: ""
   # clientUrl: http://gateway:4571
   appArmorProfile: ""
+  # appArmorProfile: RuntimeDefault
+  podAnnotations: {}
+  # podAnnotations:
+  #   reloader.stakater.com/auto: "true"
+  image:
+    repository: ghcr.io/mathewmusango/emuplane
+    tag: 0.13.0-web
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+  serviceAccount:
+    create: true
+    name: ""
+    # name: web
+    annotations: {}
+    # annotations:
+    #   example.com/annotation: value
+  podDisruptionBudget:
+    enabled: false
+    minAvailable: 1
+  autoscaling:
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 3
+    targetCPUUtilizationPercentage: 80
   networkPolicy:
+    enabled: false
+    provider: default
+    # provider: cilium
+    policyTypes:
+      - Ingress
+      - Egress
+    ingress:
+      - ports:
+          - protocol: TCP
+            port: 4570
     egress:
       - to:
           - podSelector:
@@ -272,6 +584,26 @@ web:
             port: 53
           - protocol: TCP
             port: 53
+    cilium:
+      policyType: CiliumNetworkPolicy
+      # policyType: CiliumClusterwideNetworkPolicy
+      ingress: []
+      # ingress:
+      #   - toPorts:
+      #       - ports:
+      #           - port: "4570"
+      #             protocol: TCP
+      egress: []
+      # egress:
+      #   - toEndpoints:
+      #       - matchLabels:
+      #           k8s:io.kubernetes.pod.namespace: emuplane
+      #           k8s:app.kubernetes.io/part-of: emuplane
+      #           k8s:emuplane.io/role-gateway: "true"
+      #     toPorts:
+      #       - ports:
+      #           - port: "4571"
+      #             protocol: TCP
 
 # How clients reach the console (:4570) and gateway (:4571). One of:
 #   apigateway   - a Gateway API Gateway + two HTTPRoutes (default; `gateway` is an alias).
