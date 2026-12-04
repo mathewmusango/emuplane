@@ -1,8 +1,9 @@
-# Kubernetes
+# Kubernetes charts
 
 The four role images as a workload: MiniStack, the first-setup Job, the gateway and the
 console. It is plain Kubernetes and runs on any conformant cluster; the Argo CD installs
-are one way to keep it there.
+are one way to keep it there. The per-component install values live in
+[`install/kubernetes/`](../install/kubernetes/).
 
 The same workload ships in two shapes: the four role images as microservices, or the
 full image that serves the console and the gateway in one process. MiniStack can live in

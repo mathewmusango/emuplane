@@ -1,9 +1,12 @@
 # Install
 
+The charts these values install live in [`charts/`](../../charts/); this directory holds the
+per-component `helm` values and Argo CD `Application`s.
+
 One directory per installation, each with the chart's two install methods:
 
 ```
-install/<component>/
+install/kubernetes/<component>/
   argo-cd/   the Application
   helm/      the values, for `helm install`
 ```
