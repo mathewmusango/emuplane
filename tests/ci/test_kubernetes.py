@@ -583,10 +583,10 @@ def test_ministack_can_run_dind_behind_a_headless_service():
     service = (chart / "templates/service.yaml.tpl").read_text()
     assert "clusterIP: None" in service
     assert ".Values.service.headless" in service
-    assert ".Values.service.type" in service
-    assert ".Values.service.loadBalancerIP" in service
-    assert values["service"]["type"] == "ClusterIP"
-    assert values["service"]["loadBalancerIP"] == ""
+    # ClusterIP or headless only: a routable Service is the deployment's own.
+    assert "type:" not in service
+    assert "loadBalancerIP" not in service
+    assert set(values["service"]) == {"headless", "annotations"}
 
 
 def test_ministack_exposes_the_usual_helm_escape_hatches():
@@ -669,18 +669,20 @@ def test_ministack_renders_the_dind_pod_and_the_headless_service():
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
-def test_ministack_can_render_a_routable_service_for_another_cluster():
-    chart = KUBERNETES / "helm/ministack"
-    result = subprocess.run(
-        [shutil.which("helm"), "template", "ministack", str(chart), "--set", "service.type=LoadBalancer"],
-        capture_output=True,
-        text=True,
-    )
-    assert result.returncode == 0, result.stderr
-    documents = [document for document in yaml.safe_load_all(result.stdout) if document]
-    service = next(document for document in documents if document["kind"] == "Service")
-    assert service["spec"]["type"] == "LoadBalancer"
-    assert "clusterIP" not in service["spec"]
+def test_ministack_service_is_cluster_ip_or_headless():
+    """The chart offers no routable type; another cluster fronts it with its own object."""
+    chart = KUBERNETES / "helm" / "ministack"
+    for settings in ((), ("--set", "service.type=LoadBalancer")):
+        result = subprocess.run(
+            [shutil.which("helm"), "template", "ministack", str(chart), *settings],
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 0, result.stderr
+        documents = [document for document in yaml.safe_load_all(result.stdout) if document]
+        service = next(document for document in documents if document["kind"] == "Service")
+        assert "type" not in service["spec"], settings
+        assert "clusterIP" not in service["spec"], settings
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")

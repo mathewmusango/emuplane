@@ -11,11 +11,6 @@ metadata:
 spec:
 {{- if .Values.service.headless }}
   clusterIP: None
-{{- else }}
-  type: {{ .Values.service.type }}
-{{- end }}
-{{- if and (not .Values.service.headless) .Values.service.loadBalancerIP }}
-  loadBalancerIP: {{ .Values.service.loadBalancerIP | quote }}
 {{- end }}
   selector:
     app.kubernetes.io/name: ministack

@@ -215,15 +215,13 @@ ministack:
       limits:
         cpu: "2"
         memory: 2Gi
-  # Headless reaches the dynamic EKS ports; a routable `type` serves another cluster.
+  # Headless reaches the dynamic EKS ports. Put your own routable Service or
+  # Ingress in front when another cluster has to reach 4566.
   service:
     headless: false
-    type: ClusterIP
     annotations: {}
     # annotations:
     #   example.com/annotation: value
-    loadBalancerIP: ""
-    # loadBalancerIP: 203.0.113.10
   host: ""
   # host: ministack.emuplane-emulator.svc.cluster.local
   terminationGracePeriodSeconds: 30

@@ -190,11 +190,11 @@ is already on its PVC). A volume backed by overlay (k3s `local-path`) needs
 you run an emulated EKS cluster; the emulator's own requests are small, the nested k3s
 container is not.
 
-The same chart works in another cluster. Give the emulator Service a routable type in its
-cluster (`--set service.type=LoadBalancer`, or a NodePort/Ingress you provide) and point
+The same chart works in another cluster. The emulator's Service is ClusterIP (or
+headless), so put your own routable Service or Ingress in front of it and point
 `global.backendUrl` at the address it gets; the control in the other cluster needs no
 local MiniStack (`global.ministack.enabled=false`). A headless Service is for dynamic ports
-inside one cluster: a LoadBalancer exposes 4566 only, so an emulated EKS API server does
+inside one cluster: anything routable serves 4566 only, so an emulated EKS API server does
 not cross clusters without exposing its assigned port yourself.
 
 ## Argo CD

@@ -27,8 +27,9 @@ helm install emuplane-emulator emuplane/ministack \
 ```
 
 `service.headless` reaches the dynamic ports of an emulated EKS cluster from a
-pod in the same cluster. A control plane in another cluster needs a routable
-`service.type` and only ever uses 4566.
+pod in the same cluster. The Service is ClusterIP or headless; a control plane in
+another cluster needs a routable Service or Ingress of your own in front, and only
+ever uses 4566.
 
 `dind.enabled=true` starts containers, so the install's policy also allows egress
 on 443 for the image registry. Narrow it to your registry, or point MiniStack at

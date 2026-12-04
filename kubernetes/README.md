@@ -166,10 +166,11 @@ its namespace (add `--take-ownership` when it already exists). `dind.persistence
 keeps the nested containers across a restart; on an overlay-backed volume (k3s
 `local-path`) set `dind.storageDriver=vfs` or use block storage.
 
-The same chart works in another cluster: `--set service.type=LoadBalancer` (or a
-NodePort/Ingress) and `--set global.backendUrl=http://<address>:4566` on the control, with
-`global.ministack.enabled=false`. A headless Service is in-cluster only; a LoadBalancer exposes
-4566, not the dynamic EKS ports. Every component chart renders on its own; the umbrella
+The same chart works in another cluster: put your own routable Service or Ingress in
+front of `ministack` (its Service is ClusterIP or headless) and
+`--set global.backendUrl=http://<address>:4566` on the control, with
+`global.ministack.enabled=false`. A headless Service is in-cluster only; anything routable
+serves 4566 and not the dynamic EKS ports. Every component chart renders on its own; the umbrella
 disables one through a `Chart.yaml` condition, not a child `enabled` value.
 
 ### Exposure and storage
