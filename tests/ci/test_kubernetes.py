@@ -137,6 +137,7 @@ def test_the_argo_installs_pin_the_release_the_site_serves():
         KUBERNETES / "install/emuplane/argo-cd/applicationset.yaml",
         KUBERNETES / "install/ministack/argo-cd/application.yaml",
         KUBERNETES / "install/bootstrap/argo-cd/application.yaml",
+        KUBERNETES / "install/gateway/argo-cd/application.yaml",
     ):
         text = path.read_text(encoding="utf-8")
         assert f"targetRevision: v{version}" in text, path
@@ -194,9 +195,73 @@ def test_the_bootstrap_values_match_the_application():
     assert egress[-1] == {"ports": [{"protocol": "UDP", "port": 53}, {"protocol": "TCP", "port": 53}]}
 
 
+def test_the_gateway_can_be_installed_alone():
+    """The gateway's Application and Helm values are one set, on the headless Service."""
+    application = _load(KUBERNETES / "install/gateway/argo-cd/application.yaml")
+    values = _load(KUBERNETES / "install/gateway/helm/values.yaml")
+    assert yaml.safe_load(application["spec"]["source"]["helm"]["values"]) == values
+    spec = application["spec"]
+    assert spec["destination"]["namespace"] == "emuplane"
+    assert spec["source"]["path"] == "kubernetes/helm/emuplane-gateway"
+    assert spec["syncPolicy"]["managedNamespaceMetadata"]["labels"] == {
+        "pod-security.kubernetes.io/enforce": "baseline"
+    }
+    assert values["backendUrl"] == "http://ministack.emuplane-emulator.svc.cluster.local:4566"
+    assert values["appArmorProfile"] == ""
+    assert values["networkPolicy"]["ingress"] == [{"ports": [{"protocol": "TCP", "port": 4571}]}]
+    egress = values["networkPolicy"]["egress"]
+    assert egress[0]["to"] == [
+        {
+            "namespaceSelector": {
+                "matchLabels": {"kubernetes.io/metadata.name": "emuplane-emulator"}
+            },
+            "podSelector": {
+                "matchLabels": {
+                    "emuplane.io/role-emulator": "true",
+                    "app.kubernetes.io/part-of": "emuplane",
+                }
+            },
+        }
+    ]
+    assert egress[0]["ports"] == [{"protocol": "TCP", "port": 4566}]
+    assert egress[-1] == {"ports": [{"protocol": "UDP", "port": 53}, {"protocol": "TCP", "port": 53}]}
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_the_gateway_renders_its_install():
+    """The install values isolate 4571 in and 4566 out, and omit the AppArmor profile."""
+    result = subprocess.run(
+        [
+            shutil.which("helm"),
+            "template",
+            "gateway",
+            str(KUBERNETES / "helm/emuplane-gateway"),
+            "-f",
+            str(KUBERNETES / "install/gateway/helm/values.yaml"),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    documents = [document for document in yaml.safe_load_all(result.stdout) if document]
+    policy = next(document for document in documents if document["kind"] == "NetworkPolicy")
+    assert policy["spec"]["policyTypes"] == ["Ingress", "Egress"]
+    assert policy["spec"]["ingress"] == [{"ports": [{"protocol": "TCP", "port": 4571}]}]
+    assert policy["spec"]["egress"][-1] == {
+        "ports": [{"protocol": "UDP", "port": 53}, {"protocol": "TCP", "port": 53}]
+    }
+    deployment = next(document for document in documents if document["kind"] == "Deployment")
+    assert "appArmorProfile" not in deployment["spec"]["template"]["spec"]["securityContext"]
+    env = {
+        item["name"]: item.get("value")
+        for item in deployment["spec"]["template"]["spec"]["containers"][0]["env"]
+    }
+    assert env["EP_STORE_URL"] == "http://ministack.emuplane-emulator.svc.cluster.local:4566"
+
+
 def test_each_install_carries_its_methods():
     """Every install directory holds the chart's two install methods."""
-    for install in ("bootstrap", "emuplane", "ministack"):
+    for install in ("bootstrap", "emuplane", "gateway", "ministack"):
         present = {
             path.name
             for path in (KUBERNETES / "install" / install).iterdir()
@@ -845,8 +910,8 @@ def test_a_chart_that_waits_for_ministack_may_reach_it():
     installs = {
         "emuplane": KUBERNETES / "helm/emuplane/values.yaml",
         "emuplane-bootstrap": KUBERNETES / "install/bootstrap/helm/values.yaml",
-        "emuplane-gateway": KUBERNETES / "install/emuplane/helm/values.yaml",
         "emuplane-web": KUBERNETES / "install/emuplane/helm/values.yaml",
+        "emuplane-gateway": KUBERNETES / "install/gateway/helm/values.yaml",
     }
     charts = {policy.parent for policy in (KUBERNETES / "helm").rglob("*networkpolicy.yaml.tpl")}
     assert charts, "no NetworkPolicy template found"

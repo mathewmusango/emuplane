@@ -36,6 +36,8 @@ Helm carries the two shapes as one value, so the set does not double.
 | `kubernetes/helm/` | the `emuplane` umbrella and one chart per component; the shape is `global.microservices.enabled`, not a folder |
 | `kubernetes/install/emuplane/` | the control plane: `argo-cd/` and `helm/` |
 | `kubernetes/install/ministack/` | the emulator alone: `argo-cd/` and `helm/` |
+| `kubernetes/install/bootstrap/` | the first-setup Job alone: `argo-cd/` and `helm/` |
+| `kubernetes/install/gateway/` | the gateway alone: `argo-cd/` and `helm/` |
 
 ## The shape and its defaults
 

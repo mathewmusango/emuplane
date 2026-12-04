@@ -1,0 +1,65 @@
+# The gateway in the control namespace: it reaches the emulator's headless
+# Service and accepts 4571 from the exposure data plane.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: gateway
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+  labels:
+    app.kubernetes.io/name: gateway
+    app.kubernetes.io/part-of: emuplane
+    app.kubernetes.io/managed-by: argocd
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: emuplane
+  source:
+    repoURL: https://github.com/mathewmusango/emuplane.git
+    targetRevision: v0.13.0
+    path: kubernetes/helm/emuplane-gateway
+    helm:
+      releaseName: gateway
+      values: |
+        backendUrl: http://ministack.emuplane-emulator.svc.cluster.local:4566
+        appArmorProfile: ""
+        networkPolicy:
+          enabled: true
+          ingress:
+            - ports:
+                - protocol: TCP
+                  port: 4571
+          egress:
+            - to:
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: emuplane-emulator
+                  podSelector:
+                    matchLabels:
+                      emuplane.io/role-emulator: "true"
+                      app.kubernetes.io/part-of: emuplane
+              ports:
+                - protocol: TCP
+                  port: 4566
+            - ports:
+                - protocol: UDP
+                  port: 53
+                - protocol: TCP
+                  port: 53
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+    managedNamespaceMetadata:
+      labels:
+        pod-security.kubernetes.io/enforce: baseline
+    retry:
+      limit: 5
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 10m

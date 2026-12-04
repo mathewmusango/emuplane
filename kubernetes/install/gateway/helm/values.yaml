@@ -1,0 +1,27 @@
+# The gateway alone, against the emulator's headless Service.
+backendUrl: http://ministack.emuplane-emulator.svc.cluster.local:4566
+# Empty omits the field; a node without AppArmor cannot enforce `RuntimeDefault`.
+appArmorProfile: ""
+networkPolicy:
+  enabled: true
+  ingress:
+    - ports:
+        - protocol: TCP
+          port: 4571
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: emuplane-emulator
+          podSelector:
+            matchLabels:
+              emuplane.io/role-emulator: "true"
+              app.kubernetes.io/part-of: emuplane
+      ports:
+        - protocol: TCP
+          port: 4566
+    - ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53

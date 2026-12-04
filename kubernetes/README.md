@@ -17,6 +17,7 @@ its own namespace with a `docker:dind` sidecar when the cluster has no Docker AP
 | `install/emuplane/` | the control plane: `argo-cd/` and `helm/` |
 | `install/ministack/` | the emulator alone: `argo-cd/` and `helm/` |
 | `install/bootstrap/` | the first-setup Job alone: `argo-cd/` and `helm/` |
+| `install/gateway/` | the gateway alone: `argo-cd/` and `helm/` |
 
 ### The charts
 

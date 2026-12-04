@@ -13,6 +13,7 @@ install/<component>/
 | `emuplane/` | the control plane, with MiniStack bundled or in its own namespace |
 | `ministack/` | the emulator alone, in its own cluster |
 | `bootstrap/` | the first-setup Job alone, against the emulator's headless Service |
+| `gateway/` | the gateway alone, against the emulator's headless Service |
 
 The three topologies are the same charts with different values:
 
