@@ -310,7 +310,9 @@ via `ministack.persistence.existingClaim`.
 
 To let MiniStack start ECS/EKS/DocumentDB/RDS containers, give it a Docker API:
 `dind.enabled=true` adds a privileged `docker:dind` sidecar behind a shared socket (above).
-Without it the pod has no API and those services stay records.
+Without it the pod has no API and those services stay records. The daemon also needs the
+registry: allow egress on 443 (or set `MINISTACK_IMAGE_PREFIX` to an internal mirror and
+allow that), otherwise the images never pull and the services stay records with no error.
 
 The chart also takes the usual escape hatches: `extraEnv`/`extraEnvFrom` for MiniStack's
 own variables (`USE_SSL`, `SMTP_HOST`, `LAMBDA_EXECUTOR`, `MINISTACK_IMAGE_PREFIX`, ...),

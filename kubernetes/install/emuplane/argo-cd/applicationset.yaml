@@ -29,7 +29,7 @@ spec:
             namespace: emuplane-emulator
             path: kubernetes/helm/ministack
             pss: privileged
-            helmValues: '{dind: {enabled: true}, service: {headless: true}, host: "ministack.emuplane-emulator.svc.cluster.local", terminationGracePeriodSeconds: 60, appArmorProfile: "", networkPolicy: {enabled: true, ingress: [{from: [{namespaceSelector: {matchLabels: {"kubernetes.io/metadata.name": emuplane}}, podSelector: {matchLabels: {"emuplane.io/role-gateway": "true", "app.kubernetes.io/part-of": emuplane}}}], ports: [{protocol: TCP, port: 4566}]}, {from: [{namespaceSelector: {matchLabels: {"kubernetes.io/metadata.name": emuplane}}, podSelector: {matchLabels: {"emuplane.io/role-bootstrap": "true", "app.kubernetes.io/part-of": emuplane}}}], ports: [{protocol: TCP, port: 4566}]}]}}'
+            helmValues: "{dind: {enabled: true}, service: {headless: true}, host: ministack.emuplane-emulator.svc.cluster.local, terminationGracePeriodSeconds: 60, appArmorProfile: '', networkPolicy: {enabled: true, ingress: [{from: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: emuplane}}, podSelector: {matchLabels: {emuplane.io/role-gateway: 'true', app.kubernetes.io/part-of: emuplane}}}], ports: [{protocol: TCP, port: 4566}]}, {from: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: emuplane}}, podSelector: {matchLabels: {emuplane.io/role-bootstrap: 'true', app.kubernetes.io/part-of: emuplane}}}], ports: [{protocol: TCP, port: 4566}]}], egress: [{ports: [{protocol: TCP, port: 443}]}, {ports: [{protocol: UDP, port: 53}, {protocol: TCP, port: 53}]}]}}"
   template:
     metadata:
       name: '{{.name}}'

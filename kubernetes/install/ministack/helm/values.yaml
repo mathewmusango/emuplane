@@ -33,3 +33,14 @@ networkPolicy:
       ports:
         - protocol: TCP
           port: 4566
+  # EKS, ECS, RDS, ElastiCache and DocumentDB pull images, so the dind sidecar
+  # needs the registry on 443; the DNS-only default leaves them records.
+  egress:
+    - ports:
+        - protocol: TCP
+          port: 443
+    - ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53

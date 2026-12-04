@@ -30,6 +30,11 @@ helm install emuplane-emulator emuplane/ministack \
 pod in the same cluster. A control plane in another cluster needs a routable
 `service.type` and only ever uses 4566.
 
+`dind.enabled=true` starts containers, so the install's policy also allows egress
+on 443 for the image registry. Narrow it to your registry, or point MiniStack at
+an internal mirror with `extraEnv: MINISTACK_IMAGE_PREFIX=...`; without egress the
+container-backed services stay records with no error.
+
 The namespace is labelled `privileged` because the dind sidecar is: Argo CD sets it
 through `managedNamespaceMetadata`, and the Helm commands above create it with
 `namespace.create=true`. Helm will not adopt a namespace it did not create, hence

@@ -111,7 +111,9 @@ via `ministack.persistence.existingClaim`.
 
 To let MiniStack start ECS/EKS/DocumentDB/RDS containers, give it a Docker API:
 `dind.enabled=true` adds a privileged `docker:dind` sidecar behind a shared socket. Without
-it the pod has no API and those services stay records. The chart also takes
+it the pod has no API and those services stay records. The daemon must also reach the
+registry: allow egress on 443, or the images never pull and the services stay records with
+no error. `install/ministack/helm/values.yaml` carries that rule. The chart also takes
 `extraEnv`/`extraEnvFrom`, `image.pullPolicy`/`imagePullSecrets`, `appArmorProfile`
 (empty by default, so the field is omitted and both a `baseline` namespace and an
 AppArmor-less node accept it; set `RuntimeDefault` where AppArmor is enforced), the

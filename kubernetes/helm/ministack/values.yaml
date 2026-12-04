@@ -145,6 +145,12 @@ networkPolicy:
           port: 53
         - protocol: TCP
           port: 53
+    # EKS, ECS, RDS, ElastiCache and DocumentDB start containers, so the dind
+    # sidecar pulls images: allow the registry on 443. Without it those services
+    # stay records. The install values include this rule.
+    # - ports:
+    #     - protocol: TCP
+    #       port: 443
   # Cilium's rules, used when `provider` is `cilium`. An explicit empty list
   # isolates that direction; an omitted key leaves it unrestricted.
   cilium:
@@ -164,6 +170,13 @@ networkPolicy:
     #             protocol: TCP
     egress: []
     # egress:
+    #   - toFQDNs:
+    #       - matchName: registry-1.docker.io
+    #       - matchName: mirror.gcr.io
+    #     toPorts:
+    #       - ports:
+    #           - port: "443"
+    #             protocol: TCP
     #   - toPorts:
     #       - ports:
     #           - port: "53"
