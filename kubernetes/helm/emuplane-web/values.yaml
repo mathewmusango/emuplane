@@ -30,7 +30,9 @@ mail:
   # from: emuplane@example.com
 
 # The shared ConfigMap and Secret, when another chart creates them. Empty creates
-# `<release>-config` and `<release>-secrets` from this chart's values.
+# `<release>-config`/`<release>-secrets` (web-config, web-secrets) from this chart's
+# values; a name mounts that object instead and generates nothing. The umbrella sets
+# the shared `emuplane-config`/`emuplane-secrets` for its components.
 configMapName: ""
 # configMapName: emuplane-config
 secretName: ""

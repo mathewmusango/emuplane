@@ -1,5 +1,6 @@
 # The shared ConfigMap, when another chart creates it. Empty creates
-# `<release>-config` from this chart's values.
+# `<release>-config` (bootstrap-config) from this chart's values; a name mounts that
+# object instead and generates nothing. The umbrella sets the shared `emuplane-config`.
 configMapName: ""
 # configMapName: emuplane-config
 
