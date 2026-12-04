@@ -28,10 +28,10 @@ mail:
   from: ""
   # from: emuplane@example.com
 
-# The shared ConfigMap and Secret, when another chart creates them. Empty creates
-# `<release>-config`/`<release>-secrets` (gateway-config, gateway-secrets) from this
-# chart's values; a name mounts that object instead and generates nothing. The
-# umbrella sets the shared `emuplane-config`/`emuplane-secrets` for its components.
+# The shared ConfigMap and Secret. Empty creates `<release>-config`/`<release>-secrets`
+# (gateway-config, gateway-secrets) from this chart's values; a name mounts an object
+# that already exists — pre-created by you or by the umbrella (which owns the shared
+# `emuplane-config`/`emuplane-secrets`) — and generates nothing.
 configMapName: ""
 # configMapName: emuplane-config
 secretName: ""

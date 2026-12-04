@@ -43,7 +43,7 @@ kubectl label --overwrite namespace emuplane-emulator \
 
 `helm/values.yaml` holds the install's values, and a test keeps it equal to the
 Application's. Every chart value, each empty one with an example, is in
-`kubernetes/helm/ministack/values.yaml`. The emulator chart defaults to
-`appArmorProfile: Unconfined` for a node without AppArmor; set
-`--set appArmorProfile=RuntimeDefault` where AppArmor is enabled (an empty value
-omits the field).
+`kubernetes/helm/ministack/values.yaml`. The install sets `appArmorProfile: ""`
+(the field omitted), which works on both kinds of node; the chart default is
+`Unconfined`. Set `RuntimeDefault` where AppArmor is enabled and you want it
+enforced.

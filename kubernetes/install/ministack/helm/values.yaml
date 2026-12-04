@@ -5,6 +5,9 @@ service:
   headless: true
 host: ministack.emuplane-emulator.svc.cluster.local
 terminationGracePeriodSeconds: 60
+# Empty omits the field; `Unconfined` is what the chart defaults to, and the
+# privileged namespace admits either.
+appArmorProfile: ""
 networkPolicy:
   enabled: true
   ingress:

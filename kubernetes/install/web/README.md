@@ -32,11 +32,10 @@ live in the umbrella and their data plane is the client, so a `podSelector`-only
 peer would cut the published console off. The chart creates `web-config`/
 `web-secrets` unless `configMapName`/`secretName` name the shared pair.
 
-The console reads the emulator through the gateway, so 4571 is its only
-outbound peer. An image older than v0.14.0 reads the emulator directly for
-`/readyz`: if the pod reports `degraded` with `endpoint: http://ministack:4566`,
-add `backendUrl` (the emulator's address) and an egress peer on 4566 until you
-are on the new image.
+The console reads the emulator through the gateway, so the install's `backendUrl`
+is for display. An image older than v0.14.0 reads it directly for `/readyz`: on
+that image the pod reports `degraded` until you add an egress peer on 4566 (the
+`backendUrl` value is already set) — drop the peer on the new image.
 
 Installed alone the Service stays ClusterIP; reach it with
 `kubectl -n emuplane port-forward svc/web 4570:4570` or your own route.

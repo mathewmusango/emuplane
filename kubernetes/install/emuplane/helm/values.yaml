@@ -4,9 +4,11 @@ global:
   microservices:
     enabled: true
   backendUrl: http://ministack.emuplane-emulator.svc.cluster.local:4566
+appArmorProfile: ""
 ministack:
   enabled: false
 gateway:
+  appArmorProfile: ""
   networkPolicy:
     enabled: true
     egress:
@@ -27,6 +29,7 @@ gateway:
           - protocol: TCP
             port: 53
 bootstrap:
+  appArmorProfile: ""
   networkPolicy:
     enabled: true
     egress:
@@ -47,6 +50,7 @@ bootstrap:
           - protocol: TCP
             port: 53
 web:
+  appArmorProfile: ""
   networkPolicy:
     enabled: true
     egress:

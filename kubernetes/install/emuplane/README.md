@@ -39,7 +39,10 @@ helm install emuplane kubernetes/helm/emuplane \
 The published charts work the same way: `helm repo add emuplane
 https://mathewmusango.github.io/emuplane/charts`. `namespace.create=true` on the
 emulator install creates and labels its namespace; add `--take-ownership` when it
-already exists.
+already exists. The install's values set `appArmorProfile: ""` (the field
+omitted) on every component, which is what a `baseline` namespace and an
+AppArmor-less node need; set `RuntimeDefault` on each component where AppArmor is
+enforced.
 
 `kubernetes/install/ministack/` is the emulator on its own, for a cluster that
 runs no control plane. A control plane in a different cluster points

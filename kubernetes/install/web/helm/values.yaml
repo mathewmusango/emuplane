@@ -1,5 +1,8 @@
 # The console alone, against the gateway in the same namespace.
 clientUrl: http://gateway:4571
+# The emulator address the control displays; the 0.13.0 image also reads it for
+# `/readyz`, which needs an egress peer on 4566 on that image.
+backendUrl: http://ministack.emuplane-emulator.svc.cluster.local:4566
 # The public addresses the UI shows and reset e-mails link to. The default is the
 # port-forward case; set them to the route when an Ingress or LoadBalancer fronts it.
 # consoleUrl: https://emuplane.example.com

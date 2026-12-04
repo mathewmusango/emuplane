@@ -29,6 +29,7 @@ spec:
           headless: true
         host: ministack.emuplane-emulator.svc.cluster.local
         terminationGracePeriodSeconds: 60
+        appArmorProfile: ""
         networkPolicy:
           enabled: true
           ingress:
