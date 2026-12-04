@@ -183,6 +183,32 @@ def test_the_bootstrap_values_match_the_application():
     assert egress[-1] == {"ports": [{"protocol": "UDP", "port": 53}, {"protocol": "TCP", "port": 53}]}
 
 
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_the_bootstrap_job_name_changes_with_the_release():
+    """A new image tag is a new Job, so the first-setup runs again; a re-sync does not."""
+    chart = KUBERNETES / "helm/emuplane-bootstrap"
+
+    def name(*settings):
+        result = subprocess.run(
+            [shutil.which("helm"), "template", "bootstrap", str(chart), *settings],
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 0, result.stderr
+        job = next(
+            document
+            for document in yaml.safe_load_all(result.stdout)
+            if document and document["kind"] == "Job"
+        )
+        assert job["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"] == "1"
+        return job["metadata"]["name"]
+
+    first = name()
+    assert first.startswith("emuplane-bootstrap-")
+    assert name() == first, "an unchanged re-sync must not create a second Job"
+    assert name("--set", "image.tag=0.14.0-bootstrap") != first
+
+
 def test_the_gateway_can_be_installed_alone():
     """The gateway's Application and Helm values are one set, on the headless Service."""
     application = _load(KUBERNETES / "install/gateway/argo-cd/application.yaml")

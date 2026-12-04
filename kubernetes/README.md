@@ -204,10 +204,13 @@ has no HPA: a second replica would own a second copy of the emulator's state.
 
 ## Ordering
 
-The `bootstrap` Job creates the control's own DynamoDB tables. It carries
-`sync-wave: "1"` under Argo CD (after MiniStack, before the control) and an init
-container that waits for MiniStack. Re-run it with
-`kubectl -n emuplane delete job emuplane-bootstrap` and apply again.
+The `emuplane-bootstrap` Job creates the control's own DynamoDB tables. Its name
+carries a hash of the values that shape it (image tag, address, config, extra
+env), so a new release creates a new Job and the bootstrap runs again — no manual
+delete. Unchanged values keep the name, so Argo CD's periodic re-sync does not
+re-run it. It carries `sync-wave: "1"` under Argo CD (before the control) and an
+init container that waits for the emulator. Both tools replace the superseded Job —
+Argo prunes it, Helm deletes it because it left the release manifest.
 
 ## Private overrides
 

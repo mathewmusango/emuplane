@@ -1,12 +1,13 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: emuplane-bootstrap
+  name: {{ include "emuplane-bootstrap.jobName" . }}
   labels:
     app.kubernetes.io/name: bootstrap
     app.kubernetes.io/part-of: emuplane
   annotations:
-    # Runs after MiniStack is healthy (wave 0) and before the control (wave 2).
+    # Runs after MiniStack and before the control. The name carries a hash of the
+    # values that shape it, so a new release's Job is a new object and runs again.
     argocd.argoproj.io/sync-wave: "1"
 spec:
   backoffLimit: {{ .Values.job.backoffLimit }}
@@ -22,7 +23,7 @@ spec:
     spec:
       restartPolicy: OnFailure
       automountServiceAccountToken: false
-      serviceAccountName: {{ default "bootstrap" .Values.serviceAccount.name }}
+      serviceAccountName: {{ default "emuplane-bootstrap" .Values.serviceAccount.name }}
 {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
 {{ toYaml . | indent 8 }}

@@ -339,13 +339,16 @@ own a second copy of the emulator's state.
 
 ## Ordering
 
-The `bootstrap` Job creates the control's own DynamoDB tables. It carries
-`sync-wave: "1"` under Argo CD — after MiniStack (wave 0) and before the control
-(wave 2) — and an init container that waits for MiniStack's health endpoint.
-The gateway and the bootstrap Job wait on that endpoint; the console waits for the
+The `emuplane-bootstrap` Job creates the control's own DynamoDB tables. Its name
+carries a hash of the values that shape it (image tag, address, config, extra env),
+so a new release creates a new Job and the bootstrap runs again — no manual delete.
+Unchanged values keep the name, so a periodic re-sync does not re-run it. It carries
+`sync-wave: "1"` under Argo CD — before the control at wave 2 — and an init container
+that waits for the emulator's health endpoint. Both tools replace the superseded Job
+(Argo prunes it, Helm deletes it because it left the release manifest).
+The gateway and the Job wait on that endpoint; the console waits for the
 gateway and reaches the emulator only through it, health included. With
-`global.networkPolicy.enabled`, MiniStack accepts those two and nothing else.
-Re-run the Job with `kubectl -n emuplane delete job emuplane-bootstrap` and apply again.
+`global.networkPolicy.enabled`, the emulator accepts those two and nothing else.
 
 ## What does not work
 

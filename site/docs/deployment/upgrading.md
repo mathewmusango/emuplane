@@ -37,10 +37,10 @@ order:
    that did not change is success too: `No updates are to be performed` is treated as
    "already current", not as an error.
 2. **The control starts.** Compose waits for the job
-   (`depends_on: … service_completed_successfully`); on Kubernetes it is a Job at
-   `sync-wave: "1"` under Argo CD, before the control at wave 2. A plain
-   `helm upgrade` applies both at once, so the control may restart until the new job
-   has created any missing table.
+   (`depends_on: … service_completed_successfully`); on Kubernetes the Job name carries
+   a hash of its inputs, so a new release creates a new Job and re-runs the setup, with
+   `sync-wave: "1"` under Argo CD before the control. A plain `helm upgrade` applies both
+   at once, so the control may restart until the new job has created any missing table.
 
 A deployment that pins the tag in its own overlay instead can point at a version
 directly, without waiting for a repository change:
