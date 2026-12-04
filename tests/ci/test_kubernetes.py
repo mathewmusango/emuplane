@@ -80,7 +80,7 @@ def test_argo_cd_renders_the_control_and_the_emulator():
     assert control["namespace"] == "emuplane"
     assert control["pss"] == "baseline"
     control_values = yaml.safe_load(control["helmValues"])
-    assert control_values["global"]["emulator"]["enabled"] is False
+    assert "emulator" not in control_values["global"]
     assert control_values["global"]["microservices"]["enabled"] is True
     assert control_values["global"]["backendUrl"] == (
         "http://ministack.ministack.svc.cluster.local:4566"
@@ -339,7 +339,7 @@ def test_an_autoscaled_deployment_leaves_replicas_to_the_hpa():
         ("emuplane", "emuplane.autoscaling.enabled=true"),
     )
     for chart, setting in cases:
-        base_args = ("--set", "global.emulator.enabled=true") if chart == "emuplane" else ()
+        base_args = ("--set", "global.backendUrl=http://ministack:4566") if chart == "emuplane" else ()
 
         def deployments(*settings):
             result = subprocess.run(
@@ -443,7 +443,7 @@ def test_pod_annotations_reach_the_pod_template():
                 "template",
                 chart,
                 str(KUBERNETES / "helm" / chart),
-                *(("--set", "global.emulator.enabled=true") if chart == "emuplane" else ()),
+                *(("--set", "global.backendUrl=http://ministack:4566") if chart == "emuplane" else ()),
                 "--set-json",
                 key + '={"example.com/note":"rotated"}',
             ],
@@ -517,7 +517,7 @@ def test_the_mail_password_can_come_from_its_own_secret():
         "--set",
         "global.mail.passwordSecret=smtp-credentials",
         "--set",
-        "global.emulator.enabled=true",
+        "global.backendUrl=http://ministack:4566",
     )
     shared = next(
         document
@@ -602,8 +602,6 @@ def test_ministack_exposes_the_usual_helm_escape_hatches():
     assert values["priorityClassName"] == ""
     assert values["networkPolicy"]["ingress"] == []
     assert values["networkPolicy"]["policyTypes"] == ["Ingress", "Egress"]
-    bundled = _load(KUBERNETES / "helm/emuplane/values.yaml")["emulator-ministack"]["networkPolicy"]["ingress"]
-    assert len(bundled) == 1
     assert values["networkPolicy"]["egress"]
     template = (chart / "templates/statefulset.yaml.tpl").read_text()
     for key in (
@@ -901,7 +899,7 @@ def test_the_umbrella_mounts_one_shared_config():
             "--set",
             "global.microservices.enabled=true",
             "--set",
-            "global.emulator.enabled=true",
+            "global.backendUrl=http://ministack:4566",
         ],
         capture_output=True,
         text=True,
@@ -1041,16 +1039,14 @@ def test_the_split_policies_cross_the_namespace():
     }
 
 
-def test_the_bundled_emulator_stays_in_the_umbrella_namespace():
-    """A same-namespace peer is a bare `podSelector`; the split install adds a namespaceSelector."""
+def test_the_umbrella_does_not_bundle_the_emulator():
+    """One Helm release is one namespace, so the emulator is its own chart and release."""
+    chart = _load(KUBERNETES / "helm/emuplane/Chart.yaml")
+    names = {dep["name"] for dep in chart["dependencies"]}
+    assert names == {"emuplane-bootstrap", "emuplane-gateway", "emuplane-web"}
     values = _load(KUBERNETES / "helm/emuplane/values.yaml")
-    peers = [
-        peer
-        for rule in values["emulator-ministack"]["networkPolicy"]["ingress"]
-        for peer in rule["from"]
-    ]
-    assert peers
-    assert all("namespaceSelector" not in peer for peer in peers)
+    assert "emulator-ministack" not in values
+    assert "emulator" not in values["global"]
 
     split = _load(KUBERNETES / "install/ministack/helm/values.yaml")
     peers = [peer for rule in split["networkPolicy"]["ingress"] for peer in rule["from"]]
@@ -1064,7 +1060,6 @@ def test_the_umbrella_has_one_emulator_address_for_every_component():
     """`global.backendUrl` reaches the store, the wait loops and the bootstrap job."""
     values = _load(KUBERNETES / "helm/emuplane/values.yaml")
     assert values["global"]["backendUrl"] == ""
-    assert values["global"]["emulator"]["enabled"] is False
     assert values["emuplane-bootstrap"]["backendUrl"] == ""
     shared = (KUBERNETES / "helm/emuplane/templates/shared.yaml.tpl").read_text()
     assert 'include "emuplane.backendUrl"' in shared
@@ -1102,7 +1097,7 @@ def test_the_umbrella_derives_its_addresses_and_has_one_config_pair():
             for item in deployment["spec"]["template"]["spec"]["containers"][0]["env"]
         }
 
-    bundled = render("--set", "global.emulator.enabled=true")
+    bundled = render("--set", "global.backendUrl=http://ministack:4566")
     full = next(document for document in bundled if document["kind"] == "Deployment")
     assert env(full)["EP_STORE_URL"] == "http://ministack:4566"
     # Empty names render <release>-config / <release>-secrets (release `e`).
@@ -1113,7 +1108,7 @@ def test_the_umbrella_derives_its_addresses_and_has_one_config_pair():
         "e-secrets"
     ]
 
-    split = render("--set", "global.microservices.enabled=true", "--set", "global.emulator.enabled=true")
+    split = render("--set", "global.microservices.enabled=true", "--set", "global.backendUrl=http://ministack:4566")
     web = next(
         document
         for document in split
@@ -1126,7 +1121,7 @@ def test_the_umbrella_derives_its_addresses_and_has_one_config_pair():
     # `global` sets the pair for every component; a component's own value wins.
     named = render(
         "--set",
-        "global.emulator.enabled=true",
+        "global.backendUrl=http://ministack:4566",
         "--set",
         "global.microservices.enabled=true",
         "--set",
@@ -1148,22 +1143,13 @@ def test_the_umbrella_derives_its_addresses_and_has_one_config_pair():
 
     external = render(
         "--set",
-        "global.emulator.enabled=false",
-        "--set",
         "global.backendUrl=http://emu.example:4566",
     )
     full = next(document for document in external if document["kind"] == "Deployment")
     assert env(full)["EP_STORE_URL"] == "http://emu.example:4566"
 
     missing = subprocess.run(
-        [
-            shutil.which("helm"),
-            "template",
-            "e",
-            str(chart),
-            "--set",
-            "global.emulator.enabled=false",
-        ],
+        [shutil.which("helm"), "template", "e", str(chart)],
         capture_output=True,
         text=True,
     )
@@ -1236,10 +1222,10 @@ def test_the_chart_conditions_the_role_images_on_the_one_switch():
     conditions = {dep["name"]: dep.get("condition") for dep in chart["dependencies"]}
     assert conditions["emuplane-gateway"] == "global.microservices.enabled"
     assert conditions["emuplane-web"] == "global.microservices.enabled"
-    assert conditions["ministack"] == "global.emulator.enabled"
     assert conditions["emuplane-bootstrap"] is None
+    assert "ministack" not in conditions
     values = _load(KUBERNETES / "helm/emuplane/values.yaml")
-    assert values["global"]["emulator"]["enabled"] is False
+    assert values["global"]["backendUrl"] == ""
 
 
 def test_every_chart_carries_a_timezone():
@@ -1358,7 +1344,7 @@ def test_every_wait_loop_logs_and_compiles():
                 "template",
                 chart,
                 str(KUBERNETES / "helm" / chart),
-                *(("--set", "global.emulator.enabled=true") if chart == "emuplane" else ()),
+                *(("--set", "global.backendUrl=http://ministack:4566") if chart == "emuplane" else ()),
             ],
             capture_output=True,
             text=True,
@@ -1412,8 +1398,6 @@ def test_the_umbrella_has_one_policy_source():
     assert policy["egress"]
     for name in ("emuplane", "emuplane-gateway", "emuplane-bootstrap", "emuplane-web"):
         assert "networkPolicy" not in values[name], name
-    # MiniStack keeps its own: it usually runs in another namespace.
-    assert "networkPolicy" in values["emulator-ministack"]
     template = (KUBERNETES / "helm/emuplane/templates/emuplane-networkpolicy.yaml.tpl").read_text(
         encoding="utf-8"
     )
@@ -1440,8 +1424,6 @@ def test_one_global_policy_renders_once_per_workload():
                 "emuplane",
                 "--set",
                 "global.networkPolicy.enabled=true",
-                "--set",
-                "global.emulator.enabled=false",
                 "--set",
                 "global.backendUrl=http://ministack:4566",
                 *settings,
@@ -1483,7 +1465,7 @@ def test_the_console_reaches_the_emulator_only_through_the_gateway():
     assert 'socket.create_connection(("gateway", 4571)' in templates
     assert "wait-for-ministack" not in templates
     assert "ministack" not in (chart / "templates/networkpolicy.yaml.tpl").read_text()
-    ingress = _load(KUBERNETES / "helm/emuplane/values.yaml")["emulator-ministack"]["networkPolicy"]["ingress"]
+    ingress = _load(KUBERNETES / "install/ministack/helm/values.yaml")["networkPolicy"]["ingress"]
     peers = [peer for rule in ingress for peer in rule.get("from", [])]
     assert [peer["podSelector"]["matchLabels"] for peer in peers] == [
         {"emuplane.io/role-gateway": "true", "app.kubernetes.io/part-of": "emuplane"},

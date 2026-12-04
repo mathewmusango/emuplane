@@ -22,11 +22,6 @@ maintainers:
     url: https://mathewmusango.github.io/my-portfolio/
 icon: https://mathewmusango.github.io/emuplane/img/mark.png
 dependencies:
-  - name: ministack
-    alias: emulator-ministack
-    repository: file://../ministack
-    version: 0.13.0
-    condition: global.emulator.enabled
   - name: emuplane-bootstrap
     repository: file://../emuplane-bootstrap
     version: 0.13.0

@@ -2,9 +2,9 @@
 # component reads; a component's own key overrides the global one when set.
 
 global:
-  # One address for the emulator, wherever it runs. Empty derives
-  # `http://ministack:4566` when `global.emulator.enabled`; set it (or a
-  # component's own `backendUrl`) when the emulator is elsewhere.
+  # The emulator's Service. Required: the emulator is its own chart and
+  # namespace (`ministack` by default), so the umbrella always has to be told
+  # where it is. A component's own `backendUrl` overrides this.
   backendUrl: ""
   # backendUrl: http://ministack.ministack.svc.cluster.local:4566
   # The gateway address the console calls.
@@ -134,17 +134,10 @@ global:
       #       - ports:
       #           - port: "443"
       #             protocol: TCP
-  # One switch for the shape. false renders the all-in-one `full` image; true
-  # renders the gateway + web role images. MiniStack and bootstrap run in both.
+  # One switch for the shape. false renders the all-in-one image; true renders
+  # the gateway + web role images. The bootstrap Job runs in both.
   microservices:
     enabled: false
-  # Bundle an emulator in this release. Off by default, so the umbrella fronts an
-  # emulator installed elsewhere and `global.backendUrl` must name it; set true to
-  # bundle one, and the address defaults to `http://ministack:4566`.
-  emulator:
-    enabled: false
-    # The bundled emulator; `default` is MiniStack.
-    type: default
   # One ConfigMap and Secret for the whole release, built from these values.
   # Empty names the pair <release>-config / <release>-secrets; a component can
   # override with its own `configMapName`/`secretName`.
@@ -309,162 +302,6 @@ emuplane-bootstrap:
     annotations: {}
     # annotations:
     #   example.com/annotation: value
-
-# The emulator, bundled when `global.emulator.enabled` is true.
-emulator-ministack:
-  appArmorProfile: ""
-  # appArmorProfile: RuntimeDefault
-  # A privileged Docker daemon for the container-backed services; needs a
-  # `privileged` namespace.
-  dind:
-    enabled: false
-    image:
-      repository: docker
-      tag: 27-dind
-    storageDriver: ""
-    # storageDriver: vfs
-    persistence:
-      enabled: false
-      size: 20Gi
-      storageClass: ""
-      # storageClass: standard
-      existingClaim: ""
-      # existingClaim: dind-data
-    resources:
-      requests:
-        cpu: 100m
-        memory: 256Mi
-      limits:
-        cpu: "2"
-        memory: 2Gi
-  # Headless resolves the Service to the pod IP, which is how an emulated EKS
-  # cluster's dynamic port is reached from another pod; `backendUrl` names the
-  # Service on 4566 either way. Put your own routable Service or Ingress in front
-  # when another cluster has to reach 4566.
-  service:
-    headless: false
-    annotations: {}
-    # annotations:
-    #   example.com/annotation: value
-  host: ""
-  # host: ministack.ministack.svc.cluster.local
-  terminationGracePeriodSeconds: 30
-  # Create the release namespace from the chart, with the admission label dind
-  # needs. Helm will not adopt a namespace it did not create, so an existing
-  # namespace needs --take-ownership.
-  namespace:
-    create: false
-    name: ""
-    # name: ministack
-    podSecurityEnforce: privileged
-  image:
-    repository: docker.io/ministackorg/ministack
-    tag: 1.5.45-full
-    pullPolicy: IfNotPresent
-  imagePullSecrets: []
-  # imagePullSecrets:
-  #   - name: regcred
-  extraEnv: []
-  # extraEnv:
-  #   - name: USE_SSL
-  #     value: "1"
-  extraEnvFrom: []
-  # extraEnvFrom:
-  #   - configMapRef:
-  #       name: extra
-  persistence:
-    size: 2Gi
-    storageClass: ""
-    # storageClass: standard
-    existingClaim: ""
-    # existingClaim: ministack-data
-  resources:
-    requests:
-      cpu: 200m
-      memory: 256Mi
-    limits:
-      cpu: "1"
-      memory: 1Gi
-  nodeSelector: {}
-  # nodeSelector:
-  #   disk: ssd
-  tolerations: []
-  # tolerations:
-  #   - key: dedicated
-  #     operator: Exists
-  affinity: {}
-  # affinity:
-  #   nodeAffinity: {}
-  priorityClassName: ""
-  # priorityClassName: high-priority
-  serviceAccount:
-    create: true
-    name: ""
-    # name: ministack
-    annotations: {}
-    # annotations:
-    #   example.com/annotation: value
-  podDisruptionBudget:
-    enabled: false
-    minAvailable: 1
-  networkPolicy:
-    enabled: false
-    provider: default
-    # provider: cilium
-    policyTypes:
-      - Ingress
-      - Egress
-    # The bundled emulator shares this namespace with the control.
-    ingress:
-      - from:
-          - podSelector:
-              matchLabels:
-                emuplane.io/role-gateway: "true"
-                app.kubernetes.io/part-of: emuplane
-          - podSelector:
-              matchLabels:
-                emuplane.io/role-bootstrap: "true"
-                app.kubernetes.io/part-of: emuplane
-        ports:
-          - protocol: TCP
-            port: 4566
-    egress:
-      - ports:
-          - protocol: UDP
-            port: 53
-          - protocol: TCP
-            port: 53
-    # EKS, ECS, RDS, ElastiCache and DocumentDB start containers, so the dind
-    # sidecar pulls images: allow the registry on 443.
-    # - ports:
-    #     - protocol: TCP
-    #       port: 443
-    cilium:
-      policyType: CiliumNetworkPolicy
-      # policyType: CiliumClusterwideNetworkPolicy
-      ingress: []
-      # ingress:
-      #   - fromEndpoints:
-      #       - matchLabels:
-      #           k8s:io.kubernetes.pod.namespace: emuplane
-      #           k8s:app.kubernetes.io/part-of: emuplane
-      #           k8s:emuplane.io/role-gateway: "true"
-      #     toPorts:
-      #       - ports:
-      #           - port: "4566"
-      #             protocol: TCP
-      egress: []
-      # egress:
-      #   - toPorts:
-      #       - ports:
-      #           - port: "443"
-      #             protocol: TCP
-      #   - toPorts:
-      #       - ports:
-      #           - port: "53"
-      #             protocol: UDP
-      #           - port: "53"
-      #             protocol: TCP
 
 # How clients reach the console (:4570) and gateway (:4571). One of:
 #   ingress - an Ingress with a host per port.

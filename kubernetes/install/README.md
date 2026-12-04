@@ -10,7 +10,7 @@ install/<component>/
 
 | Directory | What it installs |
 | --- | --- |
-| `emuplane/` | the control plane, with MiniStack bundled or in its own namespace |
+| `emuplane/` | the control plane; the emulator is its own release |
 | `ministack/` | the emulator alone, in its own cluster |
 | `bootstrap/` | the first-setup Job alone, against the emulator's headless Service |
 | `gateway/` | the gateway alone, against the emulator's headless Service |
@@ -20,12 +20,12 @@ The three topologies are the same charts with different values:
 
 | Topology | Where |
 | --- | --- |
-| one cluster, one namespace | `helm install emuplane kubernetes/helm/emuplane --set global.emulator.enabled=true` |
-| one cluster, two namespaces | `emuplane/` with `global.emulator.enabled=false` and a `ministack` install |
+| one cluster, one namespace | both releases in one namespace: `emuplane` and `ministack` |
+| one cluster, two namespaces | `ministack/` in `ministack`, `emuplane/` in `emuplane` |
 | two clusters | `ministack/` in the emulator's cluster, `emuplane/` in the control's |
 
-The umbrella does not bundle MiniStack unless `global.emulator.enabled` is true; the
-two-namespace and two-cluster shapes name it with `global.backendUrl`.
+The umbrella never includes the emulator: one Helm release is one namespace. Every
+control topology names the emulator's Service with `global.backendUrl`.
 
 The charts under `../helm/` are the only workload source; there is no committed
 plain-manifest copy to drift.

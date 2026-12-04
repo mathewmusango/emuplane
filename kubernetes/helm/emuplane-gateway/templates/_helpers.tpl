@@ -1,11 +1,10 @@
-{{/* `global.backendUrl` wins, then this chart's own value, then the Service. */}}
+{{/* `global.backendUrl` wins, then this chart's own value. Standalone defaults to
+     the in-namespace Service; a subchart has to be told. */}}
 {{- define "emuplane-gateway.backendUrl" -}}
 {{- $global := .Values.global | default dict -}}
-{{- $bundled := true -}}
-{{- if hasKey $global "emulator" -}}{{- $bundled = (dig "emulator" "enabled" false $global) -}}{{- end -}}
 {{- $url := default (dig "backendUrl" "" $global) (default "" .Values.backendUrl) -}}
-{{- if and (not $url) (not $bundled) -}}
-{{- fail "set global.backendUrl when global.emulator.enabled is false" -}}
+{{- if and (not $url) (hasKey .Values "global") -}}
+{{- fail "set global.backendUrl to the emulator's Service" -}}
 {{- end -}}
 {{- default "http://ministack:4566" $url -}}
 {{- end }}

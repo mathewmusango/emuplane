@@ -1,7 +1,7 @@
 # The control plane
 
-The console, control API, gateway and first-setup Job, with MiniStack either
-bundled in the same namespace or installed separately.
+The console, control API, gateway and first-setup Job. The emulator is its own
+chart and release.
 
 | Directory | What it is |
 | --- | --- |
@@ -16,16 +16,16 @@ helm dependency build kubernetes/helm/emuplane
 # Argo CD
 kubectl apply -f kubernetes/install/emuplane/argo-cd/applicationset.yaml
 
-# Helm, everything in one namespace (the all-in-one image)
+# Helm, the control plane against an emulator in the same namespace
 helm install emuplane kubernetes/helm/emuplane \
   --namespace emuplane --create-namespace \
-  --set global.emulator.enabled=true
+  --set global.backendUrl=http://ministack:4566
 
-# Helm, everything in one namespace (the role images)
+# Helm, the role images
 helm install emuplane kubernetes/helm/emuplane \
   --namespace emuplane --create-namespace \
   --set global.microservices.enabled=true \
-  --set global.emulator.enabled=true
+  --set global.backendUrl=http://ministack:4566
 
 # Helm, the emulator in its own namespace (the ApplicationSet's values)
 kubectl create namespace ministack
@@ -46,10 +46,9 @@ already exists. The chart defaults and the install's values set `appArmorProfile
 AppArmor-less node need; set `RuntimeDefault` on each component where AppArmor is
 enforced.
 
-`kubernetes/install/ministack/` is the emulator on its own, for a cluster that
-runs no control plane. A control plane in a different cluster points
-`global.backendUrl` at that cluster's routable Service and leaves
-`global.emulator.enabled=false`.
+`kubernetes/install/ministack/` is the emulator on its own: install it as its own
+release, in the control's namespace or in `ministack`, and point
+`global.backendUrl` at its Service.
 
 The ApplicationSet is one way to keep the release on a cluster; each Application
 owns its namespace through `managedNamespaceMetadata`, and `pss` selects the

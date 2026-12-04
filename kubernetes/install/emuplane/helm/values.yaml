@@ -4,10 +4,6 @@ global:
   microservices:
     enabled: true
   backendUrl: http://ministack.ministack.svc.cluster.local:4566
-  emulator:
-    enabled: false
-    # The bundled emulator; `default` is MiniStack.
-    type: default
   appArmorProfile: ""
   # One rule set for the control workloads; the emulator sits in another
   # namespace, so its peer carries a namespaceSelector.

@@ -1,24 +1,22 @@
 {{/*
   The emulator address every component uses. `global.backendUrl` wins, so the
   umbrella can point the whole release at an emulator in another namespace;
-  otherwise a component's own `backendUrl` applies, then the in-namespace
-  Service.
+  otherwise a component's own `backendUrl` applies. The umbrella has no default.
 */}}
 {{- define "emuplane.backendUrl" -}}
-{{- $global := "" -}}
-{{- with .Values.global -}}{{- $global = .backendUrl | default "" -}}{{- end -}}
-{{- default (default "http://ministack:4566" .Values.backendUrl) $global -}}
+{{- $url := default (dig "backendUrl" "" (.Values.global | default dict)) (default "" .Values.backendUrl) -}}
+{{- if not $url -}}
+{{- fail "set global.backendUrl to the emulator's Service" -}}
+{{- end -}}
+{{- $url -}}
 {{- end }}
 
 {{- define "emuplane.app.backendUrl" -}}
-{{- $global := .Values.global | default dict -}}
-{{- $bundled := true -}}
-{{- if hasKey $global "emulator" -}}{{- $bundled = (dig "emulator" "enabled" false $global) -}}{{- end -}}
-{{- $url := default (dig "backendUrl" "" $global) (default "" .Values.emuplane.backendUrl) -}}
-{{- if and (not $url) (not $bundled) -}}
-{{- fail "set global.backendUrl when global.emulator.enabled is false" -}}
+{{- $url := default (dig "backendUrl" "" (.Values.global | default dict)) (default "" .Values.emuplane.backendUrl) -}}
+{{- if not $url -}}
+{{- fail "set global.backendUrl to the emulator's Service" -}}
 {{- end -}}
-{{- default "http://ministack:4566" $url -}}
+{{- $url -}}
 {{- end }}
 
 {{/* This chart's key wins, then `global`, then `<release>-config`. */}}

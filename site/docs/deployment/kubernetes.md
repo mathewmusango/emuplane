@@ -51,17 +51,16 @@ the umbrella itself. The umbrella carries the defaults that decide the deploymen
 | Value | Default | What it does |
 | --- | --- | --- |
 | `global.microservices.enabled` | `false` | `false` renders the all-in-one Deployment; `true` renders the `gateway` and `web` role charts |
-| `global.backendUrl` | `""` | the emulator address every component uses; required when `global.emulator.enabled` is false, and empty otherwise means `http://ministack:4566` in the release namespace |
-| `global.emulator.enabled` | `false` | the umbrella's dependency condition; `true` bundles the emulator in the release namespace, `false` leaves it to another namespace, cluster or install |
-| `global.emulator.type` | `default` | which emulator a bundled install runs; `default` is MiniStack |
+| `global.backendUrl` | `""` | the emulator's Service, for every component; required — the umbrella has no emulator of its own |
 
 Setting the shape to `true` suppresses the all-in-one Deployment and renders `gateway`
-and `web`; MiniStack and the bootstrap Job run in both shapes. The umbrella passes the
-wiring (`global.backendUrl`, `clientUrl`) and owns the shared objects. MiniStack has no
-namespace value of its own: Helm puts it in the release namespace, so moving it means
-installing the `ministack` chart separately in its own namespace and pointing
-`global.backendUrl` there. That is the only way to give the emulator a privileged
-namespace without relaxing the control plane's admission. Every component chart renders
+and `web`; the bootstrap Job runs in both shapes. The umbrella passes the
+wiring (`global.backendUrl`, `clientUrl`) and owns the shared objects. The emulator is
+never part of the release: one Helm release is one namespace, so install the `ministack`
+chart as a second release — in the control's namespace or in `ministack` — and point
+`global.backendUrl` at its Service. That is also the only way to give the emulator a
+privileged namespace without relaxing the control plane's admission. Every component
+chart renders
 on its own; the umbrella disables one through a `condition:` in `Chart.yaml`, so a
 standalone `helm install` of a component needs no `enabled` value.
 
@@ -74,7 +73,8 @@ when a render needs it; the published charts need no build.
 flowchart TD
   umbrella["emuplane: ConfigMap, Secret, wiring"]
   umbrella -. "global.microservices.enabled=false, the default" .-> full["the all-in-one Deployment: console and gateway in one process"]
-  umbrella --> ministack["ministack: the emulator and its volume"]
+  emulator["ministack: the emulator and its volume (its own release)"]
+  umbrella -- "global.backendUrl" --> emulator
   umbrella --> bootstrap["emuplane-bootstrap: the first-setup Job"]
   umbrella -. "global.microservices.enabled=true" .-> gateway["emuplane-gateway: the gateway"]
   umbrella -. "global.microservices.enabled=true" .-> web["emuplane-web: the console"]
@@ -92,20 +92,20 @@ helm repo update
 ### The whole workload
 
 ```bash
-# the all-in-one image, with the emulator bundled
+# the control plane (the all-in-one image), against the emulator's Service
 helm install emuplane emuplane/emuplane \
   --namespace emuplane --create-namespace \
-  --set global.emulator.enabled=true
+  --set global.backendUrl=http://ministack:4566
 
 # the role images
 helm install emuplane emuplane/emuplane \
   --namespace emuplane --create-namespace \
   --set global.microservices.enabled=true \
-  --set global.emulator.enabled=true
+  --set global.backendUrl=http://ministack:4566
 ```
 
 `--namespace` is the release namespace, and Helm installs a chart there; without it
-everything lands in `default`. The published umbrella bundles its dependencies, so the
+everything lands in `default`. The published umbrella bundles its component charts, so the
 repository fetch is the only one. `--create-namespace` creates a bare namespace; label
 it `pod-security.kubernetes.io/enforce=baseline` for the admission the Argo CD
 ApplicationSet applies.
@@ -174,13 +174,12 @@ cluster can use the kubeconfig it returns; from a laptop, forward the assigned p
 `kubectl -n ministack port-forward pod/ministack-0 <port>` (a headless Service
 has no ClusterIP to forward).
 
-Then install the control plane against it, with its own MiniStack disabled:
+Then install the control plane against it:
 
 ```bash
 helm install emuplane emuplane/emuplane \
   --namespace emuplane --create-namespace \
   --set global.microservices.enabled=true \
-  --set global.emulator.enabled=false \
   --set global.backendUrl=http://ministack.ministack.svc.cluster.local:4566
 ```
 
@@ -194,7 +193,7 @@ container is not.
 The same chart works in another cluster. The emulator's Service is ClusterIP (or
 headless), so put your own routable Service or Ingress in front of it and point
 `global.backendUrl` at the address it gets; the control in the other cluster needs no
-local MiniStack (`global.emulator.enabled=false`). A headless Service is for dynamic ports
+local MiniStack. A headless Service is for dynamic ports
 inside one cluster: anything routable serves 4566 only, so an emulated EKS API server does
 not cross clusters without exposing its assigned port yourself.
 
@@ -246,8 +245,7 @@ kubectl apply -f kubernetes/install/ministack/argo-cd/application.yaml
 
 That Application installs the `ministack` chart in `ministack` with dind, a
 headless Service and the `privileged` namespace label. Point the control plane in the
-first cluster at the Service this one publishes (`global.backendUrl`) and leave its own
-`global.emulator.enabled=false`. The same values are in
+first cluster at the Service this one publishes (`global.backendUrl`). The same values are in
 `kubernetes/install/ministack/helm/values.yaml`, so a Helm install reproduces the
 Application with `-f` and `--set namespace.create=true --take-ownership`; a Helm
 without `--take-ownership` can label the namespace instead.
@@ -310,8 +308,8 @@ kubectl -n emuplane port-forward service/gateway 4571
 ```
 
 MiniStack is a **StatefulSet** (one pod, `volumeClaimTemplates`); there is no Deployment
-path. Storage is a new volume via `emulator-ministack.persistence.storageClass` or an existing PVC
-via `emulator-ministack.persistence.existingClaim`.
+path. Storage is a new volume via `persistence.storageClass` or an existing PVC
+via `persistence.existingClaim`.
 
 To let MiniStack start ECS/EKS/DocumentDB/RDS containers, give it a Docker API:
 `dind.enabled=true` adds a privileged `docker:dind` sidecar behind a shared socket (above).

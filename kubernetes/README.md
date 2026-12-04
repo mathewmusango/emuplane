@@ -60,21 +60,22 @@ objects. MiniStack and the bootstrap Job run in both shapes.
 ## Apply
 
 ```bash
-# the chart (the all-in-one `full` image by default), emulator bundled
+# the control plane (the all-in-one image by default)
 helm dependency build kubernetes/helm/emuplane
 helm install emuplane kubernetes/helm/emuplane \
   --namespace emuplane --create-namespace \
-  --set global.emulator.enabled=true
+  --set global.backendUrl=http://ministack:4566
 
 # the role-image split (gateway + web instead of the all-in-one)
 helm install emuplane kubernetes/helm/emuplane \
   --namespace emuplane --create-namespace \
   --set global.microservices.enabled=true \
-  --set global.emulator.enabled=true
+  --set global.backendUrl=http://ministack:4566
 
-# one component on its own
+# the emulator, its own release (same namespace above, or `ministack` below)
 helm install ministack kubernetes/helm/ministack \
-  --namespace emuplane-mini --create-namespace
+  --namespace emuplane --create-namespace \
+  -f kubernetes/install/ministack/helm/values.yaml
 
 # with Argo CD: apply the ApplicationSet to the cluster that runs Argo CD, then point
 # destination at your target cluster (a private override; see below)
@@ -104,20 +105,21 @@ helm repo add emuplane https://mathewmusango.github.io/emuplane/charts
 helm repo update
 helm install emuplane emuplane/emuplane \
   --namespace emuplane --create-namespace \
-  --set global.emulator.enabled=true
+  --set global.backendUrl=http://ministack.ministack.svc.cluster.local:4566
 ```
 
-MiniStack is not bundled unless you ask for it: the control plane fronts an emulator
-installed elsewhere (another namespace, cluster or chart) and `global.backendUrl` must
-name it. `--set global.emulator.enabled=true` bundles the emulator in the release
-namespace, and the address then defaults to `http://ministack:4566`.
+The umbrella does not include the emulator: **one Helm release is one namespace**, and
+the emulator is its own chart. Install `ministack` as a second release — in the control's
+namespace (address `http://ministack:4566`) or in its own, `ministack`
+(`http://ministack.ministack.svc.cluster.local:4566`) — and name it with
+`global.backendUrl`; the chart refuses to render without an address.
 
 `emuplane-bootstrap`, `emuplane-gateway`, `emuplane-web` and `ministack` are installable
 on their own; a published chart bundles its dependencies.
 
 MiniStack is a **StatefulSet** (one pod, `volumeClaimTemplates`); there is no Deployment
-path. Storage is a new volume via `emulator-ministack.persistence.storageClass` or an existing PVC
-via `emulator-ministack.persistence.existingClaim`.
+path. Storage is a new volume via `persistence.storageClass` or an existing PVC
+via `persistence.existingClaim`.
 
 To let MiniStack start ECS/EKS/DocumentDB/RDS containers, give it a Docker API:
 `dind.enabled=true` adds a privileged `docker:dind` sidecar behind a shared socket. Without
@@ -157,7 +159,6 @@ helm install ministack emuplane/ministack --namespace ministack \
   --set dind.enabled=true --set service.headless=true \
   --set host=ministack.ministack.svc.cluster.local
 helm install emuplane emuplane/emuplane --namespace emuplane --create-namespace \
-  --set global.emulator.enabled=false \
   --set global.backendUrl=http://ministack.ministack.svc.cluster.local:4566
 ```
 
@@ -170,8 +171,8 @@ keeps the nested containers across a restart; on an overlay-backed volume (k3s
 
 The same chart works in another cluster: put your own routable Service or Ingress in
 front of `ministack` (its Service is ClusterIP or headless) and
-`--set global.backendUrl=http://<address>:4566` on the control, with
-`global.emulator.enabled=false`. A headless Service is in-cluster only; anything routable
+`--set global.backendUrl=http://<address>:4566` on the control. A headless Service is
+in-cluster only; anything routable
 serves 4566 and not the dynamic EKS ports. Every component chart renders on its own; the umbrella
 disables one through a `Chart.yaml` condition, not a child `enabled` value.
 
@@ -193,8 +194,8 @@ kubectl -n emuplane port-forward service/gateway 4571
 The same localhost defaults are in the chart's ConfigMap; set `consoleUrl`/
 `gatewayUrl` when clients reach the pods directly.
 
-MiniStack storage: `emulator-ministack.persistence.storageClass` provisions a new volume, or
-`emulator-ministack.persistence.existingClaim` reuses an existing PVC (Deployment or StatefulSet).
+MiniStack storage: `persistence.storageClass` provisions a new volume, or
+`persistence.existingClaim` reuses an existing PVC (Deployment or StatefulSet).
 
 Each component ships its own Service, ServiceAccount and PodDisruptionBudget; the PDB is
 off by default (`podDisruptionBudget.enabled`). The control workloads share one
