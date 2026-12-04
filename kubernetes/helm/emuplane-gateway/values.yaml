@@ -25,6 +25,12 @@ mail:
   # user: notices
   password: ""
   # password: a-password
+  # Inject `EP_MAIL_PASSWORD` from a Secret you create instead: the chart's Secret
+  # omits the key and the pod reads this ref.
+  # passwordSecret: smtp-credentials
+  # passwordKey: password
+  passwordSecret: ""
+  passwordKey: password
   from: ""
   # from: emuplane@example.com
 

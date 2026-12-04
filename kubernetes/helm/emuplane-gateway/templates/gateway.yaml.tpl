@@ -79,6 +79,14 @@ spec:
           env:
             - name: EP_STORE_URL
               value: {{ include "emuplane-gateway.backendUrl" . | quote }}
+{{- $pwSecret := include "emuplane-gateway.mailPasswordSecret" . }}
+{{- if $pwSecret }}
+            - name: EP_MAIL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $pwSecret }}
+                  key: {{ include "emuplane-gateway.mailPasswordKey" . }}
+{{- end }}
           ports:
             - name: gateway
               containerPort: 4571

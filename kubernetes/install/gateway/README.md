@@ -41,6 +41,11 @@ the control refuses to start without both.
 `appArmorProfile` is empty by default (the field omitted); set `RuntimeDefault`
 where AppArmor is enforced.
 
+The chart's Secret carries every `EP_MAIL_*` key. To keep the password out of it,
+create a Secret with one key and set `mail.passwordSecret`/`mail.passwordKey`:
+the chart then omits `EP_MAIL_PASSWORD` and the pod reads it with `secretKeyRef`.
+Rotate with Reloader through `podAnnotations`, since that object has no checksum.
+
 The emulator's own NetworkPolicy must admit the `emuplane` namespace's
 `role-gateway` pods; `../ministack/helm/values.yaml` does that. The gateway
 also waits for the emulator's health endpoint and needs the store provisioned.

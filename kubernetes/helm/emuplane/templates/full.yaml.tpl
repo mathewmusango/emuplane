@@ -73,6 +73,14 @@ spec:
           env:
             - name: EP_STORE_URL
               value: {{ include "emuplane.full.backendUrl" . | quote }}
+{{- $pwSecret := include "emuplane.mailPasswordSecret" . }}
+{{- if $pwSecret }}
+            - name: EP_MAIL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $pwSecret }}
+                  key: {{ include "emuplane.mailPasswordKey" . }}
+{{- end }}
           ports:
             - name: console
               containerPort: 4570

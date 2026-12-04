@@ -4,3 +4,14 @@
 {{- with .Values.global -}}{{- $global = .backendUrl | default "" -}}{{- end -}}
 {{- default (default "http://ministack:4566" .Values.backendUrl) $global -}}
 {{- end }}
+
+{{/* The Secret holding EP_MAIL_PASSWORD: this chart's value, or the umbrella's global. */}}
+{{- define "emuplane-web.mailPasswordSecret" -}}
+{{- $global := .Values.global | default dict -}}
+{{- default (default "" .Values.mail.passwordSecret) (dig "mail" "passwordSecret" "" $global) -}}
+{{- end }}
+
+{{- define "emuplane-web.mailPasswordKey" -}}
+{{- $global := .Values.global | default dict -}}
+{{- default (default "password" .Values.mail.passwordKey) (dig "mail" "passwordKey" "" $global) -}}
+{{- end }}

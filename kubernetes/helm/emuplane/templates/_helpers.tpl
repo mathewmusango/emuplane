@@ -16,3 +16,14 @@
 {{- default (default "http://ministack:4566" .Values.full.backendUrl) $global -}}
 {{- end }}
 
+{{/* The Secret holding EP_MAIL_PASSWORD: set `global.mail.passwordSecret` so the components see it too. */}}
+{{- define "emuplane.mailPasswordSecret" -}}
+{{- $global := .Values.global | default dict -}}
+{{- dig "mail" "passwordSecret" "" $global -}}
+{{- end }}
+
+{{- define "emuplane.mailPasswordKey" -}}
+{{- $global := .Values.global | default dict -}}
+{{- default "password" (dig "mail" "passwordKey" "" $global) -}}
+{{- end }}
+

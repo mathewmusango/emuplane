@@ -456,6 +456,72 @@ def test_pod_annotations_reach_the_pod_template():
         assert ("checksum/config" in annotations) is checksum, chart
 
 
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_the_mail_password_can_come_from_its_own_secret():
+    """`mail.passwordSecret` moves only EP_MAIL_PASSWORD out of the chart's Secret."""
+    def render(chart, *settings):
+        result = subprocess.run(
+            [shutil.which("helm"), "template", chart, str(KUBERNETES / "helm" / chart), *settings],
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 0, chart + result.stderr
+        return [document for document in yaml.safe_load_all(result.stdout) if document]
+
+    def container(deployment):
+        return deployment["spec"]["template"]["spec"]["containers"][0]
+
+    for chart in ("emuplane-gateway", "emuplane-web"):
+        generated = render(chart)
+        secret = next(
+            document
+            for document in generated
+            if document["kind"] == "Secret" and document["metadata"]["name"].endswith("-secrets")
+        )
+        assert "EP_MAIL_PASSWORD" in secret["stringData"]
+        deployment = next(document for document in generated if document["kind"] == "Deployment")
+        assert all(item["name"] != "EP_MAIL_PASSWORD" for item in container(deployment)["env"])
+
+        external = render(
+            chart,
+            "--set",
+            "mail.passwordSecret=smtp-credentials",
+            "--set",
+            "mail.passwordKey=smtp-password",
+            "--set",
+            "mail.password=leak",
+        )
+        secret = next(
+            document
+            for document in external
+            if document["kind"] == "Secret" and document["metadata"]["name"].endswith("-secrets")
+        )
+        assert "EP_MAIL_PASSWORD" not in secret["stringData"], chart
+        assert "leak" not in str(secret), chart
+        deployment = next(document for document in external if document["kind"] == "Deployment")
+        entry = next(
+            item for item in container(deployment)["env"] if item["name"] == "EP_MAIL_PASSWORD"
+        )
+        assert entry["valueFrom"]["secretKeyRef"] == {
+            "name": "smtp-credentials",
+            "key": "smtp-password",
+        }
+
+    umbrella = render("emuplane", "--set", "global.mail.passwordSecret=smtp-credentials")
+    shared = next(
+        document
+        for document in umbrella
+        if document["kind"] == "Secret" and document["metadata"]["name"] == "emuplane-secrets"
+    )
+    assert "EP_MAIL_PASSWORD" not in shared["stringData"]
+    deployment = next(document for document in umbrella if document["kind"] == "Deployment")
+    entry = next(item for item in container(deployment)["env"] if item["name"] == "EP_MAIL_PASSWORD")
+    assert entry["valueFrom"]["secretKeyRef"] == {
+        "name": "smtp-credentials",
+        "key": "password",
+    }
+
+
 def test_each_install_carries_its_methods():
     """Every install directory holds the chart's two install methods."""
     for install in ("bootstrap", "emuplane", "gateway", "ministack", "web"):

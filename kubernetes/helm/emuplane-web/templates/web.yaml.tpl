@@ -78,6 +78,14 @@ spec:
           env:
             - name: EP_CLIENT_URL
               value: {{ .Values.clientUrl | quote }}
+{{- $pwSecret := include "emuplane-web.mailPasswordSecret" . }}
+{{- if $pwSecret }}
+            - name: EP_MAIL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $pwSecret }}
+                  key: {{ include "emuplane-web.mailPasswordKey" . }}
+{{- end }}
           ports:
             - name: web
               containerPort: 4570

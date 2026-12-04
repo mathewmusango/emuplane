@@ -53,6 +53,13 @@ global:
   # backendUrl: http://ministack.emuplane-emulator.svc.cluster.local:4566
   microservices:
     enabled: false
+  # Inject `EP_MAIL_PASSWORD` from a Secret you create: the shared Secret omits the
+  # key and every pod — the split's components too — reads this ref. A standalone
+  # chart uses `mail.passwordSecret`.
+  mail:
+    passwordSecret: ""
+    # passwordSecret: smtp-credentials
+    passwordKey: password
 
 # The all-in-one shape. Rendered by this chart when `global.microservices.enabled` is
 # false; `enabled: false` suppresses it even if no role chart takes its place.
