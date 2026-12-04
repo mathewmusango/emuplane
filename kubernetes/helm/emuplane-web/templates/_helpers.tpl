@@ -23,15 +23,24 @@
 {{- $url -}}
 {{- end }}
 
-{{/* The shared ConfigMap/Secret: the global name, then this chart's, else generated. */}}
+{{/* This chart's key wins, then `global`, then (as a subchart) `<release>-config`, which
+     the umbrella renders. A standalone chart returns empty and generates its own. */}}
 {{- define "emuplane-web.configMapName" -}}
 {{- $global := .Values.global | default dict -}}
-{{- default (default "" .Values.configMapName) (dig "configMapName" "" $global) -}}
+{{- $name := default (dig "configMapName" "" $global) .Values.configMapName -}}
+{{- if and (not $name) (hasKey .Values "global") -}}
+{{- $name = printf "%s-config" .Release.Name -}}
+{{- end -}}
+{{- $name -}}
 {{- end }}
 
 {{- define "emuplane-web.secretName" -}}
 {{- $global := .Values.global | default dict -}}
-{{- default (default "" .Values.secretName) (dig "secretName" "" $global) -}}
+{{- $name := default (dig "secretName" "" $global) .Values.secretName -}}
+{{- if and (not $name) (hasKey .Values "global") -}}
+{{- $name = printf "%s-secrets" .Release.Name -}}
+{{- end -}}
+{{- $name -}}
 {{- end }}
 
 {{/* The Secret holding EP_MAIL_PASSWORD: this chart's value, or the umbrella's global. */}}

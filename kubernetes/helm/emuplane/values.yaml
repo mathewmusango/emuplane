@@ -145,10 +145,11 @@ global:
     enabled: false
     # The bundled emulator; `default` is MiniStack.
     type: default
-  # One ConfigMap and Secret for the whole release, built from these values;
-  # every component mounts them instead of generating its own.
-  configMapName: emuplane-config
-  secretName: emuplane-secrets
+  # One ConfigMap and Secret for the whole release, built from these values.
+  # Empty names the pair <release>-config / <release>-secrets; a component can
+  # override with its own `configMapName`/`secretName`.
+  configMapName: ""
+  secretName: ""
 
 # The all-in-one shape. Rendered whenever `global.microservices.enabled` is
 # false, so it has no switch of its own.

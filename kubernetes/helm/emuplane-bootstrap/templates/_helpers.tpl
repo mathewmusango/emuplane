@@ -10,8 +10,13 @@
 {{- default "http://ministack:4566" $url -}}
 {{- end }}
 
-{{/* The shared ConfigMap: the global name, then this chart's, else generated. */}}
+{{/* This chart's key wins, then `global`, then (as a subchart) `<release>-config`, which
+     the umbrella renders. A standalone chart returns empty and generates its own. */}}
 {{- define "emuplane-bootstrap.configMapName" -}}
 {{- $global := .Values.global | default dict -}}
-{{- default (default "" .Values.configMapName) (dig "configMapName" "" $global) -}}
+{{- $name := default (dig "configMapName" "" $global) .Values.configMapName -}}
+{{- if and (not $name) (hasKey .Values "global") -}}
+{{- $name = printf "%s-config" .Release.Name -}}
+{{- end -}}
+{{- $name -}}
 {{- end }}

@@ -38,9 +38,11 @@ gitignored `.tgz` files under `charts/`). Argo CD runs that build itself when a 
 needs it.
 
 Each component creates `<release>-config` and `<release>-secrets` from its own values
-when `configMapName`/`secretName` are empty; the umbrella sets `global.configMapName`/`global.secretName` to the shared
-`emuplane-config`/`emuplane-secrets` it renders, so a standalone chart needs no shared
-object and two releases cannot claim the same one.
+when its `configMapName`/`secretName` is empty. In the umbrella,
+`global.configMapName`/`global.secretName` name the shared pair for every component;
+left empty, that pair is `<release>-config`/`<release>-secrets`, and a component's own key
+overrides it for that workload. A standalone chart needs no shared object, and two
+releases cannot claim the same one.
 
 `global.microservices.enabled=true` swaps the all-in-one image for the three role
 charts; the umbrella passes the wiring (`backendUrl`, `clientUrl`) and owns the shared

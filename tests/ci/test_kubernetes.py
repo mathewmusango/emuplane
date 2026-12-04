@@ -1105,11 +1105,12 @@ def test_the_umbrella_derives_its_addresses_and_has_one_config_pair():
     bundled = render("--set", "global.emulator.enabled=true")
     full = next(document for document in bundled if document["kind"] == "Deployment")
     assert env(full)["EP_STORE_URL"] == "http://ministack:4566"
+    # Empty names render <release>-config / <release>-secrets (release `e`).
     assert [d["metadata"]["name"] for d in bundled if d["kind"] == "ConfigMap"] == [
-        "emuplane-config"
+        "e-config"
     ]
     assert [d["metadata"]["name"] for d in bundled if d["kind"] == "Secret"] == [
-        "emuplane-secrets"
+        "e-secrets"
     ]
 
     split = render("--set", "global.microservices.enabled=true", "--set", "global.emulator.enabled=true")
@@ -1121,6 +1122,29 @@ def test_the_umbrella_derives_its_addresses_and_has_one_config_pair():
     assert env(web)["EP_CLIENT_URL"] == "http://gateway:4571"
     assert len([d for d in split if d["kind"] == "ConfigMap"]) == 1
     assert len([d for d in split if d["kind"] == "Secret"]) == 1
+
+    # `global` sets the pair for every component; a component's own value wins.
+    named = render(
+        "--set",
+        "global.emulator.enabled=true",
+        "--set",
+        "global.microservices.enabled=true",
+        "--set",
+        "global.configMapName=shared",
+        "--set",
+        "global.secretName=shared-secret",
+        "--set",
+        "emuplane-gateway.configMapName=gateway-only",
+    )
+    configs = {d["metadata"]["name"] for d in named if d["kind"] == "ConfigMap"}
+    assert configs == {"shared"}
+    gateway = next(
+        document
+        for document in named
+        if document["kind"] == "Deployment" and document["metadata"]["name"] == "gateway"
+    )
+    refs = gateway["spec"]["template"]["spec"]["containers"][-1]["envFrom"]
+    assert {"configMapRef": {"name": "gateway-only"}} in refs
 
     external = render(
         "--set",

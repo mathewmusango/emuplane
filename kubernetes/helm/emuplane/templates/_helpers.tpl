@@ -21,15 +21,17 @@
 {{- default "http://ministack:4566" $url -}}
 {{- end }}
 
-{{/* The shared ConfigMap/Secret: the global name, then the full value, else generated. */}}
+{{/* This chart's key wins, then `global`, then `<release>-config`. */}}
 {{- define "emuplane.app.configMapName" -}}
 {{- $global := .Values.global | default dict -}}
-{{- default (default "" .Values.emuplane.configMapName) (dig "configMapName" "" $global) -}}
+{{- $name := default (dig "configMapName" "" $global) .Values.emuplane.configMapName -}}
+{{- default (printf "%s-config" .Release.Name) $name -}}
 {{- end }}
 
 {{- define "emuplane.app.secretName" -}}
 {{- $global := .Values.global | default dict -}}
-{{- default (default "" .Values.emuplane.secretName) (dig "secretName" "" $global) -}}
+{{- $name := default (dig "secretName" "" $global) .Values.emuplane.secretName -}}
+{{- default (printf "%s-secrets" .Release.Name) $name -}}
 {{- end }}
 
 {{/* The Secret holding EP_MAIL_PASSWORD: set `global.mail.passwordSecret` so the components see it too. */}}

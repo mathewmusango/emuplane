@@ -287,9 +287,11 @@ spec:
 Repeat it with `chart: ministack`, `chart: emuplane-bootstrap` and `chart: emuplane-web`;
 `targetRevision` is the chart version the release publishes. Apply them in that order:
 Argo CD orders resources inside an Application, not across Applications. Each chart
-creates its own `<release>-config`/`<release>-secrets` by default; set
-`configMapName`/`secretName` to share the umbrella's pair (render it once from
-`--show-only templates/shared.yaml.tpl`).
+creates its own `<release>-config`/`<release>-secrets` by default. In the umbrella,
+`global.configMapName`/`global.secretName` name the shared pair for every component
+(empty renders `<release>-config`/`<release>-secrets`), and a component's own key
+overrides it for that workload; the umbrella's pair is
+`--show-only templates/shared.yaml.tpl`.
 
 ## Reaching the console and gateway
 
