@@ -1,5 +1,9 @@
 # The console alone, against the gateway in the same namespace.
 clientUrl: http://gateway:4571
+# The public addresses the UI shows and reset e-mails link to. The default is the
+# port-forward case; set them to the route when an Ingress or LoadBalancer fronts it.
+# consoleUrl: https://emuplane.example.com
+# gatewayUrl: https://gateway.example.com
 # Empty omits the field; a node without AppArmor cannot enforce `RuntimeDefault`.
 appArmorProfile: ""
 networkPolicy:

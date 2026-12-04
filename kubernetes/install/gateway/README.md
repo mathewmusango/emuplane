@@ -34,6 +34,10 @@ chart creates `gateway-config`/`gateway-secrets` unless `configMapName`/
 
 Installed alone the Service stays ClusterIP; reach it with
 `kubectl -n emuplane port-forward svc/gateway 4571:4571` or your own route.
+`consoleUrl`/`gatewayUrl` are the public addresses the UI shows and reset e-mails
+link to; the chart defaults assume that port-forward, so set them to the route's
+address when an Ingress or LoadBalancer fronts the Service. They cannot be empty:
+the control refuses to start without both.
 `appArmorProfile` is empty for a node without AppArmor; set `RuntimeDefault`
 where AppArmor is enabled.
 
