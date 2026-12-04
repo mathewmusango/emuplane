@@ -8,8 +8,8 @@ Commands run from the directory shown.
 
 | Directory | What it is |
 | --- | --- |
-| `argo-cd/` | the Application (`emuplane-web`)<br>`kubectl apply -f application.yaml` |
-| `helm/` | the values, for `helm install`<br>`helm repo add emuplane https://mathewmusango.github.io/emuplane/charts`<br>`helm repo update`<br>`helm install emuplane-web emuplane/emuplane-web --namespace emuplane -f values.yaml` |
+| [`argo-cd/`](argo-cd/) | the Application (`emuplane-web`)<br>`kubectl apply -f` [`application.yaml`](argo-cd/application.yaml) |
+| [`helm/`](helm/) | the values, for `helm install`<br>`helm repo add emuplane` [`https://mathewmusango.github.io/emuplane/charts`](https://mathewmusango.github.io/emuplane/charts)<br>`helm repo update`<br>`helm install emuplane-web emuplane/emuplane-web --namespace emuplane -f` [`values.yaml`](helm/values.yaml) |
 
 `clientUrl` is the gateway's Service (`http://emuplane-gateway:4571`), and the
 `wait-for-gateway` init holds the pod until 4571 answers. `backendUrl` is for display; an

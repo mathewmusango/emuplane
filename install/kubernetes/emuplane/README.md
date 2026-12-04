@@ -8,8 +8,8 @@ Commands run from the directory shown.
 
 | Directory | What it is |
 | --- | --- |
-| `argo-cd/` | the Application (`emuplane`, `baseline`)<br>`kubectl apply -f application.yaml` |
-| `helm/` | the values, for `helm install`<br>`helm repo add emuplane https://mathewmusango.github.io/emuplane/charts`<br>`helm repo update`<br>`helm install emuplane emuplane/emuplane --namespace emuplane --create-namespace -f values.yaml` |
+| [`argo-cd/`](argo-cd/) | the Application (`emuplane`, `baseline`)<br>`kubectl apply -f` [`application.yaml`](argo-cd/application.yaml) |
+| [`helm/`](helm/) | the values, for `helm install`<br>`helm repo add emuplane` [`https://mathewmusango.github.io/emuplane/charts`](https://mathewmusango.github.io/emuplane/charts)<br>`helm repo update`<br>`helm install emuplane emuplane/emuplane --namespace emuplane --create-namespace -f` [`values.yaml`](helm/values.yaml) |
 
 The values set `global.microservices.enabled: true` (the role images; `false` renders the
 all-in-one image) and `global.backendUrl`. The chart refuses to render without the

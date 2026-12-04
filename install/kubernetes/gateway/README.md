@@ -8,8 +8,8 @@ Commands run from the directory shown.
 
 | Directory | What it is |
 | --- | --- |
-| `argo-cd/` | the Application (`emuplane-gateway`)<br>`kubectl apply -f application.yaml` |
-| `helm/` | the values, for `helm install`<br>`helm repo add emuplane https://mathewmusango.github.io/emuplane/charts`<br>`helm repo update`<br>`helm install emuplane-gateway emuplane/emuplane-gateway --namespace emuplane -f values.yaml` |
+| [`argo-cd/`](argo-cd/) | the Application (`emuplane-gateway`)<br>`kubectl apply -f` [`application.yaml`](argo-cd/application.yaml) |
+| [`helm/`](helm/) | the values, for `helm install`<br>`helm repo add emuplane` [`https://mathewmusango.github.io/emuplane/charts`](https://mathewmusango.github.io/emuplane/charts)<br>`helm repo update`<br>`helm install emuplane-gateway emuplane/emuplane-gateway --namespace emuplane -f` [`values.yaml`](helm/values.yaml) |
 
 `backendUrl` is the emulator's Service; the console's `clientUrl` points at this chart's
 Service. It is a plain ClusterIP, so reach it with

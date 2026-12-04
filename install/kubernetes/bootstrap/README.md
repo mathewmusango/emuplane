@@ -7,8 +7,8 @@ Commands run from the directory shown.
 
 | Directory | What it is |
 | --- | --- |
-| `argo-cd/` | the Application (`emuplane-bootstrap`)<br>`kubectl apply -f application.yaml` |
-| `helm/` | the values, for `helm install`<br>`helm repo add emuplane https://mathewmusango.github.io/emuplane/charts`<br>`helm repo update`<br>`helm install emuplane-bootstrap emuplane/emuplane-bootstrap --namespace emuplane -f values.yaml` |
+| [`argo-cd/`](argo-cd/) | the Application (`emuplane-bootstrap`)<br>`kubectl apply -f` [`application.yaml`](argo-cd/application.yaml) |
+| [`helm/`](helm/) | the values, for `helm install`<br>`helm repo add emuplane` [`https://mathewmusango.github.io/emuplane/charts`](https://mathewmusango.github.io/emuplane/charts)<br>`helm repo update`<br>`helm install emuplane-bootstrap emuplane/emuplane-bootstrap --namespace emuplane -f` [`values.yaml`](helm/values.yaml) |
 
 `backendUrl` is the emulator's Service. The Job name carries a hash of its inputs, so a
 new release re-runs it once; under Argo CD it is `sync-wave: "1"`, before the control.
