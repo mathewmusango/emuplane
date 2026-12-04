@@ -22,10 +22,10 @@ pollSeconds: 10
 timezone: Africa/Nairobi
 
 # The all-in-one pod's AppArmor profile. The role charts carry their own
-# (`gateway.appArmorProfile`, `web.appArmorProfile`, ...); `Unconfined` or an
-# empty value is for a node where AppArmor is not enabled.
-appArmorProfile: RuntimeDefault
-# appArmorProfile: Unconfined
+# (`gateway.appArmorProfile`, `web.appArmorProfile`, ...). Empty omits the field,
+# which works on any node; set `RuntimeDefault` where AppArmor is enforced.
+appArmorProfile: ""
+# appArmorProfile: RuntimeDefault
 
 # The relay credentials land in the shared Secret. Pass the password at install
 # time, never in a committed values file, and scope the credential to this relay;
@@ -178,7 +178,7 @@ ministack:
   # Set false to use an emulator in another namespace or cluster
   # (`global.backendUrl` carries its address).
   enabled: true
-  appArmorProfile: RuntimeDefault
+  appArmorProfile: ""
   # The bundled emulator shares this namespace with the control.
   networkPolicy:
     ingress:
@@ -197,7 +197,7 @@ ministack:
 
 gateway:
   backendUrl: http://ministack:4566
-  appArmorProfile: RuntimeDefault
+  appArmorProfile: ""
   configMapName: emuplane-config
   secretName: emuplane-secrets
   networkPolicy:
@@ -238,7 +238,7 @@ bootstrap:
 
 web:
   clientUrl: http://gateway:4571
-  appArmorProfile: RuntimeDefault
+  appArmorProfile: ""
   configMapName: emuplane-config
   secretName: emuplane-secrets
   networkPolicy:

@@ -608,7 +608,7 @@ def test_ministack_can_create_and_label_its_namespace():
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
 def test_ministack_apparmor_is_a_value():
-    """A node without AppArmor needs `Unconfined`; an empty value omits the field."""
+    """The profile is opt-in: empty omits the field; the two values render."""
     chart = KUBERNETES / "helm/ministack"
 
     def security_context(*settings):
@@ -625,9 +625,12 @@ def test_ministack_apparmor_is_a_value():
         )
         return statefulset["spec"]["template"]["spec"]["securityContext"]
 
-    assert security_context()["appArmorProfile"] == {"type": "Unconfined"}
+    assert "appArmorProfile" not in security_context()
     assert security_context("--set", "appArmorProfile=RuntimeDefault")["appArmorProfile"] == {
         "type": "RuntimeDefault"
+    }
+    assert security_context("--set", "appArmorProfile=Unconfined")["appArmorProfile"] == {
+        "type": "Unconfined"
     }
     assert "appArmorProfile" not in security_context("--set", "appArmorProfile=")
 

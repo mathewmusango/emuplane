@@ -51,9 +51,9 @@ namespace:
   # name: emuplane-emulator
   podSecurityEnforce: privileged
 
-# The AppArmor profile every pod asks for. `Unconfined` runs on a node where
-# AppArmor is not enabled; `RuntimeDefault` is the hardened choice where it is.
-appArmorProfile: Unconfined
+# The AppArmor profile every pod asks for. Empty omits the field, which works on
+# any node; set `RuntimeDefault` where AppArmor is enforced.
+appArmorProfile: ""
 # appArmorProfile: RuntimeDefault
 
 image:

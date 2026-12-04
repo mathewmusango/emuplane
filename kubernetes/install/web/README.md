@@ -43,8 +43,8 @@ Installed alone the Service stays ClusterIP; reach it with
 link to; the chart defaults assume that port-forward, so set them to the route's
 address when an Ingress or LoadBalancer fronts the Service. They cannot be empty:
 the control refuses to start without both.
-`appArmorProfile` is empty for a node without AppArmor; set `RuntimeDefault`
-where AppArmor is enabled.
+`appArmorProfile` is empty by default (the field omitted); set `RuntimeDefault`
+where AppArmor is enforced.
 
 The gateway's own NetworkPolicy must admit the `emuplane` namespace's
 `role-console` pods; `../gateway/helm/values.yaml` admits 4571 from any source,

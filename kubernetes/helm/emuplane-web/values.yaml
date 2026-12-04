@@ -38,10 +38,10 @@ configMapName: ""
 secretName: ""
 # secretName: emuplane-secrets
 
-# The AppArmor profile every pod asks for. `Unconfined`, or an empty value, is
-# for a node where AppArmor is not enabled.
-appArmorProfile: RuntimeDefault
-# appArmorProfile: Unconfined
+# The AppArmor profile every pod asks for. Empty omits the field, which works on
+# any node; set `RuntimeDefault` where AppArmor is enforced.
+appArmorProfile: ""
+# appArmorProfile: RuntimeDefault
 
 image:
   repository: ghcr.io/mathewmusango/emuplane
