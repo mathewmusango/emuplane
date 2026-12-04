@@ -4,9 +4,9 @@ global:
   microservices:
     enabled: true
   backendUrl: http://ministack.emuplane-emulator.svc.cluster.local:4566
+  ministack:
+    enabled: false
 appArmorProfile: ""
-ministack:
-  enabled: false
 gateway:
   appArmorProfile: ""
   networkPolicy:

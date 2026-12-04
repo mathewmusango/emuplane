@@ -1,4 +1,4 @@
-{{- if not .Values.configMapName }}
+{{- if not (include "emuplane-web.configMapName" .) }}
 apiVersion: v1
 kind: ConfigMap
 metadata:

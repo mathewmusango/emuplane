@@ -20,15 +20,15 @@ spec:
         app.kubernetes.io/name: gateway
         app.kubernetes.io/part-of: emuplane
         emuplane.io/role-gateway: "true"
-{{- if or .Values.podAnnotations (not .Values.configMapName) (not .Values.secretName) }}
+{{- if or .Values.podAnnotations (not (include "emuplane-gateway.configMapName" .)) (not (include "emuplane-gateway.secretName" .)) }}
       annotations:
 {{- with .Values.podAnnotations }}
 {{ toYaml . | indent 8 }}
 {{- end }}
-{{- if not .Values.configMapName }}
+{{- if not (include "emuplane-gateway.configMapName" .) }}
         checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml.tpl") . | sha256sum }}
 {{- end }}
-{{- if not .Values.secretName }}
+{{- if not (include "emuplane-gateway.secretName" .) }}
         checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml.tpl") . | sha256sum }}
 {{- end }}
 {{- end }}
@@ -73,9 +73,9 @@ spec:
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
           envFrom:
             - configMapRef:
-                name: {{ default (printf "%s-config" .Release.Name) .Values.configMapName }}
+                name: {{ default (printf "%s-config" .Release.Name) (include "emuplane-gateway.configMapName" .) }}
             - secretRef:
-                name: {{ default (printf "%s-secrets" .Release.Name) .Values.secretName }}
+                name: {{ default (printf "%s-secrets" .Release.Name) (include "emuplane-gateway.secretName" .) }}
           env:
             - name: EP_STORE_URL
               value: {{ include "emuplane-gateway.backendUrl" . | quote }}

@@ -79,7 +79,7 @@ def test_argo_cd_renders_the_control_and_the_emulator():
     assert control["namespace"] == "emuplane"
     assert control["pss"] == "baseline"
     control_values = yaml.safe_load(control["helmValues"])
-    assert control_values["ministack"]["enabled"] is False
+    assert control_values["global"]["ministack"]["enabled"] is False
     assert control_values["global"]["microservices"]["enabled"] is True
     assert control_values["global"]["backendUrl"] == (
         "http://ministack.emuplane-emulator.svc.cluster.local:4566"
@@ -1049,7 +1049,8 @@ def test_the_umbrella_has_one_emulator_address_for_every_component():
     """`global.backendUrl` reaches the store, the wait loops and the bootstrap job."""
     values = _load(KUBERNETES / "helm/emuplane/values.yaml")
     assert values["global"]["backendUrl"] == ""
-    assert values["bootstrap"]["backendUrl"] == "http://ministack:4566"
+    assert values["global"]["ministack"]["enabled"] is True
+    assert values["bootstrap"]["backendUrl"] == ""
     shared = (KUBERNETES / "helm/emuplane/templates/shared.yaml.tpl").read_text()
     assert 'include "emuplane.backendUrl"' in shared
     full = (KUBERNETES / "helm/emuplane/templates/full.yaml.tpl").read_text()
@@ -1064,6 +1065,71 @@ def test_the_umbrella_has_one_emulator_address_for_every_component():
         KUBERNETES / "helm/emuplane-bootstrap/templates/job.yaml.tpl",
     ):
         assert "http://ministack:4566/_ministack/health" not in path.read_text(), path
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_the_umbrella_derives_its_addresses_and_has_one_config_pair():
+    """Bundled addresses are derived, external ones are required, and the pair is shared."""
+    chart = KUBERNETES / "helm/emuplane"
+
+    def render(*settings):
+        result = subprocess.run(
+            [shutil.which("helm"), "template", "e", str(chart), *settings],
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 0, result.stderr
+        return [document for document in yaml.safe_load_all(result.stdout) if document]
+
+    def env(deployment):
+        return {
+            item["name"]: item.get("value")
+            for item in deployment["spec"]["template"]["spec"]["containers"][0]["env"]
+        }
+
+    bundled = render()
+    full = next(document for document in bundled if document["kind"] == "Deployment")
+    assert env(full)["EP_STORE_URL"] == "http://ministack:4566"
+    assert [d["metadata"]["name"] for d in bundled if d["kind"] == "ConfigMap"] == [
+        "emuplane-config"
+    ]
+    assert [d["metadata"]["name"] for d in bundled if d["kind"] == "Secret"] == [
+        "emuplane-secrets"
+    ]
+
+    split = render("--set", "global.microservices.enabled=true")
+    web = next(
+        document
+        for document in split
+        if document["kind"] == "Deployment" and document["metadata"]["name"] == "web"
+    )
+    assert env(web)["EP_CLIENT_URL"] == "http://gateway:4571"
+    assert len([d for d in split if d["kind"] == "ConfigMap"]) == 1
+    assert len([d for d in split if d["kind"] == "Secret"]) == 1
+
+    external = render(
+        "--set",
+        "global.ministack.enabled=false",
+        "--set",
+        "global.backendUrl=http://emu.example:4566",
+    )
+    full = next(document for document in external if document["kind"] == "Deployment")
+    assert env(full)["EP_STORE_URL"] == "http://emu.example:4566"
+
+    missing = subprocess.run(
+        [
+            shutil.which("helm"),
+            "template",
+            "e",
+            str(chart),
+            "--set",
+            "global.ministack.enabled=false",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert missing.returncode != 0
+    assert "global.backendUrl" in missing.stderr
 
 
 def test_ministack_is_immune_to_the_gateway_service_links():
@@ -1091,10 +1157,10 @@ def test_the_chart_conditions_the_role_images_on_the_one_switch():
     conditions = {dep["name"]: dep.get("condition") for dep in chart["dependencies"]}
     assert conditions["emuplane-gateway"] == "global.microservices.enabled"
     assert conditions["emuplane-web"] == "global.microservices.enabled"
-    assert conditions["ministack"] == "ministack.enabled"
+    assert conditions["ministack"] == "global.ministack.enabled"
     assert conditions["emuplane-bootstrap"] is None
     values = _load(KUBERNETES / "helm/emuplane/values.yaml")
-    assert values["ministack"]["enabled"] is True
+    assert values["global"]["ministack"]["enabled"] is True
 
 
 def test_every_chart_carries_a_timezone():

@@ -47,7 +47,7 @@ enforced.
 `kubernetes/install/ministack/` is the emulator on its own, for a cluster that
 runs no control plane. A control plane in a different cluster points
 `global.backendUrl` at that cluster's routable Service and leaves
-`ministack.enabled=false`.
+`global.ministack.enabled=false`.
 
 The ApplicationSet is one way to keep the release on a cluster; each Application
 owns its namespace through `managedNamespaceMetadata`, and `pss` selects the

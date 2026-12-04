@@ -50,7 +50,7 @@ the umbrella itself. The umbrella carries the defaults that decide the deploymen
 | --- | --- | --- |
 | `global.microservices.enabled` | `false` | `false` renders the all-in-one Deployment; `true` renders the `gateway` and `web` role charts |
 | `global.backendUrl` | `""` | the emulator address every component uses; empty keeps `http://ministack:4566` in the release namespace |
-| `ministack.enabled` | `true` | the umbrella's dependency condition; `false` leaves the emulator to another namespace or cluster |
+| `global.ministack.enabled` | `true` | the umbrella's dependency condition; `false` leaves the emulator to another namespace or cluster |
 
 Setting the shape to `true` suppresses the all-in-one Deployment and renders `gateway`
 and `web`; MiniStack and the bootstrap Job run in both shapes. The umbrella passes the
@@ -175,7 +175,7 @@ Then install the control plane against it, with its own MiniStack disabled:
 helm install emuplane emuplane/emuplane \
   --namespace emuplane --create-namespace \
   --set global.microservices.enabled=true \
-  --set ministack.enabled=false \
+  --set global.ministack.enabled=false \
   --set global.backendUrl=http://ministack.emuplane-emulator.svc.cluster.local:4566
 ```
 
@@ -189,7 +189,7 @@ container is not.
 The same chart works in another cluster. Give the emulator Service a routable type in its
 cluster (`--set service.type=LoadBalancer`, or a NodePort/Ingress you provide) and point
 `global.backendUrl` at the address it gets; the control in the other cluster needs no
-local MiniStack (`ministack.enabled=false`). A headless Service is for dynamic ports
+local MiniStack (`global.ministack.enabled=false`). A headless Service is for dynamic ports
 inside one cluster: a LoadBalancer exposes 4566 only, so an emulated EKS API server does
 not cross clusters without exposing its assigned port yourself.
 
@@ -241,7 +241,7 @@ kubectl apply -f kubernetes/install/ministack/argo-cd/application.yaml
 That Application installs the `ministack` chart in `emuplane-emulator` with dind, a
 headless Service and the `privileged` namespace label. Point the control plane in the
 first cluster at the Service this one publishes (`global.backendUrl`) and leave its own
-`ministack.enabled=false`. The same values are in
+`global.ministack.enabled=false`. The same values are in
 `kubernetes/install/ministack/helm/values.yaml`, so a Helm install reproduces the
 Application with `-f` and `--set namespace.create=true --take-ownership`; a Helm
 without `--take-ownership` can label the namespace instead.

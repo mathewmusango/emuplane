@@ -67,9 +67,9 @@ spec:
           image: "{{ .Values.full.image.repository }}:{{ .Values.full.image.tag }}"
           envFrom:
             - configMapRef:
-                name: {{ .Values.full.configMapName }}
+                name: {{ include "emuplane.full.configMapName" . }}
             - secretRef:
-                name: {{ .Values.full.secretName }}
+                name: {{ include "emuplane.full.secretName" . }}
           env:
             - name: EP_STORE_URL
               value: {{ include "emuplane.full.backendUrl" . | quote }}

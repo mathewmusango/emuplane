@@ -46,13 +46,21 @@ mail:
 # global.microservices.enabled=true to render the gateway + web role images instead.
 # MiniStack and the bootstrap job run in both shapes.
 global:
-  # One address for the emulator, wherever it runs. Empty keeps each
-  # component's own backendUrl (the in-namespace `ministack` Service); point it
-  # at a headless Service when the emulator has its own namespace.
+  # One address for the emulator, wherever it runs. Empty derives
+  # `http://ministack:4566` when `global.ministack.enabled`; set it (or a
+  # component's own `backendUrl`) when the emulator is elsewhere.
   backendUrl: ""
   # backendUrl: http://ministack.emuplane-emulator.svc.cluster.local:4566
   microservices:
     enabled: false
+  # Bundle the emulator. When false, `global.backendUrl` (or a component's own
+  # `backendUrl`) must name the external emulator; the chart has no default then.
+  ministack:
+    enabled: true
+  # One ConfigMap and Secret for the whole release, built from these values; every
+  # component mounts them instead of generating its own.
+  configMapName: emuplane-config
+  secretName: emuplane-secrets
   # Inject `EP_MAIL_PASSWORD` from a Secret you create: the shared Secret omits the
   # key and every pod — the split's components too — reads this ref. A standalone
   # chart uses `mail.passwordSecret`.
@@ -65,9 +73,8 @@ global:
 # false; `enabled: false` suppresses it even if no role chart takes its place.
 full:
   enabled: true
-  backendUrl: http://ministack:4566
-  configMapName: emuplane-config
-  secretName: emuplane-secrets
+  backendUrl: ""
+  # backendUrl: http://ministack:4566
   # Annotations on the pod. With the shared Secret there is no per-release
   # checksum to roll the pod on rotation, so point Reloader at it (or restart):
   # podAnnotations:
@@ -187,9 +194,8 @@ full:
       #             protocol: TCP
 
 ministack:
-  # Set false to use an emulator in another namespace or cluster
-  # (`global.backendUrl` carries its address).
-  enabled: true
+  # Bundled when `global.ministack.enabled` is true; set it false for an emulator
+  # in another namespace or cluster. The old `ministack.enabled` key is gone.
   appArmorProfile: ""
   # The bundled emulator shares this namespace with the control.
   networkPolicy:
@@ -208,10 +214,9 @@ ministack:
             port: 4566
 
 gateway:
-  backendUrl: http://ministack:4566
+  backendUrl: ""
+  # backendUrl: http://ministack:4566
   appArmorProfile: ""
-  configMapName: emuplane-config
-  secretName: emuplane-secrets
   networkPolicy:
     egress:
       - to:
@@ -229,9 +234,9 @@ gateway:
             port: 53
 
 bootstrap:
-  backendUrl: http://ministack:4566
+  backendUrl: ""
+  # backendUrl: http://ministack:4566
   appArmorProfile: ""
-  configMapName: emuplane-config
   networkPolicy:
     egress:
       - to:
@@ -249,10 +254,9 @@ bootstrap:
             port: 53
 
 web:
-  clientUrl: http://gateway:4571
+  clientUrl: ""
+  # clientUrl: http://gateway:4571
   appArmorProfile: ""
-  configMapName: emuplane-config
-  secretName: emuplane-secrets
   networkPolicy:
     egress:
       - to:

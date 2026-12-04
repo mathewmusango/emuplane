@@ -1,4 +1,4 @@
-{{- if not .Values.secretName }}
+{{- if not (include "emuplane-gateway.secretName" .) }}
 apiVersion: v1
 kind: Secret
 metadata:

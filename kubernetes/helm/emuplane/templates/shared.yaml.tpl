@@ -17,7 +17,7 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: emuplane-config
+  name: {{ default "emuplane-config" .Values.global.configMapName }}
   labels:
     app.kubernetes.io/part-of: emuplane
 data:
@@ -36,7 +36,7 @@ data:
 apiVersion: v1
 kind: Secret
 metadata:
-  name: emuplane-secrets
+  name: {{ default "emuplane-secrets" .Values.global.secretName }}
   labels:
     app.kubernetes.io/part-of: emuplane
 type: Opaque

@@ -83,7 +83,7 @@ spec:
           command: ["python", "/app/bootstrap/apply.py"]
           envFrom:
             - configMapRef:
-                name: {{ default (printf "%s-config" .Release.Name) .Values.configMapName }}
+                name: {{ default (printf "%s-config" .Release.Name) (include "emuplane-bootstrap.configMapName" .) }}
 {{- with .Values.extraEnvFrom }}
 {{ toYaml . | indent 12 }}
 {{- end }}

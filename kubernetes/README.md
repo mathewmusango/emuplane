@@ -38,7 +38,7 @@ gitignored `.tgz` files under `charts/`). Argo CD runs that build itself when a 
 needs it.
 
 Each component creates `<release>-config` and `<release>-secrets` from its own values
-when `configMapName`/`secretName` are empty; the umbrella sets both to the shared
+when `configMapName`/`secretName` are empty; the umbrella sets `global.configMapName`/`global.secretName` to the shared
 `emuplane-config`/`emuplane-secrets` it renders, so a standalone chart needs no shared
 object and two releases cannot claim the same one.
 
@@ -141,7 +141,7 @@ helm install emuplane-emulator emuplane/ministack --namespace emuplane-emulator 
   --set dind.enabled=true --set service.headless=true \
   --set host=ministack.emuplane-emulator.svc.cluster.local
 helm install emuplane emuplane/emuplane --namespace emuplane --create-namespace \
-  --set ministack.enabled=false \
+  --set global.ministack.enabled=false \
   --set global.backendUrl=http://ministack.emuplane-emulator.svc.cluster.local:4566
 ```
 
@@ -154,7 +154,7 @@ keeps the nested containers across a restart; on an overlay-backed volume (k3s
 
 The same chart works in another cluster: `--set service.type=LoadBalancer` (or a
 NodePort/Ingress) and `--set global.backendUrl=http://<address>:4566` on the control, with
-`ministack.enabled=false`. A headless Service is in-cluster only; a LoadBalancer exposes
+`global.ministack.enabled=false`. A headless Service is in-cluster only; a LoadBalancer exposes
 4566, not the dynamic EKS ports. Every component chart renders on its own; the umbrella
 disables one through a `Chart.yaml` condition, not a child `enabled` value.
 
