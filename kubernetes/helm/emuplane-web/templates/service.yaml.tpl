@@ -1,7 +1,7 @@
 apiVersion: v1
 kind: Service
 metadata:
-  name: web
+  name: emuplane-web
   labels:
     app.kubernetes.io/part-of: emuplane
 spec:

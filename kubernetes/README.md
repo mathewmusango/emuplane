@@ -186,8 +186,8 @@ With `none` the URLs say `localhost` and assume a port-forward:
 
 ```bash
 kubectl -n emuplane port-forward service/emuplane 4570 4571   # full image
-kubectl -n emuplane port-forward service/web 4570 &           # role images
-kubectl -n emuplane port-forward service/gateway 4571
+kubectl -n emuplane port-forward service/emuplane-web 4570 &           # role images
+kubectl -n emuplane port-forward service/emuplane-gateway 4571
 ```
 
 The same localhost defaults are in the chart's ConfigMap; set `consoleUrl`/
@@ -207,7 +207,7 @@ has no HPA: a second replica would own a second copy of the emulator's state.
 The `bootstrap` Job creates the control's own DynamoDB tables. It carries
 `sync-wave: "1"` under Argo CD (after MiniStack, before the control) and an init
 container that waits for MiniStack. Re-run it with
-`kubectl -n emuplane delete job bootstrap` and apply again.
+`kubectl -n emuplane delete job emuplane-bootstrap` and apply again.
 
 ## Private overrides
 

@@ -23,7 +23,7 @@ spec:
     helm:
       releaseName: web
       values: |
-        clientUrl: http://gateway:4571
+        clientUrl: http://emuplane-gateway:4571
         backendUrl: http://ministack.ministack.svc.cluster.local:4566
         appArmorProfile: ""
         networkPolicy:

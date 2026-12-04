@@ -2,7 +2,7 @@
 apiVersion: v1
 kind: ServiceAccount
 metadata:
-  name: {{ default "gateway" .Values.serviceAccount.name }}
+  name: {{ default "emuplane-gateway" .Values.serviceAccount.name }}
   labels:
     app.kubernetes.io/part-of: emuplane
   {{- with .Values.serviceAccount.annotations }}

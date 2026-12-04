@@ -293,8 +293,8 @@ With `none` the URLs say `localhost` and assume a port-forward:
 
 ```bash
 kubectl -n emuplane port-forward service/emuplane 4570 4571   # full image
-kubectl -n emuplane port-forward service/web 4570 &           # role images
-kubectl -n emuplane port-forward service/gateway 4571
+kubectl -n emuplane port-forward service/emuplane-web 4570 &           # role images
+kubectl -n emuplane port-forward service/emuplane-gateway 4571
 ```
 
 MiniStack is a **StatefulSet** (one pod, `volumeClaimTemplates`); there is no Deployment
@@ -345,7 +345,7 @@ The `bootstrap` Job creates the control's own DynamoDB tables. It carries
 The gateway and the bootstrap Job wait on that endpoint; the console waits for the
 gateway and reaches the emulator only through it, health included. With
 `global.networkPolicy.enabled`, MiniStack accepts those two and nothing else.
-Re-run the Job with `kubectl -n emuplane delete job bootstrap` and apply again.
+Re-run the Job with `kubectl -n emuplane delete job emuplane-bootstrap` and apply again.
 
 ## What does not work
 

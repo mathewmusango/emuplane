@@ -1,7 +1,7 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: bootstrap
+  name: emuplane-bootstrap
   labels:
     app.kubernetes.io/name: bootstrap
     app.kubernetes.io/part-of: emuplane

@@ -258,7 +258,7 @@ def test_the_console_can_be_installed_alone():
     assert spec["syncPolicy"]["managedNamespaceMetadata"]["labels"] == {
         "pod-security.kubernetes.io/enforce": "baseline"
     }
-    assert values["clientUrl"] == "http://gateway:4571"
+    assert values["clientUrl"] == "http://emuplane-gateway:4571"
     assert values["appArmorProfile"] == ""
     assert values["networkPolicy"]["ingress"] == [{"ports": [{"protocol": "TCP", "port": 4570}]}]
     egress = values["networkPolicy"]["egress"]
@@ -306,7 +306,7 @@ def test_the_console_renders_its_install():
         item["name"]: item.get("value")
         for item in deployment["spec"]["template"]["spec"]["containers"][0]["env"]
     }
-    assert env["EP_CLIENT_URL"] == "http://gateway:4571"
+    assert env["EP_CLIENT_URL"] == "http://emuplane-gateway:4571"
     init = next(
         item
         for item in deployment["spec"]["template"]["spec"]["initContainers"]
@@ -896,7 +896,7 @@ def test_the_umbrella_mounts_one_shared_config():
     assert ("Secret", "emuplane-secrets") in names
     for generated in ("gateway-config", "gateway-secrets", "web-config", "web-secrets", "bootstrap-config"):
         assert not any(name == generated for _, name in names), generated
-    for name in ("gateway", "web"):
+    for name in ("emuplane-gateway", "emuplane-web"):
         deployment = next(
             document
             for document in documents
@@ -1097,9 +1097,9 @@ def test_the_umbrella_derives_its_addresses_and_has_one_config_pair():
     web = next(
         document
         for document in split
-        if document["kind"] == "Deployment" and document["metadata"]["name"] == "web"
+        if document["kind"] == "Deployment" and document["metadata"]["name"] == "emuplane-web"
     )
-    assert env(web)["EP_CLIENT_URL"] == "http://gateway:4571"
+    assert env(web)["EP_CLIENT_URL"] == "http://emuplane-gateway:4571"
     assert len([d for d in split if d["kind"] == "ConfigMap"]) == 1
     assert len([d for d in split if d["kind"] == "Secret"]) == 1
 
@@ -1121,7 +1121,7 @@ def test_the_umbrella_derives_its_addresses_and_has_one_config_pair():
     gateway = next(
         document
         for document in named
-        if document["kind"] == "Deployment" and document["metadata"]["name"] == "gateway"
+        if document["kind"] == "Deployment" and document["metadata"]["name"] == "emuplane-gateway"
     )
     refs = gateway["spec"]["template"]["spec"]["containers"][-1]["envFrom"]
     assert {"configMapRef": {"name": "gateway-only"}} in refs
@@ -1157,7 +1157,7 @@ def test_a_component_value_overrides_the_global_default():
         document = next(
             item
             for item in yaml.safe_load_all(result.stdout)
-            if item and item["kind"] == "Deployment" and item["metadata"]["name"] == "gateway"
+            if item and item["kind"] == "Deployment" and item["metadata"]["name"] == "emuplane-gateway"
         )
         pod = document["spec"]["template"]["spec"]
         env = {item["name"]: item.get("value") for item in pod["containers"][0]["env"]}
@@ -1425,7 +1425,7 @@ def test_one_global_policy_renders_once_per_workload():
         for document in split
         if document["kind"] == "NetworkPolicy"
     }
-    assert names == {"gateway", "web", "bootstrap"}
+    assert names == {"emuplane-gateway", "emuplane-web", "emuplane-bootstrap"}
     for document in split:
         if document["kind"] != "NetworkPolicy":
             continue
@@ -1446,7 +1446,7 @@ def test_the_console_reaches_the_emulator_only_through_the_gateway():
     templates = "".join(
         path.read_text(encoding="utf-8") for path in chart.rglob("*.tpl")
     )
-    assert 'socket.create_connection(("gateway", 4571)' in templates
+    assert 'socket.create_connection(("emuplane-gateway", 4571)' in templates
     assert "wait-for-ministack" not in templates
     assert "ministack" not in (chart / "templates/networkpolicy.yaml.tpl").read_text()
     ingress = _load(KUBERNETES / "install/ministack/helm/values.yaml")["networkPolicy"]["ingress"]

@@ -2,7 +2,7 @@
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
-  name: gateway
+  name: emuplane-gateway
   labels:
     app.kubernetes.io/part-of: emuplane
 spec:

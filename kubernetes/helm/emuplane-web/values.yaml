@@ -1,5 +1,5 @@
 backendUrl: http://ministack:4566
-clientUrl: http://gateway:4571
+clientUrl: http://emuplane-gateway:4571
 # The public addresses the console and gateway display; the umbrella derives them
 # from `exposure` and puts them in the shared ConfigMap.
 consoleUrl: http://localhost:4570

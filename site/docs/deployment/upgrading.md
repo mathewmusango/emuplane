@@ -62,7 +62,7 @@ When the microservices were installed individually, upgrade each release in the 
 order, after removing the completed Job:
 
 ```bash
-kubectl -n emuplane delete job bootstrap
+kubectl -n emuplane delete job emuplane-bootstrap
 helm repo update
 helm upgrade ministack emuplane/ministack --namespace emuplane --reuse-values
 helm upgrade bootstrap emuplane/emuplane-bootstrap --namespace emuplane --reuse-values

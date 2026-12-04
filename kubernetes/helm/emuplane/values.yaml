@@ -9,7 +9,7 @@ global:
   # backendUrl: http://ministack.ministack.svc.cluster.local:4566
   # The gateway address the console calls.
   clientUrl: ""
-  # clientUrl: http://gateway:4571
+  # clientUrl: http://emuplane-gateway:4571
   # What a browser and a client use. Leave empty to derive from `exposure`; set
   # either to override the published address.
   gatewayUrl: ""
@@ -186,7 +186,7 @@ emuplane:
 
 emuplane-web:
   clientUrl: ""
-  # clientUrl: http://gateway:4571
+  # clientUrl: http://emuplane-gateway:4571
   appArmorProfile: ""
   # appArmorProfile: RuntimeDefault
   podAnnotations: {}
@@ -205,7 +205,7 @@ emuplane-web:
   serviceAccount:
     create: true
     name: ""
-    # name: web
+    # name: emuplane-web
     annotations: {}
     # annotations:
     #   example.com/annotation: value
@@ -239,7 +239,7 @@ emuplane-gateway:
   serviceAccount:
     create: true
     name: ""
-    # name: gateway
+    # name: emuplane-gateway
     annotations: {}
     # annotations:
     #   example.com/annotation: value
@@ -298,7 +298,7 @@ emuplane-bootstrap:
   serviceAccount:
     create: true
     name: ""
-    # name: bootstrap
+    # name: emuplane-bootstrap
     annotations: {}
     # annotations:
     #   example.com/annotation: value

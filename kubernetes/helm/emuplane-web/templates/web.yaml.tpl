@@ -1,7 +1,7 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: web
+  name: emuplane-web
   labels:
     app.kubernetes.io/name: web
     app.kubernetes.io/part-of: emuplane
@@ -34,7 +34,7 @@ spec:
 {{- end }}
     spec:
       automountServiceAccountToken: false
-      serviceAccountName: {{ default "web" .Values.serviceAccount.name }}
+      serviceAccountName: {{ default "emuplane-web" .Values.serviceAccount.name }}
       securityContext:
         runAsNonRoot: true
         seccompProfile:
@@ -53,7 +53,7 @@ spec:
               import sys, time, socket
               for attempt in range(1, 91):
                   try:
-                      socket.create_connection(("gateway", 4571), timeout=3).close()
+                      socket.create_connection(("emuplane-gateway", 4571), timeout=3).close()
                       print("wait-for-gateway: gateway:4571 reachable", flush=True)
                       break
                   except OSError as error:

@@ -1,7 +1,7 @@
 apiVersion: v1
 kind: Service
 metadata:
-  name: gateway
+  name: emuplane-gateway
   labels:
     app.kubernetes.io/part-of: emuplane
 spec:

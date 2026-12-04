@@ -17,7 +17,7 @@
 {{- $micro := true -}}
 {{- if hasKey $global "microservices" -}}{{- $micro = (dig "microservices" "enabled" false $global) -}}{{- end -}}
 {{- if not $micro -}}{{- fail "set web.clientUrl when the gateway is not part of this release" -}}{{- end -}}
-{{- $url = "http://gateway:4571" -}}
+{{- $url = "http://emuplane-gateway:4571" -}}
 {{- end -}}
 {{- $url -}}
 {{- end }}

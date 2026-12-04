@@ -1,7 +1,7 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: gateway
+  name: emuplane-gateway
   labels:
     app.kubernetes.io/name: gateway
     app.kubernetes.io/part-of: emuplane
@@ -34,7 +34,7 @@ spec:
 {{- end }}
     spec:
       automountServiceAccountToken: false
-      serviceAccountName: {{ default "gateway" .Values.serviceAccount.name }}
+      serviceAccountName: {{ default "emuplane-gateway" .Values.serviceAccount.name }}
       securityContext:
         runAsNonRoot: true
         seccompProfile:

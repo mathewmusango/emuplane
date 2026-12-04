@@ -8,7 +8,7 @@
 apiVersion: cilium.io/v2
 kind: {{ $kind }}
 metadata:
-  name: {{ ternary (printf "%s-gateway" .Release.Namespace) "gateway" (eq $kind "CiliumClusterwideNetworkPolicy") }}
+  name: {{ ternary (printf "%s-emuplane-gateway" .Release.Namespace) "emuplane-gateway" (eq $kind "CiliumClusterwideNetworkPolicy") }}
   labels:
     app.kubernetes.io/part-of: emuplane
 spec:
@@ -29,7 +29,7 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: gateway
+  name: emuplane-gateway
   labels:
     app.kubernetes.io/part-of: emuplane
 spec:
