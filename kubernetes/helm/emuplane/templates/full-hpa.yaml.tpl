@@ -1,4 +1,5 @@
-{{- if and .Values.full.enabled .Values.full.autoscaling.enabled (not (dig "microservices" "enabled" false (.Values.global | default dict))) }}
+{{- $global := .Values.global | default dict }}
+{{- if and .Values.full.autoscaling.enabled (not (dig "microservices" "enabled" false $global)) }}
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:

@@ -1,16 +1,9 @@
-{{- $type := .Values.exposure.type }}
-{{- if eq $type "gateway" }}{{- $type = "apigateway" }}{{- end }}
 {{- $scheme := ternary "https" "http" .Values.exposure.tls.enabled }}
 {{- $consoleDefault := "http://localhost:4570" }}
 {{- $gatewayDefault := "http://localhost:4571" }}
-{{- if or (eq $type "ingress") (eq $type "apigateway") }}
+{{- if eq .Values.exposure.type "ingress" }}
 {{- $consoleDefault = printf "%s://%s" $scheme .Values.exposure.consoleHost }}
 {{- $gatewayDefault = printf "%s://%s" $scheme .Values.exposure.gatewayHost }}
-{{- else if eq $type "loadbalancer" }}
-{{- if .Values.exposure.loadBalancer.ip }}
-{{- $consoleDefault = printf "http://%s:4570" .Values.exposure.loadBalancer.ip }}
-{{- $gatewayDefault = printf "http://%s:4571" .Values.exposure.loadBalancer.ip }}
-{{- end }}
 {{- end }}
 {{- $consoleUrl := default $consoleDefault .Values.global.consoleUrl }}
 {{- $gatewayUrl := default $gatewayDefault .Values.global.gatewayUrl }}
@@ -25,8 +18,8 @@ data:
   EP_STORE_ACCOUNT: {{ .Values.global.store.account | quote }}
   EP_STORE_REGION: {{ .Values.global.store.region | quote }}
   # The addresses a browser and a client use. These defaults assume a local
-  # `kubectl port-forward`; set them to the Ingress/LoadBalancer address when
-  # clients reach the pods directly.
+  # `kubectl port-forward`; with `exposure.type=ingress` they take the hosts
+  # below instead.
   EP_CONSOLE_URL: {{ $consoleUrl | quote }}
   EP_GATEWAY_URL: {{ $gatewayUrl | quote }}
   EP_STARTUP_WAIT_SECONDS: {{ .Values.global.startupWaitSeconds | quote }}

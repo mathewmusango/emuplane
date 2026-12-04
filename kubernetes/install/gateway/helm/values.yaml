@@ -1,7 +1,7 @@
 # The gateway alone, against the emulator's headless Service.
 backendUrl: http://ministack.emuplane-emulator.svc.cluster.local:4566
 # The public addresses the UI shows and reset e-mails link to. The default is the
-# port-forward case; set them to the route when an Ingress or LoadBalancer fronts it.
+# port-forward case; set them to the route when an Ingress fronts it.
 # gatewayUrl: https://gateway.example.com
 # consoleUrl: https://emuplane.example.com
 # Empty omits the field; a node without AppArmor cannot enforce `RuntimeDefault`.

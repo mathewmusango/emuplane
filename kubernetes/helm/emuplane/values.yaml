@@ -138,28 +138,23 @@ global:
   # renders the gateway + web role images. MiniStack and bootstrap run in both.
   microservices:
     enabled: false
-  # Bundle the emulator. When false, `global.backendUrl` (or a component's own)
-  # must name the external emulator; the chart has no default then.
+  # Bundle the emulator in this release. Off by default, so the umbrella fronts an
+  # emulator installed elsewhere and `global.backendUrl` must name it; set true to
+  # bundle MiniStack, and the address defaults to `http://ministack:4566`.
   ministack:
-    enabled: true
+    enabled: false
   # One ConfigMap and Secret for the whole release, built from these values;
   # every component mounts them instead of generating its own.
   configMapName: emuplane-config
   secretName: emuplane-secrets
 
-# The all-in-one shape. Rendered when `global.microservices.enabled` is false;
-# `enabled: false` suppresses it even if no role chart takes its place.
+# The all-in-one shape. Rendered whenever `global.microservices.enabled` is
+# false, so it has no switch of its own.
 full:
-  enabled: true
   backendUrl: ""
   # backendUrl: http://ministack:4566
   appArmorProfile: ""
   # appArmorProfile: RuntimeDefault
-  # Annotations on the pod. With the shared Secret there is no per-release
-  # checksum to roll the pod on rotation, so point Reloader at it (or restart):
-  # podAnnotations:
-  #   reloader.stakater.com/auto: "true"
-  podAnnotations: {}
   image:
     repository: ghcr.io/mathewmusango/emuplane
     tag: 0.13.0
@@ -187,6 +182,11 @@ full:
     minReplicas: 1
     maxReplicas: 3
     targetCPUUtilizationPercentage: 80
+  # Annotations on the pod. With the shared Secret there is no per-release
+  # checksum to roll the pod on rotation, so point Reloader at it (or restart):
+  # podAnnotations:
+  #   reloader.stakater.com/auto: "true"
+  podAnnotations: {}
 
 # The emulator, bundled when `global.ministack.enabled` is true.
 ministack:
@@ -462,22 +462,19 @@ web:
     minReplicas: 1
     maxReplicas: 3
     targetCPUUtilizationPercentage: 80
+# How clients reach the console (:4570) and gateway (:4571). One of:
+#   ingress - an Ingress with a host per port.
+#   none    - ClusterIP only; reach it with `kubectl port-forward`.
+# Gateway API and LoadBalancer exposure come after the next release.
 exposure:
-  type: apigateway
-  className: cilium
-  consoleHost: emuplane.example.com
-  gatewayHost: gateway.example.com
+  type: none
+  className: ""
+  # className: nginx
+  consoleHost: ""
+  # consoleHost: emuplane.example.com
+  gatewayHost: ""
+  # gatewayHost: gateway.example.com
   tls:
     enabled: false
     secretName: ""
     # secretName: emuplane-tls
-  gateway:
-    create: true
-    existingGateway: ""
-    # existingGateway: cilium-gateway
-  loadBalancer:
-    ip: ""
-    # ip: 203.0.113.10
-    annotations: {}
-    # annotations:
-    #   example.com/annotation: value

@@ -51,8 +51,8 @@ the umbrella itself. The umbrella carries the defaults that decide the deploymen
 | Value | Default | What it does |
 | --- | --- | --- |
 | `global.microservices.enabled` | `false` | `false` renders the all-in-one Deployment; `true` renders the `gateway` and `web` role charts |
-| `global.backendUrl` | `""` | the emulator address every component uses; empty keeps `http://ministack:4566` in the release namespace |
-| `global.ministack.enabled` | `true` | the umbrella's dependency condition; `false` leaves the emulator to another namespace or cluster |
+| `global.backendUrl` | `""` | the emulator address every component uses; required when `global.ministack.enabled` is false, and empty otherwise means `http://ministack:4566` in the release namespace |
+| `global.ministack.enabled` | `false` | the umbrella's dependency condition; `true` bundles MiniStack in the release namespace, `false` leaves the emulator to another namespace, cluster or install |
 
 Setting the shape to `true` suppresses the all-in-one Deployment and renders `gateway`
 and `web`; MiniStack and the bootstrap Job run in both shapes. The umbrella passes the
@@ -91,14 +91,16 @@ helm repo update
 ### The whole workload
 
 ```bash
-# the all-in-one image
+# the all-in-one image, with the emulator bundled
 helm install emuplane emuplane/emuplane \
-  --namespace emuplane --create-namespace
+  --namespace emuplane --create-namespace \
+  --set global.ministack.enabled=true
 
 # the role images
 helm install emuplane emuplane/emuplane \
   --namespace emuplane --create-namespace \
-  --set global.microservices.enabled=true
+  --set global.microservices.enabled=true \
+  --set global.ministack.enabled=true
 ```
 
 `--namespace` is the release namespace, and Helm installs a chart there; without it
@@ -134,8 +136,8 @@ helm install gateway emuplane/emuplane-gateway --namespace emuplane \
 ```
 
 The umbrella is what creates the
-exposure objects (Gateway, Ingress or
-LoadBalancer); components installed alone leave their Services ClusterIP, so reach them
+exposure object (an Ingress); components installed alone leave their Services ClusterIP,
+so reach them
 with `kubectl port-forward` or your own route. The bootstrap Job must run in both
 shapes: without it the control exits `StoreNotProvisioned`.
 
@@ -291,15 +293,12 @@ creates its own `<release>-config`/`<release>-secrets` by default; set
 ## Reaching the console and gateway
 
 `exposure.type` selects how clients reach the console (:4570) and gateway (:4571):
-`apigateway` (default; a Gateway API Gateway + two HTTPRoutes), `ingress`,
-`loadbalancer`, or `none` (ClusterIP only). `gateway` is accepted as an alias for
-`apigateway`. Set `exposure.consoleHost`/`gatewayHost` (and `tls`) or
-`exposure.loadBalancer.ip`; `consoleUrl`/`gatewayUrl` default to the published address.
-`loadbalancer` with the role images needs one address per Service (`web-lb` and
-`gateway-lb`), so let the provider allocate or use `apigateway`/`ingress`.
+`ingress` (hosts on one Ingress) or `none` (ClusterIP only, the default). Set
+`exposure.consoleHost`/`gatewayHost` (and `tls`) with `ingress`; `consoleUrl`/
+`gatewayUrl` then default to the published address. Gateway API and LoadBalancer
+exposure are parked until after the next release.
 
-For `none` — and for a LoadBalancer before it has an address — the URLs say
-`localhost` and assume a port-forward:
+With `none` the URLs say `localhost` and assume a port-forward:
 
 ```bash
 kubectl -n emuplane port-forward service/emuplane 4570 4571   # full image

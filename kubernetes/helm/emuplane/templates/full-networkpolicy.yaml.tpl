@@ -1,6 +1,6 @@
 {{- $global := .Values.global | default dict }}
 {{- $np := $global.networkPolicy | default dict }}
-{{- if and .Values.full.enabled $np.enabled (not (dig "microservices" "enabled" false $global)) }}
+{{- if and $np.enabled (not (dig "microservices" "enabled" false $global)) }}
 {{- $cilium := $np.cilium | default dict }}
 {{- $kind := $cilium.policyType | default "CiliumNetworkPolicy" }}
 {{- if eq ($np.provider | default "default") "cilium" }}

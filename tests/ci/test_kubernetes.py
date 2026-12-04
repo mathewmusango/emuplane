@@ -64,7 +64,8 @@ def test_the_full_deployment_signs_its_store_at_the_emulator():
 def test_one_shape_switch_defaults_to_the_full_image():
     values = _load(KUBERNETES / "helm/emuplane/values.yaml")
     assert values["global"]["microservices"]["enabled"] is False
-    assert values["exposure"]["type"] == "apigateway"
+    assert values["exposure"]["type"] == "none"
+    assert "loadBalancer" not in values["exposure"]
 
 
 def test_argo_cd_renders_the_control_and_the_emulator():
@@ -338,9 +339,11 @@ def test_an_autoscaled_deployment_leaves_replicas_to_the_hpa():
         ("emuplane", "full.autoscaling.enabled=true"),
     )
     for chart, setting in cases:
+        base_args = ("--set", "global.ministack.enabled=true") if chart == "emuplane" else ()
+
         def deployments(*settings):
             result = subprocess.run(
-                [shutil.which("helm"), "template", chart, str(KUBERNETES / "helm" / chart), *settings],
+                [shutil.which("helm"), "template", chart, str(KUBERNETES / "helm" / chart), *base_args, *settings],
                 capture_output=True,
                 text=True,
             )
@@ -353,7 +356,7 @@ def test_an_autoscaled_deployment_leaves_replicas_to_the_hpa():
 
         (scaled,) = deployments("--set", setting)
         assert "replicas" not in scaled["spec"], chart
-        (plain,) = deployments()
+        (plain,) = deployments(*base_args)
         assert plain["spec"]["replicas"] == 1, chart
 
 
@@ -440,6 +443,7 @@ def test_pod_annotations_reach_the_pod_template():
                 "template",
                 chart,
                 str(KUBERNETES / "helm" / chart),
+                *(("--set", "global.ministack.enabled=true") if chart == "emuplane" else ()),
                 "--set-json",
                 key + '={"example.com/note":"rotated"}',
             ],
@@ -508,7 +512,13 @@ def test_the_mail_password_can_come_from_its_own_secret():
             "key": "smtp-password",
         }
 
-    umbrella = render("emuplane", "--set", "global.mail.passwordSecret=smtp-credentials")
+    umbrella = render(
+        "emuplane",
+        "--set",
+        "global.mail.passwordSecret=smtp-credentials",
+        "--set",
+        "global.ministack.enabled=true",
+    )
     shared = next(
         document
         for document in umbrella
@@ -888,6 +898,8 @@ def test_the_umbrella_mounts_one_shared_config():
             "emuplane",
             "--set",
             "global.microservices.enabled=true",
+            "--set",
+            "global.ministack.enabled=true",
         ],
         capture_output=True,
         text=True,
@@ -1050,7 +1062,7 @@ def test_the_umbrella_has_one_emulator_address_for_every_component():
     """`global.backendUrl` reaches the store, the wait loops and the bootstrap job."""
     values = _load(KUBERNETES / "helm/emuplane/values.yaml")
     assert values["global"]["backendUrl"] == ""
-    assert values["global"]["ministack"]["enabled"] is True
+    assert values["global"]["ministack"]["enabled"] is False
     assert values["bootstrap"]["backendUrl"] == ""
     shared = (KUBERNETES / "helm/emuplane/templates/shared.yaml.tpl").read_text()
     assert 'include "emuplane.backendUrl"' in shared
@@ -1088,7 +1100,7 @@ def test_the_umbrella_derives_its_addresses_and_has_one_config_pair():
             for item in deployment["spec"]["template"]["spec"]["containers"][0]["env"]
         }
 
-    bundled = render()
+    bundled = render("--set", "global.ministack.enabled=true")
     full = next(document for document in bundled if document["kind"] == "Deployment")
     assert env(full)["EP_STORE_URL"] == "http://ministack:4566"
     assert [d["metadata"]["name"] for d in bundled if d["kind"] == "ConfigMap"] == [
@@ -1098,7 +1110,7 @@ def test_the_umbrella_derives_its_addresses_and_has_one_config_pair():
         "emuplane-secrets"
     ]
 
-    split = render("--set", "global.microservices.enabled=true")
+    split = render("--set", "global.microservices.enabled=true", "--set", "global.ministack.enabled=true")
     web = next(
         document
         for document in split
@@ -1201,7 +1213,7 @@ def test_the_chart_conditions_the_role_images_on_the_one_switch():
     assert conditions["ministack"] == "global.ministack.enabled"
     assert conditions["emuplane-bootstrap"] is None
     values = _load(KUBERNETES / "helm/emuplane/values.yaml")
-    assert values["global"]["ministack"]["enabled"] is True
+    assert values["global"]["ministack"]["enabled"] is False
 
 
 def test_every_chart_carries_a_timezone():
@@ -1315,7 +1327,13 @@ def test_every_wait_loop_logs_and_compiles():
     seen = 0
     for chart in ("emuplane", "emuplane-bootstrap", "emuplane-gateway", "emuplane-web"):
         result = subprocess.run(
-            [shutil.which("helm"), "template", chart, str(KUBERNETES / "helm" / chart)],
+            [
+                shutil.which("helm"),
+                "template",
+                chart,
+                str(KUBERNETES / "helm" / chart),
+                *(("--set", "global.ministack.enabled=true") if chart == "emuplane" else ()),
+            ],
             capture_output=True,
             text=True,
         )

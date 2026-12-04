@@ -1,4 +1,5 @@
-{{- if and .Values.full.enabled (not (dig "microservices" "enabled" false (.Values.global | default dict))) }}
+{{- $global := .Values.global | default dict }}
+{{- if not (dig "microservices" "enabled" false $global) }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:

@@ -41,7 +41,7 @@ Installed alone the Service stays ClusterIP; reach it with
 `kubectl -n emuplane port-forward svc/web 4570:4570` or your own route.
 `consoleUrl`/`gatewayUrl` are the public addresses the UI shows and reset e-mails
 link to; the chart defaults assume that port-forward, so set them to the route's
-address when an Ingress or LoadBalancer fronts the Service. They cannot be empty:
+address when an Ingress fronts the Service. They cannot be empty:
 the control refuses to start without both.
 `appArmorProfile` is empty by default (the field omitted); set `RuntimeDefault`
 where AppArmor is enforced.

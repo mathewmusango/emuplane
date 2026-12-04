@@ -1,4 +1,4 @@
-{{- if and .Values.full.enabled .Values.full.serviceAccount.create (not (dig "microservices" "enabled" false (.Values.global | default dict))) }}
+{{- if and .Values.full.serviceAccount.create (not (dig "microservices" "enabled" false (.Values.global | default dict))) }}
 apiVersion: v1
 kind: ServiceAccount
 metadata:

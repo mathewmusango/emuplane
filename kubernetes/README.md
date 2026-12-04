@@ -58,15 +58,17 @@ objects. MiniStack and the bootstrap Job run in both shapes.
 ## Apply
 
 ```bash
-# the chart (the all-in-one `full` image by default)
+# the chart (the all-in-one `full` image by default), emulator bundled
 helm dependency build kubernetes/helm/emuplane
 helm install emuplane kubernetes/helm/emuplane \
-  --namespace emuplane --create-namespace
+  --namespace emuplane --create-namespace \
+  --set global.ministack.enabled=true
 
 # the role-image split (gateway + web instead of the all-in-one)
 helm install emuplane kubernetes/helm/emuplane \
   --namespace emuplane --create-namespace \
-  --set global.microservices.enabled=true
+  --set global.microservices.enabled=true \
+  --set global.ministack.enabled=true
 
 # one component on its own
 helm install ministack kubernetes/helm/ministack \
@@ -99,8 +101,14 @@ The charts are published with the docs site:
 helm repo add emuplane https://mathewmusango.github.io/emuplane/charts
 helm repo update
 helm install emuplane emuplane/emuplane \
-  --namespace emuplane --create-namespace
+  --namespace emuplane --create-namespace \
+  --set global.ministack.enabled=true
 ```
+
+MiniStack is not bundled unless you ask for it: the control plane fronts an emulator
+installed elsewhere (another namespace, cluster or chart) and `global.backendUrl` must
+name it. `--set global.ministack.enabled=true` bundles the emulator in the release
+namespace, and the address then defaults to `http://ministack:4566`.
 
 `emuplane-bootstrap`, `emuplane-gateway`, `emuplane-web` and `ministack` are installable
 on their own; a published chart bundles its dependencies.
@@ -166,12 +174,12 @@ disables one through a `Chart.yaml` condition, not a child `enabled` value.
 
 ### Exposure and storage
 
-`exposure.type` selects how clients reach the console (:4570) and gateway (:4571):
-`apigateway` (default, a Gateway API Gateway + two HTTPRoutes; `gateway` is an alias),
-`ingress`, `loadbalancer`, or `none` (ClusterIP). Set `exposure.consoleHost`/`gatewayHost`
-(and `tls`) or `exposure.loadBalancer.ip`; `consoleUrl`/`gatewayUrl` default to the
-published address. With `none` — and with a LoadBalancer before it has an address —
-they say `localhost` and assume a port-forward:
+`exposure.type` selects how the console (:4570) and gateway (:4571) are published:
+`ingress` (hosts on one Ingress) or `none` (ClusterIP only, the default). Set
+`exposure.consoleHost`/`gatewayHost` (and `tls`) with `ingress`; `consoleUrl`/
+`gatewayUrl` then default to the published address. Gateway API and LoadBalancer
+exposure are parked until after the next release.
+With `none` the URLs say `localhost` and assume a port-forward:
 
 ```bash
 kubectl -n emuplane port-forward service/emuplane 4570 4571   # full image
