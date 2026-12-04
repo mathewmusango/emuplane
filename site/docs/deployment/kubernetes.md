@@ -314,9 +314,9 @@ Without it the pod has no API and those services stay records.
 
 The chart also takes the usual escape hatches: `extraEnv`/`extraEnvFrom` for MiniStack's
 own variables (`USE_SSL`, `SMTP_HOST`, `LAMBDA_EXECUTOR`, `MINISTACK_IMAGE_PREFIX`, ...),
-`image.pullPolicy`/`imagePullSecrets`, `appArmorProfile` (`Unconfined` on the emulator,
-empty on bootstrap so a `baseline` namespace can admit it, `RuntimeDefault` elsewhere;
-empty omits the field),
+`image.pullPolicy`/`imagePullSecrets`, `appArmorProfile` (empty by default, so the field
+is omitted and both a `baseline` namespace and an AppArmor-less node accept it; set
+`RuntimeDefault` where AppArmor is enforced),
 `nodeSelector`/`tolerations`/`affinity`/
 `priorityClassName`, and the `networkPolicy.ingress`/`egress` rule lists plus
 `networkPolicy.policyTypes` (both directions by default). `networkPolicy.provider` picks
