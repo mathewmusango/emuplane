@@ -112,6 +112,7 @@ networkPolicy:
     #   - toEndpoints:
     #       - matchLabels:
     #           k8s:io.kubernetes.pod.namespace: emuplane-emulator
+    #           k8s:app.kubernetes.io/part-of: emuplane
     #           k8s:emuplane.io/role-emulator: "true"
     #     toPorts:
     #       - ports:
