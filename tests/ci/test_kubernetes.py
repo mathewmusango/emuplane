@@ -356,6 +356,74 @@ def test_an_autoscaled_deployment_leaves_replicas_to_the_hpa():
         assert plain["spec"]["replicas"] == 1, chart
 
 
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_a_cilium_provider_renders_a_cilium_policy():
+    """`provider: cilium` emits cilium.io/v2 with the rules verbatim, not a translation."""
+    def documents(*settings):
+        result = subprocess.run(
+            [
+                shutil.which("helm"),
+                "template",
+                "ministack",
+                str(KUBERNETES / "helm/ministack"),
+                "--namespace",
+                "emuplane-emulator",
+                "--set",
+                "networkPolicy.enabled=true",
+                *settings,
+            ],
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 0, result.stderr
+        return [document for document in yaml.safe_load_all(result.stdout) if document]
+
+    rules = (
+        '[{"fromEndpoints":[{"matchLabels":{"k8s:io.kubernetes.pod.namespace":"emuplane",'
+        '"k8s:emuplane.io/role-gateway":"true"}}],'
+        '"toPorts":[{"ports":[{"port":"4566","protocol":"TCP"}]}]}]'
+    )
+    rendered = documents(
+        "--set",
+        "networkPolicy.provider=cilium",
+        "--set-json",
+        "networkPolicy.cilium.ingress=" + rules,
+    )
+    policy = next(document for document in rendered if document["kind"] == "CiliumNetworkPolicy")
+    assert policy["apiVersion"] == "cilium.io/v2"
+    assert policy["spec"]["endpointSelector"]["matchLabels"] == {
+        "k8s:app.kubernetes.io/name": "ministack",
+        "k8s:app.kubernetes.io/part-of": "emuplane",
+        "k8s:emuplane.io/role-emulator": "true",
+    }
+    assert policy["spec"]["ingress"] == yaml.safe_load(rules)
+    assert "podSelector" not in policy["spec"]
+
+    cluster = documents(
+        "--set",
+        "networkPolicy.provider=cilium",
+        "--set",
+        "networkPolicy.cilium.policyType=CiliumClusterwideNetworkPolicy",
+    )
+    policy = next(
+        document for document in cluster if document["kind"] == "CiliumClusterwideNetworkPolicy"
+    )
+    assert policy["metadata"]["name"] == "emuplane-emulator-ministack"
+    assert "namespace" not in policy["metadata"]
+
+    # The default provider is unchanged: a standard NetworkPolicy, never a Cilium kind.
+    default = documents()
+    kinds = [document["kind"] for document in default]
+    assert "NetworkPolicy" in kinds
+    assert "CiliumNetworkPolicy" not in kinds
+
+    # An explicit empty list is honoured (isolation), so `hasKey` must not swallow it.
+    empty = documents("--set", "networkPolicy.provider=cilium")
+    policy = next(document for document in empty if document["kind"] == "CiliumNetworkPolicy")
+    assert policy["spec"]["ingress"] == []
+    assert policy["spec"]["egress"] == []
+
+
 def test_each_install_carries_its_methods():
     """Every install directory holds the chart's two install methods."""
     for install in ("bootstrap", "emuplane", "gateway", "ministack", "web"):

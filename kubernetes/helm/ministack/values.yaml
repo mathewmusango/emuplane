@@ -116,6 +116,10 @@ podDisruptionBudget:
 
 networkPolicy:
   enabled: false
+  # `default` renders networking.k8s.io/v1; `cilium` renders cilium.io/v2 from
+  # the rules under `cilium`, which are Cilium's own shape.
+  provider: default
+  # provider: cilium
   # Directions the policy isolates; an isolated direction with no rules denies it.
   policyTypes:
     - Ingress
@@ -141,3 +145,27 @@ networkPolicy:
           port: 53
         - protocol: TCP
           port: 53
+  # Cilium's rules, used when `provider` is `cilium`. An explicit empty list
+  # isolates that direction; an omitted key leaves it unrestricted.
+  cilium:
+    # `CiliumNetworkPolicy` (namespaced) or `CiliumClusterwideNetworkPolicy`.
+    policyType: CiliumNetworkPolicy
+    # policyType: CiliumClusterwideNetworkPolicy
+    ingress: []
+    # ingress:
+    #   - fromEndpoints:
+    #       - matchLabels:
+    #           k8s:io.kubernetes.pod.namespace: emuplane
+    #           k8s:emuplane.io/role-gateway: "true"
+    #     toPorts:
+    #       - ports:
+    #           - port: "4566"
+    #             protocol: TCP
+    egress: []
+    # egress:
+    #   - toPorts:
+    #       - ports:
+    #           - port: "53"
+    #             protocol: UDP
+    #           - port: "53"
+    #             protocol: TCP

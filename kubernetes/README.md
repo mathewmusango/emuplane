@@ -118,8 +118,15 @@ admit it, `RuntimeDefault` elsewhere; empty omits the field), the scheduling fie
 `networkPolicy.policyTypes` (`[Ingress, Egress]` by default) and the
 `networkPolicy.ingress`/`egress` rule lists: peers, ports and `namespaceSelector`s all live
 in values (the component chart's `ingress` is empty; the umbrella supplies the bundled
-same-namespace peers). Workloads carry `emuplane.io/role-<role>`; the all-in-one pod
-carries `role-gateway` and `role-console`, so one peer covers both. A same-namespace peer
+same-namespace peers). `networkPolicy.provider` picks the resource: `default` renders a
+`networking.k8s.io/v1` `NetworkPolicy` (Cilium enforces it natively), and `cilium` renders
+a `cilium.io/v2` `CiliumNetworkPolicy` from `networkPolicy.cilium.ingress`/`egress` in
+Cilium's own shape (`fromEndpoints`, `toPorts`, `toFQDNs`), passed verbatim rather than
+translated. `networkPolicy.cilium.policyType` is `CiliumNetworkPolicy` or
+`CiliumClusterwideNetworkPolicy` (cluster-scoped, so its name carries the release
+namespace). An explicit empty list isolates that direction; an omitted key does not. Workloads carry
+`emuplane.io/role-<role>`; the all-in-one pod carries `role-gateway` and `role-console`,
+so one peer covers both. A same-namespace peer
 is a bare `podSelector`; the split install adds a `namespaceSelector` for `emuplane` on the
 emulator and for `emuplane-emulator` on the control's egress. Every empty value in a
 chart's `values.yaml` has a YAML example below it.

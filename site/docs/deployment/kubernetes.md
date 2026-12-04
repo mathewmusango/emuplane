@@ -319,7 +319,13 @@ empty on bootstrap so a `baseline` namespace can admit it, `RuntimeDefault` else
 empty omits the field),
 `nodeSelector`/`tolerations`/`affinity`/
 `priorityClassName`, and the `networkPolicy.ingress`/`egress` rule lists plus
-`networkPolicy.policyTypes` (both directions by default). The component chart's `ingress`
+`networkPolicy.policyTypes` (both directions by default). `networkPolicy.provider` picks
+the resource: `default` is a `networking.k8s.io/v1` `NetworkPolicy` (Cilium enforces it
+natively), and `cilium` is a `cilium.io/v2` `CiliumNetworkPolicy` built from
+`networkPolicy.cilium.ingress`/`egress` in Cilium's own shape (`fromEndpoints`,
+`toPorts`, `toFQDNs`), passed verbatim. `networkPolicy.cilium.policyType` is
+`CiliumNetworkPolicy` or `CiliumClusterwideNetworkPolicy` (cluster-scoped; the name then
+carries the release namespace). The component chart's `ingress`
 is empty and the umbrella supplies the bundled same-namespace peers. Workloads carry
 `emuplane.io/role-<role>` labels, and the all-in-one pod carries `role-gateway` **and**
 `role-console`, so one `role-gateway` peer covers the gateway and the full image. With
