@@ -1,4 +1,4 @@
-{{- if and .Values.enabled (not (dig "microservices" "enabled" false (.Values.global | default dict))) }}
+{{- if and .Values.full.enabled (not (dig "microservices" "enabled" false (.Values.global | default dict))) }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -19,7 +19,7 @@ spec:
         app.kubernetes.io/name: emuplane
     spec:
       automountServiceAccountToken: false
-      serviceAccountName: {{ default "emuplane" .Values.serviceAccount.name }}
+      serviceAccountName: {{ default "emuplane" .Values.full.serviceAccount.name }}
       securityContext:
         runAsNonRoot: true
         seccompProfile:
@@ -28,7 +28,7 @@ spec:
           type: RuntimeDefault
       initContainers:
         - name: wait-for-ministack
-          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          image: "{{ .Values.full.image.repository }}:{{ .Values.full.image.tag }}"
           command:
             - python3
             - -c
@@ -44,15 +44,15 @@ spec:
                   raise SystemExit(1)
       containers:
         - name: emuplane
-          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          image: "{{ .Values.full.image.repository }}:{{ .Values.full.image.tag }}"
           envFrom:
             - configMapRef:
-                name: {{ .Values.configMapName }}
+                name: {{ .Values.full.configMapName }}
             - secretRef:
-                name: {{ .Values.secretName }}
+                name: {{ .Values.full.secretName }}
           env:
             - name: EP_STORE_URL
-              value: {{ .Values.backendUrl | quote }}
+              value: {{ .Values.full.backendUrl | quote }}
           ports:
             - name: console
               containerPort: 4570
@@ -82,7 +82,7 @@ spec:
             capabilities:
               drop: ["ALL"]
           resources:
-{{ toYaml .Values.resources | indent 12 }}
+{{ toYaml .Values.full.resources | indent 12 }}
           volumeMounts:
             - name: tmp
               mountPath: /tmp

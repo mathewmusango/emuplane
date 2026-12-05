@@ -26,7 +26,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
 HELM = ROOT / "kubernetes" / "helm"
 UMBRELLA = HELM / "emuplane"
-# What a user installs by name. `emuplane-full` is the umbrella's other shape, not published.
+# What a user installs by name.
 PUBLISHED = (
     "emuplane",
     "emuplane-bootstrap",
