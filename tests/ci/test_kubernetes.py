@@ -226,7 +226,7 @@ def test_the_bootstrap_job_name_changes_with_the_release():
     first = name()
     assert first.startswith("emuplane-bootstrap-")
     assert name() == first, "an unchanged re-sync must not create a second Job"
-    assert name("--set", "image.tag=0.14.0-bootstrap") != first
+    assert name("--set", "image.tag=0.0.0-bootstrap") != first
 
 
 def test_the_gateway_can_be_installed_alone():
