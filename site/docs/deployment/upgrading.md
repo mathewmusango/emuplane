@@ -24,8 +24,8 @@ is also why rolling back costs nothing. See
 
 ## The procedure
 
-An upgrade moves the pin — the compose image tag or the chart version. Pick the shape
-and the runtime:
+An upgrade moves the pin — the compose image tag or the chart version. Pick the runtime
+(and the shape inside Docker and Podman):
 
 <UpgradeMatrix />
 
@@ -59,19 +59,22 @@ image changes under it at the next pull.
 ### One component at a time (Helm)
 
 When the microservices were installed individually, upgrade each release in the same
-order, after removing the completed Job:
+order:
 
 ```bash
-kubectl -n emuplane delete job emuplane-bootstrap
 helm repo update
-helm upgrade ministack emuplane/ministack --namespace emuplane --reuse-values
-helm upgrade bootstrap emuplane/emuplane-bootstrap --namespace emuplane --reuse-values
-helm upgrade gateway emuplane/emuplane-gateway --namespace emuplane --reuse-values
-helm upgrade web emuplane/emuplane-web --namespace emuplane --reuse-values
+helm upgrade ministack emuplane/ministack --namespace ministack --reuse-values
+helm upgrade emuplane-bootstrap emuplane/emuplane-bootstrap --namespace emuplane --reuse-values
+helm upgrade emuplane-gateway emuplane/emuplane-gateway --namespace emuplane --reuse-values
+helm upgrade emuplane-web emuplane/emuplane-web --namespace emuplane --reuse-values
 ```
 
-Under Argo CD, the ApplicationSet renders the control plane and the emulator as separate
-Applications; delete the Job in `emuplane` before the first sync.
+Nothing has to be deleted first: the Job's name carries a hash of its inputs, so a new
+release is a new Job and the old one goes with it.
+
+Under Argo CD, two Applications ship — the control in
+`install/kubernetes/emuplane/` and the emulator in `install/kubernetes/ministack/` — and
+nothing needs deleting before the first sync for the same reason.
 
 ## Verify it took
 

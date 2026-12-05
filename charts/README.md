@@ -13,8 +13,9 @@ Applications live in [`install/kubernetes/`](../install/kubernetes/).
 | [`emuplane-bootstrap`](emuplane-bootstrap/) | the first-setup Job that creates the control's tables |
 | [`ministack`](ministack/) | the emulator and its volume |
 
-The umbrella renders the all-in-one image, or the gateway and web role charts when
-`global.microservices.enabled=true`; the bootstrap Job runs in both shapes. The emulator
+The umbrella renders the all-in-one image, or Microservice mode
+(`global.microservices.enabled=true`, the gateway and console charts); the bootstrap Job
+runs in both shapes. The emulator
 is always a separate chart: **one Helm release is one namespace**, so it cannot live in
 the umbrella.
 
@@ -70,7 +71,7 @@ deployment usually sets:
 | Value | Default | Chart |
 | --- | --- | --- |
 | `global.backendUrl` | `""` — required | emuplane |
-| `global.microservices.enabled` | `false` (all-in-one image) | emuplane |
+| `global.microservices.enabled` | `false` (all-in-one); `true` = Microservice mode | emuplane |
 | `global.configMapName` / `global.secretName` | `""` → `<release>-config` / `<release>-secrets` | emuplane |
 | `global.appArmorProfile` | `""` (the field is omitted) | all |
 | `global.timezone` | `Africa/Nairobi` | emuplane |
