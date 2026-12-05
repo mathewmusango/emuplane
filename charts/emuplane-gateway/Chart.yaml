@@ -1,0 +1,23 @@
+apiVersion: v2
+name: emuplane-gateway
+description: The Emuplane gateway that fronts MiniStack
+type: application
+version: 0.13.0
+appVersion: "0.13.0"
+home: https://github.com/mathewmusango/emuplane
+sources:
+  - https://github.com/mathewmusango/emuplane
+keywords:
+  - aws
+  - emulator
+  - mock
+  - testing
+  - local-development
+  - kubernetes
+  - gateway
+  - proxy
+  - sigv4
+maintainers:
+  - name: Mathew Musango
+    url: https://mathewmusango.github.io/my-portfolio/
+icon: https://mathewmusango.github.io/emuplane/img/mark.png

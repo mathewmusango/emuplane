@@ -1,0 +1,126 @@
+# The shared ConfigMap. Empty creates `<release>-config` (bootstrap-config) from this
+# chart's values; a name mounts an object that already exists — pre-created by you or
+# by the umbrella (which owns the shared `emuplane-config`) — and generates nothing.
+configMapName: ""
+# configMapName: emuplane-config
+
+# Where the emulator is (its own chart's namespace by default); `global.backendUrl`
+# from the umbrella overrides it.
+backendUrl: http://ministack.ministack.svc.cluster.local:4566
+
+# The store the first-setup Job provisions.
+store:
+  account: "111111111111"
+  region: us-east-1
+
+# IANA zone; an offset like GMT+3 is POSIX and means UTC-3, so use the name.
+timezone: Africa/Nairobi
+
+# The AppArmor profile every pod asks for. Empty omits the field, which is
+# what a PSS `baseline` namespace needs on a node without AppArmor: it forbids
+# `Unconfined`, and `RuntimeDefault` cannot be enforced without AppArmor.
+appArmorProfile: ""
+# appArmorProfile: RuntimeDefault
+
+image:
+  repository: ghcr.io/mathewmusango/emuplane
+  tag: 0.13.0-bootstrap
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+# imagePullSecrets:
+#   - name: regcred
+
+extraEnv: []
+# extraEnv:
+#   - name: USE_SSL
+#     value: "1"
+extraEnvFrom: []
+# extraEnvFrom:
+#   - configMapRef:
+#       name: extra
+
+job:
+  backoffLimit: 10
+  ttlSecondsAfterFinished: ""
+  # ttlSecondsAfterFinished: 600
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
+
+nodeSelector: {}
+# nodeSelector:
+#   disk: ssd
+tolerations: []
+# tolerations:
+#   - key: dedicated
+#     operator: Exists
+affinity: {}
+# affinity:
+#   nodeAffinity: {}
+priorityClassName: ""
+# priorityClassName: high-priority
+
+serviceAccount:
+  create: true
+  name: ""
+  # name: bootstrap
+  annotations: {}
+  # annotations:
+  #   example.com/annotation: value
+
+networkPolicy:
+  enabled: false
+  # `default` renders networking.k8s.io/v1; `cilium` renders cilium.io/v2 from
+  # the rules under `cilium`, which are Cilium's own shape.
+  provider: default
+  # provider: cilium
+  # Directions the policy isolates; an isolated direction with no rules denies it.
+  policyTypes:
+    - Ingress
+    - Egress
+  # Rules are values: `ingress` and `egress` are the two directions, and the
+  # chart's default egress is DNS. An empty list with `enabled` denies it.
+  ingress: []
+  # ingress:
+  #   - from:
+  #       - podSelector:
+  #           matchLabels:
+  #             emuplane.io/role-emulator: "true"
+  #             app.kubernetes.io/part-of: emuplane
+  #     ports:
+  #       - protocol: TCP
+  #         port: 4566
+  egress:
+    - ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+  # Cilium's rules, used when `provider` is `cilium`. An explicit empty list
+  # isolates that direction; an omitted key leaves it unrestricted.
+  cilium:
+    # `CiliumNetworkPolicy` (namespaced) or `CiliumClusterwideNetworkPolicy`.
+    policyType: CiliumNetworkPolicy
+    # policyType: CiliumClusterwideNetworkPolicy
+    ingress: []
+    egress: []
+    # egress:
+    #   - toEndpoints:
+    #       - matchLabels:
+    #           k8s:io.kubernetes.pod.namespace: ministack
+    #           k8s:app.kubernetes.io/part-of: emuplane
+    #           k8s:emuplane.io/role-emulator: "true"
+    #     toPorts:
+    #       - ports:
+    #           - port: "4566"
+    #             protocol: TCP
+    #   - toPorts:
+    #       - ports:
+    #           - port: "53"
+    #             protocol: UDP

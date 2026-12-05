@@ -1,16 +1,17 @@
 name: "CI: Kubesec"
 
-# Report-only scan of kubernetes/manifest; the Helm chart is scanned by rendering it first.
+# Report-only scan of the rendered chart: what Helm emits is what is scored, so
+# there is no committed manifest copy to drift.
 on:
   push:
     branches: [main]
     paths:
-      - "kubernetes/**"
+      - "charts/**"
       - ".github/workflows/kubesec.yml"
   pull_request:
     branches: [main]
     paths:
-      - "kubernetes/**"
+      - "charts/**"
       - ".github/workflows/kubesec.yml"
   schedule:
     - cron: "29 5 * * 4"
@@ -26,9 +27,66 @@ concurrency:
 jobs:
   kubesec:
     name: kubesec
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
       security-events: write
-    uses: mathewmusango/my-workflows/.github/workflows/security-kubesec.yml@2cc4204cfcabd504cc726c4e60bcaf5ed8ad697c # my-workflows#52
-    with:
-      manifests-dir: kubernetes/manifest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: all-in-one
+            values: exposure.type=none,global.backendUrl=http://ministack:4566
+          - name: role-images
+            values: exposure.type=none,global.microservices.enabled=true,global.backendUrl=http://ministack:4566
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Render the chart
+        env:
+          VALUES: ${{ matrix.values }}
+        run: |
+          set -euo pipefail
+          helm dependency build charts/emuplane
+          helm template emuplane charts/emuplane \
+            --namespace emuplane --set "$VALUES" > rendered.yaml
+      - name: Kubesec
+        run: |
+          set -euo pipefail
+          docker run --rm -v "$GITHUB_WORKSPACE:/workspace" \
+            docker.io/kubesec/kubesec@sha256:6735b7f3d1c8b3abde5c6e49d260759e90693a70d699f9d44bec9ef4ccc8b995 scan \
+            --format template --template /templates/sarif.tpl --exit-code 0 \
+            "/workspace/rendered.yaml" > kubesec.sarif
+      - name: Merge the SARIF runs
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          path = Path("kubesec.sarif")
+          data = json.loads(path.read_text())
+          runs = data.get("runs", [])
+          if runs:
+              merged = runs[0]
+              rules = {rule["id"]: rule for rule in merged["tool"]["driver"].get("rules", [])}
+              results = list(merged.get("results", []))
+              for run in runs[1:]:
+                  for rule in run["tool"]["driver"].get("rules", []):
+                      rules.setdefault(rule["id"], rule)
+                  results.extend(run.get("results", []))
+              merged["tool"]["driver"]["rules"] = list(rules.values())
+              merged["results"] = results
+              data["runs"] = [merged]
+              path.write_text(json.dumps(data))
+          PY
+      - name: Count the SARIF runs
+        id: sarif
+        run: |
+          echo "runs=$(python3 -c 'import json; print(len(json.load(open("kubesec.sarif"))["runs"]))')" >> "$GITHUB_OUTPUT"
+      # A pull request from a fork cannot write security events, so only its scan runs.
+      - name: Upload the findings
+        if: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && steps.sarif.outputs.runs != '0' }}
+        uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4
+        with:
+          sarif_file: kubesec.sarif
+          category: kubesec-${{ matrix.name }}

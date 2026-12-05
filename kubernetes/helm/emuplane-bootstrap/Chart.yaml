@@ -1,6 +1,0 @@
-apiVersion: v2
-name: emuplane-bootstrap
-description: The first-setup Job that creates Emuplane's own tables
-type: application
-version: 0.13.0
-appVersion: "0.13.0"

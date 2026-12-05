@@ -1,6 +1,0 @@
-apiVersion: v2
-name: emuplane-web
-description: The Emuplane console
-type: application
-version: 0.13.0
-appVersion: "0.13.0"
