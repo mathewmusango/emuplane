@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 ZIZMOR = ROOT / ".github" / "workflows" / "zizmor.yml"
-COMPOSE = ROOT / ".github" / "workflows" / "compose-smoke.yml"
+COMPOSE = ROOT / ".github" / "workflows" / "stack-smoke.yml"
 
 
 def test_zizmor_is_pinned_and_fork_safe():

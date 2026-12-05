@@ -10,7 +10,7 @@ on:
       - "Dockerfile"
       - "docker-compose*.yml"
       - ".env.all.example"
-      - ".github/workflows/compose-smoke.yml"
+      - ".github/workflows/stack-smoke.yml"
   push:
     branches: [main]
   workflow_dispatch: {}
