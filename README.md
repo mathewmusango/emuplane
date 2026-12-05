@@ -23,6 +23,7 @@
   <a href="https://github.com/mathewmusango/emuplane/actions/workflows/codeql.yml"><img src="https://img.shields.io/github/actions/workflow/status/mathewmusango/emuplane/codeql.yml?label=CodeQL" alt="CodeQL"></a>
   <a href="https://github.com/mathewmusango/emuplane/actions/workflows/semgrep.yml"><img src="https://img.shields.io/github/actions/workflow/status/mathewmusango/emuplane/semgrep.yml?label=Semgrep" alt="Semgrep"></a>
   <a href="https://github.com/mathewmusango/emuplane/actions/workflows/trivy.yml"><img src="https://img.shields.io/github/actions/workflow/status/mathewmusango/emuplane/trivy.yml?label=Trivy" alt="Trivy"></a>
+  <a href="https://github.com/mathewmusango/emuplane/actions/workflows/zap.yml"><img src="https://img.shields.io/github/actions/workflow/status/mathewmusango/emuplane/zap.yml?label=ZAP" alt="ZAP"></a>
   <a href="https://github.com/mathewmusango/emuplane/actions/workflows/scorecard.yml"><img src="https://img.shields.io/github/actions/workflow/status/mathewmusango/emuplane/scorecard.yml?label=Scorecard" alt="Scorecard"></a>
   <a href="https://github.com/mathewmusango/emuplane/actions/workflows/dependabot/dependabot-updates"><img src="https://github.com/mathewmusango/emuplane/actions/workflows/dependabot/dependabot-updates/badge.svg" alt="Dependabot Updates"></a>
 </p>
