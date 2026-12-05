@@ -1,5 +1,7 @@
 import React from 'react'
 import MDXComponents from '@theme-original/MDXComponents'
+import InstallationMatrix from '../components/InstallationMatrix'
+import UpgradeMatrix from '../components/UpgradeMatrix'
 
 // External links open in their own tab; internal ones stay in place.
 function ExternalAnchor({ href, ...props }) {
@@ -16,4 +18,6 @@ function ExternalAnchor({ href, ...props }) {
 export default {
   ...MDXComponents,
   a: ExternalAnchor,
+  InstallationMatrix,
+  UpgradeMatrix,
 }

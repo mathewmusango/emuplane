@@ -36,11 +36,12 @@
     "node": ">=20.0"
   },
   "overrides": {
+    "dompurify": "^3.5.1",
     "katex": "^0.18.10",
     "terser": "^5.51.3",
     "tinypool": "^2.2.0",
     "serialize-javascript": "^7.1.4",
-    "websocket-driver": "^0.8.0",
+    "websocket-driver": "^0.8.3",
     "sockjs": {
       "uuid": "^11.1.1"
     }

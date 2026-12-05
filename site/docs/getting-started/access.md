@@ -11,12 +11,15 @@ browser, and the **gateway** answers anything that signs a request.
 | Console and control API | `http://localhost:4570/` | `http://emuplane:4570` | `EP_CONSOLE_URL` |
 | AWS gateway | `http://localhost:4571` | `http://emuplane:4571` | `EP_GATEWAY_URL` |
 
+The role compose (`docker-compose.roles.yml`) names the two services `web` and
+`gateway`; the all-in-one file calls both `emuplane`.
+
 The host side publishes **only on loopback** (`127.0.0.1`), so `localhost:4570` is
 the address on the machine running compose. From another machine, use the proxy
 address or publish the port yourself. The ports are fixed: the container listens on
 4570 and 4571, and publishes the same numbers.
 
-The backend — the emulator itself — is **never published**. The control reaches it
+The backend — the emulator itself — is **never published**. The gateway reaches it
 over the compose network at `EP_BACKEND_URL`, which is why no AWS client ever needs
 the emulator's address: it needs the gateway's.
 
@@ -59,7 +62,7 @@ enabled on first use or from the console.
 
 | Key | Secret | Verified |
 | --- | --- | --- |
-| `AKIA…` issued in the console (**Account → Access keys**) | its own secret, shown once | yes — the emulator checks the signature |
+| `AKIA…` issued in the console (**the account menu → Security credentials**) | its own secret, shown once | yes — the emulator checks the signature |
 | the 12-digit account id | anything | no — it is that account's root |
 
 So `AWS_ACCESS_KEY_ID=<account id>` with `AWS_SECRET_ACCESS_KEY=x` works, by design,

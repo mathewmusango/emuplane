@@ -85,10 +85,11 @@ Podman reads the system store, or `--tls-verify=false` for a one-off).
 ## What the gateway does with the request
 
 Before forwarding, it reads the account and region from the first two path segments,
-refuses an account it does not know and a region the account has not enabled, and
-requires the Basic credential `aws ecr get-login-password` issues. The request is then
-rewritten into the shape the emulator reads and forwarded, and recorded by the request
-inspector, so a failed push is a row in `/traffic` with its status and duration.
+refuses an account it does not know and a region outside the catalogue (a catalogue
+region is added to the account on first use), and requires the Basic credential
+`aws ecr get-login-password` issues. The request is then rewritten into the shape the
+emulator reads and forwarded, and recorded by the request inspector, so a failed push
+is a row in `/traffic` with its status and duration.
 
 ## What to read next
 

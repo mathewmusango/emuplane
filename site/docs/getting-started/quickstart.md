@@ -3,21 +3,24 @@ sidebar_position: 1
 title: Quickstart
 ---
 
-Emuplane runs as one container: the gateway and the console are two servers in
-the same image, and the state they own lives in the emulator's DynamoDB. The
-emulator itself is yours to run — MiniStack is the reference, but anything that
-speaks the same API works.
+The all-in-one image runs as one container: the gateway and the console are two
+servers in the same image, and the state they own lives in the emulator's DynamoDB.
+The emulator itself is yours to run — MiniStack is the reference; another emulator
+that speaks the same API would work, but nothing else is verified.
 
 ## What you need
 
 - **An emulator** reachable from the Emuplane container, **with authentication
   enabled**. MiniStack on port `4566` is the reference setup, and it needs
-  `AUTH=true` — the gateway resolves the account from the access key, so an
-  emulator that skips signatures gives it nothing to resolve, and no tenancy,
-  region rule or key check works. The bundled stack sets it in
-  `docker-compose.all.yml`; an emulator of your own needs it passed the same way.
+  `AUTH=true`: the control probes it with an unknown key and refuses to start if
+  the emulator answers, because an emulator that skips signatures enforces no key
+  and no policy, so a front door in front of it would be decoration. The bundled
+  stack sets it in `docker-compose.all.yml`; an emulator of your own needs it
+  passed the same way.
 - **A container runtime** with compose: podman or docker.
-- **Three settings** — everything else has a default:
+- **Three settings, two of them required** — `EP_CONSOLE_URL` and
+  `EP_GATEWAY_URL`, the addresses a browser and a client use, and
+  `EP_BACKEND_URL`, which names the emulator as the container sees it:
 
 ```bash title=".env"
 EP_BACKEND_URL=http://ministack:4566
@@ -25,9 +28,10 @@ EP_CONSOLE_URL=http://localhost:4570
 EP_GATEWAY_URL=http://localhost:4571
 ```
 
-`EP_BACKEND_URL` is the only value that has to be right. The backend's name and
-version are read from the emulator itself, and Emuplane's own version comes from the
-image, so neither is a setting to get wrong.
+The control refuses to start without the two addresses; `EP_BACKEND_URL` is the one
+that has to name the emulator correctly. The backend's name and version are read
+from the emulator itself, and Emuplane's own version comes from the image, so
+neither is a setting to get wrong.
 
 ## Pull it
 
@@ -76,12 +80,14 @@ keeps its own accounts and sessions in — and is idempotent. **The control refu
 to serve if those tables are missing**, rather than starting and failing on the
 first login.
 
-By hand, the same thing:
+By hand, the same thing — name the file you are using:
 
 ```bash
-docker compose run --rm bootstrap
-docker compose up -d emuplane
+docker compose --env-file .env.all -f docker-compose.all.yml run --rm bootstrap
+docker compose --env-file .env.all -f docker-compose.all.yml up -d emuplane
 ```
+
+With the default `docker-compose.yml`, drop both flags.
 
 Two ports are published on loopback only:
 
@@ -105,15 +111,16 @@ create the first root user. That account owns everything until you add more.
 ## Your first bucket
 
 1. **Sign in** at `/login` with the root user you just made.
-2. The **region menu** at the top picks the region every page acts in. A region
-   an account has not used yet is enabled on first use.
+2. The **region menu** at the top switches between the regions the account has
+   enabled; `us-east-1` always is. **Manage regions** at the bottom of that menu
+   opens the full list — switch one on there and it joins the menu.
 3. **S3 → Create bucket**. Give it a name and leave the defaults.
 4. Open the bucket. Its **Objects** tab is empty because the bucket is.
 
 ## Prove it from outside the console
 
-Mint an access key for the account in the console (**Account → Access keys**),
-then point the AWS CLI at the gateway:
+Mint an access key for the account in the console (**the account menu → Security
+credentials**), then point the AWS CLI at the gateway:
 
 ```bash
 export AWS_ENDPOINT_URL=http://localhost:4571
@@ -124,9 +131,9 @@ aws s3 ls
 aws s3 cp ./README.md s3://<your-bucket>/README.md
 ```
 
-The gateway resolves the account from the key, checks that the request's signing
-region is enabled for that account, and forwards it. The object you uploaded is
-now in the console's Objects tab.
+The gateway resolves the account from the key, adds a catalogue region the first
+time a call names it, refuses one outside the catalogue, and forwards the request.
+The object you uploaded is now in the console's Objects tab.
 
 ## Where next
 

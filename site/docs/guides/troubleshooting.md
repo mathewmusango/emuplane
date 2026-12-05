@@ -96,10 +96,11 @@ lists what the gateway saw — the resolved operation, status and duration — f
 account that signed in.
 
 **`403 AccessDenied` — "region `eu-west-1` is not enabled for this account".**
-The gateway refuses a signing region the account has not enabled, before the
-emulator sees the request. `us-east-1` is always enabled; any other region
-becomes enabled the first time the console acts in it, so pick it in the region
-menu once and the CLI can sign for it afterwards. See
+The console refuses a region the account has not switched on, before the emulator
+sees the request: pick it in the region menu once and the CLI can sign for it
+afterwards. A signed call naming a catalogue region adds that region to the account,
+while a region the catalogue does not carry is refused at the gateway with the same
+message before the emulator is asked. See
 [Architecture](../concepts/architecture.md#the-gateway-owns-one-rule-per-request).
 
 **`403 AccessDenied` — "no access key to list buckets for".** `ListBuckets` is
