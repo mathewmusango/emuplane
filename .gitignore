@@ -53,3 +53,4 @@ my-docs/
 ARCHITECTURE.md
 # Local agent instructions: they name this host's paths, so the file stays here.
 AGENTS.md
+web/coverage/
