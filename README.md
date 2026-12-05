@@ -8,8 +8,8 @@
 <p align="center">
   <a href="https://mathewmusango.github.io/emuplane/"><img src="https://img.shields.io/badge/documentation-emuplane-blue" alt="Documentation"></a>
   <a href="https://github.com/mathewmusango/emuplane/pkgs/container/emuplane"><img src="https://img.shields.io/badge/ghcr.io-emuplane-blue?logo=github" alt="ghcr.io"></a>
-  <a href="https://github.com/mathewmusango/emuplane/actions/workflows/tests.yml"><img src="https://raw.githubusercontent.com/mathewmusango/emuplane/ci/badges/python.svg" alt="python: the tested interpreters"></a>
-  <a href="https://github.com/mathewmusango/emuplane/actions/workflows/tests.yml"><img src="https://raw.githubusercontent.com/mathewmusango/emuplane/ci/badges/mini-stack.svg" alt="MiniStack: the supported releases"></a>
+  <a href="https://github.com/mathewmusango/emuplane/actions/workflows/tests.yml"><img src="https://img.shields.io/badge/python-3.13%20%7C%203.14%20%7C%203.15-blue" alt="python: the tested interpreters"></a>
+  <a href="https://github.com/mathewmusango/emuplane/actions/workflows/tests.yml"><img src="https://img.shields.io/badge/MiniStack-1.5.41%20%E2%80%93%201.5.45-green" alt="MiniStack: the supported releases"></a>
   <a href="https://www.bestpractices.dev/projects/16933"><img src="https://www.bestpractices.dev/projects/16933/badge" alt="OpenSSF Best Practices"></a>
   <a href="https://securityscorecards.dev/viewer/?uri=github.com/mathewmusango/emuplane"><img src="https://api.securityscorecards.dev/projects/github.com/mathewmusango/emuplane/badge" alt="OpenSSF Scorecard"></a>
   <img src="https://img.shields.io/badge/license-MIT-blue" alt="License">
