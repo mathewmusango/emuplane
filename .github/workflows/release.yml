@@ -104,6 +104,8 @@ jobs:
       id-token: write
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      subjects: ${{ steps.subjects.outputs.subjects }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -195,6 +197,14 @@ jobs:
             printf '%s  %s\n' "$digest" "$ref" >> IMAGE-DIGEST
           done < refs.txt
           cat SHA256SUMS IMAGE-DIGEST
+      - name: The subjects the provenance attests
+        id: subjects
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=(emuplane-"${GITHUB_REF_NAME}"*.spdx.json "emuplane-${GITHUB_REF_NAME}-compose.tar.gz" SHA256SUMS IMAGE-DIGEST)
+          sha256sum "${files[@]}" | base64 -w0 > subjects.b64
+          echo "subjects=$(cat subjects.b64)" >> "$GITHUB_OUTPUT"
       - name: Sign every release file, keyless
         run: |
           set -euo pipefail
@@ -211,3 +221,14 @@ jobs:
           "emuplane-${GITHUB_REF_NAME}"*.spdx.json "emuplane-${GITHUB_REF_NAME}-compose.tar.gz"
           SHA256SUMS IMAGE-DIGEST ./*.sigstore.json
           --repo "$GITHUB_REPOSITORY" --clobber
+
+  provenance:
+    needs: [artifacts]
+    permissions:
+      actions: read
+      id-token: write
+      contents: write
+    uses: slsa-framework/slsa-github-generator/.github/workflows/generator_generic_slsa3.yml@f7dd8c54c2067bafc12ca7a55595d5ee9b75204a # v2.1.0
+    with:
+      base64-subjects: ${{ needs.artifacts.outputs.subjects }}
+      upload-assets: true
