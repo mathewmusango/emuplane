@@ -24,7 +24,15 @@ module.exports = {
         {type: 'doc', id: 'deployment/index', label: 'Overview'},
         'deployment/docker',
         'deployment/podman',
-        'deployment/kubernetes',
+        {
+          type: 'category',
+          label: 'Kubernetes',
+          collapsed: false,
+          items: [
+            {type: 'doc', id: 'deployment/kubernetes', label: 'Running Kubernetes'},
+            {type: 'doc', id: 'deployment/kubernetes-values', label: 'Helm values'},
+          ],
+        },
         'deployment/upgrading',
       ],
     },

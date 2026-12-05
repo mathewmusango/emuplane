@@ -3,35 +3,44 @@ sidebar_position: 3
 title: Running Podman
 ---
 
+<Tabs groupId="installation-shape" defaultValue="full">
+  <TabItem value="full" label="One image">
+
+Rootless Podman publishes the loopback ports exactly as Docker does, and the image's
+healthcheck runs unprivileged. On an SELinux host a bind mount needs the `:Z` label — the
+local dev overlay that mounts the console and control source adds it for you.
+
 ```bash
 cp .env.all.example .env.all
 podman-compose --env-file .env.all -f docker-compose.all.yml up -d
 ```
 
-Rootless Podman publishes the loopback ports exactly as Docker does, and the
-image's healthcheck runs unprivileged. On an SELinux host a bind mount needs the
-`:Z` label — the local dev overlay that mounts the console and control source
-adds it for you.
+Stop it with `podman-compose --env-file .env.all -f docker-compose.all.yml down`; the
+named volumes keep the emulator's data.
 
-## The roles as separate services
+  </TabItem>
+  <TabItem value="microservices" label="Microservices">
 
-The release also publishes one image per role, and `docker-compose.roles.yml` runs
-the emulator, its first-setup job, the gateway on `4571` and the console on `4570`
-as four services — the same shape a Kubernetes deployment uses. It is the same file
-on both runtimes; only the compose command changes. Nothing here is a bind mount,
-so SELinux needs no `:Z`.
+One image per role, four services — the emulator, its first-setup job, the gateway on
+`4571` and the console on `4570`. It is the same file on both runtimes; only the compose
+command changes. Nothing here is a bind mount, so SELinux needs no `:Z`.
 
 ```bash
 cp .env.all.example .env.roles
 podman-compose --env-file .env.roles -f docker-compose.roles.yml up -d
 ```
 
-Start the emulator with `AUTH=true`: the file sets it, and the control refuses to
-front an emulator that answers an unknown access key (`EP_REQUIRE_AUTH=0` is the
-override). The console's own calls, the store included, go through the gateway; the
-gateway talks to the emulator it fronts. The all-in-one stays the simpler choice
-unless you are splitting the roles on purpose. The full matrix — both shapes on
-Docker, Podman and Kubernetes — is on [Deployment](index.md#install-it).
+The console's own calls, the store included, go through the gateway; the gateway talks to
+the emulator it fronts. The all-in-one stays the simpler choice unless you are splitting
+the roles on purpose.
+
+  </TabItem>
+</Tabs>
+
+## Authentication
+
+Start the emulator with `AUTH=true`: the file sets it, and the control refuses to front
+an emulator that answers an unknown access key (`EP_REQUIRE_AUTH=0` is the override).
 
 ## Services that start containers (optional)
 
@@ -55,6 +64,21 @@ file brings the whole stack up with the socket:
 ```bash
 DOCKER_SOCKET=/run/user/$(id -u)/podman/podman.sock \
   podman-compose --env-file .env.all -f docker-compose.socket.yml up -d
+```
+
+With the role stack, the same mount is one override:
+
+```yaml title="socket.override.yml"
+services:
+  ministack:
+    volumes:
+      - "${DOCKER_SOCKET:-/var/run/docker.sock}:/var/run/docker.sock"
+```
+
+```bash
+DOCKER_SOCKET=/run/user/$(id -u)/podman/podman.sock \
+  podman-compose --env-file .env.roles -f docker-compose.roles.yml \
+  -f socket.override.yml up -d
 ```
 
 Standalone, the same thing:
