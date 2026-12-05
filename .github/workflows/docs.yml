@@ -5,10 +5,15 @@ on:
   push:
     branches: [main]
     tags: ['v*']
+  workflow_run:
+    workflows: ["CI: Tests", "Compatibility: window"]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 
@@ -52,6 +57,13 @@ jobs:
         # The coverage page is generated from the emulator's own operation list.
         run: git clone --quiet --depth 1 --branch "$EMULATOR_TAG" https://github.com/ministackorg/ministack "$EP_EMULATOR_SRC"
       - run: npm ci
+      - name: Render the per-version status badges
+        # Published with the site at /badges/, so the README needs no badge branch.
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python3 ../scripts/checks/badges.py
       - name: Generated reference pages are current
         run: |
           npm run api

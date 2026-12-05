@@ -13,6 +13,7 @@ charts/**/*.lab.yaml
 install/kubernetes/**/*.lab.yaml
 charts/**/charts/*.tgz
 site/static/charts/
+site/static/badges/
 *.kubeconfig
 *.bak
 __pycache__/
