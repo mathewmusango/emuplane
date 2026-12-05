@@ -1,0 +1,67 @@
+name: "CI: Compose smoke"
+
+# The all-in-one stack, booted from the compose file a reader uses.
+on:
+  pull_request:
+    paths:
+      - "control/**"
+      - "web/**"
+      - "bootstrap/**"
+      - "Dockerfile"
+      - "docker-compose*.yml"
+      - ".env.all.example"
+      - ".github/workflows/stack-smoke.yml"
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  compose:
+    name: compose
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Build the all-in-one image
+        run: docker build --target all --tag emuplane:smoke .
+      - name: Start the stack
+        run: |
+          set -euo pipefail
+          cp .env.all.example .env.all
+          cat > smoke-override.yml <<'YAML'
+          services:
+            bootstrap:
+              image: emuplane:smoke
+            emuplane:
+              image: emuplane:smoke
+          YAML
+          docker compose --env-file .env.all -f docker-compose.all.yml -f smoke-override.yml up -d
+      - name: Wait for the console
+        run: |
+          set -euo pipefail
+          for _ in $(seq 1 90); do
+            if curl -fsS http://127.0.0.1:4570/health >/dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose --env-file .env.all -f docker-compose.all.yml -f smoke-override.yml logs --tail=100
+          exit 1
+      - name: Liveness, readiness and the sign-in page
+        run: |
+          set -euo pipefail
+          curl -fsS http://127.0.0.1:4570/health
+          curl -fsS http://127.0.0.1:4570/readyz
+          curl -fsS http://127.0.0.1:4570/login | grep -Eqi "emuplane|sign in"
+      - name: Stop the stack
+        if: always()
+        run: docker compose --env-file .env.all -f docker-compose.all.yml -f smoke-override.yml down -v || true
