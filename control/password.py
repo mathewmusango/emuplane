@@ -42,6 +42,17 @@ def main() -> int:
             print("--account needs an account id or name", file=sys.stderr)
             return 2
 
+    supplied = ""
+    if "--password" in args:
+        index = args.index("--password")
+        supplied = args[index + 1] if index + 1 < len(args) else ""
+        if not supplied:
+            print("--password needs a value", file=sys.stderr)
+            return 2
+    if supplied and len(supplied) < 8:
+        print("the password must be at least 8 characters", file=sys.stderr)
+        return 1
+
     found = resolve(username, account_ref)
     if found is None:
         hint = (
@@ -63,17 +74,6 @@ def main() -> int:
             file=sys.stderr,
         )
         return 0
-
-    supplied = ""
-    if "--password" in args:
-        index = args.index("--password")
-        supplied = args[index + 1] if index + 1 < len(args) else ""
-        if not supplied:
-            print("--password needs a value", file=sys.stderr)
-            return 2
-    if supplied and len(supplied) < 8:
-        print("the password must be at least 8 characters", file=sys.stderr)
-        return 1
 
     password = supplied or secrets.token_urlsafe(12)
     app.USERS.set_password(account_id, record["username"], password)
