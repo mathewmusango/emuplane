@@ -109,7 +109,7 @@ What a release carries, besides the notes and the image:
 | `emuplane-vX.Y.Z-web.spdx.json` | the same, for the console image |
 | `emuplane-vX.Y.Z-gateway.spdx.json` | the same, for the gateway image |
 | `emuplane-vX.Y.Z-bootstrap.spdx.json` | the same, for the first-setup image |
-| `emuplane-vX.Y.Z-compose.tar.gz` | both compose files, both environment examples and a README — this version runnable without cloning. Built reproducibly (sorted entries, fixed mtimes), so identical inputs give an identical checksum |
+| `emuplane-vX.Y.Z-compose.tar.gz` | the three compose files, both environment examples and a README — this version runnable without cloning. Built reproducibly (sorted entries, fixed mtimes), so identical inputs give an identical checksum |
 | `SHA256SUMS` | the digests of every file above, so a reader can check what they downloaded |
 | `IMAGE-DIGEST` | one line per image, `<digest>  <reference>` — pin the digest, not the tag |
 

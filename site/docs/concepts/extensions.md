@@ -17,7 +17,7 @@ knows nothing about it, so the rule is Emuplane's to keep and to document.
 | Access key → account | gateway | an issued `AKIA…` key resolves through IAM; a 12-digit key *is* the account |
 | Anonymous requests | gateway | `ListBuckets` with no resolvable key is `403 AccessDenied`, not the emulator's default-principal list |
 | Tenancy isolation | control API | a session cannot read or act on another account's resources |
-| Region opt-in | gateway | a region the account has not enabled is `403 AccessDenied` before the emulator is asked |
+| Region opt-in | gateway + control | `us-east-1` is always on; a catalogue region is added to the account on first use, and a region outside the catalogue is `403 AccessDenied` at the gateway |
 | Bucket-name uniqueness | gateway | one `409 BucketAlreadyExists`, whichever account or region asks |
 | Name provenance | control | `emuplane-owners` records the principal behind a resource |
 | **MFA delete** | control + gateway | a version delete or a versioning change needs `x-amz-mfa`; the bucket cannot be deleted while it is on — **not on the console yet** |

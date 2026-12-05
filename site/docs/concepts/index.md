@@ -10,5 +10,5 @@ opinion about.
 | Page | What it answers |
 | --- | --- |
 | [Architecture](architecture.md) | the gateway, the control, the console and the emulator, and who talks to whom |
-| [Tenancy](tenancy.md) | how accounts, aliases and credentials are kept apart inside one instance |
+| [Accounts, regions and keys](tenancy.md) | how accounts, regions and credentials are kept apart inside one instance |
 | [Extensions](extensions.md) | what Emuplane adds — region opt-in, name uniqueness, MFA delete, the control API — and where each rule lives |

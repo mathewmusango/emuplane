@@ -10,14 +10,34 @@ podman-compose --env-file .env.all -f docker-compose.all.yml up -d
 
 Rootless Podman publishes the loopback ports exactly as Docker does, and the
 image's healthcheck runs unprivileged. On an SELinux host a bind mount needs the
-`:Z` label — the untracked dev overlay that mounts the console and control source
+`:Z` label — the local dev overlay that mounts the console and control source
 adds it for you.
+
+## The roles as separate services
+
+The release also publishes one image per role, and `docker-compose.roles.yml` runs
+the emulator, its first-setup job, the gateway on `4571` and the console on `4570`
+as four services — the same shape a Kubernetes deployment uses. It is the same file
+on both runtimes; only the compose command changes. Nothing here is a bind mount,
+so SELinux needs no `:Z`.
+
+```bash
+cp .env.all.example .env.roles
+podman-compose --env-file .env.roles -f docker-compose.roles.yml up -d
+```
+
+Start the emulator with `AUTH=true`: the file sets it, and the control refuses to
+front an emulator that answers an unknown access key (`EP_REQUIRE_AUTH=0` is the
+override). The console's own calls, the store included, go through the gateway; the
+gateway talks to the emulator it fronts. The all-in-one stays the simpler choice
+unless you are splitting the roles on purpose. The full matrix — both shapes on
+Docker, Podman and Kubernetes — is on [Deployment](index.md#install-it).
 
 ## Services that start containers (optional)
 
-The same five as on Docker — ECS tasks, EKS's k3s node, DocumentDB's MongoDB, an
-RDS instance's database, and the database behind the RDS Data API's batch and
-transactions. Everything else works without this step.
+The same five as on Docker — ECS tasks, EKS's k3s node, DocumentDB's
+`documentdb-local` container, an RDS instance's database, and the database behind
+the RDS Data API's batch and transactions. Everything else works without this step.
 
 **1. Enable the user socket** — it exists only while the socket unit does:
 
@@ -42,8 +62,9 @@ Standalone, the same thing:
 ```bash
 podman run -d --name ministack \
   -p 4566:4566 \
+  -e AUTH=true \
   -v /run/user/$(id -u)/podman/podman.sock:/var/run/docker.sock \
-  ministackorg/ministack:1.5.45
+  ministackorg/ministack:1.5.45-full
 ```
 
 `DOCKER_HOST` earns its place only when something else already occupies
