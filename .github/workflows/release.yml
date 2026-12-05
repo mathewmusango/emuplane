@@ -188,11 +188,19 @@ jobs:
             printf '%s  %s\n' "$digest" "$ref" >> IMAGE-DIGEST
           done < refs.txt
           cat SHA256SUMS IMAGE-DIGEST
+      - name: Sign every release file, keyless
+        run: |
+          set -euo pipefail
+          version="$GITHUB_REF_NAME"
+          shopt -s nullglob
+          for file in emuplane-"${version}"*.spdx.json "emuplane-${version}-compose.tar.gz" SHA256SUMS IMAGE-DIGEST; do
+            cosign sign-blob --yes --bundle "${file}.sigstore.json" "$file"
+          done
       - name: Attach them to the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: >-
           gh release upload "$GITHUB_REF_NAME"
           "emuplane-${GITHUB_REF_NAME}"*.spdx.json "emuplane-${GITHUB_REF_NAME}-compose.tar.gz"
-          SHA256SUMS IMAGE-DIGEST
+          SHA256SUMS IMAGE-DIGEST ./*.sigstore.json
           --repo "$GITHUB_REPOSITORY" --clobber

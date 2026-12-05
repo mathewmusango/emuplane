@@ -24,7 +24,7 @@ UNITS = (
     ("site/versions.json", "X.Y.Z"),
     ("site/versioned_docs/version-X.Y.Z", "the frozen pages"),
     ("image tag", "X.Y.Z in GHCR"),
-    ("release assets", "SBOM, SHA256SUMS, IMAGE-DIGEST"),
+    ("release assets", "SBOM, SHA256SUMS, IMAGE-DIGEST, signatures"),
 )
 
 

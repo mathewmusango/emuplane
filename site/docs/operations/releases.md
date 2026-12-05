@@ -112,6 +112,7 @@ What a release carries, besides the notes and the image:
 | `emuplane-vX.Y.Z-compose.tar.gz` | the three compose files, both environment examples and a README — this version runnable without cloning. Built reproducibly (sorted entries, fixed mtimes), so identical inputs give an identical checksum |
 | `SHA256SUMS` | the digests of every file above, so a reader can check what they downloaded |
 | `IMAGE-DIGEST` | one line per image, `<digest>  <reference>` — pin the digest, not the tag |
+| `*.sigstore.json` | a keyless cosign bundle for each file above: signature, certificate and transparency-log proof |
 
 Each release publishes four images from the same Dockerfile:
 
@@ -140,6 +141,15 @@ cosign verify ghcr.io/mathewmusango/emuplane:0.14.0 \
 
 A tag resolves to the digest it points at, so verifying the tag verifies the digest
 `IMAGE-DIGEST` names.
+
+The release files are signed the same way. Verify one with its bundle:
+
+```bash
+cosign verify-blob SHA256SUMS \
+  --bundle SHA256SUMS.sigstore.json \
+  --certificate-identity-regexp "https://github.com/mathewmusango/emuplane/.*" \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
 
 `workflow_dispatch` is exempt from the `GITHUB_TOKEN` recursion rule, which is why
 the tagging run can start the release itself without a personal token.
@@ -183,6 +193,7 @@ different one.
 | Image tags | GHCR `X.Y.Z`, `latest`, and a `-web` / `-gateway` / `-bootstrap` suffix per role | the image leaf, at the tag |
 | Image digest | the release's `IMAGE-DIGEST`, one line per image | the artifacts job, at the tag |
 | Image signature | cosign keyless, one per image digest, stored in GHCR | the artifacts job, at the tag |
+| Release signatures | one `*.sigstore.json` bundle per release file | the artifacts job, at the tag |
 | SBOM and checksum | one `emuplane-vX.Y.Z[-role].spdx.json` per image, plus `SHA256SUMS` | the artifacts job, from each image's attestation |
 
 `scripts/release/units.py --version vX.Y.Z --check` is the guard: it verifies the local
