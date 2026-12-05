@@ -155,8 +155,6 @@ kubectl label namespace ministack pod-security.kubernetes.io/enforce=privileged
 helm install ministack emuplane/ministack \
   --namespace ministack \
   --set dind.enabled=true \
-  --set service.headless=true \
-  --set host=ministack.ministack.svc.cluster.local \
   --set terminationGracePeriodSeconds=60
 ```
 
@@ -167,11 +165,12 @@ changes the level. Helm will not adopt a namespace it did not create, so keep th
 two `kubectl` lines above, or install with `--create-namespace --take-ownership`
 and `--set namespace.create=true`.
 
-`service.headless` makes the Service resolve to the pod IP with no port list, so the
-dynamic ports an emulated EKS cluster publishes are reachable from another pod. `host`
-is the address MiniStack writes into the EKS cluster endpoints, so a client in the
-cluster can use the kubeconfig it returns; from a laptop, forward the assigned port:
-`kubectl -n ministack port-forward pod/ministack-0 <port>` (a headless Service
+`service.headless` (on by default) makes the Service resolve to the pod IP with no
+port list, so the dynamic ports an emulated EKS cluster publishes are reachable from
+another pod. `host` is the address MiniStack writes into the EKS cluster endpoints; empty
+(the default) derives `ministack.<namespace>.svc.cluster.local`, and you set it only when
+clients reach the emulator through another address. From a laptop, forward the assigned
+port: `kubectl -n ministack port-forward pod/ministack-0 <port>` (a headless Service
 has no ClusterIP to forward).
 
 Then install the control plane against it:
@@ -201,8 +200,8 @@ not cross clusters without exposing its assigned port yourself.
 
 Two Applications ship, one per install: `emuplane` in the `emuplane` namespace
 (baseline) is the control plane (`microservices: true`, `global.backendUrl`); `ministack`
-in the `ministack` namespace runs the emulator chart with `dind.enabled`, a headless
-Service and `host` set to that Service (privileged). Each names the admission its
+in the `ministack` namespace runs the emulator chart with `dind.enabled` and a headless
+Service (`host` derives from the namespace). Each names the admission its
 namespace needs through `managedNamespaceMetadata`, which Argo applies when it creates
 the namespace.
 

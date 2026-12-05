@@ -83,6 +83,7 @@ deployment usually sets:
 | `image.repository` / `image.tag` | the role image at the release | all |
 | `dind.enabled` | `false` (container-backed services stay records) | ministack |
 | `service.headless` | `true` (reaches the dynamic EKS ports) | ministack |
+| `host` | `""` → `ministack.<release namespace>.svc.cluster.local` | ministack |
 | `persistence.size` | `2Gi` | ministack |
 | `job.backoffLimit` | `10` | emuplane-bootstrap |
 | `clientUrl` | `http://emuplane-gateway:4571` | emuplane-web |
