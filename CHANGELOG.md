@@ -8,6 +8,31 @@ under `Unreleased`, and are the only part of this file written by hand.
 
 ## [Unreleased]
 
+## [v0.14.0] - 2026-12-05
+
+### Added
+
+- Sign the release images with Cosign ([#475](https://github.com/mathewmusango/emuplane/issues/475)) ([de15a7f](https://github.com/mathewmusango/emuplane/commit/de15a7f08613b4a78ace836576a3e126367bd62c))
+- One chart per component, published as a chart repository ([#477](https://github.com/mathewmusango/emuplane/issues/477)) ([ee18bb9](https://github.com/mathewmusango/emuplane/commit/ee18bb947e50ee3228117c4929b43deca6b919b5))
+- Run the emulator in its own privileged namespace with dind ([#493](https://github.com/mathewmusango/emuplane/issues/493)) ([1f554a9](https://github.com/mathewmusango/emuplane/commit/1f554a94838fde6b1d5e4b249c3eb350a0bf908e))
+
+### Changed
+
+- Pods name their AppArmor profile ([#468](https://github.com/mathewmusango/emuplane/issues/468)) ([61803f6](https://github.com/mathewmusango/emuplane/commit/61803f65d67509f731327195a9e52f9f7b255a14))
+- The namespace enforces Pod Security baseline ([#471](https://github.com/mathewmusango/emuplane/issues/471)) ([10ed6bc](https://github.com/mathewmusango/emuplane/commit/10ed6bccfded2b084c17441a3a4df22e2da8542d))
+- The namespace can start closed: opt-in default-deny ([#473](https://github.com/mathewmusango/emuplane/issues/473)) ([269ce8c](https://github.com/mathewmusango/emuplane/commit/269ce8c84ffa0c09b24430e7b0bd97a7573a992c))
+- The gateway verifies SigV4 ([#481](https://github.com/mathewmusango/emuplane/issues/481)) ([17ef606](https://github.com/mathewmusango/emuplane/commit/17ef6065b170a7070af38f2bb623947afbfb8e90))
+- The control refuses to front an emulator that answers unsigned calls ([#482](https://github.com/mathewmusango/emuplane/issues/482)) ([27c8311](https://github.com/mathewmusango/emuplane/commit/27c8311b48cbcc64c075618fe1f26a11060ce1ff))
+
+### Fixed
+
+- The web NetworkPolicy blocks the web's own health poll ([#463](https://github.com/mathewmusango/emuplane/issues/463)) ([b323547](https://github.com/mathewmusango/emuplane/commit/b323547f9ccc938b4e525cf08c284dfce554d29e))
+- The console talks to the emulator through the gateway, health included ([#466](https://github.com/mathewmusango/emuplane/issues/466)) ([069660b](https://github.com/mathewmusango/emuplane/commit/069660b5776a83ef52d19ad0e06276257f1d2379))
+
+### Security
+
+- Docs site: override dompurify and websocket-driver for OSV ([#500](https://github.com/mathewmusango/emuplane/issues/500)) ([2587b4e](https://github.com/mathewmusango/emuplane/commit/2587b4e79a1bc34e1a51e5503563d7d5d20abec4))
+
 ## [v0.13.0] - 2026-12-02
 
 ### Added

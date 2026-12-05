@@ -1,12 +1,12 @@
 dependencies:
 - name: emuplane-bootstrap
   repository: file://../emuplane-bootstrap
-  version: 0.13.0
+  version: 0.14.0
 - name: emuplane-gateway
   repository: file://../emuplane-gateway
-  version: 0.13.0
+  version: 0.14.0
 - name: emuplane-web
   repository: file://../emuplane-web
-  version: 0.13.0
-digest: sha256:203a49a0ddfa7606eef642fed303a52687aec56defedd8ef79d336e220fd86bb
-generated: "2026-12-04T18:12:40.555584311+03:00"
+  version: 0.14.0
+digest: sha256:fea10dd8873da2f36c86f559c5da3503e0cd2a927625232b333c3e902e7cd5d6
+generated: "2026-12-05T20:39:34.054034681Z"

@@ -65,7 +65,7 @@ services:
 
   # First-setup job: applies bootstrap/template.yml as the `emuplane` stack.
   bootstrap:
-    image: "ghcr.io/mathewmusango/emuplane:0.13.0-bootstrap"
+    image: "ghcr.io/mathewmusango/emuplane:0.14.0-bootstrap"
     command: ["python", "/app/bootstrap/apply.py"]
     restart: "no"
     environment:
@@ -84,7 +84,7 @@ services:
   # The emulator's front door on :4571. Its own store calls go to the emulator it
   # fronts - never back to this gateway, which waits for the store before it binds.
   gateway:
-    image: "ghcr.io/mathewmusango/emuplane:0.13.0-gateway"
+    image: "ghcr.io/mathewmusango/emuplane:0.14.0-gateway"
     restart: "no"
     environment:
       <<: *shared
@@ -122,7 +122,7 @@ services:
   # The console and the control API on :4570. Its store and data calls go through the
   # gateway, as a client's do.
   web:
-    image: "ghcr.io/mathewmusango/emuplane:0.13.0-web"
+    image: "ghcr.io/mathewmusango/emuplane:0.14.0-web"
     restart: "no"
     environment:
       <<: *console
