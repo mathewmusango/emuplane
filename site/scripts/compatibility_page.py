@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
@@ -88,6 +89,10 @@ def main() -> int:
     head, _, rest = page.partition(BEGIN)
     _, _, tail = rest.partition(END)
     compat = load()
+    # The clone command above the block names the ceiling too, so move it with the data.
+    clone = re.compile(r"(--branch )v\d+\.\d+\.\d+")
+    head = clone.sub(rf"\g<1>v{compat.ceiling}", head)
+    tail = clone.sub(rf"\g<1>v{compat.ceiling}", tail)
     PAGE.write_text(head + BEGIN + "\n\n" + block(compat) + "\n" + END + tail, encoding="utf-8")
     print(f"wrote {len(compat.versions)} versions into {PAGE.relative_to(ROOT)}")
     return 0

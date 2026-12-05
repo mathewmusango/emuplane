@@ -107,7 +107,7 @@ def chart_versions(root: Path) -> set[str]:
 
 KUBERNETES_IMAGE = re.compile(r"ghcr\.io/[^:\s]+/emuplane:(\d+\.\d+\.\d+)")
 # Helm values keep the repository and the tag apart, so a role tag is matched on its
-# own `tag:` line, with or without the role suffix; the emulator's `1.5.45-full` is not
+# own `tag:` line, with or without the role suffix; the emulator's `1.5.46-full` is not
 # a release tag and is not counted.
 KUBERNETES_ROLE_TAG = re.compile(
     r"tag:[ \t]*\"?(\d+\.\d+\.\d+)(?:-(?:web|gateway|bootstrap))?(?![\w.-])"

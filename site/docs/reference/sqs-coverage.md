@@ -20,16 +20,16 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 
 *Part of the [coverage map](../coverage/index.md).*
 
-- Operations upstream advertises: **20**
+- Operations upstream advertises: **21**
 - Console actions (`/api/exec`, the create page): **5**
-- Operations with an emuplane test: **20**
+- Operations with an emuplane test: **21**
 - Operations blocked on a dependant: **0**
 - Operations shown in the console: **0**
-- Operations that are not console actions: **15**
-- GET operations (Get/List/Head/Describe) shown in the console: **0** of **5**
+- Operations that are not console actions: **16**
+- GET operations (Get/List/Head/Describe) shown in the console: **0** of **6**
 - Operations with no emuplane test: **0**
 
-- Group: **Core** · operations: **20** · Console actions: **5**
+- Group: **Core** · operations: **21** · Console actions: **5**
 
 
 
@@ -56,6 +56,7 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 | `TagQueue` | N/A | not a console action | tests/control/test_sqs_operations.py |
 | `UntagQueue` | N/A | not a console action | tests/control/test_sqs_operations.py |
 | `ListQueueTags` | N/A | not a console action | tests/control/test_sqs_operations.py |
+| `ListDeadLetterSourceQueues` | N/A | not a console action | tests/control/test_sqs_operations.py |
 | `StartMessageMoveTask` | N/A | not a console action | tests/control/test_sqs_operations.py |
 | `ListMessageMoveTasks` | N/A | not a console action | tests/control/test_sqs_operations.py |
 | `CancelMessageMoveTask` | N/A | not a console action | tests/control/test_sqs_operations.py |

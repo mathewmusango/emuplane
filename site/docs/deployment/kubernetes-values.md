@@ -159,7 +159,7 @@ sections; their keys are the standalone charts on the other tabs.
 | `namespace.name` | `""` → release namespace |
 | `namespace.podSecurityEnforce` | `privileged` |
 | `appArmorProfile` | `""` |
-| `image.repository` / `tag` / `pullPolicy` | `docker.io/ministackorg/ministack` / `1.5.45-full` / `IfNotPresent` |
+| `image.repository` / `tag` / `pullPolicy` | `docker.io/ministackorg/ministack` / `1.5.46-full` / `IfNotPresent` |
 | `imagePullSecrets` | `[]` |
 | `extraEnv` / `extraEnvFrom` | `[]` |
 | `persistence.size` / `storageClass` / `existingClaim` | `2Gi` / `""` / `""` |

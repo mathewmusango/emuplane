@@ -47,7 +47,7 @@ x-console: &console
 services:
   # The emulator. Internal only: clients want the gateway, never this.
   ministack:
-    image: "${MINISTACK_IMAGE:-docker.io/ministackorg/ministack:1.5.45-full}"
+    image: "${MINISTACK_IMAGE:-docker.io/ministackorg/ministack:1.5.46-full}"
     restart: "no"
     environment:
       <<: *ministack

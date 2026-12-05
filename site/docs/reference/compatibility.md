@@ -70,7 +70,7 @@ To run the suite against a release, point `EP_EMULATOR_SRC` at a checkout of the
 tag:
 
 ```bash
-git clone --depth 1 --branch v1.5.45 https://github.com/ministackorg/ministack /tmp/ministack
+git clone --depth 1 --branch v1.5.46 https://github.com/ministackorg/ministack /tmp/ministack
 EP_EMULATOR_SRC=/tmp/ministack python3 -m pytest tests
 ```
 
@@ -78,9 +78,15 @@ EP_EMULATOR_SRC=/tmp/ministack python3 -m pytest tests
 
 <!-- versions:begin -->
 
-MiniStack **1.5.41** through **1.5.45**, 5 releases, 44 operation(s) added across the window. Newest first.
+MiniStack **1.5.42** through **1.5.46**, 5 releases, 45 operation(s) added across the window. Newest first.
 
-### 1.5.45 — current
+### 1.5.46 — current
+
+**Added:** **SQS** — `ListDeadLetterSourceQueues`.
+
+**Behaviour:** Secrets Manager CreateSecret without a value enforces the KMS key state; RDS RemoveFromGlobalCluster answers InvalidParameterValue for a cluster missing in another region; Athena reports a missing workgroup as InvalidRequestException with INVALID_INPUT; EventBridge PutEvents fails entries while the bus key is disabled; Lambda SQS event source batching gathers to BatchSize, the window or 6 MB; Lambda Kinesis partial batch failures retry from the lowest sequence number and bisect a batch; Lambda event source BatchSize is validated, and SQS over 10 needs a batching window; Lambda SQS mappings reject a visibility timeout below the function timeout; S3 ListParts always sends NextPartNumberMarker; S3 CompleteMultipartUpload keeps the ACL given to CreateMultipartUpload; SES v2 SendEmail is authorised against the sender identity and sandbox recipients.
+
+### 1.5.45 — supported
 
 **Added:** **Lambda** — `UpdateFunctionEventInvokeConfig`; **Secrets Manager** — `CancelRotateSecret`.
 
@@ -100,15 +106,13 @@ MiniStack **1.5.41** through **1.5.45**, 5 releases, 44 operation(s) added acros
 
 **Behaviour:** Cognito validates AdminLinkProviderForUser's SourceProviderName against the pool; Secrets Manager RotateSecret runs the rotation function; RDS CreateDBCluster reports creating; Kinesis CBOR timestamps are integer epoch milliseconds.
 
-### 1.5.42 — supported
+### 1.5.42 — floor
+
+The chain starts here: every release above is described as a delta from this one.
 
 **Added:** **ECR** — `BatchImportUpstreamImage`, `CreatePullThroughCacheRule`, `CreateRepositoryCreationTemplate`, `DeletePullThroughCacheRule`, `DeleteRegistryPolicy`, `DeleteRepositoryCreationTemplate`, `DescribePullThroughCacheRules`, `DescribeRepositoryCreationTemplates`, `GetRegistryPolicy`, `PutRegistryPolicy`, `UpdatePullThroughCacheRule`, `UpdateRepositoryCreationTemplate`, `ValidatePullThroughCacheRule`.
 
 **Behaviour:** CloudFront key-value store ARNs end in the store's Id, not its Name; RDS refuses invalid instance input and a bare-name member in RemoveFromGlobalCluster; RDS's engine-version catalog drops invented versions; CodeBuild StartBuild reports IN_PROGRESS in the metadata-only mode; Lambda's Docker executor runs nodejs26.x; ECR's pull-through cache rules, repository creation templates and registry policy are routed.
-
-### 1.5.41 — floor
-
-The chain starts here: every release above is described as a delta from this one.
 
 <!-- versions:end -->
 

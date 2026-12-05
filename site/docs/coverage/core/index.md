@@ -46,7 +46,7 @@ observability — the ones a stack is built on before anything else is called.
 | SES | 35 | 35 | 0 | [ses-coverage](../../reference/ses-coverage.md) |
 | SES v2 | 46 | 46 | 0 | [sesv2-coverage](../../reference/sesv2-coverage.md) |
 | SNS | 28 | 28 | 0 | [sns-coverage](../../reference/sns-coverage.md) |
-| SQS | 20 | 20 | 0 | [sqs-coverage](../../reference/sqs-coverage.md) |
+| SQS | 21 | 21 | 0 | [sqs-coverage](../../reference/sqs-coverage.md) |
 | Step Functions | 24 | 24 | 0 | [stepfunctions-coverage](../../reference/stepfunctions-coverage.md) |
 | STS | 5 | 5 | 0 | [sts-coverage](../../reference/sts-coverage.md) |
 | Transcribe | 4 | 4 | 0 | [transcribe-coverage](../../reference/transcribe-coverage.md) |
