@@ -18,7 +18,7 @@ spec:
     namespace: ministack
   source:
     repoURL: https://github.com/mathewmusango/emuplane.git
-    targetRevision: v0.13.0
+    targetRevision: v0.14.0
     path: charts/ministack
     helm:
       releaseName: ministack

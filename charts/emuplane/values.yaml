@@ -153,7 +153,7 @@ emuplane:
   # appArmorProfile: RuntimeDefault
   image:
     repository: ghcr.io/mathewmusango/emuplane
-    tag: 0.13.0
+    tag: 0.14.0
   resources:
     requests:
       cpu: 100m
@@ -194,7 +194,7 @@ emuplane-web:
   #   reloader.stakater.com/auto: "true"
   image:
     repository: ghcr.io/mathewmusango/emuplane
-    tag: 0.13.0-web
+    tag: 0.14.0-web
   resources:
     requests:
       cpu: 100m
@@ -228,7 +228,7 @@ emuplane-gateway:
   #   reloader.stakater.com/auto: "true"
   image:
     repository: ghcr.io/mathewmusango/emuplane
-    tag: 0.13.0-gateway
+    tag: 0.14.0-gateway
   resources:
     requests:
       cpu: 50m
@@ -259,7 +259,7 @@ emuplane-bootstrap:
   # appArmorProfile: RuntimeDefault
   image:
     repository: ghcr.io/mathewmusango/emuplane
-    tag: 0.13.0-bootstrap
+    tag: 0.14.0-bootstrap
     pullPolicy: IfNotPresent
   imagePullSecrets: []
   # imagePullSecrets:

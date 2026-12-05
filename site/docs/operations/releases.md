@@ -133,7 +133,7 @@ Every image digest is signed keyless with Cosign at the tag, and the signature i
 in GHCR beside the image:
 
 ```bash
-cosign verify ghcr.io/mathewmusango/emuplane:0.13.0 \
+cosign verify ghcr.io/mathewmusango/emuplane:0.14.0 \
   --certificate-identity-regexp "https://github.com/mathewmusango/emuplane/.*" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```

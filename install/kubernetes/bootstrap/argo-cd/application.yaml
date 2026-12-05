@@ -18,7 +18,7 @@ spec:
     namespace: emuplane
   source:
     repoURL: https://github.com/mathewmusango/emuplane.git
-    targetRevision: v0.13.0
+    targetRevision: v0.14.0
     path: charts/emuplane-bootstrap
     helm:
       releaseName: emuplane-bootstrap

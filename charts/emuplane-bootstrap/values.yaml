@@ -24,7 +24,7 @@ appArmorProfile: ""
 
 image:
   repository: ghcr.io/mathewmusango/emuplane
-  tag: 0.13.0-bootstrap
+  tag: 0.14.0-bootstrap
   pullPolicy: IfNotPresent
 
 imagePullSecrets: []

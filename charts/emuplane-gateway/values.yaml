@@ -58,7 +58,7 @@ appArmorProfile: ""
 
 image:
   repository: ghcr.io/mathewmusango/emuplane
-  tag: 0.13.0-gateway
+  tag: 0.14.0-gateway
 
 resources:
   requests:
