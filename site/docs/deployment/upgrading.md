@@ -24,8 +24,8 @@ is also why rolling back costs nothing. See
 
 ## The procedure
 
-An upgrade moves the pin — the compose image tag or the chart version. Pick the shape
-and the runtime:
+An upgrade moves the pin — the compose image tag or the chart version. Pick the runtime
+(and the shape inside Docker and Podman):
 
 <UpgradeMatrix />
 
@@ -37,10 +37,10 @@ order:
    that did not change is success too: `No updates are to be performed` is treated as
    "already current", not as an error.
 2. **The control starts.** Compose waits for the job
-   (`depends_on: … service_completed_successfully`); on Kubernetes it is a Job at
-   `sync-wave: "1"` under Argo CD, before the control at wave 2. A plain
-   `helm upgrade` applies both at once, so the control may restart until the new job
-   has created any missing table.
+   (`depends_on: … service_completed_successfully`); on Kubernetes the Job name carries
+   a hash of its inputs, so a new release creates a new Job and re-runs the setup, with
+   `sync-wave: "1"` under Argo CD before the control. A plain `helm upgrade` applies both
+   at once, so the control may restart until the new job has created any missing table.
 
 A deployment that pins the tag in its own overlay instead can point at a version
 directly, without waiting for a repository change:
@@ -59,19 +59,22 @@ image changes under it at the next pull.
 ### One component at a time (Helm)
 
 When the microservices were installed individually, upgrade each release in the same
-order, after removing the completed Job:
+order:
 
 ```bash
-kubectl -n emuplane delete job bootstrap
 helm repo update
-helm upgrade ministack emuplane/ministack --namespace emuplane --reuse-values
-helm upgrade bootstrap emuplane/emuplane-bootstrap --namespace emuplane --reuse-values
-helm upgrade gateway emuplane/emuplane-gateway --namespace emuplane --reuse-values
-helm upgrade web emuplane/emuplane-web --namespace emuplane --reuse-values
+helm upgrade ministack emuplane/ministack --namespace ministack --reuse-values
+helm upgrade emuplane-bootstrap emuplane/emuplane-bootstrap --namespace emuplane --reuse-values
+helm upgrade emuplane-gateway emuplane/emuplane-gateway --namespace emuplane --reuse-values
+helm upgrade emuplane-web emuplane/emuplane-web --namespace emuplane --reuse-values
 ```
 
-Under Argo CD, the ApplicationSet renders the control plane and the emulator as separate
-Applications; delete the Job in `emuplane` before the first sync.
+Nothing has to be deleted first: the Job's name carries a hash of its inputs, so a new
+release is a new Job and the old one goes with it.
+
+Under Argo CD, two Applications ship — the control in
+`install/kubernetes/emuplane/` and the emulator in `install/kubernetes/ministack/` — and
+nothing needs deleting before the first sync for the same reason.
 
 ## Verify it took
 

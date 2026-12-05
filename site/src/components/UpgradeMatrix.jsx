@@ -29,57 +29,55 @@ ${compose} --env-file ${env} -f ${file} up -d`}</CodeBlock>
   )
 }
 
-function KubernetesUpgrade({ shape }) {
-  const extra =
-    shape === 'microservices'
-      ? ' \\\n  --set global.microservices.enabled=true'
-      : ''
+function ComposeTabs({ runtime }) {
   return (
-    <>
-      <p>A completed Job&apos;s pod template is immutable, so remove it first:</p>
-      <CodeBlock language="bash">{`kubectl -n emuplane delete job bootstrap`}</CodeBlock>
-      <p>
-        Then move the release to the new chart; <code>--reuse-values</code> keeps the
-        settings you installed with:
-      </p>
-      <CodeBlock language="bash">{`helm repo update
-helm upgrade emuplane emuplane/emuplane \\
-  --namespace emuplane --reuse-values${extra}`}</CodeBlock>
-      <p>Under Argo CD, delete the Job and sync the Application instead.</p>
-    </>
-  )
-}
-
-function RuntimeTabs({ shape, defaultRuntime }) {
-  return (
-    <Tabs groupId="installation-runtime" defaultValue={defaultRuntime}>
-      <TabItem value="docker" label="Docker">
-        <ComposeUpgrade runtime="docker" shape={shape} />
+    <Tabs groupId="installation-shape" defaultValue="full">
+      <TabItem value="full" label="One image">
+        <ComposeUpgrade runtime={runtime} shape="full" />
       </TabItem>
-      <TabItem value="podman" label="Podman">
-        <ComposeUpgrade runtime="podman" shape={shape} />
-      </TabItem>
-      <TabItem value="kubernetes" label="Kubernetes">
-        <KubernetesUpgrade shape={shape} />
+      <TabItem value="microservices" label="Microservices">
+        <ComposeUpgrade runtime={runtime} shape="microservices" />
       </TabItem>
     </Tabs>
   )
 }
 
-export default function UpgradeMatrix({
-  defaultShape = 'full',
-  defaultRuntime = 'docker',
-}) {
+function KubernetesUpgrade() {
   return (
-    <Tabs groupId="installation-shape" defaultValue={defaultShape}>
-      <TabItem value="full" label="Full (one image)">
-        <RuntimeTabs shape="full" defaultRuntime={defaultRuntime} />
+    <Tabs groupId="upgrade-method" defaultValue="helm">
+      <TabItem value="helm" label="Helm">
+        <p>
+          Move both releases; <code>--reuse-values</code> keeps the settings you installed
+          with. The Job&apos;s name carries a hash of its inputs, so a new chart version is
+          a new Job — there is nothing to delete first.
+        </p>
+        <CodeBlock language="bash">{`helm repo update
+helm upgrade ministack emuplane/ministack \\
+  --namespace ministack --reuse-values
+helm upgrade emuplane emuplane/emuplane \\
+  --namespace emuplane --reuse-values`}</CodeBlock>
       </TabItem>
-      <TabItem value="microservices" label="Microservices (role images)">
-        <RuntimeTabs
-          shape="microservices"
-          defaultRuntime={defaultRuntime}
-        />
+      <TabItem value="argo-cd" label="Argo CD">
+        <p>
+          Sync both Applications — <code>ministack</code> first, then <code>emuplane</code>.
+          Nothing needs deleting before the sync for the same reason.
+        </p>
+      </TabItem>
+    </Tabs>
+  )
+}
+
+export default function UpgradeMatrix({ defaultRuntime = 'docker' }) {
+  return (
+    <Tabs groupId="upgrade-runtime" defaultValue={defaultRuntime}>
+      <TabItem value="docker" label="Docker">
+        <ComposeTabs runtime="docker" />
+      </TabItem>
+      <TabItem value="podman" label="Podman">
+        <ComposeTabs runtime="podman" />
+      </TabItem>
+      <TabItem value="kubernetes" label="Kubernetes">
+        <KubernetesUpgrade />
       </TabItem>
     </Tabs>
   )

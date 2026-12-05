@@ -3,265 +3,154 @@ sidebar_position: 4
 title: Running Kubernetes
 ---
 
-Emuplane ships in two shapes: the all-in-one image as one workload, or the role images as
-four — MiniStack, its first-setup Job, the gateway and the console. The repository
-carries plain manifests, Kustomize bases and overlays, Helm charts (an umbrella and one per
-component), and an Argo CD Application for each shape, so the same objects work with
-`kubectl`, `helm` or a GitOps controller.
+Emuplane is **two Helm releases**: `emuplane` (control) and `ministack` (emulator). One
+release is one namespace, so the emulator cannot be part of the control chart. Install them
+in the same namespace or separate ones; the emulator's `docker:dind` sidecar needs
+`privileged`, so the default is separate — control at `baseline`, emulator in `ministack`.
 
 ```mermaid
 flowchart TD
-  browser["browser"] --> web["web :4570"]
-  client["aws cli · terraform"] --> gateway["gateway :4571"]
-  web -- "store + data" --> gateway
-  gateway --> ministack["ministack :4566"]
-  bootstrap["bootstrap Job"] --> ministack
+  subgraph control["emuplane · namespace emuplane · baseline"]
+    umbrella["umbrella chart: ConfigMap, Secret"]
+    umbrella --> workload["all-in-one, or gateway + web"]
+    umbrella --> bootstrap["bootstrap Job"]
+  end
+  subgraph emulator["ministack · namespace ministack · privileged"]
+    mini["MiniStack StatefulSet + PVC"]
+    dind["docker:dind (optional)"]
+    mini -.-> dind
+  end
+  workload -- backendUrl --> mini
+  bootstrap -- backendUrl --> mini
 ```
-
-In the role shape the console's own calls, the store included, go through the gateway; the
-gateway talks to the emulator it fronts. That is the same routing the role compose file
-uses. The all-in-one image serves both ports from one process and reads its own tables
-before its gateway binds.
-
-With `networkPolicy.enabled` on the components and `networkPolicy.defaultDeny=true`, the
-namespace starts closed: the console and the gateway accept their ports, the gateway and
-the bootstrap Job reach MiniStack, and MiniStack admits only those.
-
-## Layout
-
-`manifest`, `kustomize` and `argo-cd` carry the two shapes as folders; Helm carries them
-as one value, so the chart set does not double.
-
-| Folder | What it is |
-| --- | --- |
-| `kubernetes/manifest/` | plain YAML: `shared/` (Namespace, ConfigMap, Secret and bootstrap Job), `full/` (the all-in-one) and `microservices/` (MiniStack, gateway, console), plus `alternatives/` |
-| `kubernetes/kustomize/` | `base/full` and `base/microservices` over the manifests, with `overlays/full` and `overlays/local` |
-| `kubernetes/helm/` | the `emuplane` umbrella and one chart per component; the shape is `global.microservices.enabled`, not a folder |
-| `kubernetes/argo-cd/` | `full/application.yaml` and `microservices/application.yaml` |
-
-## The shape and its defaults
-
-`kubernetes/helm/emuplane` is the whole workload; each component is a chart of its own at
-`kubernetes/helm/<component>/`, installable alone, and the all-in-one Deployment lives in
-the umbrella itself. The umbrella carries the defaults that decide the deployment:
-
-| Value | Default | What it does |
-| --- | --- | --- |
-| `global.microservices.enabled` | `false` | `false` renders the all-in-one Deployment; `true` renders the `gateway` and `web` role charts |
-| `ministack.enabled` | `true` | MiniStack runs in both shapes |
-
-Setting the shape to `true` renders `gateway` and `web`; MiniStack and the bootstrap Job run
-in both shapes. The umbrella passes the wiring (`backendUrl`, `clientUrl`) and owns the
-shared objects. MiniStack has no namespace value of its own: Helm puts it in the release
-namespace, and installing its chart with a different `--namespace` is how you move it.
-
-The umbrella names the component charts as `file://` dependencies, so a checkout has to
-build them once before it renders: `helm dependency build kubernetes/helm/emuplane`
-writes the four `.tgz` files under `charts/` (gitignored). Argo CD runs that build itself
-when a render needs it; the published charts need no build.
-
-```mermaid
-flowchart TD
-  umbrella["emuplane: ConfigMap, Secret, wiring"]
-  umbrella -. "global.microservices.enabled=false, the default" .-> full["the all-in-one Deployment: console and gateway in one process"]
-  umbrella --> ministack["ministack: the emulator and its volume"]
-  umbrella --> bootstrap["emuplane-bootstrap: the first-setup Job"]
-  umbrella -. "global.microservices.enabled=true" .-> gateway["emuplane-gateway: the gateway"]
-  umbrella -. "global.microservices.enabled=true" .-> web["emuplane-web: the console"]
-```
-
-## Install it
-
-The charts are published with the docs site, so a cluster needs no checkout:
 
 ```bash
 helm repo add emuplane https://mathewmusango.github.io/emuplane/charts
 helm repo update
 ```
 
-### The whole workload
+## Install
+
+<Tabs groupId="k8s-component" defaultValue="emuplane">
+  <TabItem value="emuplane" label="emuplane (control)">
+
+<Tabs groupId="installation-shape" defaultValue="full">
+  <TabItem value="full" label="One image">
+
+The console and the gateway in one process (default):
 
 ```bash
-# the all-in-one image
-helm install emuplane emuplane/emuplane \
-  --namespace emuplane --create-namespace
-
-# the role images
 helm install emuplane emuplane/emuplane \
   --namespace emuplane --create-namespace \
-  --set global.microservices.enabled=true
+  --set global.backendUrl=http://ministack.ministack.svc.cluster.local:4566
 ```
 
-`--namespace` is the release namespace, and Helm installs a chart there; without it
-everything lands in `default`. The published umbrella bundles its dependencies, so the
-repository fetch is the only one.
+  </TabItem>
+  <TabItem value="microservices" label="Microservices">
 
-### One microservice at a time
+The gateway and console role charts, plus the bootstrap Job:
 
-The component charts are published as well, so the role images can be installed
-separately — MiniStack first, then the first-setup Job, the gateway and the console:
+```bash
+helm install emuplane emuplane/emuplane \
+  --namespace emuplane --create-namespace \
+  --set global.microservices.enabled=true \
+  --set global.backendUrl=http://ministack.ministack.svc.cluster.local:4566
+```
+
+Or install the components separately, after the emulator (see the emulator tab):
 
 ```bash
 kubectl create namespace emuplane
 
-# the shared ConfigMap and Secret are not part of a component chart
-kubectl -n emuplane apply -f kubernetes/manifest/shared/01-config.yaml \
-  -f kubernetes/manifest/shared/02-secret.yaml
-
-helm install ministack emuplane/ministack --namespace emuplane
-helm install bootstrap emuplane/emuplane-bootstrap --namespace emuplane
-helm install gateway emuplane/emuplane-gateway --namespace emuplane
-helm install web emuplane/emuplane-web --namespace emuplane
+helm install emuplane-bootstrap emuplane/emuplane-bootstrap --namespace emuplane
+helm install emuplane-gateway emuplane/emuplane-gateway --namespace emuplane
+helm install emuplane-web emuplane/emuplane-web --namespace emuplane
 ```
 
-Each chart reads `configMapName`/`secretName` (default `emuplane-config` /
-`emuplane-secrets`); create them once, from the manifests above or from
-`.env.all.example` and your mail settings. Those shared objects are plain YAML in the
-repository, so this step alone reads a checkout (or an equivalent pair you keep
-yourself). The umbrella is what creates the exposure objects (Gateway, Ingress or
-LoadBalancer); components installed alone leave their Services ClusterIP, so reach them
-with `kubectl port-forward` or your own route. The bootstrap Job must run in both
-shapes: without it the control exits `StoreNotProvisioned`.
+  </TabItem>
+</Tabs>
 
-## From a checkout
+<Tabs groupId="k8s-method" defaultValue="helm">
+  <TabItem value="helm" label="Helm">
 
-Plain manifests and Kustomize:
+`global.backendUrl` is required — the umbrella has no emulator. Use `http://ministack:4566`
+when the emulator is in the same namespace. `--namespace` is the release namespace;
+`--create-namespace` makes a bare one, so label it
+`pod-security.kubernetes.io/enforce=baseline`. Override with `-f values.yaml`; every default
+is on [Helm values](kubernetes-values.md).
+
+  </TabItem>
+  <TabItem value="argo-cd" label="Argo CD">
 
 ```bash
-# plain manifests, microservices
-kubectl apply -R -f kubernetes/manifest/shared -f kubernetes/manifest/microservices
-
-# plain manifests, full (the all-in-one image, MiniStack still separate)
-kubectl apply -R -f kubernetes/manifest/shared \
-  -f kubernetes/manifest/microservices/ministack -f kubernetes/manifest/full
-
-# kustomize, microservices and full
-kubectl kustomize --load-restrictor LoadRestrictionsNone \
-  kubernetes/kustomize/overlays/local | kubectl apply -f -
-kubectl kustomize --load-restrictor LoadRestrictionsNone \
-  kubernetes/kustomize/overlays/full | kubectl apply -f -
+kubectl apply -f install/kubernetes/emuplane/argo-cd/application.yaml
 ```
 
-The manifests create the `emuplane` Namespace with the Pod Security `baseline` label.
-`helm install --create-namespace` (and an Argo CD `CreateNamespace`) creates a bare
-namespace, so label it yourself for the same admission. `restricted` is out of reach
-while MiniStack runs as root.
+The Application installs Microservice mode in `emuplane` at `baseline`, points
+`global.backendUrl` at the emulator and pins the release tag.
 
-The images start at the first release that publishes them (the four-image release), and
-every file here pins that release. `kubernetes/manifest/shared/10-bootstrap.yaml` is
-shared by both shapes, and both kustomize bases include it.
+  </TabItem>
+</Tabs>
 
-## Argo CD
+  </TabItem>
+  <TabItem value="emulator" label="emulator (MiniStack)">
 
-Two Applications ship, one per shape:
+A one-replica **StatefulSet** with a PVC. The Service is headless by default, so an emulated
+EKS cluster's dynamic port is reachable from another pod. `dind.enabled` adds a privileged
+`docker:dind` sidecar for ECS, EKS, RDS, DocumentDB and ElastiCache; the namespace must be
+`privileged`.
+
+<Tabs groupId="k8s-method" defaultValue="helm">
+  <TabItem value="helm" label="Helm">
 
 ```bash
-kubectl apply -f kubernetes/argo-cd/full/application.yaml
-kubectl apply -f kubernetes/argo-cd/microservices/application.yaml
+helm install ministack emuplane/ministack \
+  --namespace ministack --create-namespace --take-ownership \
+  --set namespace.create=true \
+  --set dind.enabled=true \
+  --set terminationGracePeriodSeconds=60
 ```
 
-Each points at the umbrella chart on `main` and sets the shape value; both install into
-the same namespace and create the same ConfigMap and Secret, so apply one or the other in
-a cluster, not both. Point `destination` at your target cluster with a private override,
-and let Argo CD create the namespace (`CreateNamespace=true`).
+`namespace.create` labels the namespace `privileged`; an existing namespace needs
+`--take-ownership`. `host` defaults to `ministack.<namespace>.svc.cluster.local`.
 
-To run the components individually, register the chart repository in Argo CD and use one
-Application per component chart:
+  </TabItem>
+  <TabItem value="argo-cd" label="Argo CD">
 
 ```bash
-argocd repo add https://mathewmusango.github.io/emuplane/charts --type helm --name emuplane
+kubectl apply -f install/kubernetes/ministack/argo-cd/application.yaml
 ```
 
-```yaml
-apiVersion: argoproj.io/v1alpha1
-kind: Application
-metadata:
-  name: emuplane-gateway
-  namespace: argocd
-spec:
-  project: default
-  destination:
-    server: https://kubernetes.default.svc
-    namespace: emuplane
-  source:
-    repoURL: https://mathewmusango.github.io/emuplane/charts
-    chart: emuplane-gateway
-    targetRevision: 0.13.0
-    helm:
-      releaseName: gateway
-  syncPolicy:
-    automated:
-      prune: true
-      selfHeal: true
-    syncOptions:
-      - CreateNamespace=true
-```
+The Application installs the chart in `ministack` with dind, a headless Service and the
+`privileged` label, and pins the release tag.
 
-Repeat it with `chart: ministack`, `chart: emuplane-bootstrap` and `chart: emuplane-web`;
-`targetRevision` is the chart version the release publishes. Apply them in that order:
-Argo CD orders resources inside an Application, not across Applications. No component
-chart creates the shared ConfigMap and Secret, so apply
-`kubernetes/manifest/shared/01-config.yaml` and `02-secret.yaml` first (or keep them in
-their own Application).
+  </TabItem>
+</Tabs>
 
-## Reaching the console and gateway
+  </TabItem>
+</Tabs>
 
-`exposure.type` selects how clients reach the console (:4570) and gateway (:4571):
-`apigateway` (default; a Gateway API Gateway + two HTTPRoutes), `ingress`,
-`loadbalancer`, or `none` (ClusterIP only). `gateway` is accepted as an alias for
-`apigateway`. Set `exposure.consoleHost`/`gatewayHost` (and `tls`) or
-`exposure.loadBalancer.ip`; `consoleUrl`/`gatewayUrl` default to the published address.
-`loadbalancer` with the role images needs one address per Service (`web-lb` and
-`gateway-lb`), so let the provider allocate or use `apigateway`/`ingress`.
+## Reach the console and gateway
 
-For `none` — and for a LoadBalancer before it has an address — the URLs say
-`localhost` and assume a port-forward:
+`exposure.type` is `none` (ClusterIP, the default) or `ingress` (one host per port). With
+`none`:
 
 ```bash
-kubectl -n emuplane port-forward service/emuplane 4570 4571   # full image
-kubectl -n emuplane port-forward service/web 4570 &           # role images
-kubectl -n emuplane port-forward service/gateway 4571
+kubectl -n emuplane port-forward service/emuplane 4570 4571    # one image
+kubectl -n emuplane port-forward service/emuplane-web 4570 &   # Microservices
+kubectl -n emuplane port-forward service/emuplane-gateway 4571
 ```
-
-MiniStack is a **StatefulSet by default** (one pod, `volumeClaimTemplates`). To use a
-Deployment instead, apply `kubernetes/manifest/alternatives/ministack/{10-pvc,11-deployment}.yaml`
-and skip `kubernetes/manifest/microservices/ministack/11-statefulset.yaml`; with Helm,
-`--set ministack.controller=Deployment`. MiniStack storage is a new volume via
-`ministack.persistence.storageClass` or an existing PVC via
-`ministack.persistence.existingClaim`.
-
-To let MiniStack start ECS/EKS/DocumentDB/RDS containers, mount the node's Podman socket:
-a plain manifest in `kubernetes/manifest/alternatives/ministack/11-statefulset-podman.yaml`,
-or `--set ministack.podmanSocket.enabled=true` with Helm. The node must run Podman; a
-containerd-only k3s node has no such socket, so those services stay records.
-
-Every workload ships a ServiceAccount and a NetworkPolicy; the console, gateway, full
-image and MiniStack also ship a Service, a PodDisruptionBudget and an HPA. The PDB, the
-HPA and the NetworkPolicy are off by default (`podDisruptionBudget.enabled`,
-`autoscaling.enabled`, `networkPolicy.enabled`).
 
 ## Ordering
 
-The `bootstrap` Job creates the control's own DynamoDB tables. It carries
-`sync-wave: "1"` under Argo CD — after MiniStack (wave 0) and before the control
-(wave 2) — and an init container that waits for MiniStack's health endpoint.
-The gateway and the bootstrap Job wait on that endpoint; the console waits for the
-gateway and reaches the emulator only through it, health included. With
-`networkPolicy.enabled`, MiniStack accepts those two and nothing else.
-Re-run the Job with `kubectl -n emuplane delete job bootstrap` and apply again.
+The bootstrap Job creates the control's tables. Its name carries a hash of its inputs, so a
+new release runs it once and unchanged values keep it; under Argo CD it is
+`sync-wave: "1"`. It waits for the emulator's health endpoint, the gateway waits for the
+emulator, and the console reaches the emulator only through the gateway.
 
 ## What does not work
 
-The emulator starts sibling containers for ECS, EKS, DocumentDB, RDS and the RDS Data
-API by talking to a Docker API. A pod has no such socket by default, so those five
-services stay control-plane records unless you mount a node's Podman socket (above).
-This is the same limitation listed in [Limits](../reference/limits.md), and why the lab
-runs those services on a VM with the Podman socket mounted.
-
-## Private overrides
-
-Every file here is generic, so another user can import it. A cluster-specific override —
-a destination, a host, a secret — goes in a gitignored file: a `*.local.yaml` or
-`*.lab.yaml` beside the manifests, a `lab/` overlay under `kubernetes/kustomize/overlays/`,
-a `values.local.yaml` in a chart, or an `application.local.yaml` beside the Argo CD
-Application.
+Without `dind.enabled` a pod has no Docker API, so ECS, EKS, DocumentDB, RDS and the RDS
+Data API stay records. With dind they run, but an emulated EKS API server is reachable only
+through the headless Service (another pod) or a `kubectl port-forward` (a laptop). See
+[Limits](../reference/limits.md).
