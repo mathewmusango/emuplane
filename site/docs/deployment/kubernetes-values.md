@@ -50,7 +50,7 @@ for every component and a component key wins when set. `""` is omitted or derive
 | --- | --- |
 | `backendUrl` | `""` → `global.backendUrl` |
 | `appArmorProfile` | `""` |
-| `image.repository` / `image.tag` | `ghcr.io/mathewmusango/emuplane` / `0.13.0` |
+| `image.repository` / `image.tag` | `ghcr.io/mathewmusango/emuplane` / `0.14.0` |
 | `resources` | requests 100m/128Mi, limits 500m/256Mi |
 | `serviceAccount.create` / `name` / `annotations` | `true` / `""` → release name / `{}` |
 | `podDisruptionBudget.enabled` / `minAvailable` | `false` / `1` |
@@ -78,7 +78,7 @@ sections; their keys are the standalone charts on the other tabs.
 | `configMapName` / `secretName` | `""` → `<release>-config` / `<release>-secrets` |
 | `podAnnotations` | `{}` |
 | `appArmorProfile` | `""` |
-| `image.repository` / `image.tag` | `ghcr.io/mathewmusango/emuplane` / `0.13.0-web` |
+| `image.repository` / `image.tag` | `ghcr.io/mathewmusango/emuplane` / `0.14.0-web` |
 | `resources` | requests 100m/128Mi, limits 500m/256Mi |
 | `serviceAccount.create` / `name` / `annotations` | `true` / `""` → release name / `{}` |
 | `podDisruptionBudget.enabled` / `minAvailable` | `false` / `1` |
@@ -105,7 +105,7 @@ sections; their keys are the standalone charts on the other tabs.
 | `configMapName` / `secretName` | `""` → `<release>-config` / `<release>-secrets` |
 | `podAnnotations` | `{}` |
 | `appArmorProfile` | `""` |
-| `image.repository` / `image.tag` | `ghcr.io/mathewmusango/emuplane` / `0.13.0-gateway` |
+| `image.repository` / `image.tag` | `ghcr.io/mathewmusango/emuplane` / `0.14.0-gateway` |
 | `resources` | requests 50m/64Mi, limits 500m/256Mi |
 | `serviceAccount.create` / `name` / `annotations` | `true` / `""` → release name / `{}` |
 | `podDisruptionBudget.enabled` / `minAvailable` | `false` / `1` |
@@ -126,7 +126,7 @@ sections; their keys are the standalone charts on the other tabs.
 | `store.account` / `store.region` | `111111111111` / `us-east-1` |
 | `timezone` | `Africa/Nairobi` |
 | `appArmorProfile` | `""` |
-| `image.repository` / `tag` / `pullPolicy` | `ghcr.io/mathewmusango/emuplane` / `0.13.0-bootstrap` / `IfNotPresent` |
+| `image.repository` / `tag` / `pullPolicy` | `ghcr.io/mathewmusango/emuplane` / `0.14.0-bootstrap` / `IfNotPresent` |
 | `imagePullSecrets` | `[]` |
 | `extraEnv` / `extraEnvFrom` | `[]` |
 | `job.backoffLimit` / `job.ttlSecondsAfterFinished` | `10` / `""` |
