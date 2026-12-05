@@ -30,6 +30,10 @@ mail:
 # global.microservices.enabled=true to render the gateway + web role images instead.
 # MiniStack and the bootstrap job run in both shapes.
 global:
+  # One address for the emulator, wherever it runs. Empty keeps each
+  # component's own backendUrl (the in-namespace `ministack` Service); point it
+  # at a headless Service when the emulator has its own namespace.
+  backendUrl: ""
   microservices:
     enabled: false
 
@@ -66,6 +70,9 @@ full:
     enabled: false
 
 gateway:
+  backendUrl: http://ministack:4566
+
+bootstrap:
   backendUrl: http://ministack:4566
 
 web:
