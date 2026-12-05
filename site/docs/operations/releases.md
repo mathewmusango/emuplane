@@ -98,8 +98,8 @@ flowchart LR
    merge commit and starts `release.yml` **at the tag**, which is where the image
    takes its semver tag from.
 3. **`.github/workflows/release.yml`** is also the manual path — push a tag yourself
-   and it runs; the guard refuses a tag that is not the tip of `main`, or one with no
-   section in `CHANGELOG.md`.
+   and it runs; the guard refuses a tag that is not `vX.Y.Z`, one that is not the tip
+   of `main`, or one with no section in `CHANGELOG.md`.
 
 What a release carries, besides the notes and the image:
 
