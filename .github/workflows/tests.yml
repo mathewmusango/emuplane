@@ -65,6 +65,7 @@ jobs:
             requirements.txt
             tests/locks/emulator-v${{ needs.window.outputs.ceiling }}.txt
             tests/requirements-test-extra.txt
+            tests/requirements-coverage.txt
       - name: Where the emulator source goes
         run: echo "EP_EMULATOR_SRC=$RUNNER_TEMP/ministack" >> "$GITHUB_ENV"
       - name: Check out the emulator at the ceiling tag
@@ -77,9 +78,21 @@ jobs:
       - name: Install what the emulator imports but does not declare
         # The image gets these from the emulator's Dockerfile; the tag's lock does not name them.
         run: pip install --quiet --require-hashes -r tests/requirements-test-extra.txt
+      - name: Install the coverage tool
+        if: matrix.python-version == '3.14'
+        run: pip install --quiet --require-hashes -r tests/requirements-coverage.txt
       - name: Run the suite
         # One pytest process, no xdist; --durations keeps the slowest tests in the log.
-        run: python3 -m pytest -q --durations=10 tests
+        # The 3.14 leg also carries the coverage floor.
+        env:
+          COVERAGE: ${{ matrix.python-version == '3.14' }}
+        run: |
+          set -euo pipefail
+          args=(-q --durations=10 tests)
+          if [ "$COVERAGE" = "true" ]; then
+            args+=(--cov=control --cov=scripts --cov-report=term-missing --cov-fail-under=65)
+          fi
+          python3 -m pytest "${args[@]}"
       - name: The published coverage page is current
         # File-only checks: one interpreter is enough.
         if: matrix.python-version == '3.13'

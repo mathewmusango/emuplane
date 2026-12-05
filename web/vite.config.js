@@ -40,6 +40,20 @@ export default defineConfig({
     include: ['tests/web/**/*.test.{js,jsx}'],
     environment: 'jsdom',
     setupFiles: [fileURLToPath(new URL('../tests/web/setup.js', import.meta.url))],
+    // Coverage roughly doubles the run; the two heaviest page tests otherwise hit the 5s default.
+    testTimeout: 15000,
+    coverage: {
+      provider: 'v8',
+      include: ['web/src/**/*.{js,jsx,ts,tsx}'],
+      exclude: ['web/src/main.jsx', 'web/src/assets/**'],
+      reportsDirectory: 'web/coverage',
+      thresholds: {
+        lines: 74,
+        statements: 71,
+        functions: 61,
+        branches: 65,
+      },
+    },
   },
   server: {
     port: 5173,
