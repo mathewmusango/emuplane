@@ -101,7 +101,7 @@ def test_argo_cd_renders_the_control_and_the_emulator():
     emulator_values = yaml.safe_load(es["source"]["helm"]["values"])
     assert emulator_values["dind"]["enabled"] is True
     assert emulator_values["service"]["headless"] is True
-    assert emulator_values["host"] == "ministack.ministack.svc.cluster.local"
+    assert "host" not in emulator_values
     assert emulator_values["networkPolicy"]["enabled"] is True
     ingress = emulator_values["networkPolicy"]["ingress"]
     peers = [peer for rule in ingress for peer in rule["from"]]
@@ -656,12 +656,12 @@ def test_ministack_renders_the_dind_pod_and_the_headless_service():
             "template",
             "ministack",
             str(chart),
+            "--namespace",
+            "ministack",
             "--set",
             "dind.enabled=true",
             "--set",
             "service.headless=true",
-            "--set",
-            "host=ministack.ministack.svc.cluster.local",
         ],
         capture_output=True,
         text=True,
@@ -678,6 +678,7 @@ def test_ministack_renders_the_dind_pod_and_the_headless_service():
     assert containers["dind"]["securityContext"]["privileged"] is True
     env = {item["name"]: item.get("value") for item in containers["ministack"]["env"]}
     assert env["DOCKER_HOST"] == "unix:///var/run/docker.sock"
+    # No `host` set: the chart names the Service in the release namespace.
     assert env["MINISTACK_HOST"] == "ministack.ministack.svc.cluster.local"
     mounts = {mount["name"]: mount["mountPath"] for mount in containers["ministack"]["volumeMounts"]}
     assert mounts["docker-sock"] == "/var/run"

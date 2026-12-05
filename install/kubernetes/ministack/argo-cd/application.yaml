@@ -27,7 +27,6 @@ spec:
           enabled: true
         service:
           headless: true
-        host: ministack.ministack.svc.cluster.local
         terminationGracePeriodSeconds: 60
         appArmorProfile: ""
         networkPolicy:

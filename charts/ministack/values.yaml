@@ -33,8 +33,11 @@ service:
   # annotations:
   #   example.com/annotation: value
 
+# The address MiniStack writes into an emulated EKS cluster's kubeconfig. Empty
+# derives `ministack.<namespace>.svc.cluster.local`; set it when clients reach the
+# emulator through another address.
 host: ""
-# host: ministack.ministack.svc.cluster.local
+# host: emulator.example.com
 
 # IANA zone; an offset like GMT+3 is POSIX and means UTC-3, so use the name.
 timezone: Africa/Nairobi

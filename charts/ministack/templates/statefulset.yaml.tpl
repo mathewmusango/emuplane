@@ -77,6 +77,9 @@ spec:
 {{- if .Values.host }}
             - name: MINISTACK_HOST
               value: {{ .Values.host | quote }}
+{{- else }}
+            - name: MINISTACK_HOST
+              value: {{ printf "ministack.%s.svc.cluster.local" .Release.Namespace | quote }}
 {{- end }}
 {{- if .Values.dind.enabled }}
             - name: DOCKER_HOST
