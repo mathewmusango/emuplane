@@ -19,11 +19,11 @@ npm run coverage   # regenerates this map and every service page
 
 <!-- coverage-index:begin -->
 
-**87 services** · 2584 operations · 2582 tested · 2 blocked. Each page names the test behind every operation it counts.
+**87 services** · 2585 operations · 2583 tested · 2 blocked. Each page names the test behind every operation it counts.
 
 | Group | Services | Operations | Tested | Blocked |
 | --- | ---: | ---: | ---: | ---: |
-| [Core](core/index.md) | 44 | 1288 | 1288 | 0 |
+| [Core](core/index.md) | 44 | 1289 | 1289 | 0 |
 | [Extended](extended/index.md) | 4 | 166 | 166 | 0 |
 | [Infrastructure](infrastructure/index.md) | 34 | 1106 | 1104 | 2 |
 | [CloudFormation](cloudformation/index.md) | 5 | 24 | 24 | 0 |

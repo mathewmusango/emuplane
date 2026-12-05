@@ -40,6 +40,7 @@
     "TagQueue": "not a console action",
     "UntagQueue": "not a console action",
     "ListQueueTags": "not a console action",
+    "ListDeadLetterSourceQueues": "not a console action",
     "CancelMessageMoveTask": "not a console action",
     "ListMessageMoveTasks": "not a console action",
     "StartMessageMoveTask": "not a console action"
@@ -62,6 +63,7 @@
     "TagQueue": "tests/control/test_sqs_operations.py",
     "UntagQueue": "tests/control/test_sqs_operations.py",
     "ListQueueTags": "tests/control/test_sqs_operations.py",
+    "ListDeadLetterSourceQueues": "tests/control/test_sqs_operations.py",
     "CancelMessageMoveTask": "tests/control/test_sqs_operations.py",
     "ListMessageMoveTasks": "tests/control/test_sqs_operations.py",
     "StartMessageMoveTask": "tests/control/test_sqs_operations.py"

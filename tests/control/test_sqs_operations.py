@@ -381,7 +381,7 @@ def test_list_queue_tags_reports_the_tags(s3_endpoint):
 # --- Dead-letter queue redrive (1.5.44) -------------------------------------
 
 
-def redrive(endpoint) -> tuple[str, str]:
+def redrive(endpoint) -> tuple[str, str, str, str]:
     """A dead-letter queue holding two messages, and the source queue that redrives it."""
     suffix = uuid.uuid4().hex[:8]
     dead_url = queue(endpoint, f"ops-redrive-dead-{suffix}")
@@ -396,12 +396,12 @@ def redrive(endpoint) -> tuple[str, str]:
     source_arn = attributes(endpoint, source_url, "QueueArn")["QueueArn"]
     for body in (unique("redrive-a"), unique("redrive-b")):
         ok(endpoint, "SendMessage", QueueUrl=dead_url, MessageBody=body)
-    return dead_arn, source_arn
+    return dead_url, dead_arn, source_url, source_arn
 
 
 def test_start_message_move_task_answers_a_task(s3_endpoint):
     requires("sqs", "StartMessageMoveTask")
-    dead_arn, source_arn = redrive(s3_endpoint)
+    _, dead_arn, _, source_arn = redrive(s3_endpoint)
     text = ok(
         s3_endpoint,
         "StartMessageMoveTask",
@@ -414,7 +414,7 @@ def test_start_message_move_task_answers_a_task(s3_endpoint):
 
 def test_list_message_move_tasks_reads_the_task(s3_endpoint):
     requires("sqs", "ListMessageMoveTasks")
-    dead_arn, source_arn = redrive(s3_endpoint)
+    _, dead_arn, _, source_arn = redrive(s3_endpoint)
     ok(
         s3_endpoint,
         "StartMessageMoveTask",
@@ -429,7 +429,7 @@ def test_list_message_move_tasks_reads_the_task(s3_endpoint):
 
 def test_cancel_message_move_task_cancels_it(s3_endpoint):
     requires("sqs", "CancelMessageMoveTask")
-    dead_arn, source_arn = redrive(s3_endpoint)
+    _, dead_arn, _, source_arn = redrive(s3_endpoint)
     handle = field(
         ok(
             s3_endpoint,
@@ -447,3 +447,13 @@ def test_cancel_message_move_task_cancels_it(s3_endpoint):
         TaskHandle=handle,
     )
     assert field(text, "ApproximateNumberOfMessagesMoved") == "0"
+
+
+# --- Source queues of a dead-letter queue (1.5.46) ---------------------------
+
+
+def test_list_dead_letter_source_queues_names_the_redriving_queue(s3_endpoint):
+    requires("sqs", "ListDeadLetterSourceQueues")
+    dead_url, _, source_url, _ = redrive(s3_endpoint)
+    text = ok(s3_endpoint, "ListDeadLetterSourceQueues", QueueUrl=dead_url)
+    assert source_url.rsplit("/", 1)[-1] in text

@@ -1,7 +1,7 @@
 {
   "window": 5,
-  "ceiling": "1.5.45",
-  "versions": ["1.5.41", "1.5.42", "1.5.43", "1.5.44", "1.5.45"],
+  "ceiling": "1.5.46",
+  "versions": ["1.5.42", "1.5.43", "1.5.44", "1.5.45", "1.5.46"],
   "services": {
     "cognito": {"name": "Cognito"},
     "ec2": {"name": "EC2"},
@@ -142,6 +142,28 @@
         "ListMultipartUploads honours Delimiter and its markers",
         "Secrets Manager returns NextRotationDate and LastRotatedDate",
         "AppSync validation errors carry AppSync's wording"
+      ]
+    },
+    "1.5.46": {
+      "added": [
+        "sqs:ListDeadLetterSourceQueues"
+      ],
+      "advertised": [
+        "sqs:ListDeadLetterSourceQueues"
+      ],
+      "removed": [],
+      "changed": [
+        "Secrets Manager CreateSecret without a value enforces the KMS key state",
+        "RDS RemoveFromGlobalCluster answers InvalidParameterValue for a cluster missing in another region",
+        "Athena reports a missing workgroup as InvalidRequestException with INVALID_INPUT",
+        "EventBridge PutEvents fails entries while the bus key is disabled",
+        "Lambda SQS event source batching gathers to BatchSize, the window or 6 MB",
+        "Lambda Kinesis partial batch failures retry from the lowest sequence number and bisect a batch",
+        "Lambda event source BatchSize is validated, and SQS over 10 needs a batching window",
+        "Lambda SQS mappings reject a visibility timeout below the function timeout",
+        "S3 ListParts always sends NextPartNumberMarker",
+        "S3 CompleteMultipartUpload keeps the ACL given to CreateMultipartUpload",
+        "SES v2 SendEmail is authorised against the sender identity and sandbox recipients"
       ]
     }
   }
