@@ -96,17 +96,6 @@ renders a `CiliumNetworkPolicy` from the `networkPolicy.cilium.*` rules instead.
 inputs, so a new release creates a new Job and runs it once; unchanged values keep it.
 Under Argo CD it is `sync-wave: "1"`, before the control.
 
-## Private overrides
-
-Every committed file is generic. A cluster-specific override lives in a gitignored file
-beside it and is passed explicitly:
-
-- chart values: `values.local.yaml` / `values.lab.yaml` next to `values.yaml` —
-  `helm install … -f charts/emuplane/values.local.yaml` (the chart's `.helmignore` keeps it
-  out of the package)
-- an Application: copy the committed file to `application.local.yaml` /
-  `application.lab.yaml` beside it and apply that one
-
 ## Limits
 
 A pod has no Docker socket, so ECS, EKS, DocumentDB, RDS and the RDS Data API start no
