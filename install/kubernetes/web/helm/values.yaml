@@ -1,0 +1,31 @@
+# The console alone, against the gateway in the same namespace.
+clientUrl: http://emuplane-gateway:4571
+# The emulator address the control displays; the 0.13.0 image also reads it for
+# `/readyz`, which needs an egress peer on 4566 on that image.
+backendUrl: http://ministack.ministack.svc.cluster.local:4566
+# The public addresses the UI shows and reset e-mails link to. The default is the
+# port-forward case; set them to the route when an Ingress fronts it.
+# consoleUrl: https://emuplane.example.com
+# gatewayUrl: https://gateway.example.com
+# Empty omits the field; a node without AppArmor cannot enforce `RuntimeDefault`.
+appArmorProfile: ""
+networkPolicy:
+  enabled: true
+  ingress:
+    - ports:
+        - protocol: TCP
+          port: 4570
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              emuplane.io/role-gateway: "true"
+              app.kubernetes.io/part-of: emuplane
+      ports:
+        - protocol: TCP
+          port: 4571
+    - ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53

@@ -1,0 +1,321 @@
+# Everything an install can set, in one file. `global` holds the defaults every
+# component reads; a component's own key overrides the global one when set.
+
+global:
+  # The emulator's Service. Required: the emulator is its own chart and
+  # namespace (`ministack` by default), so the umbrella always has to be told
+  # where it is. A component's own `backendUrl` overrides this.
+  backendUrl: ""
+  # backendUrl: http://ministack.ministack.svc.cluster.local:4566
+  # The gateway address the console calls.
+  clientUrl: ""
+  # clientUrl: http://emuplane-gateway:4571
+  # What a browser and a client use. Leave empty to derive from `exposure`; set
+  # either to override the published address.
+  gatewayUrl: ""
+  # gatewayUrl: https://gateway.example.com
+  consoleUrl: ""
+  # consoleUrl: https://emuplane.example.com
+  # The AppArmor profile every pod asks for. Empty omits the field.
+  appArmorProfile: ""
+  # appArmorProfile: RuntimeDefault
+  store:
+    account: "111111111111"
+    region: us-east-1
+  startupWaitSeconds: 60
+  pollSeconds: 10
+  # IANA zone; an offset like GMT+3 is POSIX and means UTC-3, so use the name.
+  timezone: Africa/Nairobi
+  # The relay credentials land in the shared Secret. Pass the password at install
+  # time, never in a committed values file, and scope the credential to this relay.
+  mail:
+    host: ""
+    # host: smtp.example.com
+    port: "587"
+    security: starttls
+    user: ""
+    # user: notices
+    password: ""
+    # password: a-password
+    # Inject `EP_MAIL_PASSWORD` from a Secret you create instead: the shared
+    # Secret omits the key and every pod reads this ref.
+    # passwordSecret: smtp-credentials
+    # passwordKey: password
+    passwordSecret: ""
+    passwordKey: password
+    from: ""
+    # from: emuplane@example.com
+  # One rule set for the control plane, the same shape a standalone gateway, web
+  # or bootstrap chart takes. It is rendered once per workload (full, gateway,
+  # web, bootstrap) with that workload's own selector; MiniStack keeps its own.
+  networkPolicy:
+    enabled: false
+    # `default` renders networking.k8s.io/v1; `cilium` renders cilium.io/v2 from
+    # the rules under `cilium`, which are Cilium's own shape.
+    provider: default
+    # provider: cilium
+    # Directions the policy isolates; an isolated direction with no rules denies it.
+    policyTypes:
+      - Ingress
+      - Egress
+    # Port-only, so port-forward and the exposure data plane both work.
+    ingress:
+      - ports:
+          - protocol: TCP
+            port: 4570
+          - protocol: TCP
+            port: 4571
+    egress:
+      - to:
+          - podSelector:
+              matchLabels:
+                emuplane.io/role-emulator: "true"
+                app.kubernetes.io/part-of: emuplane
+        ports:
+          - protocol: TCP
+            port: 4566
+      - ports:
+          - protocol: UDP
+            port: 53
+          - protocol: TCP
+            port: 53
+    # SMTP to the relay on 587. A NetworkPolicy cannot name a hostname, so this
+    # allows the port to any address; pin the relay with ipBlock where it is stable.
+    # - ports:
+    #     - protocol: TCP
+    #       port: 587
+    # Outbound internet for a webhook, public API or proxy. Scope the ports you
+    # need; the private ranges stay excluded.
+    # - to:
+    #     - ipBlock:
+    #         cidr: 0.0.0.0/0
+    #         except:
+    #           - 10.0.0.0/8
+    #           - 172.16.0.0/12
+    #           - 192.168.0.0/16
+    # Cilium's rules, used when `provider` is `cilium`. An explicit empty list
+    # isolates that direction; an omitted key leaves it unrestricted.
+    cilium:
+      # `CiliumNetworkPolicy` (namespaced) or `CiliumClusterwideNetworkPolicy`.
+      policyType: CiliumNetworkPolicy
+      # policyType: CiliumClusterwideNetworkPolicy
+      ingress: []
+      # ingress:
+      #   - toPorts:
+      #       - ports:
+      #           - port: "4570"
+      #             protocol: TCP
+      #           - port: "4571"
+      #             protocol: TCP
+      egress: []
+      # egress:
+      #   - toEndpoints:
+      #       - matchLabels:
+      #           k8s:io.kubernetes.pod.namespace: emuplane
+      #           k8s:app.kubernetes.io/part-of: emuplane
+      #           k8s:emuplane.io/role-emulator: "true"
+      #     toPorts:
+      #       - ports:
+      #           - port: "4566"
+      #             protocol: TCP
+      #   - toPorts:
+      #       - ports:
+      #           - port: "53"
+      #             protocol: UDP
+      #   - toFQDNs:
+      #       - matchName: smtp.example.com
+      #     toPorts:
+      #       - ports:
+      #           - port: "587"
+      #             protocol: TCP
+      #   - toEntities:
+      #       - world
+      #     toPorts:
+      #       - ports:
+      #           - port: "443"
+      #             protocol: TCP
+  # One switch for the shape. false renders the all-in-one image; true renders
+  # the gateway + web role images. The bootstrap Job runs in both.
+  microservices:
+    enabled: false
+  # One ConfigMap and Secret for the whole release, built from these values.
+  # Empty names the pair <release>-config / <release>-secrets; a component can
+  # override with its own `configMapName`/`secretName`.
+  configMapName: ""
+  secretName: ""
+
+# The all-in-one shape. Rendered whenever `global.microservices.enabled` is
+# false, so it has no switch of its own.
+emuplane:
+  backendUrl: ""
+  # backendUrl: http://ministack.ministack.svc.cluster.local:4566
+  appArmorProfile: ""
+  # appArmorProfile: RuntimeDefault
+  image:
+    repository: ghcr.io/mathewmusango/emuplane
+    tag: 0.13.0
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+  serviceAccount:
+    create: true
+    name: ""
+    # name: emuplane
+    annotations: {}
+    # annotations:
+    #   example.com/annotation: value
+  podDisruptionBudget:
+    enabled: false
+    minAvailable: 1
+  # The HPA owns the replica count when it is on. The all-in-one image keeps
+  # sessions in memory, so scale it only behind sticky routing.
+  autoscaling:
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 3
+    targetCPUUtilizationPercentage: 80
+  # Annotations on the pod. With the shared Secret there is no per-release
+  # checksum to roll the pod on rotation, so point Reloader at it (or restart):
+  # podAnnotations:
+  #   reloader.stakater.com/auto: "true"
+  podAnnotations: {}
+
+emuplane-web:
+  clientUrl: ""
+  # clientUrl: http://emuplane-gateway:4571
+  appArmorProfile: ""
+  # appArmorProfile: RuntimeDefault
+  podAnnotations: {}
+  # podAnnotations:
+  #   reloader.stakater.com/auto: "true"
+  image:
+    repository: ghcr.io/mathewmusango/emuplane
+    tag: 0.13.0-web
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+  serviceAccount:
+    create: true
+    name: ""
+    # name: emuplane-web
+    annotations: {}
+    # annotations:
+    #   example.com/annotation: value
+  podDisruptionBudget:
+    enabled: false
+    minAvailable: 1
+  autoscaling:
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 3
+    targetCPUUtilizationPercentage: 80
+
+emuplane-gateway:
+  backendUrl: ""
+  # backendUrl: http://ministack.ministack.svc.cluster.local:4566
+  appArmorProfile: ""
+  # appArmorProfile: RuntimeDefault
+  podAnnotations: {}
+  # podAnnotations:
+  #   reloader.stakater.com/auto: "true"
+  image:
+    repository: ghcr.io/mathewmusango/emuplane
+    tag: 0.13.0-gateway
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+  serviceAccount:
+    create: true
+    name: ""
+    # name: emuplane-gateway
+    annotations: {}
+    # annotations:
+    #   example.com/annotation: value
+  podDisruptionBudget:
+    enabled: false
+    minAvailable: 1
+  autoscaling:
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 3
+    targetCPUUtilizationPercentage: 80
+
+emuplane-bootstrap:
+  backendUrl: ""
+  # backendUrl: http://ministack.ministack.svc.cluster.local:4566
+  appArmorProfile: ""
+  # appArmorProfile: RuntimeDefault
+  image:
+    repository: ghcr.io/mathewmusango/emuplane
+    tag: 0.13.0-bootstrap
+    pullPolicy: IfNotPresent
+  imagePullSecrets: []
+  # imagePullSecrets:
+  #   - name: regcred
+  extraEnv: []
+  # extraEnv:
+  #   - name: USE_SSL
+  #     value: "1"
+  extraEnvFrom: []
+  # extraEnvFrom:
+  #   - configMapRef:
+  #       name: extra
+  job:
+    backoffLimit: 10
+    ttlSecondsAfterFinished: ""
+    # ttlSecondsAfterFinished: 600
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+  nodeSelector: {}
+  # nodeSelector:
+  #   disk: ssd
+  tolerations: []
+  # tolerations:
+  #   - key: dedicated
+  #     operator: Exists
+  affinity: {}
+  # affinity:
+  #   nodeAffinity: {}
+  priorityClassName: ""
+  # priorityClassName: high-priority
+  serviceAccount:
+    create: true
+    name: ""
+    # name: emuplane-bootstrap
+    annotations: {}
+    # annotations:
+    #   example.com/annotation: value
+
+# How clients reach the console (:4570) and gateway (:4571). One of:
+#   ingress - an Ingress with a host per port.
+#   none    - ClusterIP only; reach it with `kubectl port-forward`.
+# Gateway API and LoadBalancer exposure come after the next release.
+exposure:
+  type: none
+  className: ""
+  # className: nginx
+  consoleHost: ""
+  # consoleHost: emuplane.example.com
+  gatewayHost: ""
+  # gatewayHost: gateway.example.com
+  tls:
+    enabled: false
+    secretName: ""
+    # secretName: emuplane-tls

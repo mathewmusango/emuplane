@@ -1,0 +1,36 @@
+# The control plane alone, with the emulator in its own namespace: the values the
+# Argo CD Application applies.
+global:
+  microservices:
+    enabled: true
+  backendUrl: http://ministack.ministack.svc.cluster.local:4566
+  appArmorProfile: ""
+  # One rule set for the control workloads; the emulator sits in another
+  # namespace, so its peer carries a namespaceSelector.
+  networkPolicy:
+    enabled: true
+    egress:
+      - to:
+          - namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: ministack
+            podSelector:
+              matchLabels:
+                emuplane.io/role-emulator: "true"
+                app.kubernetes.io/part-of: emuplane
+        ports:
+          - protocol: TCP
+            port: 4566
+      - to:
+          - podSelector:
+              matchLabels:
+                emuplane.io/role-gateway: "true"
+                app.kubernetes.io/part-of: emuplane
+        ports:
+          - protocol: TCP
+            port: 4571
+      - ports:
+          - protocol: UDP
+            port: 53
+          - protocol: TCP
+            port: 53

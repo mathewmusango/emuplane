@@ -1,0 +1,82 @@
+# The emulator alone, for a cluster that runs its own Argo CD: MiniStack in its
+# own privileged namespace, reachable from a control plane in another cluster.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: ministack
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+  labels:
+    app.kubernetes.io/name: ministack
+    app.kubernetes.io/part-of: emuplane
+    app.kubernetes.io/managed-by: argocd
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: ministack
+  source:
+    repoURL: https://github.com/mathewmusango/emuplane.git
+    targetRevision: v0.13.0
+    path: charts/ministack
+    helm:
+      releaseName: ministack
+      values: |
+        dind:
+          enabled: true
+        service:
+          headless: true
+        terminationGracePeriodSeconds: 60
+        appArmorProfile: ""
+        networkPolicy:
+          enabled: true
+          ingress:
+            - from:
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: emuplane
+                  podSelector:
+                    matchLabels:
+                      emuplane.io/role-gateway: "true"
+                      app.kubernetes.io/part-of: emuplane
+              ports:
+                - protocol: TCP
+                  port: 4566
+            - from:
+                - namespaceSelector:
+                    matchLabels:
+                      kubernetes.io/metadata.name: emuplane
+                  podSelector:
+                    matchLabels:
+                      emuplane.io/role-bootstrap: "true"
+                      app.kubernetes.io/part-of: emuplane
+              ports:
+                - protocol: TCP
+                  port: 4566
+        # EKS, ECS, RDS, ElastiCache and DocumentDB pull images, so the dind
+        # sidecar needs the registry on 443.
+          egress:
+            - ports:
+                - protocol: TCP
+                  port: 443
+            - ports:
+                - protocol: UDP
+                  port: 53
+                - protocol: TCP
+                  port: 53
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+    managedNamespaceMetadata:
+      labels:
+        pod-security.kubernetes.io/enforce: privileged
+    retry:
+      limit: 5
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 10m

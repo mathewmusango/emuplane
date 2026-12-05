@@ -1,0 +1,31 @@
+# The gateway alone, against the emulator's headless Service.
+backendUrl: http://ministack.ministack.svc.cluster.local:4566
+# The public addresses the UI shows and reset e-mails link to. The default is the
+# port-forward case; set them to the route when an Ingress fronts it.
+# gatewayUrl: https://gateway.example.com
+# consoleUrl: https://emuplane.example.com
+# Empty omits the field; a node without AppArmor cannot enforce `RuntimeDefault`.
+appArmorProfile: ""
+networkPolicy:
+  enabled: true
+  ingress:
+    - ports:
+        - protocol: TCP
+          port: 4571
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ministack
+          podSelector:
+            matchLabels:
+              emuplane.io/role-emulator: "true"
+              app.kubernetes.io/part-of: emuplane
+      ports:
+        - protocol: TCP
+          port: 4566
+    - ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53

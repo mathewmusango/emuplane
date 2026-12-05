@@ -96,7 +96,7 @@ def compose_tags(root: Path) -> dict[str, str]:
 
 def chart_versions(root: Path) -> set[str]:
     """Every Helm chart version, the umbrella's dependency pins included."""
-    directory = root / "kubernetes" / "helm"
+    directory = root / "charts"
     if not directory.is_dir():
         return set()
     versions: set[str] = set()
@@ -118,15 +118,15 @@ CHART_VERSION = re.compile(r"^[ \t]*version:[ \t]*\"?(\d+\.\d+\.\d+)\"?[ \t]*$",
 
 def kubernetes_tags(root: Path) -> set[str]:
     """Every release image tag named in the Kubernetes config, nested or flat."""
-    directory = root / "kubernetes"
-    if not directory.is_dir():
-        return set()
     tags: set[str] = set()
-    for path in directory.rglob("*"):
-        if path.is_file() and path.suffix in {".yaml", ".yml"}:
-            text = path.read_text(encoding="utf-8")
-            tags.update(KUBERNETES_IMAGE.findall(text))
-            tags.update(KUBERNETES_ROLE_TAG.findall(text))
+    for directory in (root / "charts", root / "install" / "kubernetes"):
+        if not directory.is_dir():
+            continue
+        for path in directory.rglob("*"):
+            if path.is_file() and path.suffix in {".yaml", ".yml"}:
+                text = path.read_text(encoding="utf-8")
+                tags.update(KUBERNETES_IMAGE.findall(text))
+                tags.update(KUBERNETES_ROLE_TAG.findall(text))
     return tags
 
 

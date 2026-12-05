@@ -1,0 +1,76 @@
+# The control plane in its own namespace. The emulator is a separate chart and
+# release (install/ministack), named by `global.backendUrl`.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: emuplane
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+  labels:
+    app.kubernetes.io/name: emuplane
+    app.kubernetes.io/part-of: emuplane
+    app.kubernetes.io/managed-by: argocd
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: emuplane
+  source:
+    repoURL: https://github.com/mathewmusango/emuplane.git
+    targetRevision: v0.13.0
+    path: charts/emuplane
+    helm:
+      releaseName: emuplane
+      values: |
+        global:
+          microservices:
+            enabled: true
+          backendUrl: http://ministack.ministack.svc.cluster.local:4566
+          appArmorProfile: ""
+          # One rule set for the control workloads; the emulator sits in another
+          # namespace, so its peer carries a namespaceSelector.
+          networkPolicy:
+            enabled: true
+            egress:
+              - to:
+                  - namespaceSelector:
+                      matchLabels:
+                        kubernetes.io/metadata.name: ministack
+                    podSelector:
+                      matchLabels:
+                        emuplane.io/role-emulator: "true"
+                        app.kubernetes.io/part-of: emuplane
+                ports:
+                  - protocol: TCP
+                    port: 4566
+              - to:
+                  - podSelector:
+                      matchLabels:
+                        emuplane.io/role-gateway: "true"
+                        app.kubernetes.io/part-of: emuplane
+                ports:
+                  - protocol: TCP
+                    port: 4571
+              - ports:
+                  - protocol: UDP
+                    port: 53
+                  - protocol: TCP
+                    port: 53
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+    # `CreateNamespace` alone makes a bare namespace; this labels it for the
+    # admission the control plane needs.
+    managedNamespaceMetadata:
+      labels:
+        pod-security.kubernetes.io/enforce: baseline
+    retry:
+      limit: 5
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 10m

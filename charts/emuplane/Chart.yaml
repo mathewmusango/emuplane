@@ -1,0 +1,35 @@
+apiVersion: v2
+name: emuplane
+description: Emuplane - the console, control API and gateway in front of MiniStack
+type: application
+version: 0.13.0
+appVersion: "0.13.0"
+home: https://github.com/mathewmusango/emuplane
+sources:
+  - https://github.com/mathewmusango/emuplane
+keywords:
+  - aws
+  - emulator
+  - mock
+  - testing
+  - local-development
+  - kubernetes
+  - console
+  - gateway
+  - control-plane
+maintainers:
+  - name: Mathew Musango
+    url: https://mathewmusango.github.io/my-portfolio/
+icon: https://mathewmusango.github.io/emuplane/img/mark.png
+dependencies:
+  - name: emuplane-bootstrap
+    repository: file://../emuplane-bootstrap
+    version: 0.13.0
+  - name: emuplane-gateway
+    repository: file://../emuplane-gateway
+    version: 0.13.0
+    condition: global.microservices.enabled
+  - name: emuplane-web
+    repository: file://../emuplane-web
+    version: 0.13.0
+    condition: global.microservices.enabled
