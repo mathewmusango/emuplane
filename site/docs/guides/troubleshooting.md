@@ -9,6 +9,11 @@ container behind it, sign-in, the CLI, then the emulator. Where a message is
 quoted from the code, the wording is the code's — search for it here rather than
 reading the source.
 
+Commands here use Docker Compose. On Podman, replace `docker compose` with
+`podman-compose`; on Kubernetes, read the bootstrap Job with
+`kubectl -n emuplane logs -l app.kubernetes.io/name=bootstrap` and the control with
+`kubectl -n emuplane logs deploy/emuplane`.
+
 ```mermaid
 flowchart LR
   browser["Browser"] --> ctl["Control :4570"]
@@ -159,7 +164,8 @@ Four things turn a report into a fix, because each one rules out a layer:
 
 1. The **exact** message, quoted — the gateway's and the bootstrap job's are
    unique sentences, and this page is indexed by them.
-2. `docker compose logs bootstrap emuplane` (or `podman-compose logs`).
+2. `docker compose logs bootstrap emuplane` (or `podman-compose logs`; on Kubernetes,
+   the bootstrap Job's log and the control's pod log, both in the control namespace).
 3. The **Request inspector** row (`/traffic`) for that call: the resolved
    operation, status and duration, which says whether the gateway or the
    emulator answered.

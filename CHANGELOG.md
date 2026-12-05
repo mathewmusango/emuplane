@@ -8,6 +8,15 @@ under `Unreleased`, and are the only part of this file written by hand.
 
 ## [Unreleased]
 
+### Changed
+
+- Support the newest MiniStack window, 1.5.42 through 1.5.46, with `ListDeadLetterSourceQueues` and the 1.5.46 behaviour changes ([#510](https://github.com/mathewmusango/emuplane/issues/510))
+- The release guard rejects a tag that is not `vX.Y.Z` before anything is built ([#509](https://github.com/mathewmusango/emuplane/issues/509))
+
+### Fixed
+
+- Deployment documentation follows the served release and the runtime the reader selected ([#511](https://github.com/mathewmusango/emuplane/issues/511))
+
 ## [v0.14.0] - 2026-12-05
 
 ### Added
