@@ -98,8 +98,14 @@ Under Argo CD it is `sync-wave: "1"`, before the control.
 
 ## Private overrides
 
-Gitignored, beside what they override: `values.local.yaml` / `values.lab.yaml` for a
-chart, `application.local.yaml` / `application.lab.yaml` for an Application.
+Every committed file is generic. A cluster-specific override lives in a gitignored file
+beside it and is passed explicitly:
+
+- chart values: `values.local.yaml` / `values.lab.yaml` next to `values.yaml` —
+  `helm install … -f charts/emuplane/values.local.yaml` (the chart's `.helmignore` keeps it
+  out of the package)
+- an Application: copy the committed file to `application.local.yaml` /
+  `application.lab.yaml` beside it and apply that one
 
 ## Limits
 
