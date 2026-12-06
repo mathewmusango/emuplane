@@ -52,7 +52,10 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
                 self._request_id = value
             if key.lower() in HOP_BY_HOP or key.lower() == "content-length":
                 continue
-            self.send_header(key, value)
+            self.send_header(
+                str(key).replace("\n", "").replace("\r", ""),
+                str(value).replace("\n", "").replace("\r", ""),
+            )
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         if self.command != "HEAD" and body:
