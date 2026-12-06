@@ -25,7 +25,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
         if cookie:
-            self.send_header("Set-Cookie", cookie)
+            self.send_header("Set-Cookie", cookie.replace("\r", "").replace("\n", ""))
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -52,9 +52,10 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         self.send_header("Content-Type", content_type or "application/octet-stream")
         self.send_header("Content-Length", str(len(payload)))
         if filename:
+            disposition = "attachment; filename*=UTF-8''" + quote(filename, safe="")
             self.send_header(
                 "Content-Disposition",
-                "attachment; filename*=UTF-8''" + quote(filename, safe=""),
+                disposition.replace("\r", "").replace("\n", ""),
             )
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
@@ -149,7 +150,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
 
     def _redirect(self, location: str) -> None:
         self.send_response(302)
-        self.send_header("Location", location)
+        self.send_header("Location", str(location).replace("\r", "").replace("\n", ""))
         self.send_header("Content-Length", "0")
         self.end_headers()
 
