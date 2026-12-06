@@ -144,3 +144,15 @@ jobs:
       - name: Run the suite against this release
         # The version itself is the assertion: conftest skips what a release cannot route.
         run: python3 -m pytest -q tests
+
+  # After the suite completes, call the docs workflow so the badges and the site follow it.
+  docs:
+    name: docs
+    if: github.event_name == 'push'
+    needs: [window, python, compatibility]
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/docs.yml

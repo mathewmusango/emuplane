@@ -78,4 +78,8 @@ def test_the_readme_points_at_the_docs_badges_and_the_workflow_publishes_them():
     assert "raw.githubusercontent.com" not in readme
     docs = DOCS.read_text(encoding="utf-8")
     assert "scripts/checks/badges.py" in docs
-    assert "workflow_run:" in docs
+    assert "workflow_call:" in docs
+    assert "workflow_run:" not in docs
+    for name in ("tests.yml", "compatibility.yml"):
+        caller = (ROOT / ".github" / "workflows" / name).read_text(encoding="utf-8")
+        assert "./.github/workflows/docs.yml" in caller

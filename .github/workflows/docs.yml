@@ -3,12 +3,8 @@ name: docs
 on:
   pull_request:
   push:
-    branches: [main]
     tags: ['v*']
-  workflow_run:
-    workflows: ["CI: Tests", "Compatibility: window"]
-    types: [completed]
-    branches: [main]
+  workflow_call:
   workflow_dispatch:
 
 permissions:
