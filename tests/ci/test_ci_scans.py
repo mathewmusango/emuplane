@@ -4,8 +4,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import yaml
+
 ROOT = Path(__file__).resolve().parent.parent.parent
-ZIZMOR = ROOT / ".github" / "workflows" / "zizmor.yml"
+WORKFLOWS = ROOT / ".github" / "workflows"
+ZIZMOR = WORKFLOWS / "zizmor.yml"
 COMPOSE = ROOT / ".github" / "workflows" / "stack-smoke.yml"
 
 
@@ -28,3 +31,16 @@ def test_compose_smoke_boots_the_reader_facing_stack():
     assert "http://127.0.0.1:4570/health" in text
     assert "http://127.0.0.1:4570/readyz" in text
     assert "http://127.0.0.1:4570/login" in text
+
+
+def test_every_checkout_keeps_credentials_off_the_disk():
+    offenders = []
+    for path in sorted(WORKFLOWS.glob("*.yml")):
+        document = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        for job in (document.get("jobs") or {}).values():
+            for step in job.get("steps") or []:
+                if "actions/checkout" not in (step.get("uses") or ""):
+                    continue
+                if (step.get("with") or {}).get("persist-credentials") is not False:
+                    offenders.append(path.name)
+    assert offenders == []

@@ -33,6 +33,8 @@ jobs:
       pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - name: Name the newest release in the claims
         id: bump
         run: |
@@ -48,17 +50,19 @@ jobs:
         if: steps.bump.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.bump.outputs.version }}
         run: |
           set -euo pipefail
-          branch="ci/badge-claims-v${{ steps.bump.outputs.version }}"
+          gh auth setup-git
+          branch="ci/badge-claims-v$VERSION"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch --create "$branch"
-          git commit --all --message "ci(badge): the claims name v${{ steps.bump.outputs.version }}"
+          git commit --all --message "ci(badge): the claims name v$VERSION"
           git push origin "$branch"
           gh pr create --base main --head "$branch" \
-            --title "ci: the badge claims name v${{ steps.bump.outputs.version }}" \
-            --body "The claims in \`.bestpractices.json\` still named the previous release. \`scripts/checks/badge.py --bump-versions\` moved the highest version mentioned onto **v${{ steps.bump.outputs.version }}**, ranges left intact.
+            --title "ci: the badge claims name v$VERSION" \
+            --body "The claims in \`.bestpractices.json\` still named the previous release. \`scripts/checks/badge.py --bump-versions\` moved the highest version mentioned onto **v$VERSION**, ranges left intact.
 
           Nothing else changed, and nothing was merged: the badge entry is re-saved separately with \`--push\` or the \`--urls\` link.
 
