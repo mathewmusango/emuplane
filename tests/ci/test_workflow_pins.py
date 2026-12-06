@@ -24,7 +24,7 @@ def test_every_action_reference_is_a_commit():
         f"{path.name}:{number} {reference}"
         for path in sorted(WORKFLOWS.glob("*.yml"))
         for number, reference in references(path)
-        if not PINNED.search(reference)
+        if not reference.startswith(("./", "$/")) and not PINNED.search(reference)
     ]
     assert not unpinned, "actions must be pinned to a 40-character commit: " + "; ".join(unpinned)
 
