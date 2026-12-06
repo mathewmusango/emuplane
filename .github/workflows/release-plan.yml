@@ -32,6 +32,7 @@ jobs:
           fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          persist-credentials: false
           fetch-depth: 0
           token: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
       - name: The version the closed issues imply
@@ -53,9 +54,11 @@ jobs:
         if: steps.decide.outputs.action != 'nothing'
         env:
           GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.decide.outputs.tag }}
         run: |
           set -euo pipefail
-          tag="${{ steps.decide.outputs.tag }}"
+          gh auth setup-git
+          tag="$TAG"
           if python3 scripts/release/changelog.py --version "$tag" --check; then
             echo "::notice::$tag is already in CHANGELOG.md"
             echo "prepared=false" >> "$GITHUB_OUTPUT"
@@ -106,9 +109,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.decide.outputs.tag }}
         run: |
           set -euo pipefail
-          tag="${{ steps.decide.outputs.tag }}"
+          tag="$TAG"
           python3 - "$tag" > body.md <<'PY'
           import pathlib, re, sys
 

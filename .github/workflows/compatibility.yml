@@ -24,6 +24,8 @@ jobs:
       ceiling: ${{ steps.window.outputs.ceiling }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.13'
@@ -46,6 +48,8 @@ jobs:
       EMULATOR_TAG: ${{ matrix.emulator }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.13'
@@ -62,7 +66,9 @@ jobs:
         run: pip install --quiet --require-hashes -r requirements.txt
       - name: Install pytest and the emulator's tree, by hash
         # One lock serves the window; it is the ceiling's, so a ceiling bump regenerates it.
-        run: pip install --quiet --require-hashes -r "tests/locks/emulator-v${{ needs.window.outputs.ceiling }}.txt"
+        env:
+          EMULATOR_CEILING: ${{ needs.window.outputs.ceiling }}
+        run: pip install --quiet --require-hashes -r "tests/locks/emulator-v${EMULATOR_CEILING}.txt"
       - name: Install what the emulator imports but does not declare
         run: pip install --quiet --require-hashes -r tests/requirements-test-extra.txt
       - name: Run the suite against this release
