@@ -1,4 +1,4 @@
-name: "Release: plan"
+name: "CD: Release plan"
 
 # Prepares a release as a pull request on `release/vX.Y.Z`, versioned from closed issues.
 on:

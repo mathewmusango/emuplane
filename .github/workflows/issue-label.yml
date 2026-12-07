@@ -1,4 +1,4 @@
-name: "Issue: carries a changelog label"
+name: "OPS: Issue label"
 
 # Every issue carries one changelog label; dependency bots are exempt.
 on:

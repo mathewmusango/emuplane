@@ -1,4 +1,4 @@
-name: "Release: tag on merge"
+name: "CD: Tag on merge"
 
 # Merging the release pull request tags its merge commit and dispatches the release.
 on:

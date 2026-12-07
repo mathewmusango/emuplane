@@ -1,4 +1,4 @@
-name: "PR: links an issue"
+name: "OPS: PR links an issue"
 
 # A pull request must say Closes #N; bots and release pull requests are exempt.
 on:

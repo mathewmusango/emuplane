@@ -1,4 +1,4 @@
-name: "CI: Best Practices"
+name: "OPS: Best Practices"
 
 # Compares the saved bestpractices.dev entry with `.bestpractices.json`.
 on:

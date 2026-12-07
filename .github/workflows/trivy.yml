@@ -1,4 +1,4 @@
-name: "CI: Trivy"
+name: "SEC: Trivy"
 
 # A report, not a gate: findings land in the Security tab and never fail the run.
 on:

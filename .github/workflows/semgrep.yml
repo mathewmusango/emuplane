@@ -1,4 +1,4 @@
-name: "CI: Semgrep"
+name: "SEC: Semgrep"
 
 on:
   push:
