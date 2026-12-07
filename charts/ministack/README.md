@@ -17,22 +17,23 @@ level.
 
 ## Usage
 
-The chart is distributed via a traditional
-[Helm repository](https://helm.sh/docs/topics/chart_repository/).
+The chart is distributed as an [OCI Artifact](https://helm.sh/docs/topics/registries/) as
+well as via a traditional [Helm repository](https://helm.sh/docs/topics/chart_repository/).
 
+- OCI Artifact: `oci://ghcr.io/mathewmusango/charts/ministack`
 - Helm Repository: `https://mathewmusango.github.io/emuplane/charts` with chart `ministack`
 
 ### Install
 
 ```console
-helm repo add emuplane https://mathewmusango.github.io/emuplane/charts
-helm repo update
-
-helm install ministack emuplane/ministack \
+helm install ministack oci://ghcr.io/mathewmusango/charts/ministack \
   --namespace ministack --create-namespace --take-ownership \
   --set namespace.create=true \
   --set persistence.enabled=true
 ```
+
+Pin a version with `--version X.Y.Z`, or install from the Helm repository with
+`helm repo add emuplane https://mathewmusango.github.io/emuplane/charts`.
 
 `namespace.create=true` labels the namespace `privileged`; `--take-ownership` adopts one that
 already exists.

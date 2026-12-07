@@ -1345,9 +1345,19 @@ def test_the_published_chart_set_is_consistent():
 def test_every_published_chart_has_a_readme():
     """Artifact Hub shows the chart's README on its package page, so the package must carry one."""
     for name in ("emuplane", "emuplane-bootstrap", "emuplane-gateway", "emuplane-web", "ministack"):
-        readme = CHARTS / name / "README.md"
-        assert readme.is_file(), readme
-        assert "helm install" in readme.read_text(encoding="utf-8"), readme
+        readme = (CHARTS / name / "README.md").read_text(encoding="utf-8")
+        assert readme, name
+        assert "helm install" in readme, name
+        assert f"oci://ghcr.io/mathewmusango/charts/{name}" in readme, name
+
+
+def test_the_release_pushes_the_charts_to_the_oci_registry():
+    """The tag publishes the charts as OCI artifacts, which is the primary install path."""
+    workflow = _load(ROOT / ".github" / "workflows" / "release.yml")
+    assert workflow["jobs"]["charts"]["permissions"]["packages"] == "write"
+    text = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    assert "oci://ghcr.io/${{ github.repository_owner }}/charts" in text
+    assert "helm push" in text
 
 
 def test_the_artifact_hub_claim_names_the_repository():

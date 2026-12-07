@@ -16,21 +16,22 @@ plane is split across releases.
 
 ## Usage
 
-The chart is distributed via a traditional
-[Helm repository](https://helm.sh/docs/topics/chart_repository/).
+The chart is distributed as an [OCI Artifact](https://helm.sh/docs/topics/registries/) as
+well as via a traditional [Helm repository](https://helm.sh/docs/topics/chart_repository/).
 
+- OCI Artifact: `oci://ghcr.io/mathewmusango/charts/emuplane-gateway`
 - Helm Repository: `https://mathewmusango.github.io/emuplane/charts` with chart `emuplane-gateway`
 
 ### Install
 
 ```console
-helm repo add emuplane https://mathewmusango.github.io/emuplane/charts
-helm repo update
-
-helm install emuplane-gateway emuplane/emuplane-gateway \
+helm install emuplane-gateway oci://ghcr.io/mathewmusango/charts/emuplane-gateway \
   --namespace emuplane \
   --set backendUrl=http://ministack.ministack.svc.cluster.local:4566
 ```
+
+Pin a version with `--version X.Y.Z`, or install from the Helm repository with
+`helm repo add emuplane https://mathewmusango.github.io/emuplane/charts`.
 
 ## Configuration
 
