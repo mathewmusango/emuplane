@@ -19,29 +19,41 @@ runs in both shapes. The emulator
 is always a separate chart: **one Helm release is one namespace**, so it cannot live in
 the umbrella.
 
-## From the chart repository
+## From the OCI registry
 
 ```bash
-helm repo add emuplane https://mathewmusango.github.io/emuplane/charts
-helm repo update
-
 # the emulator, in its own namespace
-helm install ministack emuplane/ministack \
+helm install ministack oci://ghcr.io/mathewmusango/charts/ministack \
   --namespace ministack --create-namespace --take-ownership \
   --set namespace.create=true \
   -f install/kubernetes/ministack/helm/values.yaml
 
 # the control plane, pointing at it (values from this repository)
-helm install emuplane emuplane/emuplane \
+helm install emuplane oci://ghcr.io/mathewmusango/charts/emuplane \
   --namespace emuplane --create-namespace \
   -f install/kubernetes/emuplane/helm/values.yaml
 ```
+
+Pin a release with `--version X.Y.Z`. The same versions are also in the Helm repository at
+`https://mathewmusango.github.io/emuplane/charts` for `helm repo add`.
 
 `global.backendUrl` is required — the chart has no emulator of its own. Both releases in
 one namespace use `http://ministack:4566`; across namespaces,
 `http://ministack.ministack.svc.cluster.local:4566`. `namespace.create` on the emulator
 labels its namespace `privileged` for the dind sidecar; `--take-ownership` adopts an
 existing one.
+
+## Artifact Hub
+
+`scripts/release/charts.py` copies [`artifacthub-repo.yml`](artifacthub-repo.yml) beside
+the generated `index.yaml`, so Artifact Hub can verify the publisher. Each chart carries a
+`README.md` for its package page. The repository is polled automatically after every docs
+deploy; the packages of earlier releases are fetched into the same directory first, so an
+index entry never outlives its `.tgz`.
+
+Each tagged release also pushes the five charts to `oci://ghcr.io/mathewmusango/charts/<chart>`.
+The index stays the fallback and the single Artifact Hub listing until OCI has five stable
+releases, then it is removed (#541).
 
 ## With Argo CD
 

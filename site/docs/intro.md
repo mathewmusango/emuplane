@@ -65,8 +65,8 @@ bearer token is minted once inside the container (`python /app/api_token.py`).
   emulator has no opinion about, MFA delete included.
 - [S3](/docs/guides/s3) — the pages, and what each one is allowed to claim.
 - [Running Kubernetes](/docs/deployment/kubernetes) — manifests, Kustomize, the
-  charts and an Argo CD Application, or `helm repo add emuplane` and install from
-  the published chart repository.
+  charts and an Argo CD Application, or install the published charts from
+  `oci://ghcr.io/mathewmusango/charts`.
 - [Coverage](/docs/reference/) — every service the emulator advertises, how many of
   its operations Emuplane tests, and a page for each one.
 - [Control API](/docs/reference/control-api) — the routes the console calls, and

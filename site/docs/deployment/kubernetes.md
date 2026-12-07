@@ -24,10 +24,10 @@ flowchart TD
   bootstrap -- backendUrl --> mini
 ```
 
-```bash
-helm repo add emuplane https://mathewmusango.github.io/emuplane/charts
-helm repo update
-```
+Charts install from the OCI registry at `oci://ghcr.io/mathewmusango/charts`. The same
+versions are also published to the Helm repository at
+`https://mathewmusango.github.io/emuplane/charts` if you prefer `helm repo add`. Pin a
+release with `--version X.Y.Z`.
 
 ## Install
 
@@ -40,7 +40,7 @@ helm repo update
 The console and the gateway in one process (default):
 
 ```bash
-helm install emuplane emuplane/emuplane \
+helm install emuplane oci://ghcr.io/mathewmusango/charts/emuplane \
   --namespace emuplane --create-namespace \
   --set global.backendUrl=http://ministack.ministack.svc.cluster.local:4566
 ```
@@ -51,7 +51,7 @@ helm install emuplane emuplane/emuplane \
 The gateway and console role charts, plus the bootstrap Job:
 
 ```bash
-helm install emuplane emuplane/emuplane \
+helm install emuplane oci://ghcr.io/mathewmusango/charts/emuplane \
   --namespace emuplane --create-namespace \
   --set global.microservices.enabled=true \
   --set global.backendUrl=http://ministack.ministack.svc.cluster.local:4566
@@ -62,9 +62,9 @@ Or install the components separately, after the emulator (see the emulator tab):
 ```bash
 kubectl create namespace emuplane
 
-helm install emuplane-bootstrap emuplane/emuplane-bootstrap --namespace emuplane
-helm install emuplane-gateway emuplane/emuplane-gateway --namespace emuplane
-helm install emuplane-web emuplane/emuplane-web --namespace emuplane
+helm install emuplane-bootstrap oci://ghcr.io/mathewmusango/charts/emuplane-bootstrap --namespace emuplane
+helm install emuplane-gateway oci://ghcr.io/mathewmusango/charts/emuplane-gateway --namespace emuplane
+helm install emuplane-web oci://ghcr.io/mathewmusango/charts/emuplane-web --namespace emuplane
 ```
 
   </TabItem>
@@ -104,7 +104,7 @@ EKS cluster's dynamic port is reachable from another pod. `dind.enabled` adds a 
   <TabItem value="helm" label="Helm">
 
 ```bash
-helm install ministack emuplane/ministack \
+helm install ministack oci://ghcr.io/mathewmusango/charts/ministack \
   --namespace ministack --create-namespace --take-ownership \
   --set namespace.create=true \
   --set dind.enabled=true \

@@ -62,12 +62,14 @@ podman-compose --env-file .env.all -f docker-compose.all.yml up -d
   <TabItem value="kubernetes" label="Kubernetes">
 
 ```bash
-helm upgrade emuplane emuplane/emuplane \
+helm upgrade emuplane oci://ghcr.io/mathewmusango/charts/emuplane \
+  --version X.Y.Z \
   --namespace emuplane --reuse-values \
   --set emuplane.image.tag=0.14.0
 ```
 
-`emuplane.image` is the umbrella's all-in-one workload. In Microservice mode, the
+Replace `X.Y.Z` with the chart release you are moving to. `emuplane.image` is the umbrella's
+all-in-one workload. In Microservice mode, the
 same version goes on `emuplane-web.image.tag`, `emuplane-gateway.image.tag` and
 `emuplane-bootstrap.image.tag`. Under Argo CD, move the Application's
 `targetRevision` instead.
@@ -101,12 +103,13 @@ When the microservices were installed individually, upgrade each release in the 
 order:
 
 ```bash
-helm repo update
-helm upgrade ministack emuplane/ministack --namespace ministack --reuse-values
-helm upgrade emuplane-bootstrap emuplane/emuplane-bootstrap --namespace emuplane --reuse-values
-helm upgrade emuplane-gateway emuplane/emuplane-gateway --namespace emuplane --reuse-values
-helm upgrade emuplane-web emuplane/emuplane-web --namespace emuplane --reuse-values
+helm upgrade ministack oci://ghcr.io/mathewmusango/charts/ministack --version X.Y.Z --namespace ministack --reuse-values
+helm upgrade emuplane-bootstrap oci://ghcr.io/mathewmusango/charts/emuplane-bootstrap --version X.Y.Z --namespace emuplane --reuse-values
+helm upgrade emuplane-gateway oci://ghcr.io/mathewmusango/charts/emuplane-gateway --version X.Y.Z --namespace emuplane --reuse-values
+helm upgrade emuplane-web oci://ghcr.io/mathewmusango/charts/emuplane-web --version X.Y.Z --namespace emuplane --reuse-values
 ```
+
+Replace `X.Y.Z` with the chart release you are moving to.
 
 Nothing has to be deleted first: the Job's name carries a hash of its inputs, so a new
 release is a new Job and the old one goes with it.

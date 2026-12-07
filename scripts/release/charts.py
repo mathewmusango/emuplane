@@ -7,8 +7,10 @@
 `--check` is the gate: every published chart exists, is named for the repository
 rather than for a folder, and carries the release the docs serve. `--destination`
 builds the umbrella's dependencies, packages each chart there and writes
-`index.yaml`, merging the index already published so an older release stays
-installable.
+`index.yaml`. The packages the published index already lists are fetched into the
+same directory first, so an older release stays installable; one that can no longer
+be fetched is dropped rather than left as a dangling entry. `artifacthub-repo.yml`
+is copied beside the index, which is where Artifact Hub reads the publisher claim.
 """
 
 from __future__ import annotations
@@ -16,6 +18,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -26,6 +29,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
 HELM = ROOT / "charts"
 UMBRELLA = HELM / "emuplane"
+METADATA = HELM / "artifacthub-repo.yml"
 # What a user installs by name.
 PUBLISHED = (
     "emuplane",
@@ -39,6 +43,11 @@ URL = "https://mathewmusango.github.io/emuplane/charts"
 
 NAME = re.compile(r"^name:[ \t]*(\S+)[ \t]*$", re.MULTILINE)
 VERSION = re.compile(r"^version:[ \t]*\"?(\d+\.\d+\.\d+)\"?[ \t]*$", re.MULTILINE)
+PACKAGE = re.compile(r"^[ \t]*-[ \t]+(\S+\.tgz)[ \t]*$", re.MULTILINE)
+REPOSITORY_ID = re.compile(
+    r"^repositoryID:[ \t]*([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})[ \t]*$",
+    re.MULTILINE,
+)
 
 
 def dependencies(text: str) -> list[dict[str, str]]:
@@ -95,6 +104,22 @@ def check() -> list[str]:
             problems.append(f"emuplane: {name} has an unknown alias {alias}")
         if dep.get("version") != version:
             problems.append(f"emuplane: {name} is pinned at {dep.get('version')}, site serves {version}")
+    problems += metadata_problems()
+    return problems
+
+
+def metadata_problems() -> list[str]:
+    """The Artifact Hub file is what turns the published repository into a claimed one."""
+    if not METADATA.is_file():
+        return ["no artifacthub-repo.yml in charts/"]
+    text = METADATA.read_text(encoding="utf-8")
+    problems: list[str] = []
+    if not REPOSITORY_ID.search(text):
+        problems.append("artifacthub-repo.yml: no repositoryID")
+    if not re.search(r"^owners:[ \t]*$", text, re.MULTILINE) or not re.search(
+        r"^[ \t]+-[ \t]+name:[ \t]*\S", text, re.MULTILINE
+    ):
+        problems.append("artifacthub-repo.yml: no owners")
     return problems
 
 
@@ -108,6 +133,32 @@ def fetch(url: str, destination: Path) -> bool:
     return True
 
 
+def carry_previous(url: str, destination: Path) -> int:
+    """Fetch the packages the published index lists, so an older release stays installable."""
+    with tempfile.TemporaryDirectory() as scratch:
+        previous = Path(scratch) / "index.yaml"
+        if not fetch(f"{url.rstrip('/')}/index.yaml", previous):
+            return 0
+        carried = 0
+        for listed in PACKAGE.findall(previous.read_text(encoding="utf-8")):
+            if listed.startswith(("http://", "https://")):
+                address = listed
+            else:
+                address = f"{url.rstrip('/')}/{listed.lstrip('/')}"
+            name = address.rsplit("/", 1)[-1]
+            if (destination / name).exists():
+                continue
+            try:
+                with urllib.request.urlopen(address, timeout=30) as response:
+                    (destination / name).write_bytes(response.read())
+            except (urllib.error.URLError, OSError) as error:
+                # A version the site no longer serves is dropped, not indexed as a 404.
+                print(f"charts: dropping {name} ({error})", file=sys.stderr)
+                continue
+            carried += 1
+        return carried
+
+
 def package(destination: Path, url: str, merge: bool) -> int:
     destination.mkdir(parents=True, exist_ok=True)
     subprocess.run(["helm", "dependency", "build", str(UMBRELLA)], check=True)
@@ -117,13 +168,11 @@ def package(destination: Path, url: str, merge: bool) -> int:
             check=True,
             stdout=subprocess.DEVNULL,
         )
-    with tempfile.TemporaryDirectory() as scratch:
-        previous = Path(scratch) / "index.yaml"
-        args = ["helm", "repo", "index", str(destination), "--url", url]
-        if merge and fetch(f"{url.rstrip('/')}/index.yaml", previous):
-            args += ["--merge", str(previous)]
-        subprocess.run(args, check=True)
-    print(f"charts: {len(PUBLISHED)} packaged into {destination}, index at {url}")
+    carried = carry_previous(url, destination) if merge else 0
+    # Every file in the directory is indexed, so an entry can never outlive its package.
+    subprocess.run(["helm", "repo", "index", str(destination), "--url", url], check=True)
+    shutil.copyfile(METADATA, destination / METADATA.name)
+    print(f"charts: {len(PUBLISHED)} packaged, {carried} carried over, index at {url}")
     return 0
 
 
