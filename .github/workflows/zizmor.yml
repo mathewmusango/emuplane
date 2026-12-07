@@ -1,4 +1,4 @@
-name: "CI: Zizmor"
+name: "SEC: Zizmor"
 
 # GitHub Actions security analysis; findings land in the Security tab.
 on:

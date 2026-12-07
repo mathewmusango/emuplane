@@ -1,4 +1,4 @@
-name: "Release: Image"
+name: "CD: Release"
 
 # Builds, scans and publishes the image on a `vX.Y.Z` tag, pushes the charts to the OCI
 # registry, then publishes the GitHub release.

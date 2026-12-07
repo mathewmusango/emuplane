@@ -1,4 +1,4 @@
-name: "CI: ZAP"
+name: "SEC: ZAP"
 
 # A passive baseline scan of the console: the spider plus ZAP's passive rules,
 # never an active scan. The report is an artifact, not a gate.

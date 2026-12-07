@@ -1,4 +1,4 @@
-name: "CI: Kubesec"
+name: "SEC: Kubesec"
 
 # Report-only scan of the rendered chart: what Helm emits is what is scored, so
 # there is no committed manifest copy to drift.

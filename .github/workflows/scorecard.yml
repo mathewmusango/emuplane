@@ -1,4 +1,4 @@
-name: "CI: Scorecard"
+name: "SEC: Scorecard"
 
 # The OpenSSF supply-chain score, published so the README badge and the Security tab agree.
 on:
