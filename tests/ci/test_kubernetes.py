@@ -1285,11 +1285,14 @@ def test_every_chart_carries_the_publisher_metadata():
     """Artifact Hub reads these; every chart names the same publisher and icon."""
     for name in ("emuplane", "ministack", "emuplane-bootstrap", "emuplane-gateway", "emuplane-web"):
         chart = _load(CHARTS / name / "Chart.yaml")
-        assert chart["home"] == "https://github.com/mathewmusango/emuplane", name
+        assert chart["home"] == "https://mathewmusango.github.io/emuplane/", name
         assert chart["icon"] == "https://mathewmusango.github.io/emuplane/img/mark.png", name
         assert chart["maintainers"] == [
             {"name": "Mathew Musango", "url": "https://mathewmusango.github.io/my-portfolio/"}
         ], name
+        links = chart["annotations"]["artifacthub.io/links"]
+        for link in ("documentation", "source", "support"):
+            assert f"- name: {link}" in links, name
 
 
 def test_every_chart_shares_the_search_keywords():
@@ -1337,6 +1340,20 @@ def test_the_published_chart_set_is_consistent():
         text=True,
     )
     assert result.returncode == 0, result.stderr
+
+
+def test_every_published_chart_has_a_readme():
+    """Artifact Hub shows the chart's README on its package page, so the package must carry one."""
+    for name in ("emuplane", "emuplane-bootstrap", "emuplane-gateway", "emuplane-web", "ministack"):
+        readme = CHARTS / name / "README.md"
+        assert readme.is_file(), readme
+        assert "helm install" in readme.read_text(encoding="utf-8"), readme
+
+
+def test_the_artifact_hub_claim_names_the_repository():
+    text = (CHARTS / "artifacthub-repo.yml").read_text(encoding="utf-8")
+    assert "repositoryID: a87590ff-0b55-4226-a111-bb1ba0f2d122" in text
+    assert "name: mathewmusango" in text
 
 
 def test_a_chart_that_waits_for_ministack_may_reach_it():

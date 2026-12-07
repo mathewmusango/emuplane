@@ -1,0 +1,6 @@
+# Artifact Hub repository metadata. It is copied beside index.yaml at packaging
+# time, which is where Artifact Hub reads the publisher claim.
+repositoryID: a87590ff-0b55-4226-a111-bb1ba0f2d122
+owners:
+  - name: mathewmusango
+    email: musangomathew@gmail.com

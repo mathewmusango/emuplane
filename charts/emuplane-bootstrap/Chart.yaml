@@ -4,9 +4,17 @@ description: The first-setup Job that creates Emuplane's own tables
 type: application
 version: 0.14.0
 appVersion: "0.14.0"
-home: https://github.com/mathewmusango/emuplane
+home: https://mathewmusango.github.io/emuplane/
 sources:
   - https://github.com/mathewmusango/emuplane
+annotations:
+  artifacthub.io/links: |
+    - name: documentation
+      url: https://mathewmusango.github.io/emuplane/docs/intro/
+    - name: source
+      url: https://github.com/mathewmusango/emuplane
+    - name: support
+      url: https://github.com/mathewmusango/emuplane/issues
 keywords:
   - aws
   - emulator

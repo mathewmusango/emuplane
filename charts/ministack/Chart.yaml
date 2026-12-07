@@ -4,10 +4,20 @@ description: MiniStack, the local AWS emulator Emuplane fronts
 type: application
 version: 0.14.0
 appVersion: "1.5.46"
-home: https://github.com/mathewmusango/emuplane
+home: https://mathewmusango.github.io/emuplane/
 sources:
   - https://github.com/mathewmusango/emuplane
   - https://github.com/ministackorg/ministack
+annotations:
+  artifacthub.io/links: |
+    - name: documentation
+      url: https://mathewmusango.github.io/emuplane/docs/intro/
+    - name: source
+      url: https://github.com/mathewmusango/emuplane
+    - name: upstream
+      url: https://github.com/ministackorg/ministack
+    - name: support
+      url: https://github.com/mathewmusango/emuplane/issues
 keywords:
   - aws
   - emulator

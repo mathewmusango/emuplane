@@ -43,6 +43,14 @@ one namespace use `http://ministack:4566`; across namespaces,
 labels its namespace `privileged` for the dind sidecar; `--take-ownership` adopts an
 existing one.
 
+## Artifact Hub
+
+`scripts/release/charts.py` copies [`artifacthub-repo.yml`](artifacthub-repo.yml) beside
+the generated `index.yaml`, so Artifact Hub can verify the publisher. Each chart carries a
+`README.md` for its package page. The repository is polled automatically after every docs
+deploy; the packages of earlier releases are fetched into the same directory first, so an
+index entry never outlives its `.tgz`.
+
 ## With Argo CD
 
 One Application per install, in [`install/kubernetes/`](../install/kubernetes/):
