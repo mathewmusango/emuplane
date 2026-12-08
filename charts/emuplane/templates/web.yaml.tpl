@@ -21,8 +21,9 @@ spec:
         app.kubernetes.io/name: web
         app.kubernetes.io/part-of: emuplane
         emuplane.io/role-console: "true"
-{{- with $v.podAnnotations }}
       annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/shared.yaml.tpl") . | sha256sum }}
+{{- with $v.podAnnotations }}
 {{ toYaml . | indent 8 }}
 {{- end }}
     spec:

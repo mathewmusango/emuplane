@@ -121,6 +121,8 @@ def check() -> list[str]:
         return problems + ["the umbrella chart is missing"]
     if dependencies(umbrella.read_text(encoding="utf-8")):
         problems.append("emuplane: carries chart dependencies; the components are templates")
+    if (UMBRELLA / "charts").exists():
+        problems.append("emuplane: charts/emuplane/charts holds vendored packages; remove them")
     for name in RETIRED:
         if (HELM / name).exists():
             problems.append(f"{name}: a retired chart still exists at charts/{name}")
@@ -207,6 +209,9 @@ def signing() -> list[str]:
 
 def package(destination: Path, url: str, merge: bool) -> int:
     destination.mkdir(parents=True, exist_ok=True)
+    # A stale vendored package would be rendered as a subchart and shipped inside the
+    # umbrella, so a build never starts with one.
+    shutil.rmtree(UMBRELLA / "charts", ignore_errors=True)
     # A package left behind by a retired chart would be indexed again, so remove
     # the ones this run no longer publishes before the index is written.
     for stale in destination.glob("*.tgz"):

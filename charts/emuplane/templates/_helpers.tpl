@@ -113,6 +113,7 @@ emuplane-gateway
 {{/* The Job name carries a hash of what shapes it, so a new release creates a new Job. */}}
 {{- define "emuplane.bootstrap.jobName" -}}
 {{- $bootstrap := .Values.bootstrap | default dict -}}
-{{- $seed := printf "%s|%s/%s|%s|%s|%s|%v|%v" .Release.Name (dig "image" "repository" "" $bootstrap) (dig "image" "tag" "" $bootstrap) (include "emuplane.backendUrl" .) (include "emuplane.configMapName" .) (dig "serviceAccount" "name" "emuplane-bootstrap" $bootstrap) (dig "appArmorProfile" "" $bootstrap) (dig "extraEnv" list $bootstrap) (dig "job" "backoffLimit" 0 $bootstrap) -}}
-{{- printf "emuplane-bootstrap-%s" (sha256sum $seed | trunc 10) -}}
+{{- $config := include (print $.Template.BasePath "/shared.yaml.tpl") . | sha256sum -}}
+{{- $seed := printf "%s|%s/%s|%s|%s|%s|%s|%v|%v" .Release.Name (dig "image" "repository" "" $bootstrap) (dig "image" "tag" "" $bootstrap) (include "emuplane.backendUrl" .) (include "emuplane.configMapName" .) (dig "serviceAccount" "name" "emuplane-bootstrap" $bootstrap) (dig "appArmorProfile" "" $bootstrap) (dig "extraEnv" list $bootstrap) (dig "job" "backoffLimit" 0 $bootstrap) -}}
+{{- printf "emuplane-bootstrap-%s" (sha256sum (printf "%s|%s" $seed $config) | trunc 10) -}}
 {{- end }}

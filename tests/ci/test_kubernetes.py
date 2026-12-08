@@ -237,6 +237,8 @@ def test_the_bootstrap_job_name_changes_with_the_release():
     assert first.startswith("emuplane-bootstrap-")
     assert name() == first, "an unchanged re-sync must not create a second Job"
     assert name("--set", "bootstrap.image.tag=0.0.0-bootstrap") != first
+    # The shared config shapes the first setup too, so a config change is a new Job.
+    assert name("--set", "global.mail.host=smtp.workload.com") != first
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
@@ -525,7 +527,7 @@ def test_a_cilium_provider_renders_a_cilium_policy():
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
 def test_pod_annotations_reach_the_pod_template():
-    """A pre-created Secret has no checksum, so a pod annotation is the rotation hook."""
+    """The shared config/secret is chart-generated, so its checksum rolls the pods."""
     for block, name in (("web", "emuplane-web"), ("gateway", "emuplane-gateway")):
         deployment = _deployment(
             _umbrella("--set-json", block + '.podAnnotations={"example.com/note":"rotated"}'),
@@ -533,7 +535,16 @@ def test_pod_annotations_reach_the_pod_template():
         )
         annotations = deployment["spec"]["template"]["metadata"]["annotations"]
         assert annotations["example.com/note"] == "rotated", block
-        assert "checksum/config" not in annotations, block
+        assert annotations["checksum/config"], block
+
+    before = _deployment(_umbrella(), "emuplane-gateway")
+    after = _deployment(
+        _umbrella("--set", "global.mail.host=smtp.workload.com"), "emuplane-gateway"
+    )
+    assert (
+        before["spec"]["template"]["metadata"]["annotations"]["checksum/config"]
+        != after["spec"]["template"]["metadata"]["annotations"]["checksum/config"]
+    )
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
@@ -1151,11 +1162,14 @@ def test_every_chart_carries_a_timezone():
 
 
 def test_every_chart_carries_the_publisher_metadata():
-    """Artifact Hub reads these; every chart names the same publisher and icon."""
+    """Artifact Hub reads these; every chart names the same publisher and a shipped icon."""
+    image_root = "https://mathewmusango.github.io/emuplane/img/"
     for chart in _charts():
         manifest = _load(chart / "Chart.yaml")
         assert manifest["home"] == "https://mathewmusango.github.io/emuplane/", chart
-        assert manifest["icon"] == "https://mathewmusango.github.io/emuplane/img/mark.png", chart
+        icon = manifest["icon"]
+        assert icon.startswith(image_root), chart
+        assert (ROOT / "site/static/img" / icon[len(image_root):]).is_file(), chart
         assert manifest["maintainers"] == [
             {"name": "Mathew Musango", "url": "https://mathewmusango.github.io/my-portfolio/"}
         ], chart
