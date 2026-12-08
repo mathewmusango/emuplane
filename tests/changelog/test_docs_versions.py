@@ -60,6 +60,17 @@ def test_the_release_plan_bumps_the_docs_tag_before_freezing():
     )
 
 
+def test_the_release_plan_regenerates_the_chart_artifacts_before_freezing():
+    """The values bump edits values.yaml, which both generated artifacts derive from."""
+    plan = (ROOT / ".github" / "workflows" / "release-plan.yml").read_text(encoding="utf-8")
+    write = plan[plan.index("Write the section on a release branch"):]
+    write = write[: write.index("Open or update the release pull request")]
+    freeze = write.index("npm --prefix site run version")
+    for script in ("chart_schema.py --write", "chart_docs.py --write"):
+        assert script in write, f"release-plan never runs {script}, so the release PR fails its gates"
+        assert write.index(script) < freeze, f"{script} runs after the freeze, which copies the page stale"
+
+
 def test_the_rewrite_covers_both_forms_and_keeps_the_suffix():
     text = (
         "`ghcr.io/mathewmusango/emuplane` / `0.13.0`\n"
