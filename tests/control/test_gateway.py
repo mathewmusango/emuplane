@@ -11,6 +11,24 @@ LOCATION = (
 )
 
 
+def test_the_public_path_prefix_is_stripped():
+    from core import net
+
+    assert net.strip_path_prefix("/gateway/s3?x=1", "/gateway") == "/s3?x=1"
+    assert net.strip_path_prefix("/gateway", "/gateway") == "/"
+    assert net.strip_path_prefix("/other", "/gateway") == "/other"
+    assert net.strip_path_prefix("/gatewayfoo", "/gateway") == "/gatewayfoo"
+
+
+def test_the_path_prefix_comes_from_the_environment(monkeypatch):
+    from core import net
+
+    monkeypatch.setenv("EP_GATEWAY_PATH_PREFIX", "/gateway/")
+    assert net.gateway_path_prefix() == "/gateway"
+    monkeypatch.delenv("EP_GATEWAY_PATH_PREFIX")
+    assert net.gateway_path_prefix() == ""
+
+
 def test_a_create_is_forwarded_and_the_name_is_claimed(control, gateway):
     status, _headers, body = s3(gateway, "PUT", "/gw-created-bucket")
     assert status == 200, body
