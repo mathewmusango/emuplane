@@ -1,0 +1,149 @@
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: mathewmusango
+spec:
+  type: team
+  profile:
+    displayName: Mathew Musango
+  children: []
+---
+apiVersion: backstage.io/v1alpha1
+kind: Domain
+metadata:
+  name: cloud-emulation
+  description: Systems that emulate cloud services locally.
+spec:
+  owner: mathewmusango
+---
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: emuplane
+  description: Accounts, keys, console and gateway that make an AWS emulator usable by more than one person.
+  tags:
+    - aws
+    - emulator
+    - kubernetes
+    - helm
+    - python
+spec:
+  owner: mathewmusango
+  domain: cloud-emulation
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: emuplane-web
+  title: Emuplane console and control API
+  description: The web role image serving the control API and the built React console on port 4570.
+  tags:
+    - python
+    - react
+    - cloudscape
+    - aws
+    - emulator
+  annotations:
+    github.com/project-slug: mathewmusango/emuplane
+  links:
+    - title: Control API reference
+      url: https://mathewmusango.github.io/emuplane/docs/reference/control-api/
+    - title: Console guide
+      url: https://mathewmusango.github.io/emuplane/docs/getting-started/console/
+    - title: Documentation
+      url: https://mathewmusango.github.io/emuplane/
+    - title: Container image
+      url: https://github.com/mathewmusango/emuplane/pkgs/container/emuplane
+    - title: Releases
+      url: https://github.com/mathewmusango/emuplane/releases
+    - title: Changelog
+      url: https://github.com/mathewmusango/emuplane/blob/main/CHANGELOG.md
+spec:
+  type: service
+  owner: mathewmusango
+  lifecycle: production
+  system: emuplane
+  providesApis:
+    - emuplane-control-api
+  dependsOn:
+    - component:default/emuplane-gateway
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: emuplane-gateway
+  title: Emuplane gateway
+  description: The gateway role image on port 4571, authenticating callers and proxying signed requests to the emulator.
+  tags:
+    - python
+    - aws
+    - emulator
+    - s3
+  annotations:
+    github.com/project-slug: mathewmusango/emuplane
+  links:
+    - title: Limitations
+      url: https://mathewmusango.github.io/emuplane/docs/reference/limits/
+    - title: Documentation
+      url: https://mathewmusango.github.io/emuplane/
+spec:
+  type: service
+  owner: mathewmusango
+  lifecycle: production
+  system: emuplane
+  dependsOn:
+    - resource:default/ministack
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: emuplane-bootstrap
+  title: Emuplane bootstrap job
+  description: One-shot job that applies bootstrap/template.yml to the emulator, creating the store's tables.
+  tags:
+    - python
+    - cloudformation
+    - aws
+  annotations:
+    github.com/project-slug: mathewmusango/emuplane
+  links:
+    - title: Documentation
+      url: https://mathewmusango.github.io/emuplane/
+spec:
+  type: job
+  owner: mathewmusango
+  lifecycle: production
+  system: emuplane
+  dependsOn:
+    - resource:default/ministack
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: emuplane-control-api
+  description: Control API served by the console, described by openapi.json.
+spec:
+  type: openapi
+  owner: mathewmusango
+  lifecycle: production
+  system: emuplane
+  definition:
+    $text: https://raw.githubusercontent.com/mathewmusango/emuplane/main/openapi.json
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: ministack
+  title: MiniStack (AWS emulator)
+  description: Upstream AWS emulator that Emuplane fronts; the tested support window lives in compatibility.json.
+  tags:
+    - aws
+    - emulator
+  links:
+    - title: Compatibility matrix
+      url: https://mathewmusango.github.io/emuplane/docs/reference/compatibility/
+spec:
+  type: emulator
+  owner: mathewmusango
+  system: emuplane
