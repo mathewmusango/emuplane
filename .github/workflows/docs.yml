@@ -68,6 +68,7 @@ jobs:
           npm run compatibility
           npm run coverage
           npm run changelog
+          python3 ../scripts/services_manifest.py --check
           python3 ../scripts/release/chart_docs.py --check
           git diff --exit-code -- docs src/pages/changelog.md
       - name: Package the Helm charts into the site
