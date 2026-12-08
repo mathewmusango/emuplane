@@ -46,6 +46,8 @@ on the credential's account and region, and the emulator decides the rest. With
 `AUTH=true` the emulator verifies every signature and trusts the root key Emuplane
 signs with, so by default the gateway stays a router with an authorisation rule rather
 than an authenticator; `EP_GATEWAY_AUTH=on` makes it verify SigV4 itself (next section).
+The Helm charts set it to `on` for every workload, so a Kubernetes install is always
+behind the verifier; the variable is a compose-only switch.
 The control's service calls take this path too, so a console read takes the same region
 rule as a tool's.
 

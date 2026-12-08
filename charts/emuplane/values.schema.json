@@ -406,15 +406,6 @@
           "default": "",
           "type": "string"
         },
-        "auth": {
-          "properties": {
-            "enabled": {
-              "default": false,
-              "type": "boolean"
-            }
-          },
-          "type": "object"
-        },
         "backendHost": {
           "default": "",
           "type": "string"

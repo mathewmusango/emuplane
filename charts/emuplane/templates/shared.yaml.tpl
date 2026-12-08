@@ -11,7 +11,7 @@ data:
   EP_CONSOLE_URL: {{ include "emuplane.consoleUrl" . | quote }}
   EP_GATEWAY_URL: {{ include "emuplane.gatewayUrl" . | quote }}
   EP_GATEWAY_PATH_PREFIX: {{ .Values.exposure.gateway.pathPrefix | quote }}
-  EP_GATEWAY_AUTH: {{ ternary "on" "off" (dig "auth" "enabled" true .Values.global) | quote }}
+  EP_GATEWAY_AUTH: "on"
   EP_STARTUP_WAIT_SECONDS: {{ .Values.global.startupWaitSeconds | quote }}
   EP_POLL_SECONDS: {{ .Values.global.pollSeconds | quote }}
   TZ: {{ .Values.global.timezone | quote }}
