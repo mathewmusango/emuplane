@@ -20,7 +20,7 @@ the public URLs. A full URL in a host value is used as-is.
 
 | Value | Default |
 | --- | --- |
-| `global.auth.enabled` | `true` |
+| `global.auth.enabled` | `false` |
 | `global.backendUrl` | `""` |
 | `global.backendHost` | `""` |
 | `global.clientUrl` | `""` |

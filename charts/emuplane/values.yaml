@@ -2,9 +2,11 @@
 # component reads; a component's own key overrides the global one when set.
 
 global:
-  # The gateway verifies SigV4 credentials; off trusts the emulator's local calls.
+  # The gateway can verify SigV4 credentials, but the console and the gateway must
+  # share one control key first (#491/#492). Until then the split deployment's own
+  # health poll is refused, so the default stays off.
   auth:
-    enabled: true
+    enabled: false
   # The emulator's Service. Required: the emulator is its own chart and
   # namespace (`ministack` by default), so this chart always has to be told
   # where it is.
