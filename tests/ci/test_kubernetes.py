@@ -293,6 +293,232 @@ def test_the_gateway_renders_its_install():
     assert env["EP_STORE_URL"] == "http://ministack.ministack.svc.cluster.local:4566"
 
 
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_a_load_balancer_service_can_keep_the_client_ip():
+    """`externalTrafficPolicy` is only valid on a LoadBalancer; the default stays `Cluster`."""
+
+    def service(*settings):
+        result = subprocess.run(
+            [
+                shutil.which("helm"),
+                "template",
+                "gateway",
+                str(CHARTS / "emuplane-gateway"),
+                "--set",
+                "exposure.type=loadBalancer",
+                *settings,
+            ],
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 0, result.stderr
+        documents = [document for document in yaml.safe_load_all(result.stdout) if document]
+        return next(document for document in documents if document["kind"] == "Service")
+
+    assert service()["spec"]["externalTrafficPolicy"] == "Cluster"
+    assert (
+        service("--set", "service.externalTrafficPolicy=Local")["spec"]["externalTrafficPolicy"]
+        == "Local"
+    )
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_a_created_gateway_takes_allowed_routes_on_every_listener():
+    """A private Gateway admits routes by `allowedRoutes`; the chart puts it on each listener."""
+
+    def listeners(*settings):
+        result = subprocess.run(
+            [
+                shutil.which("helm"),
+                "template",
+                "gateway",
+                str(CHARTS / "emuplane-gateway"),
+                "--set",
+                "exposure.type=gateway",
+                "--set",
+                "exposure.host=gateway.example.com",
+                "--set",
+                "exposure.gateway.allowedRoutes.namespaces.from=All",
+                *settings,
+            ],
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 0, result.stderr
+        documents = [document for document in yaml.safe_load_all(result.stdout) if document]
+        rendered = next(document for document in documents if document["kind"] == "Gateway")
+        return rendered["spec"]["listeners"]
+
+    (http,) = listeners()
+    assert http["allowedRoutes"] == {"namespaces": {"from": "All"}}
+
+    # TLS on adds a redirect listener; it must admit the same routes as the one it redirects to.
+    https, redirect = listeners("--set", "exposure.tls.enabled=true")
+    assert (https["name"], redirect["name"]) == ("https", "http")
+    for listener in (https, redirect):
+        assert listener["allowedRoutes"] == {"namespaces": {"from": "All"}}
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+@pytest.mark.parametrize(
+    ("chart", "release", "route"),
+    (
+        ("emuplane-gateway", "gateway", "gateway-gateway"),
+        ("emuplane-web", "console", "console-console"),
+        ("ministack", "emulator", "emulator-api"),
+    ),
+)
+def test_each_standalone_chart_can_expose_its_service_on_a_gateway(chart, release, route):
+    """The standalone charts share the exposure block, so each front its own Service."""
+    result = subprocess.run(
+        [
+            shutil.which("helm"),
+            "template",
+            release,
+            str(CHARTS / chart),
+            "--set",
+            "exposure.type=gateway",
+            "--set",
+            f"exposure.host={chart}.example.com",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    documents = [document for document in yaml.safe_load_all(result.stdout) if document]
+    assert any(document["kind"] == "Gateway" for document in documents)
+    rendered = next(
+        document
+        for document in documents
+        if document["kind"] == "HTTPRoute" and document["metadata"]["name"] == route
+    )
+    assert rendered["spec"]["hostnames"] == [f"{chart}.example.com"]
+
+
+def _umbrella_exposure(*settings):
+    """Render the umbrella at `exposure.type=gateway`; the base args supply the store address."""
+    result = subprocess.run(
+        [
+            shutil.which("helm"),
+            "template",
+            "emuplane",
+            str(CHARTS / "emuplane"),
+            "--set",
+            "global.backendUrl=http://ministack:4566",
+            "--set",
+            "exposure.type=gateway",
+            "--set",
+            "exposure.consoleHost=console.example.com",
+            "--set",
+            "exposure.gatewayHost=gateway.example.com",
+            *settings,
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    return [document for document in yaml.safe_load_all(result.stdout) if document]
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_the_umbrella_gateway_exposure_routes_each_host():
+    """`exposure.type=gateway` creates the Gateway and one route per public host."""
+    documents = _umbrella_exposure()
+    created = next(document for document in documents if document["kind"] == "Gateway")
+    assert created["spec"]["gatewayClassName"] == "cilium"
+    assert created["spec"]["listeners"] == [{"name": "http", "protocol": "HTTP", "port": 80}]
+
+    routes = {
+        document["metadata"]["name"]: document
+        for document in documents
+        if document["kind"] == "HTTPRoute"
+    }
+    assert routes["emuplane-console"]["spec"]["hostnames"] == ["console.example.com"]
+    assert routes["emuplane-console"]["spec"]["rules"][0]["backendRefs"] == [
+        {"name": "emuplane", "port": 4570}
+    ]
+    assert routes["emuplane-gateway"]["spec"]["hostnames"] == ["gateway.example.com"]
+    assert routes["emuplane-gateway"]["spec"]["rules"][0]["backendRefs"] == [
+        {"name": "emuplane", "port": 4571}
+    ]
+    assert "matches" not in routes["emuplane-gateway"]["spec"]["rules"][0]
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_one_host_gateway_exposure_needs_a_path_prefix():
+    """One hostname carries both services only under a prefix; without one the chart refuses."""
+    routes = {
+        document["metadata"]["name"]: document
+        for document in _umbrella_exposure(
+            "--set",
+            "exposure.gatewayHost=",
+            "--set",
+            "exposure.gateway.pathPrefix=/gateway",
+        )
+        if document["kind"] == "HTTPRoute"
+    }
+    proxy = routes["emuplane-gateway"]
+    assert proxy["spec"]["hostnames"] == ["console.example.com"]
+    assert proxy["spec"]["rules"][0]["matches"] == [
+        {"path": {"type": "PathPrefix", "value": "/gateway"}}
+    ]
+
+    refused = subprocess.run(
+        [
+            shutil.which("helm"),
+            "template",
+            "emuplane",
+            str(CHARTS / "emuplane"),
+            "--set",
+            "global.backendUrl=http://ministack:4566",
+            "--set",
+            "exposure.type=gateway",
+            "--set",
+            "exposure.consoleHost=console.example.com",
+            "--set",
+            "exposure.gatewayHost=",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert refused.returncode != 0
+    assert "pathPrefix" in refused.stderr
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_umbrella_gateway_tls_grants_its_secret_and_redirects_http():
+    """A chart-owned Gateway terminates TLS from cilium-secrets and redirects the HTTP listener."""
+    documents = _umbrella_exposure(
+        "--set",
+        "exposure.tls.enabled=true",
+        "--set",
+        "exposure.gateway.allowedRoutes.namespaces.from=All",
+    )
+    created = next(document for document in documents if document["kind"] == "Gateway")
+    listeners = created["spec"]["listeners"]
+    assert [listener["name"] for listener in listeners] == ["https", "http"]
+    for listener in listeners:
+        assert listener["allowedRoutes"] == {"namespaces": {"from": "All"}}
+    assert listeners[0]["tls"] == {
+        "mode": "Terminate",
+        "certificateRefs": [{"name": "emuplane-tls", "namespace": "cilium-secrets"}],
+    }
+
+    grant = next(document for document in documents if document["kind"] == "ReferenceGrant")
+    assert grant["metadata"]["namespace"] == "cilium-secrets"
+    assert grant["spec"]["to"] == [{"group": "", "kind": "Secret", "name": "emuplane-tls"}]
+
+    routes = {
+        document["metadata"]["name"]: document
+        for document in documents
+        if document["kind"] == "HTTPRoute"
+    }
+    assert routes["emuplane-redirect"]["spec"]["hostnames"] == [
+        "console.example.com",
+        "gateway.example.com",
+    ]
+
+
 def test_the_console_can_be_installed_alone():
     """The console's Application and Helm values are one set, against the gateway's Service."""
     application = _load(INSTALLS / "web/argo-cd/application.yaml")
@@ -1342,6 +1568,23 @@ def test_the_published_chart_set_is_consistent():
     assert result.returncode == 0, result.stderr
 
 
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_every_chart_lints_with_its_values_schema():
+    """`helm lint` validates the default values against the schema the chart now ships."""
+    for name in ("emuplane", "emuplane-bootstrap", "emuplane-gateway", "emuplane-web", "ministack"):
+        settings = (
+            ("--set", "global.backendUrl=http://ministack:4566")
+            if name == "emuplane"
+            else ()
+        )
+        result = subprocess.run(
+            [shutil.which("helm"), "lint", str(CHARTS / name), *settings],
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 0, result.stderr
+
+
 def test_every_published_chart_has_a_readme():
     """Artifact Hub shows the chart's README on its package page, so the package must carry one."""
     for name in ("emuplane", "emuplane-bootstrap", "emuplane-gateway", "emuplane-web", "ministack"):
@@ -1355,9 +1598,13 @@ def test_the_release_pushes_the_charts_to_the_oci_registry():
     """The tag publishes the charts as OCI artifacts, which is the primary install path."""
     workflow = _load(ROOT / ".github" / "workflows" / "release.yml")
     assert workflow["jobs"]["charts"]["permissions"]["packages"] == "write"
+    assert workflow["jobs"]["charts"]["permissions"]["id-token"] == "write"
     text = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
     assert "oci://ghcr.io/${{ github.repository_owner }}/charts" in text
     assert "helm push" in text
+    # Artifact Hub reads a cosign signature on the OCI chart the same way it reads a .prov.
+    assert "cosign sign --yes" in text
+    assert "ghcr.io/${GITHUB_REPOSITORY_OWNER}/charts/" in text
 
 
 def test_the_artifact_hub_claim_names_the_repository():

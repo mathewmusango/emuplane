@@ -13,10 +13,9 @@ Applications live in [`install/kubernetes/`](../install/kubernetes/).
 | [`emuplane-bootstrap`](emuplane-bootstrap/) | the first-setup Job that creates the control's tables |
 | [`ministack`](ministack/) | the emulator and its volume |
 
-The umbrella renders the all-in-one image, or Microservice mode
-(`global.microservices.enabled=true`, the gateway and console charts); the bootstrap Job
-runs in both shapes. The emulator
-is always a separate chart: **one Helm release is one namespace**, so it cannot live in
+The umbrella renders the role charts (Microservices, the Kubernetes standard) or the
+all-in-one image (the single-process alternative); the bootstrap Job runs in both shapes.
+The emulator is always a separate chart: **one Helm release is one namespace**, so it cannot live in
 the umbrella.
 
 ## From the OCI registry
@@ -51,6 +50,16 @@ the generated `index.yaml`, so Artifact Hub can verify the publisher. Each chart
 deploy; the packages of earlier releases are fetched into the same directory first, so an
 index entry never outlives its `.tgz`.
 
+Each chart is packaged with a `values.schema.json` derived from its `values.yaml`, so Helm
+validates an install and Artifact Hub reports the values schema;
+`scripts/release/chart_schema.py --check` fails when the two drift. The Helm values page's
+tables are generated from the same `values.yaml` files by
+`scripts/release/chart_docs.py --write`; `--check` fails on drift too. The OCI copies are
+signed keyless with cosign at release time, which is what Artifact Hub reads for a signed
+package. The HTTP index can also carry `helm package --sign` provenance files when
+`HELM_SIGN_KEY` and `HELM_SIGN_KEYRING` are set, but that path needs a managed PGP key, so
+it is not enabled yet; the cosign signature on the OCI copies is the default.
+
 Each tagged release also pushes the five charts to `oci://ghcr.io/mathewmusango/charts/<chart>`.
 The index stays the fallback and the single Artifact Hub listing until OCI has five stable
 releases, then it is removed (#541).
@@ -82,7 +91,8 @@ deployment usually sets:
 
 | Value | Default | Chart |
 | --- | --- | --- |
-| `global.backendUrl` | `""` — required | emuplane |
+| `global.backendUrl` | `""` — required unless `global.backendHost` is set | emuplane |
+| `global.backendHost` | `""` → `http://<host>` when `backendUrl` is empty | emuplane |
 | `global.microservices.enabled` | `false` (all-in-one); `true` = Microservice mode | emuplane |
 | `global.configMapName` / `global.secretName` | `""` → `<release>-config` / `<release>-secrets` | emuplane |
 | `global.appArmorProfile` | `""` (the field is omitted) | all |
@@ -90,7 +100,8 @@ deployment usually sets:
 | `global.store.account` / `global.store.region` | `111111111111` / `us-east-1` | emuplane |
 | `global.mail.host` | `""` (mail off) | emuplane |
 | `global.networkPolicy.enabled` | `false` | emuplane |
-| `exposure.type` | `none` (ClusterIP, port-forward) | emuplane |
+| `exposure.type` | `none` (`none`, `loadBalancer`, `gateway`; ClusterIP by default) | emuplane |
+| `service.type` | `ClusterIP` (per control chart) | control charts |
 | `autoscaling.enabled` | `false` | emuplane, emuplane-gateway, emuplane-web |
 | `podDisruptionBudget.enabled` | `false` | control charts, ministack |
 | `image.repository` / `image.tag` | the role image at the release | all |
@@ -103,6 +114,15 @@ deployment usually sets:
 
 `networkPolicy.ingress` / `egress` are rule lists; `networkPolicy.provider: cilium`
 renders a `CiliumNetworkPolicy` from the `networkPolicy.cilium.*` rules instead.
+
+Every chart except `emuplane-bootstrap` carries the same `exposure` block: `none`,
+`loadBalancer`, or `gateway`. With `parentRefs` set, the chart renders routes only and
+attaches them to an existing Gateway in any namespace (the parent owns TLS); with no
+`parentRefs` it creates its own Gateway (`<release>-gw`). The `gatewayClassName` is
+provider-neutral (Cilium, NGINX, Traefik, Istio, Envoy Gateway, …) because the templates use
+only standard Gateway API objects. With TLS enabled a chart-owned Gateway also renders an
+HTTP listener and a 301 redirect route. LoadBalancer services keep `externalTrafficPolicy:
+Cluster` — `Local` can drop with Cilium's L2 leader election.
 
 ## Ordering
 

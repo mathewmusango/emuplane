@@ -1,12 +1,3 @@
-{{- $scheme := ternary "https" "http" .Values.exposure.tls.enabled }}
-{{- $consoleDefault := "http://localhost:4570" }}
-{{- $gatewayDefault := "http://localhost:4571" }}
-{{- if eq .Values.exposure.type "ingress" }}
-{{- $consoleDefault = printf "%s://%s" $scheme .Values.exposure.consoleHost }}
-{{- $gatewayDefault = printf "%s://%s" $scheme .Values.exposure.gatewayHost }}
-{{- end }}
-{{- $consoleUrl := default $consoleDefault .Values.global.consoleUrl }}
-{{- $gatewayUrl := default $gatewayDefault .Values.global.gatewayUrl }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -17,11 +8,10 @@ data:
   EP_BACKEND_URL: {{ include "emuplane.backendUrl" . | quote }}
   EP_STORE_ACCOUNT: {{ .Values.global.store.account | quote }}
   EP_STORE_REGION: {{ .Values.global.store.region | quote }}
-  # The addresses a browser and a client use. These defaults assume a local
-  # `kubectl port-forward`; with `exposure.type=ingress` they take the hosts
-  # below instead.
-  EP_CONSOLE_URL: {{ $consoleUrl | quote }}
-  EP_GATEWAY_URL: {{ $gatewayUrl | quote }}
+  EP_CONSOLE_URL: {{ include "emuplane.consoleUrl" . | quote }}
+  EP_GATEWAY_URL: {{ include "emuplane.gatewayUrl" . | quote }}
+  EP_GATEWAY_PATH_PREFIX: {{ .Values.exposure.gateway.pathPrefix | quote }}
+  EP_GATEWAY_AUTH: {{ ternary "on" "off" (dig "auth" "enabled" true .Values.global) | quote }}
   EP_STARTUP_WAIT_SECONDS: {{ .Values.global.startupWaitSeconds | quote }}
   EP_POLL_SECONDS: {{ .Values.global.pollSeconds | quote }}
   TZ: {{ .Values.global.timezone | quote }}

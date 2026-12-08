@@ -1,0 +1,57 @@
+"""A chart's values schema is derived from its values, so the two cannot drift.
+
+Artifact Hub reads `values.schema.json` from the package and Helm validates an
+install against it; a hand-written schema would silently describe an older
+values file, so `scripts/release/chart_schema.py --check` regenerates it in
+memory and compares.
+"""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent.parent
+CHARTS = ROOT / "charts"
+SCRIPT = ROOT / "scripts" / "release" / "chart_schema.py"
+PUBLISHED = ("emuplane", "emuplane-bootstrap", "emuplane-gateway", "emuplane-web", "ministack")
+
+
+def _schema(name: str) -> dict:
+    return json.loads((CHARTS / name / "values.schema.json").read_text(encoding="utf-8"))
+
+
+def test_the_committed_schemas_match_their_values():
+    result = subprocess.run(
+        [sys.executable, str(SCRIPT), "--check"],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
+
+
+def test_every_published_chart_carries_a_draft_07_object_schema():
+    for name in PUBLISHED:
+        schema = _schema(name)
+        assert schema["$schema"] == "http://json-schema.org/draft-07/schema#", name
+        assert schema["type"] == "object", name
+        assert schema["properties"], name
+
+
+def test_the_umbrella_schema_names_its_blocks():
+    """The install sets `global` plus one block per component, so the schema must accept them."""
+    properties = _schema("emuplane")["properties"]
+    for key in ("global", "exposure", "emuplane", "emuplane-bootstrap", "emuplane-gateway", "emuplane-web"):
+        assert key in properties, key
+
+
+def test_a_value_that_has_two_valid_shapes_is_not_narrowed():
+    """A network policy port is an integer by default and a string in Cilium's shape."""
+    port = (
+        _schema("emuplane")["properties"]["global"]["properties"]["networkPolicy"]
+        ["properties"]["ingress"]["items"]["properties"]["ports"]["items"]["properties"]["port"]
+    )
+    assert port["type"] == ["integer", "string"]
+    assert port["default"] == 4570

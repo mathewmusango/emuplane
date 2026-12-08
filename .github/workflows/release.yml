@@ -66,6 +66,7 @@ jobs:
     permissions:
       contents: read
       packages: write
+      id-token: write
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -74,6 +75,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Install the chart schema parser
+        # The packaging gate checks values.schema.json against values.yaml.
+        run: pip install --quiet --require-hashes -r tests/requirements-schema.txt
       - name: Package the charts at this tag
         run: python3 scripts/release/charts.py --no-merge --destination dist/charts
       - name: Sign in to the registry
@@ -81,8 +85,14 @@ jobs:
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ACTOR: ${{ github.actor }}
         run: echo "$REGISTRY_TOKEN" | helm registry login ghcr.io -u "$ACTOR" --password-stdin
-      - name: Push each chart
-        # A version is written once: a re-run skips a tag that already exists.
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Sign in with Docker so cosign can attach the signature
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: echo "$REGISTRY_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+      - name: Push and sign each chart
+        # A version is written once: a re-run skips a tag that already exists but still signs it.
         run: |
           set -euo pipefail
           shopt -s nullglob
@@ -92,10 +102,11 @@ jobs:
             version="${stem#"$name"-}"
             if helm show chart "$OCI_REPOSITORY/$name" --version "$version" >/dev/null 2>&1; then
               echo "already published: $OCI_REPOSITORY/$name:$version"
-              continue
+            else
+              helm push "$package" "$OCI_REPOSITORY"
+              echo "published: $OCI_REPOSITORY/$name:$version"
             fi
-            helm push "$package" "$OCI_REPOSITORY"
-            echo "published: $OCI_REPOSITORY/$name:$version"
+            cosign sign --yes "ghcr.io/${GITHUB_REPOSITORY_OWNER}/charts/$name:$version"
           done
 
   image:

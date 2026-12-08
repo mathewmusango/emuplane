@@ -2,11 +2,17 @@
 # component reads; a component's own key overrides the global one when set.
 
 global:
+  # The gateway verifies SigV4 credentials; off trusts the emulator's local calls.
+  auth:
+    enabled: true
   # The emulator's Service. Required: the emulator is its own chart and
   # namespace (`ministack` by default), so the umbrella always has to be told
   # where it is. A component's own `backendUrl` overrides this.
   backendUrl: ""
   # backendUrl: http://ministack.ministack.svc.cluster.local:4566
+  # A host[:port] derives backendUrl as http://<host>.
+  backendHost: ""
+  # backendHost: ministack.ministack.svc.cluster.local:4566
   # The gateway address the console calls.
   clientUrl: ""
   # clientUrl: http://emuplane-gateway:4571
@@ -171,6 +177,7 @@ emuplane:
   podDisruptionBudget:
     enabled: false
     minAvailable: 1
+    maxUnavailable: ""
   # The HPA owns the replica count when it is on. The all-in-one image keeps
   # sessions in memory, so scale it only behind sticky routing.
   autoscaling:
@@ -183,6 +190,24 @@ emuplane:
   # podAnnotations:
   #   reloader.stakater.com/auto: "true"
   podAnnotations: {}
+  replicaCount: 1
+  terminationGracePeriodSeconds: 30
+  # Seconds to sleep in a preStop hook; 0 disables it.
+  preStopSleepSeconds: 0
+  automountServiceAccountToken: false
+  podSecurityContext: {}
+  containerSecurityContext: {}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  topologySpreadConstraints: []
+  priorityClassName: ""
+  service:
+    type: ClusterIP
+    annotations: {}
+    externalTrafficPolicy: Cluster
+    loadBalancerIP: ""
+    loadBalancerSourceRanges: []
 
 emuplane-web:
   clientUrl: ""
@@ -212,11 +237,32 @@ emuplane-web:
   podDisruptionBudget:
     enabled: false
     minAvailable: 1
+    maxUnavailable: ""
   autoscaling:
     enabled: false
     minReplicas: 1
     maxReplicas: 3
     targetCPUUtilizationPercentage: 80
+  replicaCount: 1
+  terminationGracePeriodSeconds: 30
+  preStopSleepSeconds: 0
+  automountServiceAccountToken: false
+  podSecurityContext: {}
+  containerSecurityContext: {}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  topologySpreadConstraints: []
+  priorityClassName: ""
+  service:
+    type: ClusterIP
+    annotations: {}
+    externalTrafficPolicy: Cluster
+    loadBalancerIP: ""
+    loadBalancerSourceRanges: []
+  # Standalone exposure; the umbrella's top-level `exposure` owns the app routes.
+  exposure:
+    type: none
 
 emuplane-gateway:
   backendUrl: ""
@@ -246,11 +292,32 @@ emuplane-gateway:
   podDisruptionBudget:
     enabled: false
     minAvailable: 1
+    maxUnavailable: ""
   autoscaling:
     enabled: false
     minReplicas: 1
     maxReplicas: 3
     targetCPUUtilizationPercentage: 80
+  replicaCount: 1
+  terminationGracePeriodSeconds: 30
+  preStopSleepSeconds: 0
+  automountServiceAccountToken: false
+  podSecurityContext: {}
+  containerSecurityContext: {}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  topologySpreadConstraints: []
+  priorityClassName: ""
+  service:
+    type: ClusterIP
+    annotations: {}
+    externalTrafficPolicy: Cluster
+    loadBalancerIP: ""
+    loadBalancerSourceRanges: []
+  # Standalone exposure; the umbrella's top-level `exposure` owns the app routes.
+  exposure:
+    type: none
 
 emuplane-bootstrap:
   backendUrl: ""
@@ -295,6 +362,11 @@ emuplane-bootstrap:
   #   nodeAffinity: {}
   priorityClassName: ""
   # priorityClassName: high-priority
+  topologySpreadConstraints: []
+  terminationGracePeriodSeconds: 30
+  automountServiceAccountToken: false
+  podSecurityContext: {}
+  containerSecurityContext: {}
   serviceAccount:
     create: true
     name: ""
@@ -304,13 +376,12 @@ emuplane-bootstrap:
     #   example.com/annotation: value
 
 # How clients reach the console (:4570) and gateway (:4571). One of:
-#   ingress - an Ingress with a host per port.
-#   none    - ClusterIP only; reach it with `kubectl port-forward`.
-# Gateway API and LoadBalancer exposure come after the next release.
+#   none         - ClusterIP only; reach it with `kubectl port-forward`.
+#   loadBalancer - the all-in-one Service is a LoadBalancer; Microservice mode sets
+#                  `emuplane-web.service.type`/`emuplane-gateway.service.type`.
+#   gateway      - a Gateway API Gateway + HTTPRoutes (Cilium by default).
 exposure:
   type: none
-  className: ""
-  # className: nginx
   consoleHost: ""
   # consoleHost: emuplane.example.com
   gatewayHost: ""
@@ -319,3 +390,37 @@ exposure:
     enabled: false
     secretName: ""
     # secretName: emuplane-tls
+    # Empty resolves to cilium-secrets; the Gateway may reference it across
+    # namespaces through a generated ReferenceGrant.
+    secretNamespace: ""
+    # secretNamespace: cilium-secrets
+  gateway:
+    # With no parentRefs the chart creates this Gateway; parentRefs means routes only.
+    create: true
+    name: ""
+    # name: emuplane-gateway
+    className: cilium
+    # Any installed GatewayClass: cilium, nginx, traefik, istio, envoy-gateway.
+    annotations: {}
+    addresses: []
+    # addresses:
+    #   - type: IPAddress
+    #     value: 10.10.0.230
+    allowedRoutes: {}
+    # allowedRoutes:
+    #   namespaces:
+    #     from: All
+    redirectHosts: []
+    # Extra hosts on the HTTP->HTTPS redirect route (shared Gateway).
+    # redirectHosts:
+    #   - ministack.management.com
+    # With gatewayHost empty, serve the gateway on consoleHost under this prefix.
+    pathPrefix: ""
+    # pathPrefix: /gateway
+    parentRefs: []
+    # The parent Gateway may live in another namespace; its allowedRoutes must
+    # permit this release namespace.
+    # parentRefs:
+    #   - name: shared-gateway
+    #     namespace: cilium-gateways
+    #     sectionName: https

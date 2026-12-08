@@ -1,10 +1,53 @@
 # The emulator's Service. The default is the emulator chart's own namespace;
 # `global.backendUrl` from the umbrella overrides it.
-backendUrl: http://ministack.ministack.svc.cluster.local:4566
+backendUrl: ""
+# backendUrl: http://ministack.ministack.svc.cluster.local:4566
+# A host[:port] derives backendUrl as http://<host>.
+backendHost: ""
+# backendHost: ministack.ministack.svc.cluster.local:4566
+# Verify SigV4 at the gateway.
+auth:
+  enabled: true
 # The public addresses the console and gateway display; the umbrella derives them
 # from `exposure` and puts them in the shared ConfigMap.
-consoleUrl: http://localhost:4570
-gatewayUrl: http://localhost:4571
+consoleUrl: ""
+# consoleUrl: http://localhost:4570
+gatewayUrl: ""
+# gatewayUrl: http://localhost:4571
+# A host derives the URL; a full URL is used as-is.
+consoleHost: ""
+# consoleHost: console.example.com
+gatewayHost: ""
+# gatewayHost: gateway.example.com
+# none | loadBalancer | gateway
+exposure:
+  type: none
+  host: ""
+  # host: gateway.example.com
+  # Serve this chart under a path on a shared host.
+  pathPrefix: ""
+  # pathPrefix: /gateway
+  gateway:
+    # With no parentRefs the chart creates this Gateway; parentRefs means routes only.
+    create: true
+    name: ""
+    className: cilium
+    # Any installed GatewayClass: cilium, nginx, traefik, istio, envoy-gateway.
+    annotations: {}
+    addresses: []
+    allowedRoutes: {}
+    # allowedRoutes:
+    #   namespaces:
+    #     from: All
+    parentRefs: []
+    # The parent Gateway may live in another namespace; its allowedRoutes must
+    # permit this release namespace.
+  tls:
+    enabled: false
+    secretName: ""
+    # Empty resolves to cilium-secrets; a generated ReferenceGrant covers a
+    # cross-namespace Secret.
+    secretNamespace: ""
 
 store:
   account: "111111111111"
@@ -79,6 +122,7 @@ serviceAccount:
 podDisruptionBudget:
   enabled: false
   minAvailable: 1
+  maxUnavailable: ""
 
 # The HPA owns the replica count when it is on. The gateway is stateless, but
 # with `EP_GATEWAY_AUTH` on the control key is minted on first use, so two
@@ -88,6 +132,26 @@ autoscaling:
   minReplicas: 1
   maxReplicas: 3
   targetCPUUtilizationPercentage: 80
+
+replicaCount: 1
+terminationGracePeriodSeconds: 30
+# Seconds to sleep in a preStop hook; 0 disables it.
+preStopSleepSeconds: 0
+automountServiceAccountToken: false
+podSecurityContext: {}
+containerSecurityContext: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}
+topologySpreadConstraints: []
+priorityClassName: ""
+
+service:
+  type: ClusterIP
+  annotations: {}
+  externalTrafficPolicy: Cluster
+  loadBalancerIP: ""
+  loadBalancerSourceRanges: []
 
 networkPolicy:
   enabled: false

@@ -12,7 +12,7 @@ in the same namespace or separate ones; the emulator's `docker:dind` sidecar nee
 flowchart TD
   subgraph control["emuplane · namespace emuplane · baseline"]
     umbrella["umbrella chart: ConfigMap, Secret"]
-    umbrella --> workload["all-in-one, or gateway + web"]
+    umbrella --> workload["gateway + web (standard), or all-in-one"]
     umbrella --> bootstrap["bootstrap Job"]
   end
   subgraph emulator["ministack · namespace ministack · privileged"]
@@ -29,24 +29,27 @@ versions are also published to the Helm repository at
 `https://mathewmusango.github.io/emuplane/charts` if you prefer `helm repo add`. Pin a
 release with `--version X.Y.Z`.
 
+Every chart ships a `values.schema.json`, so `helm install` refuses a value whose type
+contradicts the default instead of rendering a manifest the pod cannot use. The OCI
+copies are signed keyless with cosign at release time:
+
+```bash
+cosign verify ghcr.io/mathewmusango/charts/emuplane:X.Y.Z \
+  --certificate-identity-regexp 'https://github.com/mathewmusango/emuplane/.*' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
 ## Install
+
+Kubernetes standardizes on **Microservices** (the gateway and console role charts); the
+all-in-one image remains the single-process alternative. The exposure, auth and URL values
+are the same in both shapes.
 
 <Tabs groupId="k8s-component" defaultValue="emuplane">
   <TabItem value="emuplane" label="emuplane (control)">
 
-<Tabs groupId="installation-shape" defaultValue="full">
-  <TabItem value="full" label="One image">
-
-The console and the gateway in one process (default):
-
-```bash
-helm install emuplane oci://ghcr.io/mathewmusango/charts/emuplane \
-  --namespace emuplane --create-namespace \
-  --set global.backendUrl=http://ministack.ministack.svc.cluster.local:4566
-```
-
-  </TabItem>
-  <TabItem value="microservices" label="Microservices">
+<Tabs groupId="installation-shape" defaultValue="microservices">
+  <TabItem value="microservices" label="Microservices (standard)">
 
 The gateway and console role charts, plus the bootstrap Job:
 
@@ -65,6 +68,17 @@ kubectl create namespace emuplane
 helm install emuplane-bootstrap oci://ghcr.io/mathewmusango/charts/emuplane-bootstrap --namespace emuplane
 helm install emuplane-gateway oci://ghcr.io/mathewmusango/charts/emuplane-gateway --namespace emuplane
 helm install emuplane-web oci://ghcr.io/mathewmusango/charts/emuplane-web --namespace emuplane
+```
+
+  </TabItem>
+  <TabItem value="full" label="One image (alternative)">
+
+The console and the gateway in one process, for a small install:
+
+```bash
+helm install emuplane oci://ghcr.io/mathewmusango/charts/emuplane \
+  --namespace emuplane --create-namespace \
+  --set global.backendUrl=http://ministack.ministack.svc.cluster.local:4566
 ```
 
   </TabItem>
@@ -132,13 +146,84 @@ The Application installs the chart in `ministack` with dind, a headless Service 
 
 ## Reach the console and gateway
 
-`exposure.type` is `none` (ClusterIP, the default) or `ingress` (one host per port). With
-`none`:
+`exposure.type` is `none` (ClusterIP, the default), `loadBalancer` (the all-in-one
+Service is a LoadBalancer), or `gateway` (a Gateway API Gateway + HTTPRoutes, Cilium by
+default). With `none`:
 
 ```bash
 kubectl -n emuplane port-forward service/emuplane 4570 4571    # one image
 kubectl -n emuplane port-forward service/emuplane-web 4570 &   # Microservices
 kubectl -n emuplane port-forward service/emuplane-gateway 4571
+```
+
+With `loadBalancer` in Microservice mode, set `emuplane-web.service.type=LoadBalancer`
+and `emuplane-gateway.service.type=LoadBalancer` as well. With `gateway`, both hostnames
+are required; TLS defaults to a Secret in `cilium-secrets`, and the chart generates the
+`ReferenceGrant` when that differs from the release namespace:
+
+```yaml
+exposure:
+  type: gateway
+  consoleHost: console.example.com
+  gatewayHost: gateway.example.com
+  tls:
+    enabled: true
+    secretName: emuplane-tls
+    secretNamespace: ""       # cilium-secrets
+```
+
+The Secret must already exist in `secretNamespace`; the chart does not issue certificates.
+A cross-namespace reference gets a generated Cilium/Gateway API `ReferenceGrant`.
+
+`exposure.gateway.create=true` (the default) provisions the Gateway and the routes. To use a
+Gateway you already run — in this namespace or another — set `parentRefs`; the chart then
+renders the routes only (and `create` is implied false):
+
+```yaml
+exposure:
+  type: gateway
+  consoleHost: console.example.com
+  gatewayHost: gateway.example.com
+  gateway:
+    parentRefs:
+      - name: shared
+        namespace: edge
+```
+
+The parent Gateway's `allowedRoutes` must permit this release namespace, and it owns TLS:
+leave `exposure.tls.enabled=false`. `exposure.gateway.className` is the installed
+GatewayClass and is provider-neutral — Cilium, NGINX, Traefik, Istio and Envoy Gateway all
+work; the chart renders only standard `Gateway`, `HTTPRoute` and `ReferenceGrant` objects.
+
+For a shared Gateway, set `allowedRoutes` once on the release that owns it:
+
+```yaml
+  gateway:
+    allowedRoutes:
+      namespaces:
+        from: All
+```
+
+Routes-only releases then set only `parentRefs` (use `sectionName: https` when the parent
+also has an HTTP listener). Gateway names default to `<release>-gw`. When TLS is enabled
+and the chart owns the Gateway, it also adds an HTTP listener on port 80 and a 301 redirect
+route to HTTPS; list any extra shared-Gateway hosts in `gateway.redirectHosts`. Keep
+LoadBalancer `externalTrafficPolicy: Cluster` (the default); `Local` can drop packets with
+Cilium's L2 leader election.
+
+The standalone `emuplane-gateway`, `emuplane-web` and `ministack` charts take the same
+`exposure` block with `exposure.host` as their own hostname.
+
+One domain is enough: leave `gatewayHost` empty and set a path prefix. The console and
+`/api` stay on `/`, the gateway is served at `/gateway`, and the gateway strips the prefix
+after verifying the client's SigV4 signature before forwarding to the emulator:
+
+```yaml
+exposure:
+  type: gateway
+  consoleHost: emuplane.example.com
+  gateway:
+    pathPrefix: /gateway
 ```
 
 ## Ordering

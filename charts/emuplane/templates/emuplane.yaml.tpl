@@ -11,7 +11,7 @@ metadata:
     argocd.argoproj.io/sync-wave: "2"
 spec:
 {{- if not .Values.emuplane.autoscaling.enabled }}
-  replicas: 1
+  replicas: {{ .Values.emuplane.replicaCount }}
 {{- end }}
   selector:
     matchLabels:
@@ -28,16 +28,38 @@ spec:
 {{ toYaml . | indent 8 }}
 {{- end }}
     spec:
-      automountServiceAccountToken: false
+      automountServiceAccountToken: {{ .Values.emuplane.automountServiceAccountToken }}
       serviceAccountName: {{ default "emuplane" .Values.emuplane.serviceAccount.name }}
+{{- $podSecurityContext := dict "runAsNonRoot" true "seccompProfile" (dict "type" "RuntimeDefault") }}
+{{- $podSecurityContext = mergeOverwrite $podSecurityContext (default dict .Values.emuplane.podSecurityContext) }}
       securityContext:
-        runAsNonRoot: true
-        seccompProfile:
-          type: RuntimeDefault
+{{ toYaml $podSecurityContext | indent 8 }}
 {{- with (default (dig "appArmorProfile" "" (.Values.global | default dict)) .Values.emuplane.appArmorProfile) }}
         appArmorProfile:
           type: {{ . }}
 {{- end }}
+      terminationGracePeriodSeconds: {{ .Values.emuplane.terminationGracePeriodSeconds }}
+{{- if .Values.emuplane.priorityClassName }}
+      priorityClassName: {{ .Values.emuplane.priorityClassName | quote }}
+{{- end }}
+{{- with .Values.emuplane.nodeSelector }}
+      nodeSelector:
+{{ toYaml . | indent 8 }}
+{{- end }}
+{{- with .Values.emuplane.tolerations }}
+      tolerations:
+{{ toYaml . | indent 8 }}
+{{- end }}
+{{- with .Values.emuplane.affinity }}
+      affinity:
+{{ toYaml . | indent 8 }}
+{{- end }}
+{{- with .Values.emuplane.topologySpreadConstraints }}
+      topologySpreadConstraints:
+{{ toYaml . | indent 8 }}
+{{- end }}
+{{- $containerSecurityContext := dict "allowPrivilegeEscalation" false "readOnlyRootFilesystem" true "capabilities" (dict "drop" (list "ALL")) }}
+{{- $containerSecurityContext = mergeOverwrite $containerSecurityContext (default dict .Values.emuplane.containerSecurityContext) }}
       initContainers:
         - name: wait-for-ministack
           image: "{{ .Values.emuplane.image.repository }}:{{ .Values.emuplane.image.tag }}"
@@ -59,10 +81,7 @@ spec:
                   print(f"wait-for-ministack: {url} unreachable", file=sys.stderr, flush=True)
                   raise SystemExit(1)
           securityContext:
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            capabilities:
-              drop: ["ALL"]
+{{ toYaml $containerSecurityContext | indent 12 }}
       containers:
         - name: emuplane
           image: "{{ .Values.emuplane.image.repository }}:{{ .Values.emuplane.image.tag }}"
@@ -105,11 +124,14 @@ spec:
               port: console
             initialDelaySeconds: 20
             periodSeconds: 20
+{{- if gt (int .Values.emuplane.preStopSleepSeconds) 0 }}
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", {{ .Values.emuplane.preStopSleepSeconds | quote }}]
+{{- end }}
           securityContext:
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            capabilities:
-              drop: ["ALL"]
+{{ toYaml $containerSecurityContext | indent 12 }}
           resources:
 {{ toYaml .Values.emuplane.resources | indent 12 }}
           volumeMounts:

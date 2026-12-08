@@ -8,10 +8,11 @@
 <p align="center">
   <a href="https://mathewmusango.github.io/emuplane/"><img src="https://img.shields.io/badge/documentation-emuplane-blue" alt="Documentation"></a>
   <a href="https://github.com/mathewmusango/emuplane/pkgs/container/emuplane"><img src="https://img.shields.io/badge/ghcr.io-emuplane-blue?logo=github" alt="ghcr.io"></a>
-  <a href="https://github.com/mathewmusango/emuplane/actions/workflows/tests.yml"><img src="https://mathewmusango.github.io/emuplane/badges/python.svg" alt="python: the tested interpreters"></a>
-  <a href="https://github.com/mathewmusango/emuplane/actions/workflows/compatibility.yml"><img src="https://mathewmusango.github.io/emuplane/badges/mini-stack.svg" alt="MiniStack: the supported releases"></a>
+  <a href="https://artifacthub.io/packages/search?repo=emuplane"><img src="https://img.shields.io/endpoint?url=https://artifacthub.io/badge/repository/emuplane" alt="Artifact Hub"></a>
   <a href="https://www.bestpractices.dev/projects/16933"><img src="https://www.bestpractices.dev/projects/16933/badge" alt="OpenSSF Best Practices"></a>
   <a href="https://securityscorecards.dev/viewer/?uri=github.com/mathewmusango/emuplane"><img src="https://api.securityscorecards.dev/projects/github.com/mathewmusango/emuplane/badge" alt="OpenSSF Scorecard"></a>
+  <a href="https://github.com/mathewmusango/emuplane/actions/workflows/compatibility.yml"><img src="https://mathewmusango.github.io/emuplane/badges/mini-stack.svg" alt="MiniStack: the supported releases"></a>
+  <a href="https://github.com/mathewmusango/emuplane/actions/workflows/tests.yml"><img src="https://mathewmusango.github.io/emuplane/badges/python.svg" alt="python: the tested interpreters"></a>
   <img src="https://img.shields.io/badge/license-MIT-blue" alt="License">
 </p>
 

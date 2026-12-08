@@ -22,7 +22,7 @@ spec:
         emuplane.io/role-bootstrap: "true"
     spec:
       restartPolicy: OnFailure
-      automountServiceAccountToken: false
+      automountServiceAccountToken: {{ .Values.automountServiceAccountToken }}
       serviceAccountName: {{ default "emuplane-bootstrap" .Values.serviceAccount.name }}
 {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
@@ -31,14 +31,15 @@ spec:
 {{- if .Values.priorityClassName }}
       priorityClassName: {{ .Values.priorityClassName | quote }}
 {{- end }}
+{{- $podSecurityContext := dict "runAsNonRoot" true "seccompProfile" (dict "type" "RuntimeDefault") }}
+{{- $podSecurityContext = mergeOverwrite $podSecurityContext (default dict .Values.podSecurityContext) }}
       securityContext:
-        runAsNonRoot: true
-        seccompProfile:
-          type: RuntimeDefault
+{{ toYaml $podSecurityContext | indent 8 }}
 {{- with (default (dig "appArmorProfile" "" (.Values.global | default dict)) .Values.appArmorProfile) }}
         appArmorProfile:
           type: {{ . }}
 {{- end }}
+      terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
 {{- with .Values.nodeSelector }}
       nodeSelector:
 {{ toYaml . | indent 8 }}
@@ -51,6 +52,12 @@ spec:
       affinity:
 {{ toYaml . | indent 8 }}
 {{- end }}
+{{- with .Values.topologySpreadConstraints }}
+      topologySpreadConstraints:
+{{ toYaml . | indent 8 }}
+{{- end }}
+{{- $containerSecurityContext := dict "allowPrivilegeEscalation" false "readOnlyRootFilesystem" true "capabilities" (dict "drop" (list "ALL")) }}
+{{- $containerSecurityContext = mergeOverwrite $containerSecurityContext (default dict .Values.containerSecurityContext) }}
       initContainers:
         - name: wait-for-ministack
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
@@ -73,10 +80,7 @@ spec:
                   print(f"wait-for-ministack: {url} unreachable", file=sys.stderr, flush=True)
                   raise SystemExit(1)
           securityContext:
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            capabilities:
-              drop: ["ALL"]
+{{ toYaml $containerSecurityContext | indent 12 }}
       containers:
         - name: bootstrap
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
@@ -93,10 +97,7 @@ spec:
 {{ toYaml . | indent 12 }}
 {{- end }}
           securityContext:
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            capabilities:
-              drop: ["ALL"]
+{{ toYaml $containerSecurityContext | indent 12 }}
           resources:
 {{ toYaml .Values.resources | indent 12 }}
           volumeMounts:

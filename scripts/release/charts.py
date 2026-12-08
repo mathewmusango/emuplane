@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -76,6 +77,26 @@ def release() -> str:
     return str(versions[0])
 
 
+def schema_problems() -> list[str]:
+    """The committed values schema is derived from values.yaml, so a stale one is a failure."""
+    here = str(Path(__file__).resolve().parent)
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    import chart_schema
+
+    return chart_schema.check()
+
+
+def docs_problems() -> list[str]:
+    """The docs values tables are derived from values.yaml, so a stale one is a failure."""
+    here = str(Path(__file__).resolve().parent)
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    import chart_docs
+
+    return chart_docs.check()
+
+
 def check() -> list[str]:
     problems: list[str] = []
     version = release()
@@ -105,6 +126,8 @@ def check() -> list[str]:
         if dep.get("version") != version:
             problems.append(f"emuplane: {name} is pinned at {dep.get('version')}, site serves {version}")
     problems += metadata_problems()
+    problems += schema_problems()
+    problems += docs_problems()
     return problems
 
 
@@ -155,16 +178,55 @@ def carry_previous(url: str, destination: Path) -> int:
                 # A version the site no longer serves is dropped, not indexed as a 404.
                 print(f"charts: dropping {name} ({error})", file=sys.stderr)
                 continue
+            # A signed release keeps its provenance file when the package is carried.
+            try:
+                with urllib.request.urlopen(f"{address}.prov", timeout=30) as response:
+                    (destination / f"{name}.prov").write_bytes(response.read())
+            except (urllib.error.URLError, OSError):
+                pass
             carried += 1
         return carried
+
+
+def signing() -> list[str]:
+    """The `helm package` flags for a provenance file; empty when no key is configured."""
+    key = os.environ.get("HELM_SIGN_KEY", "")
+    keyring = os.environ.get("HELM_SIGN_KEYRING", "")
+    if bool(key) != bool(keyring):
+        raise SystemExit("charts: set both HELM_SIGN_KEY and HELM_SIGN_KEYRING, or neither")
+    if not key:
+        return []
+    flags = ["--sign", "--key", key, "--keyring", keyring]
+    passphrase = os.environ.get("HELM_SIGN_PASSPHRASE_FILE", "")
+    if passphrase:
+        flags += ["--passphrase-file", passphrase]
+    return flags
 
 
 def package(destination: Path, url: str, merge: bool) -> int:
     destination.mkdir(parents=True, exist_ok=True)
     subprocess.run(["helm", "dependency", "build", str(UMBRELLA)], check=True)
+    # The schema is checked before packaging; lint proves the values it describes render.
+    # The umbrella has no emulator address of its own, so lint gets the same placeholder
+    # every render test uses.
     for name in PUBLISHED:
+        settings = (
+            ("--set", "global.backendUrl=http://ministack:4566")
+            if name == "emuplane"
+            else ()
+        )
         subprocess.run(
-            ["helm", "package", str(HELM / name), "--destination", str(destination)],
+            ["helm", "lint", str(HELM / name), *settings],
+            check=True,
+            stdout=subprocess.DEVNULL,
+        )
+    sign = signing()
+    for name in PUBLISHED:
+        provenance = destination / f"{name}-{release()}.tgz.prov"
+        if provenance.exists() and not sign:
+            provenance.unlink()
+        subprocess.run(
+            ["helm", "package", str(HELM / name), "--destination", str(destination), *sign],
             check=True,
             stdout=subprocess.DEVNULL,
         )
@@ -172,7 +234,8 @@ def package(destination: Path, url: str, merge: bool) -> int:
     # Every file in the directory is indexed, so an entry can never outlive its package.
     subprocess.run(["helm", "repo", "index", str(destination), "--url", url], check=True)
     shutil.copyfile(METADATA, destination / METADATA.name)
-    print(f"charts: {len(PUBLISHED)} packaged, {carried} carried over, index at {url}")
+    signed = ", signed" if sign else ""
+    print(f"charts: {len(PUBLISHED)} packaged{signed}, {carried} carried over, index at {url}")
     return 0
 
 

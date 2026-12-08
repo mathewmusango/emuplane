@@ -3,10 +3,42 @@
 {{- define "emuplane-web.backendUrl" -}}
 {{- $global := .Values.global | default dict -}}
 {{- $url := default (dig "backendUrl" "" $global) (default "" .Values.backendUrl) -}}
+{{- if not $url -}}
+{{- $host := default (dig "backendHost" "" $global) (default "" .Values.backendHost) -}}
+{{- if $host -}}
+{{- if contains "://" $host -}}{{- $url = $host -}}{{- else -}}{{- $url = printf "http://%s" $host -}}{{- end -}}
+{{- end -}}
+{{- end -}}
 {{- if and (not $url) (hasKey .Values "global") -}}
-{{- fail "set global.backendUrl to the emulator's Service" -}}
+{{- fail "set global.backendUrl or global.backendHost to the emulator's Service" -}}
 {{- end -}}
 {{- default "http://ministack.ministack.svc.cluster.local:4566" $url -}}
+{{- end }}
+
+{{- define "emuplane-web.consoleUrl" -}}
+{{- $global := .Values.global | default dict -}}
+{{- $url := default (dig "consoleUrl" "" $global) (default "" .Values.consoleUrl) -}}
+{{- if not $url -}}
+{{- $host := .Values.consoleHost -}}
+{{- if not $host -}}{{- $host = .Values.exposure.host -}}{{- end -}}
+{{- if $host -}}
+{{- if contains "://" $host -}}{{- $url = $host -}}{{- else -}}{{- $url = printf "http://%s" $host -}}{{- end -}}
+{{- if .Values.exposure.pathPrefix -}}{{- $url = printf "%s%s" $url .Values.exposure.pathPrefix -}}{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- default "http://localhost:4570" $url -}}
+{{- end }}
+
+{{- define "emuplane-web.gatewayUrl" -}}
+{{- $global := .Values.global | default dict -}}
+{{- $url := default (dig "gatewayUrl" "" $global) (default "" .Values.gatewayUrl) -}}
+{{- if not $url -}}
+{{- $host := .Values.gatewayHost -}}
+{{- if $host -}}
+{{- if contains "://" $host -}}{{- $url = $host -}}{{- else -}}{{- $url = printf "http://%s" $host -}}{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- default "http://localhost:4571" $url -}}
 {{- end }}
 
 {{/* The gateway this console calls: its own value, else the in-release Service. */}}
@@ -51,4 +83,18 @@
 {{- define "emuplane-web.mailPasswordKey" -}}
 {{- $global := .Values.global | default dict -}}
 {{- default (default "password" .Values.mail.passwordKey) (dig "mail" "passwordKey" "" $global) -}}
+{{- end }}
+
+{{- define "emuplane-web.exposureSecretName" -}}
+{{- default (printf "%s-tls" .Release.Name) .Values.exposure.tls.secretName -}}
+{{- end }}
+
+{{- define "emuplane-web.exposureSecretNamespace" -}}
+{{- $namespace := .Values.exposure.tls.secretNamespace -}}
+{{- if not $namespace -}}{{- $namespace = "cilium-secrets" -}}{{- end -}}
+{{- $namespace -}}
+{{- end }}
+
+{{- define "emuplane-web.exposureGatewayName" -}}
+{{- default (printf "%s-gw" .Release.Name) .Values.exposure.gateway.name -}}
 {{- end }}

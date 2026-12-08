@@ -11,8 +11,14 @@
 {{- define "emuplane-bootstrap.backendUrl" -}}
 {{- $global := .Values.global | default dict -}}
 {{- $url := default (dig "backendUrl" "" $global) (default "" .Values.backendUrl) -}}
+{{- if not $url -}}
+{{- $host := default (dig "backendHost" "" $global) (default "" .Values.backendHost) -}}
+{{- if $host -}}
+{{- if contains "://" $host -}}{{- $url = $host -}}{{- else -}}{{- $url = printf "http://%s" $host -}}{{- end -}}
+{{- end -}}
+{{- end -}}
 {{- if and (not $url) (hasKey .Values "global") -}}
-{{- fail "set global.backendUrl to the emulator's Service" -}}
+{{- fail "set global.backendUrl or global.backendHost to the emulator's Service" -}}
 {{- end -}}
 {{- default "http://ministack.ministack.svc.cluster.local:4566" $url -}}
 {{- end }}
