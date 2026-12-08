@@ -167,5 +167,5 @@ The S3 and access-point tests import the emulator's own service modules rather t
 a mock, so they need its source: set `EP_EMULATOR_SRC` to a checkout of the tag you
 are testing. CI runs the floor and the ceiling on every push and every release in
 the [support window](../reference/compatibility.md) nightly; the images carry
-`v1.5.46`. Without the checkout those tests skip and the run proves less than it
+`v1.5.47`. Without the checkout those tests skip and the run proves less than it
 looks like it does.

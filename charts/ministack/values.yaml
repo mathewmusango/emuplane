@@ -95,7 +95,7 @@ appArmorProfile: ""
 
 image:
   repository: docker.io/ministackorg/ministack
-  tag: 1.5.46-full
+  tag: 1.5.47-full
   pullPolicy: IfNotPresent
 
 imagePullSecrets: []

@@ -13,7 +13,7 @@ import zipfile
 from urllib.parse import quote, urlencode
 
 import signed
-from conftest import ACCOUNT, requires
+from conftest import ACCOUNT, at_least, requires
 
 REGION = "us-east-1"
 ROLE_NAME = "ops-lambda"
@@ -336,8 +336,14 @@ def test_remove_permission_drops_the_statement_it_added(s3_endpoint):
         ),
     )
     ok(s3_endpoint, "DELETE", f"/2015-03-31/functions/{name}/policy/ops-removed")
-    answer = json.loads(ok(s3_endpoint, "GET", f"/2015-03-31/functions/{name}/policy"))
-    assert json.loads(answer["Policy"])["Statement"] == []
+    # 1.5.47 answers ResourceNotFound once the last statement is gone, as AWS does.
+    status, text = call(s3_endpoint, "GET", f"/2015-03-31/functions/{name}/policy")
+    if at_least("1.5.47"):
+        assert status == 404, text[:300]
+        assert "ResourceNotFound" in text
+    else:
+        assert status == 200, text[:300]
+        assert json.loads(json.loads(text)["Policy"])["Statement"] == []
 
 
 def test_publish_version_creates_a_numbered_version(s3_endpoint):
@@ -937,3 +943,72 @@ def test_update_function_event_invoke_config_answers_it(s3_endpoint):
         ok(s3_endpoint, "GET", f"/2019-09-25/functions/{name}/event-invoke-config")
     )
     assert answer["MaximumRetryAttempts"] == 0
+
+
+# --- Resource policy (1.5.47, unadvertised) ---------------------------------
+
+
+def document(arn: str) -> str:
+    return json.dumps(
+        {
+            "Version": "2012-10-17",
+            "Statement": [
+                {
+                    "Effect": "Allow",
+                    "Principal": {"Service": "sns.amazonaws.com"},
+                    "Action": "lambda:InvokeFunction",
+                    "Resource": arn,
+                }
+            ],
+        }
+    )
+
+
+def test_put_resource_policy_answers_the_document_it_stored(s3_endpoint):
+    requires("lambda", "PutResourcePolicy")
+    name = create(s3_endpoint, "ops-lambda-resource-policy")
+    arn = function_arn(name)
+    answer = json.loads(
+        ok(
+            s3_endpoint,
+            "PUT",
+            f"/2026-07-09/resource-policy/{arn}",
+            json.dumps({"Policy": document(arn)}),
+        )
+    )
+    stored = json.loads(answer["Policy"])
+    assert stored["Statement"][0]["Principal"] == {"Service": "sns.amazonaws.com"}
+    assert answer["RevisionId"]
+
+
+def test_get_resource_policy_answers_the_policy_it_stored(s3_endpoint):
+    requires("lambda", "GetResourcePolicy")
+    name = create(s3_endpoint, "ops-lambda-resource-policy-read")
+    arn = function_arn(name)
+    put = json.loads(
+        ok(
+            s3_endpoint,
+            "PUT",
+            f"/2026-07-09/resource-policy/{arn}",
+            json.dumps({"Policy": document(arn)}),
+        )
+    )
+    answer = json.loads(ok(s3_endpoint, "GET", f"/2026-07-09/resource-policy/{arn}"))
+    assert answer["RevisionId"] == put["RevisionId"]
+    assert json.loads(answer["Policy"])["Statement"]
+
+
+def test_delete_resource_policy_removes_the_policy_it_stored(s3_endpoint):
+    requires("lambda", "DeleteResourcePolicy")
+    name = create(s3_endpoint, "ops-lambda-resource-policy-deleted")
+    arn = function_arn(name)
+    ok(
+        s3_endpoint,
+        "PUT",
+        f"/2026-07-09/resource-policy/{arn}",
+        json.dumps({"Policy": document(arn)}),
+    )
+    ok(s3_endpoint, "DELETE", f"/2026-07-09/resource-policy/{arn}")
+    status, text = call(s3_endpoint, "GET", f"/2026-07-09/resource-policy/{arn}")
+    assert status == 404, text[:300]
+    assert "ResourceNotFound" in text
