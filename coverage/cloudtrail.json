@@ -2,7 +2,7 @@
   "service": "CloudTrail",
   "title": "AWS CloudTrail coverage",
   "page": "site/docs/reference/cloudtrail-coverage.md",
-  "ledger": "my-docs/CloudTrail.md",
+  "ledger": "CloudTrail.md",
   "group": "Core",
   "console_service": "",
   "intro": [

@@ -2,7 +2,7 @@
   "service": "EKS",
   "title": "Amazon EKS coverage",
   "page": "site/docs/reference/eks-coverage.md",
-  "ledger": "my-docs/EKS.md",
+  "ledger": "EKS.md",
   "group": "Infrastructure",
   "console_service": "",
   "intro": [

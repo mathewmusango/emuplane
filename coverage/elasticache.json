@@ -2,7 +2,7 @@
   "service": "ElastiCache",
   "title": "ElastiCache coverage",
   "page": "site/docs/reference/elasticache-coverage.md",
-  "ledger": "my-docs/ElastiCache.md",
+  "ledger": "ElastiCache.md",
   "group": "Infrastructure",
   "console_service": "",
   "intro": [

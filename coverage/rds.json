@@ -2,7 +2,7 @@
   "service": "RDS",
   "title": "RDS coverage",
   "page": "site/docs/reference/rds-coverage.md",
-  "ledger": "my-docs/RDS.md",
+  "ledger": "RDS.md",
   "group": "Infrastructure",
   "console_service": "",
   "intro": [

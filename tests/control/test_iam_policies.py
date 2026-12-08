@@ -6,7 +6,7 @@ there and none of this can be proven offline. Point the module at a live lab:
     EP_LAB_EMULATOR=http://127.0.0.1:4566 EP_LAB_GATEWAY=127.0.0.1:4571 \
     EP_LAB_ACCOUNT=<account> python3 -m pytest tests/control/test_iam_policies.py -q -s
 
-Keys are cached in `qa/iam-keys.json` between runs, because a secret is answered
+Keys are cached in a local evidence file between runs, because a secret is answered
 once; the bucket, the identities and the matrix itself are never deleted.
 """
 
@@ -29,8 +29,9 @@ REGION = "us-east-1"
 BUCKET = "iam-matrix-lab"
 GROUP = "matrix-readers"
 HERE = Path(__file__).resolve().parents[2]
-RESULTS = HERE / "qa" / "iam-matrix.md"
-KEYS = HERE / "qa" / "iam-keys.json"
+EVIDENCE = Path(os.environ["EP_LOCAL_DIR"]) if os.environ.get("EP_LOCAL_DIR") else HERE / ".cache"
+RESULTS = EVIDENCE / "iam-matrix.md"
+KEYS = EVIDENCE / "iam-keys.json"
 
 pytestmark = pytest.mark.skipif(
     not (EMULATOR and GATEWAY and ACCOUNT),

@@ -2,7 +2,7 @@
   "service": "Drift Detection",
   "title": "Drift Detection coverage",
   "page": "site/docs/reference/drift-detection-coverage.md",
-  "ledger": "my-docs/CFN-DRIFT.md",
+  "ledger": "CFN-DRIFT.md",
   "group": "CloudFormation",
   "console_service": "",
   "operations": [

@@ -2,7 +2,7 @@
   "service": "Step Functions",
   "title": "Step Functions coverage",
   "page": "site/docs/reference/stepfunctions-coverage.md",
-  "ledger": "my-docs/STEPFUNCTIONS.md",
+  "ledger": "STEPFUNCTIONS.md",
   "group": "Core",
   "console_service": "stepfunctions",
   "intro": [

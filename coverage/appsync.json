@@ -2,7 +2,7 @@
   "service": "AppSync",
   "title": "AppSync coverage",
   "page": "site/docs/reference/appsync-coverage.md",
-  "ledger": "my-docs/APPSYNC.md",
+  "ledger": "APPSYNC.md",
   "group": "Extended",
   "console_service": "",
   "exclude": [

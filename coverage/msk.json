@@ -2,7 +2,7 @@
   "service": "MSK",
   "title": "Amazon MSK coverage",
   "page": "site/docs/reference/msk-coverage.md",
-  "ledger": "my-docs/MSK.md",
+  "ledger": "MSK.md",
   "group": "Core",
   "console_service": "",
   "intro": [

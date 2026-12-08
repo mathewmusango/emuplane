@@ -2,7 +2,7 @@
   "service": "Transfer Family",
   "title": "Transfer Family coverage",
   "page": "site/docs/reference/transfer-coverage.md",
-  "ledger": "my-docs/TRANSFER.md",
+  "ledger": "TRANSFER.md",
   "group": "Infrastructure",
   "console_service": "",
   "intro": [

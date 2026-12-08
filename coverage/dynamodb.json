@@ -2,7 +2,7 @@
   "service": "DynamoDB",
   "title": "DynamoDB coverage",
   "page": "site/docs/reference/dynamodb-coverage.md",
-  "ledger": "my-docs/DYNAMODB.md",
+  "ledger": "DYNAMODB.md",
   "group": "Core",
   "console_service": "dynamodb",
   "intro": [

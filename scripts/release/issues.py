@@ -15,6 +15,7 @@ gates and the release notes all read from one place.
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -23,7 +24,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
 GITHUB = ROOT / ".github"
 PLANS = GITHUB / "issues"
-CACHE = ROOT / "my-docs" / "issues.json"
+CACHE = (
+    Path(os.environ["EP_LOCAL_DIR"]) / "issues.json"
+    if os.environ.get("EP_LOCAL_DIR")
+    else ROOT / ".cache" / "issues.json"
+)
 MODULE_FIELD = "Module"
 
 

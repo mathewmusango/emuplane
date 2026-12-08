@@ -2,7 +2,7 @@
   "service": "S3",
   "title": "S3 coverage",
   "page": "site/docs/reference/s3-coverage.md",
-  "ledger": "my-docs/S3.md",
+  "ledger": "S3.md",
   "group": "Core",
   "console_service": "s3",
   "intro": [

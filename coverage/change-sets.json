@@ -2,7 +2,7 @@
   "service": "Change Sets",
   "title": "Change Sets coverage",
   "page": "site/docs/reference/change-sets-coverage.md",
-  "ledger": "my-docs/CFN-CHANGE-SETS.md",
+  "ledger": "CFN-CHANGE-SETS.md",
   "group": "CloudFormation",
   "console_service": "",
   "intro": [

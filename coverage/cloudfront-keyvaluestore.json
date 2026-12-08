@@ -2,7 +2,7 @@
   "service": "CloudFront KeyValueStore (data plane)",
   "title": "CloudFront KeyValueStore coverage",
   "page": "site/docs/reference/cloudfront-kvs-coverage.md",
-  "ledger": "my-docs/CloudFrontKeyValueStore.md",
+  "ledger": "CloudFrontKeyValueStore.md",
   "group": "Core",
   "console_service": "",
   "intro": [

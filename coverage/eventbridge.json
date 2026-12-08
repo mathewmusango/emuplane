@@ -2,7 +2,7 @@
   "service": "EventBridge",
   "title": "EventBridge coverage",
   "page": "site/docs/reference/eventbridge-coverage.md",
-  "ledger": "my-docs/EventBridge.md",
+  "ledger": "EventBridge.md",
   "group": "Extended",
   "console_service": "",
   "intro": [

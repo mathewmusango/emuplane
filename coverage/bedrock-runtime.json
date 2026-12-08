@@ -2,7 +2,7 @@
   "service": "Bedrock Runtime",
   "title": "Bedrock Runtime coverage",
   "page": "site/docs/reference/bedrock-runtime-coverage.md",
-  "ledger": "my-docs/BedrockRuntime.md",
+  "ledger": "BedrockRuntime.md",
   "group": "Core",
   "console_service": "",
   "intro": [

@@ -2,7 +2,7 @@
   "service": "Bedrock AgentCore",
   "title": "Bedrock AgentCore coverage",
   "page": "site/docs/reference/bedrock-agentcore-coverage.md",
-  "ledger": "my-docs/BedrockAgentCore.md",
+  "ledger": "BedrockAgentCore.md",
   "group": "Core",
   "console_service": "",
   "intro": [

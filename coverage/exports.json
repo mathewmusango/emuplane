@@ -2,7 +2,7 @@
   "service": "Exports",
   "title": "Exports coverage",
   "page": "site/docs/reference/exports-coverage.md",
-  "ledger": "my-docs/CFN-EXPORTS.md",
+  "ledger": "CFN-EXPORTS.md",
   "group": "CloudFormation",
   "console_service": "",
   "operations": [

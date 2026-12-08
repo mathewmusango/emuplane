@@ -2,7 +2,7 @@
   "service": "Managed Service for Apache Flink",
   "title": "Managed Service for Apache Flink coverage",
   "page": "site/docs/reference/flink-coverage.md",
-  "ledger": "my-docs/ManagedFlink.md",
+  "ledger": "ManagedFlink.md",
   "group": "Core",
   "console_service": "",
   "intro": [

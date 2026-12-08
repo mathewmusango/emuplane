@@ -2,7 +2,7 @@
   "service": "CloudWatch Metrics",
   "title": "CloudWatch Metrics coverage",
   "page": "site/docs/reference/cloudwatch-metrics-coverage.md",
-  "ledger": "my-docs/CLOUDWATCH-METRICS.md",
+  "ledger": "CLOUDWATCH-METRICS.md",
   "group": "Core",
   "console_service": "",
   "intro": [

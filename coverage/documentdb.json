@@ -2,7 +2,7 @@
   "service": "DocumentDB",
   "title": "Amazon DocumentDB coverage",
   "page": "site/docs/reference/documentdb-coverage.md",
-  "ledger": "my-docs/DocumentDB.md",
+  "ledger": "DocumentDB.md",
   "group": "Infrastructure",
   "console_service": "",
   "intro": [

@@ -2,7 +2,7 @@
   "service": "EBS",
   "title": "EBS coverage",
   "page": "site/docs/reference/ebs-coverage.md",
-  "ledger": "my-docs/EBS.md",
+  "ledger": "EBS.md",
   "group": "Infrastructure",
   "console_service": "",
   "intro": [

@@ -2,7 +2,7 @@
   "service": "OpenSearch Service",
   "title": "Amazon OpenSearch Service coverage",
   "page": "site/docs/reference/opensearch-coverage.md",
-  "ledger": "my-docs/OpenSearch.md",
+  "ledger": "OpenSearch.md",
   "group": "Infrastructure",
   "console_service": "",
   "intro": [

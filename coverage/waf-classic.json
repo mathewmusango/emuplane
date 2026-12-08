@@ -2,7 +2,7 @@
   "service": "WAF (Classic + Regional)",
   "title": "WAF (Classic + Regional) coverage",
   "page": "site/docs/reference/waf-classic-coverage.md",
-  "ledger": "my-docs/WAF-CLASSIC.md",
+  "ledger": "WAF-CLASSIC.md",
   "group": "Core",
   "console_service": "",
   "intro": [

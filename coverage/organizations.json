@@ -2,7 +2,7 @@
   "service": "Organizations",
   "title": "Organizations coverage",
   "page": "site/docs/reference/organizations-coverage.md",
-  "ledger": "my-docs/ORGANIZATIONS.md",
+  "ledger": "ORGANIZATIONS.md",
   "group": "Infrastructure",
   "console_service": "",
   "intro": [

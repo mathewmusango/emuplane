@@ -19,6 +19,9 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 EMULATOR = Path(os.environ.get("EP_EMULATOR_SRC") or ROOT.parent / "ministack-src")
 README = EMULATOR / "README.md"
 DATA = ROOT / "coverage"
+# Local evidence is written only when a directory is named; the committed data
+# carries bare names, so no local path is published.
+LOCAL = Path(os.environ["EP_LOCAL_DIR"]) if os.environ.get("EP_LOCAL_DIR") else None
 BEGIN = "<!-- coverage:begin -->"
 END = "<!-- coverage:end -->"
 SEPARATOR = "| --- | --- | --- | --- |"
@@ -273,7 +276,7 @@ def missing_tests(spec: dict) -> list[str]:
 
 def write(spec: dict) -> None:
     text = render(spec)
-    ledger = ROOT / spec["ledger"] if spec.get("ledger") else None
+    ledger = (LOCAL / spec["ledger"]) if (LOCAL is not None and spec.get("ledger")) else None
     if ledger is not None:
         ledger.parent.mkdir(parents=True, exist_ok=True)
         ledger.write_text(text, encoding="utf-8")
@@ -285,7 +288,7 @@ def write(spec: dict) -> None:
         head + BEGIN + "\n\n" + INDEX_LINK + published(text) + "\n\n" + END + tail,
         encoding="utf-8",
     )
-    where = f"{ledger.relative_to(ROOT)} and " if ledger is not None else ""
+    where = f"{ledger} and " if ledger is not None else ""
     print(f"wrote {where}{page.relative_to(ROOT)}")
 
 
@@ -466,10 +469,12 @@ def write_summary() -> None:
         f"{totals['tested']} tested · {totals['blocked']} blocked.",
         "",
     ]
-    path = ROOT / "my-docs" / "COVERAGE.md"
+    if LOCAL is None:
+        return
+    path = LOCAL / "COVERAGE.md"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(lines), encoding="utf-8")
-    print(f"wrote {path.relative_to(ROOT)}")
+    print(f"wrote {path}")
 
 
 def check(spec: dict) -> bool:

@@ -2,7 +2,7 @@
   "service": "KMS",
   "title": "KMS coverage",
   "page": "site/docs/reference/kms-coverage.md",
-  "ledger": "my-docs/KMS.md",
+  "ledger": "KMS.md",
   "group": "Core",
   "console_service": "",
   "intro": [

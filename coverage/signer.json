@@ -2,7 +2,7 @@
   "service": "Signer",
   "title": "Signer coverage",
   "page": "site/docs/reference/signer-coverage.md",
-  "ledger": "my-docs/SIGNER.md",
+  "ledger": "SIGNER.md",
   "group": "Infrastructure",
   "console_service": "",
   "intro": [

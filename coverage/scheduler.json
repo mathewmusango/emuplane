@@ -2,7 +2,7 @@
   "service": "EventBridge Scheduler",
   "title": "EventBridge Scheduler coverage",
   "page": "site/docs/reference/eventbridge-scheduler-coverage.md",
-  "ledger": "my-docs/Scheduler.md",
+  "ledger": "Scheduler.md",
   "group": "Infrastructure",
   "console_service": "",
   "intro": [

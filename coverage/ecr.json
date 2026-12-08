@@ -2,7 +2,7 @@
   "service": "ECR",
   "title": "Amazon ECR coverage",
   "page": "site/docs/reference/ecr-coverage.md",
-  "ledger": "my-docs/ECR.md",
+  "ledger": "ECR.md",
   "group": "Infrastructure",
   "console_service": "ecr",
   "intro": [

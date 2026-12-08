@@ -2,7 +2,7 @@
   "service": "Transcribe",
   "title": "Transcribe coverage",
   "page": "site/docs/reference/transcribe-coverage.md",
-  "ledger": "my-docs/TRANSCRIBE.md",
+  "ledger": "TRANSCRIBE.md",
   "group": "Core",
   "console_service": "",
   "intro": [

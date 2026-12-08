@@ -2,7 +2,7 @@
   "service": "SSM Parameter Store",
   "title": "SSM Parameter Store coverage",
   "page": "site/docs/reference/ssm-coverage.md",
-  "ledger": "my-docs/SSM.md",
+  "ledger": "SSM.md",
   "group": "Extended",
   "console_service": "ssm",
   "intro": [

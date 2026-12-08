@@ -2,7 +2,7 @@
   "service": "WAF v2",
   "title": "WAF v2 coverage",
   "page": "site/docs/reference/wafv2-coverage.md",
-  "ledger": "my-docs/WAFV2.md",
+  "ledger": "WAFV2.md",
   "group": "Core",
   "console_service": "",
   "intro": [

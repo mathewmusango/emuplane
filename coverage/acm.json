@@ -2,7 +2,7 @@
   "service": "ACM",
   "title": "ACM coverage",
   "page": "site/docs/reference/acm-coverage.md",
-  "ledger": "my-docs/ACM.md",
+  "ledger": "ACM.md",
   "group": "Core",
   "console_service": "",
   "intro": [

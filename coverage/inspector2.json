@@ -2,7 +2,7 @@
   "service": "Inspector2",
   "title": "Amazon Inspector2 coverage",
   "page": "site/docs/reference/inspector2-coverage.md",
-  "ledger": "my-docs/Inspector2.md",
+  "ledger": "Inspector2.md",
   "group": "Core",
   "console_service": "",
   "intro": [

@@ -2,7 +2,7 @@
   "service": "AWS Budgets",
   "title": "AWS Budgets coverage",
   "page": "site/docs/reference/aws-budgets-coverage.md",
-  "ledger": "my-docs/Budgets.md",
+  "ledger": "Budgets.md",
   "group": "Core",
   "console_service": "",
   "intro": [

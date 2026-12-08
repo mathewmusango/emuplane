@@ -2,7 +2,7 @@
   "service": "S3 Tables",
   "title": "S3 Tables coverage",
   "page": "site/docs/reference/s3tables-coverage.md",
-  "ledger": "my-docs/S3TABLES.md",
+  "ledger": "S3TABLES.md",
   "group": "Infrastructure",
   "console_service": "",
   "intro": [

@@ -2,7 +2,7 @@
   "service": "IoT Core",
   "title": "IoT Core coverage",
   "page": "site/docs/reference/iot-coverage.md",
-  "ledger": "my-docs/IoTCore.md",
+  "ledger": "IoTCore.md",
   "group": "Infrastructure",
   "console_service": "",
   "exclude": [

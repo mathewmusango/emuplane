@@ -2,11 +2,13 @@
 
 Run against the lab emulator (127.0.0.1:4566) as the owner account, so the
 gateway is out of the picture and the answer is the core's own. Writes a table
-to qa/s3-surface.md; the bucket it makes is removed again at the end.
+to the local evidence directory when `EP_LOCAL_DIR` is set; the bucket it makes is
+removed again at the end.
 """
 
 from __future__ import annotations
 
+import os
 import re
 import sys
 from pathlib import Path
@@ -19,7 +21,11 @@ ACCOUNT = "146311215059"
 REGION = "us-east-1"
 EMULATOR = "http://127.0.0.1:4566"
 BUCKET = "emuplane-surface-probe"
-OUT = HERE / "qa" / "s3-surface.md"
+OUT = (
+    Path(os.environ["EP_LOCAL_DIR"]) / "s3-surface.md"
+    if os.environ.get("EP_LOCAL_DIR")
+    else None
+)
 
 rows: list[tuple[str, str, str, int, str]] = []
 
@@ -337,5 +343,9 @@ lines = [
     "| --- | --- | --- | ---: | --- |",
 ]
 lines += [f"| {area} | {op} | `{req}` | {status} | {said} |" for area, op, req, status, said in rows]
-OUT.write_text("\n".join(lines) + "\n", encoding="utf-8")
-print(f"\nwrote {OUT}")
+if OUT is not None:
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    OUT.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(f"\nwrote {OUT}")
+else:
+    print(f"\n{len(rows)} rows probed (set EP_LOCAL_DIR to save the table)")

@@ -2,7 +2,7 @@
   "service": "DynamoDB Streams",
   "title": "DynamoDB Streams coverage",
   "page": "site/docs/reference/dynamodb-streams-coverage.md",
-  "ledger": "my-docs/DYNAMODB-STREAMS.md",
+  "ledger": "DYNAMODB-STREAMS.md",
   "group": "Core",
   "console_service": "",
   "intro": [

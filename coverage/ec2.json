@@ -2,7 +2,7 @@
   "service": "EC2",
   "title": "EC2 coverage",
   "page": "site/docs/reference/ec2-coverage.md",
-  "ledger": "my-docs/EC2.md",
+  "ledger": "EC2.md",
   "group": "Infrastructure",
   "console_service": "ec2",
   "intro": [

@@ -2,7 +2,7 @@
   "service": "AmazonMQ",
   "title": "AmazonMQ coverage",
   "page": "site/docs/reference/amazonmq-coverage.md",
-  "ledger": "my-docs/AMAZONMQ.md",
+  "ledger": "AMAZONMQ.md",
   "group": "Core",
   "console_service": "",
   "intro": [

@@ -2,7 +2,7 @@
   "service": "CloudWatch Logs",
   "title": "CloudWatch Logs coverage",
   "page": "site/docs/reference/logs-coverage.md",
-  "ledger": "my-docs/LOGS.md",
+  "ledger": "LOGS.md",
   "group": "Core",
   "console_service": "logs",
   "intro": [

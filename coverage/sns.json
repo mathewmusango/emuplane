@@ -2,7 +2,7 @@
   "service": "SNS",
   "title": "SNS coverage",
   "page": "site/docs/reference/sns-coverage.md",
-  "ledger": "my-docs/SNS.md",
+  "ledger": "SNS.md",
   "group": "Core",
   "console_service": "sns",
   "intro": [
