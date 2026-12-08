@@ -1,4 +1,4 @@
-// The S3 page: the bucket table, its actions, and the create page, with the region driven from the bar's picker.
+ // The S3 page: the bucket table, its actions, and the create page, with the region driven from the bar's picker.
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
@@ -411,8 +411,8 @@ describe('s3', () => {
 
     // The nav's other tabs are S3 pages, not services of their own.
     for (const [tab, heading] of [
-      ['File systems', 'File systems'],
-      ['Table buckets', 'Table buckets'],
+      ['File Systems', 'File Systems'],
+      ['Table Buckets', 'Table Buckets'],
     ]) {
       fireEvent.click(screen.getByRole('link', { name: tab }))
       expect(await screen.findByRole('heading', { level: 1, name: heading })).toBeTruthy()
@@ -691,16 +691,22 @@ describe('s3', () => {
       await screen.findAllByText('General purpose buckets')
       fireEvent.click(await screen.findByRole('button', { name: 'logs-bucket' }))
       await screen.findByText('notes.txt')
-      // The way out of a folder is the breadcrumb, not a ".." row above the table.
+      // Folders lead the listing, and every name is relative to the folder being browsed.
+      const folderRow = screen.getByText('reports').closest('tr')
+      const fileRow = screen.getByText('notes.txt').closest('tr')
+      expect(
+        folderRow.compareDocumentPosition(fileRow) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy()
+      // At the bucket root there is nothing above the table; a folder gets its own `..` row.
       expect(screen.queryByRole('link', { name: '..' })).toBeNull()
 
-      fireEvent.click(screen.getByRole('link', { name: 'reports/' }))
-      expect(await screen.findByText('reports/first.txt')).toBeTruthy()
+      fireEvent.click(screen.getByRole('link', { name: 'reports' }))
+      expect(await screen.findByText('first.txt')).toBeTruthy()
       // The folder is in the listing's own request, so a new tab and the back button land in it too.
       expect(listed.some((url) => url.includes('prefix=reports%2F'))).toBe(true)
 
       fireEvent.click(screen.getByRole('button', { name: 'Load more objects' }))
-      expect(await screen.findByText('reports/second.txt')).toBeTruthy()
+      expect(await screen.findByText('second.txt')).toBeTruthy()
       expect(screen.queryByRole('button', { name: 'Load more objects' })).toBeNull()
       expect(listed.some((url) => url.includes('continuation_token=page-2'))).toBe(true)
 
@@ -718,6 +724,106 @@ describe('s3', () => {
     fireEvent.click(screen.getByRole('link', { name: 'reports/2026.csv' }))
     const dialog = await screen.findByRole('heading', { name: 'reports/2026.csv' })
     expect(screen.getByText(/2026-01-01,10/)).toBeTruthy()
+    // The preview sits above the tabs, and Content is no longer one of them.
+    expect(screen.queryByRole('tab', { name: 'Content' })).toBeNull()
+    expect(screen.getAllByRole('tab')[0].textContent).toBe('Tags')
+  })
+
+  it('opens a file in its own tab, and falls back here when the tab is blocked', async () => {
+    pinRegion('us-east-1')
+    await openBucket()
+    const opened = vi.spyOn(window, 'open').mockImplementation(() => null)
+    try {
+      fireEvent.click(screen.getByRole('link', { name: 'reports/2026.csv' }))
+      expect(opened).toHaveBeenCalledTimes(1)
+      const openedUrl = String(opened.mock.calls[0][0])
+      expect(openedUrl).toContain('/api/s3/object-download?')
+      expect(openedUrl).toContain('inline=1')
+      expect(openedUrl).toContain('key=reports%2F2026.csv')
+      // A refused tab still shows the object in this one.
+      expect(await screen.findByRole('heading', { name: 'reports/2026.csv' })).toBeTruthy()
+    } finally {
+      opened.mockRestore()
+    }
+  })
+
+  it('leaves an object when Back returns to an address bar without a key', async () => {
+    pinRegion('us-east-1')
+    window.history.replaceState({}, '', '/s3/buckets/logs-bucket?region=us-east-1')
+    render(
+      <BrowserRouter>
+        <SessionProvider>
+          <App />
+        </SessionProvider>
+      </BrowserRouter>,
+    )
+    expect(await screen.findByText('reports/2026.csv')).toBeTruthy()
+    fireEvent.click(screen.getByRole('link', { name: 'reports/2026.csv' }))
+    expect(await screen.findByRole('heading', { name: 'reports/2026.csv' })).toBeTruthy()
+
+    // Back removes `key` from the URL; the view must follow, not stay on the object.
+    window.history.back()
+    await waitFor(() =>
+      expect(screen.queryByRole('heading', { name: 'reports/2026.csv' })).toBeNull(),
+    )
+    expect(await screen.findByText('reports/2026.csv')).toBeTruthy()
+  })
+
+  it('offers a parent row inside a folder and keeps it under a filter', async () => {
+    pinRegion('us-east-1')
+    const base = globalThis.fetch
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url, options = {}) => {
+        if (String(url).split('?')[0] !== '/api/s3/objects') return base(url, options)
+        const prefix = new URL(String(url), 'http://console').searchParams.get('prefix') || ''
+        const answer = (body) => ({
+          ok: true,
+          status: 200,
+          text: async () => JSON.stringify({ prefix, ...body }),
+        })
+        if (!prefix) {
+          return answer({
+            objects: [
+              { key: 'archive/', size: '', modified: '', storage: '' },
+              { key: 'notes.txt', size: '4', modified: '', storage: 'STANDARD' },
+            ],
+          })
+        }
+        if (prefix === 'archive/') {
+          return answer({ objects: [{ key: 'archive/2026/', size: '', modified: '', storage: '' }] })
+        }
+        return answer({
+          objects: [{ key: 'archive/2026/q1.csv', size: '1', modified: '', storage: '' }],
+        })
+      }),
+    )
+    try {
+      renderAt(<App />, ['/s3/home?region=us-east-1'])
+      await screen.findAllByText('General purpose buckets')
+      fireEvent.click(await screen.findByRole('button', { name: 'logs-bucket' }))
+      await screen.findByText('notes.txt')
+      expect(screen.queryByRole('link', { name: '..' })).toBeNull()
+
+      fireEvent.click(screen.getByRole('link', { name: 'archive' }))
+      fireEvent.click(await screen.findByRole('link', { name: '2026' }))
+      expect(await screen.findByText('q1.csv')).toBeTruthy()
+
+      const up = screen.getByRole('link', { name: '..' })
+      expect(up.getAttribute('href')).toContain('prefix=archive%2F')
+
+      // The filter narrows the folder; the way out of it stays visible.
+      fireEvent.change(screen.getByLabelText('Filter objects by name'), {
+        target: { value: 'zzz' },
+      })
+      expect(screen.getByText(/Nothing in this folder matches/)).toBeTruthy()
+      expect(screen.getByRole('link', { name: '..' })).toBeTruthy()
+
+      fireEvent.click(screen.getByRole('link', { name: '..' }))
+      expect(await screen.findByRole('link', { name: '2026' })).toBeTruthy()
+    } finally {
+      vi.stubGlobal('fetch', base)
+    }
   })
 
   it('shows what only a HeadObject knows about an object', async () => {
@@ -1085,12 +1191,17 @@ describe('s3', () => {
 
     const items = await screen.findAllByRole('menuitem')
     expect(items.map((item) => item.textContent.trim())).toEqual([
+      'Object details',
       'Copy',
       'Move',
       'Edit storage class',
       'Edit server-side encryption',
       'Make public using ACL',
     ])
+
+    // The menu opens the console view; a plain click on the name opens the bare file.
+    await user.click(items[0])
+    expect(await screen.findByRole('heading', { name: 'reports/2026.csv' })).toBeTruthy()
   })
 
   it('changes one object storage class in place', async () => {
@@ -1866,7 +1977,29 @@ describe('s3', () => {
     }
   })
 
-  it('offers a non-text object as a download instead of showing bytes', async () => {
+  it('offers an object it cannot preview as a download instead of showing bytes', async () => {
+    pinRegion('us-east-1')
+    const base = stubPath('/api/s3/object', {
+      ok: true,
+      key: 'reports/2026.csv',
+      body: null,
+      binary: true,
+      size: 2048,
+      content_type: 'application/zip',
+    })
+    try {
+      await openBucket()
+      fireEvent.click(screen.getByRole('link', { name: 'reports/2026.csv' }))
+      expect(await screen.findByText('This object is not text')).toBeTruthy()
+      const link = screen.getByRole('link', { name: 'Download' })
+      expect(link.getAttribute('href')).toContain('/api/s3/object-download?')
+      expect(link.getAttribute('href')).toContain('key=reports%2F2026.csv')
+    } finally {
+      vi.stubGlobal('fetch', base)
+    }
+  })
+
+  it('renders an image object as an image, with its size and type', async () => {
     pinRegion('us-east-1')
     const base = stubPath('/api/s3/object', {
       ok: true,
@@ -1879,10 +2012,35 @@ describe('s3', () => {
     try {
       await openBucket()
       fireEvent.click(screen.getByRole('link', { name: 'reports/2026.csv' }))
-      expect(await screen.findByText('This object is not text')).toBeTruthy()
-      const link = screen.getByRole('link', { name: 'Download' })
-      expect(link.getAttribute('href')).toContain('/api/s3/object-download?')
-      expect(link.getAttribute('href')).toContain('key=reports%2F2026.csv')
+      const image = await screen.findByRole('img', { name: 'reports/2026.csv' })
+      expect(image.getAttribute('src')).toContain('/api/s3/object-download?')
+      expect(image.getAttribute('src')).toContain('key=reports%2F2026.csv')
+      expect(screen.queryByText('This object is not text')).toBeNull()
+      expect(screen.getByText('2.0 KB')).toBeTruthy()
+      expect(screen.getAllByText('image/png').length).toBeGreaterThan(0)
+    } finally {
+      vi.stubGlobal('fetch', base)
+    }
+  })
+
+  it('embeds a PDF object from its download URL', async () => {
+    pinRegion('us-east-1')
+    const base = stubPath('/api/s3/object', {
+      ok: true,
+      key: 'reports/2026.csv',
+      body: null,
+      binary: true,
+      size: 4096,
+      content_type: 'application/pdf',
+    })
+    try {
+      await openBucket()
+      fireEvent.click(screen.getByRole('link', { name: 'reports/2026.csv' }))
+      const embed = await screen.findByTitle('Preview of reports/2026.csv')
+      expect(embed.tagName).toBe('EMBED')
+      expect(embed.getAttribute('src')).toContain('/api/s3/object-download?')
+      expect(embed.getAttribute('type')).toBe('application/pdf')
+      expect(screen.queryByText('This object is not text')).toBeNull()
     } finally {
       vi.stubGlobal('fetch', base)
     }

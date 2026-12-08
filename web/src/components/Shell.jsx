@@ -138,14 +138,14 @@ export function Shell({ activeHref, breadcrumbs = [], children }) {
               text: 'General purpose buckets',
               href: serviceBase,
             },
-            { type: 'link', text: 'Table buckets', href: '/s3/table-buckets' },
+            { type: 'link', text: 'Table Buckets', href: '/s3/table-buckets' },
           ],
         },
         {
           type: 'section',
           text: 'Files',
           items: [
-            { type: 'link', text: 'File systems', href: '/s3/files' },
+            { type: 'link', text: 'File Systems', href: '/s3/files' },
           ],
         },
         {
@@ -326,6 +326,7 @@ export function Shell({ activeHref, breadcrumbs = [], children }) {
         }
         breadcrumbs={
           <BreadcrumbGroup
+            ariaLabel="Breadcrumb group"
             items={[{ text: 'Home', href: '/' }, ...breadcrumbs]}
             onFollow={({ detail }) => {
               if (detail.href.startsWith('http')) return

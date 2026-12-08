@@ -1153,6 +1153,14 @@ def primary_node() -> dict | None:
     return NODES[0] if NODES else None
 
 
+def public_service_url(url: str) -> str:
+    """The emulator's own URL with this deployment's public address in front, when one is configured."""
+    base = GATEWAY_URL or CONSOLE_URL
+    if not base or not url:
+        return url
+    return base + urlsplit(url).path
+
+
 def node_by_region(region: str) -> dict | None:
     for node in NODES:
         if node["region"] == region:
@@ -1164,7 +1172,27 @@ def node_by_name(name: str) -> dict | None:
     for node in NODES:
         if node["name"] == name:
             return node
-    return None
+    # A bucket claimed before the emulator's node was renamed still has one backend here.
+    return primary_node()
+
+
+def reconcile_nodes() -> int:
+    """Re-bind bucket claims whose node no longer exists, so a renamed or moved emulator still serves them."""
+    primary = primary_node()
+    if primary is None:
+        return 0
+    known = {node["name"] for node in NODES}
+    with REGISTRY.lock:
+        stale = [
+            entry
+            for entry in REGISTRY.buckets.values()
+            if entry.get("node") and entry["node"] not in known
+        ]
+        for entry in stale:
+            entry["node"] = primary["name"]
+        if stale:
+            REGISTRY.save()
+    return len(stale)
 
 
 # persistent registry + node cache
@@ -1258,14 +1286,18 @@ class Registry:
         owner = account or node.get("account_id", "")
         with self.lock:
             if reachable:
-                for bucket in [
-                    name
-                    for name, entry in self.buckets.items()
-                    if entry["node"] == node["name"]
-                    and entry.get("account_id") == owner
-                    and name not in names
-                ]:
-                    del self.buckets[bucket]
+                # An empty listing is an account with no buckets or an emulator still warming up;
+                # deleting claims from it would wipe the registry. A bucket deleted through the
+                # gateway is released explicitly, so pruning only needs a non-empty inventory.
+                if names:
+                    for bucket in [
+                        name
+                        for name, entry in self.buckets.items()
+                        if entry["node"] == node["name"]
+                        and entry.get("account_id") == owner
+                        and name not in names
+                    ]:
+                        del self.buckets[bucket]
                 for name in names:
                     entry = self.buckets.get(name)
                     if entry is None:
@@ -1279,6 +1311,9 @@ class Registry:
                     elif entry.get("account_id") == owner:
                         entry["last_seen"] = checked
                         entry["stale"] = False
+                        # The inventory's region comes from a HEAD, so it corrects a stale claim.
+                        if names.get(name) and entry.get("region") != names[name]:
+                            entry["region"] = names[name]
                     else:
                         conflicts.append(name)
                 self.nodes[node["name"]] = {
@@ -1683,31 +1718,37 @@ def emulator_down() -> dict:
     }
 
 
-def list_bucket_names(
-    node: dict, account: str = "", region: str = ""
-) -> tuple[bool, dict[str, str]]:
-    """List one account's buckets in one region; ListBuckets is regional, so inventory is a union."""
+def list_bucket_names(account: str = "", region: str = "") -> tuple[bool, dict[str, str]]:
+    """List one account's buckets and each bucket's real region; ListBuckets is account-global."""
     region = region or DEFAULT_REGION
-    status, body = node_request(
-        node, "GET", "/?x-id=ListBuckets", timeout=10, account=account
-    )
+    status, body = signed_s3(account, region, "GET", "/?x-id=ListBuckets")
     if status != 200:
         return False, {}
-    found = re.findall(r"<Bucket>.*?<Name>([^<]+)</Name>", body.decode(), re.S)
-    return True, {name: region for name in found}
+    found: dict[str, str] = {}
+    for name in re.findall(r"<Bucket>.*?<Name>([^<]+)</Name>", body or "", re.S):
+        status, headers, _ = signed_rest_raw(
+            "s3", account, region, "HEAD", "/" + quote(name)
+        )
+        named = ""
+        if 200 <= status < 400:
+            named = (headers.get("x-amz-bucket-region") or "").strip()
+        found[name] = named or region
+    return True, found
 
 
 def refresh_registry() -> dict:
-    """Rebuild the name registry from every known account's inventory, listed per account."""
+    """Rebuild the name registry from every known account's inventory, with each bucket's real region."""
     conflicts: list[str] = []
     for account_id, account in list(ACCOUNTS.accounts.items()):
-        regions = ACCOUNTS.regions_of(account)
+        regions = ACCOUNTS.regions_of(account) or [DEFAULT_REGION]
+        reachable, names = False, {}
+        # ListBuckets is account-global, so one reachable region names every bucket; the HEAD resolves each region.
+        for region in regions:
+            ok, found = list_bucket_names(account_id, region)
+            if ok:
+                reachable, names = True, found
+                break
         for node in NODES:
-            reachable, names = False, {}
-            for region in regions:
-                ok, found = list_bucket_names(node, account_id, region)
-                reachable = reachable or ok
-                names.update(found)
             conflicts.extend(
                 REGISTRY.reconcile(node, names, reachable, account_id)
             )
@@ -2553,7 +2594,11 @@ def _browse_region(service: str, account: str, region: str) -> list[dict]:
             account, region, "sqs", action="ListQueues", version="2012-11-05"
         )
         return [
-            {"name": url.rstrip("/").rsplit("/", 1)[-1], "kind": "queue", "detail": {"url": url}}
+            {
+                "name": url.rstrip("/").rsplit("/", 1)[-1],
+                "kind": "queue",
+                "detail": {"url": public_service_url(url)},
+            }
             for url in xml_all(body, "QueueUrl")
         ]
 

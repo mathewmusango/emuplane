@@ -47,6 +47,12 @@ def main() -> None:
     except StoreNotProvisioned as exc:
         print(f"control: {exc}", flush=True)
         raise SystemExit(1)
+    rebound = reconcile_nodes()
+    if rebound:
+        print(
+            f"control: re-bound {rebound} bucket claim(s) to {primary_node()['name']}",
+            flush=True,
+        )
     if role != "web":
         require_emulator_auth()
     load_sessions()

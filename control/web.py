@@ -46,17 +46,22 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         content_type: str,
         status: int = 200,
         filename: str = "",
+        inline: bool = False,
     ) -> None:
-        """One object's bytes, as an attachment when `filename` is given."""
+        """One object's bytes: an attachment when `filename` is given, a bare file when `inline`."""
         self.send_response(status)
         self.send_header("Content-Type", content_type or "application/octet-stream")
         self.send_header("Content-Length", str(len(payload)))
-        if filename:
+        if filename and not inline:
             disposition = "attachment; filename*=UTF-8''" + quote(filename, safe="")
             self.send_header(
                 "Content-Disposition",
                 disposition.replace("\n", "").replace("\r", ""),
             )
+        if inline:
+            # A bare file is still a document: no scripts, and no guessing the type.
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Content-Security-Policy", "sandbox")
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
         if self.command != "HEAD":
@@ -912,10 +917,17 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                     "s3", target["account_id"], region, method, target_path
                 ),
             )
+            # An emulator that omits the header on a 200 still has a claim naming the bucket's region.
+            answer = result.get("region") or _bucket_claim(bucket).get("region") or region
             return self._json(
                 200 if result.get("ok") else 502,
                 # `region` is the bucket's own answer; the page's requested region is echoed separately.
-                dict(result, account=target["account_id"], requested_region=region),
+                dict(
+                    result,
+                    region=answer,
+                    account=target["account_id"],
+                    requested_region=region,
+                ),
             )
         if path in (
             "/api/s3/bucket-documents",
@@ -1022,6 +1034,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                     data,
                     safe_content_type(headers.get("content-type", "")),
                     filename=key.rsplit("/", 1)[-1],
+                    inline=(params.get("inline") or [""])[0] == "1",
                 )
             result = buckets.read_object(
                 bucket,

@@ -276,6 +276,14 @@ export const api = {
     version_id = '',
   ) =>
     `/api/s3/object-download?${query({ account, region, bucket, key, version_id })}`,
+  objectRawUrl: (
+    account: string,
+    region: string,
+    bucket: string,
+    key: string,
+    version_id = '',
+  ) =>
+    `/api/s3/object-download?${query({ account, region, bucket, key, version_id, inline: '1' })}`,
   emptyBucket: (payload: { account: string; region: string; bucket: string }) =>
     request<ActionResult>('/api/s3/empty', { method: 'POST', body: payload }),
   editBucketSettings: (payload: {
