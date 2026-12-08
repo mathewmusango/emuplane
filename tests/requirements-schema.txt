@@ -1,0 +1,8 @@
+# The chart schema gate derives values.schema.json from values.yaml, so the
+# packaging path parses YAML. It is not a runtime dependency: the image never
+# reads a chart, so this stays out of requirements.txt. Hash-pinned like every
+# other third-party install, so the packaging gate runs on a known tree.
+pyyaml==6.0.4 \
+    --hash=sha256:50588147ab2c6a59b5f990a4905db80899a6c2bd197e046a6201f1e67587e794 \
+    --hash=sha256:c604dc2613c417130479cdd6e55c2faa691b6365aa82b3dafddfcecc2eaf1ac7 \
+    --hash=sha256:c57e40928738c4a202852759f9e1ee2c7063429a9469ee1ac15651bbf7d69963

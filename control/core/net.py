@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from urllib.parse import urlsplit
 
 CONTROL_PORT = 4570
 GATEWAY_PORT = 4571
@@ -38,3 +39,19 @@ def gateway_auth_enabled() -> bool:
         "false",
         "no",
     }
+
+
+def gateway_path_prefix() -> str:
+    """The public path prefix the gateway strips after verifying a request."""
+    return os.environ.get("EP_GATEWAY_PATH_PREFIX", "").strip().rstrip("/")
+
+
+def strip_path_prefix(path: str, prefix: str) -> str:
+    """Strip the public prefix; a client signs the public path, the emulator sees the rest."""
+    if not prefix:
+        return path
+    split = urlsplit(path)
+    if split.path == prefix or split.path.startswith(prefix + "/"):
+        stripped = split.path[len(prefix):] or "/"
+        return stripped + ("?" + split.query if split.query else "")
+    return path

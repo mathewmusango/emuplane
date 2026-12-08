@@ -33,11 +33,45 @@ service:
   # annotations:
   #   example.com/annotation: value
 
+# none | loadBalancer | gateway. The headless Service stays as it is; this adds
+# a reachable Service (and optionally a Gateway API route) for other clusters.
+exposure:
+  type: none
+  host: ""
+  # host: ministack.workload.com
+  # Serve this chart under a path on a shared host.
+  pathPrefix: ""
+  # pathPrefix: /ministack
+  annotations: {}
+  # Keep Cluster with Cilium L2: Local can drop when the ARP leader is not the pod's node.
+  externalTrafficPolicy: Cluster
+  gateway:
+    # With no parentRefs the chart creates this Gateway; parentRefs means routes only.
+    create: true
+    name: ""
+    className: cilium
+    # Any installed GatewayClass: cilium, nginx, traefik, istio, envoy-gateway.
+    annotations: {}
+    addresses: []
+    allowedRoutes: {}
+    # allowedRoutes:
+    #   namespaces:
+    #     from: All
+    parentRefs: []
+    # The parent Gateway may live in another namespace; its allowedRoutes must
+    # permit this release namespace.
+  tls:
+    enabled: false
+    secretName: ""
+    # Empty resolves to cilium-secrets; a generated ReferenceGrant covers a
+    # cross-namespace Secret.
+    secretNamespace: ""
+
 # The address MiniStack writes into an emulated EKS cluster's kubeconfig. Empty
 # derives `ministack.<namespace>.svc.cluster.local`; set it when clients reach the
 # emulator through another address.
 host: ""
-# host: emulator.example.com
+# host: emulator.workload.com
 
 # IANA zone; an offset like GMT+3 is POSIX and means UTC-3, so use the name.
 timezone: Africa/Nairobi
@@ -116,6 +150,7 @@ serviceAccount:
 podDisruptionBudget:
   enabled: false
   minAvailable: 1
+  maxUnavailable: ""
 
 networkPolicy:
   enabled: false

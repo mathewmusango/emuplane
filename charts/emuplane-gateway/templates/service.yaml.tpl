@@ -1,10 +1,29 @@
+{{- $type := default "ClusterIP" .Values.service.type }}
+{{- if eq .Values.exposure.type "loadBalancer" }}{{ $type = "LoadBalancer" }}{{ end }}
 apiVersion: v1
 kind: Service
 metadata:
   name: emuplane-gateway
   labels:
     app.kubernetes.io/part-of: emuplane
+{{- with .Values.service.annotations }}
+  annotations:
+{{ toYaml . | indent 4 }}
+{{- end }}
 spec:
+  type: {{ $type }}
+{{- if eq $type "LoadBalancer" }}
+{{- with .Values.service.externalTrafficPolicy }}
+  externalTrafficPolicy: {{ . }}
+{{- end }}
+{{- with .Values.service.loadBalancerIP }}
+  loadBalancerIP: {{ . | quote }}
+{{- end }}
+{{- with .Values.service.loadBalancerSourceRanges }}
+  loadBalancerSourceRanges:
+{{ toYaml . | indent 4 }}
+{{- end }}
+{{- end }}
   selector:
     app.kubernetes.io/name: gateway
   ports:

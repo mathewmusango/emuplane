@@ -7,6 +7,7 @@ import hmac
 import re
 from urllib.parse import parse_qsl, quote, urlencode
 
+from core.net import gateway_path_prefix, strip_path_prefix
 from core.state import *  # noqa: F401,F403
 
 class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
@@ -360,6 +361,10 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
             self._verified_region = record.get("region", "")
             self._verified_service = record.get("service", "")
             self._control_key = bool(record.get("control"))
+        # Verify first: a client signs the public path, then the gateway forwards the stripped one.
+        prefix = gateway_path_prefix()
+        if prefix:
+            self.path = strip_path_prefix(self.path, prefix)
         if is_registry_path(self.path):
             self._dispatch_registry(body)
             return

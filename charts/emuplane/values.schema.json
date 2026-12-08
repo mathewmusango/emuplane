@@ -1,0 +1,1053 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "properties": {
+    "emuplane": {
+      "properties": {
+        "affinity": {
+          "type": "object"
+        },
+        "appArmorProfile": {
+          "default": "",
+          "type": "string"
+        },
+        "automountServiceAccountToken": {
+          "default": false,
+          "type": "boolean"
+        },
+        "autoscaling": {
+          "properties": {
+            "enabled": {
+              "default": false,
+              "type": "boolean"
+            },
+            "maxReplicas": {
+              "default": 3,
+              "type": "integer"
+            },
+            "minReplicas": {
+              "default": 1,
+              "type": "integer"
+            },
+            "targetCPUUtilizationPercentage": {
+              "default": 80,
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        },
+        "backendUrl": {
+          "default": "",
+          "type": "string"
+        },
+        "containerSecurityContext": {
+          "type": "object"
+        },
+        "image": {
+          "properties": {
+            "repository": {
+              "default": "ghcr.io/mathewmusango/emuplane",
+              "type": "string"
+            },
+            "tag": {
+              "default": "0.14.0",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "nodeSelector": {
+          "type": "object"
+        },
+        "podAnnotations": {
+          "type": "object"
+        },
+        "podDisruptionBudget": {
+          "properties": {
+            "enabled": {
+              "default": false,
+              "type": "boolean"
+            },
+            "maxUnavailable": {
+              "default": "",
+              "type": [
+                "integer",
+                "string"
+              ]
+            },
+            "minAvailable": {
+              "default": 1,
+              "type": [
+                "integer",
+                "string"
+              ]
+            }
+          },
+          "type": "object"
+        },
+        "podSecurityContext": {
+          "type": "object"
+        },
+        "preStopSleepSeconds": {
+          "default": 0,
+          "type": "integer"
+        },
+        "priorityClassName": {
+          "default": "",
+          "type": "string"
+        },
+        "replicaCount": {
+          "default": 1,
+          "type": "integer"
+        },
+        "resources": {
+          "properties": {
+            "limits": {
+              "properties": {
+                "cpu": {
+                  "default": "500m",
+                  "type": [
+                    "integer",
+                    "string"
+                  ]
+                },
+                "memory": {
+                  "default": "256Mi",
+                  "type": [
+                    "integer",
+                    "string"
+                  ]
+                }
+              },
+              "type": "object"
+            },
+            "requests": {
+              "properties": {
+                "cpu": {
+                  "default": "100m",
+                  "type": [
+                    "integer",
+                    "string"
+                  ]
+                },
+                "memory": {
+                  "default": "128Mi",
+                  "type": [
+                    "integer",
+                    "string"
+                  ]
+                }
+              },
+              "type": "object"
+            }
+          },
+          "type": "object"
+        },
+        "service": {
+          "properties": {
+            "annotations": {
+              "type": "object"
+            },
+            "externalTrafficPolicy": {
+              "default": "Cluster",
+              "type": "string"
+            },
+            "loadBalancerIP": {
+              "default": "",
+              "type": "string"
+            },
+            "loadBalancerSourceRanges": {
+              "type": "array"
+            },
+            "type": {
+              "default": "ClusterIP",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "serviceAccount": {
+          "properties": {
+            "annotations": {
+              "type": "object"
+            },
+            "create": {
+              "default": true,
+              "type": "boolean"
+            },
+            "name": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "terminationGracePeriodSeconds": {
+          "default": 30,
+          "type": "integer"
+        },
+        "tolerations": {
+          "type": "array"
+        },
+        "topologySpreadConstraints": {
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "emuplane-bootstrap": {
+      "properties": {
+        "affinity": {
+          "type": "object"
+        },
+        "appArmorProfile": {
+          "default": "",
+          "type": "string"
+        },
+        "automountServiceAccountToken": {
+          "default": false,
+          "type": "boolean"
+        },
+        "backendUrl": {
+          "default": "",
+          "type": "string"
+        },
+        "containerSecurityContext": {
+          "type": "object"
+        },
+        "extraEnv": {
+          "type": "array"
+        },
+        "extraEnvFrom": {
+          "type": "array"
+        },
+        "image": {
+          "properties": {
+            "pullPolicy": {
+              "default": "IfNotPresent",
+              "type": "string"
+            },
+            "repository": {
+              "default": "ghcr.io/mathewmusango/emuplane",
+              "type": "string"
+            },
+            "tag": {
+              "default": "0.14.0-bootstrap",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "imagePullSecrets": {
+          "type": "array"
+        },
+        "job": {
+          "properties": {
+            "backoffLimit": {
+              "default": 10,
+              "type": "integer"
+            },
+            "ttlSecondsAfterFinished": {
+              "default": "",
+              "type": [
+                "integer",
+                "string"
+              ]
+            }
+          },
+          "type": "object"
+        },
+        "nodeSelector": {
+          "type": "object"
+        },
+        "podSecurityContext": {
+          "type": "object"
+        },
+        "priorityClassName": {
+          "default": "",
+          "type": "string"
+        },
+        "resources": {
+          "properties": {
+            "limits": {
+              "properties": {
+                "cpu": {
+                  "default": "500m",
+                  "type": [
+                    "integer",
+                    "string"
+                  ]
+                },
+                "memory": {
+                  "default": "256Mi",
+                  "type": [
+                    "integer",
+                    "string"
+                  ]
+                }
+              },
+              "type": "object"
+            },
+            "requests": {
+              "properties": {
+                "cpu": {
+                  "default": "100m",
+                  "type": [
+                    "integer",
+                    "string"
+                  ]
+                },
+                "memory": {
+                  "default": "128Mi",
+                  "type": [
+                    "integer",
+                    "string"
+                  ]
+                }
+              },
+              "type": "object"
+            }
+          },
+          "type": "object"
+        },
+        "serviceAccount": {
+          "properties": {
+            "annotations": {
+              "type": "object"
+            },
+            "create": {
+              "default": true,
+              "type": "boolean"
+            },
+            "name": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "terminationGracePeriodSeconds": {
+          "default": 30,
+          "type": "integer"
+        },
+        "tolerations": {
+          "type": "array"
+        },
+        "topologySpreadConstraints": {
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "emuplane-gateway": {
+      "properties": {
+        "affinity": {
+          "type": "object"
+        },
+        "appArmorProfile": {
+          "default": "",
+          "type": "string"
+        },
+        "automountServiceAccountToken": {
+          "default": false,
+          "type": "boolean"
+        },
+        "autoscaling": {
+          "properties": {
+            "enabled": {
+              "default": false,
+              "type": "boolean"
+            },
+            "maxReplicas": {
+              "default": 3,
+              "type": "integer"
+            },
+            "minReplicas": {
+              "default": 1,
+              "type": "integer"
+            },
+            "targetCPUUtilizationPercentage": {
+              "default": 80,
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        },
+        "backendUrl": {
+          "default": "",
+          "type": "string"
+        },
+        "containerSecurityContext": {
+          "type": "object"
+        },
+        "exposure": {
+          "properties": {
+            "type": {
+              "default": "none",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "image": {
+          "properties": {
+            "repository": {
+              "default": "ghcr.io/mathewmusango/emuplane",
+              "type": "string"
+            },
+            "tag": {
+              "default": "0.14.0-gateway",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "nodeSelector": {
+          "type": "object"
+        },
+        "podAnnotations": {
+          "type": "object"
+        },
+        "podDisruptionBudget": {
+          "properties": {
+            "enabled": {
+              "default": false,
+              "type": "boolean"
+            },
+            "maxUnavailable": {
+              "default": "",
+              "type": [
+                "integer",
+                "string"
+              ]
+            },
+            "minAvailable": {
+              "default": 1,
+              "type": [
+                "integer",
+                "string"
+              ]
+            }
+          },
+          "type": "object"
+        },
+        "podSecurityContext": {
+          "type": "object"
+        },
+        "preStopSleepSeconds": {
+          "default": 0,
+          "type": "integer"
+        },
+        "priorityClassName": {
+          "default": "",
+          "type": "string"
+        },
+        "replicaCount": {
+          "default": 1,
+          "type": "integer"
+        },
+        "resources": {
+          "properties": {
+            "limits": {
+              "properties": {
+                "cpu": {
+                  "default": "500m",
+                  "type": [
+                    "integer",
+                    "string"
+                  ]
+                },
+                "memory": {
+                  "default": "256Mi",
+                  "type": [
+                    "integer",
+                    "string"
+                  ]
+                }
+              },
+              "type": "object"
+            },
+            "requests": {
+              "properties": {
+                "cpu": {
+                  "default": "50m",
+                  "type": [
+                    "integer",
+                    "string"
+                  ]
+                },
+                "memory": {
+                  "default": "64Mi",
+                  "type": [
+                    "integer",
+                    "string"
+                  ]
+                }
+              },
+              "type": "object"
+            }
+          },
+          "type": "object"
+        },
+        "service": {
+          "properties": {
+            "annotations": {
+              "type": "object"
+            },
+            "externalTrafficPolicy": {
+              "default": "Cluster",
+              "type": "string"
+            },
+            "loadBalancerIP": {
+              "default": "",
+              "type": "string"
+            },
+            "loadBalancerSourceRanges": {
+              "type": "array"
+            },
+            "type": {
+              "default": "ClusterIP",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "serviceAccount": {
+          "properties": {
+            "annotations": {
+              "type": "object"
+            },
+            "create": {
+              "default": true,
+              "type": "boolean"
+            },
+            "name": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "terminationGracePeriodSeconds": {
+          "default": 30,
+          "type": "integer"
+        },
+        "tolerations": {
+          "type": "array"
+        },
+        "topologySpreadConstraints": {
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "emuplane-web": {
+      "properties": {
+        "affinity": {
+          "type": "object"
+        },
+        "appArmorProfile": {
+          "default": "",
+          "type": "string"
+        },
+        "automountServiceAccountToken": {
+          "default": false,
+          "type": "boolean"
+        },
+        "autoscaling": {
+          "properties": {
+            "enabled": {
+              "default": false,
+              "type": "boolean"
+            },
+            "maxReplicas": {
+              "default": 3,
+              "type": "integer"
+            },
+            "minReplicas": {
+              "default": 1,
+              "type": "integer"
+            },
+            "targetCPUUtilizationPercentage": {
+              "default": 80,
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        },
+        "clientUrl": {
+          "default": "",
+          "type": "string"
+        },
+        "containerSecurityContext": {
+          "type": "object"
+        },
+        "exposure": {
+          "properties": {
+            "type": {
+              "default": "none",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "image": {
+          "properties": {
+            "repository": {
+              "default": "ghcr.io/mathewmusango/emuplane",
+              "type": "string"
+            },
+            "tag": {
+              "default": "0.14.0-web",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "nodeSelector": {
+          "type": "object"
+        },
+        "podAnnotations": {
+          "type": "object"
+        },
+        "podDisruptionBudget": {
+          "properties": {
+            "enabled": {
+              "default": false,
+              "type": "boolean"
+            },
+            "maxUnavailable": {
+              "default": "",
+              "type": [
+                "integer",
+                "string"
+              ]
+            },
+            "minAvailable": {
+              "default": 1,
+              "type": [
+                "integer",
+                "string"
+              ]
+            }
+          },
+          "type": "object"
+        },
+        "podSecurityContext": {
+          "type": "object"
+        },
+        "preStopSleepSeconds": {
+          "default": 0,
+          "type": "integer"
+        },
+        "priorityClassName": {
+          "default": "",
+          "type": "string"
+        },
+        "replicaCount": {
+          "default": 1,
+          "type": "integer"
+        },
+        "resources": {
+          "properties": {
+            "limits": {
+              "properties": {
+                "cpu": {
+                  "default": "500m",
+                  "type": [
+                    "integer",
+                    "string"
+                  ]
+                },
+                "memory": {
+                  "default": "256Mi",
+                  "type": [
+                    "integer",
+                    "string"
+                  ]
+                }
+              },
+              "type": "object"
+            },
+            "requests": {
+              "properties": {
+                "cpu": {
+                  "default": "100m",
+                  "type": [
+                    "integer",
+                    "string"
+                  ]
+                },
+                "memory": {
+                  "default": "128Mi",
+                  "type": [
+                    "integer",
+                    "string"
+                  ]
+                }
+              },
+              "type": "object"
+            }
+          },
+          "type": "object"
+        },
+        "service": {
+          "properties": {
+            "annotations": {
+              "type": "object"
+            },
+            "externalTrafficPolicy": {
+              "default": "Cluster",
+              "type": "string"
+            },
+            "loadBalancerIP": {
+              "default": "",
+              "type": "string"
+            },
+            "loadBalancerSourceRanges": {
+              "type": "array"
+            },
+            "type": {
+              "default": "ClusterIP",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "serviceAccount": {
+          "properties": {
+            "annotations": {
+              "type": "object"
+            },
+            "create": {
+              "default": true,
+              "type": "boolean"
+            },
+            "name": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "terminationGracePeriodSeconds": {
+          "default": 30,
+          "type": "integer"
+        },
+        "tolerations": {
+          "type": "array"
+        },
+        "topologySpreadConstraints": {
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "exposure": {
+      "properties": {
+        "consoleHost": {
+          "default": "",
+          "type": "string"
+        },
+        "gateway": {
+          "properties": {
+            "addresses": {
+              "type": "array"
+            },
+            "allowedRoutes": {
+              "type": "object"
+            },
+            "annotations": {
+              "type": "object"
+            },
+            "className": {
+              "default": "cilium",
+              "type": "string"
+            },
+            "create": {
+              "default": true,
+              "type": "boolean"
+            },
+            "name": {
+              "default": "",
+              "type": "string"
+            },
+            "parentRefs": {
+              "type": "array"
+            },
+            "pathPrefix": {
+              "default": "",
+              "type": "string"
+            },
+            "redirectHosts": {
+              "type": "array"
+            }
+          },
+          "type": "object"
+        },
+        "gatewayHost": {
+          "default": "",
+          "type": "string"
+        },
+        "tls": {
+          "properties": {
+            "enabled": {
+              "default": false,
+              "type": "boolean"
+            },
+            "secretName": {
+              "default": "",
+              "type": "string"
+            },
+            "secretNamespace": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "type": {
+          "default": "none",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "global": {
+      "properties": {
+        "appArmorProfile": {
+          "default": "",
+          "type": "string"
+        },
+        "auth": {
+          "properties": {
+            "enabled": {
+              "default": true,
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "backendHost": {
+          "default": "",
+          "type": "string"
+        },
+        "backendUrl": {
+          "default": "",
+          "type": "string"
+        },
+        "clientUrl": {
+          "default": "",
+          "type": "string"
+        },
+        "configMapName": {
+          "default": "",
+          "type": "string"
+        },
+        "consoleUrl": {
+          "default": "",
+          "type": "string"
+        },
+        "gatewayUrl": {
+          "default": "",
+          "type": "string"
+        },
+        "mail": {
+          "properties": {
+            "from": {
+              "default": "",
+              "type": "string"
+            },
+            "host": {
+              "default": "",
+              "type": "string"
+            },
+            "password": {
+              "default": "",
+              "type": "string"
+            },
+            "passwordKey": {
+              "default": "password",
+              "type": "string"
+            },
+            "passwordSecret": {
+              "default": "",
+              "type": "string"
+            },
+            "port": {
+              "default": "587",
+              "type": [
+                "integer",
+                "string"
+              ]
+            },
+            "security": {
+              "default": "starttls",
+              "type": "string"
+            },
+            "user": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "microservices": {
+          "properties": {
+            "enabled": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "networkPolicy": {
+          "properties": {
+            "cilium": {
+              "properties": {
+                "egress": {
+                  "type": "array"
+                },
+                "ingress": {
+                  "type": "array"
+                },
+                "policyType": {
+                  "default": "CiliumNetworkPolicy",
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "egress": {
+              "items": {
+                "properties": {
+                  "ports": {
+                    "items": {
+                      "properties": {
+                        "port": {
+                          "default": 4566,
+                          "type": [
+                            "integer",
+                            "string"
+                          ]
+                        },
+                        "protocol": {
+                          "default": "TCP",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "to": {
+                    "items": {
+                      "properties": {
+                        "podSelector": {
+                          "properties": {
+                            "matchLabels": {
+                              "properties": {
+                                "app.kubernetes.io/part-of": {
+                                  "default": "emuplane",
+                                  "type": "string"
+                                },
+                                "emuplane.io/role-emulator": {
+                                  "default": "true",
+                                  "type": "string"
+                                }
+                              },
+                              "type": "object"
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "enabled": {
+              "default": false,
+              "type": "boolean"
+            },
+            "ingress": {
+              "items": {
+                "properties": {
+                  "ports": {
+                    "items": {
+                      "properties": {
+                        "port": {
+                          "default": 4570,
+                          "type": [
+                            "integer",
+                            "string"
+                          ]
+                        },
+                        "protocol": {
+                          "default": "TCP",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "policyTypes": {
+              "items": {
+                "default": "Ingress",
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "provider": {
+              "default": "default",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "pollSeconds": {
+          "default": 10,
+          "type": "integer"
+        },
+        "secretName": {
+          "default": "",
+          "type": "string"
+        },
+        "startupWaitSeconds": {
+          "default": 60,
+          "type": "integer"
+        },
+        "store": {
+          "properties": {
+            "account": {
+              "default": "111111111111",
+              "type": "string"
+            },
+            "region": {
+              "default": "us-east-1",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "timezone": {
+          "default": "Africa/Nairobi",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    }
+  },
+  "title": "emuplane values",
+  "type": "object"
+}

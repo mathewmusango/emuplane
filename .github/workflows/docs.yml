@@ -39,6 +39,9 @@ jobs:
       - name: Install the control's dependencies
         # The generators import `control/`, which parses with defusedxml.
         run: pip install --quiet --require-hashes -r ../requirements.txt
+      - name: Install the chart schema parser
+        # values.schema.json is derived from values.yaml before the charts are packaged.
+        run: pip install --quiet --require-hashes -r ../tests/requirements-schema.txt
       - name: Read the emulator ceiling from the compatibility chain
         # The pages document the ceiling, so it is read rather than typed.
         id: ceiling
@@ -65,7 +68,7 @@ jobs:
           npm run compatibility
           npm run coverage
           npm run changelog
-          python3 ../scripts/services_manifest.py --check
+          python3 ../scripts/release/chart_docs.py --check
           git diff --exit-code -- docs src/pages/changelog.md
       - name: Package the Helm charts into the site
         # The chart repository is served from the docs site, so the packages ride the same artifact.
