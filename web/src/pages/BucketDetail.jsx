@@ -846,6 +846,17 @@ export default function BucketDetail() {
     openObject(requestedKey)
   }, [requestedKey, account])
 
+  // Back, or a folder link, can take the object out of the address bar; the view follows it.
+  useEffect(() => {
+    if (requestedKey) return
+    setObjectView(null)
+    setObjectError('')
+    setObjectMeta(null)
+    setObjectMetaError('')
+    setAnnotation(null)
+    setAnnotationError('')
+  }, [requestedKey])
+
   // The copy destination list is read when the copy form opens, not on every view of the bucket page.
   useEffect(() => {
     if (!copying || !account) return undefined
@@ -1181,8 +1192,15 @@ export default function BucketDetail() {
       navigate(viewLink(key))
       return
     }
+    // A bare file, not the console page: the object's own bytes in their own tab.
+    const raw = api.objectRawUrl(account, region, name, key)
     // `noopener` makes the returned handle null, so it cannot be used to detect a blocked tab.
-    const tab = window.open(`${window.location.origin}${viewLink(key)}`, '_blank')
+    let tab = null
+    try {
+      tab = window.open(`${window.location.origin}${raw}`, '_blank')
+    } catch {
+      tab = null
+    }
     if (tab) {
       tab.opener = null
       return
@@ -1207,11 +1225,9 @@ export default function BucketDetail() {
 
   const objectActions = objectView ? (
     <SpaceBetween direction="horizontal" size="xs">
-      {objectView.binary && (
-        <Button href={api.objectDownloadUrl(account, region, name, objectView.key)}>
-          Download
-        </Button>
-      )}
+      <Button href={api.objectDownloadUrl(account, region, name, objectView.key)}>
+        Download
+      </Button>
       <Button
         onClick={() => {
           // One confirmation, then the list is the truth again.
@@ -1265,12 +1281,40 @@ export default function BucketDetail() {
     setAclChange({ key: single.key, value: 'private' })
   }
 
+  // The listing names a row from the folder being browsed, and folders lead the sort.
+  const insidePrefix = (key) => (key.startsWith(prefix) ? key.slice(prefix.length) : key)
+  const displayName = (item) => {
+    const name = insidePrefix(item.key)
+    return isFolder(item.key) ? name.replace(/\/$/, '') : name
+  }
+  const orderName = (item) =>
+    `${isFolder(item.key) ? '0' : '1'}:${displayName(item).toLowerCase()}`
+
+  // One step up, built the way the breadcrumb is, so the address bar and the row agree.
+  const parentPrefix = prefix
+    ? prefix
+        .split('/')
+        .filter(Boolean)
+        .slice(0, -1)
+        .map((step) => `${step}/`)
+        .join('')
+    : ''
+
   // The filter narrows the folder you are in; it never moves you to another one.
+  const ordered = [...objects].sort((left, right) =>
+    orderName(left).localeCompare(orderName(right), undefined, {
+      numeric: true,
+      sensitivity: 'base',
+    }),
+  )
   const rows = filter.trim()
-    ? objects.filter((item) =>
-        item.key.toLowerCase().includes(filter.trim().toLowerCase()),
+    ? ordered.filter((item) =>
+        displayName(item).toLowerCase().includes(filter.trim().toLowerCase()),
       )
-    : objects
+    : ordered
+  // The parent is the folder's first row, under Name, not a stray link above the table.
+  const parentRow = prefix ? { key: '__parent__', parent: true } : null
+  const tableRows = parentRow ? [parentRow, ...rows] : rows
   const counter = selected.length
     ? `(${selected.length}/${rows.length})`
     : rows.length === objects.length
@@ -1309,7 +1353,7 @@ export default function BucketDetail() {
                 onClick={() =>
                   copyText(
                     window.location.origin +
-                      api.objectDownloadUrl(account, region, name, single.key),
+                      api.objectRawUrl(account, region, name, single.key),
                     'Object URL',
                   )
                 }
@@ -1331,6 +1375,7 @@ export default function BucketDetail() {
               <ButtonDropdown
                 disabled={!single}
                 items={[
+                  { id: 'details', text: 'Object details' },
                   { id: 'copy', text: 'Copy' },
                   { id: 'move', text: 'Move' },
                   { id: 'storage-class', text: 'Edit storage class' },
@@ -1338,6 +1383,10 @@ export default function BucketDetail() {
                   { id: 'acl', text: 'Make public using ACL' },
                 ]}
                 onItemClick={({ detail }) => {
+                  if (detail.id === 'details') {
+                    navigate(viewLink(single.key))
+                    return
+                  }
                   if (detail.id === 'copy' || detail.id === 'move') {
                     startCopyMove(detail.id)
                     return
@@ -1384,34 +1433,73 @@ export default function BucketDetail() {
         </div>
         <ConsoleTable
           tableId="bucket-objects"
-          items={rows}
+          items={tableRows}
           loading={loading}
           loadingText="Reading objects"
           trackBy="key"
           preferencesTitle="Object preferences"
           selectionType="multi"
           selectedItems={selected}
-          onSelectionChange={({ detail }) => setSelected(detail.selectedItems)}
+          onSelectionChange={({ detail }) =>
+            setSelected(detail.selectedItems.filter((item) => !item.parent))
+          }
           columnDefinitions={[
             {
               id: 'key',
               header: 'Name',
               alwaysVisible: true,
-              cell: (item) => <Link to={viewLink(item.key)}>{item.key}</Link>,
-              sortingField: 'key',
+              cell: (item) =>
+                item.parent ? (
+                  <Link to={bucketLink(parentPrefix)} title="Parent folder">
+                    ..
+                  </Link>
+                ) : (
+                  <Link
+                    to={viewLink(item.key)}
+                    onClick={(event) => {
+                      if (
+                        event.button !== 0 ||
+                        event.metaKey ||
+                        event.ctrlKey ||
+                        event.shiftKey ||
+                        event.altKey
+                      ) {
+                        return
+                      }
+                      // A plain click opens its own tab; a modifier click keeps the native link.
+                      event.preventDefault()
+                      openKey(item.key)
+                    }}
+                  >
+                    {displayName(item)}
+                  </Link>
+                ),
+              sortingValue: (item) => (item.parent ? '0:' : orderName(item)),
             },
-            { id: 'type', header: 'Type', width: 110, sortingValue: (item) => typeLabel(item.key), cell: (item) => typeLabel(item.key) },
+            {
+              id: 'type',
+              header: 'Type',
+              width: 110,
+              sortingValue: (item) => (item.parent ? '0:' : typeLabel(item.key)),
+              cell: (item) => (item.parent ? '' : typeLabel(item.key)),
+            },
             {
               id: 'modified',
               header: 'Last modified',
-              cell: (item) => item.modified,
+              cell: (item) => (item.parent ? '' : item.modified),
               width: 230,
             },
-            { id: 'size', header: 'Size', width: 110, sortingValue: (item) => Number(item.size || 0), cell: (item) => item.size },
+            {
+              id: 'size',
+              header: 'Size',
+              width: 110,
+              sortingValue: (item) => (item.parent ? 0 : Number(item.size || 0)),
+              cell: (item) => (item.parent ? '' : item.size),
+            },
             {
               id: 'storage',
               header: 'Storage class',
-              cell: (item) => item.storage || 'STANDARD',
+              cell: (item) => (item.parent ? '' : item.storage || 'STANDARD'),
               width: 160,
             },
           ]}
@@ -1428,6 +1516,13 @@ export default function BucketDetail() {
             </Box>
           }
         />
+        {prefix && rows.length === 0 && (
+          <Box textAlign="center" color="text-body-secondary">
+            {filter.trim()
+              ? `Nothing in this folder matches ${filter.trim()}.`
+              : "You don't have any objects in this folder."}
+          </Box>
+        )}
         {nextToken && (
           <Box textAlign="center">
             <Button loading={moreLoading} onClick={loadMore}>
@@ -2365,51 +2460,75 @@ existing grants from applying, and turning them back on does not restore them.
     ) : null
   }
 
-  const objectContent = objectError ? (
-    <Alert type="error">{objectError}</Alert>
+  const downloadUrl = objectView
+    ? api.objectDownloadUrl(account, region, name, objectView.key)
+    : ''
+  const contentType = objectView?.content_type || ''
+  const isImage = contentType.startsWith('image/')
+  const isPdf = contentType === 'application/pdf'
+
+  // What only HeadObject knows: a GET's bytes carry none of it.
+  const objectSummary = objectError ? null : (
+    <ColumnLayout columns={4} variant="text-grid">
+      <div>
+        <Box variant="awsui-key-label">Size</Box>
+        {formatSize(objectView?.size)}
+      </div>
+      <div>
+        <Box variant="awsui-key-label">Type</Box>
+        <span className="mono">{objectView?.content_type}</span>
+      </div>
+      <div>
+        <Box variant="awsui-key-label">ETag</Box>
+        <span className="mono">{objectView?.etag || dash}</span>
+      </div>
+      <div>
+        <Box variant="awsui-key-label">Last modified</Box>
+        {objectView?.last_modified || dash}
+      </div>
+    </ColumnLayout>
+  )
+
+  // The preview follows the object's own type: text as text, an image or a PDF where the
+  // browser can render it, and everything else as a download rather than meaningless bytes.
+  const objectPreview = objectError ? null : isImage ? (
+    <SpaceBetween size="xs">
+      <img src={downloadUrl} alt={objectView.key} style={{ maxWidth: '100%', height: 'auto' }} />
+      <Box color="text-body-secondary" fontSize="body-s">
+        {formatSize(objectView.size)} · <span className="mono">{contentType}</span>
+      </Box>
+    </SpaceBetween>
+  ) : isPdf ? (
+    <SpaceBetween size="xs">
+      <embed
+        src={downloadUrl}
+        type="application/pdf"
+        title={`Preview of ${objectView.key}`}
+        style={{ width: '100%', height: '70vh' }}
+      />
+      <Box color="text-body-secondary" fontSize="body-s">
+        {formatSize(objectView.size)} · <span className="mono">{contentType}</span>
+      </Box>
+    </SpaceBetween>
+  ) : objectView?.binary ? (
+    <Alert type="info" header="This object is not text">
+      It is stored as <span className="mono">{contentType}</span>, so the page offers it as a
+      download rather than showing bytes that would not mean anything.
+    </Alert>
   ) : (
-    <SpaceBetween size="m">
-      {/* What only HeadObject knows: a GET's bytes carry none of it. */}
-      <ColumnLayout columns={4} variant="text-grid">
-        <div>
-          <Box variant="awsui-key-label">Size</Box>
-          {formatSize(objectView?.size)}
-        </div>
-        <div>
-          <Box variant="awsui-key-label">Type</Box>
-          <span className="mono">{objectView?.content_type}</span>
-        </div>
-        <div>
-          <Box variant="awsui-key-label">ETag</Box>
-          <span className="mono">{objectView?.etag || dash}</span>
-        </div>
-        <div>
-          <Box variant="awsui-key-label">Last modified</Box>
-          {objectView?.last_modified || dash}
-        </div>
-      </ColumnLayout>
-      {objectView?.binary ? (
-        <Alert type="info" header="This object is not text">
-          It is stored as <span className="mono">{objectView.content_type}</span>, so the page
-          offers it as a download rather than showing bytes that would not mean anything.
-        </Alert>
-      ) : (
-        <SpaceBetween size="xs">
-          <pre className="result-body">{objectView?.body}</pre>
-          {objectView?.truncated && (
-            <Box color="text-body-secondary" fontSize="body-s">
-              Showing the first 20 000 characters. Download to see all of it.
-            </Box>
-          )}
-        </SpaceBetween>
+    <SpaceBetween size="xs">
+      <pre className="result-body">{objectView?.body}</pre>
+      {objectView?.truncated && (
+        <Box color="text-body-secondary" fontSize="body-s">
+          Showing the first 20 000 characters. Download to see all of it.
+        </Box>
       )}
     </SpaceBetween>
   )
 
-  const objectTab = objectError ? null : (
+  const objectTabs = objectError ? null : (
     <Tabs
       tabs={[
-        { id: 'content', label: 'Content', content: objectContent },
         {
           id: 'tags',
           label: 'Tags',
@@ -2789,7 +2908,15 @@ existing grants from applying, and turning them back on does not restore them.
               </Header>
             }
           >
-            {objectTab}
+            {objectError ? null : (
+              <SpaceBetween size="l">
+                <SpaceBetween size="m">
+                  {objectSummary}
+                  {objectPreview}
+                </SpaceBetween>
+                {objectTabs}
+              </SpaceBetween>
+            )}
           </Container>
         ) : (
           <Tabs

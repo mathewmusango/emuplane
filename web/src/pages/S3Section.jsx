@@ -15,7 +15,7 @@ import { Shell } from '../components/Shell'
 // The S3 console's other tabs, only the ones this emulator backs: S3 Tables and S3 Files are separate APIs; directory and vector buckets have no backend.
 const SECTIONS = {
   'table-buckets': {
-    title: 'Table buckets',
+    title: 'Table Buckets',
     summary:
       'Table buckets are the S3 Tables container for Apache Iceberg tables, their namespaces and policies.',
     source: 'tables',
@@ -37,7 +37,7 @@ const SECTIONS = {
     ],
   },
   files: {
-    title: 'File systems',
+    title: 'File Systems',
     summary:
       'File systems let S3 data be mounted and shared; each one names the bucket behind it.',
     source: 'files',
@@ -110,7 +110,6 @@ export default function S3Section({ section }) {
     <Shell
       breadcrumbs={[
         { text: 'Amazon S3', href: '/s3/home' },
-        { text: 'Buckets', href: '/s3/home' },
         { text: detail.title },
       ]}
     >

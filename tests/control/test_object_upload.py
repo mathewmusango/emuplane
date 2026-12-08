@@ -112,10 +112,11 @@ def _create_upload(console, key: str):
     )
 
 
-def download(host: str, key: str):
-    path = "/api/s3/object-download?" + urlencode(
-        {"account": ACCOUNT, "region": "us-east-1", "bucket": BUCKET, "key": key}
-    )
+def download(host: str, key: str, inline: bool = False):
+    query = {"account": ACCOUNT, "region": "us-east-1", "bucket": BUCKET, "key": key}
+    if inline:
+        query["inline"] = "1"
+    path = "/api/s3/object-download?" + urlencode(query)
     connection = _connection(host)
     try:
         connection.request("GET", path, headers={"Authorization": f"Bearer {TOKEN}"})
@@ -160,6 +161,21 @@ def test_a_file_upload_keeps_its_bytes_and_its_type(console):
     assert headers["content-type"] == "image/png"
     assert "attachment" in headers["content-disposition"]
     assert "pixel.png" in headers["content-disposition"]
+
+
+def test_an_inline_read_is_a_bare_file_in_its_own_tab(console):
+    _bucket(console)
+    status, body = upload(console, "pixel.png", PNG, "image/png")
+    assert status == 200, body
+
+    status, headers, data = download(console, "pixel.png", inline=True)
+    assert status == 200
+    assert data == PNG
+    assert headers["content-type"] == "image/png"
+    # No attachment, so the browser renders it; the sandbox keeps it off the console's origin.
+    assert "content-disposition" not in headers
+    assert headers["content-security-policy"] == "sandbox"
+    assert headers["x-content-type-options"] == "nosniff"
 
 
 def test_a_text_file_is_shown_in_the_page_and_downloadable(console):

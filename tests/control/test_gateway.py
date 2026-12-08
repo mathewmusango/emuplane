@@ -102,3 +102,68 @@ def test_a_signed_listing_of_every_bucket_still_answers(gateway):
     status, _headers, body = s3(gateway, "GET", "/")
     assert status == 200, body
     assert b"ListAllMyBucketsResult" in body
+
+
+def test_a_bucket_claimed_by_a_renamed_node_still_routes(control):
+    # A claim made before the emulator's node was renamed must not turn into a 503.
+    assert control.node_by_name("MiniStack") == control.primary_node()
+
+
+def test_a_renamed_node_is_rebound_at_startup(control):
+    control.REGISTRY.buckets["gw-renamed-claim"] = {
+        "region": "us-east-1",
+        "node": "MiniStack",
+        "account_id": ACCOUNT,
+        "stale": False,
+    }
+    assert control.reconcile_nodes() >= 1
+    assert control.REGISTRY.buckets["gw-renamed-claim"]["node"] == control.primary_node()["name"]
+
+
+def test_an_empty_inventory_does_not_prune_claims(control):
+    # A warming-up emulator answers ListBuckets with an empty list; that is not proof the buckets are gone.
+    account = "999999999999"
+    control.REGISTRY.buckets["gw-kept-claim"] = {
+        "region": "us-east-1",
+        "node": control.primary_node()["name"],
+        "account_id": account,
+        "stale": False,
+    }
+    control.REGISTRY.reconcile(control.primary_node(), {}, True, account)
+    assert "gw-kept-claim" in control.REGISTRY.buckets
+
+
+def test_a_non_empty_inventory_prunes_the_buckets_that_are_gone(control):
+    account = "999999999998"
+    control.REGISTRY.buckets["gw-gone-claim"] = {
+        "region": "us-east-1",
+        "node": control.primary_node()["name"],
+        "account_id": account,
+        "stale": False,
+    }
+    control.REGISTRY.reconcile(
+        control.primary_node(), {"gw-present": "us-east-1"}, True, account
+    )
+    assert "gw-gone-claim" not in control.REGISTRY.buckets
+    assert "gw-present" in control.REGISTRY.buckets
+
+
+def test_reconcile_corrects_a_stale_region(control):
+    account = "999999999996"
+    control.REGISTRY.buckets["gw-region-claim"] = {
+        "region": "us-west-2",
+        "node": control.primary_node()["name"],
+        "account_id": account,
+        "stale": False,
+    }
+    control.REGISTRY.reconcile(
+        control.primary_node(), {"gw-region-claim": "us-east-1"}, True, account
+    )
+    assert control.REGISTRY.buckets["gw-region-claim"]["region"] == "us-east-1"
+
+
+def test_a_service_url_uses_the_public_gateway(control):
+    assert (
+        control.public_service_url("http://core-ministack:4566/146311215059/orders")
+        == "http://gateway.test/146311215059/orders"
+    )

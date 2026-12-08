@@ -87,7 +87,9 @@ export default function Resources() {
     if (!account) return
     setLoading(true)
     try {
-      const payload = await api.browse(account, region, service)
+      // S3 lists every bucket the account owns, whichever region each one lives in.
+      const listingRegion = service === 's3' ? 'all' : region
+      const payload = await api.browse(account, listingRegion, service)
       setRows(payload.resources || [])
       setError('')
     } catch (err) {
