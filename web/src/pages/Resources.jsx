@@ -1,17 +1,15 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams, useLocation, Navigate } from 'react-router-dom'
 import Alert from '@cloudscape-design/components/alert'
 import Badge from '@cloudscape-design/components/badge'
 import Box from '@cloudscape-design/components/box'
 import Button from '@cloudscape-design/components/button'
-import Container from '@cloudscape-design/components/container'
 import ContentLayout from '@cloudscape-design/components/content-layout'
 import Flashbar from '@cloudscape-design/components/flashbar'
 import FormField from '@cloudscape-design/components/form-field'
 import Header from '@cloudscape-design/components/header'
 import Input from '@cloudscape-design/components/input'
 import Modal from '@cloudscape-design/components/modal'
-import Select from '@cloudscape-design/components/select'
 import SpaceBetween from '@cloudscape-design/components/space-between'
 
 import { api } from '../api'
@@ -19,7 +17,6 @@ import ConsoleTable from '../components/ConsoleTable'
 import { useSession } from '../context'
 import { regionName } from '../regionNames'
 import { ServiceIcon } from '../serviceIcons'
-import { consoleServices } from '../serviceCatalogue'
 import { serviceLabel, serviceLongName } from '../serviceLabels'
 import { Shell, loadCatalogue } from '../components/Shell'
 import { SERVICE_ROUTES } from '../serviceRoutes'
@@ -34,8 +31,6 @@ const detailText = (item) =>
   ]
     .filter(Boolean)
     .join(' · ')
-
-const EMPTY_PASSES = 100
 
 export default function Resources() {
   const { service: routeService } = useParams()
@@ -78,7 +73,6 @@ export default function Resources() {
   }, [])
 
   const spec = catalogue?.services?.[service]
-  const operations = spec?.operations || []
   // `/:service/home` is a catch-all: only a service the catalogue reports is a page; the rest answer `unknown service`.
   const unknown = Boolean(catalogue) && !spec
 
@@ -103,22 +97,6 @@ export default function Resources() {
   useEffect(() => {
     load()
   }, [load])
-
-  const serviceOptions = useMemo(() => {
-    // Only the services the console can open: the rest redirect back to All services.
-    const offered = new Set(consoleServices(catalogue))
-    return (catalogue?.groups || [])
-      .map((group) => ({
-        label: group.label,
-        options: group.services
-          .filter((name) => offered.has(name))
-          .map((name) => ({
-            label: serviceLabel(name),
-            value: name,
-          })),
-      }))
-      .filter((group) => group.options.length > 0)
-  }, [catalogue])
 
   useEffect(() => {
     setSelected([])
@@ -216,6 +194,7 @@ export default function Resources() {
 
   const resourceTable = (
     <ConsoleTable
+      key="resources"
       tableId={`${service}-resources`}
       items={visible}
       paginated
@@ -383,7 +362,7 @@ export default function Resources() {
               'Read-only view. This service has no GUI actions defined yet.'
             }
             info={
-              operations.length === 0 ? <Badge color="grey">Read-only</Badge> : undefined
+              service === 's3' ? undefined : <Badge color="grey">Read-only</Badge>
             }
           >
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
@@ -394,37 +373,20 @@ export default function Resources() {
         }
       >
         <SpaceBetween size="l">
-          {flash.length > 0 && <Flashbar items={flash} />}
-          {/* The console's S3 page has no service chooser: the service menu in the bar moves between services. */}
-          {service !== 's3' && (
-            <Container>
-              <SpaceBetween size="s">
-                <Select
-                  selectedOption={
-                    serviceOptions
-                      .flatMap((group) => group.options)
-                      .find((option) => option.value === service) || null
-                  }
-                  onChange={({ detail }) =>
-                    detail.selectedOption?.value &&
-                    navigate(`/resources/${detail.selectedOption.value}`)
-                  }
-                  options={serviceOptions}
-                  placeholder="Choose a service"
-                  ariaLabel="Service"
-                />
-              </SpaceBetween>
-            </Container>
-          )}
+          {flash.length > 0 && <Flashbar key="flash" items={flash} />}
 
           {error && (
-            <Alert type="error" header="Could not read this service">
+            <Alert key="error" type="error" header="Could not read this service">
               {error}
             </Alert>
           )}
 
           {service === 'iam' && (
-            <Alert type="info" header="The account root is not an IAM user">
+            <Alert
+              key="iam-root"
+              type="info"
+              header="The account root is not an IAM user"
+            >
               The 12-digit account identity is the root of the account. IAM users
               below are separate principals created inside it.
             </Alert>
@@ -433,6 +395,7 @@ export default function Resources() {
           {resourceTable}
 
           <Modal
+            key="empty-bucket"
             visible={Boolean(confirmingEmpty)}
             onDismiss={() => setConfirmingEmpty(null)}
             header="Empty bucket?"
@@ -473,6 +436,7 @@ export default function Resources() {
           </Modal>
 
           <Modal
+            key="delete-bucket"
             visible={Boolean(confirmingDelete)}
             onDismiss={() => setConfirmingDelete(null)}
             header="Delete bucket?"

@@ -47,6 +47,14 @@ one *kind* per row. Actions belong to the service that has been built for: S3, I
 and ECR carry their own, and every other page stays read-only until its own actions
 land. S3 Tables and S3 Files are children of S3 with pages of their own.
 
+**All services** also links to the **Service catalogue**, a read-only audit of every
+service the emulator advertises. Each row names the emulator's group and marks the
+surfaces the console carries it on — console actions, the generic resource browse,
+an official mark, a dedicated test module and a coverage page — with a link to that
+page. It changes nothing about the menu: it is the inventory the short list is drawn
+from, and the place to check whether a service the menu leaves out has a page or a
+test before asking for one.
+
 ![All services: the fifteen entries, each with an official mark](/img/services-menu.png)
 
 <figure>
