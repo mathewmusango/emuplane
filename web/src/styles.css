@@ -96,17 +96,24 @@ summary {
 /* A page enters once, when the routed content changes; the shell keys the wrapper by pathname. */
 @keyframes emu-rise {
   from {
-    opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(4px);
   }
   to {
-    opacity: 1;
     transform: none;
   }
 }
 
+/* A page enters once, when the routed content changes; the shell keys the wrapper by pathname.
+   It starts at full opacity so a navigation never shows the white background between pages. */
 .page-enter {
-  animation: emu-rise 0.3s var(--emu-ease) both;
+  min-height: 60vh;
+  animation: emu-rise 0.18s var(--emu-ease) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter {
+    animation: none;
+  }
 }
 
 /* The few scrollbars the console owns (side panels, code, long menus) get the same quiet thumb. */

@@ -25,6 +25,14 @@ describe('services menu', () => {
     expect(screen.queryByRole('link', { name: 'Athena' })).toBeNull()
   })
 
+  it('links the full service catalogue from All services', async () => {
+    renderAt(<Services />, ['/services'])
+
+    expect(
+      await screen.findByRole('button', { name: 'Service catalogue' }),
+    ).toBeTruthy()
+  })
+
   it('leaves out a service it has no mark for', async () => {
     renderAt(<Services />, ['/services'])
     await screen.findByRole('link', { name: 'IAM' })

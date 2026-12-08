@@ -2,6 +2,7 @@ import { Routes, Route, Navigate, useParams } from 'react-router-dom'
 import ErrorBoundary from '@cloudscape-design/components/error-boundary'
 import Dashboard from './pages/Dashboard'
 import Services from './pages/Services'
+import ServiceCatalogue from './pages/ServiceCatalogue'
 import Resources from './pages/Resources'
 import CreateBucket from './pages/CreateBucket'
 import S3Section from './pages/S3Section'
@@ -30,6 +31,8 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Dashboard />} />
         <Route path="/services" element={<Services />} />
+        {/* Every service the emulator answers, audited against the console's surfaces; read-only. */}
+        <Route path="/services/catalogue" element={<ServiceCatalogue />} />
         <Route path="/resources" element={<Navigate to="/services" replace />} />
         {/* S3's create is its own page: one form applies region, ownership, access, versioning, tags, encryption and Object Lock. */}
         <Route path="/s3/create" element={<CreateBucket />} />

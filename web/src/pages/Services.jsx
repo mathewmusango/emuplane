@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Alert from '@cloudscape-design/components/alert'
 import Box from '@cloudscape-design/components/box'
+import Button from '@cloudscape-design/components/button'
 import Container from '@cloudscape-design/components/container'
 import ContentLayout from '@cloudscape-design/components/content-layout'
 import Header from '@cloudscape-design/components/header'
@@ -79,7 +80,21 @@ export default function Services() {
       breadcrumbs={[{ text: 'All services', href: '/services' }]}
     >
       <ContentLayout
-        header={<Header variant="h1">All services</Header>}
+        header={
+          <Header
+            variant="h1"
+            actions={
+              <Button
+                iconName="grid-view"
+                onClick={() => navigate('/services/catalogue')}
+              >
+                Service catalogue
+              </Button>
+            }
+          >
+            All services
+          </Header>
+        }
       >
         {error && <Alert type="error">{error}</Alert>}
         <Container header={<Header variant="h2">Services by category</Header>}>

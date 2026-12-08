@@ -153,6 +153,36 @@ def coverage() -> list[str]:
     )
 
 
+def services_manifest() -> list[str]:
+    """The console catalogue is generated from the emulator README; without the checkout it passes."""
+    readme = EMULATOR / "README.md"
+    script = ROOT / "scripts" / "services_manifest.py"
+    if not readme.is_file() or not script.is_file():
+        print("ministack-src is not checked out: skipped the service manifest check")
+        return []
+    project = EMULATOR / "pyproject.toml"
+    version = ""
+    if project.is_file():
+        found = re.search(
+            r'^version = "([^"]+)"',
+            project.read_text(encoding="utf-8"),
+            re.MULTILINE,
+        )
+        version = found.group(1) if found else ""
+    ceiling = json.loads((ROOT / "compatibility.json").read_text(encoding="utf-8"))["ceiling"]
+    if version and version != ceiling:
+        print(f"the service manifest documents {ceiling}: skipped on {version}")
+        return []
+    result = subprocess.run([sys.executable, str(script), "--check"], cwd=ROOT)
+    return (
+        []
+        if result.returncode == 0
+        else [
+            "web/src/serviceManifest.json is out of date: run scripts/services_manifest.py"
+        ]
+    )
+
+
 def openapi() -> list[str]:
     """The spec is generated from the control's routes, so a stale one is a failure."""
     script = ROOT / "scripts" / "docs" / "openapi.py"
@@ -207,6 +237,7 @@ def main() -> int:
         + security()
         + compile_python()
         + coverage()
+        + services_manifest()
         + openapi()
         + compatibility()
         + docs_assets()
