@@ -11,17 +11,21 @@ in the same namespace or separate ones; the emulator's `docker:dind` sidecar nee
 ```mermaid
 flowchart TD
   subgraph control["emuplane · namespace emuplane · baseline"]
-    umbrella["umbrella chart: ConfigMap, Secret"]
-    umbrella --> workload["gateway + web (standard), or all-in-one"]
-    umbrella --> bootstrap["bootstrap Job"]
+    gateway["gateway Deployment :4571"]
+    web["console Deployment :4570"]
+    shared["shared ConfigMap + Secret"]
+    shared --> gateway
+    shared --> web
+    bootstrap["bootstrap Job"]
   end
   subgraph emulator["ministack · namespace ministack · privileged"]
     mini["MiniStack StatefulSet + PVC"]
     dind["docker:dind (optional)"]
     mini -.-> dind
   end
-  workload -- backendUrl --> mini
+  gateway -- backendUrl --> mini
   bootstrap -- backendUrl --> mini
+  web -- clientUrl --> gateway
 ```
 
 Charts install from the OCI registry at `oci://ghcr.io/mathewmusango/charts`. The same
@@ -41,53 +45,23 @@ cosign verify ghcr.io/mathewmusango/charts/emuplane:X.Y.Z \
 
 ## Install
 
-Kubernetes standardizes on **Microservices** (the gateway and console role charts); the
-all-in-one image remains the single-process alternative. The exposure, auth and URL values
-are the same in both shapes.
+Kubernetes runs the **Microservices** shape: the gateway, the console and the bootstrap Job
+are three workloads in the one `emuplane` chart. There is no all-in-one alternative and no
+separate component chart to install.
 
 <Tabs groupId="k8s-component" defaultValue="emuplane">
   <TabItem value="emuplane" label="emuplane (control)">
 
-<Tabs groupId="installation-shape" defaultValue="microservices">
-  <TabItem value="microservices" label="Microservices (standard)">
-
-The gateway and console role charts, plus the bootstrap Job:
-
-```bash
-helm install emuplane oci://ghcr.io/mathewmusango/charts/emuplane \
-  --namespace emuplane --create-namespace \
-  --set global.microservices.enabled=true \
-  --set global.backendUrl=http://ministack.ministack.svc.cluster.local:4566
-```
-
-Or install the components separately, after the emulator (see the emulator tab):
-
-```bash
-kubectl create namespace emuplane
-
-helm install emuplane-bootstrap oci://ghcr.io/mathewmusango/charts/emuplane-bootstrap --namespace emuplane
-helm install emuplane-gateway oci://ghcr.io/mathewmusango/charts/emuplane-gateway --namespace emuplane
-helm install emuplane-web oci://ghcr.io/mathewmusango/charts/emuplane-web --namespace emuplane
-```
-
-  </TabItem>
-  <TabItem value="full" label="One image (alternative)">
-
-The console and the gateway in one process, for a small install:
-
 ```bash
 helm install emuplane oci://ghcr.io/mathewmusango/charts/emuplane \
   --namespace emuplane --create-namespace \
   --set global.backendUrl=http://ministack.ministack.svc.cluster.local:4566
 ```
-
-  </TabItem>
-</Tabs>
 
 <Tabs groupId="k8s-method" defaultValue="helm">
   <TabItem value="helm" label="Helm">
 
-`global.backendUrl` is required — the umbrella has no emulator. Use `http://ministack:4566`
+`global.backendUrl` is required — the chart has no emulator. Use `http://ministack:4566`
 when the emulator is in the same namespace. `--namespace` is the release namespace;
 `--create-namespace` makes a bare one, so label it
 `pod-security.kubernetes.io/enforce=baseline`. Override with `-f values.yaml`; every default
@@ -100,7 +74,7 @@ is on [Helm values](kubernetes-values.md).
 kubectl apply -f install/kubernetes/emuplane/argo-cd/application.yaml
 ```
 
-The Application installs Microservice mode in `emuplane` at `baseline`, points
+The Application installs the three control workloads in `emuplane` at `baseline`, points
 `global.backendUrl` at the emulator and pins the release tag.
 
   </TabItem>
@@ -146,18 +120,17 @@ The Application installs the chart in `ministack` with dind, a headless Service 
 
 ## Reach the console and gateway
 
-`exposure.type` is `none` (ClusterIP, the default), `loadBalancer` (the all-in-one
-Service is a LoadBalancer), or `gateway` (a Gateway API Gateway + HTTPRoutes, Cilium by
-default). With `none`:
+`exposure.type` is `none` (ClusterIP, the default), `loadBalancer` (both control Services
+are LoadBalancers), or `gateway` (a Gateway API Gateway + HTTPRoutes, Cilium by default).
+With `none`:
 
 ```bash
-kubectl -n emuplane port-forward service/emuplane 4570 4571    # one image
-kubectl -n emuplane port-forward service/emuplane-web 4570 &   # Microservices
+kubectl -n emuplane port-forward service/emuplane-web 4570 &
 kubectl -n emuplane port-forward service/emuplane-gateway 4571
 ```
 
-With `loadBalancer` in Microservice mode, set `emuplane-web.service.type=LoadBalancer`
-and `emuplane-gateway.service.type=LoadBalancer` as well. With `gateway`, both hostnames
+With `loadBalancer`, both Services become LoadBalancers; shape them with
+`web.service` and `gateway.service`. With `gateway`, both hostnames
 are required; TLS defaults to a Secret in `cilium-secrets`, and the chart generates the
 `ReferenceGrant` when that differs from the release namespace:
 
@@ -211,8 +184,8 @@ route to HTTPS; list any extra shared-Gateway hosts in `gateway.redirectHosts`. 
 LoadBalancer `externalTrafficPolicy: Cluster` (the default); `Local` can drop packets with
 Cilium's L2 leader election.
 
-The standalone `emuplane-gateway`, `emuplane-web` and `ministack` charts take the same
-`exposure` block with `exposure.host` as their own hostname.
+The console is `emuplane-web` on :4570 and the gateway is `emuplane-gateway` on :4571; the
+`ministack` chart takes the same `exposure` block with `exposure.host` as its own hostname.
 
 One domain is enough: leave `gatewayHost` empty and set a path prefix. The console and
 `/api` stay on `/`, the gateway is served at `/gateway`, and the gateway strips the prefix

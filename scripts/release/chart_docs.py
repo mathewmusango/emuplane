@@ -98,9 +98,6 @@ def expected() -> str:
     parts += [
         "</Tabs>",
         "",
-        "The umbrella also nests the `emuplane-web`, `emuplane-gateway` and `emuplane-bootstrap`",
-        "sections; their keys are the standalone charts on the other tabs.",
-        "",
         "The tables are generated from each chart's `values.yaml` by",
         "`scripts/release/chart_docs.py --write`; CI fails when they drift.",
     ]

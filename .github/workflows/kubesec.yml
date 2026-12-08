@@ -36,10 +36,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: all-in-one
-            values: exposure.type=none,global.backendUrl=http://ministack:4566
           - name: role-images
-            values: exposure.type=none,global.microservices.enabled=true,global.backendUrl=http://ministack:4566
+            values: exposure.type=none,global.backendUrl=http://ministack:4566
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -49,7 +47,6 @@ jobs:
           VALUES: ${{ matrix.values }}
         run: |
           set -euo pipefail
-          helm dependency build charts/emuplane
           helm template emuplane charts/emuplane \
             --namespace emuplane --set "$VALUES" > rendered.yaml
       - name: Kubesec

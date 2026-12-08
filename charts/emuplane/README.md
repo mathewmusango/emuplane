@@ -2,9 +2,9 @@
 
 [Emuplane](https://mathewmusango.github.io/emuplane/) is a console, control API and gateway
 in front of an AWS-compatible emulator — [MiniStack](https://github.com/ministackorg/ministack)
-today. This chart installs the control plane: the shared ConfigMap and Secret, the
-all-in-one Deployment (console, gateway and control API in one process), and the bootstrap
-Job that creates Emuplane's own tables.
+today. This chart installs the control plane as the three workloads Kubernetes runs:
+the bootstrap Job that creates Emuplane's own tables, the SigV4 gateway on :4571, and the
+console on :4570, plus the shared ConfigMap and Secret they mount.
 
 The emulator is the separate
 [`ministack`](https://artifacthub.io/packages/helm/emuplane/ministack) chart. A Helm release
@@ -38,26 +38,16 @@ Pin a version with `--version X.Y.Z`, or install from the Helm repository with
 
 `global.backendUrl` is required; the chart has no emulator of its own.
 
-### Microservices mode
+### Workloads
 
-The default is one image. Set `global.microservices.enabled=true` to run the gateway
-(`emuplane-gateway`) and the console (`emuplane-web`) as separate Deployments:
+The chart always renders the same three workloads — there is no all-in-one alternative:
 
-```console
-helm install emuplane oci://ghcr.io/mathewmusango/charts/emuplane \
-  --namespace emuplane --create-namespace \
-  --set global.microservices.enabled=true \
-  --set global.backendUrl=http://ministack.ministack.svc.cluster.local:4566
-```
+- `emuplane-bootstrap` — a Job, sync-wave 1; its name carries a hash of its inputs, so a new
+  release runs it again.
+- `emuplane-gateway` — the Deployment on :4571.
+- `emuplane-web` — the console on :4570, waiting for the gateway.
 
-### Dependencies
-
-This chart installs the dependent charts below. The bootstrap Job always runs; the gateway
-and the console are switched by `global.microservices.enabled`.
-
-- [`emuplane-bootstrap`](https://artifacthub.io/packages/helm/emuplane/emuplane-bootstrap) — always
-- [`emuplane-gateway`](https://artifacthub.io/packages/helm/emuplane/emuplane-gateway) — microservices mode
-- [`emuplane-web`](https://artifacthub.io/packages/helm/emuplane/emuplane-web) — microservices mode
+Per-workload values live under `web:`, `gateway:` and `bootstrap:`.
 
 ## Configuration
 

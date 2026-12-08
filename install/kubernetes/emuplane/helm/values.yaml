@@ -1,8 +1,6 @@
 # The control plane alone, with the emulator in its own namespace: the values the
 # Argo CD Application applies.
 global:
-  microservices:
-    enabled: true
   backendUrl: http://ministack.ministack.svc.cluster.local:4566
   appArmorProfile: ""
   # One rule set for the control workloads; the emulator sits in another

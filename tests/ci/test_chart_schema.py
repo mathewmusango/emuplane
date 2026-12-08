@@ -3,11 +3,13 @@
 Artifact Hub reads `values.schema.json` from the package and Helm validates an
 install against it; a hand-written schema would silently describe an older
 values file, so `scripts/release/chart_schema.py --check` regenerates it in
-memory and compares.
+memory and compares. The script finds the charts by scanning `charts/`, so it now
+generates two schemas: `emuplane` and `ministack`.
 """
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import subprocess
 import sys
@@ -16,7 +18,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
 CHARTS = ROOT / "charts"
 SCRIPT = ROOT / "scripts" / "release" / "chart_schema.py"
-PUBLISHED = ("emuplane", "emuplane-bootstrap", "emuplane-gateway", "emuplane-web", "ministack")
+
+
+def _release():
+    """`scripts/release/charts.py`, which names the published and the retired charts."""
+    spec = importlib.util.spec_from_file_location(
+        "emuplane_chart_schema_release", ROOT / "scripts" / "release" / "charts.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def _schema(name: str) -> dict:
@@ -32,8 +43,18 @@ def test_the_committed_schemas_match_their_values():
     assert result.returncode == 0, result.stderr
 
 
+def test_the_published_set_is_the_chart_directory_set():
+    directories = {
+        chart.name
+        for chart in CHARTS.iterdir()
+        if (chart / "Chart.yaml").is_file() and (chart / "values.yaml").is_file()
+    }
+    assert set(_release().PUBLISHED) == directories
+    assert directories == {"emuplane", "ministack"}
+
+
 def test_every_published_chart_carries_a_draft_07_object_schema():
-    for name in PUBLISHED:
+    for name in _release().PUBLISHED:
         schema = _schema(name)
         assert schema["$schema"] == "http://json-schema.org/draft-07/schema#", name
         assert schema["type"] == "object", name
@@ -41,10 +62,9 @@ def test_every_published_chart_carries_a_draft_07_object_schema():
 
 
 def test_the_umbrella_schema_names_its_blocks():
-    """The install sets `global` plus one block per component, so the schema must accept them."""
-    properties = _schema("emuplane")["properties"]
-    for key in ("global", "exposure", "emuplane", "emuplane-bootstrap", "emuplane-gateway", "emuplane-web"):
-        assert key in properties, key
+    """The install sets `global`, `exposure` and one block per workload."""
+    schema = _schema("emuplane")
+    assert set(schema["properties"]) == {"global", "exposure", "web", "gateway", "bootstrap"}
 
 
 def test_a_value_that_has_two_valid_shapes_is_not_narrowed():

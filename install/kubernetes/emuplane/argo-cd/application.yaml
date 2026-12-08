@@ -24,8 +24,6 @@ spec:
       releaseName: emuplane
       values: |
         global:
-          microservices:
-            enabled: true
           backendUrl: http://ministack.ministack.svc.cluster.local:4566
           appArmorProfile: ""
           # One rule set for the control workloads; the emulator sits in another

@@ -1,0 +1,130 @@
+{{- $v := .Values.gateway }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: emuplane-gateway
+  labels:
+    app.kubernetes.io/name: gateway
+    app.kubernetes.io/part-of: emuplane
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+{{- if not $v.autoscaling.enabled }}
+  replicas: {{ $v.replicaCount }}
+{{- end }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: gateway
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: gateway
+        app.kubernetes.io/part-of: emuplane
+        emuplane.io/role-gateway: "true"
+{{- with $v.podAnnotations }}
+      annotations:
+{{ toYaml . | indent 8 }}
+{{- end }}
+    spec:
+      automountServiceAccountToken: {{ $v.automountServiceAccountToken }}
+      serviceAccountName: {{ default "emuplane-gateway" $v.serviceAccount.name }}
+{{- $podSecurityContext := dict "runAsNonRoot" true "seccompProfile" (dict "type" "RuntimeDefault") }}
+{{- $podSecurityContext = mergeOverwrite $podSecurityContext (default dict $v.podSecurityContext) }}
+      securityContext:
+{{ toYaml $podSecurityContext | indent 8 }}
+{{- with (default (dig "appArmorProfile" "" ($.Values.global | default dict)) $v.appArmorProfile) }}
+        appArmorProfile:
+          type: {{ . }}
+{{- end }}
+      terminationGracePeriodSeconds: {{ $v.terminationGracePeriodSeconds }}
+{{- if $v.priorityClassName }}
+      priorityClassName: {{ $v.priorityClassName | quote }}
+{{- end }}
+{{- with $v.nodeSelector }}
+      nodeSelector:
+{{ toYaml . | indent 8 }}
+{{- end }}
+{{- with $v.tolerations }}
+      tolerations:
+{{ toYaml . | indent 8 }}
+{{- end }}
+{{- with $v.affinity }}
+      affinity:
+{{ toYaml . | indent 8 }}
+{{- end }}
+{{- with $v.topologySpreadConstraints }}
+      topologySpreadConstraints:
+{{ toYaml . | indent 8 }}
+{{- end }}
+{{- $containerSecurityContext := dict "allowPrivilegeEscalation" false "readOnlyRootFilesystem" true "capabilities" (dict "drop" (list "ALL")) }}
+{{- $containerSecurityContext = mergeOverwrite $containerSecurityContext (default dict $v.containerSecurityContext) }}
+      initContainers:
+        - name: wait-for-ministack
+          image: "{{ $v.image.repository }}:{{ $v.image.tag }}"
+          command:
+            - python3
+            - -c
+            - |
+              import sys, time, urllib.request
+              url = "{{ include "emuplane.backendUrl" . }}/_ministack/health"
+              for attempt in range(1, 91):
+                  try:
+                      urllib.request.urlopen(url, timeout=3)
+                      print(f"wait-for-ministack: {url} reachable", flush=True)
+                      break
+                  except Exception as error:
+                      print(f"wait-for-ministack: attempt {attempt}: {error}", flush=True)
+                      time.sleep(2)
+              else:
+                  print(f"wait-for-ministack: {url} unreachable", file=sys.stderr, flush=True)
+                  raise SystemExit(1)
+          securityContext:
+{{ toYaml $containerSecurityContext | indent 12 }}
+      containers:
+        - name: gateway
+          image: "{{ $v.image.repository }}:{{ $v.image.tag }}"
+          envFrom:
+            - configMapRef:
+                name: {{ include "emuplane.configMapName" . }}
+            - secretRef:
+                name: {{ include "emuplane.secretName" . }}
+          env:
+            - name: EP_STORE_URL
+              value: {{ include "emuplane.backendUrl" . | quote }}
+{{- $pwSecret := include "emuplane.mailPasswordSecret" . }}
+{{- if $pwSecret }}
+            - name: EP_MAIL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $pwSecret }}
+                  key: {{ include "emuplane.mailPasswordKey" . }}
+{{- end }}
+          ports:
+            - name: gateway
+              containerPort: 4571
+          readinessProbe:
+            tcpSocket:
+              port: gateway
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: gateway
+            initialDelaySeconds: 20
+            periodSeconds: 20
+{{- if gt (int $v.preStopSleepSeconds) 0 }}
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", {{ $v.preStopSleepSeconds | quote }}]
+{{- end }}
+          securityContext:
+{{ toYaml $containerSecurityContext | indent 12 }}
+          resources:
+{{ toYaml $v.resources | indent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}

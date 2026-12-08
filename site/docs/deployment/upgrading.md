@@ -65,14 +65,14 @@ podman-compose --env-file .env.all -f docker-compose.all.yml up -d
 helm upgrade emuplane oci://ghcr.io/mathewmusango/charts/emuplane \
   --version X.Y.Z \
   --namespace emuplane --reuse-values \
-  --set emuplane.image.tag=0.14.0
+  --set web.image.tag=0.14.0-web \
+  --set gateway.image.tag=0.14.0-gateway \
+  --set bootstrap.image.tag=0.14.0-bootstrap
 ```
 
-Replace `X.Y.Z` with the chart release you are moving to. `emuplane.image` is the umbrella's
-all-in-one workload. In Microservice mode, the
-same version goes on `emuplane-web.image.tag`, `emuplane-gateway.image.tag` and
-`emuplane-bootstrap.image.tag`. Under Argo CD, move the Application's
-`targetRevision` instead.
+Replace `X.Y.Z` with the chart release you are moving to. The three role images carry the
+`-web`, `-gateway` and `-bootstrap` suffixes on the release, so the tag is set per workload.
+Under Argo CD, move the Application's `targetRevision` instead.
 
   </TabItem>
 </Tabs>
@@ -99,17 +99,16 @@ only the service whose pin changed. There is no per-component step.
   </TabItem>
   <TabItem value="kubernetes" label="Kubernetes">
 
-When the microservices were installed individually, upgrade each release in the same
-order:
+When the control plane and the emulator are separate releases (the default), upgrade the
+emulator first, then the control:
 
 ```bash
 helm upgrade ministack oci://ghcr.io/mathewmusango/charts/ministack --version X.Y.Z --namespace ministack --reuse-values
-helm upgrade emuplane-bootstrap oci://ghcr.io/mathewmusango/charts/emuplane-bootstrap --version X.Y.Z --namespace emuplane --reuse-values
-helm upgrade emuplane-gateway oci://ghcr.io/mathewmusango/charts/emuplane-gateway --version X.Y.Z --namespace emuplane --reuse-values
-helm upgrade emuplane-web oci://ghcr.io/mathewmusango/charts/emuplane-web --version X.Y.Z --namespace emuplane --reuse-values
+helm upgrade emuplane oci://ghcr.io/mathewmusango/charts/emuplane --version X.Y.Z --namespace emuplane --reuse-values
 ```
 
-Replace `X.Y.Z` with the chart release you are moving to.
+Replace `X.Y.Z` with the chart release you are moving to. There is no per-component step:
+the three control workloads are one release.
 
 Nothing has to be deleted first: the Job's name carries a hash of its inputs, so a new
 release is a new Job and the old one goes with it.
