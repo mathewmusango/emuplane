@@ -19,9 +19,9 @@ global:
   # What a browser and a client use. Leave empty to derive from `exposure`; set
   # either to override the published address.
   gatewayUrl: ""
-  # gatewayUrl: https://gateway.example.com
+  # gatewayUrl: https://gateway.workload.com
   consoleUrl: ""
-  # consoleUrl: https://emuplane.example.com
+  # consoleUrl: https://emuplane.workload.com
   # The AppArmor profile a pod asks for. Empty omits the field.
   appArmorProfile: ""
   # appArmorProfile: RuntimeDefault
@@ -311,9 +311,9 @@ bootstrap:
 exposure:
   type: none
   consoleHost: ""
-  # consoleHost: emuplane.example.com
+  # consoleHost: emuplane.workload.com
   gatewayHost: ""
-  # gatewayHost: gateway.example.com
+  # gatewayHost: gateway.workload.com
   tls:
     enabled: false
     secretName: ""

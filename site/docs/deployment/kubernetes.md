@@ -137,8 +137,8 @@ are required; TLS defaults to a Secret in `cilium-secrets`, and the chart genera
 ```yaml
 exposure:
   type: gateway
-  consoleHost: console.example.com
-  gatewayHost: gateway.example.com
+  consoleHost: emuplane.workload.com
+  gatewayHost: gateway.workload.com
   tls:
     enabled: true
     secretName: emuplane-tls
@@ -155,8 +155,8 @@ renders the routes only (and `create` is implied false):
 ```yaml
 exposure:
   type: gateway
-  consoleHost: console.example.com
-  gatewayHost: gateway.example.com
+  consoleHost: emuplane.workload.com
+  gatewayHost: gateway.workload.com
   gateway:
     parentRefs:
       - name: shared
@@ -194,7 +194,7 @@ after verifying the client's SigV4 signature before forwarding to the emulator:
 ```yaml
 exposure:
   type: gateway
-  consoleHost: emuplane.example.com
+  consoleHost: emuplane.workload.com
   gateway:
     pathPrefix: /gateway
 ```
