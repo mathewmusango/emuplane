@@ -8,6 +8,10 @@ The console lists, inspects, invokes and deletes functions; versions, aliases,
 layers, event sources, function URLs, concurrency and durable executions are
 reachable over the wire and are exercised by the API tests.
 
+The emulator also implements `PutResourcePolicy`, `GetResourcePolicy` and
+`DeleteResourcePolicy` from 1.5.47, which its README row does not advertise; all
+three are exercised on the wire by the same test file.
+
 The table is generated from the emulator's own operation list; the console column
 names the page or API explorer entry that reaches an operation, and a row under
 *Emuplane test* names the test that exercises it. A blocked operation names the
@@ -31,6 +35,7 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 - Operations with no emuplane test: **0**
 
 - Group: **Core** · operations: **57** · Console actions: **4**
+
 
 
 

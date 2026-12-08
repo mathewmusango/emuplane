@@ -1,5 +1,5 @@
 {
-  "emulator": "1.5.46",
+  "emulator": "1.5.47",
   "source": "https://github.com/ministackorg/ministack#supported-services",
   "services": [
     {"name": "Account", "group": "Infrastructure", "api": "account", "catalogue": true, "browse": false, "icon": null, "tests": null, "coverage": "reference/account-coverage"},

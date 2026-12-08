@@ -19,9 +19,9 @@ COMPAT = load()
 
 def test_the_window_is_five_sorted_versions_ending_at_the_ceiling():
     assert COMPAT.window == 5
-    assert COMPAT.versions == ["1.5.42", "1.5.43", "1.5.44", "1.5.45", "1.5.46"]
-    assert COMPAT.floor == "1.5.42"
-    assert COMPAT.ceiling == "1.5.46"
+    assert COMPAT.versions == ["1.5.43", "1.5.44", "1.5.45", "1.5.46", "1.5.47"]
+    assert COMPAT.floor == "1.5.43"
+    assert COMPAT.ceiling == "1.5.47"
     assert COMPAT.supported == COMPAT.versions
 
 
@@ -37,12 +37,14 @@ def test_an_operation_is_enabled_by_the_version_that_added_it():
     assert COMPAT.supports("ec2", "CreateTransitGateway", "1.5.44")
     assert COMPAT.supports("ec2", "CreateTransitGateway", "1.5.45")
     # The ECR rules arrived with the floor, so every supported version has them.
-    assert COMPAT.supports("ecr", "CreatePullThroughCacheRule", "1.5.42")
-    assert not COMPAT.supports("cognito", "AddUserPoolClientSecret", "1.5.42")
+    assert COMPAT.supports("ecr", "CreatePullThroughCacheRule", "1.5.43")
+    # Cognito's client secret arrived with the floor too.
     assert COMPAT.supports("cognito", "AddUserPoolClientSecret", "1.5.43")
-    # SQS gained its dead-letter source listing in 1.5.46, the newest ceiling.
+    # SQS gained its dead-letter source listing in 1.5.46; Lambda its resource policy in 1.5.47.
     assert not COMPAT.supports("sqs", "ListDeadLetterSourceQueues", "1.5.45")
     assert COMPAT.supports("sqs", "ListDeadLetterSourceQueues", "1.5.46")
+    assert not COMPAT.supports("lambda", "PutResourcePolicy", "1.5.46")
+    assert COMPAT.supports("lambda", "PutResourcePolicy", "1.5.47")
 
 
 def test_a_deprecated_version_is_flagged_and_does_not_gain_new_operations():
@@ -53,11 +55,11 @@ def test_a_deprecated_version_is_flagged_and_does_not_gain_new_operations():
 
 
 def test_a_newer_untested_version_is_not_gated_by_the_chain():
-    status = COMPAT.status("1.5.47")
+    status = COMPAT.status("1.5.48")
     assert status["state"] == "untested"
     assert status["supported"] is True
     # The probe decides an untested release; the chain must not hide its operations.
-    assert COMPAT.supports("ec2", "CreateTransitGateway", "1.5.47")
+    assert COMPAT.supports("ec2", "CreateTransitGateway", "1.5.48")
 
 
 def test_an_unparsable_version_is_unknown_and_never_hides_an_action():
@@ -68,14 +70,15 @@ def test_an_unparsable_version_is_unknown_and_never_hides_an_action():
 
 def test_since_names_the_adding_version_and_the_floor():
     assert COMPAT.since("ec2", "CreateTransitGateway") == "1.5.44"
-    assert COMPAT.since("ec2", "DescribeInstances") == "1.5.42"
+    assert COMPAT.since("ec2", "DescribeInstances") == "1.5.43"
     assert COMPAT.since("sqs", "ListDeadLetterSourceQueues") == "1.5.46"
+    assert COMPAT.since("lambda", "DeleteResourcePolicy") == "1.5.47"
 
 
 def test_advertised_since_names_the_first_version_that_lists_it():
     # The Lambda list operation arrived before the window; it is listed in 1.5.45.
     assert COMPAT.advertised_since("lambda", "ListFunctionEventInvokeConfigs") == "1.5.45"
-    assert COMPAT.since("lambda", "ListFunctionEventInvokeConfigs") == "1.5.42"
+    assert COMPAT.since("lambda", "ListFunctionEventInvokeConfigs") == "1.5.43"
     assert COMPAT.advertised_since("ec2", "CreateTransitGateway") == "1.5.44"
     assert COMPAT.advertised_since("sqs", "ListDeadLetterSourceQueues") == "1.5.46"
 
@@ -102,7 +105,7 @@ def test_the_checked_in_data_passes_its_own_check():
         capture_output=True,
     )
     assert result.returncode == 0, result.stdout + result.stderr
-    assert "1.5.46 ceiling" in result.stdout
+    assert "1.5.47 ceiling" in result.stdout
 
 
 def test_the_matrix_is_the_window_as_tags():
@@ -114,11 +117,11 @@ def test_the_matrix_is_the_window_as_tags():
     )
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout) == [
-        "v1.5.42",
         "v1.5.43",
         "v1.5.44",
         "v1.5.45",
         "v1.5.46",
+        "v1.5.47",
     ]
 
 

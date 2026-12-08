@@ -70,7 +70,7 @@ To run the suite against a release, point `EP_EMULATOR_SRC` at a checkout of the
 tag:
 
 ```bash
-git clone --depth 1 --branch v1.5.46 https://github.com/ministackorg/ministack /tmp/ministack
+git clone --depth 1 --branch v1.5.47 https://github.com/ministackorg/ministack /tmp/ministack
 EP_EMULATOR_SRC=/tmp/ministack python3 -m pytest tests
 ```
 
@@ -78,9 +78,15 @@ EP_EMULATOR_SRC=/tmp/ministack python3 -m pytest tests
 
 <!-- versions:begin -->
 
-MiniStack **1.5.42** through **1.5.46**, 5 releases, 45 operation(s) added across the window. Newest first.
+MiniStack **1.5.43** through **1.5.47**, 5 releases, 35 operation(s) added across the window. Newest first.
 
-### 1.5.46 — current
+### 1.5.47 — current
+
+**Added:** **Lambda** — `DeleteResourcePolicy`, `GetResourcePolicy`, `PutResourcePolicy`.
+
+**Behaviour:** Athena answers botocore's REST-JSON routes by translating them to the JSON handlers; RDS instances, clusters and read replicas report RDS_HOST when it is set; DynamoDB ARNs, UpdateExpression list indexes and paths, page boundaries, transactions, streams, resource policies and point-in-time restores; S3 multipart uploads carry the requested checksum type and ListParts reports the checksums; CloudFormation nested-stack updates, and Ref of a Secrets Manager secret resolves to its ARN; IAM aws:PrincipalIsAWSService applies to service deliveries; Lambda GetPolicy answers ResourceNotFoundException once its last statement is removed; SQS and SNS policy conditions and cross-account subscription reads.
+
+### 1.5.46 — supported
 
 **Added:** **SQS** — `ListDeadLetterSourceQueues`.
 
@@ -100,19 +106,13 @@ MiniStack **1.5.42** through **1.5.46**, 5 releases, 45 operation(s) added acros
 
 **Behaviour:** AppSync Events channel namespaces inherit the API's publish/subscribe auth modes; The router classifies Host headers at label boundaries; S3 Object Lock and CopyObject conditions follow AWS; SQS JSON errors carry com.amazonaws.sqs#&lt;Code&gt;; RDS Data API passes a literal % next to named parameters; CloudFront viewer functions can select origins and read cf.kvs().
 
-### 1.5.43 — supported
+### 1.5.43 — floor
+
+The chain starts here: every release above is described as a delta from this one.
 
 **Added:** **Cognito** — `AddUserPoolClientSecret`, `DeleteUserPoolClientSecret`, `ListUserPoolClientSecrets`.
 
 **Behaviour:** Cognito validates AdminLinkProviderForUser's SourceProviderName against the pool; Secrets Manager RotateSecret runs the rotation function; RDS CreateDBCluster reports creating; Kinesis CBOR timestamps are integer epoch milliseconds.
-
-### 1.5.42 — floor
-
-The chain starts here: every release above is described as a delta from this one.
-
-**Added:** **ECR** — `BatchImportUpstreamImage`, `CreatePullThroughCacheRule`, `CreateRepositoryCreationTemplate`, `DeletePullThroughCacheRule`, `DeleteRegistryPolicy`, `DeleteRepositoryCreationTemplate`, `DescribePullThroughCacheRules`, `DescribeRepositoryCreationTemplates`, `GetRegistryPolicy`, `PutRegistryPolicy`, `UpdatePullThroughCacheRule`, `UpdateRepositoryCreationTemplate`, `ValidatePullThroughCacheRule`.
-
-**Behaviour:** CloudFront key-value store ARNs end in the store's Id, not its Name; RDS refuses invalid instance input and a bare-name member in RemoveFromGlobalCluster; RDS's engine-version catalog drops invented versions; CodeBuild StartBuild reports IN_PROGRESS in the metadata-only mode; Lambda's Docker executor runs nodejs26.x; ECR's pull-through cache rules, repository creation templates and registry policy are routed.
 
 <!-- versions:end -->
 

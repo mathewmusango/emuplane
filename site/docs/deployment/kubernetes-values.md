@@ -201,7 +201,7 @@ the public URLs. A full URL in a host value is used as-is.
 | `namespace.podSecurityEnforce` | `"privileged"` |
 | `appArmorProfile` | `""` |
 | `image.repository` | `"docker.io/ministackorg/ministack"` |
-| `image.tag` | `"1.5.46-full"` |
+| `image.tag` | `"1.5.47-full"` |
 | `image.pullPolicy` | `"IfNotPresent"` |
 | `imagePullSecrets` | `[]` |
 | `extraEnv` | `[]` |

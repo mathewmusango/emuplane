@@ -44,7 +44,7 @@ x-emuplane: &emuplane
 services:
   # The emulator. Internal only: clients want the gateway, never this.
   ministack:
-    image: "${MINISTACK_IMAGE:-docker.io/ministackorg/ministack:1.5.46-full}"
+    image: "${MINISTACK_IMAGE:-docker.io/ministackorg/ministack:1.5.47-full}"
     restart: "no"
     environment:
       <<: *ministack

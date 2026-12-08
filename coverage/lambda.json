@@ -9,7 +9,11 @@
     "Every Lambda operation the emulator advertises, and what Emuplane does with it.",
     "The console lists, inspects, invokes and deletes functions; versions, aliases,",
     "layers, event sources, function URLs, concurrency and durable executions are",
-    "reachable over the wire and are exercised by the API tests."
+    "reachable over the wire and are exercised by the API tests.",
+    "",
+    "`PutResourcePolicy`, `GetResourcePolicy` and `DeleteResourcePolicy` are implemented by",
+    "the emulator from 1.5.47 and absent from its README row; `tests/control/test_lambda_operations.py`",
+    "exercises all three."
   ],
   "action_operations": {
     "list-functions": [

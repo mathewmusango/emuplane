@@ -46,7 +46,7 @@ bearer token is minted once inside the container (`python /app/api_token.py`).
 
 - **Not an emulator.** The emulator is a separate project; Emuplane talks to it
   through one URL. [MiniStack](https://github.com/ministackorg/ministack) is the
-  verified backend in this cycle (1.5.46-full). Another emulator that speaks the same
+  verified backend in this cycle (1.5.47-full). Another emulator that speaks the same
   protocol would point at the same URL; nothing else is verified. AWS's own local emulator,
   [AWS Emulator](https://docs.aws.amazon.com/emulator/), is a different product
   with a different model: Emuplane neither wraps it nor claims compatibility

@@ -55,6 +55,16 @@ def emulator_version() -> str:
     return version
 
 
+def at_least(version: str) -> bool:
+    """Whether the emulator under test is old enough to answer the pre-change way; `changed` names the release."""
+    have = emulator_version()
+    if not have:
+        pytest.skip("the emulator's version is unknown, so a behaviour change cannot be decided")
+    return tuple(int(part) for part in re.findall(r"\d+", have)[:3]) >= tuple(
+        int(part) for part in re.findall(r"\d+", version)[:3]
+    )
+
+
 def requires(service: str, operation: str) -> None:
     """Skip when the emulator under test predates the operation, per the compatibility chain."""
     version = emulator_version()
