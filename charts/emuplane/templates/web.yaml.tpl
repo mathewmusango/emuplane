@@ -1,0 +1,138 @@
+{{- $v := .Values.web }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: emuplane-web
+  labels:
+    app.kubernetes.io/name: web
+    app.kubernetes.io/part-of: emuplane
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+{{- if not $v.autoscaling.enabled }}
+  replicas: {{ $v.replicaCount }}
+{{- end }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: web
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: web
+        app.kubernetes.io/part-of: emuplane
+        emuplane.io/role-console: "true"
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/shared.yaml.tpl") . | sha256sum }}
+{{- with $v.podAnnotations }}
+{{ toYaml . | indent 8 }}
+{{- end }}
+    spec:
+      automountServiceAccountToken: {{ $v.automountServiceAccountToken }}
+      serviceAccountName: {{ default "emuplane-web" $v.serviceAccount.name }}
+{{- $podSecurityContext := dict "runAsNonRoot" true "seccompProfile" (dict "type" "RuntimeDefault") }}
+{{- $podSecurityContext = mergeOverwrite $podSecurityContext (default dict $v.podSecurityContext) }}
+      securityContext:
+{{ toYaml $podSecurityContext | indent 8 }}
+{{- with (default (dig "appArmorProfile" "" ($.Values.global | default dict)) $v.appArmorProfile) }}
+        appArmorProfile:
+          type: {{ . }}
+{{- end }}
+      terminationGracePeriodSeconds: {{ $v.terminationGracePeriodSeconds }}
+{{- if $v.priorityClassName }}
+      priorityClassName: {{ $v.priorityClassName | quote }}
+{{- end }}
+{{- with $v.nodeSelector }}
+      nodeSelector:
+{{ toYaml . | indent 8 }}
+{{- end }}
+{{- with $v.tolerations }}
+      tolerations:
+{{ toYaml . | indent 8 }}
+{{- end }}
+{{- with $v.affinity }}
+      affinity:
+{{ toYaml . | indent 8 }}
+{{- end }}
+{{- with $v.topologySpreadConstraints }}
+      topologySpreadConstraints:
+{{ toYaml . | indent 8 }}
+{{- end }}
+{{- $containerSecurityContext := dict "allowPrivilegeEscalation" false "readOnlyRootFilesystem" true "capabilities" (dict "drop" (list "ALL")) }}
+{{- $containerSecurityContext = mergeOverwrite $containerSecurityContext (default dict $v.containerSecurityContext) }}
+      initContainers:
+        - name: wait-for-gateway
+          image: "{{ $v.image.repository }}:{{ $v.image.tag }}"
+          command:
+            - python3
+            - -c
+            - |
+              import sys, time, socket
+              for attempt in range(1, 91):
+                  try:
+                      socket.create_connection(("emuplane-gateway", 4571), timeout=3).close()
+                      print("wait-for-gateway: gateway:4571 reachable", flush=True)
+                      break
+                  except OSError as error:
+                      print(f"wait-for-gateway: attempt {attempt}: {error}", flush=True)
+                      time.sleep(2)
+              else:
+                  print("wait-for-gateway: gateway:4571 unreachable", file=sys.stderr, flush=True)
+                  raise SystemExit(1)
+          securityContext:
+{{ toYaml $containerSecurityContext | indent 12 }}
+      containers:
+        - name: web
+          image: "{{ $v.image.repository }}:{{ $v.image.tag }}"
+          envFrom:
+            - configMapRef:
+                name: {{ include "emuplane.configMapName" . }}
+            - secretRef:
+                name: {{ include "emuplane.secretName" . }}
+          env:
+            - name: EP_CLIENT_URL
+              value: {{ include "emuplane.web.clientUrl" . | quote }}
+{{- $pwSecret := include "emuplane.mailPasswordSecret" . }}
+{{- if $pwSecret }}
+            - name: EP_MAIL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $pwSecret }}
+                  key: {{ include "emuplane.mailPasswordKey" . }}
+{{- end }}
+          ports:
+            - name: web
+              containerPort: 4570
+          startupProbe:
+            httpGet:
+              path: /readyz
+              port: web
+            failureThreshold: 30
+            periodSeconds: 2
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: web
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: web
+            initialDelaySeconds: 20
+            periodSeconds: 20
+{{- if gt (int $v.preStopSleepSeconds) 0 }}
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", {{ $v.preStopSleepSeconds | quote }}]
+{{- end }}
+          securityContext:
+{{ toYaml $containerSecurityContext | indent 12 }}
+          resources:
+{{ toYaml $v.resources | indent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}

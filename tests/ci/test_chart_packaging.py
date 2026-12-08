@@ -1,8 +1,14 @@
-"""A chart is signed only when a key is configured, and a half-configuration is an error."""
+"""The chart release publishes two charts, retires the old components, and signs on request.
+
+`scripts/release/charts.py` owns the published set: `emuplane` (the microservices shape)
+and `ministack`. The three component charts are retired, so a chart directory that
+comes back is a failure, and so is a `dependencies:` block in the umbrella.
+"""
 
 from __future__ import annotations
 
 import importlib.util
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -17,6 +23,71 @@ def _charts():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+def test_two_charts_are_published():
+    """The two installable charts, by name."""
+    charts = _charts()
+    assert charts.PUBLISHED == ("emuplane", "ministack")
+
+
+def test_no_retired_chart_directory_is_committed():
+    """A retired component chart that comes back would be published again."""
+    charts = _charts()
+    assert set(charts.RETIRED) == {"emuplane-bootstrap", "emuplane-gateway", "emuplane-web"}
+    for name in charts.RETIRED:
+        assert not (charts.HELM / name).exists(), name
+
+
+def test_the_umbrella_carries_no_dependencies():
+    """The components are templates inside `emuplane`, so there is nothing to vendor."""
+    charts = _charts()
+    text = (charts.UMBRELLA / "Chart.yaml").read_text(encoding="utf-8")
+    assert charts.dependencies(text) == []
+    assert not (charts.UMBRELLA / "Chart.lock").exists()
+
+
+def test_check_refuses_a_retired_chart_and_a_dependent_umbrella(tmp_path, monkeypatch):
+    charts = _charts()
+    version = charts.release()
+    for name in charts.PUBLISHED:
+        directory = tmp_path / name
+        directory.mkdir()
+        (directory / "Chart.yaml").write_text(
+            f"name: {name}\nversion: {version}\n", encoding="utf-8"
+        )
+    (tmp_path / charts.RETIRED[0]).mkdir()
+    umbrella = tmp_path / "emuplane" / "Chart.yaml"
+    umbrella.write_text(
+        f"name: emuplane\nversion: {version}\n"
+        "dependencies:\n"
+        f"  - name: {charts.RETIRED[1]}\n    version: {version}\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(charts, "HELM", tmp_path)
+    monkeypatch.setattr(charts, "UMBRELLA", tmp_path / "emuplane")
+    problems = charts.check()
+    assert any("carries chart dependencies" in problem for problem in problems), problems
+    assert any(
+        f"{charts.RETIRED[0]}: a retired chart still exists" in problem for problem in problems
+    ), problems
+
+
+def test_packaging_drops_a_retired_package(tmp_path, monkeypatch):
+    """A package left behind by a retired chart must not be indexed again."""
+    charts = _charts()
+    stale = tmp_path / f"{charts.RETIRED[0]}-{charts.release()}.tgz"
+    stale.write_bytes(b"")
+    kept = tmp_path / f"emuplane-{charts.release()}.tgz"
+    kept.write_bytes(b"")
+    monkeypatch.setattr(charts, "signing", lambda: [])
+    monkeypatch.setattr(charts, "carry_previous", lambda url, destination: 0)
+    monkeypatch.setattr(
+        charts.subprocess, "run", lambda *args, **kwargs: subprocess.CompletedProcess(args, 0)
+    )
+    charts.package(tmp_path, charts.URL, merge=False)
+    assert not stale.exists()
+    assert kept.exists()
 
 
 def test_no_key_means_no_signature(monkeypatch):

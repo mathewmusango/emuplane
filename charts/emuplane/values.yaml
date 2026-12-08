@@ -2,12 +2,14 @@
 # component reads; a component's own key overrides the global one when set.
 
 global:
-  # The gateway verifies SigV4 credentials; off trusts the emulator's local calls.
+  # The gateway can verify SigV4 credentials, but the console and the gateway must
+  # share one control key first (#491/#492). Until then the split deployment's own
+  # health poll is refused, so the default stays off.
   auth:
-    enabled: true
+    enabled: false
   # The emulator's Service. Required: the emulator is its own chart and
-  # namespace (`ministack` by default), so the umbrella always has to be told
-  # where it is. A component's own `backendUrl` overrides this.
+  # namespace (`ministack` by default), so this chart always has to be told
+  # where it is.
   backendUrl: ""
   # backendUrl: http://ministack.ministack.svc.cluster.local:4566
   # A host[:port] derives backendUrl as http://<host>.
@@ -19,10 +21,10 @@ global:
   # What a browser and a client use. Leave empty to derive from `exposure`; set
   # either to override the published address.
   gatewayUrl: ""
-  # gatewayUrl: https://gateway.example.com
+  # gatewayUrl: https://gateway.workload.com
   consoleUrl: ""
-  # consoleUrl: https://emuplane.example.com
-  # The AppArmor profile every pod asks for. Empty omits the field.
+  # consoleUrl: https://emuplane.workload.com
+  # The AppArmor profile a pod asks for. Empty omits the field.
   appArmorProfile: ""
   # appArmorProfile: RuntimeDefault
   store:
@@ -51,9 +53,8 @@ global:
     passwordKey: password
     from: ""
     # from: emuplane@example.com
-  # One rule set for the control plane, the same shape a standalone gateway, web
-  # or bootstrap chart takes. It is rendered once per workload (full, gateway,
-  # web, bootstrap) with that workload's own selector; MiniStack keeps its own.
+  # One rule set for the control plane; it is rendered once per workload (web,
+  # gateway, bootstrap) with that workload's own selector. MiniStack keeps its own.
   networkPolicy:
     enabled: false
     # `default` renders networking.k8s.io/v1; `cilium` renders cilium.io/v2 from
@@ -140,76 +141,13 @@ global:
       #       - ports:
       #           - port: "443"
       #             protocol: TCP
-  # One switch for the shape. false renders the all-in-one image; true renders
-  # the gateway + web role images. The bootstrap Job runs in both.
-  microservices:
-    enabled: false
   # One ConfigMap and Secret for the whole release, built from these values.
-  # Empty names the pair <release>-config / <release>-secrets; a component can
-  # override with its own `configMapName`/`secretName`.
+  # Empty names the pair <release>-config / <release>-secrets.
   configMapName: ""
   secretName: ""
 
-# The all-in-one shape. Rendered whenever `global.microservices.enabled` is
-# false, so it has no switch of its own.
-emuplane:
-  backendUrl: ""
-  # backendUrl: http://ministack.ministack.svc.cluster.local:4566
-  appArmorProfile: ""
-  # appArmorProfile: RuntimeDefault
-  image:
-    repository: ghcr.io/mathewmusango/emuplane
-    tag: 0.14.0
-  resources:
-    requests:
-      cpu: 100m
-      memory: 128Mi
-    limits:
-      cpu: 500m
-      memory: 256Mi
-  serviceAccount:
-    create: true
-    name: ""
-    # name: emuplane
-    annotations: {}
-    # annotations:
-    #   example.com/annotation: value
-  podDisruptionBudget:
-    enabled: false
-    minAvailable: 1
-    maxUnavailable: ""
-  # The HPA owns the replica count when it is on. The all-in-one image keeps
-  # sessions in memory, so scale it only behind sticky routing.
-  autoscaling:
-    enabled: false
-    minReplicas: 1
-    maxReplicas: 3
-    targetCPUUtilizationPercentage: 80
-  # Annotations on the pod. With the shared Secret there is no per-release
-  # checksum to roll the pod on rotation, so point Reloader at it (or restart):
-  # podAnnotations:
-  #   reloader.stakater.com/auto: "true"
-  podAnnotations: {}
-  replicaCount: 1
-  terminationGracePeriodSeconds: 30
-  # Seconds to sleep in a preStop hook; 0 disables it.
-  preStopSleepSeconds: 0
-  automountServiceAccountToken: false
-  podSecurityContext: {}
-  containerSecurityContext: {}
-  nodeSelector: {}
-  tolerations: []
-  affinity: {}
-  topologySpreadConstraints: []
-  priorityClassName: ""
-  service:
-    type: ClusterIP
-    annotations: {}
-    externalTrafficPolicy: Cluster
-    loadBalancerIP: ""
-    loadBalancerSourceRanges: []
-
-emuplane-web:
+# The console. It is one of the three workloads this chart always renders.
+web:
   clientUrl: ""
   # clientUrl: http://emuplane-gateway:4571
   appArmorProfile: ""
@@ -260,13 +198,9 @@ emuplane-web:
     externalTrafficPolicy: Cluster
     loadBalancerIP: ""
     loadBalancerSourceRanges: []
-  # Standalone exposure; the umbrella's top-level `exposure` owns the app routes.
-  exposure:
-    type: none
 
-emuplane-gateway:
-  backendUrl: ""
-  # backendUrl: http://ministack.ministack.svc.cluster.local:4566
+# The SigV4 gateway in front of the emulator. Always rendered.
+gateway:
   appArmorProfile: ""
   # appArmorProfile: RuntimeDefault
   podAnnotations: {}
@@ -315,13 +249,9 @@ emuplane-gateway:
     externalTrafficPolicy: Cluster
     loadBalancerIP: ""
     loadBalancerSourceRanges: []
-  # Standalone exposure; the umbrella's top-level `exposure` owns the app routes.
-  exposure:
-    type: none
 
-emuplane-bootstrap:
-  backendUrl: ""
-  # backendUrl: http://ministack.ministack.svc.cluster.local:4566
+# The first-boot Job: accounts, tables and the store schema.
+bootstrap:
   appArmorProfile: ""
   # appArmorProfile: RuntimeDefault
   image:
@@ -377,15 +307,15 @@ emuplane-bootstrap:
 
 # How clients reach the console (:4570) and gateway (:4571). One of:
 #   none         - ClusterIP only; reach it with `kubectl port-forward`.
-#   loadBalancer - the all-in-one Service is a LoadBalancer; Microservice mode sets
-#                  `emuplane-web.service.type`/`emuplane-gateway.service.type`.
+#   loadBalancer - both Services are LoadBalancers; set `web.service` and
+#                  `gateway.service` to shape them.
 #   gateway      - a Gateway API Gateway + HTTPRoutes (Cilium by default).
 exposure:
   type: none
   consoleHost: ""
-  # consoleHost: emuplane.example.com
+  # consoleHost: emuplane.workload.com
   gatewayHost: ""
-  # gatewayHost: gateway.example.com
+  # gatewayHost: gateway.workload.com
   tls:
     enabled: false
     secretName: ""

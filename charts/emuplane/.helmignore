@@ -19,3 +19,5 @@
 # Cluster-specific overrides, gitignored at the repository root
 *.local.yaml
 *.lab.yaml
+# A vendored dependency directory must never be packaged
+charts/

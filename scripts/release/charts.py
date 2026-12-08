@@ -6,10 +6,11 @@
 
 `--check` is the gate: every published chart exists, is named for the repository
 rather than for a folder, and carries the release the docs serve. `--destination`
-builds the umbrella's dependencies, packages each chart there and writes
-`index.yaml`. The packages the published index already lists are fetched into the
-same directory first, so an older release stays installable; one that can no longer
-be fetched is dropped rather than left as a dangling entry. `artifacthub-repo.yml`
+packages each chart there and writes `index.yaml`. The packages the published
+index already lists are fetched into the same directory first, so an older release
+stays installable; one that can no longer be fetched, or that belongs to a chart
+this release retired, is dropped rather than left as a dangling entry.
+`artifacthub-repo.yml`
 is copied beside the index, which is where Artifact Hub reads the publisher claim.
 """
 
@@ -31,15 +32,18 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 HELM = ROOT / "charts"
 UMBRELLA = HELM / "emuplane"
 METADATA = HELM / "artifacthub-repo.yml"
-# What a user installs by name.
+# What a user installs by name. Kubernetes is the microservices shape inside the
+# `emuplane` chart, so the retired component charts are not published (or carried
+# forward) any more.
 PUBLISHED = (
     "emuplane",
+    "ministack",
+)
+RETIRED = (
     "emuplane-bootstrap",
     "emuplane-gateway",
     "emuplane-web",
-    "ministack",
 )
-ALIASES = {"emulator-ministack"}
 URL = "https://mathewmusango.github.io/emuplane/charts"
 
 NAME = re.compile(r"^name:[ \t]*(\S+)[ \t]*$", re.MULTILINE)
@@ -115,16 +119,13 @@ def check() -> list[str]:
     umbrella = UMBRELLA / "Chart.yaml"
     if not umbrella.is_file():
         return problems + ["the umbrella chart is missing"]
-    for dep in dependencies(umbrella.read_text(encoding="utf-8")):
-        name = dep.get("name", "")
-        if dep.get("repository") != f"file://../{name}":
-            problems.append(f"emuplane: {name} is not wired as file://../{name}")
-        # The values key is the chart name, or an explicit alias when it differs.
-        alias = dep.get("alias")
-        if alias and alias not in ALIASES:
-            problems.append(f"emuplane: {name} has an unknown alias {alias}")
-        if dep.get("version") != version:
-            problems.append(f"emuplane: {name} is pinned at {dep.get('version')}, site serves {version}")
+    if dependencies(umbrella.read_text(encoding="utf-8")):
+        problems.append("emuplane: carries chart dependencies; the components are templates")
+    if (UMBRELLA / "charts").exists():
+        problems.append("emuplane: charts/emuplane/charts holds vendored packages; remove them")
+    for name in RETIRED:
+        if (HELM / name).exists():
+            problems.append(f"{name}: a retired chart still exists at charts/{name}")
     problems += metadata_problems()
     problems += schema_problems()
     problems += docs_problems()
@@ -169,6 +170,9 @@ def carry_previous(url: str, destination: Path) -> int:
             else:
                 address = f"{url.rstrip('/')}/{listed.lstrip('/')}"
             name = address.rsplit("/", 1)[-1]
+            chart = name.rsplit("-", 1)[0]
+            if chart in RETIRED:
+                continue
             if (destination / name).exists():
                 continue
             try:
@@ -205,7 +209,17 @@ def signing() -> list[str]:
 
 def package(destination: Path, url: str, merge: bool) -> int:
     destination.mkdir(parents=True, exist_ok=True)
-    subprocess.run(["helm", "dependency", "build", str(UMBRELLA)], check=True)
+    # A stale vendored package would be rendered as a subchart and shipped inside the
+    # umbrella, so a build never starts with one.
+    shutil.rmtree(UMBRELLA / "charts", ignore_errors=True)
+    # A package left behind by a retired chart would be indexed again, so remove
+    # the ones this run no longer publishes before the index is written.
+    for stale in destination.glob("*.tgz"):
+        if stale.name.rsplit("-", 1)[0] not in PUBLISHED:
+            stale.unlink()
+    for stale in destination.glob("*.tgz.prov"):
+        if stale.name.rsplit("-", 1)[0] not in PUBLISHED:
+            stale.unlink()
     # The schema is checked before packaging; lint proves the values it describes render.
     # The umbrella has no emulator address of its own, so lint gets the same placeholder
     # every render test uses.

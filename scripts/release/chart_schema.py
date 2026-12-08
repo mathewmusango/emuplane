@@ -7,7 +7,7 @@
 Artifact Hub's *values schema* check reads `values.schema.json` from the chart
 package, and Helm validates a set of values against it. Writing the schema by
 hand lets it drift from the values it describes, so this derives it instead:
-`--write` regenerates the five committed files, and `--check` fails when one no
+`--write` regenerates each committed file, and `--check` fails when one no
 longer matches its `values.yaml`. `chart_schema.check()` is what the packaging
 gate in `charts.py` calls.
 

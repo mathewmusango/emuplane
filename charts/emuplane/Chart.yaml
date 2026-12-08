@@ -29,15 +29,3 @@ maintainers:
   - name: Mathew Musango
     url: https://mathewmusango.github.io/my-portfolio/
 icon: https://mathewmusango.github.io/emuplane/img/mark.png
-dependencies:
-  - name: emuplane-bootstrap
-    repository: file://../emuplane-bootstrap
-    version: 0.14.0
-  - name: emuplane-gateway
-    repository: file://../emuplane-gateway
-    version: 0.14.0
-    condition: global.microservices.enabled
-  - name: emuplane-web
-    repository: file://../emuplane-web
-    version: 0.14.0
-    condition: global.microservices.enabled

@@ -1,7 +1,7 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: {{ include "emuplane.app.configMapName" . }}
+  name: {{ include "emuplane.configMapName" . }}
   labels:
     app.kubernetes.io/part-of: emuplane
 data:
@@ -19,7 +19,7 @@ data:
 apiVersion: v1
 kind: Secret
 metadata:
-  name: {{ include "emuplane.app.secretName" . }}
+  name: {{ include "emuplane.secretName" . }}
   labels:
     app.kubernetes.io/part-of: emuplane
 type: Opaque
