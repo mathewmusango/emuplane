@@ -1,7 +1,7 @@
 {
   "window": 5,
-  "ceiling": "1.5.46",
-  "versions": ["1.5.42", "1.5.43", "1.5.44", "1.5.45", "1.5.46"],
+  "ceiling": "1.5.47",
+  "versions": ["1.5.43", "1.5.44", "1.5.45", "1.5.46", "1.5.47"],
   "services": {
     "cognito": {"name": "Cognito"},
     "ec2": {"name": "EC2"},
@@ -164,6 +164,25 @@
         "S3 ListParts always sends NextPartNumberMarker",
         "S3 CompleteMultipartUpload keeps the ACL given to CreateMultipartUpload",
         "SES v2 SendEmail is authorised against the sender identity and sandbox recipients"
+      ]
+    },
+    "1.5.47": {
+      "added": [
+        "lambda:DeleteResourcePolicy",
+        "lambda:GetResourcePolicy",
+        "lambda:PutResourcePolicy"
+      ],
+      "advertised": [],
+      "removed": [],
+      "changed": [
+        "Athena answers botocore's REST-JSON routes by translating them to the JSON handlers",
+        "RDS instances, clusters and read replicas report RDS_HOST when it is set",
+        "DynamoDB ARNs, UpdateExpression list indexes and paths, page boundaries, transactions, streams, resource policies and point-in-time restores",
+        "S3 multipart uploads carry the requested checksum type and ListParts reports the checksums",
+        "CloudFormation nested-stack updates, and Ref of a Secrets Manager secret resolves to its ARN",
+        "IAM aws:PrincipalIsAWSService applies to service deliveries",
+        "Lambda GetPolicy answers ResourceNotFoundException once its last statement is removed",
+        "SQS and SNS policy conditions and cross-account subscription reads"
       ]
     }
   }

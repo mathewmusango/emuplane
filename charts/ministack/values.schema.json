@@ -189,7 +189,7 @@
           "type": "string"
         },
         "tag": {
-          "default": "1.5.46-full",
+          "default": "1.5.47-full",
           "type": "string"
         }
       },
