@@ -2,7 +2,7 @@
   "service": "Cloud Control API",
   "title": "Cloud Control API coverage",
   "page": "site/docs/reference/cloud-control-coverage.md",
-  "ledger": "my-docs/CloudControl.md",
+  "ledger": "CloudControl.md",
   "group": "Core",
   "console_service": "",
   "intro": [

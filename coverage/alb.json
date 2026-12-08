@@ -2,7 +2,7 @@
   "service": "ELBv2 / ALB",
   "title": "Elastic Load Balancing v2 coverage",
   "page": "site/docs/reference/alb-coverage.md",
-  "ledger": "my-docs/ALB.md",
+  "ledger": "ALB.md",
   "group": "Core",
   "console_service": "",
   "intro": [

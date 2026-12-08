@@ -2,7 +2,7 @@
   "service": "SES v2",
   "title": "SES v2 coverage",
   "page": "site/docs/reference/sesv2-coverage.md",
-  "ledger": "my-docs/SESV2.md",
+  "ledger": "SESV2.md",
   "group": "Core",
   "console_service": "",
   "intro": [

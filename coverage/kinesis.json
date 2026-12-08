@@ -2,7 +2,7 @@
   "service": "Kinesis",
   "title": "Kinesis coverage",
   "page": "site/docs/reference/kinesis-coverage.md",
-  "ledger": "my-docs/KINESIS.md",
+  "ledger": "KINESIS.md",
   "group": "Extended",
   "console_service": "kinesis",
   "intro": [

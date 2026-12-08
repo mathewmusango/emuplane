@@ -2,7 +2,7 @@
   "service": "API Gateway v2",
   "title": "API Gateway v2 coverage",
   "page": "site/docs/reference/apigateway-v2-coverage.md",
-  "ledger": "my-docs/APIGATEWAY-V2.md",
+  "ledger": "APIGATEWAY-V2.md",
   "group": "Core",
   "console_service": "",
   "intro": [

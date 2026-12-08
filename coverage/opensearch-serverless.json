@@ -2,7 +2,7 @@
   "service": "OpenSearch Serverless",
   "title": "Amazon OpenSearch Serverless coverage",
   "page": "site/docs/reference/opensearch-serverless-coverage.md",
-  "ledger": "my-docs/OpenSearchServerless.md",
+  "ledger": "OpenSearchServerless.md",
   "group": "Infrastructure",
   "console_service": "",
   "intro": [

@@ -2,7 +2,7 @@
   "service": "Route53",
   "title": "Amazon Route 53 coverage",
   "page": "site/docs/reference/route53-coverage.md",
-  "ledger": "my-docs/Route53.md",
+  "ledger": "Route53.md",
   "group": "Infrastructure",
   "console_service": "",
   "intro": [

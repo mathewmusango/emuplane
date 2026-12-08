@@ -2,7 +2,7 @@
   "service": "Resource Groups",
   "title": "AWS Resource Groups coverage",
   "page": "site/docs/reference/resource-groups-coverage.md",
-  "ledger": "my-docs/ResourceGroups.md",
+  "ledger": "ResourceGroups.md",
   "group": "Core",
   "console_service": "",
   "intro": [

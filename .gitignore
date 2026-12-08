@@ -27,6 +27,8 @@ node_modules/
 tests/node_modules
 # pytest's own cache, from `python3 -m pytest tests`.
 .pytest_cache/
+# The release planner's issue cache; a neutral local directory, never committed.
+/.cache/
 
 # The documentation site: dependencies, build output, npm's cache.
 site/node_modules/
@@ -39,7 +41,7 @@ addons/
 my-docs/
 # Test output: one folder per suite, held until the convention is agreed.
 /reports/
-# Maintainer-only research: both write into my-docs/, which is ignored.
+# Maintainer-only research: both write into the ignored local directory.
 /scripts/profile-login.sh
 /scripts/upstream_services.py
 # Maintainer-only helpers: they drive this host's stack and this host's build.

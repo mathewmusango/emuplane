@@ -2,7 +2,7 @@
   "service": "Cognito",
   "title": "Cognito coverage",
   "page": "site/docs/reference/cognito-coverage.md",
-  "ledger": "my-docs/Cognito.md",
+  "ledger": "Cognito.md",
   "group": "Infrastructure",
   "console_service": "",
   "intro": [

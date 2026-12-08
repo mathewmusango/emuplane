@@ -159,7 +159,7 @@ the console shows no panel for them because there is no document to read.
 
 ### How the emulator decides an S3 authorisation
 
-Measured against a two-account lab (`qa/bucket-policy-matrix.md`); the cells are
+Measured against a two-account lab; the cells are
 re-run by `tests/control/test_bucket_policies.py`.
 
 - **Cross-account access is granted to the account ARN, not the user ARN.** A bucket

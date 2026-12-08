@@ -2,7 +2,7 @@
   "service": "Cloud Map",
   "title": "AWS Cloud Map coverage",
   "page": "site/docs/reference/cloud-map-coverage.md",
-  "ledger": "my-docs/CloudMap.md",
+  "ledger": "CloudMap.md",
   "group": "Infrastructure",
   "console_service": "",
   "intro": [

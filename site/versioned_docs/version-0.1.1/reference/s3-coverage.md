@@ -19,7 +19,7 @@ you read is what the ledger says. Work that is planned rather than done is track
 on this repository's [project board](https://github.com/mathewmusango/emuplane/projects/11).
 
 ```bash
-npm run s3:coverage   # reads my-docs/S3.md, rewrites the block above
+npm run s3:coverage   # rewrites the block above
 ```
 
 <!-- coverage:begin -->

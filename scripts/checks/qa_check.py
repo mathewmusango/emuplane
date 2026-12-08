@@ -230,7 +230,7 @@ def main() -> int:
         )
     else:
         print(
-            "QA gate passed: no local qa/tasks.json, no secret patterns, "
+            "QA gate passed: no local task manifest, no secret patterns, "
             "Python compiles"
         )
     return 0

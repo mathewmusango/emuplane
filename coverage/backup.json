@@ -2,7 +2,7 @@
   "service": "Backup",
   "title": "AWS Backup coverage",
   "page": "site/docs/reference/backup-coverage.md",
-  "ledger": "my-docs/Backup.md",
+  "ledger": "Backup.md",
   "group": "Core",
   "console_service": "",
   "intro": [

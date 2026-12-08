@@ -2,7 +2,7 @@
   "service": "StackSets",
   "title": "StackSets coverage",
   "page": "site/docs/reference/stacksets-coverage.md",
-  "ledger": "my-docs/CFN-STACKSETS.md",
+  "ledger": "CFN-STACKSETS.md",
   "group": "CloudFormation",
   "console_service": "",
   "intro": [

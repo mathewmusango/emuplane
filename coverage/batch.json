@@ -2,7 +2,7 @@
   "service": "Batch",
   "title": "AWS Batch coverage",
   "page": "site/docs/reference/batch-coverage.md",
-  "ledger": "my-docs/Batch.md",
+  "ledger": "Batch.md",
   "group": "Infrastructure",
   "console_service": "",
   "intro": [

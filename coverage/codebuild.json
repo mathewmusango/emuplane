@@ -2,7 +2,7 @@
   "service": "CodeBuild",
   "title": "CodeBuild coverage",
   "page": "site/docs/reference/codebuild-coverage.md",
-  "ledger": "my-docs/CodeBuild.md",
+  "ledger": "CodeBuild.md",
   "group": "Infrastructure",
   "console_service": "",
   "intro": [

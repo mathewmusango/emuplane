@@ -2,7 +2,7 @@
   "service": "SES",
   "title": "SES coverage",
   "page": "site/docs/reference/ses-coverage.md",
-  "ledger": "my-docs/SES.md",
+  "ledger": "SES.md",
   "group": "Core",
   "console_service": "",
   "intro": [

@@ -2,7 +2,7 @@
   "service": "IoT Jobs",
   "title": "IoT Jobs coverage",
   "page": "site/docs/reference/iot-jobs-coverage.md",
-  "ledger": "my-docs/IoTJobs.md",
+  "ledger": "IoTJobs.md",
   "group": "Infrastructure",
   "console_service": "",
   "intro": [

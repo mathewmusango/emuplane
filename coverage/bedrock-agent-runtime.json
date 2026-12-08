@@ -2,7 +2,7 @@
   "service": "Bedrock Agent Runtime",
   "title": "Bedrock Agent Runtime coverage",
   "page": "site/docs/reference/bedrock-agent-runtime-coverage.md",
-  "ledger": "my-docs/BedrockAgentRuntime.md",
+  "ledger": "BedrockAgentRuntime.md",
   "group": "Core",
   "console_service": "",
   "intro": [

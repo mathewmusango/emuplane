@@ -2,7 +2,7 @@
   "service": "Translate",
   "title": "Translate coverage",
   "page": "site/docs/reference/translate-coverage.md",
-  "ledger": "my-docs/TRANSLATE.md",
+  "ledger": "TRANSLATE.md",
   "group": "Core",
   "console_service": "",
   "intro": [

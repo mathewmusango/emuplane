@@ -2,7 +2,7 @@
   "service": "Cost & Usage Reports",
   "title": "Cost & Usage Reports coverage",
   "page": "site/docs/reference/cost-usage-reports-coverage.md",
-  "ledger": "my-docs/CUR.md",
+  "ledger": "CUR.md",
   "group": "Core",
   "console_service": "",
   "intro": [

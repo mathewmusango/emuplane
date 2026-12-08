@@ -2,7 +2,7 @@
   "service": "Lambda",
   "title": "Lambda coverage",
   "page": "site/docs/reference/lambda-coverage.md",
-  "ledger": "my-docs/LAMBDA.md",
+  "ledger": "LAMBDA.md",
   "group": "Core",
   "console_service": "lambda",
   "intro": [

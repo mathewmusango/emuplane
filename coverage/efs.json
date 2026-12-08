@@ -2,7 +2,7 @@
   "service": "EFS",
   "title": "EFS coverage",
   "page": "site/docs/reference/efs-coverage.md",
-  "ledger": "my-docs/EFS.md",
+  "ledger": "EFS.md",
   "group": "Infrastructure",
   "console_service": "",
   "intro": [

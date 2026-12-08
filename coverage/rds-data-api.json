@@ -2,7 +2,7 @@
   "service": "RDS Data API",
   "title": "RDS Data API coverage",
   "page": "site/docs/reference/rds-data-api-coverage.md",
-  "ledger": "my-docs/RDSDataAPI.md",
+  "ledger": "RDSDataAPI.md",
   "group": "Infrastructure",
   "console_service": "",
   "intro": [

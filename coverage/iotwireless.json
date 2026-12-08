@@ -2,7 +2,7 @@
   "service": "IoT Wireless",
   "title": "AWS IoT Wireless coverage",
   "page": "site/docs/reference/iot-wireless-coverage.md",
-  "ledger": "my-docs/IoTWireless.md",
+  "ledger": "IoTWireless.md",
   "group": "Infrastructure",
   "console_service": "",
   "intro": [

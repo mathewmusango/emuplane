@@ -2,7 +2,7 @@
   "service": "ECS",
   "title": "ECS coverage",
   "page": "site/docs/reference/ecs-coverage.md",
-  "ledger": "my-docs/ECS.md",
+  "ledger": "ECS.md",
   "group": "Infrastructure",
   "console_service": "",
   "intro": [

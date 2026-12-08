@@ -2,7 +2,7 @@
   "service": "AutoScaling",
   "title": "Amazon EC2 Auto Scaling coverage",
   "page": "site/docs/reference/autoscaling-coverage.md",
-  "ledger": "my-docs/AutoScaling.md",
+  "ledger": "AutoScaling.md",
   "group": "Infrastructure",
   "console_service": "",
   "intro": [

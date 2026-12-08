@@ -2,7 +2,7 @@
   "service": "EMR",
   "title": "Amazon EMR coverage",
   "page": "site/docs/reference/emr-coverage.md",
-  "ledger": "my-docs/EMR.md",
+  "ledger": "EMR.md",
   "group": "Infrastructure",
   "console_service": "",
   "intro": [

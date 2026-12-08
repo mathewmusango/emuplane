@@ -2,7 +2,7 @@
   "service": "AWS Config",
   "title": "AWS Config coverage",
   "page": "site/docs/reference/aws-config-coverage.md",
-  "ledger": "my-docs/Config.md",
+  "ledger": "Config.md",
   "group": "Core",
   "console_service": "",
   "intro": [

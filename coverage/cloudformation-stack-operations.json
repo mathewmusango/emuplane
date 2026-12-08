@@ -2,7 +2,7 @@
   "service": "Stack Operations",
   "title": "Stack Operations coverage",
   "page": "site/docs/reference/stack-operations-coverage.md",
-  "ledger": "my-docs/CFN-STACK-OPERATIONS.md",
+  "ledger": "CFN-STACK-OPERATIONS.md",
   "group": "CloudFormation",
   "console_service": "",
   "intro": [

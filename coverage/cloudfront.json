@@ -2,7 +2,7 @@
   "service": "CloudFront",
   "title": "CloudFront coverage",
   "page": "site/docs/reference/cloudfront-coverage.md",
-  "ledger": "my-docs/CloudFront.md",
+  "ledger": "CloudFront.md",
   "group": "Core",
   "console_service": "",
   "intro": [

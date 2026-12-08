@@ -2,7 +2,7 @@
   "service": "AppConfig",
   "title": "AWS AppConfig coverage",
   "page": "site/docs/reference/appconfig-coverage.md",
-  "ledger": "my-docs/AppConfig.md",
+  "ledger": "AppConfig.md",
   "group": "Infrastructure",
   "console_service": "",
   "intro": [

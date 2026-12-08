@@ -61,8 +61,8 @@ shows them as **Next** — a draft label is honest there, and it never ships.
 ## Screenshots
 
 `static/img/console/` is the console as it renders, captured from a control plane
-running locally against MiniStack with a seeded demo account. The untracked
-`qa/shots/capture.py` does it: it boots both servers, signs up a demo account,
+running locally against MiniStack with a seeded demo account. An untracked capture
+script does it: it boots both servers, signs up a demo account,
 creates the buckets and objects the pictures show, then drives Firefox through
 the pages with Selenium. `static/img/sign-in.png` and `static/img/services-menu.png`
 are the two shots the README and the sign-in pages share; `static/img/services.png`

@@ -2,7 +2,7 @@
   "service": "Firehose",
   "title": "Data Firehose coverage",
   "page": "site/docs/reference/firehose-coverage.md",
-  "ledger": "my-docs/Firehose.md",
+  "ledger": "Firehose.md",
   "group": "Infrastructure",
   "console_service": "",
   "intro": [

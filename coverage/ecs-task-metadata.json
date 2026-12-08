@@ -2,7 +2,7 @@
   "service": "ECS Task Metadata V4",
   "title": "ECS Task Metadata V4 coverage",
   "page": "site/docs/reference/ecs-task-metadata-coverage.md",
-  "ledger": "my-docs/ECSTaskMetadata.md",
+  "ledger": "ECSTaskMetadata.md",
   "group": "Core",
   "console_service": "",
   "intro": [

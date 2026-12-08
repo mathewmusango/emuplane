@@ -2,7 +2,7 @@
   "service": "Glue",
   "title": "Glue coverage",
   "page": "site/docs/reference/glue-coverage.md",
-  "ledger": "my-docs/Glue.md",
+  "ledger": "Glue.md",
   "group": "Infrastructure",
   "console_service": "",
   "intro": [

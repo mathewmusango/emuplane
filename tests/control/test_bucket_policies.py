@@ -9,7 +9,7 @@ own `/signup` (alias `matrix-two`); the test needs its id:
     python3 -m pytest tests/control/test_bucket_policies.py -q -s
 
 The bucket's policy is set by each test and removed afterwards, so the lab is left
-as it was found; the recorded cells stay in `qa/bucket-policy-matrix.md`.
+as it was found; the recorded cells stay in a local evidence file.
 """
 
 from __future__ import annotations
@@ -33,8 +33,10 @@ REGION = "us-east-1"
 BUCKET = "iam-matrix-lab"
 CROSS_USER = "xreader"
 SAME_USER = "matrix-none"
-RESULTS = Path(__file__).resolve().parents[2] / "qa" / "bucket-policy-matrix.md"
-KEYS = Path(__file__).resolve().parents[2] / "qa" / "iam-keys.json"
+HERE = Path(__file__).resolve().parents[2]
+EVIDENCE = Path(os.environ["EP_LOCAL_DIR"]) if os.environ.get("EP_LOCAL_DIR") else HERE / ".cache"
+RESULTS = EVIDENCE / "bucket-policy-matrix.md"
+KEYS = EVIDENCE / "iam-keys.json"
 
 pytestmark = pytest.mark.skipif(
     not (EMULATOR and GATEWAY and ACCOUNT and OTHER),

@@ -2,7 +2,7 @@
   "service": "Athena",
   "title": "Athena coverage",
   "page": "site/docs/reference/athena-coverage.md",
-  "ledger": "my-docs/Athena.md",
+  "ledger": "Athena.md",
   "group": "Infrastructure",
   "console_service": "",
   "intro": [
