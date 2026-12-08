@@ -1,0 +1,48 @@
+name: "OPS: Stale"
+
+# Closed issues are the release unit, so an issue nobody is working on otherwise
+# stays open forever and the backlog stops meaning anything. Pull requests close
+# with their branches, so this covers issues only. `pinned` is the escape hatch
+# for a long-lived item (the held release, the compatibility work); `security`
+# never closes on a timer. Assignees are not exempt: every issue is assigned to
+# the maintainer by rule, so an assignee exemption would disable the workflow.
+on:
+  schedule:
+    - cron: "43 4 * * *"
+  workflow_dispatch:
+    inputs:
+      debug-only:
+        description: "Dry run: report what would be marked or closed without changing anything."
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  stale:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      issues: write
+    steps:
+      - uses: actions/stale@4391f3da665fdf50b6810c1a66712fb9ba21aa93 # v11.0.0
+        with:
+          days-before-issue-stale: 60
+          days-before-issue-close: 14
+          # Pull requests close with their branches; never touch them here.
+          days-before-pr-stale: -1
+          days-before-pr-close: -1
+          stale-issue-label: stale
+          exempt-issue-labels: pinned,security
+          remove-stale-when-updated: true
+          operations-per-run: 100
+          debug-only: ${{ github.event.inputs.debug-only || 'false' }}
+          stale-issue-message: >-
+            This issue has had no activity for 60 days and is marked stale. It will
+            close in 14 days unless it sees activity. Add the `pinned` label if it
+            must stay open without activity.
+          close-issue-message: >-
+            Closed as stale after 74 days without activity. Reopen it and add the
+            `pinned` label if it must stay open.
+          close-issue-reason: not_planned
