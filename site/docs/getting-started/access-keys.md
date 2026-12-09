@@ -32,7 +32,7 @@ grace period.
 ## Use it
 
 ```bash
-export AWS_ENDPOINT_URL=http://localhost:4571
+export AWS_ENDPOINT_URL=http://localhost:4570
 export AWS_ACCESS_KEY_ID=<the key id>
 export AWS_SECRET_ACCESS_KEY=<the secret from the dialog>
 
@@ -41,7 +41,8 @@ aws s3 ls
 
 The gateway reads the account from the key, turns on any catalogue region the account
 has not used yet, and forwards the request. Behind a proxy, `AWS_ENDPOINT_URL` is
-the gateway's public address instead of `localhost:4571`.
+the gateway's public address instead of `localhost:4570`; the role split keeps the
+gateway on `:4571`.
 
 ## Root accounts and IAM users, today
 

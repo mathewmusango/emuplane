@@ -32,20 +32,22 @@ is silent:
 | Key | Default | What it does |
 | --- | --- | --- |
 | `EP_BACKEND_URL` | `http://localhost:4566` | the emulator endpoint the gateway forwards to; the default is the single-host lab, and a container sets its own because `localhost` there is the container |
-| `EP_CONSOLE_URL` | `http://localhost:4570` | the address a browser uses; set it to the proxy's address behind one |
-| `EP_GATEWAY_URL` | `http://localhost:4571` | the address clients sign against; set it to the proxy's address behind one. The console derives every client address from it — the ECR registry host, the endpoints on Home and About — so changing this one value changes them all |
-| `EP_CLIENT_URL` | `http://127.0.0.1:4571` | where the control sends its own emulator calls. It is the gateway, so the console's reads pass the same tenancy and region rules as a client's; a deployment that runs the gateway as its own container names it here |
+| `EP_BACKEND_TLS_VERIFY` | `off` | verify the emulator's TLS certificate. Off by default because MiniStack generates a self-signed certificate; set `on` when the emulator serves a trusted certificate |
+| `EP_CONSOLE_URL` | `http://localhost:4570/console` | the console's address; set it to the proxy's address behind one. It already names the console's path, so reset links and redirects land on the console |
+| `EP_GATEWAY_URL` | `http://localhost:4570` | the address clients sign against; the emulator owns `/`, so this carries no prefix. It is also where the console derives every client address from — the ECR registry host, the endpoints on Home and About |
+| `EP_CONSOLE_PATH_PREFIX` | `/console` | the path the console and its assets are mounted under. `/api` stays the control API and every other path belongs to the emulator, so a bucket named `api`, `console`, `health`, `readyz` or `v2` can never be reached |
+| `EP_CLIENT_URL` | `http://127.0.0.1:4570` | where the control sends its own emulator calls. It is the gateway, so the console's reads pass the same tenancy and region rules as a client's; a deployment that runs the gateway as its own container names it here |
 | `EP_STORE_ACCOUNT` | `111111111111` | account the control reads its own DynamoDB tables as |
 | `EP_STORE_REGION` | `us-east-1` | region those tables live in |
 | `EP_STORE_URL` | empty | where the control's own tables live; **empty means the gateway** (`EP_CLIENT_URL`), so the store takes the same path as every other read. Name an endpoint only to point the store somewhere else deliberately |
 | `EP_POLL_SECONDS` | `10` | seconds between emulator health polls |
 | `EP_SESSION_SECONDS` | `28800` | session lifetime, extended on activity |
-| `EP_ROLE` | `all` | which half this process runs: `all` starts the console (:4570) and the gateway (:4571), `web` the console only, `gateway` the gateway only. `--role` overrides it |
+| `EP_ROLE` | `all` | which half this process runs: `all` serves the console, the control API and the gateway on :4570, `web` the console only, `gateway` the gateway only (:4571). `--role` overrides it |
 | `EP_STARTUP_WAIT_SECONDS` | `60` | how long the container waits for the emulator at startup before it exits with the store's message |
 | `EP_IMAGE_SIZE_CACHE_SECONDS` | `0` | how long the control reuses the image sizes it read from a repository's manifests; **0 means no cache**, so a push shows its size on the next page load. A cached repository shows a new push once the entry expires |
 | `EP_RECENT_LIMIT` | `5` | services under **Recently visited** |
 | `EP_VERSION` | empty | overrides the version **About** reports. Leave it empty: the image is built with the newest CHANGELOG entry in `/app/VERSION` (a build may pass `--build-arg EP_VERSION=dev` to say it is a source build), so no deployment types it and none can go stale |
-| `TZ` | `Africa/Nairobi` | zone the console renders timestamps in |
+| `TZ` | `UTC` | zone the console renders timestamps in |
 
 Mail is optional, for the password-reset link:
 

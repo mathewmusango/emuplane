@@ -128,7 +128,7 @@ Three checks, in increasing cost:
   it is liveness only, and it answers `200` while the emulator is down.
 - **The About page's Emulator row says `reachable`, with a version beside it.** That
   is the first honest sign that the control and the emulator agree.
-- **`aws s3 ls` through the gateway (`:4571`) lists your buckets.** That
+- **`aws s3 ls` through the gateway (`:4570`, or `:4571` in the role split) lists your buckets.** That
   exercises the account lookup and the region rule, so it covers what the About row
   does not.
 

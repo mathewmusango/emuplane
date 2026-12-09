@@ -15,8 +15,8 @@ flowchart TB
   end
 
   subgraph ep["Emuplane"]
-    gw["Gateway :4571<br/>access key → account<br/>region served?<br/>forward"]
-    ctl["Control :4570<br/>console pages<br/>control API<br/>sessions"]
+    gw["Gateway<br/>/ → emulator<br/>access key → account<br/>region served?<br/>forward"]
+    ctl["Control :4570<br/>/console, /api<br/>sessions"]
   end
 
   subgraph backend["Emulator"]
@@ -56,10 +56,10 @@ The console and your tools reach that same gateway with different credentials.
 
 | | Console | A tool |
 | --- | --- | --- |
-| Port and proof | `:4570`, a session cookie from the sign-in form | `:4571`, SigV4 with an access key |
+| Address and proof | `:4570/console`, a session cookie from the sign-in form | `:4570`, SigV4 with an access key (the role split serves the gateway on `:4571`) |
 | Identity at the gateway | the signed-in principal: the account root for a root session, the IAM user's own key otherwise (the account-id marker when `EP_GATEWAY_AUTH=off`) | the account the key names; an IAM user's policies are enforced by the emulator |
 | Privilege | the caller's policy, the same as a tool | what the key allows |
-| Open without a credential | `/health`, `/readyz`, and `/signup` until the console's sign-up setting is turned off | an S3 request its bucket policy allows; `ListBuckets` is refused at the gateway, any other service by the emulator |
+| Open without a credential | `/health`, `/readyz`, and `/console/signup` until the console's sign-up setting is turned off | an S3 request its bucket policy allows; `ListBuckets` is refused at the gateway, any other service by the emulator |
 
 The tool path is anonymous until `EP_GATEWAY_AUTH=on`: then the gateway refuses an
 anonymous call, an unknown key and a wrong signature before anything is forwarded. A
@@ -112,9 +112,9 @@ makes is the optional password-reset mail.
 
 ```mermaid
 flowchart LR
-    client[AWS client / terraform] -->|gateway| control[emuplane]
+    client[AWS client / terraform] -->|gateway, /| control[emuplane]
     control -->|"every region, every account"| node[the emulator]
-    browser[browser] -->|console + control API| control
+    browser[browser] -->|/console, /api| control
 ```
 
 **There is exactly one emulator, and that is the whole point.** The emulator is a

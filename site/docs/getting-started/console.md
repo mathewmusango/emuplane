@@ -23,7 +23,7 @@ instead of showing an empty table.
 - **Navigation** — services down the side, and only those with a page behind them:
   S3 and its sub-pages, IAM's and ECR's own console sections, and the resource list
   every other service opens. A name with nothing behind it is not offered. The
-  request inspector has no entry; its page is `/traffic`.
+  request inspector has no entry; its page is `/console/traffic`.
 - **Account menu** — the signed-in account's ID, name and alias, links to Account,
   Organization (the About page) and Security credentials, multi-session switching,
   and Sign out.
@@ -97,7 +97,7 @@ the process serving it.
 
 The console's own traffic page answers the question a failed Terraform apply leaves
 open: what did the client actually send, what came back, and how long did it take.
-`/traffic` lists what the **gateway** saw, newest first — time, method, service,
+`/console/traffic` lists what the **gateway** saw, newest first — time, method, service,
 operation, status, duration and path — with filters for service and status and a
 **Live tail** that polls for new entries.
 
