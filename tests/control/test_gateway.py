@@ -98,6 +98,39 @@ def test_a_bucket_under_mfa_delete_refuses_a_delete(control, gateway):
     assert s3(gateway, "DELETE", "/gw-mfa-bucket")[0] in (200, 204)
 
 
+MFA_DELETE = (
+    b'<VersioningConfiguration xmlns="http://s3.amazonaws.com/doc/2006-03-01/">'
+    b"<Status>Enabled</Status><MfaDelete>Enabled</MfaDelete>"
+    b"</VersioningConfiguration>"
+)
+
+
+def test_enabling_mfa_delete_persists_and_is_read_back(control, gateway):
+    assert s3(gateway, "PUT", "/gw-mfa-read")[0] == 200
+
+    status, _headers, _body = s3(gateway, "PUT", "/gw-mfa-read?versioning", body=MFA_DELETE)
+    assert status == 200
+    assert control.REGISTRY.buckets["gw-mfa-read"]["mfa_delete"] == "Enabled"
+
+    status, _headers, body = s3(gateway, "GET", "/gw-mfa-read?versioning")
+    assert status == 200
+    assert b"<MfaDelete>Enabled</MfaDelete>" in body
+
+
+def test_a_version_delete_needs_the_code(control, gateway):
+    assert s3(gateway, "PUT", "/gw-mfa-del")[0] == 200
+    control.REGISTRY.set_flag("gw-mfa-del", "mfa_delete", "Enabled")
+
+    assert s3(gateway, "DELETE", "/gw-mfa-del/obj?versionId=abc")[0] == 403
+    status, _headers, _body = s3(
+        gateway,
+        "DELETE",
+        "/gw-mfa-del/obj?versionId=abc",
+        headers={"x-amz-mfa": "serial 123456"},
+    )
+    assert status != 403
+
+
 def test_an_unknown_access_key_does_not_become_an_account(control, gateway):
     """The 12-digit account is the root; an unknown access key resolves to no account rather than to itself."""
     key = "AKIDEXAMPLE000000000"
@@ -185,3 +218,23 @@ def test_a_service_url_uses_the_public_gateway(control):
         control.public_service_url("http://core-ministack:4566/146311215059/orders")
         == "http://gateway.test/146311215059/orders"
     )
+
+
+def test_the_owner_audit_reads_a_query_form():
+    import types
+
+    from gateway import GatewayHandler
+
+    stub = types.SimpleNamespace(headers={})
+    params = GatewayHandler._operation_params(stub, b"Action=CreateQueue&QueueName=q1")
+    assert params == {"QueueName": "q1"}
+
+
+def test_the_owner_audit_reads_a_json_body():
+    import types
+
+    from gateway import GatewayHandler
+
+    stub = types.SimpleNamespace(headers={"X-Amz-Target": "DynamoDB_20120810.CreateTable"})
+    params = GatewayHandler._operation_params(stub, b'{"TableName":"t1"}')
+    assert params == {"TableName": "t1"}

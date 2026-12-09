@@ -19,8 +19,8 @@ knows nothing about it, so the rule is Emuplane's to keep and to document.
 | Tenancy isolation | control API | a session cannot read or act on another account's resources |
 | Region opt-in | gateway + control | `us-east-1` is always on; a catalogue region is added to the account on first use, and a region outside the catalogue is `403 AccessDenied` at the gateway |
 | Bucket-name uniqueness | gateway | one `409 BucketAlreadyExists`, whichever account or region asks |
-| Name provenance | control | `emuplane-owners` records the principal behind a resource |
-| **MFA delete** | control + gateway | a version delete or a versioning change needs `x-amz-mfa`; the bucket cannot be deleted while it is on — **not on the console yet** |
+| Name provenance | gateway + control | `emuplane-owners` records the principal behind a resource; the gateway writes the S3 create |
+| **MFA delete** | gateway | set and read on `PutBucketVersioning` / `GetBucketVersioning`; a version delete or a versioning change needs `x-amz-mfa`; the bucket cannot be deleted while it is on |
 | Control API and bearer token | control | the console and automation share one API; the token is minted inside the container |
 | **The ECR registry** | gateway | `/v2/…` is served at the gateway: the tenant and region are the first two path segments (`<account>/<region>/<repository>`), and the Basic credential is the password `aws ecr get-login-password` issues |
 | Bootstrap stack | control | `bootstrap/` applies the `emuplane` CloudFormation stack that creates the tables |
@@ -32,17 +32,16 @@ the *field* and not the *rule*.
 
 1. `PutBucketVersioning` accepts `<MfaDelete>` and answers `200`.
 2. `GetBucketVersioning` never returns it, and no delete is ever refused.
-3. So the control keeps the flag on the bucket's own record, and the API answers it
-   as `mfa_delete_source: control`.
-4. The **gateway** is what enforces it: a version delete or a versioning change
-   without `x-amz-mfa` is `403`, and `DeleteBucket` is refused outright while the
-   flag is on.
+3. So the **gateway** keeps the flag on the bucket's claim: it persists it on a
+   successful `PutBucketVersioning` and injects `<MfaDelete>` into a
+   `GetBucketVersioning` response, so a client reads back what it set.
+4. A version delete or a versioning change without `x-amz-mfa` is `403`, and
+   `DeleteBucket` is refused while the flag is on.
 5. Enabling it **enables versioning in the same call**, because MFA delete only
    exists on a versioned bucket.
-6. The console does not surface it yet — the control and the gateway stand ready
-   for the day it is wanted as a page control again.
+6. The console uses the same calls, signed as the signed-in principal.
 
-The two caveats — the code is not verified, and the gateway is the only place it
+The two caveats — the code is not checked, and the gateway is the only place it
 is enforced — are on the [Limits](../reference/limits.md#mfa-delete) page.
 
 A test in `tests/control/test_parity.py` pins step 1 and 2 against the emulator

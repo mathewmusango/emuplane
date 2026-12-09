@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import base64
+import contextvars
 import hashlib
 import hmac
 import html
@@ -41,6 +42,11 @@ from store import Store, StoreNotProvisioned  # noqa: E402
 # No database file: control-plane documents live in the emulator's DynamoDB (control/store.py), whose tables Layer 0 creates.
 # The API bearer token lives in the settings store as a SHA-256 digest (control/api_token.py mints it), never in `.env`.
 TOKEN_KEY = "admin_token"
+
+# The signed-in principal of the request being served; a background poller leaves it empty.
+CALLER_PRINCIPAL: contextvars.ContextVar[str] = contextvars.ContextVar(
+    "caller_principal", default=""
+)
 
 
 def stored_token_hash() -> str:
@@ -534,7 +540,7 @@ class Accounts:
         return key_id, secret
 
     def credential_for_key(self, key_id: str) -> dict:
-        """Who a key belongs to: the account, the secret, and whether it is the control's own."""
+        """Who a key belongs to: the account, the secret, the principal, and whether it is the control's own."""
         if not key_id:
             return {}
         for account in self.accounts.values():
@@ -544,6 +550,8 @@ class Accounts:
                     "account": account["account_id"],
                     "secret": held.get("secret_access_key", ""),
                     "control": True,
+                    "user": "root",
+                    "role": "root",
                 }
             for user in (account.get("users") or {}).values():
                 for key in user.get("access_keys") or []:
@@ -552,6 +560,8 @@ class Accounts:
                             "account": account["account_id"],
                             "secret": key.get("secret_access_key", ""),
                             "control": False,
+                            "user": user.get("username", ""),
+                            "role": user.get("role", ""),
                         }
         return {}
 
@@ -2209,6 +2219,21 @@ BROWSE_SERVICES = [
 # resource browser: a 12-digit access key is an account root, so no secret is held.
 
 
+def control_credentials(account: str, principal: str = "") -> tuple[str, str]:
+    """The key the control signs with: the account root, or the signed-in IAM user's own key."""
+    if not gateway_auth_enabled():
+        return "", ""
+    principal = principal or CALLER_PRINCIPAL.get()
+    key, secret = ACCOUNTS.control_key(account)
+    if principal and principal != "root":
+        user = ((ACCOUNTS.accounts.get(account) or {}).get("users") or {}).get(principal) or {}
+        keys = user.get("access_keys") or []
+        if keys:
+            key = keys[0].get("access_key_id", "")
+            secret = keys[0].get("secret_access_key", "")
+    return key, secret
+
+
 def aws_call(
     account: str,
     region: str,
@@ -2218,32 +2243,34 @@ def aws_call(
     params: dict | None = None,
     version: str = "2010-05-08",
     body: dict | None = None,
+    principal: str = "",
 ) -> tuple[int, str]:
     node = primary_node()
     if node is None:
         return 0, "emulator is not registered"
-    url = urlsplit(node["endpoint"])
+    url = urlsplit(client_endpoint() or node["endpoint"])
     host = f"{url.hostname}:{url.port or 80}"
-    now_utc = datetime.now(timezone.utc)
-    stamp = now_utc.strftime("%Y%m%d")
-    headers = {
-        "Host": host,
-        "Authorization": (
-            f"AWS4-HMAC-SHA256 Credential={account}/{stamp}/{region}/{service}"
-            "/aws4_request, SignedHeaders=host, Signature=local"
-        ),
-        "x-amz-date": now_utc.strftime("%Y%m%dT%H%M%SZ"),
-    }
     if target:
         data = json.dumps(body or {}).encode()
-        headers["X-Amz-Target"] = target
-        headers["Content-Type"] = "application/x-amz-json-1.0"
+        content_type = "application/x-amz-json-1.0"
     else:
         data = urlencode(
             {"Action": action, "Version": version, **(params or {})}
         ).encode()
-        headers["Content-Type"] = "application/x-www-form-urlencoded"
-    headers["Content-Length"] = str(len(data))
+        content_type = "application/x-www-form-urlencoded"
+    headers = {
+        "Host": host,
+        "Content-Type": content_type,
+        "Content-Length": str(len(data)),
+    }
+    if target:
+        headers["X-Amz-Target"] = target
+    key, secret = control_credentials(account, principal)
+    if key:
+        headers.update(signed.sign(key, secret, host, "POST", "/", "", data, region, service))
+    else:
+        headers["Authorization"] = signed.authorization(service, account, region)
+        headers["x-amz-date"] = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     conn = http.client.HTTPConnection(url.hostname, url.port or 80, timeout=10)
     try:
         conn.request("POST", "/", body=data, headers=headers)
@@ -2263,12 +2290,13 @@ def signed_rest(
     path: str,
     body="",
     extra_headers: dict | None = None,
+    principal: str = "",
 ) -> tuple[int, str]:
     """A generic REST call (S3, Lambda, API Gateway, ...) as the account root, signed in `signed.py`."""
     node = primary_node()
     if node is None:
         return 0, "emulator is not registered"
-    key, secret = ACCOUNTS.control_key(account) if gateway_auth_enabled() else ("", "")
+    key, secret = control_credentials(account, principal)
     return signed.request(
         client_endpoint(), service, key or account, region, method, path, body, extra_headers, secret
     )
@@ -2282,12 +2310,13 @@ def signed_rest_raw(
     path: str,
     body=b"",
     extra_headers: dict | None = None,
+    principal: str = "",
 ) -> tuple[int, dict, bytes]:
     """The same call, answering headers and bytes — for an object download."""
     node = primary_node()
     if node is None:
         return 0, {}, b"emulator is not registered"
-    key, secret = ACCOUNTS.control_key(account) if gateway_auth_enabled() else ("", "")
+    key, secret = control_credentials(account, principal)
     return signed.request_bytes(
         client_endpoint(), service, key or account, region, method, path, body, extra_headers, secret
     )
@@ -2300,9 +2329,10 @@ def signed_s3(
     path: str,
     body: str = "",
     extra_headers: dict | None = None,
+    principal: str = "",
 ) -> tuple[int, str]:
     """Path-style S3 call signed as the account root, so no secret is held."""
-    return signed_rest("s3", account, region, method, path, body, extra_headers)
+    return signed_rest("s3", account, region, method, path, body, extra_headers, principal)
 
 
 def s3control(account: str, region: str):

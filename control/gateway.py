@@ -10,6 +10,30 @@ from urllib.parse import parse_qsl, quote, urlencode
 from core.net import gateway_path_prefix, strip_path_prefix
 from core.state import *  # noqa: F401,F403
 
+# A key minted after this process booted is not in the snapshot; re-read at most this often.
+ACCOUNT_REFRESH_SECONDS = 5.0
+_REFRESH_LOCK = threading.Lock()
+_LAST_REFRESH = 0.0
+
+
+def _reload_accounts_once() -> None:
+    """Re-read the store, rate-limited, so a freshly minted control key becomes known."""
+    global _LAST_REFRESH
+    now = time.monotonic()
+    if now - _LAST_REFRESH < ACCOUNT_REFRESH_SECONDS:
+        return
+    with _REFRESH_LOCK:
+        if time.monotonic() - _LAST_REFRESH < ACCOUNT_REFRESH_SECONDS:
+            return
+        _LAST_REFRESH = time.monotonic()
+        loader = getattr(ACCOUNTS, "_load", None)
+        try:
+            if loader:
+                loader()
+        except (OSError, DynamoError):
+            pass
+
+
 class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
@@ -69,15 +93,20 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
         ).encode()
         self._send(status, [("Content-Type", "application/xml")], body)
 
-    def _forward(self, node: dict, region: str, body: bytes) -> None:
-        headers = self.headers
-        if self._control_key:
-            headers = dict(self.headers)
-            headers["Authorization"] = signed.authorization(
-                self._verified_service or "s3",
-                self._verified_account,
-                self._verified_region or region,
-            )
+    def _proxy_headers(self, region: str):
+        """The headers the emulator sees: a verified control key is rewritten to the account root."""
+        if not self._control_key:
+            return self.headers
+        headers = dict(self.headers)
+        headers["Authorization"] = signed.authorization(
+            self._verified_service or "s3",
+            self._verified_account,
+            self._verified_region or region,
+        )
+        return headers
+
+    def _forward(self, node: dict, region: str, body: bytes, service: str = "", account: str = "") -> None:
+        headers = self._proxy_headers(region)
         try:
             status, headers, payload = proxy(
                 node, self.command, self.path, headers, body
@@ -90,7 +119,25 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
                 f"unreachable: {exc}",
             )
             return
+        if 200 <= status < 300 and service and service != "s3" and account:
+            name = owner_name(self._operation_params(body))
+            if name:
+                user, _role = self._principal(account)
+                OWNERS.record(account, region, service, name, user or "token")
         self._send(status, headers, payload)
+
+    def _operation_params(self, body: bytes) -> dict:
+        """The request's own parameters, for the owner audit: a JSON body or a query form."""
+        if not body:
+            return {}
+        if self.headers.get("X-Amz-Target"):
+            try:
+                value = json.loads(body)
+            except ValueError:
+                return {}
+            return value if isinstance(value, dict) else {}
+        parsed = parse_qs(body.decode("utf-8", "replace"), keep_blank_values=True)
+        return {key: values[0] for key, values in parsed.items() if key not in ("Action", "Version")}
 
     def _registry_error(self, status: int, code: str, message: str, challenge: bool = False) -> None:
         """The OCI error shape a Docker client reads, with the challenge that makes it log in."""
@@ -205,6 +252,8 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
         self._verified_account = ""
         self._verified_region = ""
         self._verified_service = ""
+        self._verified_user = ""
+        self._verified_role = ""
         self._control_key = False
         self._traffic_service = ""
         self._traffic_account = ""
@@ -270,6 +319,15 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
             "presigned": presigned,
         }
 
+    def _principal(self, account: str) -> tuple[str, str]:
+        """The caller as (user, role); without verification the account-id marker is the root identity."""
+        if self._verified_role:
+            return self._verified_user or "root", self._verified_role
+        cred = self._credential()
+        if cred.get("key") == account:
+            return "root", "root"
+        return "", ""
+
     def _verify(self, body: bytes) -> tuple[bool, str, str, dict]:
         """Whether the request carries a signature this deployment can verify, and for whom."""
         headers = {name.lower(): value for name, value in self.headers.items()}
@@ -277,6 +335,9 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
         if not cred:
             return False, "AccessDenied", "anonymous requests are not accepted", {}
         record = ACCOUNTS.credential_for_key(cred["key"])
+        if not record:
+            _reload_accounts_once()
+            record = ACCOUNTS.credential_for_key(cred["key"])
         if not record or not record.get("secret"):
             return (
                 False,
@@ -360,6 +421,8 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
             self._verified_account = record["account"]
             self._verified_region = record.get("region", "")
             self._verified_service = record.get("service", "")
+            self._verified_user = record.get("user", "")
+            self._verified_role = record.get("role", "")
             self._control_key = bool(record.get("control"))
         # Verify first: a client signs the public path, then the gateway forwards the stripped one.
         prefix = gateway_path_prefix()
@@ -405,7 +468,7 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
             if node is None:
                 self._error(503, "ServiceUnavailable", "no emulator is configured")
                 return
-            self._forward(node, region, body)
+            self._forward(node, region, body, service, account)
             return
 
         bucket, key, query, _ = s3_target(self.path, self.headers.get("Host", ""))
@@ -420,7 +483,7 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
             if node is None:
                 self._error(503, "ServiceUnavailable", "no emulator is configured")
                 return
-            self._forward(node, region, body)
+            self._forward(node, region, body, "s3", account)
             return
 
         params = parse_qs(query, keep_blank_values=True)
@@ -475,7 +538,7 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
                 return
             try:
                 status, headers, payload = proxy(
-                    node, self.command, self.path, self.headers, body
+                    node, self.command, self.path, self._proxy_headers(region), body
                 )
             except OSError as exc:
                 if reserved:
@@ -484,6 +547,9 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
                 return
             if not 200 <= status < 300 and reserved:
                 release_across(bucket)
+            if 200 <= status < 300:
+                user, _role = self._principal(account)
+                OWNERS.record(account, region, "s3", bucket, user or "token")
             self._send(status, headers, payload)
             return
 
@@ -495,7 +561,7 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
                 return
             try:
                 status, headers, payload = proxy(
-                    node, self.command, self.path, self.headers, body
+                    node, self.command, self.path, self._proxy_headers(region), body
                 )
             except OSError as exc:
                 self._error(503, "ServiceUnavailable", f"{node['name']} unreachable: {exc}")
@@ -505,9 +571,45 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
             self._send(status, headers, payload)
             return
 
+        # The setting lives on the claim: the emulator takes MfaDelete and never answers it, so the
+        # gateway persists it on the way through and puts it back on a versioning read.
+        if not key and "versioning" in params:
+            match = re.search(
+                r"<MfaDelete>\s*([A-Za-z]+)\s*</MfaDelete>",
+                body.decode("utf-8", "replace"),
+            )
+            requested = match.group(1) if match else ""
+            entry = bucket_owner(bucket)
+            node = node_by_name(entry["node"]) if entry else node_by_region(region)
+            if node is None:
+                self._error(503, "ServiceUnavailable", "no emulator is configured")
+                return
+            try:
+                status, out_headers, payload = proxy(
+                    node, self.command, self.path, self._proxy_headers(region), body
+                )
+            except OSError as exc:
+                self._error(503, "ServiceUnavailable", f"{node['name']} unreachable: {exc}")
+                return
+            if 200 <= status < 300:
+                if requested:
+                    record_mfa_delete(bucket, region, account, requested)
+                elif (
+                    self.command == "GET"
+                    and bucket_mfa_delete(bucket) == "Enabled"
+                    and b"<MfaDelete>" not in payload
+                ):
+                    payload = payload.replace(
+                        b"</VersioningConfiguration>",
+                        b"<MfaDelete>Enabled</MfaDelete></VersioningConfiguration>",
+                        1,
+                    )
+            self._send(status, out_headers, payload)
+            return
+
         entry = bucket_owner(bucket)
         node = node_by_name(entry["node"]) if entry else node_by_region(region)
         if node is None:
             self._error(503, "ServiceUnavailable", "no emulator is configured")
             return
-        self._forward(node, region, body)
+        self._forward(node, region, body, "s3", account)
