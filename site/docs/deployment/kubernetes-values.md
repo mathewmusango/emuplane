@@ -144,19 +144,17 @@ the public URLs. A full URL in a host value is used as-is.
 | `bootstrap.serviceAccount.name` | `""` |
 | `bootstrap.serviceAccount.annotations` | `{}` |
 | `exposure.type` | `"none"` |
-| `exposure.consoleHost` | `""` |
-| `exposure.gatewayHost` | `""` |
+| `exposure.host` | `""` |
 | `exposure.tls.enabled` | `false` |
 | `exposure.tls.secretName` | `""` |
 | `exposure.tls.secretNamespace` | `""` |
-| `exposure.gateway.create` | `true` |
+| `exposure.gateway.create` | `false` |
 | `exposure.gateway.name` | `""` |
 | `exposure.gateway.className` | `"cilium"` |
 | `exposure.gateway.annotations` | `{}` |
 | `exposure.gateway.addresses` | `[]` |
 | `exposure.gateway.allowedRoutes` | `{}` |
-| `exposure.gateway.redirectHosts` | `[]` |
-| `exposure.gateway.pathPrefix` | `""` |
+| `exposure.gateway.pathPrefix` | `"/gateway"` |
 | `exposure.gateway.parentRefs` | `[]` |
 
   </TabItem>
@@ -183,7 +181,7 @@ the public URLs. A full URL in a host value is used as-is.
 | `exposure.pathPrefix` | `""` |
 | `exposure.annotations` | `{}` |
 | `exposure.externalTrafficPolicy` | `"Cluster"` |
-| `exposure.gateway.create` | `true` |
+| `exposure.gateway.create` | `false` |
 | `exposure.gateway.name` | `""` |
 | `exposure.gateway.className` | `"cilium"` |
 | `exposure.gateway.annotations` | `{}` |
@@ -204,6 +202,8 @@ the public URLs. A full URL in a host value is used as-is.
 | `image.tag` | `"1.5.47-full"` |
 | `image.pullPolicy` | `"IfNotPresent"` |
 | `imagePullSecrets` | `[]` |
+| `ssl.enabled` | `false` |
+| `ssl.secretName` | `""` |
 | `extraEnv` | `[]` |
 | `extraEnvFrom` | `[]` |
 | `persistence.size` | `"2Gi"` |
