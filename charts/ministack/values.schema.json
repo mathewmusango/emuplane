@@ -123,7 +123,7 @@
               "type": "string"
             },
             "create": {
-              "default": true,
+              "default": false,
               "type": "boolean"
             },
             "name": {
@@ -392,6 +392,19 @@
           "type": "boolean"
         },
         "name": {
+          "default": "",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "ssl": {
+      "properties": {
+        "enabled": {
+          "default": false,
+          "type": "boolean"
+        },
+        "secretName": {
           "default": "",
           "type": "string"
         }

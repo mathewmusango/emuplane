@@ -129,38 +129,47 @@ kubectl -n emuplane port-forward service/emuplane-web 4570 &
 kubectl -n emuplane port-forward service/emuplane-gateway 4571
 ```
 
-With `loadBalancer`, both Services become LoadBalancers; shape them with
-`web.service` and `gateway.service`. With `gateway`, both hostnames
-are required; TLS defaults to a Secret in `cilium-secrets`, and the chart generates the
-`ReferenceGrant` when that differs from the release namespace:
+With `loadBalancer`, both Services get their own provider address: **two addresses,
+not one shared IP**. If you want one address for the console, `/api` and the gateway, use
+`gateway`; a Service selects one set of pods, so two workloads cannot share one
+LoadBalancer Service.
+
+### One host, path-routed
+
+`exposure.host` is the one public host. The console and `/api` are served at `/`, the
+gateway under `pathPrefix` (default `/gateway`); the gateway strips the prefix after
+verifying the client's SigV4 signature.
 
 ```yaml
 exposure:
   type: gateway
-  consoleHost: emuplane.workload.com
-  gatewayHost: gateway.workload.com
+  host: emuplane.workload.com
+  gateway:
+    create: true            # this release owns the Gateway
+    pathPrefix: /gateway
   tls:
     enabled: true
     secretName: emuplane-tls
-    secretNamespace: ""       # cilium-secrets
+    secretNamespace: ""     # cilium-secrets
 ```
 
 The Secret must already exist in `secretNamespace`; the chart does not issue certificates.
 A cross-namespace reference gets a generated Cilium/Gateway API `ReferenceGrant`.
 
-`exposure.gateway.create=true` (the default) provisions the Gateway and the routes. To use a
-Gateway you already run — in this namespace or another — set `parentRefs`; the chart then
-renders the routes only (and `create` is implied false):
+`exposure.gateway.create` is **false** by default. Set `create: true` to provision the
+Gateway and routes, or set `parentRefs` to attach the routes to a Gateway you already run
+(in this namespace or another) — `parentRefs` implies `create: false`, and setting neither
+fails the render with a clear message:
 
 ```yaml
 exposure:
   type: gateway
-  consoleHost: emuplane.workload.com
-  gatewayHost: gateway.workload.com
+  host: emuplane.workload.com
   gateway:
     parentRefs:
       - name: shared
         namespace: edge
+        sectionName: https
 ```
 
 The parent Gateway's `allowedRoutes` must permit this release namespace, and it owns TLS:
@@ -168,36 +177,49 @@ leave `exposure.tls.enabled=false`. `exposure.gateway.className` is the installe
 GatewayClass and is provider-neutral — Cilium, NGINX, Traefik, Istio and Envoy Gateway all
 work; the chart renders only standard `Gateway`, `HTTPRoute` and `ReferenceGrant` objects.
 
-For a shared Gateway, set `allowedRoutes` once on the release that owns it:
+For a shared Gateway, set `allowedRoutes` once on the release that owns it. Prefer a
+namespace `Selector` over `All`, and include the Gateway's own namespace when it also
+serves routes there:
 
 ```yaml
   gateway:
     allowedRoutes:
       namespaces:
-        from: All
+        from: Selector
+        selector:
+          matchExpressions:
+            - key: kubernetes.io/metadata.name
+              operator: In
+              values: [emuplane, ministack]
 ```
 
 Routes-only releases then set only `parentRefs` (use `sectionName: https` when the parent
 also has an HTTP listener). Gateway names default to `<release>-gw`. When TLS is enabled
 and the chart owns the Gateway, it also adds an HTTP listener on port 80 and a 301 redirect
-route to HTTPS; list any extra shared-Gateway hosts in `gateway.redirectHosts`. Keep
-LoadBalancer `externalTrafficPolicy: Cluster` (the default); `Local` can drop packets with
-Cilium's L2 leader election.
+route to HTTPS. Keep LoadBalancer `externalTrafficPolicy: Cluster` (the default); `Local`
+can drop packets with Cilium's L2 leader election.
 
 The console is `emuplane-web` on :4570 and the gateway is `emuplane-gateway` on :4571; the
 `ministack` chart takes the same `exposure` block with `exposure.host` as its own hostname.
 
-One domain is enough: leave `gatewayHost` empty and set a path prefix. The console and
-`/api` stay on `/`, the gateway is served at `/gateway`, and the gateway strips the prefix
-after verifying the client's SigV4 signature before forwarding to the emulator:
+## Pod-to-pod traffic
 
-```yaml
-exposure:
-  type: gateway
-  consoleHost: emuplane.workload.com
-  gateway:
-    pathPrefix: /gateway
-```
+NetworkPolicy is segmentation, not encryption. Pod transit is encrypted by the CNI: with
+Cilium, `enable-wireguard: true` and `encrypt-node: true` in `cilium-config`, and
+`cilium-dbg status` reports `Encryption: Wireguard`. Multi-node clusters then encrypt the
+node-to-node hops; on one node, same-node pod traffic stays local.
+
+- **In transit**: WireGuard (or IPsec) at the CNI is the cheapest layer and needs no app
+  change. If you also need authenticated pod identities, enable Cilium mutual
+  authentication (SPIFFE/SPIRE); NetworkPolicy already gives the L3/L4 identity boundary.
+- **At the edge**: the Gateway terminates TLS and `EP_GATEWAY_AUTH=on` verifies SigV4 at the
+  gateway; clients never reach the control or the emulator directly.
+- **Emulator TLS**: `ministack.ssl.enabled=true` sets `USE_SSL=1`, so MiniStack serves HTTPS
+  (self-signed, or `MINISTACK_SSL_CERT`/`MINISTACK_SSL_KEY` from `ministack.ssl.secretName`,
+  a `kubernetes.io/tls` Secret). The control's clients do not speak HTTPS yet, so use this
+  to expose the emulator outside the cluster; in-cluster transit is already WireGuard. dind
+  listens on a unix socket, not a TCP port, so `ssl` does not apply to it.
+- **At rest**: the store lives on the emulator's PVC; that is the volume to encrypt.
 
 ## Ordering
 

@@ -46,8 +46,9 @@ exposure:
   # Keep Cluster with Cilium L2: Local can drop when the ARP leader is not the pod's node.
   externalTrafficPolicy: Cluster
   gateway:
-    # With no parentRefs the chart creates this Gateway; parentRefs means routes only.
-    create: true
+    # A Gateway is created only when this is true. `parentRefs` attaches the
+    # route to one that already exists and implies `create: false`.
+    create: false
     name: ""
     className: cilium
     # Any installed GatewayClass: cilium, nginx, traefik, istio, envoy-gateway.
@@ -56,7 +57,10 @@ exposure:
     allowedRoutes: {}
     # allowedRoutes:
     #   namespaces:
-    #     from: All
+    #     from: Selector
+    #     selector:
+    #       matchLabels:
+    #         kubernetes.io/metadata.name: emuplane
     parentRefs: []
     # The parent Gateway may live in another namespace; its allowedRoutes must
     # permit this release namespace.
@@ -101,6 +105,13 @@ image:
 imagePullSecrets: []
 # imagePullSecrets:
 #   - name: regcred
+
+# TLS on the emulator's own port: USE_SSL=1, self-signed unless a Secret is named.
+# The control's clients do not speak HTTPS yet; in-cluster transit is Cilium WireGuard.
+ssl:
+  enabled: false
+  # secretName: ministack-tls
+  secretName: ""
 
 extraEnv: []
 # extraEnv:

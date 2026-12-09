@@ -74,6 +74,16 @@ spec:
               value: /var/lib/ministack/s3
             - name: TZ
               value: {{ .Values.timezone | quote }}
+{{- if .Values.ssl.enabled }}
+            - name: USE_SSL
+              value: "1"
+{{- if .Values.ssl.secretName }}
+            - name: MINISTACK_SSL_CERT
+              value: /etc/ministack/tls/tls.crt
+            - name: MINISTACK_SSL_KEY
+              value: /etc/ministack/tls/tls.key
+{{- end }}
+{{- end }}
 {{- if .Values.host }}
             - name: MINISTACK_HOST
               value: {{ .Values.host | quote }}
@@ -95,12 +105,14 @@ spec:
             httpGet:
               path: /_ministack/health
               port: emulator
+              scheme: {{ ternary "HTTPS" "HTTP" .Values.ssl.enabled }}
             initialDelaySeconds: 10
             periodSeconds: 10
           livenessProbe:
             httpGet:
               path: /_ministack/health
               port: emulator
+              scheme: {{ ternary "HTTPS" "HTTP" .Values.ssl.enabled }}
             initialDelaySeconds: 30
             periodSeconds: 20
           securityContext:
@@ -110,6 +122,11 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /var/lib/ministack
+{{- if and .Values.ssl.enabled .Values.ssl.secretName }}
+            - name: tls
+              mountPath: /etc/ministack/tls
+              readOnly: true
+{{- end }}
 {{- if .Values.dind.enabled }}
             - name: docker-sock
               mountPath: /var/run
@@ -141,12 +158,17 @@ spec:
               mountPath: /var/lib/docker
 {{- end }}
 {{- end }}
-{{- if or .Values.persistence.existingClaim .Values.dind.enabled }}
+{{- if or .Values.persistence.existingClaim .Values.dind.enabled (and .Values.ssl.enabled .Values.ssl.secretName) }}
       volumes:
 {{- if .Values.persistence.existingClaim }}
         - name: data
           persistentVolumeClaim:
             claimName: {{ .Values.persistence.existingClaim }}
+{{- end }}
+{{- if and .Values.ssl.enabled .Values.ssl.secretName }}
+        - name: tls
+          secret:
+            secretName: {{ .Values.ssl.secretName }}
 {{- end }}
 {{- if .Values.dind.enabled }}
         - name: docker-sock

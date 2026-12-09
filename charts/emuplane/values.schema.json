@@ -143,10 +143,6 @@
     },
     "exposure": {
       "properties": {
-        "consoleHost": {
-          "default": "",
-          "type": "string"
-        },
         "gateway": {
           "properties": {
             "addresses": {
@@ -163,7 +159,7 @@
               "type": "string"
             },
             "create": {
-              "default": true,
+              "default": false,
               "type": "boolean"
             },
             "name": {
@@ -174,16 +170,13 @@
               "type": "array"
             },
             "pathPrefix": {
-              "default": "",
+              "default": "/gateway",
               "type": "string"
-            },
-            "redirectHosts": {
-              "type": "array"
             }
           },
           "type": "object"
         },
-        "gatewayHost": {
+        "host": {
           "default": "",
           "type": "string"
         },

@@ -24,7 +24,7 @@
 {{- $scheme := ternary "https" "http" .Values.exposure.tls.enabled -}}
 {{- $url := dig "consoleUrl" "" $global -}}
 {{- if not $url -}}
-{{- $host := .Values.exposure.consoleHost -}}
+{{- $host := .Values.exposure.host -}}
 {{- if $host -}}
 {{- if contains "://" $host -}}{{- $url = $host -}}{{- else -}}{{- $url = printf "%s://%s" $scheme $host -}}{{- end -}}
 {{- end -}}
@@ -38,13 +38,10 @@
 {{- $prefix := .Values.exposure.gateway.pathPrefix -}}
 {{- $url := dig "gatewayUrl" "" $global -}}
 {{- if not $url -}}
-{{- $host := .Values.exposure.gatewayHost -}}
-{{- if and (not $host) $prefix -}}{{- $host = .Values.exposure.consoleHost -}}{{- end -}}
+{{- $host := .Values.exposure.host -}}
 {{- if $host -}}
 {{- if contains "://" $host -}}{{- $url = $host -}}{{- else -}}{{- $url = printf "%s://%s" $scheme $host -}}{{- end -}}
-{{- if and $prefix (or (not .Values.exposure.gatewayHost) (eq .Values.exposure.gatewayHost .Values.exposure.consoleHost)) -}}
 {{- $url = printf "%s%s" $url $prefix -}}
-{{- end -}}
 {{- end -}}
 {{- end -}}
 {{- default "http://localhost:4571" $url -}}

@@ -1,17 +1,16 @@
 {{- if eq .Values.exposure.type "gateway" }}
-{{- if not .Values.exposure.consoleHost }}
-{{- fail "exposure.type=gateway needs exposure.consoleHost (the console HTTPRoute hostname)" }}
+{{- if not .Values.exposure.host }}
+{{- fail "exposure.type=gateway needs exposure.host (the one public host)" }}
 {{- end }}
-{{- $singleHost := or (not .Values.exposure.gatewayHost) (eq .Values.exposure.gatewayHost .Values.exposure.consoleHost) }}
+{{- $host := .Values.exposure.host }}
 {{- $pathPrefix := .Values.exposure.gateway.pathPrefix }}
-{{- if and $singleHost (not $pathPrefix) }}
-{{- fail "single-host routing needs exposure.gateway.pathPrefix (e.g. /gateway) or a distinct gatewayHost" }}
+{{- if not $pathPrefix }}
+{{- fail "exposure.type=gateway needs exposure.gateway.pathPrefix (e.g. /gateway); one host serves the console, /api and the gateway" }}
 {{- end }}
-{{- $gatewayHost := default .Values.exposure.consoleHost .Values.exposure.gatewayHost }}
 {{- $create := .Values.exposure.gateway.create }}
 {{- if .Values.exposure.gateway.parentRefs }}{{ $create = false }}{{ end }}
 {{- if and (not $create) (not .Values.exposure.gateway.parentRefs) }}
-{{- fail "set exposure.gateway.parentRefs when exposure.gateway.create=false" }}
+{{- fail "set exposure.gateway.create=true or exposure.gateway.parentRefs" }}
 {{- end }}
 {{- $secretName := include "emuplane.tls.secretName" . }}
 {{- $secretNamespace := include "emuplane.tls.secretNamespace" . }}
@@ -78,7 +77,7 @@ spec:
       sectionName: {{ $listener }}
 {{- end }}
   hostnames:
-    - {{ .Values.exposure.consoleHost | quote }}
+    - {{ $host | quote }}
   rules:
     - backendRefs:
         - name: {{ include "emuplane.consoleService" . }}
@@ -99,9 +98,8 @@ spec:
       sectionName: {{ $listener }}
 {{- end }}
   hostnames:
-    - {{ $gatewayHost | quote }}
+    - {{ $host | quote }}
   rules:
-{{- if $singleHost }}
     - matches:
         - path:
             type: PathPrefix
@@ -109,11 +107,6 @@ spec:
       backendRefs:
         - name: {{ include "emuplane.gatewayService" . }}
           port: 4571
-{{- else }}
-    - backendRefs:
-        - name: {{ include "emuplane.gatewayService" . }}
-          port: 4571
-{{- end }}
 {{- if and .Values.exposure.tls.enabled $create }}
 ---
 apiVersion: gateway.networking.k8s.io/v1
@@ -127,15 +120,7 @@ spec:
     - name: {{ include "emuplane.gateway.name" . }}
       sectionName: http
   hostnames:
-{{- if $singleHost }}
-    - {{ .Values.exposure.consoleHost | quote }}
-{{- else }}
-    - {{ .Values.exposure.consoleHost | quote }}
-    - {{ .Values.exposure.gatewayHost | quote }}
-{{- end }}
-{{- range .Values.exposure.gateway.redirectHosts }}
-    - {{ . | quote }}
-{{- end }}
+    - {{ $host | quote }}
   rules:
     - filters:
         - type: RequestRedirect

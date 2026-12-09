@@ -305,12 +305,16 @@ bootstrap:
 #   loadBalancer - both Services are LoadBalancers; set `web.service` and
 #                  `gateway.service` to shape them.
 #   gateway      - a Gateway API Gateway + HTTPRoutes (Cilium by default).
+# none         - ClusterIP only, for a port-forward.
+# loadBalancer - `web` and `gateway` Services, each with its own provider address.
+# gateway      - one Gateway + HTTPRoutes (Cilium by default): one address, path
+#                routing on `host` (`/` and `/api` to the console, `pathPrefix`
+#                to the gateway).
 exposure:
   type: none
-  consoleHost: ""
-  # consoleHost: emuplane.workload.com
-  gatewayHost: ""
-  # gatewayHost: gateway.workload.com
+  # The one public host: the console, /api and the gateway share it.
+  host: ""
+  # host: emuplane.workload.com
   tls:
     enabled: false
     secretName: ""
@@ -320,8 +324,9 @@ exposure:
     secretNamespace: ""
     # secretNamespace: cilium-secrets
   gateway:
-    # With no parentRefs the chart creates this Gateway; parentRefs means routes only.
-    create: true
+    # A Gateway is created only when this is true. `parentRefs` attaches the
+    # routes to one that already exists and implies `create: false`.
+    create: false
     name: ""
     # name: emuplane-gateway
     className: cilium
@@ -334,13 +339,13 @@ exposure:
     allowedRoutes: {}
     # allowedRoutes:
     #   namespaces:
-    #     from: All
-    redirectHosts: []
-    # Extra hosts on the HTTP->HTTPS redirect route (shared Gateway).
-    # redirectHosts:
-    #   - ministack.management.com
-    # With gatewayHost empty, serve the gateway on consoleHost under this prefix.
-    pathPrefix: ""
+    #     from: Selector
+    #     selector:
+    #       matchLabels:
+    #         kubernetes.io/metadata.name: ministack
+    # The gateway is served on `host` under this prefix; the prefix is stripped
+    # after the client's SigV4 signature is verified.
+    pathPrefix: /gateway
     # pathPrefix: /gateway
     parentRefs: []
     # The parent Gateway may live in another namespace; its allowedRoutes must
