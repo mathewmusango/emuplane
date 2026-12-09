@@ -38,7 +38,7 @@ service:
 exposure:
   type: none
   host: ""
-  # host: ministack.workload.com
+  # host: ministack.example.com
   # Serve this chart under a path on a shared host.
   pathPrefix: ""
   # pathPrefix: /ministack
@@ -75,7 +75,7 @@ exposure:
 # derives `ministack.<namespace>.svc.cluster.local`; set it when clients reach the
 # emulator through another address.
 host: ""
-# host: emulator.workload.com
+# host: emulator.example.com
 
 # IANA zone; an offset like GMT+3 is POSIX and means UTC-3, so use the name.
 timezone: Africa/Nairobi

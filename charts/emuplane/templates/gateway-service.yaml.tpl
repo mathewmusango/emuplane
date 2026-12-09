@@ -7,6 +7,7 @@ metadata:
   name: emuplane-gateway
   labels:
     app.kubernetes.io/part-of: emuplane
+    {{- include "emuplane.commonLabels" $ | nindent 4 }}
 {{- with $v.service.annotations }}
   annotations:
 {{ toYaml . | indent 4 }}

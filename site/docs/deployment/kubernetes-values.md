@@ -12,20 +12,22 @@ Defaults for every published chart. Override with `-f values.yaml` or `--set`; t
 authoritative list is `helm show values <chart>`. In the umbrella, `global` sets a default
 for every component and a component key wins when set. `""` is omitted or derived.
 
-`backendHost` derives `backendUrl` as `http://<host>`. `exposure.host` is the one public
-host (console, `/api` and the gateway); `exposure.gateway.pathPrefix` routes the gateway
-beneath it. A full URL in a host value is used as-is.
+`backend.host` is the emulator's Service; `backend.ssl.enabled` makes the URL `https`
+and `backend.ssl.check` verifies its certificate. `host` (or `exposure.host`) is the one
+public host, and `exposure.gateway.pathPrefix` routes the gateway beneath it. A full URL
+in a host value is used as-is.
 
 <Tabs groupId="k8s-values-chart" defaultValue="emuplane">
   <TabItem value="emuplane" label="emuplane">
 
 | Value | Default |
 | --- | --- |
-| `global.backendUrl` | `""` |
-| `global.backendHost` | `""` |
-| `global.clientUrl` | `""` |
-| `global.gatewayUrl` | `""` |
-| `global.consoleUrl` | `""` |
+| `backend.host` | `""` |
+| `backend.ssl.enabled` | `false` |
+| `backend.ssl.check` | `false` |
+| `host` | `""` |
+| `pod.labels` | `{}` |
+| `global.common.labels` | `{}` |
 | `global.appArmorProfile` | `""` |
 | `global.store.account` | `"111111111111"` |
 | `global.store.region` | `"us-east-1"` |
@@ -85,6 +87,7 @@ beneath it. A full URL in a host value is used as-is.
 | `web.service.externalTrafficPolicy` | `"Cluster"` |
 | `web.service.loadBalancerIP` | `""` |
 | `web.service.loadBalancerSourceRanges` | `[]` |
+| `gateway.host` | `""` |
 | `gateway.appArmorProfile` | `""` |
 | `gateway.podAnnotations` | `{}` |
 | `gateway.image.repository` | `"ghcr.io/mathewmusango/emuplane"` |

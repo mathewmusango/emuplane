@@ -6,6 +6,7 @@ metadata:
   labels:
     app.kubernetes.io/name: gateway
     app.kubernetes.io/part-of: emuplane
+    {{- include "emuplane.commonLabels" $ | nindent 4 }}
   annotations:
     argocd.argoproj.io/sync-wave: "2"
 spec:
@@ -21,6 +22,10 @@ spec:
         app.kubernetes.io/name: gateway
         app.kubernetes.io/part-of: emuplane
         emuplane.io/role-gateway: "true"
+        {{- with $.Values.pod.labels }}
+        {{ toYaml . | nindent 8 }}
+        {{- end }}
+        {{- include "emuplane.commonLabels" $ | nindent 8 }}
       annotations:
         checksum/config: {{ include (print $.Template.BasePath "/shared.yaml.tpl") . | sha256sum }}
 {{- with $v.podAnnotations }}

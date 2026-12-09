@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import hashlib
 import hmac
-import http.client
 from datetime import datetime, timezone
 from urllib.parse import parse_qsl, quote, urlencode, urlsplit
+
+from .net import connection, url_host
 
 # Signed, sized or inferred here; a caller may not supply them, and `Content-Type` stays the upload's.
 RESERVED = ("host", "authorization", "content-length")
@@ -110,7 +111,7 @@ def sign(
 def _prepare(endpoint, service, account, region, method, path, body, extra_headers, secret=""):
     """The connection, payload and headers for one signed call."""
     url = urlsplit(endpoint)
-    host = f"{url.hostname}:{url.port or 80}"
+    host = url_host(url)
     data = _payload(body)
     if secret:
         split = urlsplit(path)
@@ -154,7 +155,7 @@ def request_bytes(
     url, data, headers = _prepare(
         endpoint, service, account, region, method, path, body, extra_headers, secret
     )
-    conn = http.client.HTTPConnection(url.hostname, url.port or 80, timeout=30)
+    conn = connection(url, 30)
     try:
         conn.request(method, path, body=data or None, headers=headers)
         response = conn.getresponse()

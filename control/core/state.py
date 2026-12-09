@@ -8,7 +8,6 @@ import contextvars
 import hashlib
 import hmac
 import html
-import http.client
 import json
 import os
 import re
@@ -32,10 +31,12 @@ from core.net import (  # noqa: F401,E402  (re-exported)
     CONTROL_PORT,
     GATEWAY_PORT,
     client_endpoint,
+    connection,
     gateway_auth_enabled,
     gateway_endpoint,
     store_account,
     store_region,
+    url_host,
 )
 from store import Store, StoreNotProvisioned  # noqa: E402
 
@@ -967,7 +968,7 @@ def iam_request(account_id: str, action: str, **params) -> tuple[bool, str]:
         return False, "emulator is not registered"
     form = urlencode({"Action": action, "Version": "2010-05-08", **params}).encode()
     url = urlsplit(node["endpoint"])
-    host = f"{url.hostname}:{url.port or 80}"
+    host = url_host(url)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d")
     headers = {
         "Host": host,
@@ -978,7 +979,7 @@ def iam_request(account_id: str, action: str, **params) -> tuple[bool, str]:
             "/iam/aws4_request, SignedHeaders=host, Signature=local"
         ),
     }
-    conn = http.client.HTTPConnection(url.hostname, url.port or 80, timeout=10)
+    conn = connection(url, 10)
     try:
         conn.request("POST", "/", body=form, headers=headers)
         response = conn.getresponse()
@@ -1548,8 +1549,8 @@ def node_request(
     gateway = gateway_endpoint()
     endpoint = gateway or node["endpoint"]
     url = urlsplit(endpoint)
-    conn = http.client.HTTPConnection(url.hostname, url.port or 80, timeout=timeout)
-    headers = {"Host": f"{url.hostname}:{url.port or 80}"}
+    conn = connection(url, timeout)
+    headers = {"Host": url_host(url)}
     if node.get("token"):
         headers["Authorization"] = f"Bearer {node['token']}"
     elif gateway:
@@ -1597,7 +1598,7 @@ def require_emulator_auth() -> None:
     if node is None:
         return
     url = urlsplit(node["endpoint"])
-    host = f"{url.hostname}:{url.port or 80}"
+    host = url_host(url)
     headers = {
         "Host": host,
         "Authorization": (
@@ -1606,7 +1607,7 @@ def require_emulator_auth() -> None:
         ),
         "x-amz-date": "20260101T000000Z",
     }
-    conn = http.client.HTTPConnection(url.hostname, url.port or 80, timeout=10)
+    conn = connection(url, 10)
     try:
         conn.request("GET", "/?x-id=ListBuckets", headers=headers)
         status = conn.getresponse().status
@@ -1882,7 +1883,7 @@ def proxy(
     node: dict, method: str, path: str, headers, body: bytes
 ) -> tuple[int, list, bytes]:
     url = urlsplit(node["endpoint"])
-    conn = http.client.HTTPConnection(url.hostname, url.port or 80, timeout=120)
+    conn = connection(url, 120)
     forwarded = {
         key: value
         for key, value in headers.items()
@@ -1891,7 +1892,7 @@ def proxy(
     # Keep the client's Host: the SigV4 signature covers it, and rewriting it breaks every signed request.
     # Case-insensitive: a proxy may hand us `host`, and adding `Host` beside it sends two.
     if not any(key.lower() == "host" for key in forwarded):
-        forwarded["Host"] = f"{url.hostname}:{url.port or 80}"
+        forwarded["Host"] = url_host(url)
     if body is not None:
         forwarded["Content-Length"] = str(len(body))
     try:
@@ -2249,7 +2250,7 @@ def aws_call(
     if node is None:
         return 0, "emulator is not registered"
     url = urlsplit(client_endpoint() or node["endpoint"])
-    host = f"{url.hostname}:{url.port or 80}"
+    host = url_host(url)
     if target:
         data = json.dumps(body or {}).encode()
         content_type = "application/x-amz-json-1.0"
@@ -2271,7 +2272,7 @@ def aws_call(
     else:
         headers["Authorization"] = signed.authorization(service, account, region)
         headers["x-amz-date"] = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    conn = http.client.HTTPConnection(url.hostname, url.port or 80, timeout=10)
+    conn = connection(url, 10)
     try:
         conn.request("POST", "/", body=data, headers=headers)
         response = conn.getresponse()

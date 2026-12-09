@@ -82,9 +82,10 @@ def expected() -> str:
         "authoritative list is `helm show values <chart>`. In the umbrella, `global` sets a default",
         "for every component and a component key wins when set. `\"\"` is omitted or derived.",
         "",
-        "`backendHost` derives `backendUrl` as `http://<host>`. `exposure.host` is the one public",
-        "host (console, `/api` and the gateway); `exposure.gateway.pathPrefix` routes the gateway",
-        "beneath it. A full URL in a host value is used as-is.",
+        "`backend.host` is the emulator's Service; `backend.ssl.enabled` makes the URL `https`",
+        "and `backend.ssl.check` verifies its certificate. `host` (or `exposure.host`) is the one",
+        "public host, and `exposure.gateway.pathPrefix` routes the gateway beneath it. A full URL",
+        "in a host value is used as-is.",
         "",
         '<Tabs groupId="k8s-values-chart" defaultValue="emuplane">',
     ]

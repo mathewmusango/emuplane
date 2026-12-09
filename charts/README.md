@@ -33,9 +33,9 @@ helm install emuplane oci://ghcr.io/mathewmusango/charts/emuplane \
 Pin a release with `--version X.Y.Z`. The same versions are also in the Helm repository at
 `https://mathewmusango.github.io/emuplane/charts` for `helm repo add`.
 
-`global.backendUrl` is required — the chart has no emulator of its own. Both releases in
-one namespace use `http://ministack:4566`; across namespaces,
-`http://ministack.ministack.svc.cluster.local:4566`. `namespace.create` on the emulator
+`backend.host` is required — the chart has no emulator of its own. Both releases in
+one namespace use `ministack:4566`; across namespaces,
+`ministack.ministack.svc.cluster.local:4566`. `namespace.create` on the emulator
 labels its namespace `privileged` for the dind sidecar; `--take-ownership` adopts an
 existing one.
 
@@ -86,8 +86,10 @@ deployment usually sets:
 
 | Value | Default | Chart |
 | --- | --- | --- |
-| `global.backendUrl` | `""` — required unless `global.backendHost` is set | emuplane |
-| `global.backendHost` | `""` → `http://<host>` when `backendUrl` is empty | emuplane |
+| `backend.host` | `""` — required; a full URL is used as-is | emuplane |
+| `backend.ssl.enabled` / `backend.ssl.check` | `false` / `false` | emuplane |
+| `host` | `""` — the one public host (`exposure.host` is the same setting) | emuplane |
+| `global.common.labels` / `pod.labels` | `{}` / `{}` | emuplane |
 | `global.configMapName` / `global.secretName` | `""` → `<release>-config` / `<release>-secrets` | emuplane |
 | `global.appArmorProfile` | `""` (the field is omitted) | all |
 | `global.timezone` | `Africa/Nairobi` | emuplane |

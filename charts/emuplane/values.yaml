@@ -1,24 +1,38 @@
-# Everything an install can set, in one file. `global` holds the defaults every
-# component reads; a component's own key overrides the global one when set.
+# Everything an install can set, in one file. The two charts meet at `backend.host`;
+# the control renders its three workloads and knows nothing about the emulator's chart.
+
+# The emulator this control plane fronts.
+backend:
+  # Its Service as host[:port]; a full URL is used as-is.
+  host: ""
+  # host: ministack.ministack.svc.cluster.local:4566
+  ssl:
+    # The emulator serves HTTPS (`charts/ministack` `ssl.enabled`).
+    enabled: false
+    # Verify its certificate. MiniStack generates a self-signed one, so this stays
+    # off unless the deployment supplies a trusted certificate.
+    check: false
+
+# The one public host for the console, the control API and the gateway. Set this or
+# `exposure.host`; they are the same setting.
+host: ""
+# host: emuplane.example.com
+
+# Supplemental labels on every pod template; never used for selectors.
+pod:
+  labels: {}
+# pod:
+#   labels:
+#     team: platform
 
 global:
-  # The emulator's Service. Required: the emulator is its own chart and
-  # namespace (`ministack` by default), so this chart always has to be told
-  # where it is.
-  backendUrl: ""
-  # backendUrl: http://ministack.ministack.svc.cluster.local:4566
-  # A host[:port] derives backendUrl as http://<host>.
-  backendHost: ""
-  # backendHost: ministack.ministack.svc.cluster.local:4566
-  # The gateway address the console calls.
-  clientUrl: ""
-  # clientUrl: http://emuplane-gateway:4571
-  # What a browser and a client use. Leave empty to derive from `exposure`; set
-  # either to override the published address.
-  gatewayUrl: ""
-  # gatewayUrl: https://gateway.workload.com
-  consoleUrl: ""
-  # consoleUrl: https://emuplane.workload.com
+  # Labels every resource in this release carries, in addition to its own.
+  common:
+    labels: {}
+  # common:
+  #   labels:
+  #     team: platform
+
   # The AppArmor profile a pod asks for. Empty omits the field.
   appArmorProfile: ""
   # appArmorProfile: RuntimeDefault
@@ -196,6 +210,10 @@ web:
 
 # The SigV4 gateway in front of the emulator. Always rendered.
 gateway:
+  # The public gateway host: a browser and a client use it. Empty uses `host`
+  # (the shared host, where the gateway lives under `exposure.gateway.pathPrefix`).
+  host: ""
+  # host: gateway.example.com
   appArmorProfile: ""
   # appArmorProfile: RuntimeDefault
   podAnnotations: {}
@@ -314,7 +332,7 @@ exposure:
   type: none
   # The one public host: the console, /api and the gateway share it.
   host: ""
-  # host: emuplane.workload.com
+  # host: emuplane.example.com
   tls:
     enabled: false
     secretName: ""

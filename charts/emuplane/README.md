@@ -30,13 +30,13 @@ well as via a traditional [Helm repository](https://helm.sh/docs/topics/chart_re
 ```console
 helm install emuplane oci://ghcr.io/mathewmusango/charts/emuplane \
   --namespace emuplane --create-namespace \
-  --set global.backendUrl=http://ministack.ministack.svc.cluster.local:4566
+  --set backend.host=ministack.ministack.svc.cluster.local:4566
 ```
 
 Pin a version with `--version X.Y.Z`, or install from the Helm repository with
 `helm repo add emuplane https://mathewmusango.github.io/emuplane/charts`.
 
-`global.backendUrl` is required; the chart has no emulator of its own.
+`backend.host` is required; the chart has no emulator of its own.
 
 ### Workloads
 

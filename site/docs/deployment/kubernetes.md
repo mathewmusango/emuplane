@@ -23,8 +23,8 @@ flowchart TD
     dind["docker:dind (optional)"]
     mini -.-> dind
   end
-  gateway -- backendUrl --> mini
-  bootstrap -- backendUrl --> mini
+  gateway -- backend.host --> mini
+  bootstrap -- backend.host --> mini
   web -- clientUrl --> gateway
 ```
 
@@ -55,13 +55,13 @@ separate component chart to install.
 ```bash
 helm install emuplane oci://ghcr.io/mathewmusango/charts/emuplane \
   --namespace emuplane --create-namespace \
-  --set global.backendUrl=http://ministack.ministack.svc.cluster.local:4566
+  --set backend.host=ministack.ministack.svc.cluster.local:4566
 ```
 
 <Tabs groupId="k8s-method" defaultValue="helm">
   <TabItem value="helm" label="Helm">
 
-`global.backendUrl` is required — the chart has no emulator. Use `http://ministack:4566`
+`backend.host` is required — the chart has no emulator. Use `ministack:4566`
 when the emulator is in the same namespace. `--namespace` is the release namespace;
 `--create-namespace` makes a bare one, so label it
 `pod-security.kubernetes.io/enforce=baseline`. Override with `-f values.yaml`; every default
@@ -75,7 +75,7 @@ kubectl apply -f install/kubernetes/emuplane/argo-cd/application.yaml
 ```
 
 The Application installs the three control workloads in `emuplane` at `baseline`, points
-`global.backendUrl` at the emulator and pins the release tag.
+`backend.host` at the emulator and pins the release tag.
 
   </TabItem>
 </Tabs>
@@ -143,7 +143,7 @@ verifying the client's SigV4 signature.
 ```yaml
 exposure:
   type: gateway
-  host: emuplane.workload.com
+  host: emuplane.example.com
   gateway:
     create: true            # this release owns the Gateway
     pathPrefix: /gateway
@@ -164,7 +164,7 @@ fails the render with a clear message:
 ```yaml
 exposure:
   type: gateway
-  host: emuplane.workload.com
+  host: emuplane.example.com
   gateway:
     parentRefs:
       - name: shared

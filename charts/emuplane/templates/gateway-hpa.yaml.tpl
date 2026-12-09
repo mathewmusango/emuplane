@@ -6,6 +6,7 @@ metadata:
   name: emuplane-gateway
   labels:
     app.kubernetes.io/part-of: emuplane
+    {{- include "emuplane.commonLabels" $ | nindent 4 }}
 spec:
   scaleTargetRef:
     apiVersion: apps/v1

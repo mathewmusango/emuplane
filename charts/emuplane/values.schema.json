@@ -1,6 +1,28 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "properties": {
+    "backend": {
+      "properties": {
+        "host": {
+          "default": "",
+          "type": "string"
+        },
+        "ssl": {
+          "properties": {
+            "check": {
+              "default": false,
+              "type": "boolean"
+            },
+            "enabled": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
     "bootstrap": {
       "properties": {
         "affinity": {
@@ -241,6 +263,10 @@
         "containerSecurityContext": {
           "type": "object"
         },
+        "host": {
+          "default": "",
+          "type": "string"
+        },
         "image": {
           "properties": {
             "repository": {
@@ -399,27 +425,15 @@
           "default": "",
           "type": "string"
         },
-        "backendHost": {
-          "default": "",
-          "type": "string"
-        },
-        "backendUrl": {
-          "default": "",
-          "type": "string"
-        },
-        "clientUrl": {
-          "default": "",
-          "type": "string"
+        "common": {
+          "properties": {
+            "labels": {
+              "type": "object"
+            }
+          },
+          "type": "object"
         },
         "configMapName": {
-          "default": "",
-          "type": "string"
-        },
-        "consoleUrl": {
-          "default": "",
-          "type": "string"
-        },
-        "gatewayUrl": {
           "default": "",
           "type": "string"
         },
@@ -606,6 +620,18 @@
         "timezone": {
           "default": "Africa/Nairobi",
           "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "host": {
+      "default": "",
+      "type": "string"
+    },
+    "pod": {
+      "properties": {
+        "labels": {
+          "type": "object"
         }
       },
       "type": "object"

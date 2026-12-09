@@ -12,6 +12,7 @@ metadata:
   name: {{ ternary (printf "%s-emuplane-web" $.Release.Namespace) "emuplane-web" (eq $kind "CiliumClusterwideNetworkPolicy") }}
   labels:
     app.kubernetes.io/part-of: emuplane
+    {{- include "emuplane.commonLabels" $ | nindent 4 }}
 spec:
   endpointSelector:
     matchLabels:
@@ -33,6 +34,7 @@ metadata:
   name: emuplane-web
   labels:
     app.kubernetes.io/part-of: emuplane
+    {{- include "emuplane.commonLabels" $ | nindent 4 }}
 spec:
   podSelector:
     matchLabels:

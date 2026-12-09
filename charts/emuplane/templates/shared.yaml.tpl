@@ -4,8 +4,10 @@ metadata:
   name: {{ include "emuplane.configMapName" . }}
   labels:
     app.kubernetes.io/part-of: emuplane
+    {{- include "emuplane.commonLabels" $ | nindent 4 }}
 data:
   EP_BACKEND_URL: {{ include "emuplane.backendUrl" . | quote }}
+  EP_BACKEND_TLS_CHECK: {{ ternary "on" "off" .Values.backend.ssl.check | quote }}
   EP_STORE_ACCOUNT: {{ .Values.global.store.account | quote }}
   EP_STORE_REGION: {{ .Values.global.store.region | quote }}
   EP_CONSOLE_URL: {{ include "emuplane.consoleUrl" . | quote }}
@@ -22,6 +24,7 @@ metadata:
   name: {{ include "emuplane.secretName" . }}
   labels:
     app.kubernetes.io/part-of: emuplane
+    {{- include "emuplane.commonLabels" $ | nindent 4 }}
 type: Opaque
 stringData:
   EP_MAIL_HOST: {{ .Values.global.mail.host | quote }}

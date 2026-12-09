@@ -15,6 +15,7 @@ metadata:
   namespace: {{ $secretNamespace }}
   labels:
     app.kubernetes.io/part-of: emuplane
+    {{- include "emuplane.commonLabels" $ | nindent 4 }}
 spec:
   from:
     - group: gateway.networking.k8s.io

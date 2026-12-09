@@ -1,58 +1,65 @@
 {{/*
   Kubernetes is the microservices shape and nothing else: this chart always
-  renders the bootstrap Job, the gateway and the console. `global.backendUrl`
-  is the emulator Service in its own release/namespace, so it is required.
+  renders the bootstrap Job, the gateway and the console. `backend.host` is the
+  emulator Service in its own release/namespace, so it is required.
 */}}
 {{- define "emuplane.backendUrl" -}}
-{{- $global := .Values.global | default dict -}}
-{{- $url := default "" (dig "backendUrl" "" $global) -}}
-{{- if not $url -}}
-{{- $host := default "" (dig "backendHost" "" $global) -}}
-{{- if $host -}}
-{{- if contains "://" $host -}}{{- $url = $host -}}{{- else -}}{{- $url = printf "http://%s" $host -}}{{- end -}}
+{{- $backend := .Values.backend | default dict -}}
+{{- $host := default "" (dig "host" "" $backend) -}}
+{{- if not $host -}}
+{{- fail "set backend.host to the emulator's Service (host[:port])" -}}
 {{- end -}}
+{{- if contains "://" $host -}}
+{{- $host -}}
+{{- else -}}
+{{- $scheme := ternary "https" "http" (dig "ssl" "enabled" false $backend) -}}
+{{- printf "%s://%s" $scheme $host -}}
 {{- end -}}
-{{- if not $url -}}
-{{- fail "set global.backendUrl or global.backendHost to the emulator's Service" -}}
-{{- end -}}
-{{- $url -}}
+{{- end }}
+
+{{/* The one public host; `host` and `exposure.host` are the same setting. */}}
+{{- define "emuplane.publicHost" -}}
+{{- default .Values.exposure.host .Values.host -}}
 {{- end }}
 
 {{/* The public URLs follow the hosts unless a full URL overrides them. */}}
 {{- define "emuplane.consoleUrl" -}}
-{{- $global := .Values.global | default dict -}}
 {{- $scheme := ternary "https" "http" .Values.exposure.tls.enabled -}}
-{{- $url := dig "consoleUrl" "" $global -}}
-{{- if not $url -}}
-{{- $host := .Values.exposure.host -}}
+{{- $url := "" -}}
+{{- $host := include "emuplane.publicHost" . -}}
 {{- if $host -}}
 {{- if contains "://" $host -}}{{- $url = $host -}}{{- else -}}{{- $url = printf "%s://%s" $scheme $host -}}{{- end -}}
-{{- end -}}
 {{- end -}}
 {{- default "http://localhost:4570" $url -}}
 {{- end }}
 
 {{- define "emuplane.gatewayUrl" -}}
-{{- $global := .Values.global | default dict -}}
 {{- $scheme := ternary "https" "http" .Values.exposure.tls.enabled -}}
-{{- $prefix := .Values.exposure.gateway.pathPrefix -}}
-{{- $url := dig "gatewayUrl" "" $global -}}
-{{- if not $url -}}
-{{- $host := .Values.exposure.host -}}
+{{- $own := .Values.gateway.host -}}
+{{- $host := default (include "emuplane.publicHost" .) $own -}}
+{{- $url := "" -}}
 {{- if $host -}}
 {{- if contains "://" $host -}}{{- $url = $host -}}{{- else -}}{{- $url = printf "%s://%s" $scheme $host -}}{{- end -}}
-{{- $url = printf "%s%s" $url $prefix -}}
+{{- if and (not $own) .Values.exposure.gateway.pathPrefix -}}
+{{- $url = printf "%s%s" $url .Values.exposure.gateway.pathPrefix -}}
 {{- end -}}
 {{- end -}}
 {{- default "http://localhost:4571" $url -}}
 {{- end }}
 
-{{/* The gateway this console calls: its own value, else the in-release Service. */}}
+{{/* The gateway this console calls: `web.clientUrl`, else the in-release Service. */}}
 {{- define "emuplane.web.clientUrl" -}}
-{{- $global := .Values.global | default dict -}}
 {{- $web := .Values.web | default dict -}}
-{{- $url := default (dig "clientUrl" "" $global) (default "" (dig "clientUrl" "" $web)) -}}
-{{- default "http://emuplane-gateway:4571" $url -}}
+{{- default "http://emuplane-gateway:4571" (dig "clientUrl" "" $web) -}}
+{{- end }}
+
+{{/* The labels every resource carries: the chart's version plus `global.common.labels`. */}}
+{{- define "emuplane.commonLabels" -}}
+app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
+{{- $global := .Values.global | default dict -}}
+{{- with (dig "common" "labels" (dict) $global) }}
+{{ toYaml . }}
+{{- end }}
 {{- end }}
 
 {{/* The shared config and secret the whole release mounts. */}}

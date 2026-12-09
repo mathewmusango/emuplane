@@ -6,7 +6,7 @@ files in `charts/` and `install/kubernetes/` must be importable by someone else.
 `charts/` holds exactly two charts: `emuplane`, which renders the microservices shape
 only (the bootstrap Job, the gateway and the console from one release plus one shared
 ConfigMap/Secret), and `ministack`, the emulator in its own chart and namespace. The
-umbrella needs `global.backendUrl` (or `global.backendHost`) and has no chart
+umbrella needs `backend.host` and has no chart
 dependencies, no component charts and no shape switch. The render invariants pin the
 defects the first live run found: a control whose store defaults to its own gateway
 instead of the emulator, and a console that reaches the emulator directly.
@@ -29,7 +29,7 @@ INSTALLS = ROOT / "install" / "kubernetes"
 PRIVATE = ("my-labs", "mus.com", "musango.dev", "k3s-workload", "k3s-management")
 UMBRELLA = CHARTS / "emuplane"
 MINISTACK = CHARTS / "ministack"
-BACKEND = ("--set", "global.backendUrl=http://ministack:4566")
+BACKEND = ("--set", "backend.host=ministack:4566")
 
 
 def _paths():
@@ -144,8 +144,8 @@ def test_argo_cd_renders_the_control_and_the_emulator():
     control_values = yaml.safe_load(spec["source"]["helm"]["values"])
     assert "emulator" not in control_values["global"]
     assert "microservices" not in control_values["global"]
-    assert control_values["global"]["backendUrl"] == (
-        "http://ministack.ministack.svc.cluster.local:4566"
+    assert control_values["backend"]["host"] == (
+        "ministack.ministack.svc.cluster.local:4566"
     )
     assert control_values["global"]["networkPolicy"]["enabled"] is True
 
@@ -238,7 +238,7 @@ def test_the_bootstrap_job_name_changes_with_the_release():
     assert name() == first, "an unchanged re-sync must not create a second Job"
     assert name("--set", "bootstrap.image.tag=0.0.0-bootstrap") != first
     # The shared config shapes the first setup too, so a config change is a new Job.
-    assert name("--set", "global.mail.host=smtp.workload.com") != first
+    assert name("--set", "global.mail.host=smtp.example.com") != first
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
@@ -530,7 +530,7 @@ def test_pod_annotations_reach_the_pod_template():
 
     before = _deployment(_umbrella(), "emuplane-gateway")
     after = _deployment(
-        _umbrella("--set", "global.mail.host=smtp.workload.com"), "emuplane-gateway"
+        _umbrella("--set", "global.mail.host=smtp.example.com"), "emuplane-gateway"
     )
     assert (
         before["spec"]["template"]["metadata"]["annotations"]["checksum/config"]
@@ -1028,11 +1028,12 @@ def test_the_umbrella_does_not_bundle_the_emulator():
 
 
 def test_the_umbrella_has_one_emulator_address_for_every_component():
-    """`global.backendUrl` is the only store address; every workload reads it through one helper."""
+    """`backend.host` is the only store address; every workload reads it through one helper."""
     values = _load(UMBRELLA / "values.yaml")
-    assert values["global"]["backendUrl"] == ""
-    assert values["global"]["backendHost"] == ""
+    assert values["backend"]["host"] == ""
+    assert values["backend"]["ssl"] == {"enabled": False, "check": False}
     for block in ("web", "gateway", "bootstrap"):
+        assert "backend" not in values[block], f"{block} carries its own store address again"
         assert "backendUrl" not in values[block], f"{block} carries its own store address again"
     for name in ("shared.yaml.tpl", "gateway.yaml.tpl", "bootstrap-job.yaml.tpl"):
         text = (UMBRELLA / "templates" / name).read_text(encoding="utf-8")
@@ -1050,7 +1051,7 @@ def test_the_umbrella_derives_its_addresses_and_has_one_config_pair():
     def render(*settings):
         return _helm_template(UMBRELLA, "e", *settings)
 
-    generated = render("--set", "global.backendUrl=http://ministack:4566")
+    generated = render("--set", "backend.host=ministack:4566")
     gateway = _deployment(generated, "emuplane-gateway")
     assert _env(gateway)["EP_STORE_URL"] == "http://ministack:4566"
     web = _deployment(generated, "emuplane-web")
@@ -1062,7 +1063,7 @@ def test_the_umbrella_derives_its_addresses_and_has_one_config_pair():
     # `global.configMapName`/`secretName` rename the pair for the whole release.
     named = render(
         "--set",
-        "global.backendUrl=http://ministack:4566",
+        "backend.host=ministack:4566",
         "--set",
         "global.configMapName=shared",
         "--set",
@@ -1079,9 +1080,21 @@ def test_the_umbrella_derives_its_addresses_and_has_one_config_pair():
         "envFrom"
     ]
 
-    # `global.backendHost` derives the URL as http://<host>.
-    host = render("--set", "global.backendHost=ministack:4566")
-    assert _env(_deployment(host, "emuplane-gateway"))["EP_STORE_URL"] == "http://ministack:4566"
+    # `backend.ssl.enabled` makes the URL https, and `backend.ssl.check` turns verification on.
+    secure = render("--set", "backend.host=ministack:4566", "--set", "backend.ssl.enabled=true")
+    assert _env(_deployment(secure, "emuplane-gateway"))["EP_STORE_URL"] == ("https://ministack:4566")
+    config = next(document for document in secure if document["kind"] == "ConfigMap")
+    assert config["data"]["EP_BACKEND_TLS_CHECK"] == "off"
+    checked = render(
+        "--set",
+        "backend.host=ministack:4566",
+        "--set",
+        "backend.ssl.enabled=true",
+        "--set",
+        "backend.ssl.check=true",
+    )
+    config = next(document for document in checked if document["kind"] == "ConfigMap")
+    assert config["data"]["EP_BACKEND_TLS_CHECK"] == "on"
 
     missing = subprocess.run(
         [shutil.which("helm"), "template", "e", str(UMBRELLA)],
@@ -1089,7 +1102,7 @@ def test_the_umbrella_derives_its_addresses_and_has_one_config_pair():
         text=True,
     )
     assert missing.returncode != 0
-    assert "global.backendUrl" in missing.stderr
+    assert "backend.host" in missing.stderr
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
@@ -1112,13 +1125,38 @@ def test_a_component_value_overrides_the_global_default():
     ) == {"type": "Unconfined"}
 
     def console_url(*settings):
-        documents = _helm_template(
-            UMBRELLA, "e", *BACKEND, "--set", "global.clientUrl=http://global-gw:4571", *settings
-        )
+        documents = _helm_template(UMBRELLA, "e", *BACKEND, *settings)
         return _env(_deployment(documents, "emuplane-web"))["EP_CLIENT_URL"]
 
-    assert console_url() == "http://global-gw:4571"
+    assert console_url() == "http://emuplane-gateway:4571"
     assert console_url("--set", "web.clientUrl=http://web-gw:4571") == "http://web-gw:4571"
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_common_labels_and_pod_labels_land_where_they_are_asked_for():
+    """`global.common.labels` is on every resource; `pod.labels` only on the pods, never a selector."""
+    app_version = str(_load(UMBRELLA / "Chart.yaml")["appVersion"])
+    documents = _helm_template(
+        UMBRELLA,
+        "e",
+        *BACKEND,
+        "--set",
+        "global.common.labels.team=platform",
+        "--set",
+        "pod.labels.tier=control",
+    )
+    config = next(document for document in documents if document["kind"] == "ConfigMap")
+    assert config["metadata"]["labels"] == {
+        "app.kubernetes.io/part-of": "emuplane",
+        "app.kubernetes.io/version": app_version,
+        "team": "platform",
+    }
+    deployment = _deployment(documents, "emuplane-web")
+    assert deployment["spec"]["selector"]["matchLabels"] == {"app.kubernetes.io/name": "web"}
+    pod = deployment["spec"]["template"]["metadata"]["labels"]
+    assert pod["tier"] == "control"
+    assert pod["team"] == "platform"
+    assert pod["app.kubernetes.io/version"] == app_version
 
 
 def test_ministack_is_immune_to_the_gateway_service_links():

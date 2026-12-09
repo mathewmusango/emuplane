@@ -2,11 +2,41 @@
 
 from __future__ import annotations
 
+import http.client
 import os
+import ssl
 from urllib.parse import urlsplit
 
 CONTROL_PORT = 4570
 GATEWAY_PORT = 4571
+
+
+def backend_tls_check() -> bool:
+    """Whether the emulator's certificate is verified; off for the self-signed default."""
+    value = os.environ.get("EP_BACKEND_TLS_CHECK", "off").strip().lower()
+    return value not in {"", "off", "0", "false", "no"}
+
+
+def _tls_context() -> ssl.SSLContext:
+    context = ssl.create_default_context()
+    if not backend_tls_check():
+        context.check_hostname = False
+        context.verify_mode = ssl.CERT_NONE
+    return context
+
+
+def connection(url, timeout: float) -> http.client.HTTPConnection:
+    """One connection for a parsed URL: HTTPS when it says so, verified per `EP_BACKEND_TLS_CHECK`."""
+    if url.scheme == "https":
+        return http.client.HTTPSConnection(
+            url.hostname, url.port or 443, timeout=timeout, context=_tls_context()
+        )
+    return http.client.HTTPConnection(url.hostname, url.port or 80, timeout=timeout)
+
+
+def url_host(url) -> str:
+    """The `Host` header for a parsed URL, with the scheme's default port."""
+    return f"{url.hostname}:{url.port or (443 if url.scheme == 'https' else 80)}"
 
 
 def client_endpoint() -> str:

@@ -6,6 +6,7 @@ metadata:
   labels:
     app.kubernetes.io/name: bootstrap
     app.kubernetes.io/part-of: emuplane
+    {{- include "emuplane.commonLabels" $ | nindent 4 }}
   annotations:
     # Runs after MiniStack and before the control. The name carries a hash of the
     # values that shape it, so a new release's Job is a new object and runs again.
@@ -21,6 +22,10 @@ spec:
         app.kubernetes.io/name: bootstrap
         app.kubernetes.io/part-of: emuplane
         emuplane.io/role-bootstrap: "true"
+        {{- with $.Values.pod.labels }}
+        {{ toYaml . | nindent 8 }}
+        {{- end }}
+        {{- include "emuplane.commonLabels" $ | nindent 8 }}
     spec:
       restartPolicy: OnFailure
       automountServiceAccountToken: {{ $v.automountServiceAccountToken }}

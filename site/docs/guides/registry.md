@@ -6,20 +6,20 @@ title: The registry
 The ECR pages show one address, and it is the only one a Docker or Podman client
 should be given. This page says what that address is made of, and what a client needs.
 
-Throughout, `emuplane.workload.com` stands for your gateway's own host name — the one
+Throughout, `emuplane.example.com` stands for your gateway's own host name — the one
 `EP_GATEWAY_URL` points at.
 
 ## The address
 
 ```text
-emuplane.workload.com/111122223333/us-east-1/my-app
+emuplane.example.com/111122223333/us-east-1/my-app
 ```
 
 Three parts, in this order:
 
 | Part | What it is |
 | --- | --- |
-| `emuplane.workload.com` | the **gateway's** host — the same name clients sign against |
+| `emuplane.example.com` | the **gateway's** host — the same name clients sign against |
 | `111122223333` | the **account**, as ECR names it |
 | `us-east-1` | the **region**, so a client can name a repository the console cannot see |
 
@@ -41,7 +41,7 @@ to make:
 
 ```bash
 aws ecr get-login-password --region us-east-1 \
-  | docker login --username AWS --password-stdin emuplane.workload.com
+  | docker login --username AWS --password-stdin emuplane.example.com
 ```
 
 `aws ecr get-login-password` is an ECR API call, so it needs its own endpoint: point
@@ -52,12 +52,12 @@ with a key the emulator accepts — one minted on **Security credentials**.
 # ~/.aws/config
 [profile emuplane]
 region = us-east-1
-endpoint_url = https://emuplane.workload.com
+endpoint_url = https://emuplane.example.com
 ```
 
 ```bash
 aws ecr get-login-password --profile emuplane \
-  | docker login --username AWS --password-stdin emuplane.workload.com
+  | docker login --username AWS --password-stdin emuplane.example.com
 ```
 
 `GET /v2/` is the ping a client sends before it authenticates, and it names no tenant —
@@ -68,9 +68,9 @@ fails at the login, not at the first push.
 
 ```bash
 docker build -t my-app .
-docker tag my-app:latest emuplane.workload.com/111122223333/us-east-1/my-app:latest
-docker push emuplane.workload.com/111122223333/us-east-1/my-app:latest
-docker pull emuplane.workload.com/111122223333/us-east-1/my-app:latest
+docker tag my-app:latest emuplane.example.com/111122223333/us-east-1/my-app:latest
+docker push emuplane.example.com/111122223333/us-east-1/my-app:latest
+docker pull emuplane.example.com/111122223333/us-east-1/my-app:latest
 ```
 
 The View push commands dialog prints the build, tag and push for a repository, with
