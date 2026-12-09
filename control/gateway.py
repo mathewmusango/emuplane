@@ -9,6 +9,31 @@ from urllib.parse import parse_qsl, quote, urlencode
 
 from core.net import gateway_path_prefix, strip_path_prefix
 from core.state import *  # noqa: F401,F403
+import totp
+
+# A key minted after this process booted is not in the snapshot; re-read at most this often.
+ACCOUNT_REFRESH_SECONDS = 5.0
+_REFRESH_LOCK = threading.Lock()
+_LAST_REFRESH = 0.0
+
+
+def _reload_accounts_once() -> None:
+    """Re-read the store, rate-limited, so a freshly minted control key becomes known."""
+    global _LAST_REFRESH
+    now = time.monotonic()
+    if now - _LAST_REFRESH < ACCOUNT_REFRESH_SECONDS:
+        return
+    with _REFRESH_LOCK:
+        if time.monotonic() - _LAST_REFRESH < ACCOUNT_REFRESH_SECONDS:
+            return
+        _LAST_REFRESH = time.monotonic()
+        loader = getattr(ACCOUNTS, "_load", None)
+        try:
+            if loader:
+                loader()
+        except (OSError, DynamoError):
+            pass
+
 
 class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
@@ -69,15 +94,20 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
         ).encode()
         self._send(status, [("Content-Type", "application/xml")], body)
 
+    def _proxy_headers(self, region: str):
+        """The headers the emulator sees: a verified control key is rewritten to the account root."""
+        if not self._control_key:
+            return self.headers
+        headers = dict(self.headers)
+        headers["Authorization"] = signed.authorization(
+            self._verified_service or "s3",
+            self._verified_account,
+            self._verified_region or region,
+        )
+        return headers
+
     def _forward(self, node: dict, region: str, body: bytes) -> None:
-        headers = self.headers
-        if self._control_key:
-            headers = dict(self.headers)
-            headers["Authorization"] = signed.authorization(
-                self._verified_service or "s3",
-                self._verified_account,
-                self._verified_region or region,
-            )
+        headers = self._proxy_headers(region)
         try:
             status, headers, payload = proxy(
                 node, self.command, self.path, headers, body
@@ -205,6 +235,8 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
         self._verified_account = ""
         self._verified_region = ""
         self._verified_service = ""
+        self._verified_user = ""
+        self._verified_role = ""
         self._control_key = False
         self._traffic_service = ""
         self._traffic_account = ""
@@ -270,6 +302,27 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
             "presigned": presigned,
         }
 
+    def _principal(self, account: str) -> tuple[str, str]:
+        """The caller as (user, role); without verification the account-id marker is the root identity."""
+        if self._verified_role:
+            return self._verified_user or "root", self._verified_role
+        cred = self._credential()
+        if cred.get("key") == account:
+            return "root", "root"
+        return "", ""
+
+    def _mfa_code(self) -> str:
+        value = (self.headers.get("x-amz-mfa") or "").strip()
+        return value.rsplit(" ", 1)[-1] if value else ""
+
+    def _mfa_ok(self, account: str) -> bool:
+        """Verify the code against the account root's enrolled device; no device means the header stands."""
+        root = ((ACCOUNTS.accounts.get(account) or {}).get("users") or {}).get("root") or {}
+        secret = root.get("mfa_secret") or ""
+        if not root.get("mfa_enabled") or not secret:
+            return True
+        return totp.matches(secret, self._mfa_code())
+
     def _verify(self, body: bytes) -> tuple[bool, str, str, dict]:
         """Whether the request carries a signature this deployment can verify, and for whom."""
         headers = {name.lower(): value for name, value in self.headers.items()}
@@ -277,6 +330,9 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
         if not cred:
             return False, "AccessDenied", "anonymous requests are not accepted", {}
         record = ACCOUNTS.credential_for_key(cred["key"])
+        if not record:
+            _reload_accounts_once()
+            record = ACCOUNTS.credential_for_key(cred["key"])
         if not record or not record.get("secret"):
             return (
                 False,
@@ -360,6 +416,8 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
             self._verified_account = record["account"]
             self._verified_region = record.get("region", "")
             self._verified_service = record.get("service", "")
+            self._verified_user = record.get("user", "")
+            self._verified_role = record.get("role", "")
             self._control_key = bool(record.get("control"))
         # Verify first: a client signs the public path, then the gateway forwards the stripped one.
         prefix = gateway_path_prefix()
@@ -427,18 +485,19 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
         keys = set(params) - {"x-id"}
         request_id = (params.get("x-id") or [""])[0]
 
-        # S3's MFA delete: a version delete and a versioning change need the header, and a plain delete does not.
+        # S3's MFA delete: changing it is root-only, and a version delete or versioning change needs the code.
         if account and bucket_mfa_delete(bucket) == "Enabled":
             guarded = (self.command == "DELETE" and key and "versionId" in params) or (
                 self.command == "PUT" and not key and "versioning" in params
             )
-            if guarded and not (self.headers.get("x-amz-mfa") or "").strip():
-                self._error(403, "AccessDenied", MFA_REQUIRED)
-                return
-            # No standard tool can put a code on DeleteBucket, so the bucket waits until the flag is off.
-            if self.command == "DELETE" and not key and not keys:
-                self._error(403, "AccessDenied", MFA_REQUIRED_BUCKET)
-                return
+            if guarded:
+                if not self._mfa_code():
+                    self._error(403, "AccessDenied", MFA_REQUIRED)
+                    return
+                if not self._mfa_ok(account):
+                    self._error(403, "InvalidToken", "the MFA code is not valid")
+                    return
+            # AWS allows deleting an empty bucket; the MFA requirement sits on the version deletes.
         create = (
             self.command == "PUT"
             and not key
@@ -475,7 +534,7 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
                 return
             try:
                 status, headers, payload = proxy(
-                    node, self.command, self.path, self.headers, body
+                    node, self.command, self.path, self._proxy_headers(region), body
                 )
             except OSError as exc:
                 if reserved:
@@ -484,6 +543,9 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
                 return
             if not 200 <= status < 300 and reserved:
                 release_across(bucket)
+            if 200 <= status < 300:
+                user, _role = self._principal(account)
+                OWNERS.record(account, region, "s3", bucket, user or "token")
             self._send(status, headers, payload)
             return
 
@@ -495,7 +557,7 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
                 return
             try:
                 status, headers, payload = proxy(
-                    node, self.command, self.path, self.headers, body
+                    node, self.command, self.path, self._proxy_headers(region), body
                 )
             except OSError as exc:
                 self._error(503, "ServiceUnavailable", f"{node['name']} unreachable: {exc}")
@@ -503,6 +565,57 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
             if 200 <= status < 300:
                 release_across(bucket)
             self._send(status, headers, payload)
+            return
+
+        # The setting lives on the claim: the emulator takes MfaDelete and never answers it, so the
+        # gateway persists it on the way through and puts it back on a versioning read.
+        if not key and "versioning" in params:
+            match = re.search(
+                r"<MfaDelete>\s*([A-Za-z]+)\s*</MfaDelete>",
+                body.decode("utf-8", "replace"),
+            )
+            requested = match.group(1) if match else ""
+            changing = bool(
+                requested
+                and (requested.lower() == "enabled" or bucket_mfa_delete(bucket) == "Enabled")
+            )
+            if changing and self.command == "PUT":
+                user, role = self._principal(account)
+                if role != "root":
+                    self._error(403, "AccessDenied", "only the root user can change MFA delete")
+                    return
+                if not self._mfa_code():
+                    self._error(403, "AccessDenied", MFA_REQUIRED)
+                    return
+                if not self._mfa_ok(account):
+                    self._error(403, "InvalidToken", "the MFA code is not valid")
+                    return
+            entry = bucket_owner(bucket)
+            node = node_by_name(entry["node"]) if entry else node_by_region(region)
+            if node is None:
+                self._error(503, "ServiceUnavailable", "no emulator is configured")
+                return
+            try:
+                status, out_headers, payload = proxy(
+                    node, self.command, self.path, self._proxy_headers(region), body
+                )
+            except OSError as exc:
+                self._error(503, "ServiceUnavailable", f"{node['name']} unreachable: {exc}")
+                return
+            if 200 <= status < 300:
+                if requested:
+                    record_mfa_delete(bucket, region, account, requested)
+                elif (
+                    self.command == "GET"
+                    and bucket_mfa_delete(bucket) == "Enabled"
+                    and b"<MfaDelete>" not in payload
+                ):
+                    payload = payload.replace(
+                        b"</VersioningConfiguration>",
+                        b"<MfaDelete>Enabled</MfaDelete></VersioningConfiguration>",
+                        1,
+                    )
+            self._send(status, out_headers, payload)
             return
 
         entry = bucket_owner(bucket)

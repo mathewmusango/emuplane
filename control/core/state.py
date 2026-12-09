@@ -534,7 +534,7 @@ class Accounts:
         return key_id, secret
 
     def credential_for_key(self, key_id: str) -> dict:
-        """Who a key belongs to: the account, the secret, and whether it is the control's own."""
+        """Who a key belongs to: the account, the secret, the principal, and whether it is the control's own."""
         if not key_id:
             return {}
         for account in self.accounts.values():
@@ -544,6 +544,8 @@ class Accounts:
                     "account": account["account_id"],
                     "secret": held.get("secret_access_key", ""),
                     "control": True,
+                    "user": "root",
+                    "role": "root",
                 }
             for user in (account.get("users") or {}).values():
                 for key in user.get("access_keys") or []:
@@ -552,6 +554,8 @@ class Accounts:
                             "account": account["account_id"],
                             "secret": key.get("secret_access_key", ""),
                             "control": False,
+                            "user": user.get("username", ""),
+                            "role": user.get("role", ""),
                         }
         return {}
 
@@ -1774,9 +1778,6 @@ def bucket_owner(bucket: str) -> dict | None:
 MFA_REQUIRED = (
     "MFA Delete is enabled on this bucket: repeat the request with an x-amz-mfa header"
 )
-MFA_REQUIRED_BUCKET = (
-    "MFA Delete is enabled on this bucket: turn it off before deleting the bucket"
-)
 
 
 def bucket_mfa_delete(bucket: str) -> str:
@@ -2263,12 +2264,21 @@ def signed_rest(
     path: str,
     body="",
     extra_headers: dict | None = None,
+    principal: str = "",
 ) -> tuple[int, str]:
     """A generic REST call (S3, Lambda, API Gateway, ...) as the account root, signed in `signed.py`."""
     node = primary_node()
     if node is None:
         return 0, "emulator is not registered"
-    key, secret = ACCOUNTS.control_key(account) if gateway_auth_enabled() else ("", "")
+    key, secret = "", ""
+    if gateway_auth_enabled():
+        key, secret = ACCOUNTS.control_key(account)
+        # The console is a client: an IAM user signs with its own key, so the emulator enforces its policy.
+        if principal and principal != "root":
+            user = ((ACCOUNTS.accounts.get(account) or {}).get("users") or {}).get(principal) or {}
+            keys = user.get("access_keys") or []
+            if keys:
+                key, secret = keys[0].get("access_key_id", ""), keys[0].get("secret_access_key", "")
     return signed.request(
         client_endpoint(), service, key or account, region, method, path, body, extra_headers, secret
     )
@@ -2300,9 +2310,10 @@ def signed_s3(
     path: str,
     body: str = "",
     extra_headers: dict | None = None,
+    principal: str = "",
 ) -> tuple[int, str]:
     """Path-style S3 call signed as the account root, so no secret is held."""
-    return signed_rest("s3", account, region, method, path, body, extra_headers)
+    return signed_rest("s3", account, region, method, path, body, extra_headers, principal)
 
 
 def s3control(account: str, region: str):

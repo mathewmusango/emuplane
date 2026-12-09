@@ -1121,7 +1121,9 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                 query += "&prefix=" + quote(prefix)
             if token:
                 query += "&continuation-token=" + quote(token, safe="")
-            status, body = signed_s3(account, region, "GET", query)
+            status, body = signed_s3(
+                account, region, "GET", query, principal=info.get("user") or ""
+            )
             if status != 200:
                 return self._json(
                     status if status >= 400 else 502, {"error": body[:200]}
@@ -2659,7 +2661,13 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                 bucket,
                 payload,
                 lambda method, target_path, body="": signed_rest(
-                    "s3", target["account_id"], region, method, target_path, body
+                    "s3",
+                    target["account_id"],
+                    region,
+                    method,
+                    target_path,
+                    body,
+                    principal=info.get("user") or "",
                 ),
             )
             mfa = str(payload.get("mfa_delete") or "")
@@ -2954,39 +2962,24 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
             name, problem = buckets.resolve_name(payload, region)
             if problem:
                 return self._json(400, {"error": problem})
-            # The name is claimed before the emulator sees it, exactly as the gateway does.
-            entry = bucket_owner(name)
-            reserved = entry is None
-            if entry is None:
-                ok, message, code = reserve_across(name, region, target["account_id"])
-                if not ok:
-                    return self._json(code, {"error": message})
-            elif (
-                entry.get("account_id") != target["account_id"]
-                or entry.get("region") != region
-            ):
-                return self._json(409, {"error": bucket_taken(name)})
+            # The gateway claims the name on CreateBucket, exactly as it does for any client.
             result = buckets.create(
                 region,
                 payload,
                 lambda method, target_path, body, headers=None: signed_s3(
-                    target["account_id"], region, method, target_path, body, headers
-                ),
-            )
-            if result.get("created"):
-                OWNERS.record(
                     target["account_id"],
                     region,
-                    "s3",
-                    name,
-                    info.get("user") or "token",
-                )
-                # MFA delete is the control's flag; the emulator has nowhere to put it.
-                if result.get("ok") and str(payload.get("mfa_delete") or "") == "Enabled":
+                    method,
+                    target_path,
+                    body,
+                    headers,
+                    principal=info.get("user") or "",
+                ),
+            )
+            if result.get("created") and result.get("ok"):
+                # The gateway persists the flag on the claim; this keeps the console's view immediate.
+                if str(payload.get("mfa_delete") or "") == "Enabled":
                     REGISTRY.set_flag(name, "mfa_delete", "Enabled")
-            elif reserved:
-                # Nothing was created, so the claim goes back.
-                release_across(name)
             return self._json(
                 200 if result.get("ok") else 400,
                 dict(result, account=account, region=region, service="s3"),
@@ -3012,10 +3005,6 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                 )
             if not isinstance(params, dict):
                 return self._json(400, {"error": "params must be an object"})
-            if service == "s3" and operation == "delete-bucket":
-                deleted = str(params.get("Bucket") or "")
-                if deleted and bucket_mfa_delete(deleted) == "Enabled":
-                    return self._json(409, {"error": MFA_REQUIRED_BUCKET})
             result = console.run_action(
                 service, operation, params, account, region, aws_call, signed_rest
             )

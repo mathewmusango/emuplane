@@ -132,11 +132,10 @@ region. A request signed for another region gets the `301` AWS returns. See
 (`s3_use_path_style = true` in Terraform). Virtual-hosted requests are parsed
 best-effort.
 
-**`403 AccessDenied` — "MFA Delete is enabled on this bucket …".** Two distinct
-messages, two distinct fixes: a version delete or a versioning change needs an
-`x-amz-mfa` header, and a bucket delete is refused outright — turn the flag off
-first. The header's *code* is not checked, only its presence. See
-[MFA delete](../reference/limits.md#mfa-delete).
+**`403 AccessDenied` — "MFA Delete is enabled on this bucket …".** A version delete or
+a versioning change needs an `x-amz-mfa` header; an empty bucket still deletes, as in
+AWS. The code is checked when the root user has an enrolled device, and only the root
+user can change the setting. See [MFA delete](../reference/limits.md#mfa-delete).
 
 ## The emulator
 
