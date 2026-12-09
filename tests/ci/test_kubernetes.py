@@ -286,9 +286,9 @@ def test_a_created_gateway_takes_allowed_routes_on_every_listener():
             "--set",
             "exposure.type=gateway",
             "--set",
-            "exposure.consoleHost=console.example.com",
+            "exposure.host=emuplane.example.com",
             "--set",
-            "exposure.gatewayHost=gateway.example.com",
+            "exposure.gateway.create=true",
             "--set",
             "exposure.gateway.allowedRoutes.namespaces.from=All",
             *settings,
@@ -318,6 +318,8 @@ def test_ministack_can_expose_its_service_on_a_gateway():
         "exposure.type=gateway",
         "--set",
         "exposure.host=ministack.example.com",
+        "--set",
+        "exposure.gateway.create=true",
     )
     assert any(document["kind"] == "Gateway" for document in documents)
     rendered = next(
@@ -334,16 +336,16 @@ def _umbrella_exposure(*settings):
         "--set",
         "exposure.type=gateway",
         "--set",
-        "exposure.consoleHost=console.example.com",
+        "exposure.host=emuplane.example.com",
         "--set",
-        "exposure.gatewayHost=gateway.example.com",
+        "exposure.gateway.create=true",
         *settings,
     )
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
-def test_the_umbrella_gateway_exposure_routes_each_host():
-    """`exposure.type=gateway` creates the Gateway and one route per public host."""
+def test_the_umbrella_gateway_exposure_routes_one_host():
+    """One host serves the console at `/` and the gateway under the path prefix."""
     documents = _umbrella_exposure()
     created = next(document for document in documents if document["kind"] == "Gateway")
     assert created["spec"]["gatewayClassName"] == "cilium"
@@ -354,55 +356,47 @@ def test_the_umbrella_gateway_exposure_routes_each_host():
         for document in documents
         if document["kind"] == "HTTPRoute"
     }
-    assert routes["emuplane-console"]["spec"]["hostnames"] == ["console.example.com"]
+    assert routes["emuplane-console"]["spec"]["hostnames"] == ["emuplane.example.com"]
     assert routes["emuplane-console"]["spec"]["rules"][0]["backendRefs"] == [
         {"name": "emuplane-web", "port": 4570}
     ]
-    assert routes["emuplane-gateway"]["spec"]["hostnames"] == ["gateway.example.com"]
+    assert "matches" not in routes["emuplane-console"]["spec"]["rules"][0]
+    assert routes["emuplane-gateway"]["spec"]["hostnames"] == ["emuplane.example.com"]
+    assert routes["emuplane-gateway"]["spec"]["rules"][0]["matches"] == [
+        {"path": {"type": "PathPrefix", "value": "/gateway"}}
+    ]
     assert routes["emuplane-gateway"]["spec"]["rules"][0]["backendRefs"] == [
         {"name": "emuplane-gateway", "port": 4571}
     ]
-    assert "matches" not in routes["emuplane-gateway"]["spec"]["rules"][0]
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
 def test_one_host_gateway_exposure_needs_a_path_prefix():
-    """One hostname carries both services only under a prefix; without one the chart refuses."""
-    routes = {
-        document["metadata"]["name"]: document
-        for document in _umbrella_exposure(
-            "--set",
-            "exposure.gatewayHost=",
-            "--set",
-            "exposure.gateway.pathPrefix=/gateway",
-        )
-        if document["kind"] == "HTTPRoute"
-    }
-    proxy = routes["emuplane-gateway"]
-    assert proxy["spec"]["hostnames"] == ["console.example.com"]
-    assert proxy["spec"]["rules"][0]["matches"] == [
-        {"path": {"type": "PathPrefix", "value": "/gateway"}}
-    ]
+    """One host carries both services only under a prefix, and the Gateway needs an owner."""
 
-    refused = subprocess.run(
-        [
-            shutil.which("helm"),
-            "template",
-            "emuplane",
-            str(UMBRELLA),
-            *BACKEND,
-            "--set",
-            "exposure.type=gateway",
-            "--set",
-            "exposure.consoleHost=console.example.com",
-            "--set",
-            "exposure.gatewayHost=",
-        ],
-        capture_output=True,
-        text=True,
-    )
-    assert refused.returncode != 0
-    assert "pathPrefix" in refused.stderr
+    def refused(*settings):
+        result = subprocess.run(
+            [
+                shutil.which("helm"),
+                "template",
+                "emuplane",
+                str(UMBRELLA),
+                *BACKEND,
+                "--set",
+                "exposure.type=gateway",
+                "--set",
+                "exposure.host=emuplane.example.com",
+                *settings,
+            ],
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode != 0
+        return result.stderr
+
+    assert "pathPrefix" in refused("--set", "exposure.gateway.create=true", "--set", "exposure.gateway.pathPrefix=")
+    # The default `create=false` needs a parent Gateway to attach the routes to.
+    assert "parentRefs" in refused()
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
@@ -433,10 +427,7 @@ def test_umbrella_gateway_tls_grants_its_secret_and_redirects_http():
         for document in documents
         if document["kind"] == "HTTPRoute"
     }
-    assert routes["emuplane-redirect"]["spec"]["hostnames"] == [
-        "console.example.com",
-        "gateway.example.com",
-    ]
+    assert routes["emuplane-redirect"]["spec"]["hostnames"] == ["emuplane.example.com"]
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
