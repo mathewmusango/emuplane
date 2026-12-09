@@ -2210,10 +2210,19 @@ BROWSE_SERVICES = [
 # resource browser: a 12-digit access key is an account root, so no secret is held.
 
 
+import contextvars
+
+# The signed-in principal of the request being served; a background poller leaves it empty.
+CALLER_PRINCIPAL: contextvars.ContextVar[str] = contextvars.ContextVar(
+    "caller_principal", default=""
+)
+
+
 def control_credentials(account: str, principal: str = "") -> tuple[str, str]:
     """The key the control signs with: the account root, or the signed-in IAM user's own key."""
     if not gateway_auth_enabled():
         return "", ""
+    principal = principal or CALLER_PRINCIPAL.get()
     key, secret = ACCOUNTS.control_key(account)
     if principal and principal != "root":
         user = ((ACCOUNTS.accounts.get(account) or {}).get("users") or {}).get(principal) or {}
@@ -2300,12 +2309,13 @@ def signed_rest_raw(
     path: str,
     body=b"",
     extra_headers: dict | None = None,
+    principal: str = "",
 ) -> tuple[int, dict, bytes]:
     """The same call, answering headers and bytes — for an object download."""
     node = primary_node()
     if node is None:
         return 0, {}, b"emulator is not registered"
-    key, secret = ACCOUNTS.control_key(account) if gateway_auth_enabled() else ("", "")
+    key, secret = control_credentials(account, principal)
     return signed.request_bytes(
         client_endpoint(), service, key or account, region, method, path, body, extra_headers, secret
     )

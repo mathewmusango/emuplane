@@ -210,9 +210,10 @@ MFA delete is implemented and enforced at the gateway: it is set and read throug
 `PutBucketVersioning` / `GetBucketVersioning`, and a successful set is persisted on
 the bucket's claim. The console uses the same calls as any client.
 
-- **The code is verified when the root user has an enrolled MFA device.** Enrolment is
-  not implemented yet (see Sign-in), so today the header's presence is what is checked;
-  with a device enrolled, the code is checked against it.
+- **The code is verified when the root user has an enrolled MFA device.** **Root MFA
+  enrolment is not offered** (the dashboard deliberately has none; IAM users enrol
+  virtual devices instead), so today the header's presence stands; when a root device
+  exists, its code is checked.
 - **It is enforced at the gateway only**, so a client that reaches the emulator
   directly is not guarded (see above).
 - **A version delete or a versioning change needs the header; an empty bucket still
@@ -231,9 +232,9 @@ the bucket's claim. The console uses the same calls as any client.
 - **MFA enrolment is not implemented.** The sign-in flow has the screen and the
   API has the route, but `POST /api/auth/mfa` answers `501`, and signing in a
   principal that already has MFA enabled is refused with the same message. The
-  contract is deliberately in place; the enrolment flow is not built. That gap is
-  also why the MFA delete check falls back to the header's presence: there is no
-  enrolled device to check it against.
+  contract is deliberately in place; the enrolment flow is not built. That gap is why
+  the MFA delete check falls back to the header's presence: the root has no enrolment
+  path, so there is no root device to check a code against (IAM users do enrol).
 - **Password reset takes an email address only.** A root user resets with the
   address it signed up with; an IAM user has no self-service reset, because the
   form never asks which account or user the address belongs to. The split — root

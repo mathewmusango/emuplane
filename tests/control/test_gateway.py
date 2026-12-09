@@ -246,3 +246,23 @@ def test_a_service_url_uses_the_public_gateway(control):
         control.public_service_url("http://core-ministack:4566/146311215059/orders")
         == "http://gateway.test/146311215059/orders"
     )
+
+
+def test_the_owner_audit_reads_a_query_form():
+    import types
+
+    from gateway import GatewayHandler
+
+    stub = types.SimpleNamespace(headers={})
+    params = GatewayHandler._operation_params(stub, b"Action=CreateQueue&QueueName=q1")
+    assert params == {"QueueName": "q1"}
+
+
+def test_the_owner_audit_reads_a_json_body():
+    import types
+
+    from gateway import GatewayHandler
+
+    stub = types.SimpleNamespace(headers={"X-Amz-Target": "DynamoDB_20120810.CreateTable"})
+    params = GatewayHandler._operation_params(stub, b'{"TableName":"t1"}')
+    assert params == {"TableName": "t1"}

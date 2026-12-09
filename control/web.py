@@ -3259,13 +3259,22 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         self._json(404, {"error": "not found"})
 
     def do_GET(self):
-        return self._route_get()
+        return self._with_principal(self._route_get)
 
     def do_POST(self):
-        return self._route_post()
+        return self._with_principal(self._route_post)
 
     def do_DELETE(self):
-        return self._route_delete()
+        return self._with_principal(self._route_delete)
+
+    def _with_principal(self, handler):
+        """Serve one request with its caller as the signing principal, so every call is the client's."""
+        info = session_info(self._session_token()) or {}
+        token = CALLER_PRINCIPAL.set(info.get("user") or "")
+        try:
+            return handler()
+        finally:
+            CALLER_PRINCIPAL.reset(token)
 
     # ---------------------------------------------------------------- pages
 

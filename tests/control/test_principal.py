@@ -69,3 +69,22 @@ def test_a_root_session_still_signs_with_the_control_key(control, monkeypatch):
     control.signed_rest("s3", ACCOUNT, "us-east-1", "GET", "/", principal="root")
 
     assert seen["key"] == control_key
+
+
+def test_the_request_principal_is_used_without_an_argument(control, monkeypatch):
+    account_id = _limited_account(control)
+    monkeypatch.setenv("EP_GATEWAY_AUTH", "on")
+    seen: dict = {}
+
+    def fake(endpoint, service, key, region, method, path, body, headers, secret):
+        seen.update(key=key)
+        return 200, ""
+
+    monkeypatch.setattr(control.signed, "request", fake)
+    token = control.CALLER_PRINCIPAL.set("console-user")
+    try:
+        control.signed_rest("s3", account_id, "us-east-1", "GET", "/")
+    finally:
+        control.CALLER_PRINCIPAL.reset(token)
+
+    assert seen["key"] == IAM_KEY

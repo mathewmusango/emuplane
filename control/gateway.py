@@ -106,7 +106,7 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
         )
         return headers
 
-    def _forward(self, node: dict, region: str, body: bytes) -> None:
+    def _forward(self, node: dict, region: str, body: bytes, service: str = "", account: str = "") -> None:
         headers = self._proxy_headers(region)
         try:
             status, headers, payload = proxy(
@@ -120,7 +120,25 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
                 f"unreachable: {exc}",
             )
             return
+        if 200 <= status < 300 and service and service != "s3" and account:
+            name = owner_name(self._operation_params(body))
+            if name:
+                user, _role = self._principal(account)
+                OWNERS.record(account, region, service, name, user or "token")
         self._send(status, headers, payload)
+
+    def _operation_params(self, body: bytes) -> dict:
+        """The request's own parameters, for the owner audit: a JSON body or a query form."""
+        if not body:
+            return {}
+        if self.headers.get("X-Amz-Target"):
+            try:
+                value = json.loads(body)
+            except ValueError:
+                return {}
+            return value if isinstance(value, dict) else {}
+        parsed = parse_qs(body.decode("utf-8", "replace"), keep_blank_values=True)
+        return {key: values[0] for key, values in parsed.items() if key not in ("Action", "Version")}
 
     def _registry_error(self, status: int, code: str, message: str, challenge: bool = False) -> None:
         """The OCI error shape a Docker client reads, with the challenge that makes it log in."""
@@ -463,7 +481,7 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
             if node is None:
                 self._error(503, "ServiceUnavailable", "no emulator is configured")
                 return
-            self._forward(node, region, body)
+            self._forward(node, region, body, service, account)
             return
 
         bucket, key, query, _ = s3_target(self.path, self.headers.get("Host", ""))
@@ -478,7 +496,7 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
             if node is None:
                 self._error(503, "ServiceUnavailable", "no emulator is configured")
                 return
-            self._forward(node, region, body)
+            self._forward(node, region, body, "s3", account)
             return
 
         params = parse_qs(query, keep_blank_values=True)
@@ -623,4 +641,4 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
         if node is None:
             self._error(503, "ServiceUnavailable", "no emulator is configured")
             return
-        self._forward(node, region, body)
+        self._forward(node, region, body, "s3", account)
