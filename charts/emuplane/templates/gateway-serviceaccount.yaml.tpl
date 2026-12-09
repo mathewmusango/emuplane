@@ -5,6 +5,8 @@ kind: ServiceAccount
 metadata:
   name: {{ default "emuplane-gateway" $v.serviceAccount.name }}
   labels:
+    app.kubernetes.io/name: gateway
+    app.kubernetes.io/component: gateway
     app.kubernetes.io/part-of: emuplane
     {{- include "emuplane.commonLabels" $ | nindent 4 }}
   {{- with $v.serviceAccount.annotations }}

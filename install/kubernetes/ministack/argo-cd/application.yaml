@@ -9,7 +9,7 @@ metadata:
     - resources-finalizer.argocd.argoproj.io
   labels:
     app.kubernetes.io/name: ministack
-    app.kubernetes.io/part-of: emuplane
+    app.kubernetes.io/part-of: ministack
     app.kubernetes.io/managed-by: argocd
 spec:
   project: default

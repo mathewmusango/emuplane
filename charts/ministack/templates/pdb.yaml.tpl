@@ -4,7 +4,7 @@ kind: PodDisruptionBudget
 metadata:
   name: ministack
   labels:
-    app.kubernetes.io/part-of: emuplane
+    {{- include "ministack.labels" . | nindent 4 }}
 spec:
 {{- if ne (toString .Values.podDisruptionBudget.maxUnavailable) "" }}
   maxUnavailable: {{ .Values.podDisruptionBudget.maxUnavailable }}

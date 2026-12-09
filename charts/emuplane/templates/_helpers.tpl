@@ -1,13 +1,14 @@
 {{/*
   Kubernetes is the microservices shape and nothing else: this chart always
-  renders the bootstrap Job, the gateway and the console. `backend.host` is the
-  emulator Service in its own release/namespace, so it is required.
+  renders the bootstrap Job, the gateway and the console. `global.backend.host`
+  is the emulator Service in its own release/namespace, so it is required.
 */}}
 {{- define "emuplane.backendUrl" -}}
-{{- $backend := .Values.backend | default dict -}}
+{{- $global := .Values.global | default dict -}}
+{{- $backend := dig "backend" (dict) $global -}}
 {{- $host := default "" (dig "host" "" $backend) -}}
 {{- if not $host -}}
-{{- fail "set backend.host to the emulator's Service (host[:port])" -}}
+{{- fail "set global.backend.host to the emulator's Service (host[:port])" -}}
 {{- end -}}
 {{- if contains "://" $host -}}
 {{- $host -}}
@@ -17,60 +18,61 @@
 {{- end -}}
 {{- end }}
 
-{{/* The one public host; `host` and `exposure.host` are the same setting. */}}
+{{/* The one public host; `global.host` and `exposure.host` are the same setting. */}}
 {{- define "emuplane.publicHost" -}}
-{{- default .Values.exposure.host .Values.host -}}
+{{- default .Values.exposure.host (dig "host" "" (.Values.global | default dict)) -}}
 {{- end }}
 
 {{/* The public URLs follow the hosts unless a full URL overrides them. */}}
 {{- define "emuplane.consoleUrl" -}}
 {{- $scheme := ternary "https" "http" .Values.exposure.tls.enabled -}}
-{{- $url := "" -}}
+{{- $prefix := dig "console" "pathPrefix" "/console" (.Values.exposure | default dict) -}}
 {{- $host := include "emuplane.publicHost" . -}}
 {{- if $host -}}
+{{- $url := "" -}}
 {{- if contains "://" $host -}}{{- $url = $host -}}{{- else -}}{{- $url = printf "%s://%s" $scheme $host -}}{{- end -}}
+{{- printf "%s%s" $url $prefix -}}
+{{- else -}}
+{{- printf "http://localhost:4570%s" $prefix -}}
 {{- end -}}
-{{- default "http://localhost:4570" $url -}}
 {{- end }}
 
+{{/* The emulator owns the public root, so the gateway address carries no prefix. */}}
 {{- define "emuplane.gatewayUrl" -}}
 {{- $scheme := ternary "https" "http" .Values.exposure.tls.enabled -}}
-{{- $own := .Values.gateway.host -}}
-{{- $host := default (include "emuplane.publicHost" .) $own -}}
-{{- $url := "" -}}
+{{- $host := include "emuplane.publicHost" . -}}
 {{- if $host -}}
-{{- if contains "://" $host -}}{{- $url = $host -}}{{- else -}}{{- $url = printf "%s://%s" $scheme $host -}}{{- end -}}
-{{- if and (not $own) .Values.exposure.gateway.pathPrefix -}}
-{{- $url = printf "%s%s" $url .Values.exposure.gateway.pathPrefix -}}
+{{- if contains "://" $host -}}{{- $host -}}{{- else -}}{{- printf "%s://%s" $scheme $host -}}{{- end -}}
+{{- else -}}
+http://localhost:4571
 {{- end -}}
-{{- end -}}
-{{- default "http://localhost:4571" $url -}}
 {{- end }}
 
-{{/* The gateway this console calls: `web.clientUrl`, else the in-release Service. */}}
+{{/* The gateway this console calls: the in-release Service, never a value. */}}
 {{- define "emuplane.web.clientUrl" -}}
-{{- $web := .Values.web | default dict -}}
-{{- default "http://emuplane-gateway:4571" (dig "clientUrl" "" $web) -}}
+http://emuplane-gateway:4571
 {{- end }}
 
-{{/* The labels every resource carries: the chart's version plus `global.common.labels`. */}}
+{{/* The labels every resource carries: the chart's version plus `global.commonLabels`. */}}
 {{- define "emuplane.commonLabels" -}}
+app.kubernetes.io/instance: {{ .Release.Name | quote }}
 app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
+app.kubernetes.io/managed-by: Helm
 {{- $global := .Values.global | default dict -}}
-{{- with (dig "common" "labels" (dict) $global) }}
+{{- with (dig "commonLabels" (dict) $global) }}
 {{ toYaml . }}
 {{- end }}
 {{- end }}
 
 {{/* The shared config and secret the whole release mounts. */}}
 {{- define "emuplane.configMapName" -}}
-{{- $global := .Values.global | default dict -}}
-{{- default (printf "%s-config" .Release.Name) (dig "configMapName" "" $global) -}}
+{{- $config := dig "configMap" (dict) (.Values.global | default dict) -}}
+{{- default (printf "%s-config" .Release.Name) (dig "name" "" $config) -}}
 {{- end }}
 
 {{- define "emuplane.secretName" -}}
-{{- $global := .Values.global | default dict -}}
-{{- default (printf "%s-secrets" .Release.Name) (dig "secretName" "" $global) -}}
+{{- $secret := dig "secret" (dict) (.Values.global | default dict) -}}
+{{- default (printf "%s-secrets" .Release.Name) (dig "name" "" $secret) -}}
 {{- end }}
 
 {{/* The Secret holding EP_MAIL_PASSWORD: set `global.mail.passwordSecret`. */}}
@@ -82,6 +84,12 @@ app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
 {{- define "emuplane.mailPasswordKey" -}}
 {{- $global := .Values.global | default dict -}}
 {{- default "password" (dig "mail" "passwordKey" "" $global) -}}
+{{- end }}
+
+{{/* An existing Secret holding every EP_MAIL_* key, if `global.mail.existingSecret` is set. */}}
+{{- define "emuplane.mailSecretName" -}}
+{{- $global := .Values.global | default dict -}}
+{{- dig "mail" "existingSecret" "" $global -}}
 {{- end }}
 
 {{/* The Services the listeners and routes target. */}}
@@ -118,6 +126,6 @@ emuplane-gateway
 {{- define "emuplane.bootstrap.jobName" -}}
 {{- $bootstrap := .Values.bootstrap | default dict -}}
 {{- $config := include (print $.Template.BasePath "/shared.yaml.tpl") . | sha256sum -}}
-{{- $seed := printf "%s|%s/%s|%s|%s|%s|%s|%v|%v" .Release.Name (dig "image" "repository" "" $bootstrap) (dig "image" "tag" "" $bootstrap) (include "emuplane.backendUrl" .) (include "emuplane.configMapName" .) (dig "serviceAccount" "name" "emuplane-bootstrap" $bootstrap) (dig "appArmorProfile" "" $bootstrap) (dig "extraEnv" list $bootstrap) (dig "job" "backoffLimit" 0 $bootstrap) -}}
+{{- $seed := printf "%s|%s/%s|%s|%s|%s|%s|%v|%v" .Release.Name (dig "image" "repository" "" $bootstrap) (dig "image" "tag" "" $bootstrap) (include "emuplane.backendUrl" .) (include "emuplane.configMapName" .) (dig "serviceAccount" "name" "emuplane-bootstrap" $bootstrap) (dig "appArmorProfile" "" (.Values.global | default dict)) (dig "extraEnv" list $bootstrap) (dig "job" "backoffLimit" 0 $bootstrap) -}}
 {{- printf "emuplane-bootstrap-%s" (sha256sum (printf "%s|%s" $seed $config) | trunc 10) -}}
 {{- end }}

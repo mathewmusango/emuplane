@@ -3,8 +3,7 @@ kind: StatefulSet
 metadata:
   name: ministack
   labels:
-    app.kubernetes.io/name: ministack
-    app.kubernetes.io/part-of: emuplane
+    {{- include "ministack.labels" . | nindent 4 }}
 spec:
   serviceName: ministack
   replicas: 1
@@ -15,9 +14,11 @@ spec:
   template:
     metadata:
       labels:
-        app.kubernetes.io/name: ministack
-        app.kubernetes.io/part-of: emuplane
+        {{- include "ministack.labels" . | nindent 8 }}
         emuplane.io/role-emulator: "true"
+{{- if .Values.dind.enabled }}
+        emuplane.io/dind: "true"
+{{- end }}
     spec:
       automountServiceAccountToken: false
       # The `gateway` Service would inject GATEWAY_PORT=tcp://..., the emulator's own

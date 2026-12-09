@@ -5,6 +5,8 @@ kind: ServiceAccount
 metadata:
   name: {{ default "emuplane-bootstrap" $v.serviceAccount.name }}
   labels:
+    app.kubernetes.io/name: bootstrap
+    app.kubernetes.io/component: bootstrap
     app.kubernetes.io/part-of: emuplane
     {{- include "emuplane.commonLabels" $ | nindent 4 }}
   {{- with $v.serviceAccount.annotations }}

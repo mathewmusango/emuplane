@@ -11,7 +11,7 @@ metadata:
   name: {{ printf "%s-tls" .Release.Name }}
   namespace: {{ $secretNamespace }}
   labels:
-    app.kubernetes.io/part-of: emuplane
+    {{- include "ministack.labels" . | nindent 4 }}
 spec:
   from:
     - group: gateway.networking.k8s.io

@@ -33,7 +33,7 @@ helm install emuplane oci://ghcr.io/mathewmusango/charts/emuplane \
 Pin a release with `--version X.Y.Z`. The same versions are also in the Helm repository at
 `https://mathewmusango.github.io/emuplane/charts` for `helm repo add`.
 
-`backend.host` is required — the chart has no emulator of its own. Both releases in
+`global.backend.host` is required — the chart has no emulator of its own. Both releases in
 one namespace use `ministack:4566`; across namespaces,
 `ministack.ministack.svc.cluster.local:4566`. `namespace.create` on the emulator
 labels its namespace `privileged` for the dind sidecar; `--take-ownership` adopts an
@@ -60,7 +60,7 @@ it is not enabled yet; the cosign signature on the OCI copies is the default.
 
 Each tagged release also pushes both charts to `oci://ghcr.io/mathewmusango/charts/<chart>`.
 The index stays the fallback and the single Artifact Hub listing until OCI has five stable
-releases, then it is removed (#541).
+releases, then it is removed.
 
 ## With Argo CD
 
@@ -86,13 +86,14 @@ deployment usually sets:
 
 | Value | Default | Chart |
 | --- | --- | --- |
-| `backend.host` | `""` — required; a full URL is used as-is | emuplane |
-| `backend.ssl.enabled` / `backend.ssl.check` | `false` / `false` | emuplane |
-| `host` | `""` — the one public host (`exposure.host` is the same setting) | emuplane |
-| `global.common.labels` / `pod.labels` | `{}` / `{}` | emuplane |
-| `global.configMapName` / `global.secretName` | `""` → `<release>-config` / `<release>-secrets` | emuplane |
+| `global.backend.host` | `""` — required; a full URL is used as-is | emuplane |
+| `global.backend.ssl.enabled` / `global.backend.ssl.verify` | `false` / `false` | emuplane |
+| `global.host` | `""` — the one public host (`exposure.host` is the same setting) | emuplane |
+| `global.commonLabels` / `global.podLabels` | `{}` / `{}` | emuplane |
+| `global.configMap.name` / `.create` | `""` → `<release>-config` / `true` | emuplane |
+| `global.secret.name` / `.create` | `""` → `<release>-secrets` / `true` | emuplane |
 | `global.appArmorProfile` | `""` (the field is omitted) | all |
-| `global.timezone` | `Africa/Nairobi` | emuplane |
+| `global.timezone` | `UTC` | emuplane |
 | `global.store.account` / `global.store.region` | `111111111111` / `us-east-1` | emuplane |
 | `global.mail.host` | `""` (mail off) | emuplane |
 | `global.networkPolicy.enabled` | `false` | emuplane |
@@ -106,15 +107,18 @@ deployment usually sets:
 | `host` | `""` → `ministack.<release namespace>.svc.cluster.local` | ministack |
 | `persistence.size` | `2Gi` | ministack |
 | `bootstrap.job.backoffLimit` | `10` | emuplane |
-| `web.clientUrl` | `http://emuplane-gateway:4571` | emuplane |
 
-`networkPolicy.ingress` / `egress` are rule lists; `networkPolicy.provider: cilium`
-renders a `CiliumNetworkPolicy` from the `networkPolicy.cilium.*` rules instead.
+`networkPolicy.ingress` / `egress` are rule lists. `global.networkPolicy` is the baseline
+(DNS egress, default-deny); each workload adds its own rules under `<workload>.networkPolicy`.
+`provider: default` renders them as a `NetworkPolicy`, `provider: cilium` as the parallel
+`networkPolicy.cilium.*` rules in a `CiliumNetworkPolicy`; both ship the same defaults.
 
-`exposure` is the one block that publishes the control plane: `none`, `loadBalancer`, or
-`gateway`. With `parentRefs` set, the chart renders routes only and attaches them to an
-existing Gateway in any namespace (the parent owns TLS); with no `parentRefs` it creates its
-own Gateway (`<release>-gw`). The `gatewayClassName` is provider-neutral (Cilium, NGINX,
+`exposure` is the one block that publishes the control plane: `none`, `loadBalancer`,
+`gateway`, or `ingress`. With `parentRefs` set, the chart renders routes only and attaches
+them to an existing Gateway in any namespace (the parent owns TLS); with no `parentRefs` it
+creates its own Gateway (`<release>-gw`). With `ingress`, one `networking.k8s.io/v1` Ingress
+routes the same paths, configured by `exposure.ingress.className` and `annotations` — any
+controller works. The `gatewayClassName` is provider-neutral (Cilium, NGINX,
 Traefik, Istio, Envoy Gateway, …) because the templates use only standard Gateway API
 objects. With TLS enabled a chart-owned Gateway also renders an HTTP listener and a 301
 redirect route. LoadBalancer services keep `externalTrafficPolicy: Cluster` — `Local` can

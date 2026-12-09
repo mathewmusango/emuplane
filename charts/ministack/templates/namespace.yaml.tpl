@@ -4,6 +4,6 @@ kind: Namespace
 metadata:
   name: {{ .Values.namespace.name | default .Release.Namespace }}
   labels:
-    app.kubernetes.io/part-of: emuplane
+    {{- include "ministack.labels" . | nindent 4 }}
     pod-security.kubernetes.io/enforce: {{ .Values.namespace.podSecurityEnforce | quote }}
 {{- end }}

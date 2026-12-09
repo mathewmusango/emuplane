@@ -5,6 +5,8 @@ kind: HorizontalPodAutoscaler
 metadata:
   name: emuplane-web
   labels:
+    app.kubernetes.io/name: web
+    app.kubernetes.io/component: console
     app.kubernetes.io/part-of: emuplane
     {{- include "emuplane.commonLabels" $ | nindent 4 }}
 spec:

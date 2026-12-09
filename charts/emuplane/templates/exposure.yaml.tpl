@@ -3,11 +3,9 @@
 {{- if not $host }}
 {{- fail "exposure.type=gateway needs host (or exposure.host): the one public host" }}
 {{- end }}
-{{- $ownHost := .Values.gateway.host }}
-{{- $gatewayHost := default $host $ownHost }}
-{{- $pathPrefix := .Values.exposure.gateway.pathPrefix }}
-{{- if and (not $ownHost) (not $pathPrefix) }}
-{{- fail "exposure.type=gateway needs exposure.gateway.pathPrefix (e.g. /gateway) when the gateway shares `host`" }}
+{{- $pathPrefix := .Values.exposure.console.pathPrefix }}
+{{- if not $pathPrefix }}
+{{- fail "exposure.type=gateway needs exposure.console.pathPrefix (e.g. /console)" }}
 {{- end }}
 {{- $create := .Values.exposure.gateway.create }}
 {{- if .Values.exposure.gateway.parentRefs }}{{ $create = false }}{{ end }}
@@ -25,6 +23,8 @@ kind: Gateway
 metadata:
   name: {{ include "emuplane.gateway.name" . }}
   labels:
+    app.kubernetes.io/name: emuplane
+    app.kubernetes.io/component: exposure
     app.kubernetes.io/part-of: emuplane
     {{- include "emuplane.commonLabels" $ | nindent 4 }}
 {{- with .Values.exposure.gateway.annotations }}
@@ -70,6 +70,8 @@ kind: HTTPRoute
 metadata:
   name: {{ printf "%s-console" .Release.Name }}
   labels:
+    app.kubernetes.io/name: emuplane
+    app.kubernetes.io/component: exposure
     app.kubernetes.io/part-of: emuplane
     {{- include "emuplane.commonLabels" $ | nindent 4 }}
 spec:
@@ -83,7 +85,15 @@ spec:
   hostnames:
     - {{ $host | quote }}
   rules:
-    - backendRefs:
+    # The console and the control API; the gateway owns every other path.
+    - matches:
+        - path:
+            type: PathPrefix
+            value: {{ $pathPrefix | quote }}
+        - path:
+            type: PathPrefix
+            value: /api
+      backendRefs:
         - name: {{ include "emuplane.consoleService" . }}
           port: 4570
 ---
@@ -92,6 +102,8 @@ kind: HTTPRoute
 metadata:
   name: {{ printf "%s-gateway" .Release.Name }}
   labels:
+    app.kubernetes.io/name: emuplane
+    app.kubernetes.io/component: exposure
     app.kubernetes.io/part-of: emuplane
     {{- include "emuplane.commonLabels" $ | nindent 4 }}
 spec:
@@ -103,21 +115,15 @@ spec:
       sectionName: {{ $listener }}
 {{- end }}
   hostnames:
-    - {{ $gatewayHost | quote }}
+    - {{ $host | quote }}
   rules:
-{{- if $ownHost }}
-    - backendRefs:
-        - name: {{ include "emuplane.gatewayService" . }}
-          port: 4571
-{{- else }}
     - matches:
         - path:
             type: PathPrefix
-            value: {{ $pathPrefix | quote }}
+            value: /
       backendRefs:
         - name: {{ include "emuplane.gatewayService" . }}
           port: 4571
-{{- end }}
 {{- if and .Values.exposure.tls.enabled $create }}
 ---
 apiVersion: gateway.networking.k8s.io/v1
@@ -125,6 +131,8 @@ kind: HTTPRoute
 metadata:
   name: {{ printf "%s-redirect" .Release.Name }}
   labels:
+    app.kubernetes.io/name: emuplane
+    app.kubernetes.io/component: exposure
     app.kubernetes.io/part-of: emuplane
     {{- include "emuplane.commonLabels" $ | nindent 4 }}
 spec:
@@ -132,12 +140,7 @@ spec:
     - name: {{ include "emuplane.gateway.name" . }}
       sectionName: http
   hostnames:
-{{- if $ownHost }}
     - {{ $host | quote }}
-    - {{ $gatewayHost | quote }}
-{{- else }}
-    - {{ $host | quote }}
-{{- end }}
   rules:
     - filters:
         - type: RequestRedirect

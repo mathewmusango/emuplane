@@ -6,7 +6,7 @@ kind: Service
 metadata:
   name: {{ printf "%s-api" .Release.Name }}
   labels:
-    app.kubernetes.io/part-of: emuplane
+    {{- include "ministack.labels" . | nindent 4 }}
 {{- with .Values.exposure.annotations }}
   annotations:
 {{ toYaml . | indent 4 }}
@@ -16,6 +16,13 @@ spec:
 {{- if eq $type "LoadBalancer" }}
 {{- with .Values.exposure.externalTrafficPolicy }}
   externalTrafficPolicy: {{ . }}
+{{- end }}
+{{- with .Values.exposure.loadBalancerIP }}
+  loadBalancerIP: {{ . | quote }}
+{{- end }}
+{{- with .Values.exposure.loadBalancerSourceRanges }}
+  loadBalancerSourceRanges:
+{{ toYaml . | indent 4 }}
 {{- end }}
 {{- end }}
   selector:

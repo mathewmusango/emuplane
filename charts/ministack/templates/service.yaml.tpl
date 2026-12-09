@@ -3,7 +3,7 @@ kind: Service
 metadata:
   name: ministack
   labels:
-    app.kubernetes.io/part-of: emuplane
+    {{- include "ministack.labels" . | nindent 4 }}
 {{- with .Values.service.annotations }}
   annotations:
 {{ toYaml . | indent 4 }}

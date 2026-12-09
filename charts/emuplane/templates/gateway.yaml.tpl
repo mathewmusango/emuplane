@@ -5,6 +5,7 @@ metadata:
   name: emuplane-gateway
   labels:
     app.kubernetes.io/name: gateway
+    app.kubernetes.io/component: gateway
     app.kubernetes.io/part-of: emuplane
     {{- include "emuplane.commonLabels" $ | nindent 4 }}
   annotations:
@@ -20,9 +21,10 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: gateway
+        app.kubernetes.io/component: gateway
         app.kubernetes.io/part-of: emuplane
         emuplane.io/role-gateway: "true"
-        {{- with $.Values.pod.labels }}
+        {{- with mergeOverwrite (dict) (dig "podLabels" (dict) ($.Values.global | default dict)) (dig "podLabels" (dict) $v) }}
         {{ toYaml . | nindent 8 }}
         {{- end }}
         {{- include "emuplane.commonLabels" $ | nindent 8 }}
@@ -34,11 +36,15 @@ spec:
     spec:
       automountServiceAccountToken: {{ $v.automountServiceAccountToken }}
       serviceAccountName: {{ default "emuplane-gateway" $v.serviceAccount.name }}
+{{- with $.Values.global.imagePullSecrets }}
+      imagePullSecrets:
+{{ toYaml . | indent 8 }}
+{{- end }}
 {{- $podSecurityContext := dict "runAsNonRoot" true "seccompProfile" (dict "type" "RuntimeDefault") }}
 {{- $podSecurityContext = mergeOverwrite $podSecurityContext (default dict $v.podSecurityContext) }}
       securityContext:
 {{ toYaml $podSecurityContext | indent 8 }}
-{{- with (default (dig "appArmorProfile" "" ($.Values.global | default dict)) $v.appArmorProfile) }}
+{{- with (dig "appArmorProfile" "" ($.Values.global | default dict)) }}
         appArmorProfile:
           type: {{ . }}
 {{- end }}
@@ -89,21 +95,32 @@ spec:
       containers:
         - name: gateway
           image: "{{ $v.image.repository }}:{{ $v.image.tag }}"
+{{- $mailSecret := include "emuplane.mailSecretName" . }}
           envFrom:
             - configMapRef:
                 name: {{ include "emuplane.configMapName" . }}
             - secretRef:
                 name: {{ include "emuplane.secretName" . }}
+{{- if $mailSecret }}
+            - secretRef:
+                name: {{ $mailSecret }}
+{{- end }}
+{{- with $v.extraEnvFrom }}
+{{ toYaml . | indent 12 }}
+{{- end }}
           env:
             - name: EP_STORE_URL
               value: {{ include "emuplane.backendUrl" . | quote }}
 {{- $pwSecret := include "emuplane.mailPasswordSecret" . }}
-{{- if $pwSecret }}
+{{- if and $pwSecret (not $mailSecret) }}
             - name: EP_MAIL_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: {{ $pwSecret }}
                   key: {{ include "emuplane.mailPasswordKey" . }}
+{{- end }}
+{{- with $v.extraEnv }}
+{{ toYaml . | indent 12 }}
 {{- end }}
           ports:
             - name: gateway

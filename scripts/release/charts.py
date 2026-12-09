@@ -225,7 +225,7 @@ def package(destination: Path, url: str, merge: bool) -> int:
     # every render test uses.
     for name in PUBLISHED:
         settings = (
-            ("--set", "backend.host=ministack:4566")
+            ("--set", "global.backend.host=ministack:4566")
             if name == "emuplane"
             else ()
         )

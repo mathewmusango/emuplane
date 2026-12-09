@@ -30,13 +30,13 @@ well as via a traditional [Helm repository](https://helm.sh/docs/topics/chart_re
 ```console
 helm install emuplane oci://ghcr.io/mathewmusango/charts/emuplane \
   --namespace emuplane --create-namespace \
-  --set backend.host=ministack.ministack.svc.cluster.local:4566
+  --set global.backend.host=ministack.ministack.svc.cluster.local:4566
 ```
 
 Pin a version with `--version X.Y.Z`, or install from the Helm repository with
 `helm repo add emuplane https://mathewmusango.github.io/emuplane/charts`.
 
-`backend.host` is required; the chart has no emulator of its own.
+`global.backend.host` is required; the chart has no emulator of its own.
 
 ### Workloads
 
@@ -54,6 +54,10 @@ Per-workload values live under `web:`, `gateway:` and `bootstrap:`.
 Every value, with an example beside each empty one, is in
 [`values.yaml`](https://github.com/mathewmusango/emuplane/blob/main/charts/emuplane/values.yaml).
 The reference is [Helm values](https://mathewmusango.github.io/emuplane/docs/deployment/kubernetes-values/).
+
+To mount a ConfigMap/Secret you already manage, set `global.configMap.create: false` and
+`global.secret.create: false` with the `name` of each; the [Kubernetes guide](https://mathewmusango.github.io/emuplane/docs/deployment/kubernetes/)
+lists their keys. `global.mail.existingSecret` does the same for the mail credentials alone.
 
 ## Uninstall
 

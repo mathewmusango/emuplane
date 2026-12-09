@@ -1,5 +1,5 @@
 # The control plane in its own namespace. The emulator is a separate chart and
-# release (install/ministack), named by `global.backendUrl`.
+# release (install/ministack), named by `global.backend.host`.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -23,14 +23,18 @@ spec:
     helm:
       releaseName: emuplane
       values: |
-        backend:
-          host: ministack.ministack.svc.cluster.local:4566
+        # The control plane alone, with the emulator in its own namespace: the values the
+        # Argo CD Application applies.
         global:
+          backend:
+            host: ministack.ministack.svc.cluster.local:4566
           appArmorProfile: ""
-          # One rule set for the control workloads; the emulator sits in another
-          # namespace, so its peer carries a namespaceSelector.
           networkPolicy:
             enabled: true
+        # The emulator sits in another namespace, so the two workloads that call it reach it
+        # through a namespaceSelector; the console keeps its default egress to the gateway.
+        gateway:
+          networkPolicy:
             egress:
               - to:
                   - namespaceSelector:
@@ -39,23 +43,24 @@ spec:
                     podSelector:
                       matchLabels:
                         emuplane.io/role-emulator: "true"
-                        app.kubernetes.io/part-of: emuplane
+                        app.kubernetes.io/part-of: ministack
                 ports:
                   - protocol: TCP
                     port: 4566
+        bootstrap:
+          networkPolicy:
+            egress:
               - to:
-                  - podSelector:
+                  - namespaceSelector:
                       matchLabels:
-                        emuplane.io/role-gateway: "true"
-                        app.kubernetes.io/part-of: emuplane
+                        kubernetes.io/metadata.name: ministack
+                    podSelector:
+                      matchLabels:
+                        emuplane.io/role-emulator: "true"
+                        app.kubernetes.io/part-of: ministack
                 ports:
                   - protocol: TCP
-                    port: 4571
-              - ports:
-                  - protocol: UDP
-                    port: 53
-                  - protocol: TCP
-                    port: 53
+                    port: 4566
   syncPolicy:
     automated:
       prune: true

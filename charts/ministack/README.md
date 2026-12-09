@@ -3,7 +3,7 @@
 [MiniStack](https://github.com/ministackorg/ministack), the AWS emulator Emuplane fronts, and
 its persistent volume. The chart installs the emulator in its own namespace; the
 [`emuplane`](https://artifacthub.io/packages/helm/emuplane/emuplane) control chart points at
-it through `backend.host`.
+it through `global.backend.host`.
 
 `dind.enabled=true` starts a privileged Docker daemon for the container-backed services
 (ECS, EKS, RDS, DocumentDB, ElastiCache), so its namespace needs the `privileged` admission

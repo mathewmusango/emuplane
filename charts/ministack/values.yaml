@@ -1,102 +1,3 @@
-# A privileged Docker daemon for the container-backed services (ECS, EKS, RDS,
-# DocumentDB, ElastiCache); needs a `privileged` namespace.
-dind:
-  enabled: false
-  image:
-    repository: docker
-    tag: 27-dind
-  storageDriver: ""
-  # storageDriver: vfs
-  persistence:
-    enabled: false
-    size: 20Gi
-    storageClass: ""
-    # storageClass: standard
-    existingClaim: ""
-    # existingClaim: dind-data
-  resources:
-    requests:
-      cpu: 100m
-      memory: 256Mi
-    limits:
-      cpu: "2"
-      memory: 2Gi
-
-# The Service is headless by default: it resolves to the pod IP, which is how an
-# emulated EKS cluster's dynamic port is reached from another pod. Its name
-# resolves to `ministack-0`'s IP, so `ministack.<ns>` and
-# `ministack-0.ministack.<ns>` are the same address; port 4566 works either way.
-# Set `headless: false` for a plain ClusterIP (4566 only).
-service:
-  headless: true
-  annotations: {}
-  # annotations:
-  #   example.com/annotation: value
-
-# none | loadBalancer | gateway. The headless Service stays as it is; this adds
-# a reachable Service (and optionally a Gateway API route) for other clusters.
-exposure:
-  type: none
-  host: ""
-  # host: ministack.example.com
-  # Serve this chart under a path on a shared host.
-  pathPrefix: ""
-  # pathPrefix: /ministack
-  annotations: {}
-  # Keep Cluster with Cilium L2: Local can drop when the ARP leader is not the pod's node.
-  externalTrafficPolicy: Cluster
-  gateway:
-    # A Gateway is created only when this is true. `parentRefs` attaches the
-    # route to one that already exists and implies `create: false`.
-    create: false
-    name: ""
-    className: cilium
-    # Any installed GatewayClass: cilium, nginx, traefik, istio, envoy-gateway.
-    annotations: {}
-    addresses: []
-    allowedRoutes: {}
-    # allowedRoutes:
-    #   namespaces:
-    #     from: Selector
-    #     selector:
-    #       matchLabels:
-    #         kubernetes.io/metadata.name: emuplane
-    parentRefs: []
-    # The parent Gateway may live in another namespace; its allowedRoutes must
-    # permit this release namespace.
-  tls:
-    enabled: false
-    secretName: ""
-    # Empty resolves to cilium-secrets; a generated ReferenceGrant covers a
-    # cross-namespace Secret.
-    secretNamespace: ""
-
-# The address MiniStack writes into an emulated EKS cluster's kubeconfig. Empty
-# derives `ministack.<namespace>.svc.cluster.local`; set it when clients reach the
-# emulator through another address.
-host: ""
-# host: emulator.example.com
-
-# IANA zone; an offset like GMT+3 is POSIX and means UTC-3, so use the name.
-timezone: Africa/Nairobi
-
-# A dind pod needs time to stop the containers nested in it.
-terminationGracePeriodSeconds: 30
-
-# Create the release namespace from the chart, with the admission label dind
-# needs. Helm will not adopt a namespace it did not create, so an existing
-# namespace needs --take-ownership.
-namespace:
-  create: false
-  name: ""
-  # name: ministack
-  podSecurityEnforce: privileged
-
-# The AppArmor profile every pod asks for. Empty omits the field, which works on
-# any node; set `RuntimeDefault` where AppArmor is enforced.
-appArmorProfile: ""
-# appArmorProfile: RuntimeDefault
-
 image:
   repository: docker.io/ministackorg/ministack
   tag: 1.5.47-full
@@ -137,16 +38,28 @@ resources:
     cpu: "1"
     memory: 1Gi
 
-nodeSelector: {}
-# nodeSelector:
-#   disk: ssd
+# Linux-only image; add `kubernetes.io/arch` or a node label to pin further.
+nodeSelector:
+  kubernetes.io/os: linux
+  # kubernetes.io/arch: amd64                    # k8s sets this: amd64 / arm64
+  # disk: ssd                                    # your own label (kubectl label node ...)
+  # topology.kubernetes.io/zone: eu-west-1a      # or a zone/role label
 tolerations: []
 # tolerations:
 #   - key: dedicated
-#     operator: Exists
+#     operator: Equal
+#     value: emulator
+#     effect: NoSchedule
 affinity: {}
 # affinity:
-#   nodeAffinity: {}
+#   podAntiAffinity:
+#     preferredDuringSchedulingIgnoredDuringExecution:
+#       - weight: 100
+#         podAffinityTerm:
+#           topologyKey: kubernetes.io/hostname
+#           labelSelector:
+#             matchLabels:
+#               app.kubernetes.io/name: ministack
 priorityClassName: ""
 # priorityClassName: high-priority
 
@@ -232,3 +145,112 @@ networkPolicy:
     #             protocol: UDP
     #           - port: "53"
     #             protocol: TCP
+
+# Create the release namespace from the chart, with the admission label dind
+# needs. Helm will not adopt a namespace it did not create, so an existing
+# namespace needs --take-ownership.
+namespace:
+  create: false
+  name: ""
+  # name: ministack
+  podSecurityEnforce: privileged
+
+# The AppArmor profile every pod asks for. Empty omits the field, which works on
+# any node; set `RuntimeDefault` where AppArmor is enforced.
+appArmorProfile: ""
+# appArmorProfile: RuntimeDefault
+
+# IANA zone; see https://whatismytimezone.net/ (an offset like GMT+3 means UTC-3).
+timezone: UTC
+
+# The address MiniStack writes into an emulated EKS cluster's kubeconfig. Empty
+# derives `ministack.<namespace>.svc.cluster.local`; set it when clients reach the
+# emulator through another address.
+host: ""
+# host: emulator.example.com
+
+# A dind pod needs time to stop the containers nested in it.
+terminationGracePeriodSeconds: 30
+
+# The Service is headless by default: it resolves to the pod IP, which is how an
+# emulated EKS cluster's dynamic port is reached from another pod. Its name
+# resolves to `ministack-0`'s IP, so `ministack.<ns>` and
+# `ministack-0.ministack.<ns>` are the same address; port 4566 works either way.
+# Set `headless: false` for a plain ClusterIP (4566 only).
+service:
+  headless: true
+  annotations: {}
+  # annotations:
+  #   example.com/annotation: value
+
+# A privileged Docker daemon for the container-backed services (ECS, EKS, RDS,
+# DocumentDB, ElastiCache); needs a `privileged` namespace.
+dind:
+  enabled: false
+  image:
+    repository: docker
+    tag: 27-dind
+  storageDriver: ""
+  # storageDriver: vfs
+  persistence:
+    enabled: false
+    size: 20Gi
+    storageClass: ""
+    # storageClass: standard
+    existingClaim: ""
+    # existingClaim: dind-data
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: "2"
+      memory: 2Gi
+
+# none | loadBalancer | gateway. The headless Service stays as it is; this adds
+# a reachable Service (and optionally a Gateway API route) for other clusters.
+exposure:
+  type: none
+  host: ""
+  # host: ministack.example.com
+  # Serve this chart under a path on a shared host.
+  pathPrefix: ""
+  # pathPrefix: /ministack
+  annotations: {}
+  # Keep Cluster with Cilium L2: Local can drop when the ARP leader is not the pod's node.
+  externalTrafficPolicy: Cluster
+  # Pin one address for a provider that supports it; empty lets the provider choose.
+  loadBalancerIP: ""
+  loadBalancerSourceRanges: []
+  gateway:
+    # A Gateway is created only when this is true. `parentRefs` attaches the
+    # route to one that already exists and implies `create: false`.
+    create: false
+    name: ""
+    className: cilium
+    # Any installed GatewayClass: cilium, nginx, traefik, istio, envoy-gateway.
+    annotations: {}
+    addresses: []
+    # addresses:
+    #   - type: IPAddress
+    #     value: 10.10.0.220
+    allowedRoutes: {}
+    # The control's namespace and this one; `from: All` is looser.
+    # allowedRoutes:
+    #   namespaces:
+    #     from: Selector
+    #     selector:
+    #       matchExpressions:
+    #         - key: kubernetes.io/metadata.name
+    #           operator: In
+    #           values: [emuplane, ministack]
+    parentRefs: []
+    # The parent Gateway may live in another namespace; its allowedRoutes must
+    # permit this release namespace.
+  tls:
+    enabled: false
+    secretName: ""
+    # secretName: ministack-tls
+    # Empty resolves to cilium-secrets; a generated ReferenceGrant covers a
+    # cross-namespace Secret.
+    secretNamespace: ""

@@ -1,50 +1,61 @@
-# Everything an install can set, in one file. The two charts meet at `backend.host`;
-# the control renders its three workloads and knows nothing about the emulator's chart.
-
-# The emulator this control plane fronts.
-backend:
-  # Its Service as host[:port]; a full URL is used as-is.
-  host: ""
-  # host: ministack.ministack.svc.cluster.local:4566
-  ssl:
-    # The emulator serves HTTPS (`charts/ministack` `ssl.enabled`).
-    enabled: false
-    # Verify its certificate. MiniStack generates a self-signed one, so this stays
-    # off unless the deployment supplies a trusted certificate.
-    check: false
-
-# The one public host for the console, the control API and the gateway. Set this or
-# `exposure.host`; they are the same setting.
-host: ""
-# host: emuplane.example.com
-
-# Supplemental labels on every pod template; never used for selectors.
-pod:
-  labels: {}
-# pod:
-#   labels:
-#     team: platform
+# One file for every install value. The control and emulator charts meet at
+# `global.backend.host`; this chart renders the three control workloads.
 
 global:
-  # Labels every resource in this release carries, in addition to its own.
-  common:
-    labels: {}
-  # common:
-  #   labels:
-  #     team: platform
-
-  # The AppArmor profile a pod asks for. Empty omits the field.
+  # At the top: the knobs that shape every workload in the release.
+  # The AppArmor profile every pod asks for; empty omits the field.
   appArmorProfile: ""
   # appArmorProfile: RuntimeDefault
+
+  # The shared pair every workload mounts; empty names <release>-config/-secrets.
+  # Set `create: false` to mount resources you already created.
+  configMap:
+    name: ""
+    # name: emuplane-config
+    create: true
+  secret:
+    name: ""
+    # name: emuplane-secrets
+    create: true
+
+  # The emulator this control plane fronts: its Service as host[:port] or a full URL.
+  backend:
+    host: ""
+    # host: ministack.ministack.svc.cluster.local:4566
+    # The emulator serves HTTPS; verification stays off for MiniStack's self-signed cert.
+    ssl:
+      enabled: false
+      verify: false
+      # verify: true
+
+  # The one public host for the console, the API and the gateway (`exposure.host` too).
+  host: ""
+  # host: emuplane.example.com
+
+  # Labels every resource carries, in addition to its own.
+  commonLabels: {}
+  # commonLabels:
+  #   team: platform
+
+  # Labels on every pod template; never a selector. A workload's own labels win.
+  podLabels: {}
+  # podLabels:
+  #   tier: control
+
+  # Image pull secrets every pod uses.
+  imagePullSecrets: []
+  # imagePullSecrets:
+  #   - name: regcred
+
   store:
     account: "111111111111"
     region: us-east-1
   startupWaitSeconds: 60
   pollSeconds: 10
-  # IANA zone; an offset like GMT+3 is POSIX and means UTC-3, so use the name.
-  timezone: Africa/Nairobi
-  # The relay credentials land in the shared Secret. Pass the password at install
-  # time, never in a committed values file, and scope the credential to this relay.
+  # IANA zone; see https://whatismytimezone.net/ (an offset like GMT+3 means UTC-3).
+  timezone: UTC
+
+  # The SMTP relay; pass the password at install time, never in a committed file.
   mail:
     host: ""
     # host: smtp.example.com
@@ -54,116 +65,94 @@ global:
     # user: notices
     password: ""
     # password: a-password
-    # Inject `EP_MAIL_PASSWORD` from a Secret you create instead: the shared
-    # Secret omits the key and every pod reads this ref.
-    # passwordSecret: smtp-credentials
-    # passwordKey: password
+    # Keep only the password in a Secret of your own; the shared Secret drops the key.
     passwordSecret: ""
     passwordKey: password
     from: ""
     # from: emuplane@example.com
-  # One rule set for the control plane; it is rendered once per workload (web,
-  # gateway, bootstrap) with that workload's own selector. MiniStack keeps its own.
+    # Or keep every EP_MAIL_* key in a Secret of your own, named by its env keys.
+    existingSecret: ""
+    # existingSecret: smtp-credentials
+
+  # Default-deny per workload: a direction with no rules denies it, then these apply.
   networkPolicy:
     enabled: false
-    # `default` renders networking.k8s.io/v1; `cilium` renders cilium.io/v2 from
-    # the rules under `cilium`, which are Cilium's own shape.
+    # `default` renders networking.k8s.io/v1; `cilium` renders cilium.io/v2 from `cilium`.
     provider: default
     # provider: cilium
-    # Directions the policy isolates; an isolated direction with no rules denies it.
+    # Both directions are isolated, so a missing rule denies that direction.
     policyTypes:
       - Ingress
       - Egress
-    # Port-only, so port-forward and the exposure data plane both work.
-    ingress:
-      - ports:
-          - protocol: TCP
-            port: 4570
-          - protocol: TCP
-            port: 4571
+    # Added to every workload: DNS only, so a pod resolves and nothing more.
+    ingress: []
     egress:
-      - to:
-          - podSelector:
-              matchLabels:
-                emuplane.io/role-emulator: "true"
-                app.kubernetes.io/part-of: emuplane
-        ports:
-          - protocol: TCP
-            port: 4566
       - ports:
           - protocol: UDP
             port: 53
           - protocol: TCP
             port: 53
-    # SMTP to the relay on 587. A NetworkPolicy cannot name a hostname, so this
-    # allows the port to any address; pin the relay with ipBlock where it is stable.
-    # - ports:
-    #     - protocol: TCP
-    #       port: 587
-    # Outbound internet for a webhook, public API or proxy. Scope the ports you
-    # need; the private ranges stay excluded.
-    # - to:
-    #     - ipBlock:
-    #         cidr: 0.0.0.0/0
-    #         except:
-    #           - 10.0.0.0/8
-    #           - 172.16.0.0/12
-    #           - 192.168.0.0/16
-    # Cilium's rules, used when `provider` is `cilium`. An explicit empty list
-    # isolates that direction; an omitted key leaves it unrestricted.
+    # Cilium's shape, with the same baseline; per-workload rules live on each workload.
     cilium:
-      # `CiliumNetworkPolicy` (namespaced) or `CiliumClusterwideNetworkPolicy`.
       policyType: CiliumNetworkPolicy
       # policyType: CiliumClusterwideNetworkPolicy
       ingress: []
-      # ingress:
-      #   - toPorts:
-      #       - ports:
-      #           - port: "4570"
-      #             protocol: TCP
-      #           - port: "4571"
-      #             protocol: TCP
-      egress: []
-      # egress:
-      #   - toEndpoints:
-      #       - matchLabels:
-      #           k8s:io.kubernetes.pod.namespace: emuplane
-      #           k8s:app.kubernetes.io/part-of: emuplane
-      #           k8s:emuplane.io/role-emulator: "true"
-      #     toPorts:
-      #       - ports:
-      #           - port: "4566"
-      #             protocol: TCP
-      #   - toPorts:
-      #       - ports:
-      #           - port: "53"
-      #             protocol: UDP
-      #   - toFQDNs:
-      #       - matchName: smtp.example.com
-      #     toPorts:
-      #       - ports:
-      #           - port: "587"
-      #             protocol: TCP
-      #   - toEntities:
-      #       - world
-      #     toPorts:
-      #       - ports:
-      #           - port: "443"
-      #             protocol: TCP
-  # One ConfigMap and Secret for the whole release, built from these values.
-  # Empty names the pair <release>-config / <release>-secrets.
-  configMapName: ""
-  secretName: ""
+      egress:
+        - toPorts:
+            - ports:
+                - port: "53"
+                  protocol: UDP
+                - port: "53"
+                  protocol: TCP
 
-# The console. It is one of the three workloads this chart always renders.
+# The console; one of the three workloads this chart always renders.
 web:
-  clientUrl: ""
-  # clientUrl: http://emuplane-gateway:4571
-  appArmorProfile: ""
-  # appArmorProfile: RuntimeDefault
+  # Per-workload pod labels merge over `global.podLabels`.
+  podLabels: {}
+  # podLabels:
+  #   tier: console
   podAnnotations: {}
   # podAnnotations:
   #   reloader.stakater.com/auto: "true"
+  extraEnv: []
+  # extraEnv:
+  #   - name: EXAMPLE_FLAG
+  #     value: "1"
+  extraEnvFrom: []
+  # extraEnvFrom:
+  #   - configMapRef:
+  #       name: extra
+  networkPolicy:
+    # The console is reached on 4570 and calls the gateway on 4571.
+    ingress:
+      - ports:
+          - protocol: TCP
+            port: 4570
+    egress:
+      - to:
+          - podSelector:
+              matchLabels:
+                emuplane.io/role-gateway: "true"
+                app.kubernetes.io/part-of: emuplane
+        ports:
+          - protocol: TCP
+            port: 4571
+    # Cilium's shape of the same rules; add more `toPorts`/`toEndpoints` here.
+    cilium:
+      ingress:
+        - toPorts:
+            - ports:
+                - port: "4570"
+                  protocol: TCP
+      egress:
+        - toEndpoints:
+            - matchLabels:
+                k8s:app.kubernetes.io/part-of: emuplane
+                k8s:emuplane.io/role-gateway: "true"
+          toPorts:
+            - ports:
+                - port: "4571"
+                  protocol: TCP
   image:
     repository: ghcr.io/mathewmusango/emuplane
     tag: 0.14.0-web
@@ -179,8 +168,6 @@ web:
     name: ""
     # name: emuplane-web
     annotations: {}
-    # annotations:
-    #   example.com/annotation: value
   podDisruptionBudget:
     enabled: false
     minAvailable: 1
@@ -196,29 +183,105 @@ web:
   automountServiceAccountToken: false
   podSecurityContext: {}
   containerSecurityContext: {}
-  nodeSelector: {}
+  # Linux-only images; add `kubernetes.io/arch` or a node label to pin further.
+  nodeSelector:
+    kubernetes.io/os: linux
+    # kubernetes.io/arch: amd64                    # k8s sets this: amd64 / arm64
+    # disk: ssd                                    # your own label (kubectl label node ...)
+    # topology.kubernetes.io/zone: eu-west-1a      # or a zone/role label
   tolerations: []
+  # tolerations:
+  #   - key: dedicated
+  #     operator: Equal
+  #     value: control
+  #     effect: NoSchedule
   affinity: {}
+  # affinity:
+  #   podAntiAffinity:
+  #     preferredDuringSchedulingIgnoredDuringExecution:
+  #       - weight: 100
+  #         podAffinityTerm:
+  #           topologyKey: kubernetes.io/hostname
+  #           labelSelector:
+  #             matchLabels:
+  #               app.kubernetes.io/name: web
   topologySpreadConstraints: []
+  # topologySpreadConstraints:
+  #   - maxSkew: 1
+  #     topologyKey: kubernetes.io/hostname
+  #     whenUnsatisfiable: ScheduleAnyway
+  #     labelSelector:
+  #       matchLabels:
+  #         app.kubernetes.io/name: web
   priorityClassName: ""
+  # priorityClassName: high-priority
   service:
     type: ClusterIP
     annotations: {}
+    # Keep Cluster with Cilium L2: Local can drop when the ARP leader is not the pod's node.
     externalTrafficPolicy: Cluster
     loadBalancerIP: ""
     loadBalancerSourceRanges: []
 
-# The SigV4 gateway in front of the emulator. Always rendered.
+# The SigV4 gateway in front of the emulator; always rendered.
 gateway:
-  # The public gateway host: a browser and a client use it. Empty uses `host`
-  # (the shared host, where the gateway lives under `exposure.gateway.pathPrefix`).
-  host: ""
-  # host: gateway.example.com
-  appArmorProfile: ""
-  # appArmorProfile: RuntimeDefault
+  # Per-workload pod labels merge over `global.podLabels`.
+  podLabels: {}
+  # podLabels:
+  #   tier: gateway
   podAnnotations: {}
   # podAnnotations:
   #   reloader.stakater.com/auto: "true"
+  extraEnv: []
+  # extraEnv:
+  #   - name: EXAMPLE_FLAG
+  #     value: "1"
+  extraEnvFrom: []
+  # extraEnvFrom:
+  #   - configMapRef:
+  #       name: extra
+  networkPolicy:
+    # The gateway is reached on 4571 and calls the emulator on 4566.
+    ingress:
+      - ports:
+          - protocol: TCP
+            port: 4571
+    egress:
+      - to:
+          - podSelector:
+              matchLabels:
+                emuplane.io/role-emulator: "true"
+                app.kubernetes.io/part-of: ministack
+        ports:
+          - protocol: TCP
+            port: 4566
+    # Add the SMTP relay on 587 as another egress rule.
+    # - ports:
+    #     - protocol: TCP
+    #       port: 587
+    # Cilium's shape of the same rules; add the SMTP relay on 587 here when needed.
+    cilium:
+      ingress:
+        - toPorts:
+            - ports:
+                - port: "4571"
+                  protocol: TCP
+      egress:
+        - toEndpoints:
+            - matchLabels:
+                k8s:app.kubernetes.io/part-of: ministack
+                k8s:emuplane.io/role-emulator: "true"
+          toPorts:
+            - ports:
+                - port: "4566"
+                  protocol: TCP
+      # Add the SMTP relay: a hostname for Cilium, a port for the default policy.
+      # - toFQDNs:
+      #     - matchName: smtp.example.com
+      #   toPorts:
+      #     - ports:
+      #         - port: "587"
+      #           protocol: TCP
   image:
     repository: ghcr.io/mathewmusango/emuplane
     tag: 0.14.0-gateway
@@ -234,8 +297,6 @@ gateway:
     name: ""
     # name: emuplane-gateway
     annotations: {}
-    # annotations:
-    #   example.com/annotation: value
   podDisruptionBudget:
     enabled: false
     minAvailable: 1
@@ -251,7 +312,9 @@ gateway:
   automountServiceAccountToken: false
   podSecurityContext: {}
   containerSecurityContext: {}
-  nodeSelector: {}
+  nodeSelector:
+    kubernetes.io/os: linux
+  # Tolerations, affinity and spread examples are annotated under `web`.
   tolerations: []
   affinity: {}
   topologySpreadConstraints: []
@@ -259,21 +322,24 @@ gateway:
   service:
     type: ClusterIP
     annotations: {}
+    # Keep Cluster with Cilium L2: Local can drop when the ARP leader is not the pod's node.
     externalTrafficPolicy: Cluster
     loadBalancerIP: ""
     loadBalancerSourceRanges: []
 
 # The first-boot Job: accounts, tables and the store schema.
 bootstrap:
-  appArmorProfile: ""
-  # appArmorProfile: RuntimeDefault
+  # Per-workload pod labels merge over `global.podLabels`.
+  podLabels: {}
+  # podLabels:
+  #   tier: setup
+  podAnnotations: {}
+  # podAnnotations:
+  #   example.com/note: value
   image:
     repository: ghcr.io/mathewmusango/emuplane
     tag: 0.14.0-bootstrap
     pullPolicy: IfNotPresent
-  imagePullSecrets: []
-  # imagePullSecrets:
-  #   - name: regcred
   extraEnv: []
   # extraEnv:
   #   - name: USE_SSL
@@ -282,6 +348,30 @@ bootstrap:
   # extraEnvFrom:
   #   - configMapRef:
   #       name: extra
+  networkPolicy:
+    # The Job opens no inbound port and only calls the emulator.
+    ingress: []
+    egress:
+      - to:
+          - podSelector:
+              matchLabels:
+                emuplane.io/role-emulator: "true"
+                app.kubernetes.io/part-of: ministack
+        ports:
+          - protocol: TCP
+            port: 4566
+    # Cilium's shape of the same rules; the empty ingress keeps the Job closed.
+    cilium:
+      ingress: []
+      egress:
+        - toEndpoints:
+            - matchLabels:
+                k8s:app.kubernetes.io/part-of: ministack
+                k8s:emuplane.io/role-emulator: "true"
+          toPorts:
+            - ports:
+                - port: "4566"
+                  protocol: TCP
   job:
     backoffLimit: 10
     ttlSecondsAfterFinished: ""
@@ -293,18 +383,12 @@ bootstrap:
     limits:
       cpu: 500m
       memory: 256Mi
-  nodeSelector: {}
-  # nodeSelector:
-  #   disk: ssd
+  nodeSelector:
+    kubernetes.io/os: linux
+  # Tolerations, affinity and spread examples are annotated under `web`.
   tolerations: []
-  # tolerations:
-  #   - key: dedicated
-  #     operator: Exists
   affinity: {}
-  # affinity:
-  #   nodeAffinity: {}
   priorityClassName: ""
-  # priorityClassName: high-priority
   topologySpreadConstraints: []
   terminationGracePeriodSeconds: 30
   automountServiceAccountToken: false
@@ -315,35 +399,19 @@ bootstrap:
     name: ""
     # name: emuplane-bootstrap
     annotations: {}
-    # annotations:
-    #   example.com/annotation: value
 
-# How clients reach the console (:4570) and gateway (:4571). One of:
-#   none         - ClusterIP only; reach it with `kubectl port-forward`.
-#   loadBalancer - both Services are LoadBalancers; set `web.service` and
-#                  `gateway.service` to shape them.
-#   gateway      - a Gateway API Gateway + HTTPRoutes (Cilium by default).
-# none         - ClusterIP only, for a port-forward.
-# loadBalancer - `web` and `gateway` Services, each with its own provider address.
-# gateway      - one Gateway + HTTPRoutes (Cilium by default): one address, path
-#                routing on `host` (`/` and `/api` to the console, `pathPrefix`
-#                to the gateway).
+# How clients reach the console (:4570) and gateway (:4571): none, loadBalancer, gateway, or ingress.
+# Service annotations and the LoadBalancer policy live under `web.service` / `gateway.service`.
 exposure:
   type: none
-  # The one public host: the console, /api and the gateway share it.
+  # The one public host: the emulator owns `/`, the console sits under `console.pathPrefix`.
   host: ""
   # host: emuplane.example.com
-  tls:
-    enabled: false
-    secretName: ""
-    # secretName: emuplane-tls
-    # Empty resolves to cilium-secrets; the Gateway may reference it across
-    # namespaces through a generated ReferenceGrant.
-    secretNamespace: ""
-    # secretNamespace: cilium-secrets
+  console:
+    # The console and the control API live under this prefix; everything else is the emulator's.
+    pathPrefix: /console
   gateway:
-    # A Gateway is created only when this is true. `parentRefs` attaches the
-    # routes to one that already exists and implies `create: false`.
+    # Create a Gateway; `parentRefs` attaches to an existing one instead.
     create: false
     name: ""
     # name: emuplane-gateway
@@ -355,20 +423,34 @@ exposure:
     #   - type: IPAddress
     #     value: 10.10.0.230
     allowedRoutes: {}
+    # The control's namespace and the emulator's; `from: All` is looser.
     # allowedRoutes:
     #   namespaces:
     #     from: Selector
     #     selector:
-    #       matchLabels:
-    #         kubernetes.io/metadata.name: ministack
-    # The gateway is served on `host` under this prefix; the prefix is stripped
-    # after the client's SigV4 signature is verified.
-    pathPrefix: /gateway
-    # pathPrefix: /gateway
+    #       matchExpressions:
+    #         - key: kubernetes.io/metadata.name
+    #           operator: In
+    #           values: [emuplane, ministack]
+    # Routes are served on `host`; the emulator answers `/` and the console its prefix.
     parentRefs: []
-    # The parent Gateway may live in another namespace; its allowedRoutes must
-    # permit this release namespace.
+    # The parent Gateway may live in another namespace; its allowedRoutes must permit this one.
     # parentRefs:
     #   - name: shared-gateway
     #     namespace: cilium-gateways
     #     sectionName: https
+  ingress:
+    # The IngressClass; empty takes the cluster default. Works with any controller.
+    className: ""
+    # className: nginx
+    # Provider-specific behaviour is annotations (NGINX, Traefik, ALB, GCE, Azure…).
+    annotations: {}
+    # annotations:
+    #   nginx.ingress.kubernetes.io/ssl-redirect: "true"
+  tls:
+    enabled: false
+    secretName: ""
+    # secretName: emuplane-tls
+    # Empty resolves to cilium-secrets for Gateway API, the release namespace otherwise.
+    secretNamespace: ""
+    # secretNamespace: cilium-secrets
