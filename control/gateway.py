@@ -9,7 +9,6 @@ from urllib.parse import parse_qsl, quote, urlencode
 
 from core.net import gateway_path_prefix, strip_path_prefix
 from core.state import *  # noqa: F401,F403
-import totp
 
 # A key minted after this process booted is not in the snapshot; re-read at most this often.
 ACCOUNT_REFRESH_SECONDS = 5.0
@@ -329,18 +328,6 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
             return "root", "root"
         return "", ""
 
-    def _mfa_code(self) -> str:
-        value = (self.headers.get("x-amz-mfa") or "").strip()
-        return value.rsplit(" ", 1)[-1] if value else ""
-
-    def _mfa_ok(self, account: str) -> bool:
-        """Verify the code against the account root's enrolled device; no device means the header stands."""
-        root = ((ACCOUNTS.accounts.get(account) or {}).get("users") or {}).get("root") or {}
-        secret = root.get("mfa_secret") or ""
-        if not root.get("mfa_enabled") or not secret:
-            return True
-        return totp.matches(secret, self._mfa_code())
-
     def _verify(self, body: bytes) -> tuple[bool, str, str, dict]:
         """Whether the request carries a signature this deployment can verify, and for whom."""
         headers = {name.lower(): value for name, value in self.headers.items()}
@@ -503,19 +490,18 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
         keys = set(params) - {"x-id"}
         request_id = (params.get("x-id") or [""])[0]
 
-        # S3's MFA delete: changing it is root-only, and a version delete or versioning change needs the code.
+        # S3's MFA delete: a version delete and a versioning change need the header, and a plain delete does not.
         if account and bucket_mfa_delete(bucket) == "Enabled":
             guarded = (self.command == "DELETE" and key and "versionId" in params) or (
                 self.command == "PUT" and not key and "versioning" in params
             )
-            if guarded:
-                if not self._mfa_code():
-                    self._error(403, "AccessDenied", MFA_REQUIRED)
-                    return
-                if not self._mfa_ok(account):
-                    self._error(403, "InvalidToken", "the MFA code is not valid")
-                    return
-            # AWS allows deleting an empty bucket; the MFA requirement sits on the version deletes.
+            if guarded and not (self.headers.get("x-amz-mfa") or "").strip():
+                self._error(403, "AccessDenied", MFA_REQUIRED)
+                return
+            # No standard tool can put a code on DeleteBucket, so the bucket waits until the flag is off.
+            if self.command == "DELETE" and not key and not keys:
+                self._error(403, "AccessDenied", MFA_REQUIRED_BUCKET)
+                return
         create = (
             self.command == "PUT"
             and not key
@@ -593,21 +579,6 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
                 body.decode("utf-8", "replace"),
             )
             requested = match.group(1) if match else ""
-            changing = bool(
-                requested
-                and (requested.lower() == "enabled" or bucket_mfa_delete(bucket) == "Enabled")
-            )
-            if changing and self.command == "PUT":
-                user, role = self._principal(account)
-                if role != "root":
-                    self._error(403, "AccessDenied", "only the root user can change MFA delete")
-                    return
-                if not self._mfa_code():
-                    self._error(403, "AccessDenied", MFA_REQUIRED)
-                    return
-                if not self._mfa_ok(account):
-                    self._error(403, "InvalidToken", "the MFA code is not valid")
-                    return
             entry = bucket_owner(bucket)
             node = node_by_name(entry["node"]) if entry else node_by_region(region)
             if node is None:

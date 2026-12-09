@@ -20,7 +20,7 @@ knows nothing about it, so the rule is Emuplane's to keep and to document.
 | Region opt-in | gateway + control | `us-east-1` is always on; a catalogue region is added to the account on first use, and a region outside the catalogue is `403 AccessDenied` at the gateway |
 | Bucket-name uniqueness | gateway | one `409 BucketAlreadyExists`, whichever account or region asks |
 | Name provenance | gateway + control | `emuplane-owners` records the principal behind a resource; the gateway writes the S3 create |
-| **MFA delete** | gateway | set and read on `PutBucketVersioning` / `GetBucketVersioning`, root-only, `x-amz-mfa`; a version delete needs the code; the console is a client |
+| **MFA delete** | gateway | set and read on `PutBucketVersioning` / `GetBucketVersioning`; a version delete or a versioning change needs `x-amz-mfa`; the bucket cannot be deleted while it is on |
 | Control API and bearer token | control | the console and automation share one API; the token is minted inside the container |
 | **The ECR registry** | gateway | `/v2/…` is served at the gateway: the tenant and region are the first two path segments (`<account>/<region>/<repository>`), and the Basic credential is the password `aws ecr get-login-password` issues |
 | Bootstrap stack | control | `bootstrap/` applies the `emuplane` CloudFormation stack that creates the tables |
@@ -35,17 +35,14 @@ the *field* and not the *rule*.
 3. So the **gateway** keeps the flag on the bucket's claim: it persists it on a
    successful `PutBucketVersioning` and injects `<MfaDelete>` into a
    `GetBucketVersioning` response, so a client reads back what it set.
-4. Changing it is **root-only** and needs `x-amz-mfa`; a version delete needs the
-   code; an **empty** bucket still deletes, as in AWS (the MFA requirement sits on
-   the version deletes, not the bucket delete).
+4. A version delete or a versioning change without `x-amz-mfa` is `403`, and
+   `DeleteBucket` is refused while the flag is on.
 5. Enabling it **enables versioning in the same call**, because MFA delete only
    exists on a versioned bucket.
-6. The console uses the same calls, signed as the signed-in principal; a non-root
-   user gets the same `403` a client would.
+6. The console uses the same calls, signed as the signed-in principal.
 
-The two caveats — the code is verified when the root user has an enrolled device, and
-the gateway is the only place it is enforced — are on the
-[Limits](../reference/limits.md#mfa-delete) page.
+The two caveats — the code is not checked, and the gateway is the only place it
+is enforced — are on the [Limits](../reference/limits.md#mfa-delete) page.
 
 A test in `tests/control/test_parity.py` pins step 1 and 2 against the emulator
 itself. If MiniStack ever returns `MfaDelete`, that test fails: the right move is

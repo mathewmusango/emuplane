@@ -2977,7 +2977,18 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
             name, problem = buckets.resolve_name(payload, region)
             if problem:
                 return self._json(400, {"error": problem})
-            # The gateway claims the name on CreateBucket, exactly as it does for any client.
+            # The console mirrors the gateway's claim so its own registry view is current before the call.
+            entry = bucket_owner(name)
+            reserved = entry is None
+            if entry is None:
+                ok, message, code = reserve_across(name, region, target["account_id"])
+                if not ok:
+                    return self._json(code, {"error": message})
+            elif (
+                entry.get("account_id") != target["account_id"]
+                or entry.get("region") != region
+            ):
+                return self._json(409, {"error": bucket_taken(name)})
             result = buckets.create(
                 region,
                 payload,
@@ -2992,9 +3003,11 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                 ),
             )
             if result.get("created") and result.get("ok"):
-                # The gateway persists the flag on the claim; this keeps the console's view immediate.
+                # The gateway persists the flag on the claim too; this keeps the console's view immediate.
                 if str(payload.get("mfa_delete") or "") == "Enabled":
                     REGISTRY.set_flag(name, "mfa_delete", "Enabled")
+            elif reserved:
+                release_across(name)
             return self._json(
                 200 if result.get("ok") else 400,
                 dict(result, account=account, region=region, service="s3"),
@@ -3020,6 +3033,10 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                 )
             if not isinstance(params, dict):
                 return self._json(400, {"error": "params must be an object"})
+            if service == "s3" and operation == "delete-bucket":
+                deleted = str(params.get("Bucket") or "")
+                if deleted and bucket_mfa_delete(deleted) == "Enabled":
+                    return self._json(409, {"error": MFA_REQUIRED_BUCKET})
             call, rest = self._principal_calls(info)
             result = console.run_action(
                 service, operation, params, account, region, call, rest

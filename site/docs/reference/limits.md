@@ -210,18 +210,18 @@ MFA delete is implemented and enforced at the gateway: it is set and read throug
 `PutBucketVersioning` / `GetBucketVersioning`, and a successful set is persisted on
 the bucket's claim. The console uses the same calls as any client.
 
-- **The code is verified when the root user has an enrolled MFA device.** **Root MFA
-  enrolment is not offered** (the dashboard deliberately has none; IAM users enrol
-  virtual devices instead), so today the header's presence stands; when a root device
-  exists, its code is checked.
+- **The code is not verified.** The guard asks for the `x-amz-mfa` header, not for a
+  valid one — there is no enrolled root device.
 - **It is enforced at the gateway only**, so a client that reaches the emulator
   directly is not guarded (see above).
-- **A version delete or a versioning change needs the header; an empty bucket still
-  deletes**, matching AWS — the MFA requirement sits on the version deletes.
+- **A version delete or a versioning change needs the header; a bucket delete is
+  refused outright** until the flag is off. That is stricter than AWS, which does not
+  name `DeleteBucket` under MFA delete — deliberate, so the flag cannot be sidestepped
+  by deleting the bucket.
 - **It guards versions, not keys.** A plain `DeleteObject` still succeeds and
   writes a delete marker, exactly as S3 behaves.
-- **Only the root user can change it.** The console signs as the signed-in principal,
-  so an IAM user gets the same `403` a client would.
+- **The console signs as the signed-in principal**, so a restricted IAM user meets the
+  same rules as a client; the guard itself only checks for the header.
 
 ## Sign-in
 
@@ -232,9 +232,9 @@ the bucket's claim. The console uses the same calls as any client.
 - **MFA enrolment is not implemented.** The sign-in flow has the screen and the
   API has the route, but `POST /api/auth/mfa` answers `501`, and signing in a
   principal that already has MFA enabled is refused with the same message. The
-  contract is deliberately in place; the enrolment flow is not built. That gap is why
-  the MFA delete check falls back to the header's presence: the root has no enrolment
-  path, so there is no root device to check a code against (IAM users do enrol).
+  contract is deliberately in place; the enrolment flow is not built. That gap is
+  also why the MFA delete guard checks for the header's presence rather than its
+  code: there is no enrolled device to check it against.
 - **Password reset takes an email address only.** A root user resets with the
   address it signed up with; an IAM user has no self-service reset, because the
   form never asks which account or user the address belongs to. The split — root

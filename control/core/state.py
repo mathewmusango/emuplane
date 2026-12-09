@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import base64
+import contextvars
 import hashlib
 import hmac
 import html
@@ -41,6 +42,11 @@ from store import Store, StoreNotProvisioned  # noqa: E402
 # No database file: control-plane documents live in the emulator's DynamoDB (control/store.py), whose tables Layer 0 creates.
 # The API bearer token lives in the settings store as a SHA-256 digest (control/api_token.py mints it), never in `.env`.
 TOKEN_KEY = "admin_token"
+
+# The signed-in principal of the request being served; a background poller leaves it empty.
+CALLER_PRINCIPAL: contextvars.ContextVar[str] = contextvars.ContextVar(
+    "caller_principal", default=""
+)
 
 
 def stored_token_hash() -> str:
@@ -1778,6 +1784,9 @@ def bucket_owner(bucket: str) -> dict | None:
 MFA_REQUIRED = (
     "MFA Delete is enabled on this bucket: repeat the request with an x-amz-mfa header"
 )
+MFA_REQUIRED_BUCKET = (
+    "MFA Delete is enabled on this bucket: turn it off before deleting the bucket"
+)
 
 
 def bucket_mfa_delete(bucket: str) -> str:
@@ -2208,14 +2217,6 @@ BROWSE_SERVICES = [
 
 
 # resource browser: a 12-digit access key is an account root, so no secret is held.
-
-
-import contextvars
-
-# The signed-in principal of the request being served; a background poller leaves it empty.
-CALLER_PRINCIPAL: contextvars.ContextVar[str] = contextvars.ContextVar(
-    "caller_principal", default=""
-)
 
 
 def control_credentials(account: str, principal: str = "") -> tuple[str, str]:

@@ -75,7 +75,7 @@ CMD ["python", "/app/bootstrap/apply.py"]
 
 # The emulator's front door on :4571; it never loads the console.
 FROM base AS gateway
-COPY --chown=10001:10001 control/gateway.py control/totp.py /app/
+COPY --chown=10001:10001 control/gateway.py /app/gateway.py
 EXPOSE 4571
 CMD ["python", "/app/app.py", "--role", "gateway"]
 
