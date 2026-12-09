@@ -2210,6 +2210,20 @@ BROWSE_SERVICES = [
 # resource browser: a 12-digit access key is an account root, so no secret is held.
 
 
+def control_credentials(account: str, principal: str = "") -> tuple[str, str]:
+    """The key the control signs with: the account root, or the signed-in IAM user's own key."""
+    if not gateway_auth_enabled():
+        return "", ""
+    key, secret = ACCOUNTS.control_key(account)
+    if principal and principal != "root":
+        user = ((ACCOUNTS.accounts.get(account) or {}).get("users") or {}).get(principal) or {}
+        keys = user.get("access_keys") or []
+        if keys:
+            key = keys[0].get("access_key_id", "")
+            secret = keys[0].get("secret_access_key", "")
+    return key, secret
+
+
 def aws_call(
     account: str,
     region: str,
@@ -2219,32 +2233,34 @@ def aws_call(
     params: dict | None = None,
     version: str = "2010-05-08",
     body: dict | None = None,
+    principal: str = "",
 ) -> tuple[int, str]:
     node = primary_node()
     if node is None:
         return 0, "emulator is not registered"
-    url = urlsplit(node["endpoint"])
+    url = urlsplit(client_endpoint() or node["endpoint"])
     host = f"{url.hostname}:{url.port or 80}"
-    now_utc = datetime.now(timezone.utc)
-    stamp = now_utc.strftime("%Y%m%d")
-    headers = {
-        "Host": host,
-        "Authorization": (
-            f"AWS4-HMAC-SHA256 Credential={account}/{stamp}/{region}/{service}"
-            "/aws4_request, SignedHeaders=host, Signature=local"
-        ),
-        "x-amz-date": now_utc.strftime("%Y%m%dT%H%M%SZ"),
-    }
     if target:
         data = json.dumps(body or {}).encode()
-        headers["X-Amz-Target"] = target
-        headers["Content-Type"] = "application/x-amz-json-1.0"
+        content_type = "application/x-amz-json-1.0"
     else:
         data = urlencode(
             {"Action": action, "Version": version, **(params or {})}
         ).encode()
-        headers["Content-Type"] = "application/x-www-form-urlencoded"
-    headers["Content-Length"] = str(len(data))
+        content_type = "application/x-www-form-urlencoded"
+    headers = {
+        "Host": host,
+        "Content-Type": content_type,
+        "Content-Length": str(len(data)),
+    }
+    if target:
+        headers["X-Amz-Target"] = target
+    key, secret = control_credentials(account, principal)
+    if key:
+        headers.update(signed.sign(key, secret, host, "POST", "/", "", data, region, service))
+    else:
+        headers["Authorization"] = signed.authorization(service, account, region)
+        headers["x-amz-date"] = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     conn = http.client.HTTPConnection(url.hostname, url.port or 80, timeout=10)
     try:
         conn.request("POST", "/", body=data, headers=headers)
@@ -2270,15 +2286,7 @@ def signed_rest(
     node = primary_node()
     if node is None:
         return 0, "emulator is not registered"
-    key, secret = "", ""
-    if gateway_auth_enabled():
-        key, secret = ACCOUNTS.control_key(account)
-        # The console is a client: an IAM user signs with its own key, so the emulator enforces its policy.
-        if principal and principal != "root":
-            user = ((ACCOUNTS.accounts.get(account) or {}).get("users") or {}).get(principal) or {}
-            keys = user.get("access_keys") or []
-            if keys:
-                key, secret = keys[0].get("access_key_id", ""), keys[0].get("secret_access_key", "")
+    key, secret = control_credentials(account, principal)
     return signed.request(
         client_endpoint(), service, key or account, region, method, path, body, extra_headers, secret
     )

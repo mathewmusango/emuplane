@@ -147,6 +147,21 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         return self._platform(info) or account == info.get("account")
 
     @staticmethod
+    def _principal_calls(info: dict):
+        """The console's calls wrapped to sign as the signed-in principal."""
+        user = info.get("user") or ""
+
+        def call(account, region, service, **kw):
+            return aws_call(account, region, service, principal=user, **kw)
+
+        def rest(service, account, region, method, path, body="", headers=None):
+            return signed_rest(
+                service, account, region, method, path, body, headers, principal=user
+            )
+
+        return call, rest
+
+    @staticmethod
     def _api_path(path: str) -> str:
         prefix = f"/api/{API_VERSION}"
         if path.startswith(prefix):
@@ -3005,8 +3020,9 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                 )
             if not isinstance(params, dict):
                 return self._json(400, {"error": "params must be an object"})
+            call, rest = self._principal_calls(info)
             result = console.run_action(
-                service, operation, params, account, region, aws_call, signed_rest
+                service, operation, params, account, region, call, rest
             )
             if result.get("ok"):
                 created = owner_name(params)
@@ -3046,8 +3062,9 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                 return self._json(
                     403, {"error": f"region {region} is not enabled for this account"}
                 )
+            call, _rest = self._principal_calls(info)
             sizes = ecr_sizes.image_sizes(
-                aws_call,
+                call,
                 account,
                 region,
                 repository,
