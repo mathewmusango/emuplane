@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Control-plane entry: start the console (:4570) and the gateway (:4571), or one of them."""
+"""Control-plane entry: one port for the console and the gateway, or one role each."""
 
 from __future__ import annotations
 
@@ -12,8 +12,54 @@ from core.state import *  # noqa: F401,F403
 import roles
 
 
+def all_handler() -> type:
+    """One port: `/api` and `/console` are the console's, every other path is the gateway's."""
+    from gateway import GatewayHandler
+    from web import ControlHandler
+
+    class AllHandler(ControlHandler, GatewayHandler):
+        # The gateway's reader, because an AWS client may send a chunked or `100-continue` body.
+        _read_body = GatewayHandler._read_body
+
+        def log_message(self, fmt: str, *args) -> None:
+            print(f"control: {fmt % args}", flush=True)
+
+        def _serve(self, console, gateway):
+            if is_console_request(self.path):
+                return console(self)
+            return gateway(self)
+
+        def do_GET(self):
+            return self._serve(ControlHandler.do_GET, GatewayHandler.do_GET)
+
+        def do_HEAD(self):
+            return self._serve(ControlHandler.do_GET, GatewayHandler.do_GET)
+
+        def do_POST(self):
+            return self._serve(ControlHandler.do_POST, GatewayHandler.do_GET)
+
+        def do_DELETE(self):
+            return self._serve(ControlHandler.do_DELETE, GatewayHandler.do_GET)
+
+        def do_PUT(self):
+            return self._unsupported()
+
+        do_PATCH = do_PUT
+        do_OPTIONS = do_PUT
+
+        def _unsupported(self):
+            """A method the console never serves: drain the body, then say so."""
+            if is_console_request(self.path):
+                self._body_buffer = None
+                self._read_body()
+                return self._json(405, {"error": "method not allowed"})
+            return GatewayHandler.do_GET(self)
+
+    return AllHandler
+
+
 def endpoints(role: str) -> list[tuple[str, int, type]]:
-    """The servers this role starts: both for `all`, one each for a single role."""
+    """The servers this role starts: one dispatcher for `all`, one each for a single role."""
     if role == "gateway":
         from gateway import GatewayHandler
 
@@ -22,13 +68,7 @@ def endpoints(role: str) -> list[tuple[str, int, type]]:
         from web import ControlHandler
 
         return [("control", CONTROL_PORT, ControlHandler)]
-    from gateway import GatewayHandler
-    from web import ControlHandler
-
-    return [
-        ("control", CONTROL_PORT, ControlHandler),
-        ("gateway", GATEWAY_PORT, GatewayHandler),
-    ]
+    return [("control", CONTROL_PORT, all_handler())]
 
 
 def main() -> None:
@@ -57,9 +97,10 @@ def main() -> None:
         require_emulator_auth()
     load_sessions()
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    plan = endpoints(role)
     servers = [
         ThreadingHTTPServer(("0.0.0.0", port), handler)
-        for _label, port, handler in endpoints(role)
+        for _label, port, handler in plan
     ]
     # The health poll feeds the console's view of the emulator; a gateway-only process has none.
     if role != "gateway":
@@ -81,7 +122,7 @@ def main() -> None:
         threading.Thread(target=server.serve_forever, daemon=True).start()
     bound = ", ".join(
         f"{label} on :{server.server_address[1]}"
-        for server, (label, _port, _handler) in zip(servers, endpoints(role))
+        for server, (label, _port, _handler) in zip(servers, plan)
     )
     print(
         f"control: role {role} ({bound}), "

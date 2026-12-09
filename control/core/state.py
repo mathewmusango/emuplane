@@ -173,6 +173,56 @@ SPA_ROUTES = {"/", "/resources", "/traffic", "/services/catalogue",
               "/Account", "/credentials", "/settings", "/about"}
 # Public login pages: `POST /api/auth/login` mints the session, so this route is the login page.
 PUBLIC_SPA_ROUTES = {"/login", "/signin"}
+# The console sits under a prefix so the public root belongs to the emulator; `/api` stays the control's.
+CONSOLE_PREFIX = os.environ.get("EP_CONSOLE_PATH_PREFIX", "/console").strip().rstrip("/")
+# Top-level names Emuplane answers itself, so a bucket with one of them could never be reached.
+RESERVED_BUCKET_NAMES = frozenset({"api", "console", "health", "readyz", "v2"})
+
+
+def console_path(path: str = "/") -> str:
+    """A console route as the public address: `/login` becomes `/console/login`."""
+    if not path.startswith("/") or path.startswith("//"):
+        return path
+    if not CONSOLE_PREFIX:
+        return path
+    if path == CONSOLE_PREFIX or path.startswith(CONSOLE_PREFIX + "/"):
+        return path
+    return CONSOLE_PREFIX + path
+
+
+def without_console_prefix(path: str) -> str:
+    """The console route behind the public prefix; `/console` itself is `/`."""
+    if CONSOLE_PREFIX and (
+        path == CONSOLE_PREFIX or path.startswith(CONSOLE_PREFIX + "/")
+    ):
+        return path[len(CONSOLE_PREFIX) :] or "/"
+    return path
+
+
+def console_address(base: str = "") -> str:
+    """The console's public URL, with the prefix whether or not `EP_CONSOLE_URL` names it."""
+    base = (base or CONSOLE_URL).rstrip("/")
+    if not CONSOLE_PREFIX:
+        return base
+    if not base:
+        return CONSOLE_PREFIX
+    if base.endswith(CONSOLE_PREFIX):
+        return base
+    return base + CONSOLE_PREFIX
+
+
+def is_console_request(path: str) -> bool:
+    """Whether the one-port dispatcher hands a path to the console instead of the gateway."""
+    path = urlsplit(path).path
+    if path in ("/health", "/readyz"):
+        return True
+    if path == "/api" or path.startswith("/api/"):
+        return True
+    return bool(CONSOLE_PREFIX) and (
+        path == CONSOLE_PREFIX or path.startswith(CONSOLE_PREFIX + "/")
+    )
+
+
 MIME = {
     ".html": "text/html; charset=utf-8",
     ".js": "text/javascript; charset=utf-8",
@@ -198,10 +248,10 @@ ICON_ASSETS = {
 
 # The same icon declaration for the console's `index.html` and the server-rendered auth pages.
 ICON_LINKS = (
-    '<link rel="icon" type="image/png" sizes="512x512" href="/favicon-512.png">'
-    '<link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">'
-    '<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">'
-    '<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">'
+    f'<link rel="icon" type="image/png" sizes="512x512" href="{console_path("/favicon-512.png")}">'
+    f'<link rel="icon" type="image/png" sizes="192x192" href="{console_path("/favicon-192.png")}">'
+    f'<link rel="icon" type="image/png" sizes="32x32" href="{console_path("/favicon-32.png")}">'
+    f'<link rel="apple-touch-icon" sizes="180x180" href="{console_path("/apple-touch-icon.png")}">'
     '<meta name="theme-color" content="#0f141a">'
 )
 SESSION_SECONDS = int(os.environ.get("EP_SESSION_SECONDS", "28800"))
@@ -2361,6 +2411,38 @@ def is_console_route(path: str) -> bool:
     if parts[0] in ("s3", "iam", "ecr"):
         return True
     return len(parts) == 2 and parts[1] in ("home", "create")
+
+
+# Pages the console used to serve at the root, plus the spellings the old server redirected.
+LEGACY_CONSOLE_ROUTES = frozenset({
+    "/signup", "/forgot", "/reset", "/logout",
+    "/classic/services", "/classic/s3", "/classic/users", "/classic/resources",
+    "/classic", "/users", "/services", "/s3",
+})
+CONSOLE_ALIASES = {
+    "/account": "/Account",
+    "/accounts": "/Account",
+    "/onboarding": "/Account",
+    "/favorites": "/services",
+}
+
+
+def console_redirect(path: str) -> str:
+    """The console's address for a page path the root used to serve, or "" when it is not one."""
+    path = urlsplit(path).path.rstrip("/") or "/"
+    if path == "/" or path == "/api" or path.startswith("/api/"):
+        return ""
+    if path in CONSOLE_ALIASES:
+        return console_path(CONSOLE_ALIASES[path])
+    if (
+        path in SPA_ROUTES
+        or path in PUBLIC_SPA_ROUTES
+        or path in LEGACY_CONSOLE_ROUTES
+        or path.startswith("/resources/")
+        or is_console_route(path)
+    ):
+        return console_path(path)
+    return ""
 
 
 def static_asset(url_path: str) -> tuple[bytes, str] | None:

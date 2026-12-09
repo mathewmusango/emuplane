@@ -30,7 +30,7 @@ def test_compose_smoke_boots_the_reader_facing_stack():
     assert "docker-compose.all.yml" in text
     assert "http://127.0.0.1:4570/health" in text
     assert "http://127.0.0.1:4570/readyz" in text
-    assert "http://127.0.0.1:4570/login" in text
+    assert "http://127.0.0.1:4570/console/login" in text
 
 
 def test_every_checkout_keeps_credentials_off_the_disk():

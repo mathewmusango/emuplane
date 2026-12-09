@@ -66,7 +66,7 @@ def main() -> int:
 
     if "--link" in args:
         token = app.mint_reset(record["username"], account_id)
-        base = app.CONSOLE_URL or ""
+        base = app.console_address(app.CONSOLE_URL)
         print(f"{base}/reset?token={token}")
         print(
             f"one-time link for {record['username']} in {account_id}, valid "

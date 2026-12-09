@@ -21,6 +21,7 @@ import SpaceBetween from '@cloudscape-design/components/space-between'
 import Tabs from '@cloudscape-design/components/tabs'
 import Textarea from '@cloudscape-design/components/textarea'
 import { api } from '../api'
+import { consoleUrl } from '../consoleUrl'
 import ConsoleTable from '../components/ConsoleTable'
 import { Shell } from '../components/Shell'
 import { useSession } from '../context'
@@ -1162,7 +1163,7 @@ export function ECRRepositories() {
             selectedItems={selected}
             onSelectionChange={({ detail }) => setSelected(detail.selectedItems)}
             columnDefinitions={[
-              { id: 'name', header: 'Repository name', alwaysVisible: true, sortingField: 'name', width: 190, cell: (item) => <Link href={`/ecr/repositories/${encodeURIComponent(item.name)}?region=${region}`}>{item.name}</Link> },
+              { id: 'name', header: 'Repository name', alwaysVisible: true, sortingField: 'name', width: 190, cell: (item) => <Link href={consoleUrl(`/ecr/repositories/${encodeURIComponent(item.name)}?region=${region}`)}>{item.name}</Link> },
               // The cell's own wrapper is `nowrap` and `white-space` inherits, so the span re-enables
               // wrapping; the address has no spaces, so a zero-width space after each `/` gives it
               // somewhere sensible to break, at a size where a segment fits.

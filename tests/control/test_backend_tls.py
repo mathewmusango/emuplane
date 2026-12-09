@@ -85,29 +85,29 @@ def test_the_scheme_picks_the_connection_and_the_host_carries_the_default_port()
 
 
 def test_verification_is_off_for_the_self_signed_default(monkeypatch):
-    monkeypatch.delenv("EP_BACKEND_TLS_CHECK", raising=False)
+    monkeypatch.delenv("EP_BACKEND_TLS_VERIFY", raising=False)
     context = net._tls_context()
     assert context.verify_mode == ssl.CERT_NONE
     assert context.check_hostname is False
 
 
-def test_check_on_verifies_the_certificate(monkeypatch):
-    monkeypatch.setenv("EP_BACKEND_TLS_CHECK", "on")
+def test_verify_on_checks_the_certificate(monkeypatch):
+    monkeypatch.setenv("EP_BACKEND_TLS_VERIFY", "on")
     context = net._tls_context()
     assert context.verify_mode == ssl.CERT_REQUIRED
     assert context.check_hostname is True
 
 
 def test_a_self_signed_emulator_answers_by_default(monkeypatch, tls_emulator):
-    monkeypatch.delenv("EP_BACKEND_TLS_CHECK", raising=False)
+    monkeypatch.delenv("EP_BACKEND_TLS_VERIFY", raising=False)
     status, _headers, body = signed.request_bytes(
         tls_emulator, "s3", "111111111111", "us-east-1", "GET", "/"
     )
     assert status == 200, body
 
 
-def test_check_on_refuses_a_self_signed_certificate(monkeypatch, tls_emulator):
-    monkeypatch.setenv("EP_BACKEND_TLS_CHECK", "on")
+def test_verify_on_refuses_a_self_signed_certificate(monkeypatch, tls_emulator):
+    monkeypatch.setenv("EP_BACKEND_TLS_VERIFY", "on")
     status, _headers, body = signed.request_bytes(
         tls_emulator, "s3", "111111111111", "us-east-1", "GET", "/"
     )

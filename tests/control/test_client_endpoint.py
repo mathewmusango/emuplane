@@ -5,9 +5,9 @@ from __future__ import annotations
 from conftest import ACCOUNT
 
 
-def test_the_client_endpoint_is_the_gateway_by_default(state, monkeypatch):
+def test_the_client_endpoint_is_the_own_port_by_default(state, monkeypatch):
     monkeypatch.delenv("EP_CLIENT_URL", raising=False)
-    assert state.client_endpoint() == "http://127.0.0.1:4571"
+    assert state.client_endpoint() == "http://127.0.0.1:4570"
 
 
 def test_a_deployment_can_name_the_gateway(state, monkeypatch):

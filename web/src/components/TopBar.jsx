@@ -9,6 +9,7 @@ import {
   Sun,
 } from 'lucide-react'
 import { api } from '../api'
+import { consoleUrl } from '../consoleUrl'
 import { serviceLabel } from '../serviceLabels'
 import {
   enableMultiSession,
@@ -318,7 +319,7 @@ export default function TopBar({
                         setBusy(true)
                         try {
                           await api.switchIdentity(item.token)
-                          window.location.assign('/')
+                          window.location.assign(consoleUrl('/'))
                         } catch {
                           // The token died (signed out elsewhere): forget it.
                           forgetIdentity(item.user, item.account)
@@ -375,7 +376,7 @@ export default function TopBar({
                     onClick={() => {
                       setAccountOpen(false)
                       const opened = window.open(
-                        '/login?add=1&popup=1',
+                        consoleUrl('/login?add=1&popup=1'),
                         'emuplane-add-session',
                         'width=520,height=780',
                       )
@@ -393,7 +394,7 @@ export default function TopBar({
                     <button
                       type="button"
                       className="topbar__box"
-                      onClick={() => window.location.assign('/logout')}
+                      onClick={() => window.location.assign(consoleUrl('/logout'))}
                     >
                       Switch role
                     </button>
@@ -401,7 +402,7 @@ export default function TopBar({
                   <button
                     type="button"
                     className="topbar__signout"
-                    onClick={() => window.location.assign('/logout')}
+                    onClick={() => window.location.assign(consoleUrl('/logout'))}
                   >
                     Sign out
                   </button>

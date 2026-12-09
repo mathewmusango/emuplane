@@ -12,6 +12,7 @@ import { useCollection } from '@cloudscape-design/collection-hooks'
 import { LayoutGrid } from 'lucide-react'
 import { Shell } from '../components/Shell'
 import { docUrl } from '../docs'
+import { consoleUrl } from '../consoleUrl'
 import { serviceHref } from '../serviceRoutes'
 import { serviceLabel } from '../serviceLabels'
 import { ServiceIcon } from '../serviceIcons'
@@ -97,7 +98,7 @@ export default function ServiceCatalogue() {
           )}
           {entry.catalogue ? (
             <Link
-              href={serviceHref(entry.api)}
+              href={consoleUrl(serviceHref(entry.api))}
               onFollow={(event) => {
                 event.preventDefault()
                 navigate(serviceHref(entry.api))

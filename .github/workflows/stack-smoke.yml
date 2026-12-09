@@ -61,7 +61,7 @@ jobs:
           set -euo pipefail
           curl -fsS http://127.0.0.1:4570/health
           curl -fsS http://127.0.0.1:4570/readyz
-          curl -fsS http://127.0.0.1:4570/login | grep -Eqi "emuplane|sign in"
+          curl -fsS http://127.0.0.1:4570/console/login | grep -Eqi "emuplane|sign in"
       - name: Stop the stack
         if: always()
         run: docker compose --env-file .env.all -f docker-compose.all.yml -f smoke-override.yml down -v || true
