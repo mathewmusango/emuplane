@@ -91,6 +91,7 @@ module.exports = {
     },
     'reference/configuration',
     'reference/compatibility',
+    'reference/aws-api',
     'reference/limits',
   ],
 

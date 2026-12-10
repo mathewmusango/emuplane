@@ -13,6 +13,7 @@ them, with the test behind each operation it counts.
 | [Coverage](../coverage/index.md) | every service the emulator advertises, grouped, with its operation and test counts |
 | [Configuration](configuration.md) | every `EP_` setting, its default, and what it does |
 | [Backward compatibility](compatibility.md) | the MiniStack releases in the support window, and what changed between them |
+| [Emulated AWS API](aws-api.md) | the advertised operations as a coarse OpenAPI document |
 | [Limits](limits.md) | what is deliberately not done, and what each gap costs |
 
 The control API's route table is generated from the control's dispatcher and sits
