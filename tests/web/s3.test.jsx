@@ -1994,6 +1994,8 @@ describe('s3', () => {
       const link = screen.getByRole('link', { name: 'Download' })
       expect(link.getAttribute('href')).toContain('/api/s3/object-download?')
       expect(link.getAttribute('href')).toContain('key=reports%2F2026.csv')
+      // The download stays an attachment; only a preview asks for the inline form.
+      expect(link.getAttribute('href')).not.toContain('inline=1')
     } finally {
       vi.stubGlobal('fetch', base)
     }
@@ -2015,6 +2017,7 @@ describe('s3', () => {
       const image = await screen.findByRole('img', { name: 'reports/2026.csv' })
       expect(image.getAttribute('src')).toContain('/api/s3/object-download?')
       expect(image.getAttribute('src')).toContain('key=reports%2F2026.csv')
+      expect(image.getAttribute('src')).toContain('inline=1')
       expect(screen.queryByText('This object is not text')).toBeNull()
       expect(screen.getByText('2.0 KB')).toBeTruthy()
       expect(screen.getAllByText('image/png').length).toBeGreaterThan(0)
@@ -2023,7 +2026,7 @@ describe('s3', () => {
     }
   })
 
-  it('embeds a PDF object from its download URL', async () => {
+  it('embeds a PDF object from its inline URL', async () => {
     pinRegion('us-east-1')
     const base = stubPath('/api/s3/object', {
       ok: true,
@@ -2036,10 +2039,34 @@ describe('s3', () => {
     try {
       await openBucket()
       fireEvent.click(screen.getByRole('link', { name: 'reports/2026.csv' }))
-      const embed = await screen.findByTitle('Preview of reports/2026.csv')
-      expect(embed.tagName).toBe('EMBED')
-      expect(embed.getAttribute('src')).toContain('/api/s3/object-download?')
-      expect(embed.getAttribute('type')).toBe('application/pdf')
+      const frame = await screen.findByTitle('Preview of reports/2026.csv')
+      expect(frame.tagName).toBe('IFRAME')
+      expect(frame.getAttribute('src')).toContain('/api/s3/object-download?')
+      // A frame honours the attachment disposition, so the preview asks for the inline form.
+      expect(frame.getAttribute('src')).toContain('inline=1')
+      expect(screen.queryByText('This object is not text')).toBeNull()
+    } finally {
+      vi.stubGlobal('fetch', base)
+    }
+  })
+
+  it('shows a text object in a pre, with the truncation notice', async () => {
+    pinRegion('us-east-1')
+    const base = stubPath('/api/s3/object', {
+      ok: true,
+      key: 'reports/2026.csv',
+      body: '2026-01-01,10',
+      binary: false,
+      truncated: true,
+      size: 30000,
+      content_type: 'text/csv',
+    })
+    try {
+      await openBucket()
+      fireEvent.click(screen.getByRole('link', { name: 'reports/2026.csv' }))
+      const body = await screen.findByText('2026-01-01,10')
+      expect(body.tagName).toBe('PRE')
+      expect(screen.getByText(/Showing the first 20 000 characters/)).toBeTruthy()
       expect(screen.queryByText('This object is not text')).toBeNull()
     } finally {
       vi.stubGlobal('fetch', base)
