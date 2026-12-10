@@ -13,9 +13,9 @@ a browser; the **gateway** answers anything that signs a request.
 | Control API | `http://localhost:4570/api/…` | `http://emuplane:4570/api/…` | `EP_GATEWAY_URL/api/…` |
 | AWS gateway (emulator) | `http://localhost:4570` | `http://emuplane:4570` | `EP_GATEWAY_URL` |
 
-The role compose (`docker-compose.roles.yml`) names the two services `web` and
-`gateway`, and there the console is on `:4570` while the gateway keeps `:4571`. The
-all-in-one file calls both `emuplane` and serves them on `:4570`.
+The compose file calls the service `emuplane` and serves both halves on `:4570`. The
+split `web` and `gateway` services exist only in the Helm charts, where the gateway
+keeps `:4571`.
 
 The host side publishes **only on loopback** (`127.0.0.1`), so `localhost:4570` is
 the address on the machine running compose. From another machine, use the proxy

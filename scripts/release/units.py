@@ -70,7 +70,7 @@ COMPOSE_FILES = (
     "docker-compose.yml",
     "docker-compose.all.yml",
     "docker-compose.socket.yml",
-    "docker-compose.roles.yml",
+
 )
 
 

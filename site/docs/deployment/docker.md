@@ -14,26 +14,14 @@ cp .env.all.example .env.all
 docker compose --env-file .env.all -f docker-compose.all.yml up -d
 ```
 
-The console answers on `127.0.0.1:4570/console` and the gateway on `127.0.0.1:4570`. Stop it with
+The first-setup job runs once, before the console serves: it creates the emulator's
+store tables and is idempotent, so a restart does not repeat it. The console then answers
+on `127.0.0.1:4570/console` and the gateway on `127.0.0.1:4570`. Stop it with
 `docker compose --env-file .env.all -f docker-compose.all.yml down`; the named volumes
 keep the emulator's data.
 
-  </TabItem>
-  <TabItem value="microservices" label="Microservices">
-
-One image per role, four services — the emulator, its first-setup job, the gateway on
-`4571` and the console on `4570` — the shape a Kubernetes deployment uses.
-
-```bash
-cp .env.all.example .env.roles
-docker compose --env-file .env.roles -f docker-compose.roles.yml up -d
-```
-
-Each role image carries its role in the command (`--role gateway`, `--role web`), the
-same switch `EP_ROLE` sets. The console's own calls, the store included, go through the
-gateway; the gateway talks to the emulator it fronts. It reads the same environment as
-`.env.all.example` and runs on its defaults without one. More moving parts mean more hops, so
-use the all-in-one unless you are splitting the roles on purpose.
+This is the default shape on Docker and Podman. The split-role images remain for the
+Helm charts; there is no compose file that runs them.
 
   </TabItem>
 </Tabs>
@@ -69,20 +57,6 @@ socket:
 
 ```bash
 docker compose --env-file .env.all -f docker-compose.socket.yml up -d
-```
-
-With the role stack, the socket is one override — the mount every shape shares:
-
-```yaml title="socket.override.yml"
-services:
-  ministack:
-    volumes:
-      - "${DOCKER_SOCKET:-/var/run/docker.sock}:/var/run/docker.sock"
-```
-
-```bash
-docker compose --env-file .env.roles -f docker-compose.roles.yml \
-  -f socket.override.yml up -d
 ```
 
 It mounts the runtime's socket at `/var/run/docker.sock` inside the emulator. On Docker that is where it already lives, so nothing else is needed —

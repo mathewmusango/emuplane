@@ -98,8 +98,6 @@ One port is published on loopback only, and the path says which half answers:
 | `/api` | The control API |
 | everything else | The emulator, as the gateway serves it |
 
-The role split (`docker-compose.roles.yml`) publishes the console on `4570` and the
-gateway on `4571` instead.
 
 ## The first account
 
