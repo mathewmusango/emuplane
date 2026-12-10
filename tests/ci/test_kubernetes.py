@@ -115,10 +115,15 @@ def test_the_chart_always_renders_the_three_workloads():
 def test_the_gateway_signs_its_store_at_the_emulator():
     """`127.0.0.1:4571` is the control's own gateway; the store lives in MiniStack."""
     documents = _umbrella()
+    config = next(document for document in documents if document["kind"] == "ConfigMap")
+    assert config["data"]["EP_STORE_URL"] == "http://ministack:4566"
     gateway = _deployment(documents, "emuplane-gateway")
-    pod = gateway["spec"]["template"]["spec"]
-    assert _env(gateway)["EP_STORE_URL"] == "http://ministack:4566"
-    assert any(container["name"] == "wait-for-ministack" for container in pod["initContainers"])
+    refs = gateway["spec"]["template"]["spec"]["containers"][-1]["envFrom"]
+    assert {"configMapRef": {"name": "emuplane-config"}} in refs
+    assert any(
+        container["name"] == "wait-for-ministack"
+        for container in gateway["spec"]["template"]["spec"]["initContainers"]
+    )
 
 
 def test_the_chart_has_no_shape_switch_and_exposes_nothing_by_default():
@@ -154,15 +159,16 @@ def test_argo_cd_renders_the_control_and_the_emulator():
     es = emulator["spec"]
     assert es["destination"]["namespace"] == "ministack"
     emulator_values = yaml.safe_load(es["source"]["helm"]["values"])
-    assert emulator_values["dind"]["enabled"] is True
-    assert emulator_values["service"]["headless"] is True
+    assert emulator_values["ministack"]["dind"]["enabled"] is True
+    assert emulator_values["ministack"]["service"]["headless"] is True
     assert "host" not in emulator_values
-    assert emulator_values["networkPolicy"]["enabled"] is True
-    ingress = emulator_values["networkPolicy"]["ingress"]
+    assert emulator_values["ministack"]["networkPolicy"]["enabled"] is True
+    ingress = emulator_values["ministack"]["networkPolicy"]["ingress"]
     peers = [peer for rule in ingress for peer in rule["from"]]
     assert [peer["podSelector"]["matchLabels"] for peer in peers] == [
         {"emuplane.io/role-gateway": "true", "app.kubernetes.io/part-of": "emuplane"},
         {"emuplane.io/role-bootstrap": "true", "app.kubernetes.io/part-of": "emuplane"},
+        {"emuplane.io/role-console": "true", "app.kubernetes.io/part-of": "emuplane"},
     ]
     assert all(
         peer["namespaceSelector"]["matchLabels"] == {"kubernetes.io/metadata.name": "emuplane"}
@@ -182,9 +188,9 @@ def test_the_emulator_can_be_installed_alone_in_another_cluster():
     assert spec["destination"]["namespace"] == "ministack"
     assert spec["source"]["path"] == "charts/ministack"
     values = yaml.safe_load(spec["source"]["helm"]["values"])
-    assert values["dind"]["enabled"] is True
-    assert values["service"]["headless"] is True
-    assert values["networkPolicy"]["enabled"] is True
+    assert values["ministack"]["dind"]["enabled"] is True
+    assert values["ministack"]["service"]["headless"] is True
+    assert values["ministack"]["networkPolicy"]["enabled"] is True
     assert spec["syncPolicy"]["managedNamespaceMetadata"]["labels"] == {
         "pod-security.kubernetes.io/enforce": "privileged"
     }
@@ -361,6 +367,155 @@ def test_ministack_can_expose_its_service_on_a_gateway():
         if document["kind"] == "HTTPRoute" and document["metadata"]["name"] == "emulator-api"
     )
     assert rendered["spec"]["hostnames"] == ["ministack.example.com"]
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_ministack_ingress_exposure_routes_one_host_and_tls():
+    """The emulator chart carries the same four exposure types as the control chart."""
+    documents = _helm_template(
+        MINISTACK,
+        "emulator",
+        "--namespace",
+        "ministack",
+        "--set",
+        "exposure.type=ingress",
+        "--set",
+        "exposure.host=ministack.example.com",
+        "--set",
+        "exposure.pathPrefix=/ministack",
+        "--set",
+        "exposure.ingress.className=nginx",
+        "--set",
+        "exposure.tls.enabled=true",
+        "--set",
+        "exposure.tls.secretName=emulator-tls",
+    )
+    service = next(
+        document
+        for document in documents
+        if document["kind"] == "Service" and document["metadata"]["name"] == "emulator-api"
+    )
+    assert service["spec"]["type"] == "ClusterIP"
+    ingress = next(document for document in documents if document["kind"] == "Ingress")
+    assert ingress["spec"]["ingressClassName"] == "nginx"
+    assert ingress["spec"]["rules"] == [
+        {
+            "host": "ministack.example.com",
+            "http": {
+                "paths": [
+                    {
+                        "path": "/ministack",
+                        "pathType": "Prefix",
+                        "backend": {
+                            "service": {"name": "emulator-api", "port": {"number": 4566}}
+                        },
+                    }
+                ]
+            },
+        }
+    ]
+    assert ingress["spec"]["tls"] == [
+        {"hosts": ["ministack.example.com"], "secretName": "emulator-tls"}
+    ]
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_ministack_cilium_policy_ships_the_same_defaults():
+    """`provider: cilium` ships the control peers and DNS, not an empty block."""
+    documents = _helm_template(
+        MINISTACK,
+        "ministack",
+        "--namespace",
+        "ministack",
+        "--set",
+        "ministack.networkPolicy.enabled=true",
+        "--set",
+        "ministack.networkPolicy.provider=cilium",
+    )
+    policy = next(document for document in documents if document["kind"] == "CiliumNetworkPolicy")
+    assert len(policy["spec"]["ingress"]) == 3
+    assert {
+        "toPorts": [
+            {"ports": [{"port": "53", "protocol": "UDP"}, {"port": "53", "protocol": "TCP"}]}
+        ]
+    } in policy["spec"]["egress"]
+    labels = [
+        peer["matchLabels"]
+        for rule in policy["spec"]["ingress"]
+        for peer in rule["fromEndpoints"]
+    ]
+    assert labels == [
+        {"k8s:app.kubernetes.io/part-of": "emuplane", "k8s:emuplane.io/role-gateway": "true"},
+        {"k8s:app.kubernetes.io/part-of": "emuplane", "k8s:emuplane.io/role-bootstrap": "true"},
+        {"k8s:app.kubernetes.io/part-of": "emuplane", "k8s:emuplane.io/role-console": "true"},
+    ]
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_the_emulator_install_carries_the_cilium_shape():
+    """The split install admits the gateway, bootstrap and console in both policy shapes."""
+    values = _load(INSTALLS / "ministack/helm/values.yaml")
+    cilium = values["ministack"]["networkPolicy"]["cilium"]
+    labels = [peer["matchLabels"] for rule in cilium["ingress"] for peer in rule["fromEndpoints"]]
+    assert labels == [
+        {
+            "k8s:io.kubernetes.pod.namespace": "emuplane",
+            "k8s:app.kubernetes.io/part-of": "emuplane",
+            "k8s:emuplane.io/role-gateway": "true",
+        },
+        {
+            "k8s:io.kubernetes.pod.namespace": "emuplane",
+            "k8s:app.kubernetes.io/part-of": "emuplane",
+            "k8s:emuplane.io/role-bootstrap": "true",
+        },
+        {
+            "k8s:io.kubernetes.pod.namespace": "emuplane",
+            "k8s:app.kubernetes.io/part-of": "emuplane",
+            "k8s:emuplane.io/role-console": "true",
+        },
+    ]
+    assert any(
+        rule.get("toPorts") == [{"ports": [{"port": "443", "protocol": "TCP"}]}]
+        for rule in cilium["egress"]
+    ), "the install does not let dind pull images"
+
+    documents = _helm_template(
+        MINISTACK,
+        "ministack",
+        "--namespace",
+        "ministack",
+        "-f",
+        str(INSTALLS / "ministack/helm/values.yaml"),
+        "--set",
+        "ministack.networkPolicy.provider=cilium",
+    )
+    policy = next(document for document in documents if document["kind"] == "CiliumNetworkPolicy")
+    assert len(policy["spec"]["ingress"]) == 3, "the install does not admit the control in Cilium"
+    egress = policy["spec"]["egress"]
+    # dind is on in the install, so the registry reaches the world on 443.
+    assert any(
+        rule.get("toPorts") == [{"ports": [{"port": "443", "protocol": "TCP"}]}]
+        for rule in egress
+    )
+    assert any(
+        rule.get("toPorts")
+        == [{"ports": [{"port": "53", "protocol": "UDP"}, {"port": "53", "protocol": "TCP"}]}]
+        for rule in egress
+    )
+
+    default = _helm_template(
+        MINISTACK,
+        "ministack",
+        "--namespace",
+        "ministack",
+        "-f",
+        str(INSTALLS / "ministack/helm/values.yaml"),
+    )
+    policy = next(document for document in default if document["kind"] == "NetworkPolicy")
+    assert any(
+        rule.get("ports") == [{"protocol": "TCP", "port": 443}] and "to" not in rule
+        for rule in policy["spec"]["egress"]
+    ), "dind does not reach the world"
 
 
 def _umbrella_exposure(*settings):
@@ -548,7 +703,7 @@ def test_a_cilium_provider_renders_a_cilium_policy():
                 "--namespace",
                 "ministack",
                 "--set",
-                "networkPolicy.enabled=true",
+                "ministack.networkPolicy.enabled=true",
                 *settings,
             ],
             capture_output=True,
@@ -564,9 +719,9 @@ def test_a_cilium_provider_renders_a_cilium_policy():
     )
     rendered = documents(
         "--set",
-        "networkPolicy.provider=cilium",
+        "ministack.networkPolicy.provider=cilium",
         "--set-json",
-        "networkPolicy.cilium.ingress=" + rules,
+        "ministack.networkPolicy.cilium.ingress=" + rules,
     )
     policy = next(document for document in rendered if document["kind"] == "CiliumNetworkPolicy")
     assert policy["apiVersion"] == "cilium.io/v2"
@@ -580,9 +735,9 @@ def test_a_cilium_provider_renders_a_cilium_policy():
 
     cluster = documents(
         "--set",
-        "networkPolicy.provider=cilium",
+        "ministack.networkPolicy.provider=cilium",
         "--set",
-        "networkPolicy.cilium.policyType=CiliumClusterwideNetworkPolicy",
+        "ministack.networkPolicy.cilium.policyType=CiliumClusterwideNetworkPolicy",
     )
     policy = next(
         document for document in cluster if document["kind"] == "CiliumClusterwideNetworkPolicy"
@@ -596,8 +751,15 @@ def test_a_cilium_provider_renders_a_cilium_policy():
     assert "NetworkPolicy" in kinds
     assert "CiliumNetworkPolicy" not in kinds
 
-    # An explicit empty list is honoured (isolation), so `hasKey` must not swallow it.
-    empty = documents("--set", "networkPolicy.provider=cilium")
+    # An explicit empty list is rendered as isolation.
+    empty = documents(
+        "--set",
+        "ministack.networkPolicy.provider=cilium",
+        "--set-json",
+        "ministack.networkPolicy.cilium.ingress=[]",
+        "--set-json",
+        "ministack.networkPolicy.cilium.egress=[]",
+    )
     policy = next(document for document in empty if document["kind"] == "CiliumNetworkPolicy")
     assert policy["spec"]["ingress"] == []
     assert policy["spec"]["egress"] == []
@@ -637,9 +799,10 @@ def test_the_mail_password_can_come_from_its_own_secret():
     assert "EP_MAIL_PASSWORD" in secret["stringData"]
     for name in ("emuplane-web", "emuplane-gateway"):
         deployment = _deployment(generated, name)
+        container = deployment["spec"]["template"]["spec"]["containers"][0]
         assert all(
             item["name"] != "EP_MAIL_PASSWORD"
-            for item in deployment["spec"]["template"]["spec"]["containers"][0]["env"]
+            for item in (container.get("env") or [])
         ), name
 
     external = _umbrella(
@@ -688,7 +851,7 @@ def test_the_whole_mail_config_can_come_from_an_existing_secret():
     for name in ("emuplane-web", "emuplane-gateway"):
         container = _deployment(documents, name)["spec"]["template"]["spec"]["containers"][0]
         assert {"secretRef": {"name": "smtp-all"}} in container["envFrom"], name
-        assert all(item["name"] != "EP_MAIL_PASSWORD" for item in container["env"]), name
+        assert all(item["name"] != "EP_MAIL_PASSWORD" for item in (container.get("env") or [])), name
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
@@ -785,9 +948,10 @@ def test_ministack_can_run_dind_behind_a_headless_service():
     """The containerd-node path: a privileged dind sidecar and a Service with no port list."""
     chart = MINISTACK
     values = _load(chart / "values.yaml")
-    assert values["dind"]["enabled"] is False
-    assert values["service"]["headless"] is True
-    assert values["host"] == ""
+    assert values["ministack"]["dind"]["enabled"] is False
+    assert values["ministack"]["service"]["headless"] is True
+    assert "host" not in values
+    assert values["exposure"]["host"] == ""
     template = (chart / "templates/statefulset.yaml.tpl").read_text()
     assert "privileged: true" in template
     assert "docker-init" in template
@@ -797,29 +961,39 @@ def test_ministack_can_run_dind_behind_a_headless_service():
     assert "DOCKER_TLS_CERTDIR" not in template
     service = (chart / "templates/service.yaml.tpl").read_text()
     assert "clusterIP: None" in service
-    assert ".Values.service.headless" in service
+    assert "$v.service.headless" in service
     # ClusterIP or headless only: a routable Service is the deployment's own.
     assert "type:" not in service
     assert "loadBalancerIP" not in service
-    assert set(values["service"]) == {"headless", "annotations"}
+    assert set(values["ministack"]["service"]) == {"headless", "annotations"}
 
 
 def test_ministack_exposes_the_usual_helm_escape_hatches():
     chart = MINISTACK
     values = _load(chart / "values.yaml")
-    assert values["image"]["pullPolicy"] == "IfNotPresent"
-    assert values["imagePullSecrets"] == []
-    assert values["extraEnv"] == []
-    assert values["extraEnvFrom"] == []
-    assert values["nodeSelector"] == {"kubernetes.io/os": "linux"}
-    assert values["tolerations"] == []
-    assert values["affinity"] == {}
-    assert values["priorityClassName"] == ""
-    assert values["networkPolicy"]["ingress"] == []
-    assert values["networkPolicy"]["policyTypes"] == ["Ingress", "Egress"]
-    assert values["networkPolicy"]["egress"]
+    assert values["ministack"]["image"]["pullPolicy"] == "IfNotPresent"
+    assert values["ministack"]["commonLabels"] == {}
+    assert values["ministack"]["podLabels"] == {}
+    assert values["ministack"]["imagePullSecrets"] == []
+    assert values["ministack"]["extraEnv"] == []
+    assert values["ministack"]["extraEnvFrom"] == []
+    assert values["ministack"]["nodeSelector"] == {"kubernetes.io/os": "linux"}
+    assert values["ministack"]["tolerations"] == []
+    assert values["ministack"]["affinity"] == {}
+    assert values["ministack"]["priorityClassName"] == ""
+    assert [
+        rule["from"][0]["podSelector"]["matchLabels"]
+        for rule in values["ministack"]["networkPolicy"]["ingress"]
+    ] == [
+        {"emuplane.io/role-gateway": "true", "app.kubernetes.io/part-of": "emuplane"},
+        {"emuplane.io/role-bootstrap": "true", "app.kubernetes.io/part-of": "emuplane"},
+        {"emuplane.io/role-console": "true", "app.kubernetes.io/part-of": "emuplane"},
+    ]
+    assert values["ministack"]["networkPolicy"]["policyTypes"] == ["Ingress", "Egress"]
+    assert values["ministack"]["networkPolicy"]["egress"]
     template = (chart / "templates/statefulset.yaml.tpl").read_text()
     for key in (
+        "podLabels",
         "imagePullSecrets",
         "priorityClassName",
         "nodeSelector",
@@ -831,9 +1005,10 @@ def test_ministack_exposes_the_usual_helm_escape_hatches():
     ):
         assert key in template, key
     policy = (chart / "templates/networkpolicy.yaml.tpl").read_text()
-    assert ".Values.networkPolicy.ingress" in policy
-    assert ".Values.networkPolicy.egress" in policy
-    assert ".Values.networkPolicy.policyTypes" in policy
+    assert "$v.networkPolicy" in policy
+    assert "$policy.ingress" in policy
+    assert "$policy.egress" in policy
+    assert "$policy.policyTypes" in policy
 
 
 def test_the_published_charts_have_no_enable_switch():
@@ -856,7 +1031,7 @@ def test_ministack_renders_the_dind_pod_and_the_headless_service():
             "--namespace",
             "ministack",
             "--set",
-            "dind.enabled=true",
+            "ministack.dind.enabled=true",
             "--set",
             "service.headless=true",
         ],
@@ -875,10 +1050,56 @@ def test_ministack_renders_the_dind_pod_and_the_headless_service():
     assert containers["dind"]["securityContext"]["privileged"] is True
     env = {item["name"]: item.get("value") for item in containers["ministack"]["env"]}
     assert env["DOCKER_HOST"] == "unix:///var/run/docker.sock"
-    # No `host` set: the chart names the Service in the release namespace.
+    # No exposure: the chart names the Service in the release namespace.
     assert env["MINISTACK_HOST"] == "ministack.ministack.svc.cluster.local"
     mounts = {mount["name"]: mount["mountPath"] for mount in containers["ministack"]["volumeMounts"]}
     assert mounts["docker-sock"] == "/var/run"
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_ministack_advertises_the_exposure_host_when_enabled():
+    """`exposure.host` is `MINISTACK_HOST`; without exposure, the Service DNS name."""
+
+    def host(*settings):
+        documents = _helm_template(MINISTACK, "ministack", "--namespace", "ministack", *settings)
+        statefulset = next(document for document in documents if document["kind"] == "StatefulSet")
+        env = {
+            item["name"]: item.get("value")
+            for item in statefulset["spec"]["template"]["spec"]["containers"][0]["env"]
+        }
+        return env["MINISTACK_HOST"]
+
+    assert host() == "ministack.ministack.svc.cluster.local"
+    assert (
+        host(
+            "--set",
+            "exposure.type=loadBalancer",
+            "--set",
+            "exposure.host=emulator.example.com",
+        )
+        == "emulator.example.com"
+    )
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_ministack_common_labels_and_pod_labels_land_where_asked():
+    """`commonLabels` is on every resource; `podLabels` only on the pod, never a selector."""
+    documents = _helm_template(
+        MINISTACK,
+        "ministack",
+        "--namespace",
+        "ministack",
+        "--set-json",
+        'ministack.commonLabels={"team":"platform"}',
+        "--set-json",
+        'ministack.podLabels={"tier":"emulator"}',
+    )
+    statefulset = next(document for document in documents if document["kind"] == "StatefulSet")
+    assert statefulset["metadata"]["labels"]["team"] == "platform"
+    pod = statefulset["spec"]["template"]["metadata"]["labels"]
+    assert pod["team"] == "platform"
+    assert pod["tier"] == "emulator"
+    assert "tier" not in statefulset["spec"]["selector"]["matchLabels"]
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
@@ -891,7 +1112,7 @@ def test_the_dind_sidecar_is_marked_on_the_pod():
         return statefulset["spec"]["template"]["metadata"]["labels"]
 
     assert "emuplane.io/dind" not in pod_labels()
-    assert pod_labels("--set", "dind.enabled=true")["emuplane.io/dind"] == "true"
+    assert pod_labels("--set", "ministack.dind.enabled=true")["emuplane.io/dind"] == "true"
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
@@ -901,7 +1122,7 @@ def test_ministack_service_is_cluster_ip_or_headless():
     for settings, headless in (
         ((), True),
         (("--set", "service.type=LoadBalancer"), True),
-        (("--set", "service.headless=false"), False),
+        (("--set", "ministack.service.headless=false"), False),
     ):
         result = subprocess.run(
             [shutil.which("helm"), "template", "ministack", str(chart), *settings],
@@ -940,7 +1161,7 @@ def test_ministack_can_create_and_label_its_namespace():
     assert not any(document["kind"] == "Namespace" for document in render())
     namespace = next(
         document
-        for document in render("--set", "namespace.create=true")
+        for document in render("--set", "ministack.namespace.create=true")
         if document["kind"] == "Namespace"
     )
     assert namespace["metadata"]["name"] == "ministack"
@@ -967,13 +1188,13 @@ def test_ministack_apparmor_is_a_value():
         return statefulset["spec"]["template"]["spec"]["securityContext"]
 
     assert "appArmorProfile" not in security_context()
-    assert security_context("--set", "appArmorProfile=RuntimeDefault")["appArmorProfile"] == {
+    assert security_context("--set", "ministack.appArmorProfile=RuntimeDefault")["appArmorProfile"] == {
         "type": "RuntimeDefault"
     }
-    assert security_context("--set", "appArmorProfile=Unconfined")["appArmorProfile"] == {
+    assert security_context("--set", "ministack.appArmorProfile=Unconfined")["appArmorProfile"] == {
         "type": "Unconfined"
     }
-    assert "appArmorProfile" not in security_context("--set", "appArmorProfile=")
+    assert "appArmorProfile" not in security_context("--set", "ministack.appArmorProfile=")
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
@@ -986,23 +1207,23 @@ def test_ministack_renders_the_escape_hatches():
             "ministack",
             str(chart),
             "--set",
-            "image.pullPolicy=Always",
+            "ministack.image.pullPolicy=Always",
             "--set",
-            "imagePullSecrets[0].name=regcred",
+            "ministack.imagePullSecrets[0].name=regcred",
             "--set",
-            "priorityClassName=high",
+            "ministack.priorityClassName=high",
             "--set",
-            "nodeSelector.disk=ssd",
+            "ministack.nodeSelector.disk=ssd",
             "--set",
-            "extraEnv[0].name=USE_SSL",
+            "ministack.extraEnv[0].name=USE_SSL",
             "--set-string",
-            "extraEnv[0].value=1",
+            "ministack.extraEnv[0].value=1",
             "--set",
-            "extraEnvFrom[0].configMapRef.name=extra",
+            "ministack.extraEnvFrom[0].configMapRef.name=extra",
             "--set",
-            "networkPolicy.enabled=true",
+            "ministack.networkPolicy.enabled=true",
             "--set-json",
-            'networkPolicy.ingress=[{"from":[{"namespaceSelector":{"matchLabels":{"kubernetes.io/metadata.name":"emuplane"}},"podSelector":{"matchLabels":{"app.kubernetes.io/name":"gateway"}}}],"ports":[{"protocol":"TCP","port":4566}]}]',
+            'ministack.networkPolicy.ingress=[{"from":[{"namespaceSelector":{"matchLabels":{"kubernetes.io/metadata.name":"emuplane"}},"podSelector":{"matchLabels":{"app.kubernetes.io/name":"gateway"}}}],"ports":[{"protocol":"TCP","port":4566}]}]',
         ],
         capture_output=True,
         text=True,
@@ -1156,9 +1377,9 @@ def test_the_split_policies_cross_the_namespace():
         MINISTACK,
         "ministack",
         "--set",
-        "networkPolicy.enabled=true",
+        "ministack.networkPolicy.enabled=true",
         "--set-json",
-        'networkPolicy.ingress=[{"from":[{"namespaceSelector":{"matchLabels":{"kubernetes.io/metadata.name":"emuplane"}},"podSelector":{"matchLabels":{"emuplane.io/role-gateway":"true","app.kubernetes.io/part-of":"emuplane"}}}],"ports":[{"protocol":"TCP","port":4566}]}]',
+        'ministack.networkPolicy.ingress=[{"from":[{"namespaceSelector":{"matchLabels":{"kubernetes.io/metadata.name":"emuplane"}},"podSelector":{"matchLabels":{"emuplane.io/role-gateway":"true","app.kubernetes.io/part-of":"emuplane"}}}],"ports":[{"protocol":"TCP","port":4566}]}]',
     )
     policy = next(document for document in documents if document["kind"] == "NetworkPolicy")
     allowed = [
@@ -1204,7 +1425,11 @@ def test_the_umbrella_does_not_bundle_the_emulator():
     assert "emulator" not in values["global"]
 
     split = _load(INSTALLS / "ministack/helm/values.yaml")
-    peers = [peer for rule in split["networkPolicy"]["ingress"] for peer in rule["from"]]
+    peers = [
+        peer
+        for rule in split["ministack"]["networkPolicy"]["ingress"]
+        for peer in rule["from"]
+    ]
     assert all(
         peer["namespaceSelector"]["matchLabels"] == {"kubernetes.io/metadata.name": "emuplane"}
         for peer in peers
@@ -1236,8 +1461,12 @@ def test_the_umbrella_derives_its_addresses_and_has_one_config_pair():
         return _helm_template(UMBRELLA, "e", *settings)
 
     generated = render("--set", "global.backend.host=ministack:4566")
+    config = next(document for document in generated if document["kind"] == "ConfigMap")
+    assert config["data"]["EP_STORE_URL"] == "http://ministack:4566"
     gateway = _deployment(generated, "emuplane-gateway")
-    assert _env(gateway)["EP_STORE_URL"] == "http://ministack:4566"
+    assert {"configMapRef": {"name": "e-config"}} in gateway["spec"]["template"]["spec"][
+        "containers"
+    ][-1]["envFrom"]
     web = _deployment(generated, "emuplane-web")
     assert _env(web)["EP_CLIENT_URL"] == "http://emuplane-gateway:4571"
     # Empty names render <release>-config / <release>-secrets (release `e`).
@@ -1287,8 +1516,8 @@ def test_the_umbrella_derives_its_addresses_and_has_one_config_pair():
 
     # `global.backend.ssl.enabled` makes the URL https, and `global.backend.ssl.verify` turns verification on.
     secure = render("--set", "global.backend.host=ministack:4566", "--set", "global.backend.ssl.enabled=true")
-    assert _env(_deployment(secure, "emuplane-gateway"))["EP_STORE_URL"] == ("https://ministack:4566")
     config = next(document for document in secure if document["kind"] == "ConfigMap")
+    assert config["data"]["EP_STORE_URL"] == "https://ministack:4566"
     assert config["data"]["EP_BACKEND_TLS_VERIFY"] == "off"
     checked = render(
         "--set",
@@ -1439,7 +1668,7 @@ def test_every_chart_carries_a_timezone():
     """One IANA default, and every rendered workload actually exports TZ."""
     values = {chart.name: _load(chart / "values.yaml") for chart in _charts()}
     assert values["emuplane"]["global"]["timezone"] == "UTC"
-    assert values["ministack"]["timezone"] == "UTC"
+    assert values["ministack"]["ministack"]["timezone"] == "UTC"
     umbrella = "".join(
         path.read_text(encoding="utf-8") for path in (UMBRELLA / "templates").glob("*.tpl")
     )
@@ -1607,7 +1836,7 @@ def test_each_namespace_gets_the_admission_it_needs():
     assert admission(INSTALLS / "emuplane/argo-cd/application.yaml") == "baseline"
     assert admission(INSTALLS / "ministack/argo-cd/application.yaml") == "privileged"
     values = _load(MINISTACK / "values.yaml")
-    assert values["namespace"]["podSecurityEnforce"] == "privileged"
+    assert values["ministack"]["namespace"]["podSecurityEnforce"] == "privileged"
 
 
 def test_the_umbrella_has_one_policy_source():
@@ -1719,8 +1948,8 @@ def test_the_cilium_provider_ships_the_same_least_privilege_defaults():
         assert dns in policy["spec"]["egress"]
 
 
-def test_the_console_reaches_the_emulator_only_through_the_gateway():
-    """The console is a client: it waits for the gateway, and MiniStack does not admit it."""
+def test_the_console_calls_through_the_gateway_and_reads_the_store_directly():
+    """The console's client calls go through the gateway; its store reads are direct."""
     web = (UMBRELLA / "templates/web.yaml.tpl").read_text(encoding="utf-8")
     assert 'socket.create_connection(("emuplane-gateway", 4571)' in web
     assert "wait-for-ministack" not in web
@@ -1729,11 +1958,75 @@ def test_the_console_reaches_the_emulator_only_through_the_gateway():
     assert all(
         peer["podSelector"]["matchLabels"]["emuplane.io/role-gateway"] == "true"
         for peer in peers
-    ), "the console's only egress peer is the gateway"
-    ingress = _load(INSTALLS / "ministack/helm/values.yaml")["networkPolicy"]["ingress"]
+    ), "the console's client egress peer is the gateway"
+    ingress = _load(INSTALLS / "ministack/helm/values.yaml")["ministack"]["networkPolicy"]["ingress"]
     peers = [peer for rule in ingress for peer in rule.get("from", [])]
     assert [peer["podSelector"]["matchLabels"] for peer in peers] == [
         {"emuplane.io/role-gateway": "true", "app.kubernetes.io/part-of": "emuplane"},
         {"emuplane.io/role-bootstrap": "true", "app.kubernetes.io/part-of": "emuplane"},
+        {"emuplane.io/role-console": "true", "app.kubernetes.io/part-of": "emuplane"},
     ]
-    assert len(peers) == 2, "the gateway and the bootstrap Job are the only admitted peers"
+    assert len(peers) == 3, "the console reads the store; the gateway and Job reach the emulator"
+
+
+def test_each_workload_carries_its_networkpolicy_defaults():
+    """Every workload's policy is a value pair in `values.yaml`, in both syntaxes."""
+    values = _load(UMBRELLA / "values.yaml")
+    for name in ("web", "gateway", "bootstrap"):
+        block = values[name]["networkPolicy"]
+        assert "ingress" in block and "egress" in block, name
+        assert "ingress" in block["cilium"] and "egress" in block["cilium"], name
+
+    gateway_egress = values["gateway"]["networkPolicy"]["egress"]
+    assert gateway_egress[0]["ports"] == [{"protocol": "TCP", "port": 4566}]
+    assert gateway_egress[0]["to"][0]["podSelector"]["matchLabels"][
+        "emuplane.io/role-emulator"
+    ] == "true"
+    bootstrap_egress = values["bootstrap"]["networkPolicy"]["egress"]
+    assert bootstrap_egress[0]["ports"] == [{"protocol": "TCP", "port": 4566}]
+
+
+def test_the_exposure_block_is_the_only_public_host():
+    """`exposure.host` names the one public host; there is no `global.host` duplicate."""
+    values = _load(UMBRELLA / "values.yaml")
+    assert "host" not in values["global"]
+    assert values["exposure"]["host"] == ""
+    helper = (UMBRELLA / "templates" / "_helpers.tpl").read_text(encoding="utf-8")
+    assert 'dig "host" "" (.Values.global' not in helper
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_the_store_url_reaches_every_workload():
+    """The shared ConfigMap carries EP_STORE_URL, and all three workloads mount it."""
+    documents = _umbrella()
+    config = next(document for document in documents if document["kind"] == "ConfigMap")
+    assert config["data"]["EP_STORE_URL"] == "http://ministack:4566"
+    refs = {
+        name: _deployment(documents, name)["spec"]["template"]["spec"]["containers"][-1][
+            "envFrom"
+        ]
+        for name in ("emuplane-web", "emuplane-gateway")
+    }
+    for name, env_from in refs.items():
+        assert {"configMapRef": {"name": "emuplane-config"}} in env_from, name
+    job = next(document for document in documents if document["kind"] == "Job")
+    assert {"configMapRef": {"name": "emuplane-config"}} in job["spec"]["template"][
+        "spec"
+    ]["containers"][-1]["envFrom"]
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_the_emulator_auth_is_a_value():
+    """The emulator authenticates by default; `auth.enabled` is the switch."""
+
+    def auth(*settings):
+        documents = _helm_template(MINISTACK, "ministack", "--namespace", "ministack", *settings)
+        statefulset = next(document for document in documents if document["kind"] == "StatefulSet")
+        env = {
+            item["name"]: item.get("value")
+            for item in statefulset["spec"]["template"]["spec"]["containers"][0]["env"]
+        }
+        return env["AUTH"]
+
+    assert auth() == "true"
+    assert auth("--set", "ministack.auth.enabled=false") == "false"

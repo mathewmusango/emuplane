@@ -5,15 +5,27 @@ its persistent volume. The chart installs the emulator in its own namespace; the
 [`emuplane`](https://artifacthub.io/packages/helm/emuplane/emuplane) control chart points at
 it through `global.backend.host`.
 
-`dind.enabled=true` starts a privileged Docker daemon for the container-backed services
+`ministack.dind.enabled=true` starts a privileged Docker daemon for the container-backed services
 (ECS, EKS, RDS, DocumentDB, ElastiCache), so its namespace needs the `privileged` admission
-level.
+level. `ministack.auth.enabled` (default `true`) is the emulator's own request
+authentication, on because Emuplane's gateway fronts it. The `ministack.networkPolicy.ingress`
+defaults admit the control's gateway, bootstrap and console pods in the same namespace, in
+both the default and Cilium shapes; the console reads the store directly, while its client
+calls go through the gateway. A split install adds the `namespaceSelector`.
+
+## Exposure
+
+`exposure.type` is `none` (the headless Service only), `loadBalancer`, `gateway` (a Gateway
+API Gateway + HTTPRoute), or `ingress` (one Ingress, any controller). Each adds a reachable
+`<release>-api` Service; `exposure.host` is the public host and `exposure.pathPrefix` (default
+`/`) is the path it serves. `exposure.ingress.className`/`annotations` configure the Ingress;
+`exposure.tls` terminates at the Gateway or names an Ingress Secret in the release namespace.
 
 ## Prerequisites
 
 - A Kubernetes cluster
 - Helm 3
-- A namespace that may run the `docker:dind` sidecar, when `dind.enabled=true`
+- A namespace that may run the `docker:dind` sidecar, when `ministack.dind.enabled=true`
 
 ## Usage
 
@@ -28,15 +40,14 @@ well as via a traditional [Helm repository](https://helm.sh/docs/topics/chart_re
 ```console
 helm install ministack oci://ghcr.io/mathewmusango/charts/ministack \
   --namespace ministack --create-namespace --take-ownership \
-  --set namespace.create=true \
-  --set persistence.enabled=true
+  --set ministack.namespace.create=true
 ```
 
 Pin a version with `--version X.Y.Z`, or install from the Helm repository with
 `helm repo add emuplane https://mathewmusango.github.io/emuplane/charts`.
 
-`namespace.create=true` labels the namespace `privileged`; `--take-ownership` adopts one that
-already exists.
+`ministack.namespace.create=true` labels the namespace `privileged`; `--take-ownership`
+adopts one that already exists.
 
 ## Configuration
 

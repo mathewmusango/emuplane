@@ -23,48 +23,102 @@ spec:
     helm:
       releaseName: ministack
       values: |
-        dind:
-          enabled: true
-        service:
-          headless: true
-        terminationGracePeriodSeconds: 60
-        appArmorProfile: ""
-        networkPolicy:
-          enabled: true
-          ingress:
-            - from:
-                - namespaceSelector:
-                    matchLabels:
-                      kubernetes.io/metadata.name: emuplane
-                  podSelector:
-                    matchLabels:
-                      emuplane.io/role-gateway: "true"
-                      app.kubernetes.io/part-of: emuplane
-              ports:
-                - protocol: TCP
-                  port: 4566
-            - from:
-                - namespaceSelector:
-                    matchLabels:
-                      kubernetes.io/metadata.name: emuplane
-                  podSelector:
-                    matchLabels:
-                      emuplane.io/role-bootstrap: "true"
-                      app.kubernetes.io/part-of: emuplane
-              ports:
-                - protocol: TCP
-                  port: 4566
-        # EKS, ECS, RDS, ElastiCache and DocumentDB pull images, so the dind
-        # sidecar needs the registry on 443.
-          egress:
-            - ports:
-                - protocol: TCP
-                  port: 443
-            - ports:
-                - protocol: UDP
-                  port: 53
-                - protocol: TCP
-                  port: 53
+        ministack:
+          appArmorProfile: ""
+          networkPolicy:
+            enabled: true
+            ingress:
+              - from:
+                  - namespaceSelector:
+                      matchLabels:
+                        kubernetes.io/metadata.name: emuplane
+                    podSelector:
+                      matchLabels:
+                        emuplane.io/role-gateway: "true"
+                        app.kubernetes.io/part-of: emuplane
+                ports:
+                  - protocol: TCP
+                    port: 4566
+              - from:
+                  - namespaceSelector:
+                      matchLabels:
+                        kubernetes.io/metadata.name: emuplane
+                    podSelector:
+                      matchLabels:
+                        emuplane.io/role-bootstrap: "true"
+                        app.kubernetes.io/part-of: emuplane
+                ports:
+                  - protocol: TCP
+                    port: 4566
+              # The console reads the store directly (EP_STORE_URL).
+              - from:
+                  - namespaceSelector:
+                      matchLabels:
+                        kubernetes.io/metadata.name: emuplane
+                    podSelector:
+                      matchLabels:
+                        emuplane.io/role-console: "true"
+                        app.kubernetes.io/part-of: emuplane
+                ports:
+                  - protocol: TCP
+                    port: 4566
+            # EKS, ECS, RDS, ElastiCache and DocumentDB pull images, so the dind
+            # sidecar needs the registry on 443.
+            egress:
+              - ports:
+                  - protocol: TCP
+                    port: 443
+              - ports:
+                  - protocol: UDP
+                    port: 53
+                  - protocol: TCP
+                    port: 53
+            # The same rules in Cilium's shape, for networkPolicy.provider=cilium.
+            cilium:
+              ingress:
+                - fromEndpoints:
+                    - matchLabels:
+                        k8s:io.kubernetes.pod.namespace: emuplane
+                        k8s:app.kubernetes.io/part-of: emuplane
+                        k8s:emuplane.io/role-gateway: "true"
+                  toPorts:
+                    - ports:
+                        - port: "4566"
+                          protocol: TCP
+                - fromEndpoints:
+                    - matchLabels:
+                        k8s:io.kubernetes.pod.namespace: emuplane
+                        k8s:app.kubernetes.io/part-of: emuplane
+                        k8s:emuplane.io/role-bootstrap: "true"
+                  toPorts:
+                    - ports:
+                        - port: "4566"
+                          protocol: TCP
+                - fromEndpoints:
+                    - matchLabels:
+                        k8s:io.kubernetes.pod.namespace: emuplane
+                        k8s:app.kubernetes.io/part-of: emuplane
+                        k8s:emuplane.io/role-console: "true"
+                  toPorts:
+                    - ports:
+                        - port: "4566"
+                          protocol: TCP
+              egress:
+                - toPorts:
+                    - ports:
+                        - port: "443"
+                          protocol: TCP
+                - toPorts:
+                    - ports:
+                        - port: "53"
+                          protocol: UDP
+                        - port: "53"
+                          protocol: TCP
+          dind:
+            enabled: true
+          service:
+            headless: true
+          terminationGracePeriodSeconds: 60
   syncPolicy:
     automated:
       prune: true

@@ -60,3 +60,31 @@ def test_both_table_paths_read_the_store_at_the_backend():
     assert result.returncode == 0, result.stdout + result.stderr
     last = result.stdout.strip().splitlines()[-1]
     assert last == "['http://emulator:4566', 'http://emulator:4566']"
+
+
+def test_the_bootstrap_speaks_https_when_the_store_url_does():
+    """`EP_BACKEND_TLS_VERIFY=off` skips verification; the scheme picks the connection."""
+    source = textwrap.dedent(
+        """
+        import os
+        from urllib.parse import urlsplit
+
+        import apply
+
+        os.environ["EP_BACKEND_TLS_VERIFY"] = "off"
+        https = apply._connection(urlsplit("https://emulator:4566"))
+        http = apply._connection(urlsplit("http://emulator:4566"))
+        print(type(https).__name__, https.port, https._context.check_hostname, type(http).__name__)
+        """
+    )
+    env = {**os.environ, "EP_BACKEND_URL": "https://emulator:4566"}
+    result = subprocess.run(
+        [sys.executable, "-c", source],
+        cwd=ROOT / "bootstrap",
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert result.stdout.strip() == "HTTPSConnection 4566 False HTTPConnection"

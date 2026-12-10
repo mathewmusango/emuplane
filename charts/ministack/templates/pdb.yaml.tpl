@@ -1,4 +1,5 @@
-{{- if .Values.podDisruptionBudget.enabled }}
+{{- $v := .Values.ministack | default dict }}
+{{- if $v.podDisruptionBudget.enabled }}
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
@@ -6,10 +7,10 @@ metadata:
   labels:
     {{- include "ministack.labels" . | nindent 4 }}
 spec:
-{{- if ne (toString .Values.podDisruptionBudget.maxUnavailable) "" }}
-  maxUnavailable: {{ .Values.podDisruptionBudget.maxUnavailable }}
+{{- if ne (toString $v.podDisruptionBudget.maxUnavailable) "" }}
+  maxUnavailable: {{ $v.podDisruptionBudget.maxUnavailable }}
 {{- else }}
-  minAvailable: {{ .Values.podDisruptionBudget.minAvailable }}
+  minAvailable: {{ $v.podDisruptionBudget.minAvailable }}
 {{- end }}
   selector:
     matchLabels:

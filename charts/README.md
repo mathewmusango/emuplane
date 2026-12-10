@@ -21,7 +21,7 @@ so it cannot live in the umbrella.
 # the emulator, in its own namespace
 helm install ministack oci://ghcr.io/mathewmusango/charts/ministack \
   --namespace ministack --create-namespace --take-ownership \
-  --set namespace.create=true \
+  --set ministack.namespace.create=true \
   -f install/kubernetes/ministack/helm/values.yaml
 
 # the control plane, pointing at it (values from this repository)
@@ -35,7 +35,7 @@ Pin a release with `--version X.Y.Z`. The same versions are also in the Helm rep
 
 `global.backend.host` is required — the chart has no emulator of its own. Both releases in
 one namespace use `ministack:4566`; across namespaces,
-`ministack.ministack.svc.cluster.local:4566`. `namespace.create` on the emulator
+`ministack.ministack.svc.cluster.local:4566`. `ministack.namespace.create` on the emulator
 labels its namespace `privileged` for the dind sidecar; `--take-ownership` adopts an
 existing one.
 
@@ -88,7 +88,6 @@ deployment usually sets:
 | --- | --- | --- |
 | `global.backend.host` | `""` — required; a full URL is used as-is | emuplane |
 | `global.backend.ssl.enabled` / `global.backend.ssl.verify` | `false` / `false` | emuplane |
-| `global.host` | `""` — the one public host (`exposure.host` is the same setting) | emuplane |
 | `global.commonLabels` / `global.podLabels` | `{}` / `{}` | emuplane |
 | `global.configMap.name` / `.create` | `""` → `<release>-config` / `true` | emuplane |
 | `global.secret.name` / `.create` | `""` → `<release>-secrets` / `true` | emuplane |
@@ -97,24 +96,30 @@ deployment usually sets:
 | `global.store.account` / `global.store.region` | `111111111111` / `us-east-1` | emuplane |
 | `global.mail.host` | `""` (mail off) | emuplane |
 | `global.networkPolicy.enabled` | `false` | emuplane |
-| `exposure.type` | `none` (`none`, `loadBalancer`, `gateway`; ClusterIP by default) | emuplane |
+| `ministack.auth.enabled` | `true` | ministack |
+| `exposure.type` | `none` (`none`, `loadBalancer`, `gateway`, `ingress`; ClusterIP by default) | emuplane, ministack |
 | `web.service.type` / `gateway.service.type` | `ClusterIP` | emuplane |
 | `web.autoscaling.enabled` / `gateway.autoscaling.enabled` | `false` | emuplane |
 | `web.podDisruptionBudget.enabled` / `gateway.*` | `false` | emuplane, ministack |
 | `web.image.repository` / `..tag` etc. | the role image at the release | emuplane |
-| `dind.enabled` | `false` (container-backed services stay records) | ministack |
-| `service.headless` | `true` (reaches the dynamic EKS ports) | ministack |
+| `ministack.dind.enabled` | `false` (container-backed services stay records) | ministack |
+| `ministack.service.headless` | `true` (reaches the dynamic EKS ports) | ministack |
 | `host` | `""` → `ministack.<release namespace>.svc.cluster.local` | ministack |
-| `persistence.size` | `2Gi` | ministack |
+| `ministack.persistence.size` | `2Gi` | ministack |
 | `bootstrap.job.backoffLimit` | `10` | emuplane |
 
-`networkPolicy.ingress` / `egress` are rule lists. `global.networkPolicy` is the baseline
-(DNS egress, default-deny); each workload adds its own rules under `<workload>.networkPolicy`.
-`provider: default` renders them as a `NetworkPolicy`, `provider: cilium` as the parallel
-`networkPolicy.cilium.*` rules in a `CiliumNetworkPolicy`; both ship the same defaults.
+`networkPolicy.ingress` / `egress` are rule lists, with the least-privilege defaults in
+each workload's block. `global.networkPolicy` is the control's baseline (DNS egress,
+default-deny); each control workload adds its own rules under `<workload>.networkPolicy`.
+The emulator chart's single `ministack.networkPolicy` carries the control peers in its own
+namespace, in both provider shapes (the console reads the store directly); a split install
+adds the `namespaceSelector`. `provider: default` renders them as a `NetworkPolicy`,
+`provider: cilium` as the parallel `networkPolicy.cilium.*` rules in a
+`CiliumNetworkPolicy`; both ship the same defaults.
 
 `exposure` is the one block that publishes the control plane: `none`, `loadBalancer`,
-`gateway`, or `ingress`. With `parentRefs` set, the chart renders routes only and attaches
+`gateway`, or `ingress`. The emulator chart carries the same four types, using
+`exposure.pathPrefix` (it has no console) for the Ingress or Gateway path. With `parentRefs` set, the chart renders routes only and attaches
 them to an existing Gateway in any namespace (the parent owns TLS); with no `parentRefs` it
 creates its own Gateway (`<release>-gw`). With `ingress`, one `networking.k8s.io/v1` Ingress
 routes the same paths, configured by `exposure.ingress.className` and `annotations` — any
@@ -133,4 +138,4 @@ is `sync-wave: "1"`, before the control.
 ## Limits
 
 A pod has no Docker socket, so ECS, EKS, DocumentDB, RDS and the RDS Data API start no
-containers unless `dind.enabled=true`; see [limits](../site/docs/reference/limits.md).
+containers unless `ministack.dind.enabled=true`; see [limits](../site/docs/reference/limits.md).

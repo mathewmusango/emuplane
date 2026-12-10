@@ -83,9 +83,9 @@ def expected() -> str:
         "for every component and a component key wins when set. `\"\"` is omitted or derived.",
         "",
         "`global.backend.host` is the emulator's Service; `global.backend.ssl.enabled` makes the URL `https`",
-        "and `global.backend.ssl.verify` verifies its certificate. `global.host` (or `exposure.host`) is the one",
-        "public host: the emulator owns `/` and `exposure.console.pathPrefix` mounts the console and the",
-        "control API beneath it. A full URL in a host value is used as-is.",
+        "and `global.backend.ssl.verify` verifies its certificate. `exposure.host` is the one public host:",
+        "the emulator owns `/` and `exposure.console.pathPrefix` mounts the console and the control API",
+        "beneath it. A full URL in a host value is used as-is.",
         "",
         '<Tabs groupId="k8s-values-chart" defaultValue="emuplane">',
     ]

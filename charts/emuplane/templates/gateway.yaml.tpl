@@ -77,11 +77,16 @@ spec:
             - python3
             - -c
             - |
-              import sys, time, urllib.request
+              import ssl, sys, time, urllib.request
               url = "{{ include "emuplane.backendUrl" . }}/_ministack/health"
+              ctx = None
+              if url.startswith("https") and not {{ ternary "True" "False" (dig "backend" "ssl" "verify" false (.Values.global | default dict)) }}:
+                  ctx = ssl.create_default_context()
+                  ctx.check_hostname = False
+                  ctx.verify_mode = ssl.CERT_NONE
               for attempt in range(1, 91):
                   try:
-                      urllib.request.urlopen(url, timeout=3)
+                      urllib.request.urlopen(url, timeout=3, context=ctx)
                       print(f"wait-for-ministack: {url} reachable", flush=True)
                       break
                   except Exception as error:
@@ -108,10 +113,9 @@ spec:
 {{- with $v.extraEnvFrom }}
 {{ toYaml . | indent 12 }}
 {{- end }}
-          env:
-            - name: EP_STORE_URL
-              value: {{ include "emuplane.backendUrl" . | quote }}
 {{- $pwSecret := include "emuplane.mailPasswordSecret" . }}
+{{- if or (and $pwSecret (not $mailSecret)) $v.extraEnv }}
+          env:
 {{- if and $pwSecret (not $mailSecret) }}
             - name: EP_MAIL_PASSWORD
               valueFrom:
@@ -121,6 +125,7 @@ spec:
 {{- end }}
 {{- with $v.extraEnv }}
 {{ toYaml . | indent 12 }}
+{{- end }}
 {{- end }}
           ports:
             - name: gateway

@@ -37,10 +37,6 @@ global:
       verify: false
       # verify: true
 
-  # The one public host for the console, the API and the gateway (`exposure.host` too).
-  host: ""
-  # host: emuplane.example.com
-
   # Labels every resource carries, in addition to its own.
   commonLabels: {}
   # commonLabels:
@@ -253,7 +249,8 @@ gateway:
   #   - configMapRef:
   #       name: extra
   networkPolicy:
-    # The gateway is reached on 4571 and calls the emulator on 4566.
+    # The gateway is reached on 4571 and calls the emulator on 4566. The split
+    # installs override the peer with the emulator's namespaceSelector.
     ingress:
       - ports:
           - protocol: TCP
@@ -361,7 +358,8 @@ bootstrap:
   #   - configMapRef:
   #       name: extra
   networkPolicy:
-    # The Job opens no inbound port and only calls the emulator.
+    # The Job opens no inbound port and only calls the emulator on 4566. The split
+    # installs override the peer with the emulator's namespaceSelector.
     ingress: []
     egress:
       - to:

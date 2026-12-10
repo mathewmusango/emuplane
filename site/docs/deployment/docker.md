@@ -28,10 +28,10 @@ Helm charts; there is no compose file that runs them.
 
 ## Authentication
 
-With `EP_GATEWAY_AUTH=on`, the gateway verifies every SigV4 signature it receives and the
-control signs with a per-account key instead of the root marker; an IAM user's request is
-forwarded untouched so the emulator still enforces its policies. The flag is off in this
-release.
+With `EP_GATEWAY_AUTH=on` (the compose default), the gateway verifies every SigV4
+signature it receives and the control signs with a per-account key instead of the root
+marker; an IAM user's request is forwarded untouched so the emulator still enforces its
+policies. Set `EP_GATEWAY_AUTH=off` only for a bare, trusted install.
 
 Start the emulator with `AUTH=true`. The control checks it: a `ListBuckets` signed with
 an unknown access key that the emulator answers makes the control refuse to start, rather

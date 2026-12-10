@@ -18,9 +18,9 @@
 {{- end -}}
 {{- end }}
 
-{{/* The one public host; `global.host` and `exposure.host` are the same setting. */}}
+{{/* The one public host; the `exposure` block owns it. */}}
 {{- define "emuplane.publicHost" -}}
-{{- default .Values.exposure.host (dig "host" "" (.Values.global | default dict)) -}}
+{{- .Values.exposure.host -}}
 {{- end }}
 
 {{/* The public URLs follow the hosts unless a full URL overrides them. */}}

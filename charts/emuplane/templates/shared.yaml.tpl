@@ -11,6 +11,9 @@ metadata:
 data:
   EP_BACKEND_URL: {{ include "emuplane.backendUrl" . | quote }}
   EP_BACKEND_TLS_VERIFY: {{ ternary "on" "off" (dig "backend" "ssl" "verify" false (.Values.global | default dict)) | quote }}
+  # The store reads the emulator directly, so the console and the bootstrap Job do
+  # not queue behind the gateway's own authentication.
+  EP_STORE_URL: {{ include "emuplane.backendUrl" . | quote }}
   EP_STORE_ACCOUNT: {{ .Values.global.store.account | quote }}
   EP_STORE_REGION: {{ .Values.global.store.region | quote }}
   EP_ACCOUNT_CLOSE_DAYS: {{ .Values.global.account.closeDays | quote }}
