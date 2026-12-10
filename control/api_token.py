@@ -3,7 +3,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import os
 import secrets
 import sys
@@ -12,12 +11,9 @@ from pathlib import Path
 
 from dynamo import DynamoError
 from store import Store
+from token_digest import digest
 
 KEY = "admin_token"
-
-
-def digest(token: str) -> str:
-    return hashlib.sha256(token.encode()).hexdigest()
 
 
 def load(store: Store) -> dict:

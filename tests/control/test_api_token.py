@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 import sys
 
 import pytest
@@ -34,8 +35,10 @@ def no_deployment_token(monkeypatch):
     monkeypatch.delenv("EP_API_TOKEN_FILE", raising=False)
 
 
-def test_digest_is_sha256():
-    assert api_token.digest("token") == hashlib.sha256(b"token").hexdigest()
+def test_digest_is_keyed_not_a_bare_hash():
+    expected = hmac.new(b"token", b"emuplane-api-token", hashlib.sha256).hexdigest()
+    assert api_token.digest("token") == expected
+    assert api_token.digest("token") != hashlib.sha256(b"token").hexdigest()
 
 
 def test_status_with_no_token_says_bearer_access_is_off(monkeypatch, capsys):
