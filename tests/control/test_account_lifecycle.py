@@ -264,6 +264,69 @@ def test_the_admin_password_endpoint_reports_the_reopen(console, control):
     assert view["status"] == "active"
 
 
+def _iam_session(console: str, account: str, username: str) -> str:
+    assert api(
+        console,
+        "POST",
+        "/api/users",
+        {
+            "account": account,
+            "username": username,
+            "email": f"{username}@close.example.com",
+            "password": PASSWORD,
+            "role": "iam",
+        },
+    )[0] == 200
+    status, login, set_cookie = _call(
+        console,
+        "POST",
+        "/api/auth/login",
+        json.dumps(
+            {"mode": "iam", "account": account, "username": username, "password": PASSWORD}
+        ).encode(),
+        {"Content-Type": "application/json"},
+    )
+    assert status == 200, login
+    return set_cookie.split(";")[0]
+
+
+def test_an_iam_user_without_an_explicit_grant_cannot_close(console):
+    cookie = _signup(console, "close-iam@example.com", "close-iam")
+    account = _session_account(console, cookie)
+    iam = _iam_session(console, account, "operator")
+
+    status, body, _ = _post(console, iam, {"confirm": "close-iam"}, "/api/account/close")
+    assert status == 403, body
+    status, view = api(console, "GET", f"/api/account?account={account}")
+    assert view["status"] == "active"
+
+
+def test_an_iam_user_with_an_explicit_grant_can_close(console, control):
+    cookie = _signup(console, "close-grant@example.com", "close-grant")
+    account = _session_account(console, cookie)
+    iam = _iam_session(console, account, "closer")
+
+    policy = json.dumps(
+        {
+            "Version": "2012-10-17",
+            "Statement": [
+                {"Effect": "Allow", "Action": "account:CloseAccount", "Resource": "*"}
+            ],
+        }
+    )
+    ok, body = control.iam_request(
+        account, "PutUserPolicy", UserName="closer", PolicyName="account-close",
+        PolicyDocument=policy,
+    )
+    assert ok, body
+
+    status, view, _ = _post(
+        console, iam, {"confirm": "close-grant"}, "/api/account/close"
+    )
+    assert status == 200, view
+    assert view["status"] == "suspended"
+
+
 def test_an_older_account_row_gains_the_console_fields(control):
     """The stand-in store predates these fields; the loader fills them once."""
     view = control.ACCOUNTS.view(control.ACCOUNTS.by_ref(ACCOUNT))

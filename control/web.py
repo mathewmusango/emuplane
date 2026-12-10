@@ -861,7 +861,14 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         account = self._signed_in_account(explicit)
         if account is None:
             return self._json(404, {"error": "unknown account"})
-        return self._json(200, ACCOUNTS.view(account))
+        info = self._caller()
+        view = ACCOUNTS.view(account)
+        view["can_edit"] = self._may_edit_account(info, account)
+        view["can_close"] = self._platform(info) or (
+            info.get("account") == account["account_id"]
+            and can_close_account(account["account_id"], info.get("user", ""))
+        )
+        return self._json(200, view)
 
     def _account_update(self) -> None:
         info = self._caller()
@@ -890,10 +897,18 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         account = self._signed_in_account(str(payload.get("account") or ""))
         if account is None:
             return self._json(404, {"error": "unknown account"})
-        if not self._may_edit_account(info, account):
+        allowed = self._platform(info) or (
+            info.get("account") == account["account_id"]
+            and can_close_account(account["account_id"], info.get("user", ""))
+        )
+        if not allowed:
             return self._json(
-                403, {"error": "only the root user of this account can close it"}
+                403,
+                {
+                    "error": "only the account root, or an IAM user whose policies allow account:CloseAccount, can close it"
+                },
             )
+        payload = self._body()
         confirm = str(payload.get("confirm", "")).strip().lower()
         names = {account["alias"].lower(), (account.get("name") or "").lower()}
         if confirm not in names:

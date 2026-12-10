@@ -1186,6 +1186,68 @@ def iam_request(account_id: str, action: str, **params) -> tuple[bool, str]:
         conn.close()
 
 
+def _policy_grants_close(document: str) -> bool:
+    """An Allow statement that names `account:CloseAccount`; a `*` wildcard does not count."""
+    try:
+        body = json.loads(unquote(html.unescape(document)))
+    except (ValueError, TypeError):
+        return False
+    statements = body.get("Statement") if isinstance(body, dict) else None
+    if not isinstance(statements, list):
+        return False
+    for statement in statements:
+        if not isinstance(statement, dict) or statement.get("Effect") != "Allow":
+            continue
+        actions = statement.get("Action")
+        actions = [actions] if isinstance(actions, str) else actions or []
+        if any(str(action).strip().lower() == "account:closeaccount" for action in actions):
+            return True
+    return False
+
+
+def _inline_policies_grant_close(account_id: str, iam_user: str) -> bool:
+    ok, names = iam_request(account_id, "ListUserPolicies", UserName=iam_user)
+    if ok:
+        for name in re.findall(r"<member>([^<]+)</member>", names):
+            ok_name, body = iam_request(
+                account_id, "GetUserPolicy", UserName=iam_user, PolicyName=name
+            )
+            found = re.search(r"<PolicyDocument>([^<]+)</PolicyDocument>", body or "")
+            if ok_name and found and _policy_grants_close(found.group(1)):
+                return True
+    ok, groups = iam_request(account_id, "ListGroupsForUser", UserName=iam_user)
+    if not ok:
+        return False
+    for group in re.findall(r"<GroupName>([^<]+)</GroupName>", groups):
+        ok_group, names = iam_request(account_id, "ListGroupPolicies", GroupName=group)
+        if not ok_group:
+            continue
+        for name in re.findall(r"<member>([^<]+)</member>", names):
+            ok_name, body = iam_request(
+                account_id, "GetGroupPolicy", GroupName=group, PolicyName=name
+            )
+            found = re.search(r"<PolicyDocument>([^<]+)</PolicyDocument>", body or "")
+            if ok_name and found and _policy_grants_close(found.group(1)):
+                return True
+    return False
+
+
+def can_close_account(account_id: str, username: str) -> bool:
+    """Root may close; an IAM principal needs an explicit `account:CloseAccount` grant.
+
+    AWS itself lets only the root user close an account. Emuplane keeps that as the
+    default and adds one opt-in: an IAM user (directly or through a group) whose policy
+    names the action. A `*` policy does not count, so the console's default admin policy
+    does not let every IAM user close the account.
+    """
+    account = ACCOUNTS.by_ref(account_id)
+    principal = ((account or {}).get("users") or {}).get(ACCOUNTS._key(username)) or {}
+    if principal.get("role") == "root":
+        return True
+    iam_user = principal.get("iam_user") or ""
+    return bool(iam_user) and _inline_policies_grant_close(account_id, iam_user)
+
+
 def ensure_iam_user(account: dict, principal: dict) -> str:
     """Create the IAM user and its admin policy once. Returns "" or an error."""
     account_id = account["account_id"]

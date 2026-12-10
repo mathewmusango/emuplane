@@ -92,7 +92,10 @@ emulator, and where each of those rules lives.
 - **Closing an account is a console action.** It suspends the account (sign-in refused,
   sessions ended) and deletes it after `EP_ACCOUNT_CLOSE_DAYS` (60 by default). There is
   no AWS `CloseAccount` call behind it, and a platform administrator re-enables the
-  account with `POST /api/accounts/<id>/disabled`.
+  account with `POST /api/accounts/<id>/disabled`. **Only the root may close it.** AWS
+  itself allows only the root user; Emuplane adds one opt-in — an IAM user whose policy
+  names `account:CloseAccount` (directly or through a group) may also close, while a `*`
+  policy does not count, so the console's default admin policy is not enough.
 
 - **The display name, email and password have no console page.** They are set at
   sign-up, and changing them is `POST /api/profile`; the Account page carries the

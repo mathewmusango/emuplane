@@ -35,6 +35,8 @@ export interface AccountRecord {
   close_days: number
   disabled: boolean
   regions: string[]
+  can_edit?: boolean
+  can_close?: boolean
 }
 
 export interface SessionUser {

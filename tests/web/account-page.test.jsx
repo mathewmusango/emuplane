@@ -4,7 +4,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { fireEvent, screen } from '@testing-library/react'
 import Account from '../../web/src/pages/Account'
-import { installFetch, renderAt, RESPONSES } from './fixtures'
+import { installFetch, META, renderAt, RESPONSES } from './fixtures'
 
 const ACCOUNT = RESPONSES['/api/account']
 const posted = []
@@ -76,6 +76,27 @@ describe('account page', () => {
 
     expect(await screen.findByText(/Current: Green \(#67a353\)/)).toBeTruthy()
     expect(posted).toContainEqual({ color: '#67a353' })
+  })
+
+  it('offers Close account only to a principal that may close', async () => {
+    installFetch({
+      '/api/meta': { ...META, me: { ...META.me, role: 'iam', user: 'deploy' } },
+      '/api/account': { ...ACCOUNT, can_edit: false, can_close: false },
+    })
+    renderAt(<Account />, ['/Account'])
+
+    await screen.findByText('MiniStack Local Account')
+    expect(screen.queryByRole('button', { name: 'Close account' })).toBeNull()
+  })
+
+  it('shows Close account to an IAM principal with the grant', async () => {
+    installFetch({
+      '/api/meta': { ...META, me: { ...META.me, role: 'iam', user: 'closer' } },
+      '/api/account': { ...ACCOUNT, can_edit: false, can_close: true },
+    })
+    renderAt(<Account />, ['/Account'])
+
+    expect(await screen.findByRole('button', { name: 'Close account' })).toBeTruthy()
   })
 
   it('closes the account only after the name is typed', async () => {

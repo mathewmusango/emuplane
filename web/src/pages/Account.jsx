@@ -233,7 +233,7 @@ export default function Account() {
             variant="h1"
             description="The account, its name, colour and contact details, this session, and the regions it can use."
             actions={
-              isRoot && !suspended ? (
+              record?.can_close && !suspended ? (
                 <Button variant="primary" onClick={() => setClosing(true)}>
                   Close account
                 </Button>

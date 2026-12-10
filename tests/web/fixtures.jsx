@@ -142,6 +142,8 @@ export const RESPONSES = {
     close_days: 60,
     disabled: false,
     regions: ['us-east-1', 'us-west-2'],
+    can_edit: true,
+    can_close: true,
   },
   '/api/credentials': {
     account: '111111111111',
