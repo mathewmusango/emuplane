@@ -9,6 +9,7 @@ proves the tenant, the credential and the forward.
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
@@ -148,6 +149,25 @@ def test_every_role_passes_only_documented_settings():
             environment = dict(entry.split("=", 1) for entry in environment)
         keys = {key for key in environment if re.fullmatch(r"EP_[A-Z0-9_]+", key)}
         assert keys <= documented, f"{name} passes undocumented {sorted(keys - documented)}"
+
+
+def test_the_account_closure_grace_is_one_value_in_every_install_shape():
+    """Compose passes `EP_ACCOUNT_CLOSE_DAYS`; the chart renders it from one value."""
+    assert "EP_ACCOUNT_CLOSE_DAYS" in compose_settings(ROOT / "docker-compose.yml")
+
+    values = yaml.safe_load((ROOT / "charts" / "emuplane" / "values.yaml").read_text())
+    assert values["global"]["account"]["closeDays"] >= 0
+
+    template = (ROOT / "charts" / "emuplane" / "templates" / "shared.yaml.tpl").read_text()
+    assert "EP_ACCOUNT_CLOSE_DAYS" in template
+
+    schema = json.loads((ROOT / "charts" / "emuplane" / "values.schema.json").read_text())
+    close = schema["properties"]["global"]["properties"]["account"]["properties"]["closeDays"]
+    kinds = close["type"] if isinstance(close["type"], list) else [close["type"]]
+    assert "integer" in kinds, close
+
+    page = (ROOT / "site" / "docs" / "deployment" / "kubernetes-values.md").read_text()
+    assert "global.account.closeDays" in page
 
 
 def test_every_module_app_imports_is_copied_into_the_image():

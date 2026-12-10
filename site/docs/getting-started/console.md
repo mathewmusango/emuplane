@@ -75,8 +75,11 @@ flowchart TB
 ## Account and About
 
 **Account** and **About** sit under every service list, on every page. Account is the
-account itself — its name and ARN, the emulator's contact block, and the regions it
-answers — read from the account API rather than from Emuplane's own records. Access
+account itself — Emuplane's own record of its name, contact block and colour, the
+regions it answers, and the **Close account** action. The name defaults to
+*MiniStack Local Account* and is not taken from the sign-up details; the account root
+edits it, the contact fields and the colour in place. Closing suspends the account at
+once and schedules its deletion after `EP_ACCOUNT_CLOSE_DAYS` (60 by default). Access
 keys have their own page, **Security credentials**, in the account menu.
 
 **About** is the instance's own page: the Emuplane and backend versions, the API
@@ -88,9 +91,9 @@ the process serving it.
 ![The Account page: Account details, Contact information and the emulator's regions](/img/console/account.png)
 
 <figure>
-  <figcaption>Billing and Cost Management › Account: four account operations, shown
-  as they answer. The account name and contact details are the emulator's, and
-  read-only.</figcaption>
+  <figcaption>Billing and Cost Management › Account: the name, contact block and
+  colour are Emuplane's and editable by the account root; the regions are the
+  account's opt-in list, and **Close account** schedules the deletion.</figcaption>
 </figure>
 
 ## Request inspector

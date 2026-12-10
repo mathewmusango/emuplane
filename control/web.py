@@ -551,8 +551,10 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
 """,
         )
 
-    def _forgot_page(self, sent: bool = False, problem: str = "") -> str:
-        """Ask for the address: we send the link when a relay is configured."""
+    def _forgot_page(
+        self, sent: bool = False, problem: str = "", mode: str = "root"
+    ) -> str:
+        """Ask who needs the reset: a root by email, an IAM user by account and name."""
         minutes = RESET_SECONDS // 60
         notice = f'<div class="error">{html.escape(problem)}</div>' if problem else ""
         if sent:
@@ -595,20 +597,45 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
 """,
             )
 
-        return self._auth_layout(
-            "Reset password",
-            f"""
-    <h1 class="auth-title">Reset your password</h1>
-    <p class="hint">Enter the address on the account and we will email a link.
-      It expires in {minutes} minutes and can be used once.</p>
-    {notice}
-    <form method="post" action="{console_path('/forgot')}">
+        root_href = console_path("/forgot")
+        iam_href = console_path("/forgot?mode=iam")
+        if mode == "iam":
+            intro = (
+                "Enter the account (its name or 12-digit ID) and the IAM user name. "
+                "The reset link goes to the address on that user."
+            )
+            fields = """
+      <div class="field">
+        <label for="account">Account</label>
+        <input id="account" name="account" type="text"
+               placeholder="acme or 111111111111" required autofocus>
+      </div>
+      <div class="field">
+        <label for="username">IAM user name</label>
+        <input id="username" name="username" type="text"
+               placeholder="deploy" autocomplete="username" required>
+      </div>
+      <input type="hidden" name="mode" value="iam">"""
+        else:
+            intro = "Enter the address on the account root and we will email a link."
+            fields = """
       <div class="field">
         <label for="email">Email address</label>
         <input id="email" name="email" type="email"
                placeholder="username@example.com" autocomplete="email"
                required autofocus>
       </div>
+      <input type="hidden" name="mode" value="root">"""
+        return self._auth_layout(
+            "Reset password",
+            f"""
+    <h1 class="auth-title">Reset your password</h1>
+    <p class="hint">{intro} The link expires in {minutes} minutes and can be used once.</p>
+    <p class="hint">Resetting a <a href="{root_href}">root user</a> or an
+      <a href="{iam_href}">IAM user</a>.</p>
+    {notice}
+    <form method="post" action="{console_path('/forgot')}">
+      {fields}
       <div class="actions">
         <button type="submit">Send reset link</button>
         <a class="secondary" href="{console_path('/login')}">Sign in</a>
@@ -620,27 +647,46 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
     def _forgot_submit(self) -> None:
         """Mail a reset link. The answer is identical whether or not it exists."""
         form = self._form()
-        email = (form.get("email") or "").strip()
+        mode = (form.get("mode") or "root").strip().lower()
         if not mail.configured():
             return self._page(
                 self._forgot_page(
-                    problem="No mail relay is configured on this server."
+                    problem="No mail relay is configured on this server.", mode=mode
                 ),
                 400,
             )
-        if not email:
-            return self._page(
-                self._forgot_page(problem="An email address is required."), 400
-            )
-        matches = USERS.all_by_email(email)
-        if len(matches) > 1:
-            # Two principals on one address is a store written before addresses had to be unique.
-            print(
-                f"control: {len(matches)} principals share an address; no reset mailed",
-                flush=True,
-            )
-        user = matches[0] if len(matches) == 1 else None
-        if user is not None:
+        if mode == "iam":
+            account_ref = (form.get("account") or "").strip()
+            username = (form.get("username") or "").strip()
+            if not account_ref or not username:
+                return self._page(
+                    self._forgot_page(
+                        problem="An account and an IAM user name are required.",
+                        mode=mode,
+                    ),
+                    400,
+                )
+            account = ACCOUNTS.by_ref(account_ref)
+            user = USERS.get(account["account_id"], username) if account else None
+            email = (user or {}).get("email") or ""
+        else:
+            email = (form.get("email") or "").strip()
+            if not email:
+                return self._page(
+                    self._forgot_page(
+                        problem="An email address is required.", mode=mode
+                    ),
+                    400,
+                )
+            matches = USERS.all_by_email(email)
+            if len(matches) > 1:
+                # Two principals on one address is a store written before addresses had to be unique.
+                print(
+                    f"control: {len(matches)} principals share an address; no reset mailed",
+                    flush=True,
+                )
+            user = matches[0] if len(matches) == 1 else None
+        if user is not None and email:
             token = mint_reset(user["username"], user.get("account_id", ""))
             link = f"{console_address()}/reset?token={token}"
             body = (
@@ -654,7 +700,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
             )
             try:
                 mail.send(
-                    user.get("email") or email,
+                    email,
                     "Reset your Emuplane password",
                     body,
                     html_body=reset_email_html(
@@ -794,6 +840,92 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
             },
         )
 
+    def _signed_in_account(self, explicit: str = "") -> dict | None:
+        """The session's account; the bearer token must name one, and a session may not."""
+        info = self._caller()
+        if explicit:
+            if not self._platform(info):
+                return None
+            return ACCOUNTS.by_ref(explicit)
+        return ACCOUNTS.by_ref(info.get("account", "")) if info else None
+
+    def _may_edit_account(self, info: dict, account: dict) -> bool:
+        """The account's own root, or the deployment's bearer token."""
+        return self._platform(info) or (
+            info.get("account") == account["account_id"] and info.get("user") == "root"
+        )
+
+    def _account_view(self) -> None:
+        params = parse_qs(urlsplit(self.path).query)
+        explicit = (params.get("account") or [""])[0].strip()
+        account = self._signed_in_account(explicit)
+        if account is None:
+            return self._json(404, {"error": "unknown account"})
+        info = self._caller()
+        view = ACCOUNTS.view(account)
+        view["can_edit"] = self._may_edit_account(info, account)
+        view["can_close"] = self._platform(info) or (
+            info.get("account") == account["account_id"]
+            and can_close_account(account["account_id"], info.get("user", ""))
+        )
+        return self._json(200, view)
+
+    def _account_update(self) -> None:
+        info = self._caller()
+        payload = self._body()
+        account = self._signed_in_account(str(payload.get("account") or ""))
+        if account is None:
+            return self._json(404, {"error": "unknown account"})
+        if not self._may_edit_account(info, account):
+            return self._json(
+                403, {"error": "only the root user of this account can edit it"}
+            )
+        contact = payload.get("contact")
+        if contact is not None and not isinstance(contact, dict):
+            return self._json(400, {"error": "contact must be an object"})
+        account = ACCOUNTS.update(
+            account["account_id"],
+            name=payload.get("name"),
+            contact=contact,
+            color=payload.get("color"),
+        )
+        return self._json(200, ACCOUNTS.view(account))
+
+    def _account_close(self) -> None:
+        info = self._caller()
+        payload = self._body()
+        account = self._signed_in_account(str(payload.get("account") or ""))
+        if account is None:
+            return self._json(404, {"error": "unknown account"})
+        allowed = self._platform(info) or (
+            info.get("account") == account["account_id"]
+            and can_close_account(account["account_id"], info.get("user", ""))
+        )
+        if not allowed:
+            return self._json(
+                403,
+                {
+                    "error": "only the account root, or an IAM user whose policies allow account:CloseAccount, can close it"
+                },
+            )
+        payload = self._body()
+        confirm = str(payload.get("confirm", "")).strip().lower()
+        names = {account["alias"].lower(), (account.get("name") or "").lower()}
+        if confirm not in names:
+            return self._json(
+                400, {"error": "type the account name to confirm closing it"}
+            )
+        days = payload.get("days")
+        try:
+            days = int(days) if days is not None else None
+        except (TypeError, ValueError):
+            return self._json(400, {"error": "days must be a whole number"})
+        account, problem = ACCOUNTS.close(account["account_id"], days)
+        if problem:
+            return self._json(400, {"error": problem})
+        purge_sessions(account["account_id"])
+        return self._json(200, ACCOUNTS.view(account))
+
     def _route_get(self):
         raw = urlsplit(self.path).path
         if CONSOLE_PREFIX and raw == "/":
@@ -820,7 +952,8 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         if path == "/signup":
             return self._page(self._signup_page())
         if path == "/forgot":
-            return self._page(self._forgot_page())
+            mode = (parse_qs(urlsplit(self.path).query).get("mode") or ["root"])[0]
+            return self._page(self._forgot_page(mode=mode))
         if path == "/reset":
             token = (parse_qs(urlsplit(self.path).query).get("token") or [""])[0]
             live = bool(token) and read_reset(token) is not None
@@ -857,10 +990,13 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
             return self._mfa_status()
         if path == "/api/traffic":
             return self._traffic()
+        if path == "/api/account":
+            return self._account_view()
         if path == "/api/accounts/me":
             info = session_info(self._session_token()) or {}
             account = ACCOUNTS.by_ref(info.get("account", "")) if info else None
             record = USERS.get(info.get("account", ""), info.get("user", "")) if info else None
+            view = ACCOUNTS.view(account) if account else {}
             return self._json(
                 200,
                 {
@@ -868,7 +1004,11 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                         key: info.get(key)
                         for key in ("user", "account", "alias", "role", "expires")
                     },
-                    "name": (account or {}).get("name", ""),
+                    "name": view.get("name", ""),
+                    "color": view.get("color", ""),
+                    "status": view.get("status", ""),
+                    "delete_after": view.get("delete_after"),
+                    "contact": view.get("contact") or {},
                     "email": (record or {}).get("email") or "",
                 },
             )
@@ -1628,11 +1768,12 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                 ),
                 400,
             )
+        account = ACCOUNTS.by_ref(record.get("account", ""))
+        was_suspended = bool((account or {}).get("status") == "suspended")
         consume_reset(token)
-        USERS.set_password(record.get("account", ""), user["username"], password)
-        purge_user_sessions(record.get("account", ""), user["username"])
+        reset_password(record.get("account", ""), user["username"], password)
         purge_user_sessions(record.get("account", ""), record.get("user", ""))
-        return self._redirect("/login?reset=1")
+        return self._redirect("/login?reset=1" + ("&reopened=1" if was_suspended else ""))
 
     def _find_principal(self, name: str, hint: str = "") -> tuple[str, dict] | None:
         """`(account, record)` for a principal name: the caller's account, a hint, or the only match."""
@@ -1707,14 +1848,15 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
             return self._json(
                 400, {"error": "that is already the password on this account"}
             )
-        USERS.set_password(account_id, record["username"], password)
-        purge_user_sessions(account_id, record["username"])
+        was_suspended = bool((ACCOUNTS.by_ref(account_id) or {}).get("status") == "suspended")
+        reset_password(account_id, record["username"], password)
         return self._json(
             200,
             {
                 "user": record["username"],
                 "account": account_id,
                 "sessions_revoked": True,
+                "reopened": was_suspended,
             },
         )
 
@@ -1983,6 +2125,10 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
             return self._update_me()
         if not self._require_admin():
             return
+        if path == "/api/account":
+            return self._account_update()
+        if path == "/api/account/close":
+            return self._account_close()
         if path == "/api/users":
             payload = self._body()
             info = self._caller()

@@ -3,6 +3,8 @@ import type {
   AccessPointDetail,
   AccessPointPolicy,
   AccessPointResult,
+  AccountContact,
+  AccountRecord,
   ActionCatalogue,
   ActionResult,
   BucketHead,
@@ -124,6 +126,17 @@ export const api = {
   actions: () => request<ActionCatalogue>('/api/actions'),
   services: () => request<Record<string, Record<string, unknown>>>('/api/services'),
   users: () => request<UserAccount[]>('/api/users'),
+  account: () => request<AccountRecord>('/api/account'),
+  updateAccount: (payload: {
+    name?: string
+    contact?: AccountContact
+    color?: string
+  }) => request<AccountRecord>('/api/account', { method: 'POST', body: payload }),
+  closeAccount: (confirm: string, days?: number) =>
+    request<AccountRecord>('/api/account/close', {
+      method: 'POST',
+      body: { confirm, days },
+    }),
   mfa: () => request<MfaStatus>('/api/mfa'),
   startMfa: () =>
     request<{ ok: boolean; serial: string; seed: string }>('/api/mfa/device', {

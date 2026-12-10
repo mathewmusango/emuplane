@@ -42,6 +42,7 @@ is silent:
 | `EP_STORE_URL` | empty | where the control's own tables live; **empty means the gateway** (`EP_CLIENT_URL`), so the store takes the same path as every other read. Name an endpoint only to point the store somewhere else deliberately |
 | `EP_POLL_SECONDS` | `10` | seconds between emulator health polls |
 | `EP_SESSION_SECONDS` | `28800` | session lifetime, extended on activity |
+| `EP_ACCOUNT_CLOSE_DAYS` | `60` | days between closing an account (suspended, sign-in refused) and its deletion; `0` deletes on the next sweep. A Helm install sets `global.account.closeDays` |
 | `EP_ROLE` | `all` | which half this process runs: `all` serves the console, the control API and the gateway on :4570, `web` the console only, `gateway` the gateway only (:4571). `--role` overrides it |
 | `EP_STARTUP_WAIT_SECONDS` | `60` | how long the container waits for the emulator at startup before it exits with the store's message |
 | `EP_IMAGE_SIZE_CACHE_SECONDS` | `0` | how long the control reuses the image sizes it read from a repository's manifests; **0 means no cache**, so a push shows its size on the next page load. A cached repository shows a new push once the entry expires |
@@ -59,3 +60,4 @@ Mail is optional, for the password-reset link:
 | `EP_MAIL_USER` / `EP_MAIL_PASSWORD` | empty | relay credentials; the password is a secret and belongs in `.env` only |
 | `EP_MAIL_FROM` | empty | From header |
 | `EP_RESET_SECONDS` | `1800` | how long a reset link stays valid |
+

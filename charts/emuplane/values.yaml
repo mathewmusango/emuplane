@@ -50,6 +50,9 @@ global:
   store:
     account: "111111111111"
     region: us-east-1
+  # Closing an account suspends it now and deletes it after this many days.
+  account:
+    closeDays: 60
   startupWaitSeconds: 60
   pollSeconds: 10
   # IANA zone; see https://whatismytimezone.net/ (an offset like GMT+3 means UTC-3).

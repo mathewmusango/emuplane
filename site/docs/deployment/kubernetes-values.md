@@ -36,6 +36,7 @@ control API beneath it. A full URL in a host value is used as-is.
 | `global.imagePullSecrets` | `[]` |
 | `global.store.account` | `"111111111111"` |
 | `global.store.region` | `"us-east-1"` |
+| `global.account.closeDays` | `60` |
 | `global.startupWaitSeconds` | `60` |
 | `global.pollSeconds` | `10` |
 | `global.timezone` | `"UTC"` |
