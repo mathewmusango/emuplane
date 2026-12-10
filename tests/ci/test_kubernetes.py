@@ -691,6 +691,65 @@ def test_the_whole_mail_config_can_come_from_an_existing_secret():
         assert all(item["name"] != "EP_MAIL_PASSWORD" for item in container["env"]), name
 
 
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_the_bearer_token_is_a_value_or_a_secret_never_a_config_map():
+    """`global.apiToken` fills the shared Secret; `global.apiTokenSecret` mounts a file instead."""
+    config = next(
+        document
+        for document in _umbrella()
+        if document["kind"] == "ConfigMap" and document["metadata"]["name"] == "emuplane-config"
+    )
+    assert "EP_API_TOKEN" not in config["data"]
+
+    inline = _umbrella("--set", "global.apiToken=a-token")
+    secret = next(
+        document
+        for document in inline
+        if document["kind"] == "Secret" and document["metadata"]["name"] == "emuplane-secrets"
+    )
+    assert secret["stringData"]["EP_API_TOKEN"] == "a-token"
+    assert "EP_API_TOKEN_FILE" not in secret["stringData"]
+
+    external = _umbrella(
+        "--set",
+        "global.apiToken=leak",
+        "--set",
+        "global.apiTokenSecret.name=api-token",
+        "--set",
+        "global.apiTokenSecret.key=value",
+    )
+    secret = next(
+        document
+        for document in external
+        if document["kind"] == "Secret" and document["metadata"]["name"] == "emuplane-secrets"
+    )
+    # The value wins, as it does in the container; the referenced Secret takes over when it is unset.
+    assert secret["stringData"]["EP_API_TOKEN"] == "leak"
+
+    mounted = _umbrella(
+        "--set",
+        "global.apiTokenSecret.name=api-token",
+        "--set",
+        "global.apiTokenSecret.key=value",
+    )
+    secret = next(
+        document
+        for document in mounted
+        if document["kind"] == "Secret" and document["metadata"]["name"] == "emuplane-secrets"
+    )
+    assert "EP_API_TOKEN" not in secret["stringData"]
+    assert secret["stringData"]["EP_API_TOKEN_FILE"] == "/var/run/secrets/emuplane/value"
+    web = _deployment(mounted, "emuplane-web")["spec"]["template"]["spec"]
+    container = web["containers"][0]
+    assert {
+        "name": "api-token",
+        "mountPath": "/var/run/secrets/emuplane",
+        "readOnly": True,
+    } in container["volumeMounts"]
+    assert {"name": "api-token", "secret": {"secretName": "api-token"}} in web["volumes"]
+    assert all(volume["name"] != "api-token" for volume in _deployment(mounted, "emuplane-gateway")["spec"]["template"]["spec"]["volumes"])
+
+
 def test_each_install_carries_its_methods():
     """Every install directory holds the chart's two install methods."""
     for install in ("emuplane", "ministack"):

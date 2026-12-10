@@ -9,6 +9,7 @@ import threading
 from http.server import ThreadingHTTPServer
 
 from core.state import *  # noqa: F401,F403
+import api_token
 import roles
 
 
@@ -96,6 +97,8 @@ def main() -> None:
     if role != "web":
         require_emulator_auth()
     load_sessions()
+    if api_token.apply():
+        print("control: bearer token set from the deployment's setting", flush=True)
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     plan = endpoints(role)
     servers = [
@@ -128,7 +131,7 @@ def main() -> None:
     )
     print(
         f"control: role {role} ({bound}), "
-        f"{len(NODES)} nodes, bearer token {'set' if stored_token_hash() else 'unset'}",
+        f"{len(NODES)} nodes, bearer token {api_token.banner()}",
         flush=True,
     )
     servers[0].serve_forever()

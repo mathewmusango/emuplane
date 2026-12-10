@@ -92,6 +92,17 @@ app.kubernetes.io/managed-by: Helm
 {{- dig "mail" "existingSecret" "" $global -}}
 {{- end }}
 
+{{/* Where `global.apiTokenSecret` is mounted; the file inside is named by its key. */}}
+{{- define "emuplane.apiTokenMount" -}}
+/var/run/secrets/emuplane
+{{- end }}
+
+{{/* The file the control reads as EP_API_TOKEN_FILE; the whole Secret is mounted, so the key is the name. */}}
+{{- define "emuplane.apiTokenFile" -}}
+{{- $global := .Values.global | default dict -}}
+{{- printf "%s/%s" (include "emuplane.apiTokenMount" .) (dig "apiTokenSecret" "key" "token" $global) -}}
+{{- end }}
+
 {{/* The Services the listeners and routes target. */}}
 {{- define "emuplane.consoleService" -}}
 emuplane-web

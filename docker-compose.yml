@@ -25,6 +25,7 @@ x-emuplane: &emuplane
   # How long the images tab reuses a repository's sizes; 0 reads them every time.
   EP_IMAGE_SIZE_CACHE_SECONDS: "${EP_IMAGE_SIZE_CACHE_SECONDS:-0}"
   # The control API's bearer token, supplied by the deployment.
+  EP_API_TOKEN: "${EP_API_TOKEN:-}"
   # Mail for the reset link; an empty host turns mail off.
   EP_MAIL_HOST: "${EP_MAIL_HOST:-}"
   EP_MAIL_PORT: "${EP_MAIL_PORT:-587}"

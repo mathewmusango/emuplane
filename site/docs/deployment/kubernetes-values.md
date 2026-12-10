@@ -27,6 +27,9 @@ control API beneath it. A full URL in a host value is used as-is.
 | `global.configMap.create` | `true` |
 | `global.secret.name` | `""` |
 | `global.secret.create` | `true` |
+| `global.apiToken` | `""` |
+| `global.apiTokenSecret.name` | `""` |
+| `global.apiTokenSecret.key` | `"token"` |
 | `global.backend.host` | `""` |
 | `global.backend.ssl.enabled` | `false` |
 | `global.backend.ssl.verify` | `false` |
