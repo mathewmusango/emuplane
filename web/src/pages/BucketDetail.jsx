@@ -2460,8 +2460,9 @@ existing grants from applying, and turning them back on does not restore them.
     ) : null
   }
 
-  const downloadUrl = objectView
-    ? api.objectDownloadUrl(account, region, name, objectView.key)
+  // The previews read the inline route, which omits the attachment disposition a frame would honour.
+  const previewUrl = objectView
+    ? api.objectRawUrl(account, region, name, objectView.key)
     : ''
   const contentType = objectView?.content_type || ''
   const isImage = contentType.startsWith('image/')
@@ -2489,22 +2490,20 @@ existing grants from applying, and turning them back on does not restore them.
     </ColumnLayout>
   )
 
-  // The preview follows the object's own type: text as text, an image or a PDF where the
-  // browser can render it, and everything else as a download rather than meaningless bytes.
+  // The preview follows the object's own type: text as text, an image or a PDF inline, anything else as a download.
   const objectPreview = objectError ? null : isImage ? (
     <SpaceBetween size="xs">
-      <img src={downloadUrl} alt={objectView.key} style={{ maxWidth: '100%', height: 'auto' }} />
+      <img src={previewUrl} alt={objectView.key} style={{ maxWidth: '100%', height: 'auto' }} />
       <Box color="text-body-secondary" fontSize="body-s">
         {formatSize(objectView.size)} · <span className="mono">{contentType}</span>
       </Box>
     </SpaceBetween>
   ) : isPdf ? (
     <SpaceBetween size="xs">
-      <embed
-        src={downloadUrl}
-        type="application/pdf"
+      <iframe
+        src={previewUrl}
         title={`Preview of ${objectView.key}`}
-        style={{ width: '100%', height: '70vh' }}
+        style={{ width: '100%', height: '70vh', border: 0 }}
       />
       <Box color="text-body-secondary" fontSize="body-s">
         {formatSize(objectView.size)} · <span className="mono">{contentType}</span>
