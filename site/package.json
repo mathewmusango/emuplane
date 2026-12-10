@@ -36,6 +36,7 @@
     "node": ">=20.0"
   },
   "overrides": {
+    "css-what": "^8.1.0",
     "dompurify": "^3.5.1",
     "katex": "^0.18.10",
     "terser": "^5.51.3",
