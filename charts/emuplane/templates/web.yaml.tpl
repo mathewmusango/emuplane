@@ -152,9 +152,20 @@ spec:
 {{ toYaml $containerSecurityContext | indent 12 }}
           resources:
 {{ toYaml $v.resources | indent 12 }}
+{{- $apiTokenSecret := dig "apiTokenSecret" (dict) ($.Values.global | default dict) }}
           volumeMounts:
             - name: tmp
               mountPath: /tmp
+{{- if $apiTokenSecret.name }}
+            - name: api-token
+              mountPath: {{ include "emuplane.apiTokenMount" . }}
+              readOnly: true
+{{- end }}
       volumes:
         - name: tmp
           emptyDir: {}
+{{- if $apiTokenSecret.name }}
+        - name: api-token
+          secret:
+            secretName: {{ $apiTokenSecret.name }}
+{{- end }}

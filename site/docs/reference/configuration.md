@@ -40,6 +40,7 @@ is silent:
 | `EP_STORE_ACCOUNT` | `111111111111` | account the control reads its own DynamoDB tables as |
 | `EP_STORE_REGION` | `us-east-1` | region those tables live in |
 | `EP_STORE_URL` | empty | where the control's own tables live; **empty means the gateway** (`EP_CLIENT_URL`), so the store takes the same path as every other read. Name an endpoint only to point the store somewhere else deliberately |
+| `EP_API_TOKEN` | empty | the control API's bearer token, supplied by the deployment and hashed into the store at boot, so every request keeps checking one place; `EP_API_TOKEN_FILE` names a file to read instead, for a Docker or Podman `secrets:` mount. A set value wins over `--rotate`, which then refuses, and unsetting it leaves the stored digest in place |
 | `EP_POLL_SECONDS` | `10` | seconds between emulator health polls |
 | `EP_SESSION_SECONDS` | `28800` | session lifetime, extended on activity |
 | `EP_ACCOUNT_CLOSE_DAYS` | `60` | days between closing an account (suspended, sign-in refused) and its deletion; `0` deletes on the next sweep. A Helm install sets `global.account.closeDays` |
@@ -61,3 +62,10 @@ Mail is optional, for the password-reset link:
 | `EP_MAIL_FROM` | empty | From header |
 | `EP_RESET_SECONDS` | `1800` | how long a reset link stays valid |
 
+The bearer token is the one credential a deployment injects. `EP_API_TOKEN` carries it;
+`EP_API_TOKEN_FILE` reads the same token from a file instead. At startup the control hashes
+the value and upserts `settings/admin_token`, so the store stays the single source of truth
+and the token survives a restart; only the digest is kept, never the value. **The setting
+wins:** while either is set, `python /app/api_token.py --rotate` refuses, and rotation means
+changing the secret and restarting. Unsetting it does not revoke anything — the stored digest
+stays until a new value or a rotation replaces it.

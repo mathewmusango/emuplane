@@ -32,7 +32,8 @@ flowchart LR
 | **Console** | A React + Cloudscape UI: a region menu, service pages, the S3 pages, an API explorer and the sign-in screens. |
 
 Nothing is seeded. The first account is made at `/signup`, and the deployment's
-bearer token is minted once inside the container (`python /app/api_token.py`).
+bearer token comes from `EP_API_TOKEN` (or a Secret) or is minted once inside the
+container (`python /app/api_token.py`).
 
 ![Console Home: recently visited services, the welcome panel, usage and the two endpoints](/img/console/console-home.png)
 

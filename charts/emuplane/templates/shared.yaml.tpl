@@ -35,7 +35,9 @@ metadata:
     {{- include "emuplane.commonLabels" $ | nindent 4 }}
 type: Opaque
 {{- $mailSecret := include "emuplane.mailSecretName" . }}
-{{- if not $mailSecret }}
+{{- $apiToken := dig "apiToken" "" (.Values.global | default dict) }}
+{{- $apiTokenSecret := dig "apiTokenSecret" (dict) (.Values.global | default dict) }}
+{{- if or (not $mailSecret) $apiToken $apiTokenSecret.name }}
 stringData:
 {{- if not $mailSecret }}
   EP_MAIL_HOST: {{ .Values.global.mail.host | quote }}
@@ -46,6 +48,11 @@ stringData:
   EP_MAIL_PASSWORD: {{ .Values.global.mail.password | quote }}
 {{- end }}
   EP_MAIL_FROM: {{ .Values.global.mail.from | quote }}
+{{- end }}
+{{- if $apiToken }}
+  EP_API_TOKEN: {{ $apiToken | quote }}
+{{- else if $apiTokenSecret.name }}
+  EP_API_TOKEN_FILE: {{ include "emuplane.apiTokenFile" . | quote }}
 {{- end }}
 {{- end }}
 {{- end }}

@@ -39,9 +39,10 @@ from core.net import (  # noqa: F401,E402  (re-exported)
     url_host,
 )
 from store import Store, StoreNotProvisioned  # noqa: E402
+from token_digest import digest as token_digest  # noqa: E402  (one keyed digest, shared with the token CLI)
 
 # No database file: control-plane documents live in the emulator's DynamoDB (control/store.py), whose tables Layer 0 creates.
-# The API bearer token is trusted only as a SHA-256 digest in the settings store, never as a value.
+# The API bearer token is trusted only as a keyed digest in the settings store, never as a value.
 # control/api_token.py writes that digest from the deployment's setting (EP_API_TOKEN) or a rotation.
 TOKEN_KEY = "admin_token"
 
@@ -72,9 +73,7 @@ def bearer_ok(presented: str) -> bool:
     expected = stored_token_hash()
     if not expected:
         return False
-    return secrets.compare_digest(
-        hashlib.sha256(presented.encode()).hexdigest(), expected
-    )
+    return secrets.compare_digest(token_digest(presented), expected)
 # The fallback region for unsigned callers; every region exists, chosen by the request's SigV4 scope.
 DEFAULT_REGION = "us-east-1"
 # The regions seen at the gateway so far, for the UI only.

@@ -62,7 +62,7 @@ RUN rm -rf /usr/local/lib/python3.*/site-packages/pip \
 # The shared layer: the entrypoint, the role switch, the store, signing and the token tools.
 COPY --chown=10001:10001 control/app.py control/roles.py control/signed.py \
      control/store.py control/dynamo.py control/backends.py control/traffic.py \
-     control/api_token.py control/password.py /app/
+     control/api_token.py control/token_digest.py control/password.py /app/
 # The shared modules the flat shims re-export: signing, the store and the compatibility chain.
 COPY --chown=10001:10001 control/core /app/core
 

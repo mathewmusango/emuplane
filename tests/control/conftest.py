@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 import http.client
 import json
 import os
@@ -160,7 +161,7 @@ def control(s3_endpoint):
         },
         "settings": {
             "admin_token": json.dumps(
-                {"hash": hashlib.sha256(TOKEN.encode()).hexdigest()}
+                {"hash": hmac.new(TOKEN.encode(), b"emuplane-api-token", hashlib.sha256).hexdigest()}
             )
         },
     }

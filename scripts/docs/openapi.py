@@ -78,7 +78,8 @@ def document(found: list[tuple[str, str]], version: str) -> dict[str, object]:
                     "type": "http",
                     "scheme": "bearer",
                     "description": (
-                        "The token minted inside the container by "
+                        "The token the deployment supplies (EP_API_TOKEN, or a file named "
+                        "by EP_API_TOKEN_FILE) or mints inside the container with "
                         "python /app/api_token.py. A console session cookie is "
                         "accepted too, but only for its own account."
                     ),
