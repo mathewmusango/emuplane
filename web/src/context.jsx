@@ -6,6 +6,7 @@ import { useLocation } from 'react-router-dom'
 const SessionContext = createContext(null)
 const REGION_KEY = 'emuplane:region'
 const ACCOUNT_KEY = 'emuplane:account'
+const IDENTITY_KEY = 'emuplane:identity'
 
 // Routes that exist without a session: `/api/meta` can only answer 401 there, so the console must not ask for it.
 const SIGNED_OUT_ROUTES = ['/login', '/signin', '/forgot', '/reset']
@@ -34,8 +35,13 @@ export function SessionProvider({ children }) {
       const next = await api.meta()
       setMeta(next)
       setError('')
+      // A new identity is a new account: the pages must not keep reading the one that was signed in before.
+      const identity = `${next.me?.user || ''}:${next.me?.account || ''}`
+      const previous = sessionStorage.getItem(IDENTITY_KEY)
+      const switched = Boolean(previous) && previous !== identity
+      sessionStorage.setItem(IDENTITY_KEY, identity)
       setAccountState((current) => {
-        const known = next.accounts.some((item) => item.account_id === current)
+        const known = !switched && next.accounts.some((item) => item.account_id === current)
         const chosen = known
           ? current
           : next.me?.account || next.accounts[0]?.account_id || ''

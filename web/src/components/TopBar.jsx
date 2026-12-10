@@ -10,6 +10,14 @@ import {
 } from 'lucide-react'
 import { api } from '../api'
 import { consoleUrl } from '../consoleUrl'
+import {
+  landingAfter,
+  noteFallback,
+  returnTo,
+  signInPath,
+  signInUrl,
+  takeFallbackNote,
+} from '../returnTo'
 import { serviceLabel } from '../serviceLabels'
 import {
   enableMultiSession,
@@ -70,6 +78,8 @@ export default function TopBar({
   const [search, setSearch] = useState('')
   const [accountOpen, setAccountOpen] = useState(false)
   const [regionOpen, setRegionOpen] = useState(false)
+  // Read once on arrival: Home explains itself when a switch could not restore the page.
+  const [notice] = useState(() => takeFallbackNote())
 
   // A page that fixes the region closes a menu that was already open, so it cannot be picked from.
   useEffect(() => {
@@ -166,6 +176,23 @@ export default function TopBar({
         />
         <kbd>Alt+S</kbd>
       </form>
+
+      {notice && (
+        <p
+          role="status"
+          style={{
+            margin: 0,
+            minWidth: 0,
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap',
+            fontSize: '0.8rem',
+            color: '#414d5c',
+          }}
+        >
+          {notice}
+        </p>
+      )}
 
       <div className="topbar__right">
         <button
@@ -317,9 +344,15 @@ export default function TopBar({
                       disabled={busy}
                       onClick={async () => {
                         setBusy(true)
+                        const from = returnTo()
                         try {
-                          await api.switchIdentity(item.token)
-                          window.location.assign(consoleUrl('/'))
+                          const next = await api.switchIdentity(item.token)
+                          const landing = await landingAfter(from, {
+                            account: next?.account,
+                            region,
+                          })
+                          if (landing.notice) noteFallback(landing.notice)
+                          window.location.assign(consoleUrl(landing.path))
                         } catch {
                           // The token died (signed out elsewhere): forget it.
                           forgetIdentity(item.user, item.account)
@@ -375,14 +408,15 @@ export default function TopBar({
                     // Signing in again adds an identity rather than replacing this one: the current token stays in the switch list.
                     onClick={() => {
                       setAccountOpen(false)
+                      const from = returnTo()
                       const opened = window.open(
-                        consoleUrl('/login?add=1&popup=1'),
+                        signInUrl(from, { add: '1', popup: '1' }),
                         'emuplane-add-session',
                         'width=520,height=780',
                       )
                       if (!opened) {
                         // Popup blocked: fall back to this tab.
-                        onNavigate('/login?add=1')
+                        onNavigate(signInPath(from, { add: '1' }))
                       }
                     }}
                   >
