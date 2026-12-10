@@ -95,7 +95,7 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
 
     def _send_redirect(self, location: str) -> None:
         self.send_response(302)
-        self.send_header("Location", location)
+        self.send_header("Location", str(location).replace("\n", "").replace("\r", ""))
         self.send_header("Content-Length", "0")
         self.end_headers()
 
