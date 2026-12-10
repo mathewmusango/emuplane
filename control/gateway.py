@@ -36,6 +36,8 @@ def _reload_accounts_once() -> None:
 
 class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
+    # Set per request; a keep-alive connection reuses this handler instance.
+    _body_buffer = None
 
     def log_message(self, fmt: str, *args) -> None:
         print(f"gateway: {fmt % args}", flush=True)
@@ -51,6 +53,9 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
     do_OPTIONS = do_GET
 
     def _read_body(self) -> bytes:
+        """The request body, read once per request so a keep-alive socket is never left dirty."""
+        if self._body_buffer is not None:
+            return self._body_buffer
         if self.headers.get("Expect", "").lower() == "100-continue":
             self.send_response_only(100)
             self.end_headers()
@@ -64,9 +69,11 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
                     break
                 chunks.append(self.rfile.read(size))
                 self.rfile.read(2)
-            return b"".join(chunks)
-        length = int(self.headers.get("Content-Length") or 0)
-        return self.rfile.read(length) if length else b""
+            self._body_buffer = b"".join(chunks)
+        else:
+            length = int(self.headers.get("Content-Length") or 0)
+            self._body_buffer = self.rfile.read(length) if length else b""
+        return self._body_buffer
 
     def _send(self, status: int, headers: list, body: bytes) -> None:
         self._response_status = status
@@ -85,6 +92,35 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
         self.end_headers()
         if self.command != "HEAD" and body:
             self.wfile.write(body)
+
+    def _send_redirect(self, location: str) -> None:
+        self.send_response(302)
+        self.send_header("Location", str(location).replace("\n", "").replace("\r", ""))
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def _browser_navigation(self) -> bool:
+        """A browser asking for a page, rather than a client signing a request."""
+        if self.command not in ("GET", "HEAD"):
+            return False
+        if "authorization" in {name.lower() for name in self.headers}:
+            return False
+        query = urlsplit(self.path).query.lower()
+        if "x-amz-signature" in query or "x-amz-credential" in query:
+            return False
+        return "text/html" in (self.headers.get("Accept") or "")
+
+    def _root_page(self) -> None:
+        """A browser opening the emulator's root is looking for the console, so say where it is."""
+        console = html.escape(console_address())
+        body = (
+            "<!doctype html><meta charset=utf-8><title>Emuplane</title>"
+            "<body style='font:15px system-ui;padding:2rem;background:#0f1b2d;color:#e6edf7'>"
+            "<h1>This is the emulator's endpoint</h1>"
+            "<p>Sign the request with an access key, or open the "
+            f"<a style='color:#7cc4ff' href='{console}'>console</a>.</p>"
+        ).encode()
+        self._send(403, [("Content-Type", "text/html; charset=utf-8")], body)
 
     def _error(self, status: int, code: str, message: str) -> None:
         body = (
@@ -243,6 +279,7 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
 
     def _handle(self) -> None:
         """Every request goes through here, so the record is written whatever the outcome."""
+        self._body_buffer = None
         started = time.monotonic()
         self._response_status = 0
         self._response_bytes = 0
@@ -413,6 +450,25 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
         body = self._read_body()
         self._request_body = body
         self._request_bytes = len(body)
+        # A browser reached an address the console used to serve at the root: send it onward
+        # before the SigV4 gate, which an unsigned page load would otherwise refuse.
+        if self._browser_navigation():
+            prefix = gateway_path_prefix()
+            path = strip_path_prefix(self.path, prefix) if prefix else self.path
+            if urlsplit(path).path in ("", "/"):
+                return self._root_page()
+            target = console_redirect(path)
+            if target:
+                query = urlsplit(path).query
+                return self._send_redirect(target + (f"?{query}" if query else ""))
+        # The registry authenticates a Docker client with its own Basic credential, so it is
+        # dispatched before the SigV4 gate — otherwise the login challenge never reaches it.
+        prefix = gateway_path_prefix()
+        registry_path = strip_path_prefix(self.path, prefix) if prefix else self.path
+        if is_registry_path(registry_path):
+            self.path = registry_path
+            self._dispatch_registry(body)
+            return
         if gateway_auth_enabled():
             ok, code, message, record = self._verify(body)
             if not ok:
@@ -425,12 +481,8 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
             self._verified_role = record.get("role", "")
             self._control_key = bool(record.get("control"))
         # Verify first: a client signs the public path, then the gateway forwards the stripped one.
-        prefix = gateway_path_prefix()
         if prefix:
             self.path = strip_path_prefix(self.path, prefix)
-        if is_registry_path(self.path):
-            self._dispatch_registry(body)
-            return
         region, service = detect_region_service(self.headers, urlsplit(self.path).query)
         account = request_account(self.headers, urlsplit(self.path).query)
         if self._verified_account:
@@ -477,7 +529,15 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
         if not bucket:
             if not account:
                 # ListBuckets is account-scoped, so the emulator's bucket-scoped anonymous gate never sees it.
-                self._error(403, "AccessDenied", "no access key to list buckets for")
+                if "text/html" in (self.headers.get("Accept") or ""):
+                    return self._root_page()
+                console = console_address()
+                self._error(
+                    403,
+                    "AccessDenied",
+                    "no access key to list buckets: this request names no account, "
+                    f"so sign it with an access key or open the console at {console}",
+                )
                 return
             node = node_by_region(region)
             if node is None:

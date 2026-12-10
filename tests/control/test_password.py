@@ -101,7 +101,7 @@ def test_link_mints_a_one_time_token(monkeypatch, capsys):
     monkeypatch.setattr(sys, "argv", ["password.py", "root", "--link"])
     assert password.main() == 0
     captured = capsys.readouterr()
-    assert "https://console.example/reset?token=token" in captured.out
+    assert "https://console.example/console/reset?token=token" in captured.out
     assert minted == [("root", "111111111111")]
     assert purged == []
 

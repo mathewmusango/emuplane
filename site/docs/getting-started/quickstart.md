@@ -24,8 +24,8 @@ that speaks the same API would work, but nothing else is verified.
 
 ```bash title=".env"
 EP_BACKEND_URL=http://ministack:4566
-EP_CONSOLE_URL=http://localhost:4570
-EP_GATEWAY_URL=http://localhost:4571
+EP_CONSOLE_URL=http://localhost:4570/console
+EP_GATEWAY_URL=http://localhost:4570
 ```
 
 The control refuses to start without the two addresses; `EP_BACKEND_URL` is the one
@@ -55,7 +55,8 @@ docker compose --env-file .env.all -f docker-compose.all.yml up -d
 ```
 
 The emulator is internal to that network and never published; the console answers
-on `http://localhost:4570` and the gateway on `http://localhost:4571`.
+on `http://localhost:4570/console` and the gateway — the emulator's own root — on
+`http://localhost:4570`.
 
 Already running an emulator? The container has to be able to **reach** it, and
 `EP_BACKEND_URL` names it the way the container sees it:
@@ -89,16 +90,20 @@ docker compose --env-file .env.all -f docker-compose.all.yml up -d emuplane
 
 With the default `docker-compose.yml`, drop both flags.
 
-Two ports are published on loopback only:
+One port is published on loopback only, and the path says which half answers:
 
-| Port | What it is |
+| Path | What it is |
 | --- | --- |
-| `4570` | Console and control API |
-| `4571` | Gateway for your tools |
+| `/console` | The console |
+| `/api` | The control API |
+| everything else | The emulator, as the gateway serves it |
+
+The role split (`docker-compose.roles.yml`) publishes the console on `4570` and the
+gateway on `4571` instead.
 
 ## The first account
 
-Nothing is seeded, so open [localhost:4570/signup](http://localhost:4570/signup) and
+Nothing is seeded, so open [localhost:4570/console/signup](http://localhost:4570/console/signup) and
 create the first root user. That account owns everything until you add more.
 
 ![The sign-in screen: root user or IAM user](/img/sign-in.png)
@@ -123,7 +128,7 @@ Mint an access key for the account in the console (**the account menu → Securi
 credentials**), then point the AWS CLI at the gateway:
 
 ```bash
-export AWS_ENDPOINT_URL=http://localhost:4571
+export AWS_ENDPOINT_URL=http://localhost:4570
 export AWS_ACCESS_KEY_ID=<the key id from the console>
 export AWS_SECRET_ACCESS_KEY=<the secret, shown once>
 

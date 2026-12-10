@@ -16,6 +16,8 @@ import totp
 
 class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
+    # Set per request; a keep-alive connection reuses this handler instance.
+    _body_buffer = None
 
     def log_message(self, fmt: str, *args) -> None:
         print(f"control: {fmt % args}", flush=True)
@@ -75,7 +77,9 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                 "<body style='font:15px system-ui;padding:2rem;background:#0f1b2d;color:#e6edf7'>"
                 "<h1>Console not built</h1><p>Run <code>npm install &amp;&amp; npm run build</code>"
                 " in <code>web/</code>, then restart this container.</p>"
-                "<p>The server-rendered pages are still at <a style='color:#7cc4ff' href='/classic'>/classic</a>.</p>",
+                "<p>The server-rendered pages are still at <a style='color:#7cc4ff' href='"
+                + console_path("/classic")
+                + "'>/classic</a>.</p>",
                 503,
             )
         self.send_response(200)
@@ -170,7 +174,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
 
     def _redirect(self, location: str) -> None:
         self.send_response(302)
-        self.send_header("Location", str(location).replace("\n", "").replace("\r", ""))
+        self.send_header("Location", console_path(str(location)).replace("\n", "").replace("\r", ""))
         self.send_header("Content-Length", "0")
         self.end_headers()
 
@@ -181,7 +185,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                 SESSIONS.pop(session_key(token), None)
                 save_sessions()
         self.send_response(302)
-        self.send_header("Location", "/login")
+        self.send_header("Location", console_path("/login"))
         self.send_header(
             "Set-Cookie",
             "emuplane_session=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax",
@@ -444,9 +448,9 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
     ) -> str:
         """The shell every server-rendered auth page sits in; `logo` defaults to on for /reset."""
         if logo is None:
-            logo = urlsplit(self.path).path == "/reset"
+            logo = without_console_prefix(urlsplit(self.path).path) == "/reset"
         mark = (
-            '<img class="brand-mark" src="/emuplane.png" alt="Emuplane" '
+            f'<img class="brand-mark" src="{console_path("/emuplane.png")}" alt="Emuplane" '
             'width="72" height="72">'
             if logo
             else ""
@@ -503,7 +507,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
             f"""
     <h1 class="auth-title">Create your account</h1>
     {notice_html}
-    <form method="post" action="/signup">
+    <form method="post" action="{console_path('/signup')}">
       <div class="field">
         <label for="email">Email address</label>
         <input id="email" name="email" type="email" value="{html.escape(email)}"
@@ -541,7 +545,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
       <div class="actions">
         <button type="submit">Create Account</button>
         <span class="or">OR</span>
-        <a class="secondary" href="/login">Sign in to an existing account</a>
+        <a class="secondary" href="{console_path('/login')}">Sign in to an existing account</a>
       </div>
     </form>
 """,
@@ -561,7 +565,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
     <p class="hint">Nothing arrived? An administrator can mint a link instead
       with <code>./scripts/reset-link.sh &lt;username&gt;</code>.</p>
     <div class="actions">
-      <a class="secondary" href="/login">Back to sign in</a>
+      <a class="secondary" href="{console_path('/login')}">Back to sign in</a>
     </div>
 """,
             )
@@ -569,7 +573,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         if not mail.configured():
             return self._auth_layout(
                 "Reset password",
-                """
+                f"""
     <h1 class="auth-title">Reset your password</h1>
     <p class="hint">This server has no mail relay configured, so a reset link
       cannot be emailed. Ask an administrator: they mint a single-use link that
@@ -586,7 +590,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
       <pre class="code">./scripts/reset-link.sh &lt;username&gt;</pre>
     </div>
     <div class="actions">
-      <a class="secondary" href="/login">Back to sign in</a>
+      <a class="secondary" href="{console_path('/login')}">Back to sign in</a>
     </div>
 """,
             )
@@ -598,7 +602,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
     <p class="hint">Enter the address on the account and we will email a link.
       It expires in {minutes} minutes and can be used once.</p>
     {notice}
-    <form method="post" action="/forgot">
+    <form method="post" action="{console_path('/forgot')}">
       <div class="field">
         <label for="email">Email address</label>
         <input id="email" name="email" type="email"
@@ -607,7 +611,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
       </div>
       <div class="actions">
         <button type="submit">Send reset link</button>
-        <a class="secondary" href="/login">Sign in</a>
+        <a class="secondary" href="{console_path('/login')}">Sign in</a>
       </div>
     </form>
 """,
@@ -638,10 +642,10 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         user = matches[0] if len(matches) == 1 else None
         if user is not None:
             token = mint_reset(user["username"], user.get("account_id", ""))
-            link = f"{CONSOLE_URL}/reset?token={token}"
+            link = f"{console_address()}/reset?token={token}"
             body = (
                 f"A password reset was requested for {user['username']} "
-                f"at {CONSOLE_URL}.\n\n"
+                f"at {console_address()}.\n\n"
                 "Open this link to choose a new password. It is single use and "
                 f"expires in {RESET_SECONDS // 60} minutes:\n\n"
                 f"{link}\n\n"
@@ -686,7 +690,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
     <h1 class="auth-title">Reset your password</h1>
     {notice_html or '<div class="error">This reset link is not valid any more. Ask an administrator for a new one.</div>'}
     <div class="actions">
-      <a class="secondary" href="/login">Back to sign in</a>
+      <a class="secondary" href="{console_path('/login')}">Back to sign in</a>
     </div>
 """,
             )
@@ -707,7 +711,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
     <p class="hint">Setting a new password for
       <strong>{html.escape(record.get("user", ""))}</strong>.</p>
     {notice_html}
-    <form method="post" action="/reset">
+    <form method="post" action="{console_path('/reset')}">
       <input type="hidden" name="token" value="{html.escape(token)}">
       <div class="field">
         <label for="password">New password</label>
@@ -736,26 +740,27 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         )
 
     def _read_body(self) -> bytes:
-        """The request body as bytes — a file upload is not JSON."""
-        length = int(self.headers.get("Content-Length") or 0)
-        return self.rfile.read(length) if length else b""
+        """The request body as bytes — read once per request, so keep-alive is never left dirty."""
+        if self._body_buffer is None:
+            length = int(self.headers.get("Content-Length") or 0)
+            self._body_buffer = self.rfile.read(length) if length else b""
+        return self._body_buffer
 
     def _body(self) -> dict:
-        length = int(self.headers.get("Content-Length") or 0)
-        if not length:
+        raw = self._read_body()
+        if not raw:
             return {}
         try:
-            return json.loads(self.rfile.read(length))
+            return json.loads(raw)
         except json.JSONDecodeError:
             return {}
 
     def _form(self) -> dict:
         """The request body as a flat form dict (last value wins)."""
-        length = int(self.headers.get("Content-Length") or 0)
-        if not length:
+        raw = self._read_body()
+        if not raw:
             return {}
-        raw = self.rfile.read(length).decode()
-        return {key: values[0] for key, values in parse_qs(raw).items()}
+        return {key: values[0] for key, values in parse_qs(raw.decode()).items()}
 
     def _traffic(self) -> None:
         """The gateway's record, newest first. A session sees its own account; the token sees all."""
@@ -790,7 +795,10 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         )
 
     def _route_get(self):
-        path = urlsplit(self.path).path
+        raw = urlsplit(self.path).path
+        if CONSOLE_PREFIX and raw == "/":
+            return self._redirect(CONSOLE_PREFIX)
+        path = without_console_prefix(raw)
         if path == "/health":
             # Public and unauthenticated: liveness only; counts and mode are in /api/meta.
             return self._json(200, {"status": "ok"})
@@ -1494,7 +1502,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                         if account.get("global_admin")
                     ),
                     "gateway": GATEWAY_URL,
-                    "console": CONSOLE_URL,
+                    "console": console_address(),
                     "uptime_seconds": int(time.time() - STARTED_AT),
                 },
             )
@@ -1623,12 +1631,10 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         consume_reset(token)
         USERS.set_password(record.get("account", ""), user["username"], password)
         purge_user_sessions(record.get("account", ""), user["username"])
-        self.send_response(302)
-        self.send_header("Location", "/login?reset=1")
-        self.send_header("Content-Length", "0")
-        self.end_headers()
+        purge_user_sessions(record.get("account", ""), record.get("user", ""))
+        return self._redirect("/login?reset=1")
 
-    def _principal(self, name: str, hint: str = "") -> tuple[str, dict] | None:
+    def _find_principal(self, name: str, hint: str = "") -> tuple[str, dict] | None:
         """`(account, record)` for a principal name: the caller's account, a hint, or the only match."""
         info = self._caller()
         accounts = []
@@ -1654,7 +1660,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
 
     def _issue_reset_link(self, username: str) -> None:
         """Mint a one-time reset link (platform admin only); the store keeps only its digest."""
-        found = self._principal(username)
+        found = self._find_principal(username)
         if found is None:
             return self._json(
                 404, {"error": "unknown user, or the name needs an account"}
@@ -1668,7 +1674,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                 403, {"error": "this user belongs to a different account"}
             )
         token = mint_reset(record["username"], account_id)
-        base = CONSOLE_URL or ""
+        base = console_address()
         return self._json(
             200,
             {
@@ -1687,7 +1693,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
             return self._json(
                 400, {"error": "the new password must be at least 8 characters"}
             )
-        found = self._principal(username, str(payload.get("account") or "").strip())
+        found = self._find_principal(username, str(payload.get("account") or "").strip())
         if found is None:
             return self._json(
                 404, {"error": "unknown user, or the name needs an account"}
@@ -1942,7 +1948,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         )
 
     def _route_post(self):
-        path = urlsplit(self.path).path
+        path = without_console_prefix(urlsplit(self.path).path)
         if path == "/signup":
             return self._signup()
         if path == "/forgot":
@@ -2977,6 +2983,14 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
             name, problem = buckets.resolve_name(payload, region)
             if problem:
                 return self._json(400, {"error": problem})
+            if name in RESERVED_BUCKET_NAMES:
+                return self._json(
+                    400,
+                    {
+                        "error": f"{name} is reserved: Emuplane answers that path "
+                        "itself, so a bucket with it could never be reached"
+                    },
+                )
             # The console mirrors the gateway's claim so its own registry view is current before the call.
             entry = bucket_owner(name)
             reserved = entry is None
@@ -3241,7 +3255,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
     def _route_delete(self):
         if not self._require_admin():
             return
-        path = urlsplit(self.path).path
+        path = without_console_prefix(urlsplit(self.path).path)
         if path.startswith("/api"):
             path = self._api_path(path)
         user = re.fullmatch(r"/api/users/([^/]+)", path)
@@ -3276,12 +3290,18 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         self._json(404, {"error": "not found"})
 
     def do_GET(self):
+        self._body_buffer = None
         return self._with_principal(self._route_get)
 
     def do_POST(self):
+        self._body_buffer = None
+        # Read it before routing: an early refusal must not leave bytes on a keep-alive socket.
+        self._read_body()
         return self._with_principal(self._route_post)
 
     def do_DELETE(self):
+        self._body_buffer = None
+        self._read_body()
         return self._with_principal(self._route_delete)
 
     def _with_principal(self, handler):
@@ -3305,8 +3325,8 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                 f'<p class="muted">{html.escape(info.get("role") or "-")} · '
                 f'account <code>{html.escape(info.get("account") or "-")}</code> '
                 f'({html.escape(info.get("alias") or "-")})</p>'
-                '<a href="/users">Users</a>'
-                '<a href="/logout">Sign out</a>'
+                f'<a href="{console_path("/users")}">Users</a>'
+                f'<a href="{console_path("/logout")}">Sign out</a>'
                 "</div></details>"
             )
         else:
@@ -3317,7 +3337,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
             menu = "".join(
                 f"<h3>{html.escape(label)}</h3>"
                 + "".join(
-                    f'<a href="/services#{html.escape(name)}">{html.escape(name)}</a>'
+                    f'<a href="{console_path("/services")}#{html.escape(name)}">{html.escape(name)}</a>'
                     for name in names
                 )
                 for label, names in groups
@@ -3327,17 +3347,17 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                 f'<div class="panel">{menu}</div></details>'
             )
         else:
-            services_nav = '<a href="/services">Services</a>'
-        resources_nav = '<a href="/resources">Resources</a>'
+            services_nav = f'<a href="{console_path("/services")}">Services</a>'
+        resources_nav = f'<a href="{console_path("/resources")}">Resources</a>'
         return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{html.escape(title)}</title><style>{PAGE_STYLE}</style></head>
 <body>
-<nav><a href="/">Overview</a>{services_nav}<a href="/s3">S3</a>
-<a href="/users">Users</a>{resources_nav}<span style="flex:1"></span>{identity}</nav>
+<nav><a href="{console_path("/")}">Overview</a>{services_nav}<a href="{console_path("/s3")}">S3</a>
+<a href="{console_path("/users")}">Users</a>{resources_nav}<span style="flex:1"></span>{identity}</nav>
 {body}
-<p class="muted" style="margin-top:2rem">Control <a href="{html.escape(CONSOLE_URL)}">{html.escape(CONSOLE_URL)}</a>
+<p class="muted" style="margin-top:2rem">Control <a href="{html.escape(console_address())}">{html.escape(console_address())}</a>
 · gateway <a href="{html.escape(GATEWAY_URL)}">{html.escape(GATEWAY_URL)}</a> · API {API_VERSION}</p>
 </body></html>"""
 
@@ -3398,7 +3418,7 @@ The account ID alone also works as a root access key (any secret).</p>
 {html.escape(regions)}</p>
 <p class="muted">Gateway
 <a href="{html.escape(GATEWAY_URL)}">{html.escape(GATEWAY_URL)}</a> ·
-console <a href="{html.escape(CONSOLE_URL)}">{html.escape(CONSOLE_URL)}</a> ·
+console <a href="{html.escape(console_address())}">{html.escape(console_address())}</a> ·
 checked {html.escape(health.get('checked_at', '-'))}</p>
 {creds}
 <h2>Emulator</h2>
@@ -3407,7 +3427,7 @@ checked {html.escape(health.get('checked_at', '-'))}</p>
 <tbody>{nodes}</tbody></table>
 {mesh_html}
 <p class="muted">{registered} bucket name(s) registered.
-<a href="/services">All services →</a></p>
+<a href="{console_path("/services")}">All services →</a></p>
 <h2>Actions</h2>
 <form id="reserve">
   <input name="name" placeholder="bucket-name" required>
@@ -3509,7 +3529,7 @@ document.getElementById('credrotate').onsubmit = async (event) => {{
 <p class="muted">Read straight from the emulator, one account at a time. The
 account is chosen by the access key, so this reads every account without
 holding any secret.</p>
-<form method="get" action="/resources">
+<form method="get" action="{console_path('/resources')}">
   <select name="account">{accounts}</select>
   <select name="region">{regions}</select>
   <select name="service">{services}</select>
@@ -3519,7 +3539,7 @@ holding any secret.</p>
 <table><thead><tr><th>Kind</th><th>Name</th><th>Detail</th></tr></thead>
 <tbody>{table}</tbody></table>
 <p class="muted">{len(rows)} resource(s) in <code>{html.escape(service)}</code>.
-<a href="/s3">Bucket registry</a> · <a href="/users">Accounts</a></p>
+<a href="{console_path("/s3")}">Bucket registry</a> · <a href="{console_path("/users")}">Accounts</a></p>
 """
         return self._layout("Resources", body)
 
@@ -3574,7 +3594,7 @@ inside one. The account ID lives here as data — it is never configuration.</p>
 <th>Access key</th><th>Issued</th></tr></thead>
 <tbody>{''.join(rows) or '<tr><td colspan="6" class="muted">no accounts yet</td></tr>'}</tbody></table>
 <p class="muted">Secrets are not shown here; the signed-in principal sees its own
-on the <a href="/">overview</a>.</p>
+on the <a href="{console_path("/")}">overview</a>.</p>
 """
         return self._layout("Users", body)
 

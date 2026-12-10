@@ -23,9 +23,9 @@ flowchart TD
     dind["docker:dind (optional)"]
     mini -.-> dind
   end
-  gateway -- backendUrl --> mini
-  bootstrap -- backendUrl --> mini
-  web -- clientUrl --> gateway
+  gateway -- global.backend.host --> mini
+  bootstrap -- global.backend.host --> mini
+  web -- EP_CLIENT_URL --> gateway
 ```
 
 Charts install from the OCI registry at `oci://ghcr.io/mathewmusango/charts`. The same
@@ -55,13 +55,13 @@ separate component chart to install.
 ```bash
 helm install emuplane oci://ghcr.io/mathewmusango/charts/emuplane \
   --namespace emuplane --create-namespace \
-  --set global.backendUrl=http://ministack.ministack.svc.cluster.local:4566
+  --set global.backend.host=ministack.ministack.svc.cluster.local:4566
 ```
 
 <Tabs groupId="k8s-method" defaultValue="helm">
   <TabItem value="helm" label="Helm">
 
-`global.backendUrl` is required — the chart has no emulator. Use `http://ministack:4566`
+`global.backend.host` is required — the chart has no emulator. Use `ministack:4566`
 when the emulator is in the same namespace. `--namespace` is the release namespace;
 `--create-namespace` makes a bare one, so label it
 `pod-security.kubernetes.io/enforce=baseline`. Override with `-f values.yaml`; every default
@@ -75,7 +75,7 @@ kubectl apply -f install/kubernetes/emuplane/argo-cd/application.yaml
 ```
 
 The Application installs the three control workloads in `emuplane` at `baseline`, points
-`global.backendUrl` at the emulator and pins the release tag.
+`global.backend.host` at the emulator and pins the release tag.
 
   </TabItem>
 </Tabs>
@@ -118,10 +118,109 @@ The Application installs the chart in `ministack` with dind, a headless Service 
   </TabItem>
 </Tabs>
 
+## Bring your own ConfigMap, Secret and mail credentials
+
+The chart generates `<release>-config` and `<release>-secrets` from the values and mounts
+them in every workload. These switches replace them with resources you manage.
+
+### Use a shared pair you already created
+
+```yaml
+global:
+  configMap:
+    name: emuplane-config
+    create: false
+  secret:
+    name: emuplane-secrets
+    create: false
+```
+
+With `create: false` the chart mounts the named resources and renders no pair of its own, so
+a GitOps pipeline or an external secrets operator can own them. The ConfigMap carries the
+non-secret settings, keyed by their environment names:
+
+| Key | Example |
+| --- | --- |
+| `EP_BACKEND_URL` | `http://ministack:4566` |
+| `EP_BACKEND_TLS_VERIFY` | `off` |
+| `EP_STORE_ACCOUNT` | `111111111111` |
+| `EP_STORE_REGION` | `us-east-1` |
+| `EP_CONSOLE_URL` | `https://emuplane.example.com/console` |
+| `EP_GATEWAY_URL` | `https://emuplane.example.com` |
+| `EP_CONSOLE_PATH_PREFIX` | `/console` |
+| `EP_GATEWAY_AUTH` | `on` |
+| `EP_STARTUP_WAIT_SECONDS` | `60` |
+| `EP_POLL_SECONDS` | `10` |
+| `TZ` | `UTC` |
+
+The Secret carries the mail credentials:
+
+| Key | Example |
+| --- | --- |
+| `EP_MAIL_HOST` | `smtp.example.com` |
+| `EP_MAIL_PORT` | `587` |
+| `EP_MAIL_SECURITY` | `starttls` |
+| `EP_MAIL_USER` | `notices` |
+| `EP_MAIL_PASSWORD` | the relay password |
+| `EP_MAIL_FROM` | `emuplane@example.com` |
+
+`global.backend.host` and the other values still shape the workloads the chart renders; the
+pair only replaces the generated configuration.
+
+### Take the mail credentials from their own Secret
+
+`global.mail.existingSecret` mounts a Secret you own through `envFrom` and leaves every
+`EP_MAIL_*` key out of the shared Secret:
+
+```yaml
+global:
+  mail:
+    existingSecret: smtp-credentials
+```
+
+```yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: smtp-credentials
+stringData:
+  EP_MAIL_HOST: smtp.example.com
+  EP_MAIL_PORT: "587"
+  EP_MAIL_SECURITY: starttls
+  EP_MAIL_USER: notices
+  EP_MAIL_PASSWORD: a-password
+  EP_MAIL_FROM: emuplane@example.com
+```
+
+The keys are the environment names, so the pods receive exactly `EP_MAIL_HOST`,
+`EP_MAIL_PORT` and the rest.
+
+### Keep only the password in a Secret
+
+When the rest of the relay settings are not secret, name a Secret and key holding the
+password; the chart mounts it as `EP_MAIL_PASSWORD` and keeps the other keys in its own
+Secret:
+
+```yaml
+global:
+  mail:
+    host: smtp.example.com
+    user: notices
+    passwordSecret: smtp-credentials
+    passwordKey: password
+```
+
+Set `existingSecret` or `passwordSecret`, not both: `existingSecret` replaces the whole mail
+block when it is present.
+
 ## Reach the console and gateway
 
 `exposure.type` is `none` (ClusterIP, the default), `loadBalancer` (both control Services
-are LoadBalancers), or `gateway` (a Gateway API Gateway + HTTPRoutes, Cilium by default).
+are LoadBalancers), `gateway` (a Gateway API Gateway + HTTPRoutes, Cilium by default), or
+`ingress` (one Ingress, any controller).
+Auth does not depend on it: the gateway verifies SigV4 (`EP_GATEWAY_AUTH=on`) and the
+emulator authenticates (`AUTH=true`) whether reached over ClusterIP, a LoadBalancer, or a
+Gateway.
 With `none`:
 
 ```bash
@@ -129,38 +228,52 @@ kubectl -n emuplane port-forward service/emuplane-web 4570 &
 kubectl -n emuplane port-forward service/emuplane-gateway 4571
 ```
 
-With `loadBalancer`, both Services become LoadBalancers; shape them with
-`web.service` and `gateway.service`. With `gateway`, both hostnames
-are required; TLS defaults to a Secret in `cilium-secrets`, and the chart generates the
-`ReferenceGrant` when that differs from the release namespace:
+With `loadBalancer`, both Services get their own provider address: **two addresses,
+not one shared IP**. If you want one address for the console, `/api` and the gateway, use
+`gateway`; a Service selects one set of pods, so two workloads cannot share one
+LoadBalancer Service. An L2/BGP controller can share one IP across two Services when the
+ports differ (MetalLB's `metallb.universe.tf/allow-shared-ip`, Cilium LB IPAM's
+`lbipam.cilium.io/sharing-key`); a cloud LoadBalancer cannot, so `gateway` remains the
+portable one-address path.
+
+### One host, path-routed
+
+`exposure.host` is the one public host. The emulator owns `/`, the console is served
+under `exposure.console.pathPrefix` (default `/console`), and `/api` stays the control
+API. Nothing is rewritten: the chart routes each prefix to the Service that answers it,
+and a client signs the public path because the gateway sees it unchanged.
 
 ```yaml
 exposure:
   type: gateway
-  consoleHost: emuplane.workload.com
-  gatewayHost: gateway.workload.com
+  host: emuplane.example.com
+  console:
+    pathPrefix: /console
+  gateway:
+    create: true            # this release owns the Gateway
   tls:
     enabled: true
     secretName: emuplane-tls
-    secretNamespace: ""       # cilium-secrets
+    secretNamespace: ""     # cilium-secrets
 ```
 
 The Secret must already exist in `secretNamespace`; the chart does not issue certificates.
 A cross-namespace reference gets a generated Cilium/Gateway API `ReferenceGrant`.
 
-`exposure.gateway.create=true` (the default) provisions the Gateway and the routes. To use a
-Gateway you already run — in this namespace or another — set `parentRefs`; the chart then
-renders the routes only (and `create` is implied false):
+`exposure.gateway.create` is **false** by default. Set `create: true` to provision the
+Gateway and routes, or set `parentRefs` to attach the routes to a Gateway you already run
+(in this namespace or another) — `parentRefs` implies `create: false`, and setting neither
+fails the render with a clear message:
 
 ```yaml
 exposure:
   type: gateway
-  consoleHost: emuplane.workload.com
-  gatewayHost: gateway.workload.com
+  host: emuplane.example.com
   gateway:
     parentRefs:
       - name: shared
         namespace: edge
+        sectionName: https
 ```
 
 The parent Gateway's `allowedRoutes` must permit this release namespace, and it owns TLS:
@@ -168,36 +281,84 @@ leave `exposure.tls.enabled=false`. `exposure.gateway.className` is the installe
 GatewayClass and is provider-neutral — Cilium, NGINX, Traefik, Istio and Envoy Gateway all
 work; the chart renders only standard `Gateway`, `HTTPRoute` and `ReferenceGrant` objects.
 
-For a shared Gateway, set `allowedRoutes` once on the release that owns it:
+For a shared Gateway, set `allowedRoutes` once on the release that owns it. Prefer a
+namespace `Selector` over `All`, and include the Gateway's own namespace when it also
+serves routes there:
 
 ```yaml
   gateway:
     allowedRoutes:
       namespaces:
-        from: All
+        from: Selector
+        selector:
+          matchExpressions:
+            - key: kubernetes.io/metadata.name
+              operator: In
+              values: [emuplane, ministack]
 ```
 
 Routes-only releases then set only `parentRefs` (use `sectionName: https` when the parent
 also has an HTTP listener). Gateway names default to `<release>-gw`. When TLS is enabled
 and the chart owns the Gateway, it also adds an HTTP listener on port 80 and a 301 redirect
-route to HTTPS; list any extra shared-Gateway hosts in `gateway.redirectHosts`. Keep
-LoadBalancer `externalTrafficPolicy: Cluster` (the default); `Local` can drop packets with
-Cilium's L2 leader election.
+route to HTTPS. Keep LoadBalancer `externalTrafficPolicy: Cluster` (the default); `Local`
+can drop packets with Cilium's L2 leader election.
 
 The console is `emuplane-web` on :4570 and the gateway is `emuplane-gateway` on :4571; the
 `ministack` chart takes the same `exposure` block with `exposure.host` as its own hostname.
 
-One domain is enough: leave `gatewayHost` empty and set a path prefix. The console and
-`/api` stay on `/`, the gateway is served at `/gateway`, and the gateway strips the prefix
-after verifying the client's SigV4 signature before forwarding to the emulator:
+### Ingress, any controller
+
+`exposure.type: ingress` renders one `networking.k8s.io/v1` Ingress on the same paths:
+`/console` and `/api` to the console, `/` to the gateway. It is provider-neutral —
+set `exposure.ingress.className` and put the controller-specific behaviour in
+`exposure.ingress.annotations` (NGINX, Traefik, HAProxy, Contour, Kong, Cilium, Istio, Envoy,
+AWS ALB, GCE, Azure). No rewrite annotation is needed, so a controller cannot break the
+signed path.
 
 ```yaml
 exposure:
-  type: gateway
-  consoleHost: emuplane.workload.com
-  gateway:
-    pathPrefix: /gateway
+  type: ingress
+  host: emuplane.example.com
+  ingress:
+    className: nginx
+    annotations:
+      nginx.ingress.kubernetes.io/ssl-redirect: "true"
+  tls:
+    enabled: true
+    secretName: emuplane-tls   # must be in the release namespace
 ```
+
+An Ingress TLS Secret must live in the release namespace; `exposure.tls.secretNamespace` is
+Gateway-only.
+
+## Pod-to-pod traffic
+
+NetworkPolicy is segmentation, not encryption. Pod transit is encrypted by the CNI: with
+Cilium, `enable-wireguard: true` and `encrypt-node: true` in `cilium-config`, and
+`cilium-dbg status` reports `Encryption: Wireguard`. Multi-node clusters then encrypt the
+node-to-node hops; on one node, same-node pod traffic stays local.
+
+`global.networkPolicy.enabled` installs one policy per workload with a **default-deny**
+posture: both directions are isolated, so a direction with no rule is denied. The baseline
+allows DNS only; each workload adds what it needs — the console opens 4570 and calls the
+gateway on 4571, the gateway opens 4571 and calls the emulator on 4566, and the bootstrap Job
+takes no inbound traffic and calls only the emulator. The same defaults render in either
+syntax: `provider: default` emits `networkPolicy.ingress`/`egress`, and `provider: cilium`
+emits the parallel `networkPolicy.cilium.ingress`/`egress` (`k8s:` selectors, `toPorts`,
+`toEndpoints`). Extend the baseline or a workload's rules to add traffic; commented examples
+sit beside the gateway block in `values.yaml`.
+
+- **In transit**: WireGuard (or IPsec) at the CNI is the cheapest layer and needs no app
+  change. NetworkPolicy already gives the L3/L4 identity boundary; if you need workload mTLS,
+  use a service mesh (Linkerd, Istio ambient) or app-level TLS.
+- **At the edge**: the Gateway terminates TLS and `EP_GATEWAY_AUTH=on` verifies SigV4 at the
+  gateway; clients never reach the control or the emulator directly.
+- **Emulator TLS**: `ministack.ssl.enabled=true` sets `USE_SSL=1`, so MiniStack serves HTTPS
+  (self-signed, or `MINISTACK_SSL_CERT`/`MINISTACK_SSL_KEY` from `ministack.ssl.secretName`,
+  a `kubernetes.io/tls` Secret). The control's clients do not speak HTTPS yet, so use this
+  to expose the emulator outside the cluster; in-cluster transit is already WireGuard. dind
+  listens on a unix socket, not a TCP port, so `ssl` does not apply to it.
+- **At rest**: the store lives on the emulator's PVC; that is the volume to encrypt.
 
 ## Ordering
 

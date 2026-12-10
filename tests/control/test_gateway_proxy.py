@@ -38,7 +38,7 @@ class _Connection:
 
 
 def test_a_lowercase_host_is_forwarded_once(monkeypatch):
-    monkeypatch.setattr(state.http.client, "HTTPConnection", _Connection)
+    monkeypatch.setattr(state, "connection", lambda url, timeout: _Connection())
     headers = {"host": "gateway.lab", "authorization": "AWS4-HMAC-SHA256 Credential=x"}
 
     state.proxy(NODE, "GET", "/", headers, b"")
@@ -49,7 +49,7 @@ def test_a_lowercase_host_is_forwarded_once(monkeypatch):
 
 
 def test_a_request_without_a_host_gets_the_emulator_one(monkeypatch):
-    monkeypatch.setattr(state.http.client, "HTTPConnection", _Connection)
+    monkeypatch.setattr(state, "connection", lambda url, timeout: _Connection())
 
     state.proxy(NODE, "GET", "/", {"authorization": "AWS4-HMAC-SHA256 Credential=x"}, b"")
 

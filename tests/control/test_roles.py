@@ -54,4 +54,5 @@ def test_a_role_starts_only_its_own_server(control):
 
     assert bound("gateway") == [("gateway", 4571)]
     assert bound("web") == [("control", 4570)]
-    assert bound("all") == [("control", 4570), ("gateway", 4571)]
+    # The monolith serves the console, the API and the gateway from one dispatcher.
+    assert bound("all") == [("control", 4570)]

@@ -2,9 +2,11 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-// The console is served by the Python control plane at /, so assets are rooted
-// at /assets. `npm run dev` proxies the API to the published control port.
+// The console is served by the Python control plane under /console, so assets are
+// rooted there and every page below it is a client route. `npm run dev` proxies the
+// API to the published control port.
 export default defineConfig({
+  base: '/console/',
   plugins: [react()],
   build: {
     outDir: 'dist',

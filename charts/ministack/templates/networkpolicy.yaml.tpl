@@ -7,12 +7,12 @@ kind: {{ $kind }}
 metadata:
   name: {{ ternary (printf "%s-ministack" .Release.Namespace) "ministack" (eq $kind "CiliumClusterwideNetworkPolicy") }}
   labels:
-    app.kubernetes.io/part-of: emuplane
+    {{- include "ministack.labels" . | nindent 4 }}
 spec:
   endpointSelector:
     matchLabels:
       k8s:app.kubernetes.io/name: ministack
-      k8s:app.kubernetes.io/part-of: emuplane
+      k8s:app.kubernetes.io/part-of: ministack
       k8s:emuplane.io/role-emulator: "true"
 {{- if hasKey $cilium "ingress" }}
   ingress:
@@ -28,12 +28,12 @@ kind: NetworkPolicy
 metadata:
   name: ministack
   labels:
-    app.kubernetes.io/part-of: emuplane
+    {{- include "ministack.labels" . | nindent 4 }}
 spec:
   podSelector:
     matchLabels:
       app.kubernetes.io/name: ministack
-      app.kubernetes.io/part-of: emuplane
+      app.kubernetes.io/part-of: ministack
       emuplane.io/role-emulator: "true"
   policyTypes:
 {{ toYaml .Values.networkPolicy.policyTypes | indent 4 }}

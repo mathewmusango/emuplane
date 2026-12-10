@@ -6,7 +6,7 @@ files in `charts/` and `install/kubernetes/` must be importable by someone else.
 `charts/` holds exactly two charts: `emuplane`, which renders the microservices shape
 only (the bootstrap Job, the gateway and the console from one release plus one shared
 ConfigMap/Secret), and `ministack`, the emulator in its own chart and namespace. The
-umbrella needs `global.backendUrl` (or `global.backendHost`) and has no chart
+umbrella needs `global.backend.host` and has no chart
 dependencies, no component charts and no shape switch. The render invariants pin the
 defects the first live run found: a control whose store defaults to its own gateway
 instead of the emulator, and a console that reaches the emulator directly.
@@ -29,7 +29,7 @@ INSTALLS = ROOT / "install" / "kubernetes"
 PRIVATE = ("my-labs", "mus.com", "musango.dev", "k3s-workload", "k3s-management")
 UMBRELLA = CHARTS / "emuplane"
 MINISTACK = CHARTS / "ministack"
-BACKEND = ("--set", "global.backendUrl=http://ministack:4566")
+BACKEND = ("--set", "global.backend.host=ministack:4566")
 
 
 def _paths():
@@ -144,8 +144,8 @@ def test_argo_cd_renders_the_control_and_the_emulator():
     control_values = yaml.safe_load(spec["source"]["helm"]["values"])
     assert "emulator" not in control_values["global"]
     assert "microservices" not in control_values["global"]
-    assert control_values["global"]["backendUrl"] == (
-        "http://ministack.ministack.svc.cluster.local:4566"
+    assert control_values["global"]["backend"]["host"] == (
+        "ministack.ministack.svc.cluster.local:4566"
     )
     assert control_values["global"]["networkPolicy"]["enabled"] is True
 
@@ -238,7 +238,7 @@ def test_the_bootstrap_job_name_changes_with_the_release():
     assert name() == first, "an unchanged re-sync must not create a second Job"
     assert name("--set", "bootstrap.image.tag=0.0.0-bootstrap") != first
     # The shared config shapes the first setup too, so a config change is a new Job.
-    assert name("--set", "global.mail.host=smtp.workload.com") != first
+    assert name("--set", "global.mail.host=smtp.example.com") != first
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
@@ -278,6 +278,39 @@ def test_a_load_balancer_service_can_keep_the_client_ip():
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_auth_is_on_whatever_the_exposure():
+    """The gateway verifies SigV4 and the emulator authenticates regardless of exposure type."""
+    for settings in (
+        (),
+        ("--set", "exposure.type=loadBalancer"),
+        (
+            "--set",
+            "exposure.type=gateway",
+            "--set",
+            "exposure.host=emuplane.example.com",
+            "--set",
+            "exposure.gateway.create=true",
+        ),
+    ):
+        documents = _umbrella(*settings)
+        config = next(document for document in documents if document["kind"] == "ConfigMap")
+        assert config["data"]["EP_GATEWAY_AUTH"] == "on", settings
+
+    statefulset = next(
+        document
+        for document in _helm_template(MINISTACK, "ministack", "--namespace", "ministack")
+        if document["kind"] == "StatefulSet"
+    )
+    container = next(
+        item
+        for item in statefulset["spec"]["template"]["spec"]["containers"]
+        if item["name"] == "ministack"
+    )
+    env = {item["name"]: item.get("value") for item in container["env"]}
+    assert env["AUTH"] == "true"
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
 def test_a_created_gateway_takes_allowed_routes_on_every_listener():
     """A private Gateway admits routes by `allowedRoutes`; the chart puts it on each listener."""
 
@@ -286,9 +319,9 @@ def test_a_created_gateway_takes_allowed_routes_on_every_listener():
             "--set",
             "exposure.type=gateway",
             "--set",
-            "exposure.consoleHost=console.example.com",
+            "exposure.host=emuplane.example.com",
             "--set",
-            "exposure.gatewayHost=gateway.example.com",
+            "exposure.gateway.create=true",
             "--set",
             "exposure.gateway.allowedRoutes.namespaces.from=All",
             *settings,
@@ -318,6 +351,8 @@ def test_ministack_can_expose_its_service_on_a_gateway():
         "exposure.type=gateway",
         "--set",
         "exposure.host=ministack.example.com",
+        "--set",
+        "exposure.gateway.create=true",
     )
     assert any(document["kind"] == "Gateway" for document in documents)
     rendered = next(
@@ -334,16 +369,16 @@ def _umbrella_exposure(*settings):
         "--set",
         "exposure.type=gateway",
         "--set",
-        "exposure.consoleHost=console.example.com",
+        "exposure.host=emuplane.example.com",
         "--set",
-        "exposure.gatewayHost=gateway.example.com",
+        "exposure.gateway.create=true",
         *settings,
     )
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
-def test_the_umbrella_gateway_exposure_routes_each_host():
-    """`exposure.type=gateway` creates the Gateway and one route per public host."""
+def test_the_umbrella_gateway_exposure_routes_one_host():
+    """One host: the console and the control API under a prefix, the emulator everywhere else."""
     documents = _umbrella_exposure()
     created = next(document for document in documents if document["kind"] == "Gateway")
     assert created["spec"]["gatewayClassName"] == "cilium"
@@ -354,55 +389,50 @@ def test_the_umbrella_gateway_exposure_routes_each_host():
         for document in documents
         if document["kind"] == "HTTPRoute"
     }
-    assert routes["emuplane-console"]["spec"]["hostnames"] == ["console.example.com"]
+    assert routes["emuplane-console"]["spec"]["hostnames"] == ["emuplane.example.com"]
     assert routes["emuplane-console"]["spec"]["rules"][0]["backendRefs"] == [
         {"name": "emuplane-web", "port": 4570}
     ]
-    assert routes["emuplane-gateway"]["spec"]["hostnames"] == ["gateway.example.com"]
+    assert routes["emuplane-console"]["spec"]["rules"][0]["matches"] == [
+        {"path": {"type": "PathPrefix", "value": "/console"}},
+        {"path": {"type": "PathPrefix", "value": "/api"}},
+    ]
+    assert routes["emuplane-gateway"]["spec"]["hostnames"] == ["emuplane.example.com"]
+    assert routes["emuplane-gateway"]["spec"]["rules"][0]["matches"] == [
+        {"path": {"type": "PathPrefix", "value": "/"}}
+    ]
     assert routes["emuplane-gateway"]["spec"]["rules"][0]["backendRefs"] == [
         {"name": "emuplane-gateway", "port": 4571}
     ]
-    assert "matches" not in routes["emuplane-gateway"]["spec"]["rules"][0]
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
-def test_one_host_gateway_exposure_needs_a_path_prefix():
-    """One hostname carries both services only under a prefix; without one the chart refuses."""
-    routes = {
-        document["metadata"]["name"]: document
-        for document in _umbrella_exposure(
-            "--set",
-            "exposure.gatewayHost=",
-            "--set",
-            "exposure.gateway.pathPrefix=/gateway",
-        )
-        if document["kind"] == "HTTPRoute"
-    }
-    proxy = routes["emuplane-gateway"]
-    assert proxy["spec"]["hostnames"] == ["console.example.com"]
-    assert proxy["spec"]["rules"][0]["matches"] == [
-        {"path": {"type": "PathPrefix", "value": "/gateway"}}
-    ]
+def test_one_host_gateway_exposure_needs_a_console_prefix():
+    """The console needs a prefix on the shared host, and the Gateway needs an owner."""
 
-    refused = subprocess.run(
-        [
-            shutil.which("helm"),
-            "template",
-            "emuplane",
-            str(UMBRELLA),
-            *BACKEND,
-            "--set",
-            "exposure.type=gateway",
-            "--set",
-            "exposure.consoleHost=console.example.com",
-            "--set",
-            "exposure.gatewayHost=",
-        ],
-        capture_output=True,
-        text=True,
-    )
-    assert refused.returncode != 0
-    assert "pathPrefix" in refused.stderr
+    def refused(*settings):
+        result = subprocess.run(
+            [
+                shutil.which("helm"),
+                "template",
+                "emuplane",
+                str(UMBRELLA),
+                *BACKEND,
+                "--set",
+                "exposure.type=gateway",
+                "--set",
+                "exposure.host=emuplane.example.com",
+                *settings,
+            ],
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode != 0
+        return result.stderr
+
+    assert "pathPrefix" in refused("--set", "exposure.gateway.create=true", "--set", "exposure.console.pathPrefix=")
+    # The default `create=false` needs a parent Gateway to attach the routes to.
+    assert "parentRefs" in refused()
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
@@ -433,10 +463,58 @@ def test_umbrella_gateway_tls_grants_its_secret_and_redirects_http():
         for document in documents
         if document["kind"] == "HTTPRoute"
     }
-    assert routes["emuplane-redirect"]["spec"]["hostnames"] == [
-        "console.example.com",
-        "gateway.example.com",
+    assert routes["emuplane-redirect"]["spec"]["hostnames"] == ["emuplane.example.com"]
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_ingress_exposure_routes_one_host_and_tls():
+    """`exposure.type=ingress` emits one Ingress for the console and the gateway."""
+    documents = _umbrella(
+        "--set",
+        "exposure.type=ingress",
+        "--set",
+        "exposure.host=emuplane.example.com",
+        "--set",
+        "exposure.ingress.className=nginx",
+        "--set-json",
+        'exposure.ingress.annotations={"nginx.ingress.kubernetes.io/ssl-redirect":"true"}',
+        "--set",
+        "exposure.tls.enabled=true",
+        "--set",
+        "exposure.tls.secretName=emuplane-tls",
+    )
+    assert not [d for d in documents if d["kind"] in {"Gateway", "HTTPRoute"}]
+    ingress = next(document for document in documents if document["kind"] == "Ingress")
+    assert ingress["spec"]["ingressClassName"] == "nginx"
+    assert ingress["metadata"]["annotations"]["nginx.ingress.kubernetes.io/ssl-redirect"] == "true"
+    assert ingress["spec"]["tls"] == [
+        {"hosts": ["emuplane.example.com"], "secretName": "emuplane-tls"}
     ]
+    rule = ingress["spec"]["rules"][0]
+    assert rule["host"] == "emuplane.example.com"
+    paths = {path["path"]: path["backend"]["service"] for path in rule["http"]["paths"]}
+    assert paths["/console"] == {"name": "emuplane-web", "port": {"number": 4570}}
+    assert paths["/api"] == {"name": "emuplane-web", "port": {"number": 4570}}
+    assert paths["/"] == {"name": "emuplane-gateway", "port": {"number": 4571}}
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_ingress_exposure_needs_a_host():
+    result = subprocess.run(
+        [
+            shutil.which("helm"),
+            "template",
+            "e",
+            str(UMBRELLA),
+            *BACKEND,
+            "--set",
+            "exposure.type=ingress",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode != 0
+    assert "host" in result.stderr
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
@@ -494,7 +572,7 @@ def test_a_cilium_provider_renders_a_cilium_policy():
     assert policy["apiVersion"] == "cilium.io/v2"
     assert policy["spec"]["endpointSelector"]["matchLabels"] == {
         "k8s:app.kubernetes.io/name": "ministack",
-        "k8s:app.kubernetes.io/part-of": "emuplane",
+        "k8s:app.kubernetes.io/part-of": "ministack",
         "k8s:emuplane.io/role-emulator": "true",
     }
     assert policy["spec"]["ingress"] == yaml.safe_load(rules)
@@ -539,7 +617,7 @@ def test_pod_annotations_reach_the_pod_template():
 
     before = _deployment(_umbrella(), "emuplane-gateway")
     after = _deployment(
-        _umbrella("--set", "global.mail.host=smtp.workload.com"), "emuplane-gateway"
+        _umbrella("--set", "global.mail.host=smtp.example.com"), "emuplane-gateway"
     )
     assert (
         before["spec"]["template"]["metadata"]["annotations"]["checksum/config"]
@@ -590,6 +668,27 @@ def test_the_mail_password_can_come_from_its_own_secret():
             "name": "smtp-credentials",
             "key": "smtp-password",
         }, name
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_the_whole_mail_config_can_come_from_an_existing_secret():
+    """`global.mail.existingSecret` moves every EP_MAIL_* key into a Secret you own."""
+    documents = _umbrella(
+        "--set",
+        "global.mail.existingSecret=smtp-all",
+        "--set",
+        "global.mail.host=smtp.example.com",
+    )
+    secret = next(
+        document
+        for document in documents
+        if document["kind"] == "Secret" and document["metadata"]["name"] == "emuplane-secrets"
+    )
+    assert "stringData" not in secret
+    for name in ("emuplane-web", "emuplane-gateway"):
+        container = _deployment(documents, name)["spec"]["template"]["spec"]["containers"][0]
+        assert {"secretRef": {"name": "smtp-all"}} in container["envFrom"], name
+        assert all(item["name"] != "EP_MAIL_PASSWORD" for item in container["env"]), name
 
 
 def test_each_install_carries_its_methods():
@@ -653,7 +752,7 @@ def test_ministack_exposes_the_usual_helm_escape_hatches():
     assert values["imagePullSecrets"] == []
     assert values["extraEnv"] == []
     assert values["extraEnvFrom"] == []
-    assert values["nodeSelector"] == {}
+    assert values["nodeSelector"] == {"kubernetes.io/os": "linux"}
     assert values["tolerations"] == []
     assert values["affinity"] == {}
     assert values["priorityClassName"] == ""
@@ -721,6 +820,19 @@ def test_ministack_renders_the_dind_pod_and_the_headless_service():
     assert env["MINISTACK_HOST"] == "ministack.ministack.svc.cluster.local"
     mounts = {mount["name"]: mount["mountPath"] for mount in containers["ministack"]["volumeMounts"]}
     assert mounts["docker-sock"] == "/var/run"
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_the_dind_sidecar_is_marked_on_the_pod():
+    """dind is a sidecar, so the marker is a pod label, present only when it is enabled."""
+
+    def pod_labels(*settings):
+        documents = _helm_template(MINISTACK, "ministack", "--namespace", "ministack", *settings)
+        statefulset = next(document for document in documents if document["kind"] == "StatefulSet")
+        return statefulset["spec"]["template"]["metadata"]["labels"]
+
+    assert "emuplane.io/dind" not in pod_labels()
+    assert pod_labels("--set", "dind.enabled=true")["emuplane.io/dind"] == "true"
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
@@ -841,7 +953,7 @@ def test_ministack_renders_the_escape_hatches():
     statefulset = next(document for document in documents if document["kind"] == "StatefulSet")
     pod = statefulset["spec"]["template"]["spec"]
     assert pod["priorityClassName"] == "high"
-    assert pod["nodeSelector"] == {"disk": "ssd"}
+    assert pod["nodeSelector"] == {"kubernetes.io/os": "linux", "disk": "ssd"}
     assert pod["imagePullSecrets"] == [{"name": "regcred"}]
     container = next(item for item in pod["containers"] if item["name"] == "ministack")
     assert container["imagePullPolicy"] == "Always"
@@ -862,7 +974,7 @@ def test_bootstrap_renders_the_escape_hatches():
         "--set",
         "bootstrap.image.pullPolicy=Always",
         "--set",
-        "bootstrap.imagePullSecrets[0].name=regcred",
+        "global.imagePullSecrets[0].name=regcred",
         "--set",
         "bootstrap.priorityClassName=high",
         "--set",
@@ -876,14 +988,14 @@ def test_bootstrap_renders_the_escape_hatches():
         "--set",
         "bootstrap.job.ttlSecondsAfterFinished=600",
         "--set",
-        "bootstrap.appArmorProfile=Unconfined",
+        "global.appArmorProfile=Unconfined",
     )
     job = next(document for document in documents if document["kind"] == "Job")
     assert job["spec"]["backoffLimit"] == 10
     assert job["spec"]["ttlSecondsAfterFinished"] == 600
     pod = job["spec"]["template"]["spec"]
     assert pod["priorityClassName"] == "high"
-    assert pod["nodeSelector"] == {"disk": "ssd"}
+    assert pod["nodeSelector"] == {"kubernetes.io/os": "linux", "disk": "ssd"}
     assert pod["imagePullSecrets"] == [{"name": "regcred"}]
     assert pod["securityContext"]["appArmorProfile"] == {"type": "Unconfined"}
 
@@ -937,14 +1049,14 @@ def test_bootstrap_policy_reaches_the_emulator():
         "podSelector": {
             "matchLabels": {
                 "emuplane.io/role-emulator": "true",
-                "app.kubernetes.io/part-of": "emuplane",
+                "app.kubernetes.io/part-of": "ministack",
             }
         },
     } in peers
-    assert policy["spec"]["egress"][-1]["ports"] == [
-        {"protocol": "UDP", "port": 53},
-        {"protocol": "TCP", "port": 53},
-    ]
+    assert any(
+        rule.get("ports") == [{"protocol": "UDP", "port": 53}, {"protocol": "TCP", "port": 53}]
+        for rule in policy["spec"]["egress"]
+    )
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
@@ -975,7 +1087,7 @@ def test_the_admitted_pods_carry_both_labels():
     )
     labels = statefulset["spec"]["template"]["metadata"]["labels"]
     assert labels["app.kubernetes.io/name"] == "ministack"
-    assert labels["app.kubernetes.io/part-of"] == "emuplane"
+    assert labels["app.kubernetes.io/part-of"] == "ministack"
     assert labels["emuplane.io/role-emulator"] == "true"
 
 
@@ -1011,11 +1123,15 @@ def test_the_split_policies_cross_the_namespace():
         if document["kind"] == "NetworkPolicy"
         and document["metadata"]["name"] == "emuplane-gateway"
     )
-    peer = policy["spec"]["egress"][0]["to"][0]
+    peer = next(
+        rule["to"][0]
+        for rule in policy["spec"]["egress"]
+        if rule.get("to")
+    )
     assert peer["namespaceSelector"]["matchLabels"]["kubernetes.io/metadata.name"] == "ministack"
     assert peer["podSelector"]["matchLabels"] == {
         "emuplane.io/role-emulator": "true",
-        "app.kubernetes.io/part-of": "emuplane",
+        "app.kubernetes.io/part-of": "ministack",
     }
 
 
@@ -1037,11 +1153,12 @@ def test_the_umbrella_does_not_bundle_the_emulator():
 
 
 def test_the_umbrella_has_one_emulator_address_for_every_component():
-    """`global.backendUrl` is the only store address; every workload reads it through one helper."""
+    """`global.backend.host` is the only store address; every workload reads it through one helper."""
     values = _load(UMBRELLA / "values.yaml")
-    assert values["global"]["backendUrl"] == ""
-    assert values["global"]["backendHost"] == ""
+    assert values["global"]["backend"]["host"] == ""
+    assert values["global"]["backend"]["ssl"] == {"enabled": False, "verify": False}
     for block in ("web", "gateway", "bootstrap"):
+        assert "backend" not in values[block], f"{block} carries its own store address again"
         assert "backendUrl" not in values[block], f"{block} carries its own store address again"
     for name in ("shared.yaml.tpl", "gateway.yaml.tpl", "bootstrap-job.yaml.tpl"):
         text = (UMBRELLA / "templates" / name).read_text(encoding="utf-8")
@@ -1059,7 +1176,7 @@ def test_the_umbrella_derives_its_addresses_and_has_one_config_pair():
     def render(*settings):
         return _helm_template(UMBRELLA, "e", *settings)
 
-    generated = render("--set", "global.backendUrl=http://ministack:4566")
+    generated = render("--set", "global.backend.host=ministack:4566")
     gateway = _deployment(generated, "emuplane-gateway")
     assert _env(gateway)["EP_STORE_URL"] == "http://ministack:4566"
     web = _deployment(generated, "emuplane-web")
@@ -1068,14 +1185,14 @@ def test_the_umbrella_derives_its_addresses_and_has_one_config_pair():
     assert [d["metadata"]["name"] for d in generated if d["kind"] == "ConfigMap"] == ["e-config"]
     assert [d["metadata"]["name"] for d in generated if d["kind"] == "Secret"] == ["e-secrets"]
 
-    # `global.configMapName`/`secretName` rename the pair for the whole release.
+    # `global.configMap.name`/`global.secret.name` rename the pair for the whole release.
     named = render(
         "--set",
-        "global.backendUrl=http://ministack:4566",
+        "global.backend.host=ministack:4566",
         "--set",
-        "global.configMapName=shared",
+        "global.configMap.name=shared",
         "--set",
-        "global.secretName=shared-secret",
+        "global.secret.name=shared-secret",
     )
     configs = {d["metadata"]["name"] for d in named if d["kind"] == "ConfigMap"}
     assert configs == {"shared"}
@@ -1088,9 +1205,42 @@ def test_the_umbrella_derives_its_addresses_and_has_one_config_pair():
         "envFrom"
     ]
 
-    # `global.backendHost` derives the URL as http://<host>.
-    host = render("--set", "global.backendHost=ministack:4566")
-    assert _env(_deployment(host, "emuplane-gateway"))["EP_STORE_URL"] == "http://ministack:4566"
+    # `create: false` mounts an existing pair instead of rendering it.
+    existing = render(
+        "--set",
+        "global.backend.host=ministack:4566",
+        "--set",
+        "global.configMap.name=shared",
+        "--set",
+        "global.configMap.create=false",
+        "--set",
+        "global.secret.name=shared-secret",
+        "--set",
+        "global.secret.create=false",
+    )
+    assert not [d for d in existing if d["kind"] == "ConfigMap"]
+    assert not [d for d in existing if d["kind"] == "Secret"]
+    refs = _deployment(existing, "emuplane-web")["spec"]["template"]["spec"]["containers"][-1][
+        "envFrom"
+    ]
+    assert {"configMapRef": {"name": "shared"}} in refs
+    assert {"secretRef": {"name": "shared-secret"}} in refs
+
+    # `global.backend.ssl.enabled` makes the URL https, and `global.backend.ssl.verify` turns verification on.
+    secure = render("--set", "global.backend.host=ministack:4566", "--set", "global.backend.ssl.enabled=true")
+    assert _env(_deployment(secure, "emuplane-gateway"))["EP_STORE_URL"] == ("https://ministack:4566")
+    config = next(document for document in secure if document["kind"] == "ConfigMap")
+    assert config["data"]["EP_BACKEND_TLS_VERIFY"] == "off"
+    checked = render(
+        "--set",
+        "global.backend.host=ministack:4566",
+        "--set",
+        "global.backend.ssl.enabled=true",
+        "--set",
+        "global.backend.ssl.verify=true",
+    )
+    config = next(document for document in checked if document["kind"] == "ConfigMap")
+    assert config["data"]["EP_BACKEND_TLS_VERIFY"] == "on"
 
     missing = subprocess.run(
         [shutil.which("helm"), "template", "e", str(UMBRELLA)],
@@ -1098,12 +1248,13 @@ def test_the_umbrella_derives_its_addresses_and_has_one_config_pair():
         text=True,
     )
     assert missing.returncode != 0
-    assert "global.backendUrl" in missing.stderr
+    assert "global.backend.host" in missing.stderr
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
-def test_a_component_value_overrides_the_global_default():
-    """`global` supplies the default; a non-empty component value wins."""
+def test_global_values_reach_every_workload():
+    """AppArmor is one global setting, and the console's gateway URL is the in-chart Service."""
+
     def gateway_app_armor(*settings):
         documents = _helm_template(UMBRELLA, "e", *BACKEND, *settings)
         pod = _deployment(documents, "emuplane-gateway")["spec"]["template"]["spec"]
@@ -1113,21 +1264,97 @@ def test_a_component_value_overrides_the_global_default():
     assert gateway_app_armor("--set", "global.appArmorProfile=RuntimeDefault") == {
         "type": "RuntimeDefault"
     }
-    assert gateway_app_armor(
-        "--set",
-        "global.appArmorProfile=RuntimeDefault",
-        "--set",
-        "gateway.appArmorProfile=Unconfined",
-    ) == {"type": "Unconfined"}
+    assert "appArmorProfile" not in _load(UMBRELLA / "values.yaml")["gateway"]
 
-    def console_url(*settings):
-        documents = _helm_template(
-            UMBRELLA, "e", *BACKEND, "--set", "global.clientUrl=http://global-gw:4571", *settings
-        )
-        return _env(_deployment(documents, "emuplane-web"))["EP_CLIENT_URL"]
+    documents = _helm_template(UMBRELLA, "e", *BACKEND)
+    assert _env(_deployment(documents, "emuplane-web"))["EP_CLIENT_URL"] == (
+        "http://emuplane-gateway:4571"
+    )
+    assert "clientUrl" not in _load(UMBRELLA / "values.yaml")["web"]
 
-    assert console_url() == "http://global-gw:4571"
-    assert console_url("--set", "web.clientUrl=http://web-gw:4571") == "http://web-gw:4571"
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_common_labels_and_pod_labels_land_where_they_are_asked_for():
+    """`global.commonLabels` is on every resource; pod labels only on the pods, never a selector."""
+    app_version = str(_load(UMBRELLA / "Chart.yaml")["appVersion"])
+    documents = _helm_template(
+        UMBRELLA,
+        "e",
+        *BACKEND,
+        "--set",
+        "global.commonLabels.team=platform",
+        "--set",
+        "global.podLabels.tier=control",
+    )
+    config = next(document for document in documents if document["kind"] == "ConfigMap")
+    assert config["metadata"]["labels"] == {
+        "app.kubernetes.io/name": "emuplane",
+        "app.kubernetes.io/component": "config",
+        "app.kubernetes.io/part-of": "emuplane",
+        "app.kubernetes.io/instance": "e",
+        "app.kubernetes.io/version": app_version,
+        "app.kubernetes.io/managed-by": "Helm",
+        "team": "platform",
+    }
+    deployment = _deployment(documents, "emuplane-web")
+    assert deployment["spec"]["selector"]["matchLabels"] == {"app.kubernetes.io/name": "web"}
+    pod = deployment["spec"]["template"]["metadata"]["labels"]
+    assert pod["tier"] == "control"
+    assert pod["team"] == "platform"
+    assert pod["app.kubernetes.io/version"] == app_version
+    assert pod["app.kubernetes.io/component"] == "console"
+    assert pod["app.kubernetes.io/instance"] == "e"
+    assert pod["app.kubernetes.io/managed-by"] == "Helm"
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_a_workload_can_override_its_pod_labels():
+    """A per-workload pod label wins per key; pull secrets are one global setting."""
+    documents = _helm_template(
+        UMBRELLA,
+        "e",
+        *BACKEND,
+        "--set",
+        "global.podLabels.tier=control",
+        "--set",
+        "web.podLabels.tier=console",
+        "--set",
+        "global.imagePullSecrets[0].name=shared",
+    )
+    web = _deployment(documents, "emuplane-web")["spec"]["template"]
+    assert web["metadata"]["labels"]["tier"] == "console"
+    assert web["spec"]["imagePullSecrets"] == [{"name": "shared"}]
+    gateway = _deployment(documents, "emuplane-gateway")["spec"]["template"]
+    assert gateway["metadata"]["labels"]["tier"] == "control"
+    assert gateway["spec"]["imagePullSecrets"] == [{"name": "shared"}]
+
+    job = next(document for document in documents if document["kind"] == "Job")
+    assert job["spec"]["template"]["spec"]["imagePullSecrets"] == [{"name": "shared"}]
+    assert "imagePullSecrets" not in _load(UMBRELLA / "values.yaml")["gateway"]
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_a_workload_takes_extra_env_and_the_job_takes_pod_annotations():
+    """Every pod takes extra env/from, and the bootstrap Job also takes pod annotations."""
+    documents = _helm_template(
+        UMBRELLA,
+        "e",
+        *BACKEND,
+        "--set",
+        "web.extraEnv[0].name=WEB_FLAG",
+        "--set-string",
+        "web.extraEnv[0].value=1",
+        "--set",
+        "gateway.extraEnvFrom[0].configMapRef.name=extra",
+        "--set-json",
+        'bootstrap.podAnnotations={"example.com/note":"setup"}',
+    )
+    web = _deployment(documents, "emuplane-web")["spec"]["template"]["spec"]["containers"][0]
+    assert {item["name"]: item.get("value") for item in web["env"]}["WEB_FLAG"] == "1"
+    gateway = _deployment(documents, "emuplane-gateway")["spec"]["template"]["spec"]["containers"][0]
+    assert {"configMapRef": {"name": "extra"}} in gateway["envFrom"]
+    job = next(document for document in documents if document["kind"] == "Job")
+    assert job["spec"]["template"]["metadata"]["annotations"]["example.com/note"] == "setup"
 
 
 def test_ministack_is_immune_to_the_gateway_service_links():
@@ -1152,8 +1379,8 @@ def test_the_chart_does_not_choose_its_namespace():
 def test_every_chart_carries_a_timezone():
     """One IANA default, and every rendered workload actually exports TZ."""
     values = {chart.name: _load(chart / "values.yaml") for chart in _charts()}
-    assert values["emuplane"]["global"]["timezone"] == "Africa/Nairobi"
-    assert values["ministack"]["timezone"] == "Africa/Nairobi"
+    assert values["emuplane"]["global"]["timezone"] == "UTC"
+    assert values["ministack"]["timezone"] == "UTC"
     umbrella = "".join(
         path.read_text(encoding="utf-8") for path in (UMBRELLA / "templates").glob("*.tpl")
     )
@@ -1325,47 +1552,112 @@ def test_each_namespace_gets_the_admission_it_needs():
 
 
 def test_the_umbrella_has_one_policy_source():
-    """`global.networkPolicy` is the only rule set; the workload blocks carry none."""
+    """`global.networkPolicy` is the baseline; each workload adds its own rules."""
     values = _load(UMBRELLA / "values.yaml")
     assert "networkPolicy" not in values, "a second top-level rule set"
     policy = values["global"]["networkPolicy"]
     assert policy["enabled"] is False
     assert policy["provider"] == "default"
     assert policy["policyTypes"] == ["Ingress", "Egress"]
-    assert policy["egress"]
+    # Default-deny: no baseline ingress, DNS only on egress.
+    assert policy["ingress"] == []
+    assert policy["egress"] == [
+        {"ports": [{"protocol": "UDP", "port": 53}, {"protocol": "TCP", "port": 53}]}
+    ]
+    # The workload blocks only add rules; the switch and provider stay global.
     for name in ("web", "gateway", "bootstrap"):
-        assert "networkPolicy" not in values[name], name
-    for name in (
-        "web-networkpolicy.yaml.tpl",
-        "gateway-networkpolicy.yaml.tpl",
-        "bootstrap-networkpolicy.yaml.tpl",
-    ):
-        template = (UMBRELLA / "templates" / name).read_text(encoding="utf-8")
-        assert 'hasKey $global "networkPolicy"' in template, name
-        assert "$global.networkPolicy" in template, name
+        workload = values[name]["networkPolicy"]
+        assert "enabled" not in workload, name
+        assert "provider" not in workload, name
+        assert "policyTypes" not in workload, name
+    template = (UMBRELLA / "templates" / "networkpolicy.yaml.tpl").read_text(encoding="utf-8")
+    assert 'dig "networkPolicy" (dict) $global' in template
+    assert "$base.enabled" in template
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
-def test_one_global_policy_renders_once_per_workload():
-    """Every control workload is selected by its own pod selector, from one rule set."""
+def test_one_baseline_renders_least_privilege_per_workload():
+    """Default-deny reaches each workload with only the traffic it needs."""
     documents = _umbrella("--set", "global.networkPolicy.enabled=true")
-    policies = [document for document in documents if document["kind"] == "NetworkPolicy"]
-    assert {document["metadata"]["name"] for document in policies} == {
-        "emuplane-gateway",
-        "emuplane-web",
-        "emuplane-bootstrap",
+    policies = {
+        document["metadata"]["name"]: document
+        for document in documents
+        if document["kind"] == "NetworkPolicy"
     }
-    rules = [{"ports": [{"protocol": "TCP", "port": 4570}, {"protocol": "TCP", "port": 4571}]}]
-    for document in policies:
-        assert document["spec"]["ingress"] == rules
-        assert document["spec"]["egress"][0]["ports"] == [{"protocol": "TCP", "port": 4566}]
+    assert set(policies) == {"emuplane-gateway", "emuplane-web", "emuplane-bootstrap"}
+    dns = {"ports": [{"protocol": "UDP", "port": 53}, {"protocol": "TCP", "port": 53}]}
+    for document in policies.values():
+        assert document["spec"]["policyTypes"] == ["Ingress", "Egress"]
+        assert dns in document["spec"]["egress"]
+
     selectors = {
-        document["metadata"]["name"]: document["spec"]["podSelector"]["matchLabels"]
-        for document in policies
+        name: document["spec"]["podSelector"]["matchLabels"]
+        for name, document in policies.items()
     }
     assert selectors["emuplane-web"]["emuplane.io/role-console"] == "true"
     assert selectors["emuplane-gateway"]["emuplane.io/role-gateway"] == "true"
     assert selectors["emuplane-bootstrap"]["emuplane.io/role-bootstrap"] == "true"
+
+    web = policies["emuplane-web"]["spec"]
+    assert web["ingress"] == [{"ports": [{"protocol": "TCP", "port": 4570}]}]
+    assert any(rule.get("ports") == [{"protocol": "TCP", "port": 4571}] for rule in web["egress"])
+
+    gateway = policies["emuplane-gateway"]["spec"]
+    assert gateway["ingress"] == [{"ports": [{"protocol": "TCP", "port": 4571}]}]
+    assert any(
+        rule.get("ports") == [{"protocol": "TCP", "port": 4566}] for rule in gateway["egress"]
+    )
+
+    bootstrap = policies["emuplane-bootstrap"]["spec"]
+    assert bootstrap["ingress"] == []
+    assert any(
+        rule.get("ports") == [{"protocol": "TCP", "port": 4566}] for rule in bootstrap["egress"]
+    )
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_the_cilium_provider_ships_the_same_least_privilege_defaults():
+    """`provider: cilium` renders the per-workload rules in Cilium's shape, not just DNS."""
+    documents = _umbrella(
+        "--set",
+        "global.networkPolicy.enabled=true",
+        "--set",
+        "global.networkPolicy.provider=cilium",
+    )
+    policies = {
+        document["metadata"]["name"]: document
+        for document in documents
+        if document["kind"] == "CiliumNetworkPolicy"
+    }
+    assert set(policies) == {"emuplane-web", "emuplane-gateway", "emuplane-bootstrap"}
+
+    web = policies["emuplane-web"]["spec"]
+    assert {"toPorts": [{"ports": [{"port": "4570", "protocol": "TCP"}]}]} in web["ingress"]
+    assert any(
+        rule.get("toPorts") == [{"ports": [{"port": "4571", "protocol": "TCP"}]}]
+        for rule in web["egress"]
+    )
+
+    gateway = policies["emuplane-gateway"]["spec"]
+    assert {"toPorts": [{"ports": [{"port": "4571", "protocol": "TCP"}]}]} in gateway["ingress"]
+    assert any(
+        rule.get("toPorts") == [{"ports": [{"port": "4566", "protocol": "TCP"}]}]
+        for rule in gateway["egress"]
+    )
+
+    bootstrap = policies["emuplane-bootstrap"]["spec"]
+    assert bootstrap["ingress"] == []
+    assert any(
+        rule.get("toPorts") == [{"ports": [{"port": "4566", "protocol": "TCP"}]}]
+        for rule in bootstrap["egress"]
+    )
+
+    dns = {
+        "toPorts":
+            [{"ports": [{"port": "53", "protocol": "UDP"}, {"port": "53", "protocol": "TCP"}]}]
+    }
+    for policy in policies.values():
+        assert dns in policy["spec"]["egress"]
 
 
 def test_the_console_reaches_the_emulator_only_through_the_gateway():
@@ -1373,9 +1665,12 @@ def test_the_console_reaches_the_emulator_only_through_the_gateway():
     web = (UMBRELLA / "templates/web.yaml.tpl").read_text(encoding="utf-8")
     assert 'socket.create_connection(("emuplane-gateway", 4571)' in web
     assert "wait-for-ministack" not in web
-    assert "ministack" not in (UMBRELLA / "templates/web-networkpolicy.yaml.tpl").read_text(
-        encoding="utf-8"
-    )
+    web_egress = _load(UMBRELLA / "values.yaml")["web"]["networkPolicy"]["egress"]
+    peers = [peer for rule in web_egress for peer in rule.get("to", [])]
+    assert all(
+        peer["podSelector"]["matchLabels"]["emuplane.io/role-gateway"] == "true"
+        for peer in peers
+    ), "the console's only egress peer is the gateway"
     ingress = _load(INSTALLS / "ministack/helm/values.yaml")["networkPolicy"]["ingress"]
     peers = [peer for rule in ingress for peer in rule.get("from", [])]
     assert [peer["podSelector"]["matchLabels"] for peer in peers] == [

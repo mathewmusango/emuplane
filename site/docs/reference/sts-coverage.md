@@ -10,7 +10,7 @@ a CLI or a tool, so every row below reads *not a console action* rather than a g
 Two things are worth knowing before you read the table.
 
 - **The gateway forwards STS** the way it forwards any other global service, so
-  `aws sts get-caller-identity --endpoint-url http://localhost:4571` answers the
+  `aws sts get-caller-identity --endpoint-url http://localhost:4570` answers the
   account the key was issued for. That call is the first thing to run when a tool's
   credentials look wrong.
 - **A trust policy is not decided here.** `AssumeRole` and

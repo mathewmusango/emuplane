@@ -12,25 +12,33 @@ Defaults for every published chart. Override with `-f values.yaml` or `--set`; t
 authoritative list is `helm show values <chart>`. In the umbrella, `global` sets a default
 for every component and a component key wins when set. `""` is omitted or derived.
 
-`backendHost` derives `backendUrl` as `http://<host>`; `consoleHost`/`gatewayHost` derive
-the public URLs. A full URL in a host value is used as-is.
+`global.backend.host` is the emulator's Service; `global.backend.ssl.enabled` makes the URL `https`
+and `global.backend.ssl.verify` verifies its certificate. `global.host` (or `exposure.host`) is the one
+public host: the emulator owns `/` and `exposure.console.pathPrefix` mounts the console and the
+control API beneath it. A full URL in a host value is used as-is.
 
 <Tabs groupId="k8s-values-chart" defaultValue="emuplane">
   <TabItem value="emuplane" label="emuplane">
 
 | Value | Default |
 | --- | --- |
-| `global.backendUrl` | `""` |
-| `global.backendHost` | `""` |
-| `global.clientUrl` | `""` |
-| `global.gatewayUrl` | `""` |
-| `global.consoleUrl` | `""` |
 | `global.appArmorProfile` | `""` |
+| `global.configMap.name` | `""` |
+| `global.configMap.create` | `true` |
+| `global.secret.name` | `""` |
+| `global.secret.create` | `true` |
+| `global.backend.host` | `""` |
+| `global.backend.ssl.enabled` | `false` |
+| `global.backend.ssl.verify` | `false` |
+| `global.host` | `""` |
+| `global.commonLabels` | `{}` |
+| `global.podLabels` | `{}` |
+| `global.imagePullSecrets` | `[]` |
 | `global.store.account` | `"111111111111"` |
 | `global.store.region` | `"us-east-1"` |
 | `global.startupWaitSeconds` | `60` |
 | `global.pollSeconds` | `10` |
-| `global.timezone` | `"Africa/Nairobi"` |
+| `global.timezone` | `"UTC"` |
 | `global.mail.host` | `""` |
 | `global.mail.port` | `"587"` |
 | `global.mail.security` | `"starttls"` |
@@ -39,19 +47,23 @@ the public URLs. A full URL in a host value is used as-is.
 | `global.mail.passwordSecret` | `""` |
 | `global.mail.passwordKey` | `"password"` |
 | `global.mail.from` | `""` |
+| `global.mail.existingSecret` | `""` |
 | `global.networkPolicy.enabled` | `false` |
 | `global.networkPolicy.provider` | `"default"` |
 | `global.networkPolicy.policyTypes` | `["Ingress","Egress"]` |
-| `global.networkPolicy.ingress` | `[{"ports":[{"protocol":"TCP","port":4570},{"protocol":"TCP","port":4571}]}]` |
-| `global.networkPolicy.egress` | `[{"to":[{"podSelector":{"matchLabels":{"emuplane.io/role-emulator":"true","app.kubernetes.io/part-of":"emuplane"}}}],"ports":[{"protocol":"TCP","port":4566}]},{"ports":[{"protocol":"UDP","port":53},{"protocol":"TCP","port":53}]}]` |
+| `global.networkPolicy.ingress` | `[]` |
+| `global.networkPolicy.egress` | `[{"ports":[{"protocol":"UDP","port":53},{"protocol":"TCP","port":53}]}]` |
 | `global.networkPolicy.cilium.policyType` | `"CiliumNetworkPolicy"` |
 | `global.networkPolicy.cilium.ingress` | `[]` |
-| `global.networkPolicy.cilium.egress` | `[]` |
-| `global.configMapName` | `""` |
-| `global.secretName` | `""` |
-| `web.clientUrl` | `""` |
-| `web.appArmorProfile` | `""` |
+| `global.networkPolicy.cilium.egress` | `[{"toPorts":[{"ports":[{"port":"53","protocol":"UDP"},{"port":"53","protocol":"TCP"}]}]}]` |
+| `web.podLabels` | `{}` |
 | `web.podAnnotations` | `{}` |
+| `web.extraEnv` | `[]` |
+| `web.extraEnvFrom` | `[]` |
+| `web.networkPolicy.ingress` | `[{"ports":[{"protocol":"TCP","port":4570}]}]` |
+| `web.networkPolicy.egress` | `[{"to":[{"podSelector":{"matchLabels":{"emuplane.io/role-gateway":"true","app.kubernetes.io/part-of":"emuplane"}}}],"ports":[{"protocol":"TCP","port":4571}]}]` |
+| `web.networkPolicy.cilium.ingress` | `[{"toPorts":[{"ports":[{"port":"4570","protocol":"TCP"}]}]}]` |
+| `web.networkPolicy.cilium.egress` | `[{"toEndpoints":[{"matchLabels":{"k8s:app.kubernetes.io/part-of":"emuplane","k8s:emuplane.io/role-gateway":"true"}}],"toPorts":[{"ports":[{"port":"4571","protocol":"TCP"}]}]}]` |
 | `web.image.repository` | `"ghcr.io/mathewmusango/emuplane"` |
 | `web.image.tag` | `"0.14.0-web"` |
 | `web.resources.requests.cpu` | `"100m"` |
@@ -74,7 +86,7 @@ the public URLs. A full URL in a host value is used as-is.
 | `web.automountServiceAccountToken` | `false` |
 | `web.podSecurityContext` | `{}` |
 | `web.containerSecurityContext` | `{}` |
-| `web.nodeSelector` | `{}` |
+| `web.nodeSelector.kubernetes.io/os` | `"linux"` |
 | `web.tolerations` | `[]` |
 | `web.affinity` | `{}` |
 | `web.topologySpreadConstraints` | `[]` |
@@ -84,8 +96,14 @@ the public URLs. A full URL in a host value is used as-is.
 | `web.service.externalTrafficPolicy` | `"Cluster"` |
 | `web.service.loadBalancerIP` | `""` |
 | `web.service.loadBalancerSourceRanges` | `[]` |
-| `gateway.appArmorProfile` | `""` |
+| `gateway.podLabels` | `{}` |
 | `gateway.podAnnotations` | `{}` |
+| `gateway.extraEnv` | `[]` |
+| `gateway.extraEnvFrom` | `[]` |
+| `gateway.networkPolicy.ingress` | `[{"ports":[{"protocol":"TCP","port":4571}]}]` |
+| `gateway.networkPolicy.egress` | `[{"to":[{"podSelector":{"matchLabels":{"emuplane.io/role-emulator":"true","app.kubernetes.io/part-of":"ministack"}}}],"ports":[{"protocol":"TCP","port":4566}]}]` |
+| `gateway.networkPolicy.cilium.ingress` | `[{"toPorts":[{"ports":[{"port":"4571","protocol":"TCP"}]}]}]` |
+| `gateway.networkPolicy.cilium.egress` | `[{"toEndpoints":[{"matchLabels":{"k8s:app.kubernetes.io/part-of":"ministack","k8s:emuplane.io/role-emulator":"true"}}],"toPorts":[{"ports":[{"port":"4566","protocol":"TCP"}]}]}]` |
 | `gateway.image.repository` | `"ghcr.io/mathewmusango/emuplane"` |
 | `gateway.image.tag` | `"0.14.0-gateway"` |
 | `gateway.resources.requests.cpu` | `"50m"` |
@@ -108,7 +126,7 @@ the public URLs. A full URL in a host value is used as-is.
 | `gateway.automountServiceAccountToken` | `false` |
 | `gateway.podSecurityContext` | `{}` |
 | `gateway.containerSecurityContext` | `{}` |
-| `gateway.nodeSelector` | `{}` |
+| `gateway.nodeSelector.kubernetes.io/os` | `"linux"` |
 | `gateway.tolerations` | `[]` |
 | `gateway.affinity` | `{}` |
 | `gateway.topologySpreadConstraints` | `[]` |
@@ -118,20 +136,24 @@ the public URLs. A full URL in a host value is used as-is.
 | `gateway.service.externalTrafficPolicy` | `"Cluster"` |
 | `gateway.service.loadBalancerIP` | `""` |
 | `gateway.service.loadBalancerSourceRanges` | `[]` |
-| `bootstrap.appArmorProfile` | `""` |
+| `bootstrap.podLabels` | `{}` |
+| `bootstrap.podAnnotations` | `{}` |
 | `bootstrap.image.repository` | `"ghcr.io/mathewmusango/emuplane"` |
 | `bootstrap.image.tag` | `"0.14.0-bootstrap"` |
 | `bootstrap.image.pullPolicy` | `"IfNotPresent"` |
-| `bootstrap.imagePullSecrets` | `[]` |
 | `bootstrap.extraEnv` | `[]` |
 | `bootstrap.extraEnvFrom` | `[]` |
+| `bootstrap.networkPolicy.ingress` | `[]` |
+| `bootstrap.networkPolicy.egress` | `[{"to":[{"podSelector":{"matchLabels":{"emuplane.io/role-emulator":"true","app.kubernetes.io/part-of":"ministack"}}}],"ports":[{"protocol":"TCP","port":4566}]}]` |
+| `bootstrap.networkPolicy.cilium.ingress` | `[]` |
+| `bootstrap.networkPolicy.cilium.egress` | `[{"toEndpoints":[{"matchLabels":{"k8s:app.kubernetes.io/part-of":"ministack","k8s:emuplane.io/role-emulator":"true"}}],"toPorts":[{"ports":[{"port":"4566","protocol":"TCP"}]}]}]` |
 | `bootstrap.job.backoffLimit` | `10` |
 | `bootstrap.job.ttlSecondsAfterFinished` | `""` |
 | `bootstrap.resources.requests.cpu` | `"100m"` |
 | `bootstrap.resources.requests.memory` | `"128Mi"` |
 | `bootstrap.resources.limits.cpu` | `"500m"` |
 | `bootstrap.resources.limits.memory` | `"256Mi"` |
-| `bootstrap.nodeSelector` | `{}` |
+| `bootstrap.nodeSelector.kubernetes.io/os` | `"linux"` |
 | `bootstrap.tolerations` | `[]` |
 | `bootstrap.affinity` | `{}` |
 | `bootstrap.priorityClassName` | `""` |
@@ -144,66 +166,32 @@ the public URLs. A full URL in a host value is used as-is.
 | `bootstrap.serviceAccount.name` | `""` |
 | `bootstrap.serviceAccount.annotations` | `{}` |
 | `exposure.type` | `"none"` |
-| `exposure.consoleHost` | `""` |
-| `exposure.gatewayHost` | `""` |
-| `exposure.tls.enabled` | `false` |
-| `exposure.tls.secretName` | `""` |
-| `exposure.tls.secretNamespace` | `""` |
-| `exposure.gateway.create` | `true` |
+| `exposure.host` | `""` |
+| `exposure.console.pathPrefix` | `"/console"` |
+| `exposure.gateway.create` | `false` |
 | `exposure.gateway.name` | `""` |
 | `exposure.gateway.className` | `"cilium"` |
 | `exposure.gateway.annotations` | `{}` |
 | `exposure.gateway.addresses` | `[]` |
 | `exposure.gateway.allowedRoutes` | `{}` |
-| `exposure.gateway.redirectHosts` | `[]` |
-| `exposure.gateway.pathPrefix` | `""` |
 | `exposure.gateway.parentRefs` | `[]` |
+| `exposure.ingress.className` | `""` |
+| `exposure.ingress.annotations` | `{}` |
+| `exposure.tls.enabled` | `false` |
+| `exposure.tls.secretName` | `""` |
+| `exposure.tls.secretNamespace` | `""` |
 
   </TabItem>
   <TabItem value="ministack" label="ministack">
 
 | Value | Default |
 | --- | --- |
-| `dind.enabled` | `false` |
-| `dind.image.repository` | `"docker"` |
-| `dind.image.tag` | `"27-dind"` |
-| `dind.storageDriver` | `""` |
-| `dind.persistence.enabled` | `false` |
-| `dind.persistence.size` | `"20Gi"` |
-| `dind.persistence.storageClass` | `""` |
-| `dind.persistence.existingClaim` | `""` |
-| `dind.resources.requests.cpu` | `"100m"` |
-| `dind.resources.requests.memory` | `"256Mi"` |
-| `dind.resources.limits.cpu` | `"2"` |
-| `dind.resources.limits.memory` | `"2Gi"` |
-| `service.headless` | `true` |
-| `service.annotations` | `{}` |
-| `exposure.type` | `"none"` |
-| `exposure.host` | `""` |
-| `exposure.pathPrefix` | `""` |
-| `exposure.annotations` | `{}` |
-| `exposure.externalTrafficPolicy` | `"Cluster"` |
-| `exposure.gateway.create` | `true` |
-| `exposure.gateway.name` | `""` |
-| `exposure.gateway.className` | `"cilium"` |
-| `exposure.gateway.annotations` | `{}` |
-| `exposure.gateway.addresses` | `[]` |
-| `exposure.gateway.allowedRoutes` | `{}` |
-| `exposure.gateway.parentRefs` | `[]` |
-| `exposure.tls.enabled` | `false` |
-| `exposure.tls.secretName` | `""` |
-| `exposure.tls.secretNamespace` | `""` |
-| `host` | `""` |
-| `timezone` | `"Africa/Nairobi"` |
-| `terminationGracePeriodSeconds` | `30` |
-| `namespace.create` | `false` |
-| `namespace.name` | `""` |
-| `namespace.podSecurityEnforce` | `"privileged"` |
-| `appArmorProfile` | `""` |
 | `image.repository` | `"docker.io/ministackorg/ministack"` |
 | `image.tag` | `"1.5.47-full"` |
 | `image.pullPolicy` | `"IfNotPresent"` |
 | `imagePullSecrets` | `[]` |
+| `ssl.enabled` | `false` |
+| `ssl.secretName` | `""` |
 | `extraEnv` | `[]` |
 | `extraEnvFrom` | `[]` |
 | `persistence.size` | `"2Gi"` |
@@ -213,7 +201,7 @@ the public URLs. A full URL in a host value is used as-is.
 | `resources.requests.memory` | `"256Mi"` |
 | `resources.limits.cpu` | `"1"` |
 | `resources.limits.memory` | `"1Gi"` |
-| `nodeSelector` | `{}` |
+| `nodeSelector.kubernetes.io/os` | `"linux"` |
 | `tolerations` | `[]` |
 | `affinity` | `{}` |
 | `priorityClassName` | `""` |
@@ -231,6 +219,44 @@ the public URLs. A full URL in a host value is used as-is.
 | `networkPolicy.cilium.policyType` | `"CiliumNetworkPolicy"` |
 | `networkPolicy.cilium.ingress` | `[]` |
 | `networkPolicy.cilium.egress` | `[]` |
+| `namespace.create` | `false` |
+| `namespace.name` | `""` |
+| `namespace.podSecurityEnforce` | `"privileged"` |
+| `appArmorProfile` | `""` |
+| `timezone` | `"UTC"` |
+| `host` | `""` |
+| `terminationGracePeriodSeconds` | `30` |
+| `service.headless` | `true` |
+| `service.annotations` | `{}` |
+| `dind.enabled` | `false` |
+| `dind.image.repository` | `"docker"` |
+| `dind.image.tag` | `"27-dind"` |
+| `dind.storageDriver` | `""` |
+| `dind.persistence.enabled` | `false` |
+| `dind.persistence.size` | `"20Gi"` |
+| `dind.persistence.storageClass` | `""` |
+| `dind.persistence.existingClaim` | `""` |
+| `dind.resources.requests.cpu` | `"100m"` |
+| `dind.resources.requests.memory` | `"256Mi"` |
+| `dind.resources.limits.cpu` | `"2"` |
+| `dind.resources.limits.memory` | `"2Gi"` |
+| `exposure.type` | `"none"` |
+| `exposure.host` | `""` |
+| `exposure.pathPrefix` | `""` |
+| `exposure.annotations` | `{}` |
+| `exposure.externalTrafficPolicy` | `"Cluster"` |
+| `exposure.loadBalancerIP` | `""` |
+| `exposure.loadBalancerSourceRanges` | `[]` |
+| `exposure.gateway.create` | `false` |
+| `exposure.gateway.name` | `""` |
+| `exposure.gateway.className` | `"cilium"` |
+| `exposure.gateway.annotations` | `{}` |
+| `exposure.gateway.addresses` | `[]` |
+| `exposure.gateway.allowedRoutes` | `{}` |
+| `exposure.gateway.parentRefs` | `[]` |
+| `exposure.tls.enabled` | `false` |
+| `exposure.tls.secretName` | `""` |
+| `exposure.tls.secretNamespace` | `""` |
 
   </TabItem>
 </Tabs>

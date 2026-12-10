@@ -6,7 +6,7 @@ title: Running Podman
 <Tabs groupId="installation-shape" defaultValue="full">
   <TabItem value="full" label="One image">
 
-Rootless Podman publishes the loopback ports exactly as Docker does, and the image's
+Rootless Podman publishes the loopback port exactly as Docker does, and the image's
 healthcheck runs unprivileged. On an SELinux host a bind mount needs the `:Z` label — the
 local dev overlay that mounts the console and control source adds it for you.
 

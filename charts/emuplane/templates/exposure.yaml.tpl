@@ -1,17 +1,16 @@
 {{- if eq .Values.exposure.type "gateway" }}
-{{- if not .Values.exposure.consoleHost }}
-{{- fail "exposure.type=gateway needs exposure.consoleHost (the console HTTPRoute hostname)" }}
+{{- $host := include "emuplane.publicHost" . }}
+{{- if not $host }}
+{{- fail "exposure.type=gateway needs host (or exposure.host): the one public host" }}
 {{- end }}
-{{- $singleHost := or (not .Values.exposure.gatewayHost) (eq .Values.exposure.gatewayHost .Values.exposure.consoleHost) }}
-{{- $pathPrefix := .Values.exposure.gateway.pathPrefix }}
-{{- if and $singleHost (not $pathPrefix) }}
-{{- fail "single-host routing needs exposure.gateway.pathPrefix (e.g. /gateway) or a distinct gatewayHost" }}
+{{- $pathPrefix := .Values.exposure.console.pathPrefix }}
+{{- if not $pathPrefix }}
+{{- fail "exposure.type=gateway needs exposure.console.pathPrefix (e.g. /console)" }}
 {{- end }}
-{{- $gatewayHost := default .Values.exposure.consoleHost .Values.exposure.gatewayHost }}
 {{- $create := .Values.exposure.gateway.create }}
 {{- if .Values.exposure.gateway.parentRefs }}{{ $create = false }}{{ end }}
 {{- if and (not $create) (not .Values.exposure.gateway.parentRefs) }}
-{{- fail "set exposure.gateway.parentRefs when exposure.gateway.create=false" }}
+{{- fail "set exposure.gateway.create=true or exposure.gateway.parentRefs" }}
 {{- end }}
 {{- $secretName := include "emuplane.tls.secretName" . }}
 {{- $secretNamespace := include "emuplane.tls.secretNamespace" . }}
@@ -24,7 +23,10 @@ kind: Gateway
 metadata:
   name: {{ include "emuplane.gateway.name" . }}
   labels:
+    app.kubernetes.io/name: emuplane
+    app.kubernetes.io/component: exposure
     app.kubernetes.io/part-of: emuplane
+    {{- include "emuplane.commonLabels" $ | nindent 4 }}
 {{- with .Values.exposure.gateway.annotations }}
   annotations:
 {{ toYaml . | indent 4 }}
@@ -68,7 +70,10 @@ kind: HTTPRoute
 metadata:
   name: {{ printf "%s-console" .Release.Name }}
   labels:
+    app.kubernetes.io/name: emuplane
+    app.kubernetes.io/component: exposure
     app.kubernetes.io/part-of: emuplane
+    {{- include "emuplane.commonLabels" $ | nindent 4 }}
 spec:
   parentRefs:
 {{- if .Values.exposure.gateway.parentRefs }}
@@ -78,9 +83,17 @@ spec:
       sectionName: {{ $listener }}
 {{- end }}
   hostnames:
-    - {{ .Values.exposure.consoleHost | quote }}
+    - {{ $host | quote }}
   rules:
-    - backendRefs:
+    # The console and the control API; the gateway owns every other path.
+    - matches:
+        - path:
+            type: PathPrefix
+            value: {{ $pathPrefix | quote }}
+        - path:
+            type: PathPrefix
+            value: /api
+      backendRefs:
         - name: {{ include "emuplane.consoleService" . }}
           port: 4570
 ---
@@ -89,7 +102,10 @@ kind: HTTPRoute
 metadata:
   name: {{ printf "%s-gateway" .Release.Name }}
   labels:
+    app.kubernetes.io/name: emuplane
+    app.kubernetes.io/component: exposure
     app.kubernetes.io/part-of: emuplane
+    {{- include "emuplane.commonLabels" $ | nindent 4 }}
 spec:
   parentRefs:
 {{- if .Values.exposure.gateway.parentRefs }}
@@ -99,21 +115,15 @@ spec:
       sectionName: {{ $listener }}
 {{- end }}
   hostnames:
-    - {{ $gatewayHost | quote }}
+    - {{ $host | quote }}
   rules:
-{{- if $singleHost }}
     - matches:
         - path:
             type: PathPrefix
-            value: {{ $pathPrefix | quote }}
+            value: /
       backendRefs:
         - name: {{ include "emuplane.gatewayService" . }}
           port: 4571
-{{- else }}
-    - backendRefs:
-        - name: {{ include "emuplane.gatewayService" . }}
-          port: 4571
-{{- end }}
 {{- if and .Values.exposure.tls.enabled $create }}
 ---
 apiVersion: gateway.networking.k8s.io/v1
@@ -121,21 +131,16 @@ kind: HTTPRoute
 metadata:
   name: {{ printf "%s-redirect" .Release.Name }}
   labels:
+    app.kubernetes.io/name: emuplane
+    app.kubernetes.io/component: exposure
     app.kubernetes.io/part-of: emuplane
+    {{- include "emuplane.commonLabels" $ | nindent 4 }}
 spec:
   parentRefs:
     - name: {{ include "emuplane.gateway.name" . }}
       sectionName: http
   hostnames:
-{{- if $singleHost }}
-    - {{ .Values.exposure.consoleHost | quote }}
-{{- else }}
-    - {{ .Values.exposure.consoleHost | quote }}
-    - {{ .Values.exposure.gatewayHost | quote }}
-{{- end }}
-{{- range .Values.exposure.gateway.redirectHosts }}
-    - {{ . | quote }}
-{{- end }}
+    - {{ $host | quote }}
   rules:
     - filters:
         - type: RequestRedirect

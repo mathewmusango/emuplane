@@ -18,8 +18,9 @@ x-ministack: &ministack
 
 # What the first-setup job and the gateway both need.
 x-shared: &shared
-  TZ: "${TZ:-Africa/Nairobi}"
+  TZ: "${TZ:-UTC}"
   EP_BACKEND_URL: "http://ministack:4566"
+  EP_BACKEND_TLS_VERIFY: "${EP_BACKEND_TLS_VERIFY:-off}"
   EP_STORE_ACCOUNT: "${EP_STORE_ACCOUNT:-111111111111}"
   EP_STORE_REGION: "${EP_STORE_REGION:-us-east-1}"
   EP_STORE_URL: "${EP_STORE_URL:-}"
@@ -27,8 +28,9 @@ x-shared: &shared
 # The console: the same contract the all-in-one passes, with the role named in the image.
 x-console: &console
   <<: *shared
-  EP_CONSOLE_URL: "${EP_CONSOLE_URL:-http://localhost:4570}"
+  EP_CONSOLE_URL: "${EP_CONSOLE_URL:-http://localhost:4570/console}"
   EP_GATEWAY_URL: "${EP_GATEWAY_URL:-http://localhost:4571}"
+  EP_CONSOLE_PATH_PREFIX: "${EP_CONSOLE_PATH_PREFIX:-/console}"
   EP_CLIENT_URL: "${EP_CLIENT_URL:-http://127.0.0.1:4571}"
   EP_POLL_SECONDS: "${EP_POLL_SECONDS:-10}"
   EP_SESSION_SECONDS: "${EP_SESSION_SECONDS:-28800}"

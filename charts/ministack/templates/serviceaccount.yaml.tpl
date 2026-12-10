@@ -4,7 +4,7 @@ kind: ServiceAccount
 metadata:
   name: {{ default "ministack" .Values.serviceAccount.name }}
   labels:
-    app.kubernetes.io/part-of: emuplane
+    {{- include "ministack.labels" . | nindent 4 }}
   {{- with .Values.serviceAccount.annotations }}
   annotations:
 {{ toYaml . | indent 4 }}

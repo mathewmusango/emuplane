@@ -13,6 +13,7 @@ import Popover from '@cloudscape-design/components/popover'
 import RadioGroup from '@cloudscape-design/components/radio-group'
 import SpaceBetween from '@cloudscape-design/components/space-between'
 import { api } from '../api'
+import { consoleUrl } from '../consoleUrl'
 import { multiSessionEnabled, remember as rememberIdentity } from '../identityStore'
 import { useThemeMode } from '../components/themeToggle'
 import './signin.css'
@@ -146,7 +147,7 @@ export default function SignIn() {
     setShowPassword(false)
   }
 
-  const signUp = () => window.location.assign('/signup')
+  const signUp = () => window.location.assign(consoleUrl('/signup'))
 
   const inPopup = () => {
     try {
@@ -309,7 +310,7 @@ export default function SignIn() {
         </div>
       </FormField>
       <div className="signin__forgot">
-        <a href="/forgot">Forgot password?</a>
+        <a href={consoleUrl('/forgot')}>Forgot password?</a>
       </div>
     </SpaceBetween>
   )
@@ -386,7 +387,7 @@ export default function SignIn() {
                 </Button>
               </div>
               <div className="signin__forgot">
-                <a href="/forgot">Forgot password?</a>
+                <a href={consoleUrl('/forgot')}>Forgot password?</a>
               </div>
             </SpaceBetween>
           </Form>

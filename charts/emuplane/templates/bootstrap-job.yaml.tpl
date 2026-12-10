@@ -5,7 +5,9 @@ metadata:
   name: {{ include "emuplane.bootstrap.jobName" . }}
   labels:
     app.kubernetes.io/name: bootstrap
+    app.kubernetes.io/component: bootstrap
     app.kubernetes.io/part-of: emuplane
+    {{- include "emuplane.commonLabels" $ | nindent 4 }}
   annotations:
     # Runs after MiniStack and before the control. The name carries a hash of the
     # values that shape it, so a new release's Job is a new object and runs again.
@@ -19,13 +21,22 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: bootstrap
+        app.kubernetes.io/component: bootstrap
         app.kubernetes.io/part-of: emuplane
         emuplane.io/role-bootstrap: "true"
+        {{- with mergeOverwrite (dict) (dig "podLabels" (dict) ($.Values.global | default dict)) (dig "podLabels" (dict) $v) }}
+        {{ toYaml . | nindent 8 }}
+        {{- end }}
+        {{- include "emuplane.commonLabels" $ | nindent 8 }}
+{{- with $v.podAnnotations }}
+      annotations:
+{{ toYaml . | indent 8 }}
+{{- end }}
     spec:
       restartPolicy: OnFailure
       automountServiceAccountToken: {{ $v.automountServiceAccountToken }}
       serviceAccountName: {{ default "emuplane-bootstrap" $v.serviceAccount.name }}
-{{- with $v.imagePullSecrets }}
+{{- with $.Values.global.imagePullSecrets }}
       imagePullSecrets:
 {{ toYaml . | indent 8 }}
 {{- end }}
@@ -36,7 +47,7 @@ spec:
 {{- $podSecurityContext = mergeOverwrite $podSecurityContext (default dict $v.podSecurityContext) }}
       securityContext:
 {{ toYaml $podSecurityContext | indent 8 }}
-{{- with (default (dig "appArmorProfile" "" ($.Values.global | default dict)) $v.appArmorProfile) }}
+{{- with (dig "appArmorProfile" "" ($.Values.global | default dict)) }}
         appArmorProfile:
           type: {{ . }}
 {{- end }}

@@ -5,7 +5,7 @@ Run against the port-forwarded service, e.g.
 MiniStack trusts an account-id access key by name, so any secret works (AUTH stays on).
 
 Through a Gateway or Ingress, pass the published address as a second argument:
-`python3 scripts/probes/k8s_ops_probe.py 10.10.0.211:80 gateway.workload.com`.
+`python3 scripts/probes/k8s_ops_probe.py 10.10.0.211:80 gateway.example.com`.
 The request goes to the first address and is signed for the second (the Host header),
 which is how a virtual-host route reaches the gateway.
 

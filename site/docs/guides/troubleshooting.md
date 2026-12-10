@@ -56,8 +56,8 @@ has exactly one cause:
 | `the stack is up but these tables are missing: …` | the template and the emulator disagreed; the stack is there, so read its events |
 
 **`address already in use` on `4570` or `4571`.** Something else holds the port,
-usually a previous stack. The ports are fixed — the container listens on them and
-publishes the same numbers — so this is not solvable with a setting. Stop the
+usually a previous stack. The ports are fixed — the monolith listens on `4570` and the
+role split on `4570` and `4571` — so this is not solvable with a setting. Stop the
 other stack (`docker compose down` in its directory) and bring this one up.
 
 ## Sign-in
@@ -77,7 +77,7 @@ sign-in."** Addresses are unique across the whole store, not per account.
 **"That reset link has expired or was already used."** Links are single-use and
 live for `EP_RESET_SECONDS` (default 1800). Request another.
 
-**`/forgot` offers you a link instead of mailing one.** `EP_MAIL_HOST` is empty,
+**`/console/forgot` offers you a link instead of mailing one.** `EP_MAIL_HOST` is empty,
 so mail is off by design and the reset becomes an administrator-issued link. Set
 the relay on the [Configuration](../reference/configuration.md) page to turn
 mail on.
@@ -94,9 +94,9 @@ rather than as an expired session, so the two messages mean different things.
 
 Most of these are answers from the **gateway**, before the emulator is consulted
 — the entries that are not say so. Check `AWS_ENDPOINT_URL` first: it must be the
-gateway (`:4571`), not the console and not the emulator. When the answer is still
+gateway (`:4570`, or `:4571` in the role split), not the console and not the emulator. When the answer is still
 not obvious, the console's
-[Request inspector](../getting-started/console.md#request-inspector) (`/traffic`)
+[Request inspector](../getting-started/console.md#request-inspector) (`/console/traffic`)
 lists what the gateway saw — the resolved operation, status and duration — for the
 account that signed in.
 
@@ -166,7 +166,7 @@ Four things turn a report into a fix, because each one rules out a layer:
    unique sentences, and this page is indexed by them.
 2. `docker compose logs bootstrap emuplane` (or `podman-compose logs`; on Kubernetes,
    the bootstrap Job's log and the control's pod log, both in the control namespace).
-3. The **Request inspector** row (`/traffic`) for that call: the resolved
+3. The **Request inspector** row (`/console/traffic`) for that call: the resolved
    operation, status and duration, which says whether the gateway or the
    emulator answered.
 4. What **About** says about the backend (reachable, id) and the version beside it.

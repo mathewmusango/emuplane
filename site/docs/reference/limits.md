@@ -249,6 +249,10 @@ the bucket's claim. The console uses the same calls as any client.
   placeholders, not supported targets.
 - **The emulator is a local lab.** Nothing here is a substitute for a real AWS
   account, and no credential leaves the host.
+- **TLS verification to the emulator is off by default.** MiniStack's certificate is
+  self-signed, so `EP_BACKEND_TLS_VERIFY` defaults to `off`; set it to `on` when the
+  emulator serves a trusted certificate. In the Helm chart the same flag is
+  `global.backend.ssl.verify`.
 
 ### Operations MiniStack does not implement
 
@@ -380,6 +384,13 @@ re-run by `tests/control/test_bucket_policies.py`.
   identity `Allow`.
 
 ## Addressing
+
+One public host serves three namespaces: `/console` is the console, `/api` is the control
+API, and every other path belongs to the emulator. Those names are therefore reserved —
+a bucket called `api`, `console`, `health`, `readyz` or `v2` could never be reached, and
+**the console's create page refuses them**. `v2` is the registry's prefix. The reservation
+is enforced in the console and documented here; the emulator itself would still accept
+the name from a client that creates buckets over the wire.
 
 S3 buckets are region-scoped: `ListBuckets` answers per region, and a request
 signed for the wrong region gets the `301` AWS returns.

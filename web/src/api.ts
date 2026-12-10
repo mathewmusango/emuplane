@@ -38,6 +38,7 @@ import type {
   UserAccount,
   VersionsResult,
 } from './types'
+import { consoleRoute, consoleUrl } from './consoleUrl'
 
 interface RequestOptions {
   method?: string
@@ -76,10 +77,10 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     )
   }
 
-  const onSignIn = SIGNED_OUT_ROUTES.includes(window.location.pathname)
+  const onSignIn = SIGNED_OUT_ROUTES.includes(consoleRoute(window.location.pathname))
   if (response.status === 401 && !path.startsWith('/api/auth/') && !onSignIn) {
     const next = encodeURIComponent(window.location.pathname + window.location.search)
-    window.location.assign(`/login?next=${next}`)
+    window.location.assign(consoleUrl(`/login?next=${next}`))
     throw new Error('Your session expired. Sign in again.')
   }
 

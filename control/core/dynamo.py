@@ -3,13 +3,12 @@
 
 from __future__ import annotations
 
-import http.client
 import json
 import os
 from datetime import datetime, timezone
 from urllib.parse import urlsplit
 
-from .net import client_endpoint, gateway_auth_enabled, store_account, store_region
+from .net import client_endpoint, connection, gateway_auth_enabled, store_account, store_region, url_host
 from .signed import sign
 
 
@@ -66,7 +65,7 @@ class Dynamo:
         body = json.dumps(payload).encode()
         stamp = datetime.now(timezone.utc).strftime("%Y%m%d")
         headers = {
-            "Host": f"{url.hostname}:{url.port or 80}",
+            "Host": url_host(url),
             "Authorization": (
                 f"AWS4-HMAC-SHA256 Credential={self.account}/{stamp}/{self.region}"
                 "/dynamodb/aws4_request, SignedHeaders=host, Signature=local"
@@ -92,9 +91,7 @@ class Dynamo:
                         "dynamodb",
                     )
                 )
-        conn = http.client.HTTPConnection(
-            url.hostname, url.port or 80, timeout=self.timeout
-        )
+        conn = connection(url, self.timeout)
         try:
             conn.request("POST", url.path or "/", body=body, headers=headers)
             response = conn.getresponse()

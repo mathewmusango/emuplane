@@ -123,7 +123,7 @@
               "type": "string"
             },
             "create": {
-              "default": true,
+              "default": false,
               "type": "boolean"
             },
             "name": {
@@ -139,6 +139,13 @@
         "host": {
           "default": "",
           "type": "string"
+        },
+        "loadBalancerIP": {
+          "default": "",
+          "type": "string"
+        },
+        "loadBalancerSourceRanges": {
+          "type": "array"
         },
         "pathPrefix": {
           "default": "",
@@ -281,6 +288,12 @@
       "type": "object"
     },
     "nodeSelector": {
+      "properties": {
+        "kubernetes.io/os": {
+          "default": "linux",
+          "type": "string"
+        }
+      },
       "type": "object"
     },
     "persistence": {
@@ -398,12 +411,25 @@
       },
       "type": "object"
     },
+    "ssl": {
+      "properties": {
+        "enabled": {
+          "default": false,
+          "type": "boolean"
+        },
+        "secretName": {
+          "default": "",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
     "terminationGracePeriodSeconds": {
       "default": 30,
       "type": "integer"
     },
     "timezone": {
-      "default": "Africa/Nairobi",
+      "default": "UTC",
       "type": "string"
     },
     "tolerations": {

@@ -12,6 +12,7 @@ import Link from '@cloudscape-design/components/link'
 import Modal from '@cloudscape-design/components/modal'
 import SpaceBetween from '@cloudscape-design/components/space-between'
 import { api } from '../api'
+import { consoleUrl } from '../consoleUrl'
 import { useSession } from '../context'
 import { useRecent } from '../prefs'
 import { Shell, loadCatalogue } from '../components/Shell'
@@ -124,7 +125,7 @@ export default function Dashboard() {
       {names.map((name) => (
         <li key={name}>
           <a
-            href={serviceHref(name)}
+            href={consoleUrl(serviceHref(name))}
             onClick={(event) => {
               event.preventDefault()
               navigate(serviceHref(name))
@@ -223,7 +224,7 @@ export default function Dashboard() {
                   </Box>
                   <SpaceBetween size="xs">
                     <Link
-                      href="/services"
+                      href={consoleUrl('/services')}
                       onFollow={(event) => {
                         event.preventDefault()
                         navigate('/services')
@@ -232,7 +233,7 @@ export default function Dashboard() {
                       Browse all services
                     </Link>
                     <Link
-                      href="/Account"
+                      href={consoleUrl('/Account')}
                       onFollow={(event) => {
                         event.preventDefault()
                         navigate('/Account')
@@ -241,7 +242,7 @@ export default function Dashboard() {
                       Create an access key for the CLI
                     </Link>
                     <Link
-                      href="/about"
+                      href={consoleUrl('/about')}
                       onFollow={(event) => {
                         event.preventDefault()
                         navigate('/about')

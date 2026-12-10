@@ -8,7 +8,6 @@ import contextvars
 import hashlib
 import hmac
 import html
-import http.client
 import json
 import os
 import re
@@ -32,10 +31,12 @@ from core.net import (  # noqa: F401,E402  (re-exported)
     CONTROL_PORT,
     GATEWAY_PORT,
     client_endpoint,
+    connection,
     gateway_auth_enabled,
     gateway_endpoint,
     store_account,
     store_region,
+    url_host,
 )
 from store import Store, StoreNotProvisioned  # noqa: E402
 
@@ -172,6 +173,56 @@ SPA_ROUTES = {"/", "/resources", "/traffic", "/services/catalogue",
               "/Account", "/credentials", "/settings", "/about"}
 # Public login pages: `POST /api/auth/login` mints the session, so this route is the login page.
 PUBLIC_SPA_ROUTES = {"/login", "/signin"}
+# The console sits under a prefix so the public root belongs to the emulator; `/api` stays the control's.
+CONSOLE_PREFIX = os.environ.get("EP_CONSOLE_PATH_PREFIX", "/console").strip().rstrip("/")
+# Top-level names Emuplane answers itself, so a bucket with one of them could never be reached.
+RESERVED_BUCKET_NAMES = frozenset({"api", "console", "health", "readyz", "v2"})
+
+
+def console_path(path: str = "/") -> str:
+    """A console route as the public address: `/login` becomes `/console/login`."""
+    if not path.startswith("/") or path.startswith("//"):
+        return path
+    if not CONSOLE_PREFIX:
+        return path
+    if path == CONSOLE_PREFIX or path.startswith(CONSOLE_PREFIX + "/"):
+        return path
+    return CONSOLE_PREFIX + path
+
+
+def without_console_prefix(path: str) -> str:
+    """The console route behind the public prefix; `/console` itself is `/`."""
+    if CONSOLE_PREFIX and (
+        path == CONSOLE_PREFIX or path.startswith(CONSOLE_PREFIX + "/")
+    ):
+        return path[len(CONSOLE_PREFIX) :] or "/"
+    return path
+
+
+def console_address(base: str = "") -> str:
+    """The console's public URL, with the prefix whether or not `EP_CONSOLE_URL` names it."""
+    base = (base or CONSOLE_URL).rstrip("/")
+    if not CONSOLE_PREFIX:
+        return base
+    if not base:
+        return CONSOLE_PREFIX
+    if base.endswith(CONSOLE_PREFIX):
+        return base
+    return base + CONSOLE_PREFIX
+
+
+def is_console_request(path: str) -> bool:
+    """Whether the one-port dispatcher hands a path to the console instead of the gateway."""
+    path = urlsplit(path).path
+    if path in ("/health", "/readyz"):
+        return True
+    if path == "/api" or path.startswith("/api/"):
+        return True
+    return bool(CONSOLE_PREFIX) and (
+        path == CONSOLE_PREFIX or path.startswith(CONSOLE_PREFIX + "/")
+    )
+
+
 MIME = {
     ".html": "text/html; charset=utf-8",
     ".js": "text/javascript; charset=utf-8",
@@ -197,10 +248,10 @@ ICON_ASSETS = {
 
 # The same icon declaration for the console's `index.html` and the server-rendered auth pages.
 ICON_LINKS = (
-    '<link rel="icon" type="image/png" sizes="512x512" href="/favicon-512.png">'
-    '<link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">'
-    '<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">'
-    '<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">'
+    f'<link rel="icon" type="image/png" sizes="512x512" href="{console_path("/favicon-512.png")}">'
+    f'<link rel="icon" type="image/png" sizes="192x192" href="{console_path("/favicon-192.png")}">'
+    f'<link rel="icon" type="image/png" sizes="32x32" href="{console_path("/favicon-32.png")}">'
+    f'<link rel="apple-touch-icon" sizes="180x180" href="{console_path("/apple-touch-icon.png")}">'
     '<meta name="theme-color" content="#0f141a">'
 )
 SESSION_SECONDS = int(os.environ.get("EP_SESSION_SECONDS", "28800"))
@@ -967,7 +1018,7 @@ def iam_request(account_id: str, action: str, **params) -> tuple[bool, str]:
         return False, "emulator is not registered"
     form = urlencode({"Action": action, "Version": "2010-05-08", **params}).encode()
     url = urlsplit(node["endpoint"])
-    host = f"{url.hostname}:{url.port or 80}"
+    host = url_host(url)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d")
     headers = {
         "Host": host,
@@ -978,7 +1029,7 @@ def iam_request(account_id: str, action: str, **params) -> tuple[bool, str]:
             "/iam/aws4_request, SignedHeaders=host, Signature=local"
         ),
     }
-    conn = http.client.HTTPConnection(url.hostname, url.port or 80, timeout=10)
+    conn = connection(url, 10)
     try:
         conn.request("POST", "/", body=form, headers=headers)
         response = conn.getresponse()
@@ -1548,8 +1599,8 @@ def node_request(
     gateway = gateway_endpoint()
     endpoint = gateway or node["endpoint"]
     url = urlsplit(endpoint)
-    conn = http.client.HTTPConnection(url.hostname, url.port or 80, timeout=timeout)
-    headers = {"Host": f"{url.hostname}:{url.port or 80}"}
+    conn = connection(url, timeout)
+    headers = {"Host": url_host(url)}
     if node.get("token"):
         headers["Authorization"] = f"Bearer {node['token']}"
     elif gateway:
@@ -1597,7 +1648,7 @@ def require_emulator_auth() -> None:
     if node is None:
         return
     url = urlsplit(node["endpoint"])
-    host = f"{url.hostname}:{url.port or 80}"
+    host = url_host(url)
     headers = {
         "Host": host,
         "Authorization": (
@@ -1606,7 +1657,7 @@ def require_emulator_auth() -> None:
         ),
         "x-amz-date": "20260101T000000Z",
     }
-    conn = http.client.HTTPConnection(url.hostname, url.port or 80, timeout=10)
+    conn = connection(url, 10)
     try:
         conn.request("GET", "/?x-id=ListBuckets", headers=headers)
         status = conn.getresponse().status
@@ -1882,7 +1933,7 @@ def proxy(
     node: dict, method: str, path: str, headers, body: bytes
 ) -> tuple[int, list, bytes]:
     url = urlsplit(node["endpoint"])
-    conn = http.client.HTTPConnection(url.hostname, url.port or 80, timeout=120)
+    conn = connection(url, 120)
     forwarded = {
         key: value
         for key, value in headers.items()
@@ -1891,7 +1942,7 @@ def proxy(
     # Keep the client's Host: the SigV4 signature covers it, and rewriting it breaks every signed request.
     # Case-insensitive: a proxy may hand us `host`, and adding `Host` beside it sends two.
     if not any(key.lower() == "host" for key in forwarded):
-        forwarded["Host"] = f"{url.hostname}:{url.port or 80}"
+        forwarded["Host"] = url_host(url)
     if body is not None:
         forwarded["Content-Length"] = str(len(body))
     try:
@@ -2249,7 +2300,7 @@ def aws_call(
     if node is None:
         return 0, "emulator is not registered"
     url = urlsplit(client_endpoint() or node["endpoint"])
-    host = f"{url.hostname}:{url.port or 80}"
+    host = url_host(url)
     if target:
         data = json.dumps(body or {}).encode()
         content_type = "application/x-amz-json-1.0"
@@ -2271,7 +2322,7 @@ def aws_call(
     else:
         headers["Authorization"] = signed.authorization(service, account, region)
         headers["x-amz-date"] = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    conn = http.client.HTTPConnection(url.hostname, url.port or 80, timeout=10)
+    conn = connection(url, 10)
     try:
         conn.request("POST", "/", body=data, headers=headers)
         response = conn.getresponse()
@@ -2360,6 +2411,38 @@ def is_console_route(path: str) -> bool:
     if parts[0] in ("s3", "iam", "ecr"):
         return True
     return len(parts) == 2 and parts[1] in ("home", "create")
+
+
+# Pages the console used to serve at the root, plus the spellings the old server redirected.
+LEGACY_CONSOLE_ROUTES = frozenset({
+    "/signup", "/forgot", "/reset", "/logout",
+    "/classic/services", "/classic/s3", "/classic/users", "/classic/resources",
+    "/classic", "/users", "/services", "/s3",
+})
+CONSOLE_ALIASES = {
+    "/account": "/Account",
+    "/accounts": "/Account",
+    "/onboarding": "/Account",
+    "/favorites": "/services",
+}
+
+
+def console_redirect(path: str) -> str:
+    """The console's address for a page path the root used to serve, or "" when it is not one."""
+    path = urlsplit(path).path.rstrip("/") or "/"
+    if path == "/" or path == "/api" or path.startswith("/api/"):
+        return ""
+    if path in CONSOLE_ALIASES:
+        return console_path(CONSOLE_ALIASES[path])
+    if (
+        path in SPA_ROUTES
+        or path in PUBLIC_SPA_ROUTES
+        or path in LEGACY_CONSOLE_ROUTES
+        or path.startswith("/resources/")
+        or is_console_route(path)
+    ):
+        return console_path(path)
+    return ""
 
 
 def static_asset(url_path: str) -> tuple[bytes, str] | None:

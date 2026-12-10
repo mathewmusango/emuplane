@@ -6,14 +6,15 @@ title: Running Docker
 <Tabs groupId="installation-shape" defaultValue="full">
   <TabItem value="full" label="One image">
 
-The console and the gateway run in one process, on two ports.
+The console and the gateway run in one process, on one port: the console and the
+control API under `/console` and `/api`, the emulator on `/`.
 
 ```bash
 cp .env.all.example .env.all
 docker compose --env-file .env.all -f docker-compose.all.yml up -d
 ```
 
-The console answers on `127.0.0.1:4570`, the gateway on `127.0.0.1:4571`. Stop it with
+The console answers on `127.0.0.1:4570/console` and the gateway on `127.0.0.1:4570`. Stop it with
 `docker compose --env-file .env.all -f docker-compose.all.yml down`; the named volumes
 keep the emulator's data.
 

@@ -29,6 +29,7 @@ import {
 import { useSession } from '../context'
 import { useFavorites } from '../prefs'
 import { serviceLabel } from '../serviceLabels'
+import { consoleUrl } from '../consoleUrl'
 import { serviceHref } from '../serviceRoutes'
 import { ServiceIcon } from '../serviceIcons'
 import { groupByCategory, consoleServices } from '../serviceCatalogue'
@@ -137,7 +138,7 @@ export default function Services() {
                           className="services-group__icon"
                         />
                         <Link
-                          href={serviceHref(name)}
+                          href={consoleUrl(serviceHref(name))}
                           onFollow={(event) => {
                             event.preventDefault()
                             open(name)

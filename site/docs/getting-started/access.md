@@ -3,21 +3,23 @@ sidebar_position: 3
 title: Accessing it
 ---
 
-Two addresses matter, and they serve different callers: the **console** answers a
-browser, and the **gateway** answers anything that signs a request.
+One host serves three namespaces, and the path says which: `/console` is the console, `/api`
+is the control API, and everything else belongs to the emulator. The **console** answers
+a browser; the **gateway** answers anything that signs a request.
 
 | What | On the host | Inside the compose network | Behind a proxy |
 | --- | --- | --- | --- |
-| Console and control API | `http://localhost:4570/` | `http://emuplane:4570` | `EP_CONSOLE_URL` |
-| AWS gateway | `http://localhost:4571` | `http://emuplane:4571` | `EP_GATEWAY_URL` |
+| Console | `http://localhost:4570/console/` | `http://emuplane:4570/console/` | `EP_CONSOLE_URL` |
+| Control API | `http://localhost:4570/api/…` | `http://emuplane:4570/api/…` | `EP_GATEWAY_URL/api/…` |
+| AWS gateway (emulator) | `http://localhost:4570` | `http://emuplane:4570` | `EP_GATEWAY_URL` |
 
 The role compose (`docker-compose.roles.yml`) names the two services `web` and
-`gateway`; the all-in-one file calls both `emuplane`.
+`gateway`, and there the console is on `:4570` while the gateway keeps `:4571`. The
+all-in-one file calls both `emuplane` and serves them on `:4570`.
 
 The host side publishes **only on loopback** (`127.0.0.1`), so `localhost:4570` is
 the address on the machine running compose. From another machine, use the proxy
-address or publish the port yourself. The ports are fixed: the container listens on
-4570 and 4571, and publishes the same numbers.
+address or publish the port yourself.
 
 The backend — the emulator itself — is **never published**. The gateway reaches it
 over the compose network at `EP_BACKEND_URL`, which is why no AWS client ever needs
@@ -26,8 +28,9 @@ the emulator's address: it needs the gateway's.
 ## The console
 
 ```text
-http://localhost:4570/          → redirects to /login
-http://localhost:4570/signup    → the first account
+http://localhost:4570/          → redirects to /console
+http://localhost:4570/console/  → redirects to /console/login
+http://localhost:4570/console/signup → the first account
 ```
 
 A deployment with a proxy puts a name in front of the same port; that name is what
@@ -38,7 +41,7 @@ A deployment with a proxy puts a name in front of the same port; that name is wh
 An endpoint and a key, then the CLI is ordinary:
 
 ```bash
-export AWS_ENDPOINT_URL=http://localhost:4571
+export AWS_ENDPOINT_URL=http://localhost:4570
 export AWS_ACCESS_KEY_ID=<the key id from the console>
 export AWS_SECRET_ACCESS_KEY=<the secret, shown once>
 export AWS_DEFAULT_REGION=us-east-1
@@ -50,11 +53,12 @@ aws s3api list-buckets
 Per command instead of environment:
 
 ```bash
-aws --endpoint-url http://localhost:4571 --region us-east-1 s3 ls
+aws --endpoint-url http://localhost:4570 --region us-east-1 s3 ls
 ```
 
-The address is the gateway's, wherever it answers — `http://localhost:4571`,
-`http://10.0.0.5:4571` once published, or the proxy's hostname. The region has to be
+The address is the gateway's, wherever it answers — `http://localhost:4570`,
+`http://10.0.0.5:4570` once published, or the proxy's hostname. In the role split the
+gateway is its own service and keeps `:4571`. The region has to be
 one the account has **enabled**; `us-east-1` always is, and any other region is
 enabled on first use or from the console.
 

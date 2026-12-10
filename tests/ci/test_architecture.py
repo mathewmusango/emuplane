@@ -20,8 +20,8 @@ COMPOSES = ["docker-compose.yml", "docker-compose.all.yml"]
 COMPOSE_FILES = ["docker-compose.yml", "docker-compose.all.yml", "docker-compose.socket.yml"]
 # The role images as four services: the same contract, one role per service.
 ROLES_COMPOSE = "docker-compose.roles.yml"
-# The console/control and the gateway: the only two ports a client is ever given.
-CLIENT_PORTS = {"4570", "4571"}
+# The console/control and the gateway: the monolith serves both on one port, the split on two.
+CLIENT_PORTS = {"4570"}
 # Documented but deliberately not passed by compose: it overrides the version baked
 # into the image, so a deployment sets it (or does not) rather than being handed it.
 OVERRIDES = {"EP_VERSION"}
@@ -38,6 +38,7 @@ def published(path: Path) -> dict[str, list[str]]:
 
 
 def test_a_client_is_only_ever_given_the_control_or_the_gateway():
+    # One port in the monolith: `/console` and `/api` are the console's, `/` is the emulator's.
     for name in COMPOSES:
         ports = published(ROOT / name)
         assert set(ports) == {"emuplane"}, f"{name}: publishes {sorted(ports)}"

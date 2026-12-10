@@ -6,6 +6,7 @@ import { I18nProvider } from '@cloudscape-design/components/i18n'
 import enMessages from '@cloudscape-design/components/i18n/messages/all.en'
 import App from './App'
 import { SessionProvider } from './context'
+import { CONSOLE_BASE } from './consoleUrl'
 import { applyTheme } from './prefs'
 import './theme'
 import './styles.css'
@@ -22,7 +23,7 @@ window
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <I18nProvider messages={[enMessages]}>
-      <BrowserRouter>
+      <BrowserRouter basename={CONSOLE_BASE}>
         <SessionProvider>
           <App />
         </SessionProvider>

@@ -19,7 +19,7 @@ kind: Gateway
 metadata:
   name: {{ $gatewayName }}
   labels:
-    app.kubernetes.io/part-of: emuplane
+    {{- include "ministack.labels" . | nindent 4 }}
 {{- with .Values.exposure.gateway.annotations }}
   annotations:
 {{ toYaml . | indent 4 }}
@@ -63,7 +63,7 @@ kind: HTTPRoute
 metadata:
   name: {{ printf "%s-api" .Release.Name }}
   labels:
-    app.kubernetes.io/part-of: emuplane
+    {{- include "ministack.labels" . | nindent 4 }}
 spec:
   parentRefs:
 {{- if .Values.exposure.gateway.parentRefs }}
@@ -95,7 +95,7 @@ kind: HTTPRoute
 metadata:
   name: {{ printf "%s-redirect" .Release.Name }}
   labels:
-    app.kubernetes.io/part-of: emuplane
+    {{- include "ministack.labels" . | nindent 4 }}
 spec:
   parentRefs:
     - name: {{ $gatewayName }}

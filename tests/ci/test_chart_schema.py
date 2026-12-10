@@ -70,7 +70,7 @@ def test_the_umbrella_schema_names_its_blocks():
 def test_a_value_that_has_two_valid_shapes_is_not_narrowed():
     """A network policy port is an integer by default and a string in Cilium's shape."""
     port = (
-        _schema("emuplane")["properties"]["global"]["properties"]["networkPolicy"]
+        _schema("emuplane")["properties"]["web"]["properties"]["networkPolicy"]
         ["properties"]["ingress"]["items"]["properties"]["ports"]["items"]["properties"]["port"]
     )
     assert port["type"] == ["integer", "string"]
