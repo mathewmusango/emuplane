@@ -15,7 +15,7 @@ import secrets
 import sys
 import threading
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler  # noqa: F401  (the handlers' base class, re-exported)
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlencode, urlsplit  # noqa: F401  (unquote is re-exported)
@@ -41,7 +41,8 @@ from core.net import (  # noqa: F401,E402  (re-exported)
 from store import Store, StoreNotProvisioned  # noqa: E402
 
 # No database file: control-plane documents live in the emulator's DynamoDB (control/store.py), whose tables Layer 0 creates.
-# The API bearer token lives in the settings store as a SHA-256 digest (control/api_token.py mints it), never in `.env`.
+# The API bearer token is trusted only as a SHA-256 digest in the settings store, never as a value.
+# control/api_token.py writes that digest from the deployment's setting (EP_API_TOKEN) or a rotation.
 TOKEN_KEY = "admin_token"
 
 # The signed-in principal of the request being served; a background poller leaves it empty.
@@ -255,6 +256,21 @@ ICON_LINKS = (
     '<meta name="theme-color" content="#0f141a">'
 )
 SESSION_SECONDS = int(os.environ.get("EP_SESSION_SECONDS", "28800"))
+# Closing an account suspends it now and deletes it after this many days (0 = next sweep).
+ACCOUNT_CLOSE_DAYS = max(int(os.environ.get("EP_ACCOUNT_CLOSE_DAYS", "60") or 60), 0)
+DEFAULT_ACCOUNT_NAME = "MiniStack Local Account"
+DEFAULT_ACCOUNT_COLOR = "#d13212"
+DEFAULT_CONTACT = {
+    "full_name": "MiniStack Local",
+    "company": "",
+    "address": "1 Localhost Lane",
+    "city": "Local",
+    "postal": "00000",
+    "country": "US",
+    "phone": "+10000000000",
+    "website": "",
+}
+CONTACT_FIELDS = tuple(DEFAULT_CONTACT)
 # AWS allows two keys per IAM user; the same cap per account lets a rotation overlap.
 MAX_ACCESS_KEYS = 2
 RECENT_LIMIT = int(os.environ.get("EP_RECENT_LIMIT", "5") or 5)
@@ -330,6 +346,23 @@ def now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%SZ")
 
 
+def later(days: int) -> str:
+    """The same stamp, `days` from now; the account sweep compares these strings."""
+    return (datetime.now(timezone.utc) + timedelta(days=max(int(days), 0))).strftime(
+        "%Y-%m-%d %H:%M:%SZ"
+    )
+
+
+def normalise_color(value: str) -> str:
+    """A `#rrggbb` account colour, falling back to the default."""
+    text = (value or "").strip().lower()
+    if re.fullmatch(r"#[0-9a-f]{6}", text):
+        return text
+    if re.fullmatch(r"#[0-9a-f]{3}", text):
+        return "#" + "".join(ch * 2 for ch in text[1:])
+    return DEFAULT_ACCOUNT_COLOR
+
+
 # One emulator: it comes from the environment, not from a database or discovery.
 NODES: list[dict] = [
     {
@@ -363,6 +396,24 @@ class Accounts:
                     changed = True
                 if "default_admin" not in account:
                     account["default_admin"] = False
+                    changed = True
+                if "name" not in account:
+                    account["name"] = DEFAULT_ACCOUNT_NAME
+                    changed = True
+                if "contact" not in account:
+                    account["contact"] = dict(DEFAULT_CONTACT)
+                    changed = True
+                if "color" not in account:
+                    account["color"] = DEFAULT_ACCOUNT_COLOR
+                    changed = True
+                if "status" not in account:
+                    account["status"] = "suspended" if account.get("disabled") else "active"
+                    changed = True
+                if "suspended_at" not in account:
+                    account["suspended_at"] = None
+                    changed = True
+                if "delete_after" not in account:
+                    account["delete_after"] = None
                     changed = True
                 # Tenancy is AWS-shaped: an old cross-tenant grant is cleared here, the flags kept only for shape.
                 if account.get("global_admin") or account.get("default_admin"):
@@ -414,6 +465,12 @@ class Accounts:
             "alias": alias,
             "root": alias,
             "created_at": now(),
+            "name": DEFAULT_ACCOUNT_NAME,
+            "contact": dict(DEFAULT_CONTACT),
+            "color": DEFAULT_ACCOUNT_COLOR,
+            "status": "active",
+            "suspended_at": None,
+            "delete_after": None,
             # Regions are opt-in per account, like AWS. us-east-1 is always on.
             "regions": [DEFAULT_REGION],
             # Regions added on first use (see enable_region), so the console can say why they are on.
@@ -712,12 +769,22 @@ class Accounts:
             return account
 
     def set_disabled(self, account_id: str, disabled: bool) -> tuple[dict | None, str]:
-        """Disable/enable an account, never the last enabled global admin."""
+        """Disable/enable an account; re-enabling cancels a scheduled closure too."""
         with self.lock:
             account = self.accounts.get(account_id)
             if account is None:
                 return None, "unknown account"
             account["disabled"] = bool(disabled)
+            if disabled:
+                account.setdefault("status", "suspended")
+                if account.get("status") == "active":
+                    account["status"] = "suspended"
+                if not account.get("suspended_at"):
+                    account["suspended_at"] = now()
+            else:
+                account["status"] = "active"
+                account["suspended_at"] = None
+                account["delete_after"] = None
             self._put(account)
             return account, ""
 
@@ -728,6 +795,85 @@ class Accounts:
                 return None
             self.db.delete("accounts", account_id)
             return account
+
+    def view(self, account: dict) -> dict:
+        """The account's console record: what Emuplane owns, not the emulator's stub."""
+        return {
+            "account_id": account["account_id"],
+            "alias": account["alias"],
+            "name": account.get("name") or DEFAULT_ACCOUNT_NAME,
+            "contact": {**DEFAULT_CONTACT, **(account.get("contact") or {})},
+            "color": normalise_color(account.get("color", "")),
+            "status": account.get("status")
+            or ("suspended" if account.get("disabled") else "active"),
+            "created_at": account.get("created_at", ""),
+            "suspended_at": account.get("suspended_at"),
+            "delete_after": account.get("delete_after"),
+            "close_days": ACCOUNT_CLOSE_DAYS,
+            "disabled": bool(account.get("disabled")),
+            "regions": self.regions_of(account),
+        }
+
+    def update(
+        self,
+        account_id: str,
+        *,
+        name: str | None = None,
+        contact: dict | None = None,
+        color: str | None = None,
+    ) -> dict | None:
+        """Edit the display name, the contact block and the account colour."""
+        with self.lock:
+            account = self.accounts.get(account_id)
+            if account is None:
+                return None
+            if name is not None:
+                account["name"] = (str(name).strip() or DEFAULT_ACCOUNT_NAME)[:128]
+            if color is not None:
+                account["color"] = normalise_color(str(color))
+            if contact is not None:
+                merged = {**DEFAULT_CONTACT, **(account.get("contact") or {})}
+                for key in CONTACT_FIELDS:
+                    if key in contact:
+                        merged[key] = str(contact.get(key) or "").strip()[:256]
+                account["contact"] = merged
+            self._put(account)
+            return account
+
+    def close(self, account_id: str, days: int | None = None) -> tuple[dict | None, str]:
+        """Suspend an account now and schedule its deletion; sign-in stops immediately."""
+        with self.lock:
+            account = self.accounts.get(account_id)
+            if account is None:
+                return None, "unknown account"
+            account["status"] = "suspended"
+            account["disabled"] = True
+            account["suspended_at"] = now()
+            account["delete_after"] = later(ACCOUNT_CLOSE_DAYS if days is None else days)
+            self._put(account)
+            return account, ""
+
+    def reopen(self, account_id: str) -> tuple[dict | None, str]:
+        """Cancel a scheduled closure, before the account is deleted."""
+        with self.lock:
+            account = self.accounts.get(account_id)
+            if account is None:
+                return None, "unknown account"
+            account["status"] = "active"
+            account["disabled"] = False
+            account["suspended_at"] = None
+            account["delete_after"] = None
+            self._put(account)
+            return account, ""
+
+    def expired(self, at: str | None = None) -> list[dict]:
+        """Accounts whose suspension grace has run out; the sweep deletes them."""
+        stamp = at or now()
+        return [
+            account
+            for account in list(self.accounts.values())
+            if account.get("delete_after") and account["delete_after"] <= stamp
+        ]
 
 
 class UserStore:
@@ -1188,6 +1334,15 @@ def delete_principal(account: dict, principal: dict) -> str:
     return ""
 
 
+def expire_accounts() -> int:
+    """Delete accounts whose closure grace has run out; the poller calls this."""
+    removed = 0
+    for account in ACCOUNTS.expired():
+        delete_account(account)
+        removed += 1
+    return removed
+
+
 def delete_account(account: dict) -> None:
     """Remove an account, its IAM principals and its bucket-name claims."""
     account_id = account["account_id"]
@@ -1524,6 +1679,22 @@ def purge_user_sessions(account_id: str, username: str) -> None:
         ]:
             SESSIONS.pop(key, None)
         save_sessions()
+
+
+def reset_password(account_id: str, username: str, password: str) -> dict | None:
+    """Reset a password and end that principal's sessions.
+
+    Resetting the account's root also reopens a suspended account: proving control of
+    the root credential is the way back, and it cancels the scheduled deletion.
+    """
+    USERS.set_password(account_id, username, password)
+    purge_user_sessions(account_id, username)
+    account = ACCOUNTS.by_ref(account_id)
+    if account is not None:
+        principal = (account.get("users") or {}).get(ACCOUNTS._key(username)) or {}
+        if principal.get("role") == "root" and account.get("status") == "suspended":
+            ACCOUNTS.reopen(account_id)
+    return ACCOUNTS.by_ref(account_id)
 
 
 # password-reset links: the token follows the session contract — only its SHA-256 is stored.

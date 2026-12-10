@@ -1,44 +1,41 @@
 // The account page is filed under Billing and Cost Management, as it is in AWS.
+// The name, contact block and colour are Emuplane's; the emulator's stub is not the source.
 
 import { beforeEach, describe, expect, it } from 'vitest'
-import { screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
 import Account from '../../web/src/pages/Account'
-import { installFetch, renderAt } from './fixtures'
+import { installFetch, renderAt, RESPONSES } from './fixtures'
 
-const EXEC = {
-  'get-account-information': {
-    AccountId: '111111111111',
-    AccountName: 'MiniStack Local Account',
-    AccountCreatedDate: '2025-01-01T00:00:00Z',
-    AccountState: 'ACTIVE',
-  },
-  'get-contact-information': {
-    ContactInformation: {
-      FullName: 'MiniStack Local',
-      AddressLine1: '1 Localhost Lane',
-      City: 'Local',
-      PostalCode: '00000',
-      CountryCode: 'US',
-      PhoneNumber: '+10000000000',
-    },
-  },
-  'list-regions': {
-    Regions: [{ RegionName: 'us-east-1', RegionOptStatus: 'ENABLED_BY_DEFAULT' }],
-  },
-  'get-region-opt-status': {
-    RegionName: 'us-east-1',
-    RegionOptStatus: 'ENABLED_BY_DEFAULT',
-  },
-}
+const ACCOUNT = RESPONSES['/api/account']
+const posted = []
 
-beforeEach(() =>
+beforeEach(() => {
+  posted.length = 0
   installFetch({
-    '/api/exec': (_url, init) => {
-      const { operation } = JSON.parse(init.body)
-      return { ok: true, status: 200, body: JSON.stringify(EXEC[operation]) }
+    '/api/account': (_url, init) => {
+      if (init?.method === 'POST') {
+        const body = JSON.parse(init.body)
+        posted.push(body)
+        return {
+          ...ACCOUNT,
+          name: body.name ?? ACCOUNT.name,
+          color: body.color ?? ACCOUNT.color,
+          contact: body.contact ? { ...ACCOUNT.contact, ...body.contact } : ACCOUNT.contact,
+        }
+      }
+      return ACCOUNT
     },
-  }),
-)
+    '/api/account/close': (_url, init) => {
+      posted.push({ close: JSON.parse(init.body) })
+      return {
+        ...ACCOUNT,
+        status: 'suspended',
+        disabled: true,
+        delete_after: '2027-02-08 00:00:00Z',
+      }
+    },
+  })
+})
 
 describe('account page', () => {
   it('is Billing and Cost Management > Account, not Settings', async () => {
@@ -49,17 +46,52 @@ describe('account page', () => {
     expect(screen.queryByRole('heading', { name: 'Settings', level: 1 })).toBeNull()
   })
 
-  it('reads the account the way the emulator answers it', async () => {
+  it('reads the name and contact block Emuplane owns', async () => {
     renderAt(<Account />, ['/Account'])
 
     expect(await screen.findByText('MiniStack Local Account')).toBeTruthy()
-    expect(screen.getByText('1 Localhost Lane, Local, 00000, US')).toBeTruthy()
-    expect(screen.getByText('ENABLED_BY_DEFAULT')).toBeTruthy()
+    expect(screen.getByText('1 Localhost Lane')).toBeTruthy()
+    expect(screen.getByText('+10000000000')).toBeTruthy()
+    expect(screen.getByText('Active')).toBeTruthy()
   })
 
-  it('keeps About in the sidebar, below the divider', async () => {
+  it('edits the name and sends only that field', async () => {
     renderAt(<Account />, ['/Account'])
 
-    expect(await screen.findByRole('link', { name: 'About' })).toBeTruthy()
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Edit' }))[0])
+    const input = await screen.findByLabelText('Account name')
+    fireEvent.change(input, { target: { value: 'Acme Lab' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByText('Acme Lab')).toBeTruthy()
+    expect(posted).toContainEqual({ name: 'Acme Lab' })
+  })
+
+  it('changes the account colour from the swatches', async () => {
+    renderAt(<Account />, ['/Account'])
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Set account colour to Green' }),
+    )
+
+    expect(await screen.findByText(/Current: Green \(#67a353\)/)).toBeTruthy()
+    expect(posted).toContainEqual({ color: '#67a353' })
+  })
+
+  it('closes the account only after the name is typed', async () => {
+    renderAt(<Account />, ['/Account'])
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Close account' }))
+    const confirm = await screen.findByLabelText('Type the account name to confirm')
+    const [, modalClose] = screen.getAllByRole('button', { name: 'Close account' })
+    expect(modalClose.disabled).toBe(true)
+
+    fireEvent.change(confirm, { target: { value: 'MiniStack Local Account' } })
+    fireEvent.click(modalClose)
+
+    expect(await screen.findByText(/will be deleted after/)).toBeTruthy()
+    expect(posted).toContainEqual({
+      close: { confirm: 'MiniStack Local Account' },
+    })
   })
 })

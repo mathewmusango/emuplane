@@ -48,11 +48,12 @@ def wire(monkeypatch):
         "mint_reset",
         lambda user, account_id: minted.append((user, account_id)) or "token",
     )
-    monkeypatch.setattr(
-        password.app,
-        "purge_user_sessions",
-        lambda account_id, user: purged.append((account_id, user)),
-    )
+    def reset(account_id, user, value):
+        users.set_password(account_id, user, value)
+        purged.append((account_id, user))
+        return {"status": "active"}
+
+    monkeypatch.setattr(password.app, "reset_password", reset)
     return users, minted, purged
 
 

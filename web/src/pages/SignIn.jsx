@@ -115,6 +115,7 @@ export default function SignIn() {
   const requested = params.get('next') || '/'
   const next = requested.startsWith('/') && !requested.startsWith('//') ? requested : '/'
   const justReset = params.get('reset') === '1'
+  const wasReopened = params.get('reopened') === '1'
   const adding = params.get('add') === '1'
   const popup = params.get('popup') === '1'
   // A sign-in link can name the account: the IAM form opens with it filled in.
@@ -273,7 +274,12 @@ export default function SignIn() {
 
   const notice = error ? <Alert type="error">{error}</Alert> : null
   const done = justReset ? (
-    <Alert type="success">Your password was changed. Sign in with the new one.</Alert>
+    <Alert type="success">
+      Your password was changed.{' '}
+      {wasReopened
+        ? 'The account was suspended and is active again.'
+        : 'Sign in with the new one.'}
+    </Alert>
   ) : null
   const addingSession = adding ? (
     <Alert type="info">

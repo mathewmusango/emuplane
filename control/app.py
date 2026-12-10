@@ -106,12 +106,14 @@ def main() -> None:
     if role != "gateway":
         # One health read before the first request, so About names the backend it actually fronts.
         poll_health()
+        expire_accounts()
 
         def poller() -> None:
             while True:
                 try:
                     poll_health()
                     refresh_registry()
+                    expire_accounts()
                 except Exception as exc:  # keep the poller alive
                     print(f"poller error: {exc}", flush=True)
                 time.sleep(POLL_SECONDS)

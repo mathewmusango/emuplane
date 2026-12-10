@@ -42,10 +42,10 @@ flowchart LR
   `/forgot` finds one account, not the first row that matches. A store written
   before the rule is not guessed at — an address two principals share resets
   neither, and an administrator issues the link.
-- **A reset is one identity, so the form asks for that identity.** A root user
-  resets by email; an IAM user resets by account (name or number) plus user name.
-  Today `/forgot` takes an email only, which means an IAM user has no self-service
-  reset yet — see [Limits](../reference/limits.md#sign-in).
+- **A reset is one identity, so the form asks for that identity.** `/forgot` offers
+  two forms: a root user by email, an IAM user by account (name or number) plus user
+  name. The link always goes to the address on that principal; a root reset also
+  reopens a suspended account, because proving the root credential is the way back.
 - Signing in follows the same split: root mode takes the **email**, IAM mode
   takes the **account and the user name**.
 - The deployment bearer token is the one principal that may cross tenancies, and

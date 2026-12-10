@@ -83,11 +83,16 @@ emulator, and where each of those rules lives.
 
 ## The account page
 
-- **The account name and contact details are the emulator's answer, not this
-  deployment's.** `GetAccountInformation` and `GetContactInformation` return fixed
-  values, and there is no write path, so the Account page shows them read-only. The
-  name the console itself uses is the account alias, which lives in Emuplane's own
-  records.
+- **The editable name, contact block and colour are Emuplane's record, not the
+  emulator's.** `GetAccountInformation` and `GetContactInformation` return fixed values
+  with no write path, so `aws account get-account-information` still shows MiniStack's
+  stub (`MiniStack Local Account`, `1 Localhost Lane`). The console reads Emuplane's own
+  account row instead; the two answers differ on purpose.
+
+- **Closing an account is a console action.** It suspends the account (sign-in refused,
+  sessions ended) and deletes it after `EP_ACCOUNT_CLOSE_DAYS` (60 by default). There is
+  no AWS `CloseAccount` call behind it, and a platform administrator re-enables the
+  account with `POST /api/accounts/<id>/disabled`.
 
 - **The display name, email and password have no console page.** They are set at
   sign-up, and changing them is `POST /api/profile`; the Account page carries the
@@ -235,10 +240,14 @@ the bucket's claim. The console uses the same calls as any client.
   contract is deliberately in place; the enrolment flow is not built. That gap is
   also why the MFA delete guard checks for the header's presence rather than its
   code: there is no enrolled device to check it against.
-- **Password reset takes an email address only.** A root user resets with the
-  address it signed up with; an IAM user has no self-service reset, because the
-  form never asks which account or user the address belongs to. The split — root
-  by email, IAM by account and user name — is the next change to that screen.
+- **An IAM reset needs an address on the user.** `/forgot` asks a root for the
+  email and an IAM user for the account plus user name, but the link is mailed to the
+  address stored on that principal; an IAM user created without one has no
+  self-service reset, and an administrator mints the link instead.
+
+- **A root password reset reopens a suspended account.** Resetting the root of a
+  closed account cancels its scheduled deletion and returns it to `active`; an IAM
+  user's reset never reopens the account.
 
 ## The emulator
 

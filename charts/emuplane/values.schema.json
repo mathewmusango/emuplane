@@ -734,6 +734,15 @@
     },
     "global": {
       "properties": {
+        "account": {
+          "properties": {
+            "closeDays": {
+              "default": 60,
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        },
         "appArmorProfile": {
           "default": "",
           "type": "string"

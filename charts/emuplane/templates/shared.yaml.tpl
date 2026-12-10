@@ -13,6 +13,7 @@ data:
   EP_BACKEND_TLS_VERIFY: {{ ternary "on" "off" (dig "backend" "ssl" "verify" false (.Values.global | default dict)) | quote }}
   EP_STORE_ACCOUNT: {{ .Values.global.store.account | quote }}
   EP_STORE_REGION: {{ .Values.global.store.region | quote }}
+  EP_ACCOUNT_CLOSE_DAYS: {{ .Values.global.account.closeDays | quote }}
   EP_CONSOLE_URL: {{ include "emuplane.consoleUrl" . | quote }}
   EP_GATEWAY_URL: {{ include "emuplane.gatewayUrl" . | quote }}
   EP_CONSOLE_PATH_PREFIX: {{ dig "console" "pathPrefix" "/console" (.Values.exposure | default dict) | quote }}
@@ -36,6 +37,7 @@ type: Opaque
 {{- $mailSecret := include "emuplane.mailSecretName" . }}
 {{- if not $mailSecret }}
 stringData:
+{{- if not $mailSecret }}
   EP_MAIL_HOST: {{ .Values.global.mail.host | quote }}
   EP_MAIL_PORT: {{ .Values.global.mail.port | quote }}
   EP_MAIL_SECURITY: {{ .Values.global.mail.security | quote }}
@@ -44,5 +46,6 @@ stringData:
   EP_MAIL_PASSWORD: {{ .Values.global.mail.password | quote }}
 {{- end }}
   EP_MAIL_FROM: {{ .Values.global.mail.from | quote }}
+{{- end }}
 {{- end }}
 {{- end }}

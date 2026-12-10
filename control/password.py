@@ -76,8 +76,10 @@ def main() -> int:
         return 0
 
     password = supplied or secrets.token_urlsafe(12)
-    app.USERS.set_password(account_id, record["username"], password)
-    app.purge_user_sessions(account_id, record["username"])
+    was_suspended = bool((app.ACCOUNTS.by_ref(account_id) or {}).get("status") == "suspended")
+    app.reset_password(account_id, record["username"], password)
+    if was_suspended:
+        print(f"account {account_id} reopened by the root password reset")
     print(f"password reset for {record['username']} in {account_id}")
     if not supplied:
         print(f"new password: {password}  (shown once)")

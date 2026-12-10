@@ -26,6 +26,46 @@
     }
   },
   "paths": {
+    "/api/account": {
+      "get": {
+        "tags": [
+          "account"
+        ],
+        "operationId": "get_api_account",
+        "summary": "GET /api/account",
+        "responses": {
+          "200": {
+            "description": "What the route read or wrote."
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "account"
+        ],
+        "operationId": "post_api_account",
+        "summary": "POST /api/account",
+        "responses": {
+          "200": {
+            "description": "What the route read or wrote."
+          }
+        }
+      }
+    },
+    "/api/account/close": {
+      "post": {
+        "tags": [
+          "account"
+        ],
+        "operationId": "post_api_account_close",
+        "summary": "POST /api/account/close",
+        "responses": {
+          "200": {
+            "description": "What the route read or wrote."
+          }
+        }
+      }
+    },
     "/api/accounts": {
       "post": {
         "tags": [

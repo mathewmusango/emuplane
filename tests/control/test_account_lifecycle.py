@@ -1,0 +1,272 @@
+"""The account's console record: the name Emuplane owns, its contact block and colour,
+and the closure grace — suspend now, delete after `EP_ACCOUNT_CLOSE_DAYS` (H23)."""
+
+from __future__ import annotations
+
+import http.client
+import json
+import urllib.parse
+
+from conftest import ACCOUNT, api
+
+PASSWORD = "Pass@word1"
+
+
+def _call(host: str, method: str, path: str, body: bytes = b"", headers: dict | None = None):
+    name, _, port = host.partition(":")
+    connection = http.client.HTTPConnection(name, int(port), timeout=15)
+    sent = {"Content-Length": str(len(body))}
+    sent.update(headers or {})
+    try:
+        connection.request(method, path, body=body or None, headers=sent)
+        response = connection.getresponse()
+        text = response.read().decode(errors="replace")
+        try:
+            data = json.loads(text or "{}")
+        except ValueError:
+            data = text
+        return response.status, data, response.getheader("Set-Cookie") or ""
+    finally:
+        connection.close()
+
+
+def _signup(host: str, email: str, alias: str) -> str:
+    fields = {"email": email, "account": alias, "password": PASSWORD, "confirm": PASSWORD}
+    status, data, cookie = _call(
+        host,
+        "POST",
+        "/signup",
+        urllib.parse.urlencode(fields).encode(),
+        {"Content-Type": "application/x-www-form-urlencoded"},
+    )
+    assert status == 302, data
+    return cookie.split(";")[0]
+
+
+def _session_account(host: str, cookie: str) -> str:
+    status, data, _ = _call(host, "GET", "/api/meta", headers={"Cookie": cookie})
+    assert status == 200, data
+    return data["me"]["account"]
+
+
+def _get(host: str, cookie: str, account: str = ""):
+    path = "/api/account" + (f"?account={account}" if account else "")
+    return _call(host, "GET", path, headers={"Cookie": cookie} if cookie else {})
+
+
+def _post(host: str, cookie: str, payload: dict, path: str = "/api/account"):
+    return _call(
+        host,
+        "POST",
+        path,
+        json.dumps(payload).encode(),
+        {"Cookie": cookie, "Content-Type": "application/json"},
+    )
+
+
+def test_the_account_name_is_the_local_default_not_the_signup_alias(console):
+    cookie = _signup(console, "life-name@example.com", "life-name")
+    status, view, _ = _get(console, cookie)
+    assert status == 200, view
+    assert view["name"] == "MiniStack Local Account"
+    assert view["alias"] == "life-name"
+    assert view["status"] == "active"
+    assert view["color"] == "#d13212"
+    assert view["close_days"] >= 0
+    assert view["contact"]["full_name"] == "MiniStack Local"
+
+
+def test_the_root_edits_the_name_the_contact_and_the_colour(console):
+    cookie = _signup(console, "life-edit@example.com", "life-edit")
+    status, view, _ = _post(
+        console,
+        cookie,
+        {
+            "name": "Acme Lab",
+            "color": "#00a1c9",
+            "contact": {"company": "Acme", "phone": "+254700000000", "website": "https://acme.test"},
+        },
+    )
+    assert status == 200, view
+    assert view["name"] == "Acme Lab"
+    assert view["color"] == "#00a1c9"
+    assert view["contact"]["company"] == "Acme"
+
+    status, again, _ = _get(console, cookie)
+    assert status == 200
+    assert again["name"] == "Acme Lab"
+    assert again["contact"]["phone"] == "+254700000000"
+
+
+def test_an_invalid_colour_falls_back_to_the_default(console):
+    cookie = _signup(console, "life-color@example.com", "life-color")
+    status, view, _ = _post(console, cookie, {"color": "not-a-colour"})
+    assert status == 200, view
+    assert view["color"] == "#d13212"
+
+
+def test_an_iam_user_cannot_edit_the_account(console):
+    cookie = _signup(console, "life-iam@example.com", "life-iam")
+    account = _session_account(console, cookie)
+    status, body = api(
+        console,
+        "POST",
+        "/api/users",
+        {
+            "account": account,
+            "username": "viewer",
+            "email": "viewer@life-iam.example.com",
+            "password": PASSWORD,
+            "role": "iam",
+        },
+    )
+    assert status == 200, body
+
+    status, login, set_cookie = _call(
+        console,
+        "POST",
+        "/api/auth/login",
+        json.dumps(
+            {"mode": "iam", "account": account, "username": "viewer", "password": PASSWORD}
+        ).encode(),
+        {"Content-Type": "application/json"},
+    )
+    assert status == 200, login
+    iam = set_cookie.split(";")[0]
+
+    status, body, _ = _post(console, iam, {"name": "Hijacked"})
+    assert status == 403, body
+
+
+def test_closing_needs_the_account_name_and_suspends_it(console):
+    cookie = _signup(console, "life-close@example.com", "life-close")
+    account = _session_account(console, cookie)
+
+    status, body, _ = _post(console, cookie, {"confirm": "wrong-name"}, "/api/account/close")
+    assert status == 400, body
+    status, view, _ = _get(console, cookie)
+    assert view["status"] == "active"
+
+    status, view, _ = _post(
+        console, cookie, {"confirm": "life-close"}, "/api/account/close"
+    )
+    assert status == 200, view
+    assert view["status"] == "suspended"
+    assert view["disabled"] is True
+    assert view["delete_after"]
+
+    # The session is gone the moment the account closes.
+    status, _body, _ = _call(console, "GET", "/api/meta", headers={"Cookie": cookie})
+    assert status == 401
+
+    # The deployment token still reads it, and sees the scheduled date.
+    status, view = api(console, "GET", f"/api/account?account={account}")
+    assert status == 200
+    assert view["status"] == "suspended"
+
+
+def test_reenabling_the_account_cancels_the_closure(console):
+    cookie = _signup(console, "life-reopen@example.com", "life-reopen")
+    account = _session_account(console, cookie)
+    assert _post(console, cookie, {"confirm": "life-reopen"}, "/api/account/close")[0] == 200
+
+    status, body = api(
+        console, "POST", f"/api/accounts/{account}/disabled", {"disabled": False}
+    )
+    assert status == 200, body
+
+    status, view = api(console, "GET", f"/api/account?account={account}")
+    assert status == 200
+    assert view["status"] == "active"
+    assert view["suspended_at"] is None
+    assert view["delete_after"] is None
+
+
+def test_the_sweep_deletes_an_account_after_its_grace(control):
+    account, _principal = control.ACCOUNTS.create("root", "sweep-me")
+    control.ACCOUNTS.close(account["account_id"], 0)
+    assert any(
+        row["account_id"] == account["account_id"] for row in control.ACCOUNTS.expired()
+    )
+
+    assert control.expire_accounts() >= 1
+    assert control.ACCOUNTS.by_ref(account["account_id"]) is None
+
+
+def test_an_explicit_grace_is_honoured_and_not_expired_early(control):
+    account, _principal = control.ACCOUNTS.create("root", "grace-me")
+    control.ACCOUNTS.close(account["account_id"], 2)
+    view = control.ACCOUNTS.view(control.ACCOUNTS.by_ref(account["account_id"]))
+    assert view["delete_after"]
+    assert not any(
+        row["account_id"] == account["account_id"] for row in control.ACCOUNTS.expired()
+    )
+
+
+def test_the_token_names_an_account_and_a_session_may_not(console):
+    cookie = _signup(console, "life-scope@example.com", "life-scope")
+
+    status, _body, _ = _get(console, cookie, account=ACCOUNT)
+    assert status == 404
+
+    status, view = api(console, "GET", f"/api/account?account={ACCOUNT}")
+    assert status == 200
+    assert view["account_id"] == ACCOUNT
+
+
+def test_a_root_password_reset_reopens_a_suspended_account(control):
+    account, _principal = control.ACCOUNTS.create("root", "reset-reopen")
+    control.USERS.create(
+        "root", "reset-reopen@example.com", PASSWORD, account["account_id"], "root"
+    )
+    control.ACCOUNTS.close(account["account_id"], 30)
+
+    control.reset_password(account["account_id"], "root", "NewPass@123")
+
+    view = control.ACCOUNTS.view(control.ACCOUNTS.by_ref(account["account_id"]))
+    assert view["status"] == "active"
+    assert view["delete_after"] is None
+
+
+def test_an_iam_password_reset_leaves_the_account_suspended(control):
+    account, _principal = control.ACCOUNTS.create("root", "reset-iam")
+    control.ACCOUNTS.add_principal(account["account_id"], "worker", "iam")
+    control.USERS.create(
+        "worker", "worker@reset-iam.example.com", PASSWORD, account["account_id"], "iam"
+    )
+    control.ACCOUNTS.close(account["account_id"], 30)
+
+    control.reset_password(account["account_id"], "worker", "NewPass@123")
+
+    view = control.ACCOUNTS.view(control.ACCOUNTS.by_ref(account["account_id"]))
+    assert view["status"] == "suspended"
+    assert view["delete_after"]
+
+
+def test_the_admin_password_endpoint_reports_the_reopen(console, control):
+    account, _principal = control.ACCOUNTS.create("root", "reset-admin")
+    control.USERS.create(
+        "root", "reset-admin@example.com", PASSWORD, account["account_id"], "root"
+    )
+    control.ACCOUNTS.close(account["account_id"], 30)
+
+    status, body = api(
+        console,
+        "POST",
+        "/api/users/root/password",
+        {"account": account["account_id"], "password": "NewPass@123"},
+    )
+    assert status == 200, body
+    assert body["reopened"] is True
+
+    status, view = api(console, "GET", f"/api/account?account={account['account_id']}")
+    assert status == 200
+    assert view["status"] == "active"
+
+
+def test_an_older_account_row_gains_the_console_fields(control):
+    """The stand-in store predates these fields; the loader fills them once."""
+    view = control.ACCOUNTS.view(control.ACCOUNTS.by_ref(ACCOUNT))
+    assert view["name"] == "MiniStack Local Account"
+    assert view["color"] == "#d13212"
+    assert view["status"] in {"active", "suspended"}

@@ -1,11 +1,40 @@
 export interface AccountSummary {
   account_id: string
   alias: string
+  name?: string
+  color?: string
+  status?: string
   users: number
   regions: string[]
   global_admin: boolean
   default_admin: boolean
   disabled: boolean
+}
+
+export interface AccountContact {
+  full_name: string
+  company: string
+  address: string
+  city: string
+  postal: string
+  country: string
+  phone: string
+  website: string
+}
+
+export interface AccountRecord {
+  account_id: string
+  alias: string
+  name: string
+  contact: AccountContact
+  color: string
+  status: string
+  created_at: string
+  suspended_at: string | null
+  delete_after: string | null
+  close_days: number
+  disabled: boolean
+  regions: string[]
 }
 
 export interface SessionUser {
@@ -19,6 +48,10 @@ export interface MeResult extends SessionUser {
   expires?: number
   name?: string
   email?: string
+  color?: string
+  status?: string
+  delete_after?: string | null
+  contact?: AccountContact
 }
 
 export interface UpdateMeResult {

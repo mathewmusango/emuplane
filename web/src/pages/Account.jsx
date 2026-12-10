@@ -1,13 +1,17 @@
-
 import { useEffect, useState } from 'react'
 import Alert from '@cloudscape-design/components/alert'
 import Box from '@cloudscape-design/components/box'
+import Button from '@cloudscape-design/components/button'
 import ColumnLayout from '@cloudscape-design/components/column-layout'
 import Container from '@cloudscape-design/components/container'
 import ContentLayout from '@cloudscape-design/components/content-layout'
 import CopyToClipboard from '@cloudscape-design/components/copy-to-clipboard'
-import Header from '@cloudscape-design/components/header'
 import ExpandableSection from '@cloudscape-design/components/expandable-section'
+import Form from '@cloudscape-design/components/form'
+import FormField from '@cloudscape-design/components/form-field'
+import Header from '@cloudscape-design/components/header'
+import Input from '@cloudscape-design/components/input'
+import Modal from '@cloudscape-design/components/modal'
 import SpaceBetween from '@cloudscape-design/components/space-between'
 import StatusIndicator from '@cloudscape-design/components/status-indicator'
 import Toggle from '@cloudscape-design/components/toggle'
@@ -16,48 +20,86 @@ import ConsoleTable from '../components/ConsoleTable'
 import { useSession } from '../context'
 import { Shell } from '../components/Shell'
 
+// AWS's account-colour swatches; the store keeps a `#rrggbb` hex.
+const ACCOUNT_COLORS = [
+  ['#d13212', 'Red'],
+  ['#ff9900', 'Orange'],
+  ['#f2cd54', 'Yellow'],
+  ['#67a353', 'Green'],
+  ['#00a1c9', 'Blue'],
+  ['#5a6b86', 'Slate'],
+  ['#7d3ac1', 'Purple'],
+  ['#e7157b', 'Pink'],
+]
+
+const CONTACT_FIELDS = [
+  ['full_name', 'Full name'],
+  ['company', 'Company name'],
+  ['address', 'Address'],
+  ['city', 'City'],
+  ['postal', 'Postal code'],
+  ['country', 'Country code'],
+  ['phone', 'Phone number'],
+  ['website', 'Website URL'],
+]
+
+function ColorDot({ color, size = 16 }) {
+  return (
+    <span
+      aria-hidden="true"
+      style={{
+        display: 'inline-block',
+        width: size,
+        height: size,
+        borderRadius: '50%',
+        backgroundColor: color || '#d13212',
+        border: '1px solid rgba(0,0,0,0.2)',
+        verticalAlign: 'middle',
+      }}
+    />
+  )
+}
+
+function colorName(hex) {
+  const found = ACCOUNT_COLORS.find(([value]) => value === hex)
+  return found ? found[1] : hex
+}
+
 export default function Account() {
-  const { meta, me, account, refresh, region } = useSession()
+  const { meta, me, account, regions, refresh, region } = useSession()
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [record, setRecord] = useState(null)
   const [savingRegion, setSavingRegion] = useState('')
   const [settings, setSettings] = useState(null)
   const [savingSignup, setSavingSignup] = useState(false)
+  const [saving, setSaving] = useState(false)
 
-  const [accountFacts, setAccountFacts] = useState(null)
-  const [contactFacts, setContactFacts] = useState(null)
-  const [regionsKnown, setRegionsKnown] = useState(null)
-  const [signedRegionStatus, setSignedRegionStatus] = useState('')
+  const [editName, setEditName] = useState(false)
+  const [nameDraft, setNameDraft] = useState('')
+  const [editContact, setEditContact] = useState(false)
+  const [contactDraft, setContactDraft] = useState({})
+  const [closing, setClosing] = useState(false)
+  const [closeDraft, setCloseDraft] = useState('')
 
   const homeRegion = region || (meta?.regions || [])[0] || 'us-east-1'
+
+  const load = () => {
+    api
+      .account()
+      .then((payload) => {
+        setRecord(payload)
+        setNameDraft(payload.name || '')
+        setContactDraft(payload.contact || {})
+      })
+      .catch((err) => setError(err.message))
+  }
+
   useEffect(() => {
-    if (!account) return undefined
-    let cancelled = false
-    const ask = (operation, params = {}) =>
-      api.exec({ account, region: homeRegion, service: 'account', operation, params })
-    const read = (result) => {
-      try {
-        return result && result.ok ? JSON.parse(result.body) : null
-      } catch {
-        return null
-      }
-    }
-    Promise.all([
-      ask('get-account-information').catch(() => null),
-      ask('get-contact-information').catch(() => null),
-      ask('list-regions').catch(() => null),
-      ask('get-region-opt-status', { RegionName: homeRegion }).catch(() => null),
-    ]).then(([info, contact, regions, status]) => {
-      if (cancelled) return
-      setAccountFacts(read(info))
-      setContactFacts(read(contact)?.ContactInformation || null)
-      const list = read(regions)?.Regions || null
-      setRegionsKnown(list ? list.length : null)
-      setSignedRegionStatus(read(status)?.RegionOptStatus || '')
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [account, homeRegion])
+    if (!account) return
+    load()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [account])
 
   useEffect(() => {
     if (!meta?.platform_admin) return
@@ -102,12 +144,80 @@ export default function Account() {
     }
   }
 
+  const saveName = async () => {
+    setSaving(true)
+    setError('')
+    try {
+      const payload = await api.updateAccount({ name: nameDraft })
+      setRecord(payload)
+      setNameDraft(payload.name || '')
+      setEditName(false)
+      setNotice('Account name saved.')
+      await refresh()
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const saveColor = async (color) => {
+    setSaving(true)
+    setError('')
+    try {
+      const payload = await api.updateAccount({ color })
+      setRecord(payload)
+      setNotice(`Account colour set to ${colorName(payload.color)}.`)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const saveContact = async () => {
+    setSaving(true)
+    setError('')
+    try {
+      const payload = await api.updateAccount({ contact: contactDraft })
+      setRecord(payload)
+      setContactDraft(payload.contact || {})
+      setEditContact(false)
+      setNotice('Contact information saved.')
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const closeAccount = async () => {
+    setSaving(true)
+    setError('')
+    try {
+      const payload = await api.closeAccount(closeDraft)
+      setRecord(payload)
+      setClosing(false)
+      setCloseDraft('')
+      setNotice(
+        `Account closed. It will be deleted after ${payload.delete_after}.`,
+      )
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
   const regionRows = (meta?.all_regions || []).map((name) => ({
     name,
     enabled: enabledRegions.includes(name),
     automatic: (meta?.auto_regions || []).includes(name),
     locked: name === 'us-east-1',
   }))
+
+  const isRoot = me?.role === 'root'
+  const suspended = record?.status === 'suspended'
 
   return (
     <Shell
@@ -121,7 +231,14 @@ export default function Account() {
         header={
           <Header
             variant="h1"
-            description="The account and its contact details, this session, sign-up and the regions it can use."
+            description="The account, its name, colour and contact details, this session, and the regions it can use."
+            actions={
+              isRoot && !suspended ? (
+                <Button variant="primary" onClick={() => setClosing(true)}>
+                  Close account
+                </Button>
+              ) : undefined
+            }
           >
             Account
           </Header>
@@ -129,6 +246,18 @@ export default function Account() {
       >
         <SpaceBetween size="l">
           {error && <Alert type="error">{error}</Alert>}
+          {notice && (
+            <Alert type="success" dismissible onDismiss={() => setNotice('')}>
+              {notice}
+            </Alert>
+          )}
+          {suspended && (
+            <Alert type="warning" header="This account is closed">
+              Its resources are disabled now and the account is deleted after{' '}
+              {record?.delete_after || 'the grace period'}. Sign-in is refused until a platform
+              administrator reopens it.
+            </Alert>
+          )}
 
           <Container header={<Header variant="h2">Session</Header>}>
             <ColumnLayout columns={3} variant="text-grid">
@@ -155,91 +284,173 @@ export default function Account() {
           </Container>
 
           <ColumnLayout columns={2}>
-            <Container header={<Header variant="h2">Account details</Header>}>
-              <ColumnLayout columns={2} variant="text-grid">
-                <div>
-                  <Box variant="awsui-key-label">Name</Box>
-                  <Box>{accountFacts?.AccountName || '—'}</Box>
-                </div>
-                <div>
-                  <Box variant="awsui-key-label">Account ID</Box>
-                  <CopyToClipboard
-                    variant="inline"
-                    textToCopy={accountFacts?.AccountId || account || ''}
-                    copyButtonAriaLabel="Copy account ID"
-                    copySuccessText="Account ID copied"
-                    copyErrorText="Could not copy the account ID"
-                    wrapText={false}
-                  />
-                </div>
-                <div>
-                  <Box variant="awsui-key-label">ARN</Box>
-                  <CopyToClipboard
-                    variant="inline"
-                    textToCopy={
-                      accountFacts?.AccountId ? `arn:aws:account::${accountFacts.AccountId}:account` : ''
-                    }
-                    copyButtonAriaLabel="Copy account ARN"
-                    copySuccessText="Account ARN copied"
-                    copyErrorText="Could not copy the account ARN"
-                    wrapText={false}
-                  />
-                </div>
-                <div>
-                  <Box variant="awsui-key-label">Created</Box>
-                  <Box>{accountFacts?.AccountCreatedDate || '—'}</Box>
-                </div>
-                <div>
-                  <Box variant="awsui-key-label">State</Box>
-                  <StatusIndicator type="success">
-                    {accountFacts?.AccountState || 'unknown'}
-                  </StatusIndicator>
-                </div>
-              </ColumnLayout>
+            <Container
+              header={
+                <Header
+                  variant="h2"
+                  description="Emuplane owns the name; it is not taken from the sign-up details."
+                  actions={
+                    isRoot && !editName ? (
+                      <Button onClick={() => setEditName(true)}>Edit</Button>
+                    ) : undefined
+                  }
+                >
+                  Account details
+                </Header>
+              }
+            >
+              <SpaceBetween size="m">
+                <ColumnLayout columns={2} variant="text-grid">
+                  <div>
+                    <Box variant="awsui-key-label">Name</Box>
+                    {editName ? (
+                      <SpaceBetween direction="horizontal" size="xs">
+                        <Input
+                          value={nameDraft}
+                          onChange={({ detail }) => setNameDraft(detail.value)}
+                          ariaLabel="Account name"
+                        />
+                        <Button
+                          variant="primary"
+                          loading={saving}
+                          onClick={saveName}
+                          disabled={!nameDraft.trim()}
+                        >
+                          Save
+                        </Button>
+                        <Button
+                          onClick={() => {
+                            setNameDraft(record?.name || '')
+                            setEditName(false)
+                          }}
+                        >
+                          Cancel
+                        </Button>
+                      </SpaceBetween>
+                    ) : (
+                      <Box>{record?.name || '—'}</Box>
+                    )}
+                  </div>
+                  <div>
+                    <Box variant="awsui-key-label">Account ID</Box>
+                    <CopyToClipboard
+                      variant="inline"
+                      textToCopy={record?.account_id || account || ''}
+                      copyButtonAriaLabel="Copy account ID"
+                      copySuccessText="Account ID copied"
+                      copyErrorText="Could not copy the account ID"
+                      wrapText={false}
+                    />
+                  </div>
+                  <div>
+                    <Box variant="awsui-key-label">ARN</Box>
+                    <CopyToClipboard
+                      variant="inline"
+                      textToCopy={
+                        record?.account_id
+                          ? `arn:aws:account::${record.account_id}:account`
+                          : ''
+                      }
+                      copyButtonAriaLabel="Copy account ARN"
+                      copySuccessText="Account ARN copied"
+                      copyErrorText="Could not copy the account ARN"
+                      wrapText={false}
+                    />
+                  </div>
+                  <div>
+                    <Box variant="awsui-key-label">Created</Box>
+                    <Box>{record?.created_at || '—'}</Box>
+                  </div>
+                  <div>
+                    <Box variant="awsui-key-label">State</Box>
+                    <StatusIndicator type={suspended ? 'stopped' : 'success'}>
+                      {suspended ? 'Suspended' : 'Active'}
+                    </StatusIndicator>
+                  </div>
+                  <div>
+                    <Box variant="awsui-key-label">Alias</Box>
+                    <Box>{record?.alias || '—'}</Box>
+                  </div>
+                </ColumnLayout>
+              </SpaceBetween>
             </Container>
 
             <Container
               header={
-                <Header variant="h2" description="Reported by the emulator; read-only here.">
-                  Contact information
+                <Header
+                  variant="h2"
+                  description="The colour shown beside the account in the console."
+                  actions={
+                    isRoot ? (
+                      <Box>
+                        <ColorDot color={record?.color} />
+                      </Box>
+                    ) : undefined
+                  }
+                >
+                  Account display settings
                 </Header>
               }
             >
-              <ColumnLayout columns={1} variant="text-grid">
-                <div>
-                  <Box variant="awsui-key-label">Full name</Box>
-                  <Box>{contactFacts?.FullName || '—'}</Box>
-                </div>
-                <div>
-                  <Box variant="awsui-key-label">Phone number</Box>
-                  <Box>{contactFacts?.PhoneNumber || '—'}</Box>
-                </div>
-                <div>
-                  <Box variant="awsui-key-label">Address</Box>
-                  <Box>
-                    {[
-                      contactFacts?.AddressLine1,
-                      contactFacts?.City,
-                      contactFacts?.PostalCode,
-                      contactFacts?.CountryCode,
-                    ]
-                      .filter(Boolean)
-                      .join(', ') || '—'}
-                  </Box>
-                </div>
-              </ColumnLayout>
+              <SpaceBetween size="m">
+                <SpaceBetween direction="horizontal" size="s">
+                  {ACCOUNT_COLORS.map(([value, label]) => (
+                    <Button
+                      key={value}
+                      variant={record?.color === value ? 'primary' : 'normal'}
+                      disabled={!isRoot || saving}
+                      ariaLabel={`Set account colour to ${label}`}
+                      onClick={() => saveColor(value)}
+                    >
+                      <ColorDot color={value} size={12} /> {label}
+                    </Button>
+                  ))}
+                </SpaceBetween>
+                <Box color="text-body-secondary" fontSize="body-s">
+                  {record?.color
+                    ? `Current: ${colorName(record.color)} (${record.color})`
+                    : 'No colour set.'}
+                </Box>
+              </SpaceBetween>
             </Container>
           </ColumnLayout>
+
+          <Container
+            header={
+              <Header
+                variant="h2"
+                description="Editable here; the emulator's own contact block stays read-only."
+                actions={
+                  isRoot && !editContact ? (
+                    <Button onClick={() => setEditContact(true)}>Edit</Button>
+                  ) : undefined
+                }
+              >
+                Contact information
+              </Header>
+            }
+          >
+            <ColumnLayout columns={2} variant="text-grid">
+              {CONTACT_FIELDS.map(([key, label]) => (
+                <div key={key}>
+                  <Box variant="awsui-key-label">{label}</Box>
+                  <Box>{record?.contact?.[key] || '—'}</Box>
+                </div>
+              ))}
+            </ColumnLayout>
+          </Container>
 
           <Container header={<Header variant="h2">AWS Regions</Header>}>
             <ColumnLayout columns={2} variant="text-grid">
               <div>
                 <Box variant="awsui-key-label">Regions the emulator knows</Box>
-                <Box>{regionsKnown === null ? '—' : regionsKnown}</Box>
+                <Box>{meta?.all_regions?.length ?? '—'}</Box>
               </div>
               <div>
                 <Box variant="awsui-key-label">{homeRegion}</Box>
-                <Box>{signedRegionStatus || '—'}</Box>
+                <Box>
+                  {enabledRegions.includes(homeRegion) ? 'Enabled' : 'Disabled'}
+                </Box>
               </div>
             </ColumnLayout>
           </Container>
@@ -310,9 +521,104 @@ export default function Account() {
               ]}
             />
           </ExpandableSection>
-
         </SpaceBetween>
       </ContentLayout>
+
+      {editContact && (
+        <Modal
+          visible
+          onDismiss={() => {
+            setContactDraft(record?.contact || {})
+            setEditContact(false)
+          }}
+          header="Edit contact information"
+          footer={
+            <Box float="right">
+              <SpaceBetween direction="horizontal" size="xs">
+                <Button
+                  onClick={() => {
+                    setContactDraft(record?.contact || {})
+                    setEditContact(false)
+                  }}
+                >
+                  Cancel
+                </Button>
+                <Button variant="primary" loading={saving} onClick={saveContact}>
+                  Save
+                </Button>
+              </SpaceBetween>
+            </Box>
+          }
+        >
+          <Form>
+            <SpaceBetween size="m">
+              {CONTACT_FIELDS.map(([key, label]) => (
+                <FormField key={key} label={label}>
+                  <Input
+                    value={contactDraft?.[key] || ''}
+                    onChange={({ detail }) =>
+                      setContactDraft((current) => ({ ...current, [key]: detail.value }))
+                    }
+                  />
+                </FormField>
+              ))}
+            </SpaceBetween>
+          </Form>
+        </Modal>
+      )}
+
+      {closing && (
+        <Modal
+          visible
+          onDismiss={() => {
+            setClosing(false)
+            setCloseDraft('')
+          }}
+          header="Close account?"
+          footer={
+            <Box float="right">
+              <SpaceBetween direction="horizontal" size="xs">
+                <Button
+                  onClick={() => {
+                    setClosing(false)
+                    setCloseDraft('')
+                  }}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  variant="primary"
+                  loading={saving}
+                  disabled={!closeDraft.trim()}
+                  onClick={closeAccount}
+                >
+                  Close account
+                </Button>
+              </SpaceBetween>
+            </Box>
+          }
+        >
+          <SpaceBetween size="m">
+            <Box>
+              Closing suspends the account now: every session ends and sign-in is refused. The
+              account and its resources are deleted after{' '}
+              <strong>{record?.close_days ?? 60} days</strong>, or sooner if the deployment sets
+              <span className="mono"> EP_ACCOUNT_CLOSE_DAYS</span>.
+            </Box>
+            <FormField
+              label="Type the account name to confirm"
+              description={record?.name || record?.alias || ''}
+            >
+              <Input
+                value={closeDraft}
+                onChange={({ detail }) => setCloseDraft(detail.value)}
+                placeholder={record?.name || record?.alias || ''}
+                ariaLabel="Type the account name to confirm"
+              />
+            </FormField>
+          </SpaceBetween>
+        </Modal>
+      )}
     </Shell>
   )
 }
