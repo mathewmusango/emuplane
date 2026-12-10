@@ -190,6 +190,13 @@ def openapi() -> list[str]:
     return [] if result.returncode == 0 else ["openapi.json is out of date: run scripts/docs/openapi.py"]
 
 
+def aws_openapi() -> list[str]:
+    """The emulated surface's spec is generated from the coverage ledger, so a stale one is a failure."""
+    script = ROOT / "scripts" / "docs" / "aws_openapi.py"
+    result = subprocess.run([sys.executable, str(script), "--check"], cwd=ROOT)
+    return [] if result.returncode == 0 else ["aws-openapi.json is out of date: run scripts/docs/aws_openapi.py"]
+
+
 def compatibility() -> list[str]:
     """The support window's chain is data; a malformed chain is a failure before any gate reads it."""
     script = ROOT / "scripts" / "release" / "compatibility.py"
@@ -239,6 +246,7 @@ def main() -> int:
         + coverage()
         + services_manifest()
         + openapi()
+        + aws_openapi()
         + compatibility()
         + docs_assets()
     )
