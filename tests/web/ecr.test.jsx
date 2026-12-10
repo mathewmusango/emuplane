@@ -187,7 +187,7 @@ describe('ecr', () => {
       .find((item) => item.textContent.includes('Column preferences'))
     expect(dialog).toBeTruthy()
 
-    fireEvent.click(within(dialog).getByRole('checkbox', { name: 'URI' }))
+    fireEvent.click(within(dialog).getByRole('switch', { name: 'URI' }))
     fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm' }))
     await waitFor(() =>
       expect(screen.queryByRole('columnheader', { name: 'URI' })).toBeNull(),
@@ -211,7 +211,7 @@ describe('ecr', () => {
     const dialog = screen
       .getAllByRole('dialog')
       .find((item) => item.textContent.includes('Column preferences'))
-    fireEvent.click(within(dialog).getByRole('checkbox', { name: 'Resource documentation' }))
+    fireEvent.click(within(dialog).getByRole('switch', { name: 'Resource documentation' }))
     fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm' }))
     expect(await screen.findByText('ECR documentation')).toBeTruthy()
   })
