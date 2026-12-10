@@ -17,11 +17,15 @@ bucket, an object or an access point is read rather than inferred.
 
 ```mermaid
 flowchart LR
-  cli["Your tools<br/>aws-cli, terraform, SDKs"] -->|SigV4| gw["Gateway<br/>:4571"]
-  browser["Your browser"] -->|session cookie| ui["Console + control API<br/>:4570"]
-  ui -->|signed calls| gw
+  cli["Your tools<br/>aws-cli, terraform, SDKs"] -->|SigV4| ep["Emuplane<br/>:4570"]
+  browser["Your browser"] -->|session cookie| ep
+  ep -->|/console, /api| ctl["Console + control API"]
+  ep -->|every other path| gw["Gateway"]
   gw -->|forwarded request| emu["Emulator<br/>MiniStack"]
 ```
+
+One host serves the three namespaces on `:4570`; the Helm charts can split the
+console and the gateway into their own services, and the gateway then keeps `:4571`.
 
 ## What it is
 
@@ -29,9 +33,9 @@ flowchart LR
 | --- | --- |
 | **Gateway** | The SigV4 front door for your tools, and the only door to the emulator: it resolves the account from the access key, turns on a region the catalogue carries the first time it is used, refuses one outside it, and forwards the request. The console sends its service calls through it too, the same path a tool takes. |
 | **Control plane** | Accounts, users, sessions, access keys, region enablement, and its own state — kept in the emulator's DynamoDB, so there is no separate database to run. |
-| **Console** | A React + Cloudscape UI: a region menu, service pages, the S3 pages, an API explorer and the sign-in screens. |
+| **Console** | A React + Cloudscape UI: a region menu, service pages, the S3 pages, the request inspector and the sign-in screens. |
 
-Nothing is seeded. The first account is made at `/signup`, and the deployment's
+Nothing is seeded. The first account is made at `/console/signup`, and the deployment's
 bearer token comes from `EP_API_TOKEN` (or a Secret) or is minted once inside the
 container (`python /app/api_token.py`).
 
