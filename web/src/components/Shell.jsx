@@ -12,6 +12,7 @@ import { useRecent } from '../prefs'
 import { serviceLabel, serviceLongName } from '../serviceLabels'
 import { serviceHref } from '../serviceRoutes'
 import { consoleServices } from '../serviceCatalogue'
+import { consoleUrl } from '../consoleUrl'
 import { hasServiceIcon } from '../serviceIcons'
 import ServicesMenu from './ServicesMenu'
 
@@ -22,7 +23,7 @@ const accountItems = () => [
 ]
 
 const navItems = () => [
-  { type: 'link', text: 'Home', href: '/' },
+  { type: 'link', text: 'Home', href: consoleUrl('/') },
   { type: 'link', text: 'All services', href: '/services' },
   { type: 'divider' },
   ...accountItems(),
@@ -81,6 +82,7 @@ export function Shell({ activeHref, breadcrumbs = [], children }) {
   const navigate = useNavigate()
   const location = useLocation()
   const { meta, me, account, region, setRegion } = useSession()
+  const accountRow = meta?.accounts?.find((item) => item.account_id === account)
   const { addRecent } = useRecent(account)
   const { dark, toggle: toggleTheme } = useThemeMode()
   const [navOpen, setNavOpen] = useState(true)
@@ -257,10 +259,9 @@ export function Shell({ activeHref, breadcrumbs = [], children }) {
       <TopBar
         me={me}
         account={account}
-        accountName={meta?.accounts?.find((item) => item.account_id === account)?.name || ''}
-        accountAlias={meta?.accounts?.find((item) => item.account_id === account)?.alias
-          || meta?.me?.alias
-          || ''}
+        accountName={accountRow?.name || ''}
+        accountAlias={accountRow?.alias || meta?.me?.alias || ''}
+        accountColor={accountRow?.color || meta?.me?.color || ''}
         regions={meta?.regions || []}
         region={region}
         regionFixed={regionFixed}
@@ -327,7 +328,7 @@ export function Shell({ activeHref, breadcrumbs = [], children }) {
         breadcrumbs={
           <BreadcrumbGroup
             ariaLabel="Breadcrumb group"
-            items={[{ text: 'Home', href: '/' }, ...breadcrumbs]}
+            items={[{ text: 'Home', href: consoleUrl('/') }, ...breadcrumbs]}
             onFollow={({ detail }) => {
               if (detail.href.startsWith('http')) return
               go(detail.href)

@@ -7,7 +7,7 @@ export const consoleBase = (baseUrl = import.meta.env.BASE_URL) =>
 
 export const CONSOLE_BASE = consoleBase()
 
-export const consoleUrl = (path = '/') => `${CONSOLE_BASE}${path}`
+export const consoleUrl = (path = '/') => `${consoleBase()}${path}`
 
 /** The current address as the client router sees it, with the prefix removed. */
 export const consoleRoute = (pathname) =>

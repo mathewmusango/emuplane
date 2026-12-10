@@ -12,6 +12,7 @@ import FormField from '@cloudscape-design/components/form-field'
 import Header from '@cloudscape-design/components/header'
 import Input from '@cloudscape-design/components/input'
 import Modal from '@cloudscape-design/components/modal'
+import Select from '@cloudscape-design/components/select'
 import SpaceBetween from '@cloudscape-design/components/space-between'
 import StatusIndicator from '@cloudscape-design/components/status-indicator'
 import Toggle from '@cloudscape-design/components/toggle'
@@ -20,17 +21,7 @@ import ConsoleTable from '../components/ConsoleTable'
 import { useSession } from '../context'
 import { Shell } from '../components/Shell'
 
-// AWS's account-colour swatches; the store keeps a `#rrggbb` hex.
-const ACCOUNT_COLORS = [
-  ['#d13212', 'Red'],
-  ['#ff9900', 'Orange'],
-  ['#f2cd54', 'Yellow'],
-  ['#67a353', 'Green'],
-  ['#00a1c9', 'Blue'],
-  ['#5a6b86', 'Slate'],
-  ['#7d3ac1', 'Purple'],
-  ['#e7157b', 'Pink'],
-]
+import { ACCOUNT_COLORS, DEFAULT_ACCOUNT_COLOR, colorName } from '../accountColor'
 
 const CONTACT_FIELDS = [
   ['full_name', 'Full name'],
@@ -52,7 +43,7 @@ function ColorDot({ color, size = 16 }) {
         width: size,
         height: size,
         borderRadius: '50%',
-        backgroundColor: color || '#d13212',
+        backgroundColor: color || DEFAULT_ACCOUNT_COLOR,
         border: '1px solid rgba(0,0,0,0.2)',
         verticalAlign: 'middle',
       }}
@@ -60,10 +51,6 @@ function ColorDot({ color, size = 16 }) {
   )
 }
 
-function colorName(hex) {
-  const found = ACCOUNT_COLORS.find(([value]) => value === hex)
-  return found ? found[1] : hex
-}
 
 export default function Account() {
   const { meta, me, account, regions, refresh, region } = useSession()
@@ -393,24 +380,28 @@ export default function Account() {
               }
             >
               <SpaceBetween size="m">
-                <SpaceBetween direction="horizontal" size="s">
-                  {ACCOUNT_COLORS.map(([value, label]) => (
-                    <Button
-                      key={value}
-                      variant={record?.color === value ? 'primary' : 'normal'}
-                      disabled={!isRoot || saving}
-                      ariaLabel={`Set account colour to ${label}`}
-                      onClick={() => saveColor(value)}
-                    >
-                      <ColorDot color={value} size={12} /> {label}
-                    </Button>
-                  ))}
+                <FormField
+                  label="Account colour"
+                  description="Shown beside the account name in the top bar and the account menu."
+                >
+                  <Select
+                    selectedOption={{
+                      value: record?.color || DEFAULT_ACCOUNT_COLOR,
+                      label: colorName(record?.color),
+                    }}
+                    onChange={({ detail }) => saveColor(detail.selectedOption.value)}
+                    options={ACCOUNT_COLORS.map(([value, label]) => ({ value, label }))}
+                    disabled={!isRoot || saving}
+                  />
+                </FormField>
+                <SpaceBetween direction="horizontal" size="xs">
+                  <ColorDot color={record?.color} />
+                  <Box color="text-body-secondary" fontSize="body-s">
+                    {record?.color
+                      ? `${colorName(record.color)} (${record.color})`
+                      : 'No colour set.'}
+                  </Box>
                 </SpaceBetween>
-                <Box color="text-body-secondary" fontSize="body-s">
-                  {record?.color
-                    ? `Current: ${colorName(record.color)} (${record.color})`
-                    : 'No colour set.'}
-                </Box>
               </SpaceBetween>
             </Container>
           </ColumnLayout>

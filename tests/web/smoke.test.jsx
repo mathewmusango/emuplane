@@ -35,7 +35,7 @@ describe('console', () => {
     })
     renderAt(<App />)
     fireEvent.click(
-      await screen.findByRole('button', { name: /mathewmusango \(111111111111\)/ }),
+      await screen.findByRole('button', { name: /MiniStack Local Account \(111111111111\)/ }),
     )
     fireEvent.click(screen.getByRole('button', { name: 'Copy account ID' }))
     expect(await screen.findByText('Copied')).toBeTruthy()
@@ -45,7 +45,7 @@ describe('console', () => {
     localStorage.clear()
     renderAt(<App />)
     fireEvent.click(
-      await screen.findByRole('button', { name: /mathewmusango \(111111111111\)/ }),
+      await screen.findByRole('button', { name: /MiniStack Local Account \(111111111111\)/ }),
     )
     const toggle = await screen.findByRole('button', {
       name: 'Turn on multi-session support',
@@ -63,8 +63,8 @@ describe('console', () => {
 
   it('names the account in the bar, and the identity beneath it', async () => {
     renderAt(<App />)
-    // Root: the chip carries the account and its ID, the line under it the name.
-    const chip = await screen.findByRole('button', { name: /mathewmusango \(111111111111\)/ })
+    // Root: the chip carries the account name and its ID, the line under it the identity.
+    const chip = await screen.findByRole('button', { name: /MiniStack Local Account \(111111111111\)/ })
     expect(chip).toBeTruthy()
     expect(screen.getByText('mathewmusango', { selector: '.topbar__chip-label' })).toBeTruthy()
 

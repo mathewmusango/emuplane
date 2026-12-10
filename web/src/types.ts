@@ -44,6 +44,8 @@ export interface SessionUser {
   account?: string
   alias?: string
   role?: string
+  name?: string
+  color?: string
 }
 
 export interface MeResult extends SessionUser {
