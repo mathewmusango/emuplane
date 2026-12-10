@@ -15,24 +15,13 @@ cp .env.all.example .env.all
 podman-compose --env-file .env.all -f docker-compose.all.yml up -d
 ```
 
-Stop it with `podman-compose --env-file .env.all -f docker-compose.all.yml down`; the
-named volumes keep the emulator's data.
+The first-setup job runs once, before the console serves: it creates the emulator's
+store tables and is idempotent, so a restart does not repeat it. Stop it with
+`podman-compose --env-file .env.all -f docker-compose.all.yml down`; the named volumes
+keep the emulator's data.
 
-  </TabItem>
-  <TabItem value="microservices" label="Microservices">
-
-One image per role, four services — the emulator, its first-setup job, the gateway on
-`4571` and the console on `4570`. It is the same file on both runtimes; only the compose
-command changes. Nothing here is a bind mount, so SELinux needs no `:Z`.
-
-```bash
-cp .env.all.example .env.roles
-podman-compose --env-file .env.roles -f docker-compose.roles.yml up -d
-```
-
-The console's own calls, the store included, go through the gateway; the gateway talks to
-the emulator it fronts. The all-in-one stays the simpler choice unless you are splitting
-the roles on purpose.
+The split-role images remain for the Helm charts; there is no compose file that runs
+them.
 
   </TabItem>
 </Tabs>
@@ -64,21 +53,6 @@ file brings the whole stack up with the socket:
 ```bash
 DOCKER_SOCKET=/run/user/$(id -u)/podman/podman.sock \
   podman-compose --env-file .env.all -f docker-compose.socket.yml up -d
-```
-
-With the role stack, the same mount is one override:
-
-```yaml title="socket.override.yml"
-services:
-  ministack:
-    volumes:
-      - "${DOCKER_SOCKET:-/var/run/docker.sock}:/var/run/docker.sock"
-```
-
-```bash
-DOCKER_SOCKET=/run/user/$(id -u)/podman/podman.sock \
-  podman-compose --env-file .env.roles -f docker-compose.roles.yml \
-  -f socket.override.yml up -d
 ```
 
 Standalone, the same thing:

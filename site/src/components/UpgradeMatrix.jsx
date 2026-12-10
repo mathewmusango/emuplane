@@ -8,14 +8,11 @@ const COMPOSE = {
   podman: 'podman-compose',
 }
 
-const FILES = {
-  full: { env: '.env.all', file: 'docker-compose.all.yml' },
-  microservices: { env: '.env.roles', file: 'docker-compose.roles.yml' },
-}
+const FILE = { env: '.env.all', file: 'docker-compose.all.yml' }
 
-function ComposeUpgrade({ runtime, shape }) {
+function ComposeUpgrade({ runtime }) {
   const compose = COMPOSE[runtime]
-  const { env, file } = FILES[shape]
+  const { env, file } = FILE
   return (
     <>
       <p>The compose file pins the release, so pull and recreate:</p>
@@ -30,16 +27,7 @@ ${compose} --env-file ${env} -f ${file} up -d`}</CodeBlock>
 }
 
 function ComposeTabs({ runtime }) {
-  return (
-    <Tabs groupId="installation-shape" defaultValue="full">
-      <TabItem value="full" label="One image">
-        <ComposeUpgrade runtime={runtime} shape="full" />
-      </TabItem>
-      <TabItem value="microservices" label="Microservices">
-        <ComposeUpgrade runtime={runtime} shape="microservices" />
-      </TabItem>
-    </Tabs>
-  )
+  return <ComposeUpgrade runtime={runtime} />
 }
 
 function KubernetesUpgrade() {
