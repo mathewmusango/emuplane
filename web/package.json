@@ -12,9 +12,9 @@
     "pretest": "ln -sfn ../web/node_modules ../tests/node_modules"
   },
   "dependencies": {
-    "@cloudscape-design/components": "^3.0.1423",
+    "@cloudscape-design/components": "^3.0.1430",
     "@cloudscape-design/global-styles": "^1.0.67",
-    "lucide-react": "^1.80.0",
+    "lucide-react": "^1.85.0",
     "qrcode-generator": "^2.0.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
@@ -31,7 +31,7 @@
     "fast-check": "^4.11.0",
     "jsdom": "^31.0.1",
     "typescript": "^5.9.3",
-    "vite": "^8.3.8",
+    "vite": "^8.4.0",
     "vitest": "^5.1.2"
   }
 }
