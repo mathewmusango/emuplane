@@ -9,6 +9,7 @@ import {
   Sun,
 } from 'lucide-react'
 import { api } from '../api'
+import { DEFAULT_ACCOUNT_COLOR, colorName } from '../accountColor'
 import { consoleUrl } from '../consoleUrl'
 import { serviceLabel } from '../serviceLabels'
 import {
@@ -55,6 +56,7 @@ export default function TopBar({
   account,
   accountName,
   accountAlias,
+  accountColor,
   regions,
   region,
   regionFixed,
@@ -244,8 +246,19 @@ export default function TopBar({
             <ChevronDown size={14} />
           </button>
           <span className="topbar__chip-label">
+            <i
+              aria-hidden="true"
+              style={{
+                display: 'inline-block',
+                width: 8,
+                height: 8,
+                borderRadius: '50%',
+                marginRight: 6,
+                backgroundColor: accountColor || DEFAULT_ACCOUNT_COLOR,
+              }}
+            />
             {isRoot
-              ? accountName || accountAlias || 'Account'
+              ? accountAlias || accountName || 'Account'
               : me?.user || 'IAM user'}
           </span>
 
@@ -278,7 +291,11 @@ export default function TopBar({
               <div className="topbar__field">
                 <span>Account colour</span>
                 <strong className="topbar__colour">
-                  <i aria-hidden="true" /> Orange
+                  <i
+                    aria-hidden="true"
+                    style={{ backgroundColor: accountColor || DEFAULT_ACCOUNT_COLOR }}
+                  />{' '}
+                  {colorName(accountColor)}
                 </strong>
               </div>
               <div className="topbar__field">

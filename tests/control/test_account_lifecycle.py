@@ -327,6 +327,17 @@ def test_an_iam_user_with_an_explicit_grant_can_close(console, control):
     assert view["status"] == "suspended"
 
 
+def test_meta_reports_the_account_name_and_colour(console):
+    status, body = api(console, "GET", "/api/meta")
+    assert status == 200
+    assert body["me"]["name"] == "MiniStack Local Account"
+    assert body["me"]["color"] == "#d13212"
+    assert any(
+        row["account_id"] == ACCOUNT and row["color"] == "#d13212"
+        for row in body["accounts"]
+    )
+
+
 def test_an_older_account_row_gains_the_console_fields(control):
     """The stand-in store predates these fields; the loader fills them once."""
     view = control.ACCOUNTS.view(control.ACCOUNTS.by_ref(ACCOUNT))

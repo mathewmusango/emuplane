@@ -1593,6 +1593,12 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                 for account in ACCOUNTS.accounts.values()
                 if platform or account["account_id"] == info.get("account")
             ]
+            # A token caller has no session; present the operator's account for the account fields.
+            me_account = current or (
+                ACCOUNTS.by_ref(display.get("account", ""))
+                if display.get("account")
+                else None
+            )
             return self._json(
                 200,
                 {
@@ -1605,14 +1611,19 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                     "recent_limit": RECENT_LIMIT,
                     "emulator_version": version or "unknown",
                     "me": {
-                        key: display.get(key)
-                        for key in ("user", "account", "alias", "role")
+                        **{
+                            key: display.get(key)
+                            for key in ("user", "account", "alias", "role")
+                        },
+                        "name": (me_account or {}).get("name") or "",
+                        "color": normalise_color((me_account or {}).get("color", "")),
                     },
                     "accounts": [
                         {
                             "account_id": account["account_id"],
                             "alias": account["alias"],
                             "name": account.get("name") or "",
+                            "color": normalise_color(account.get("color", "")),
                             "users": len(account["users"]),
                             "regions": ACCOUNTS.regions_of(account),
                             "global_admin": bool(account.get("global_admin")),

@@ -1,8 +1,9 @@
 // The account page is filed under Billing and Cost Management, as it is in AWS.
 // The name, contact block and colour are Emuplane's; the emulator's stub is not the source.
 
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import Account from '../../web/src/pages/Account'
 import { installFetch, META, renderAt, RESPONSES } from './fixtures'
 
@@ -38,6 +39,8 @@ beforeEach(() => {
 })
 
 describe('account page', () => {
+  afterEach(() => vi.unstubAllEnvs())
+
   it('is Billing and Cost Management > Account, not Settings', async () => {
     renderAt(<Account />, ['/Account'])
 
@@ -49,7 +52,7 @@ describe('account page', () => {
   it('reads the name and contact block Emuplane owns', async () => {
     renderAt(<Account />, ['/Account'])
 
-    expect(await screen.findByText('MiniStack Local Account')).toBeTruthy()
+    expect((await screen.findAllByText('MiniStack Local Account')).length).toBeGreaterThan(0)
     expect(screen.getByText('1 Localhost Lane')).toBeTruthy()
     expect(screen.getByText('+10000000000')).toBeTruthy()
     expect(screen.getByText('Active')).toBeTruthy()
@@ -67,15 +70,27 @@ describe('account page', () => {
     expect(posted).toContainEqual({ name: 'Acme Lab' })
   })
 
-  it('changes the account colour from the swatches', async () => {
+  it('changes the account colour from the picker', async () => {
+    const user = userEvent.setup()
     renderAt(<Account />, ['/Account'])
 
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'Set account colour to Green' }),
-    )
+    await user.click(screen.getByText('Red', { exact: true }).closest('button'))
+    await user.click(await screen.findByRole('option', { name: 'Green' }))
 
-    expect(await screen.findByText(/Current: Green \(#67a353\)/)).toBeTruthy()
+    expect(await screen.findByText('Green (#67a353)')).toBeTruthy()
     expect(posted).toContainEqual({ color: '#67a353' })
+  })
+
+  it('links Home to the console root, not the emulator root', async () => {
+    // The built console lives under `/console/`; a test renders with the same base.
+    vi.stubEnv('BASE_URL', '/console/')
+    renderAt(<Account />, ['/Account'])
+
+    const homes = await screen.findAllByRole('link', { name: 'Home' })
+    expect(homes.length).toBeGreaterThan(0)
+    for (const home of homes) {
+      expect(home.getAttribute('href')).toBe('/console/')
+    }
   })
 
   it('offers Close account only to a principal that may close', async () => {
