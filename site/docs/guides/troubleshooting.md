@@ -16,8 +16,10 @@ Commands here use Docker Compose. On Podman, replace `docker compose` with
 
 ```mermaid
 flowchart LR
-  browser["Browser"] --> ctl["Control :4570"]
-  cli["aws-cli / terraform"] --> gw["Gateway :4571"]
+  browser["Browser"] --> ep["Emuplane :4570"]
+  cli["aws-cli / terraform"] --> ep
+  ep -->|/console, /api| ctl["Console + control API"]
+  ep -->|other paths| gw["Gateway"]
   ctl -->|signed reads| emu["Emulator"]
   gw --> emu
   boot["bootstrap job"] -->|tables| emu

@@ -63,12 +63,12 @@ Or bring the emulator along: `docker-compose.all.yml` with
 first-setup job and the control as one stack.
 
 `bootstrap` runs first and applies the CloudFormation stack that owns the control's
-DynamoDB tables; the console then answers on `http://localhost:4570`.
+DynamoDB tables; the console then answers on `http://localhost:4570/console/`.
 
 More: [Quickstart](https://mathewmusango.github.io/emuplane/docs/getting-started/quickstart)
 — the emulator first, then the first account and the first bucket.
 
-Nothing is seeded: create the first account at `/signup`.
+Nothing is seeded: create the first account at `/console/signup`.
 
 ## The console
 
@@ -83,11 +83,15 @@ else the instance answers is reachable over the wire.
 
 | What | On the host | In the compose network | Behind a proxy |
 | --- | --- | --- | --- |
-| Console and control API | `http://localhost:4570/` | `http://emuplane:4570` | `EP_CONSOLE_URL` |
-| AWS gateway | `http://localhost:4571` | `http://emuplane:4571` | `EP_GATEWAY_URL` |
+| Console | `http://localhost:4570/console/` | `http://emuplane:4570/console/` | `EP_CONSOLE_URL` |
+| Control API | `http://localhost:4570/api/…` | `http://emuplane:4570/api/…` | `EP_GATEWAY_URL/api/…` |
+| AWS gateway (emulator) | `http://localhost:4570` | `http://emuplane:4570` | `EP_GATEWAY_URL` |
+
+The compose file serves all three on `:4570`. The Helm charts can split the console
+and the gateway into their own services, and the gateway then keeps `:4571`.
 
 ```bash
-export AWS_ENDPOINT_URL=http://localhost:4571
+export AWS_ENDPOINT_URL=http://localhost:4570
 export AWS_ACCESS_KEY_ID=<the key id from the console>
 export AWS_SECRET_ACCESS_KEY=<the secret, shown once>
 aws s3 ls
