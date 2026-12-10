@@ -1,4 +1,4 @@
-"""The control reaches the emulator only through the gateway, its own reads included."""
+"""The control's own store reads go direct; client calls go through the gateway."""
 
 from __future__ import annotations
 
@@ -15,10 +15,22 @@ def test_a_deployment_can_name_the_gateway(state, monkeypatch):
     assert state.client_endpoint() == "http://gateway:4571"
 
 
-def test_the_store_is_read_through_the_gateway(state, monkeypatch):
+def test_the_store_defaults_to_the_backend_url(state, monkeypatch):
     from core.dynamo import Dynamo
 
     monkeypatch.delenv("EP_STORE_URL", raising=False)
+    monkeypatch.setenv("EP_BACKEND_URL", "http://emulator.test:4566")
+    monkeypatch.setenv("EP_CLIENT_URL", "http://gateway:4571")
+    store = Dynamo()
+    assert store.endpoint == "http://emulator.test:4566"
+    assert store.via_gateway is False
+
+
+def test_the_store_falls_back_to_the_gateway_without_a_backend(state, monkeypatch):
+    from core.dynamo import Dynamo
+
+    monkeypatch.delenv("EP_STORE_URL", raising=False)
+    monkeypatch.delenv("EP_BACKEND_URL", raising=False)
     monkeypatch.setenv("EP_CLIENT_URL", "http://gateway:4571")
     assert Dynamo().endpoint == "http://gateway:4571"
 

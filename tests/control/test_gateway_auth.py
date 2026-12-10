@@ -12,13 +12,17 @@ RECORD = {"account": "123456789012", "secret": SECRET, "control": True}
 
 
 def _gateway(monkeypatch, record=RECORD):
+    state = {"record": record}
     monkeypatch.setattr(
         gateway,
         "ACCOUNTS",
         types.SimpleNamespace(
-            credential_for_key=lambda key: record if key == "AKIAEXAMPLE" else {}
+            credential_for_key=lambda key: state["record"] if key == "AKIAEXAMPLE" else {},
+            _load=lambda: None,
         ),
     )
+    monkeypatch.setattr(gateway, "_LAST_REFRESH", float("-inf"))
+    return state
 
 
 def _stub(headers, path="/?x-id=ListBuckets", command="GET"):
@@ -55,6 +59,18 @@ def test_an_unknown_key_is_refused(monkeypatch):
     _gateway(monkeypatch, record={})
     ok, code, _message, _record = gateway.GatewayHandler._verify(_stub(_signed()), b"")
     assert not ok and code == "InvalidAccessKeyId"
+
+
+def test_a_key_minted_after_boot_is_accepted_after_one_refresh(monkeypatch):
+    state = _gateway(monkeypatch, record={})
+
+    def load():
+        state["record"] = RECORD
+
+    gateway.ACCOUNTS._load = load
+    ok, code, message, record = gateway.GatewayHandler._verify(_stub(_signed()), b"")
+    assert ok, (code, message)
+    assert record["control"] is True
 
 
 def test_an_anonymous_request_is_refused(monkeypatch):

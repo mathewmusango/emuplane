@@ -48,8 +48,7 @@ signs with, so by default the gateway stays a router with an authorisation rule 
 than an authenticator; `EP_GATEWAY_AUTH=on` makes it verify SigV4 itself (next section).
 The Helm charts set it to `on` for every workload, so a Kubernetes install is always
 behind the verifier; the variable is a compose-only switch.
-The control's service calls take this path too, so a console read takes the same region
-rule as a tool's.
+The control's service calls take this path too, signed as the signed-in principal, so a console action and a CLI action meet the same rules; the control's own store reads go direct.
 
 ## Two ways in, one door
 
@@ -58,8 +57,8 @@ The console and your tools reach that same gateway with different credentials.
 | | Console | A tool |
 | --- | --- | --- |
 | Port and proof | `:4570`, a session cookie from the sign-in form | `:4571`, SigV4 with an access key |
-| Identity at the gateway | the account root, signed `Signature=local` by default; the account's control key when `EP_GATEWAY_AUTH=on` | the account the key names; an IAM user's policies are enforced by the emulator |
-| Privilege | everything in the account | what the key allows |
+| Identity at the gateway | the signed-in principal: the account root for a root session, the IAM user's own key otherwise (the account-id marker when `EP_GATEWAY_AUTH=off`) | the account the key names; an IAM user's policies are enforced by the emulator |
+| Privilege | the caller's policy, the same as a tool | what the key allows |
 | Open without a credential | `/health`, `/readyz`, and `/signup` until the console's sign-up setting is turned off | an S3 request its bucket policy allows; `ListBuckets` is refused at the gateway, any other service by the emulator |
 
 The tool path is anonymous until `EP_GATEWAY_AUTH=on`: then the gateway refuses an
@@ -153,6 +152,12 @@ It also keeps the **last 500 requests** in memory — method, path, resolved ser
 and operation, status, duration and sizes, with header and query *values* left out —
 and that record is what the console's
 [Request inspector](../getting-started/console.md#request-inspector) reads.
+
+It owns **MFA delete** end to end: set and read through `PutBucketVersioning` /
+`GetBucketVersioning` (root-only, `x-amz-mfa`), enforced on version deletes, and read
+back even though the emulator never answers it. It also records the **owner audit**
+row for an S3 create, named by the principal behind the key. The console does neither
+itself: it is a client of the same calls.
 
 If the emulator is down the gateway answers `503 ServiceUnavailable` instead of
 hanging. A region the instance advertises is enabled on first use and recorded

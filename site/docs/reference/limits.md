@@ -206,29 +206,22 @@ emulator, and where each of those rules lives.
 
 ## MFA delete
 
-MFA delete is implemented in the control and enforced at the gateway, but it is
-**not surfaced on the console**: the Properties tab shows versioning without an MFA
-delete row, and the create page does not offer it. The mechanism stays, so turning
-it back on is a UI change rather than a rebuild.
+MFA delete is implemented and enforced at the gateway: it is set and read through
+`PutBucketVersioning` / `GetBucketVersioning`, and a successful set is persisted on
+the bucket's claim. The console uses the same calls as any client.
 
-It exists in Emuplane at all because the emulator accepts `MfaDelete` on
-`PutBucketVersioning` and never answers it on `GetBucketVersioning`; the control
-holds the flag on the bucket's own record and the gateway enforces it.
-
-- **The code is not verified.** The guard asks for the `x-amz-mfa` header, not for
-  a valid one — no MFA device is enrolled in this control plane.
+- **The code is not verified.** The guard asks for the `x-amz-mfa` header, not for a
+  valid one — there is no enrolled root device.
 - **It is enforced at the gateway only**, so a client that reaches the emulator
   directly is not guarded (see above).
 - **A version delete or a versioning change needs the header; a bucket delete is
-  refused outright.** No standard tool can put a code on `DeleteBucket`, so a
-  bucket under MFA delete has to have the flag turned off before it can be
-  removed. That is stricter than AWS, which does not name `DeleteBucket` under MFA
-  delete — it is deliberate, so the flag cannot be sidestepped by deleting the
-  bucket.
+  refused outright** until the flag is off. That is stricter than AWS, which does not
+  name `DeleteBucket` under MFA delete — deliberate, so the flag cannot be sidestepped
+  by deleting the bucket.
 - **It guards versions, not keys.** A plain `DeleteObject` still succeeds and
   writes a delete marker, exactly as S3 behaves.
-- **The console does not ask for a code.** It acts as the account root, which is
-  the credential AWS requires for this change anyway.
+- **The console signs as the signed-in principal**, so a restricted IAM user meets the
+  same rules as a client; the guard itself only checks for the header.
 
 ## Sign-in
 
@@ -240,8 +233,8 @@ holds the flag on the bucket's own record and the gateway enforces it.
   API has the route, but `POST /api/auth/mfa` answers `501`, and signing in a
   principal that already has MFA enabled is refused with the same message. The
   contract is deliberately in place; the enrolment flow is not built. That gap is
-  also why the MFA delete guard above checks for the header's presence rather
-  than its code: there is no enrolled device to check it against.
+  also why the MFA delete guard checks for the header's presence rather than its
+  code: there is no enrolled device to check it against.
 - **Password reset takes an email address only.** A root user resets with the
   address it signed up with; an IAM user has no self-service reset, because the
   form never asks which account or user the address belongs to. The split — root

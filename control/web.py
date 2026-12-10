@@ -147,6 +147,21 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         return self._platform(info) or account == info.get("account")
 
     @staticmethod
+    def _principal_calls(info: dict):
+        """The console's calls wrapped to sign as the signed-in principal."""
+        user = info.get("user") or ""
+
+        def call(account, region, service, **kw):
+            return aws_call(account, region, service, principal=user, **kw)
+
+        def rest(service, account, region, method, path, body="", headers=None):
+            return signed_rest(
+                service, account, region, method, path, body, headers, principal=user
+            )
+
+        return call, rest
+
+    @staticmethod
     def _api_path(path: str) -> str:
         prefix = f"/api/{API_VERSION}"
         if path.startswith(prefix):
@@ -1121,7 +1136,9 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                 query += "&prefix=" + quote(prefix)
             if token:
                 query += "&continuation-token=" + quote(token, safe="")
-            status, body = signed_s3(account, region, "GET", query)
+            status, body = signed_s3(
+                account, region, "GET", query, principal=info.get("user") or ""
+            )
             if status != 200:
                 return self._json(
                     status if status >= 400 else 502, {"error": body[:200]}
@@ -2659,7 +2676,13 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                 bucket,
                 payload,
                 lambda method, target_path, body="": signed_rest(
-                    "s3", target["account_id"], region, method, target_path, body
+                    "s3",
+                    target["account_id"],
+                    region,
+                    method,
+                    target_path,
+                    body,
+                    principal=info.get("user") or "",
                 ),
             )
             mfa = str(payload.get("mfa_delete") or "")
@@ -2954,7 +2977,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
             name, problem = buckets.resolve_name(payload, region)
             if problem:
                 return self._json(400, {"error": problem})
-            # The name is claimed before the emulator sees it, exactly as the gateway does.
+            # The console mirrors the gateway's claim so its own registry view is current before the call.
             entry = bucket_owner(name)
             reserved = entry is None
             if entry is None:
@@ -2970,22 +2993,20 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                 region,
                 payload,
                 lambda method, target_path, body, headers=None: signed_s3(
-                    target["account_id"], region, method, target_path, body, headers
-                ),
-            )
-            if result.get("created"):
-                OWNERS.record(
                     target["account_id"],
                     region,
-                    "s3",
-                    name,
-                    info.get("user") or "token",
-                )
-                # MFA delete is the control's flag; the emulator has nowhere to put it.
-                if result.get("ok") and str(payload.get("mfa_delete") or "") == "Enabled":
+                    method,
+                    target_path,
+                    body,
+                    headers,
+                    principal=info.get("user") or "",
+                ),
+            )
+            if result.get("created") and result.get("ok"):
+                # The gateway persists the flag on the claim too; this keeps the console's view immediate.
+                if str(payload.get("mfa_delete") or "") == "Enabled":
                     REGISTRY.set_flag(name, "mfa_delete", "Enabled")
             elif reserved:
-                # Nothing was created, so the claim goes back.
                 release_across(name)
             return self._json(
                 200 if result.get("ok") else 400,
@@ -3016,8 +3037,9 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                 deleted = str(params.get("Bucket") or "")
                 if deleted and bucket_mfa_delete(deleted) == "Enabled":
                     return self._json(409, {"error": MFA_REQUIRED_BUCKET})
+            call, rest = self._principal_calls(info)
             result = console.run_action(
-                service, operation, params, account, region, aws_call, signed_rest
+                service, operation, params, account, region, call, rest
             )
             if result.get("ok"):
                 created = owner_name(params)
@@ -3057,8 +3079,9 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                 return self._json(
                     403, {"error": f"region {region} is not enabled for this account"}
                 )
+            call, _rest = self._principal_calls(info)
             sizes = ecr_sizes.image_sizes(
-                aws_call,
+                call,
                 account,
                 region,
                 repository,
@@ -3253,13 +3276,22 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         self._json(404, {"error": "not found"})
 
     def do_GET(self):
-        return self._route_get()
+        return self._with_principal(self._route_get)
 
     def do_POST(self):
-        return self._route_post()
+        return self._with_principal(self._route_post)
 
     def do_DELETE(self):
-        return self._route_delete()
+        return self._with_principal(self._route_delete)
+
+    def _with_principal(self, handler):
+        """Serve one request with its caller as the signing principal, so every call is the client's."""
+        info = session_info(self._session_token()) or {}
+        token = CALLER_PRINCIPAL.set(info.get("user") or "")
+        try:
+            return handler()
+        finally:
+            CALLER_PRINCIPAL.reset(token)
 
     # ---------------------------------------------------------------- pages
 

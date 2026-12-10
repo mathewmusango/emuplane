@@ -45,9 +45,16 @@ class Dynamo:
         timeout: float = 10.0,
     ) -> None:
         self.endpoint = (
-            endpoint or os.environ.get("EP_STORE_URL") or client_endpoint()
+            endpoint
+            or os.environ.get("EP_STORE_URL")
+            or os.environ.get("EP_BACKEND_URL")
+            or client_endpoint()
         ).rstrip("/")
-        self.via_gateway = not (endpoint or os.environ.get("EP_STORE_URL"))
+        self.via_gateway = not (
+            endpoint
+            or os.environ.get("EP_STORE_URL")
+            or os.environ.get("EP_BACKEND_URL")
+        )
         self.account = account or store_account()
         self.region = region or store_region()
         self.timeout = timeout
