@@ -103,6 +103,42 @@ def test_a_key_without_a_keyring_is_refused(monkeypatch):
         _charts().signing()
 
 
+def test_a_published_index_cannot_name_a_file_url(tmp_path, monkeypatch):
+    """The index is network data: a `file:` entry is dropped, never fetched."""
+    charts = _charts()
+    index = "entries:\n  - file:///etc/passwd\n  - emuplane-0.1.0.tgz\n"
+    monkeypatch.setattr(
+        charts,
+        "fetch",
+        lambda url, destination: destination.write_text(index, encoding="utf-8") or True,
+    )
+
+    opened: list[str] = []
+
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self):
+            return b"package"
+
+    def fake_urlopen(address, timeout=0):
+        opened.append(address)
+        return Response()
+
+    monkeypatch.setattr(charts.urllib.request, "urlopen", fake_urlopen)
+
+    charts.carry_previous("https://charts.example/emuplane", tmp_path)
+
+    assert opened, "the http(s) entry should still be fetched"
+    assert all(address.startswith("https://") for address in opened)
+    assert not (tmp_path / "passwd").exists()
+    assert (tmp_path / "emuplane-0.1.0.tgz").exists()
+
+
 def test_a_configured_key_asks_helm_to_write_a_provenance_file(monkeypatch):
     monkeypatch.setenv("HELM_SIGN_KEY", "release")
     monkeypatch.setenv("HELM_SIGN_KEYRING", "/tmp/keyring.gpg")
