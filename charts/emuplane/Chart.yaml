@@ -2,8 +2,8 @@ apiVersion: v2
 name: emuplane
 description: Emuplane - the console, control API and gateway in front of MiniStack
 type: application
-version: 0.14.0
-appVersion: "0.14.0"
+version: 0.15.0
+appVersion: "0.15.0"
 home: https://mathewmusango.github.io/emuplane/
 sources:
   - https://github.com/mathewmusango/emuplane
