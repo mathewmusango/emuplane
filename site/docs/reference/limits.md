@@ -265,6 +265,11 @@ the bucket's claim. The console uses the same calls as any client.
   self-signed, so `EP_BACKEND_TLS_VERIFY` defaults to `off`; set it to `on` when the
   emulator serves a trusted certificate. In the Helm chart the same flag is
   `global.backend.ssl.verify`.
+- **The store is the emulator's PVC and nothing else.** Accounts, tables, buckets and
+  objects live under `/var/lib/ministack/state` and `/var/lib/ministack/s3`. An upgrade
+  or a pod restart saves and reloads them, but the PVC is namespace-scoped: moving the
+  emulator to a new namespace, or deleting the namespace or its PVC, starts an empty
+  store with no migration.
 
 ### Operations MiniStack does not implement
 

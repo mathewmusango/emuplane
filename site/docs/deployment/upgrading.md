@@ -22,6 +22,10 @@ volume and nothing on the host. **Replacing the container costs nothing**, which
 is also why rolling back costs nothing. See
 [Architecture](../concepts/architecture.md#the-control-plane-owns-the-rest).
 
+An upgrade keeps the emulator's store: the pod restarts and MiniStack saves and reloads
+its state. Moving the emulator to a new namespace, or deleting the namespace or its PVC,
+is not an upgrade — it starts an empty store.
+
 ## The procedure
 
 An upgrade moves the pin — the image tag or the chart version. Pick the runtime (and

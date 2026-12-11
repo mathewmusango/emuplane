@@ -131,6 +131,17 @@ The Application installs the chart in `ministack` with dind, a headless Service 
   </TabItem>
 </Tabs>
 
+## The emulator's store
+
+The emulator's whole state — tables, accounts, buckets and objects — is the
+`data-ministack-0` PVC. A `helm upgrade` or an Argo CD sync restarts the pod, and the
+emulator writes its state on shutdown and reads it back on start, so an upgrade keeps it.
+
+A move to a different namespace does not: the PVC is namespace-scoped, so a new namespace
+starts an empty store, and deleting the namespace or the PVC does the same. Copy
+`/var/lib/ministack/state` (and `s3`, when objects matter) out of the old PVC first, or
+expect to sign up again.
+
 ## Bring your own ConfigMap, Secret and mail credentials
 
 The control chart generates `<release>-config` and `<release>-secrets` from the values and
