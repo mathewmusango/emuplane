@@ -2,6 +2,20 @@ name: "CD: Docs"
 
 on:
   pull_request:
+    # Only the files that can change a rendered page. A push to main is not filtered:
+    # that run is the net, so a page missed here still fails before the deploy.
+    paths:
+      - "site/**"
+      - "control/**"
+      - "bootstrap/**"
+      - "charts/**"
+      - "coverage/**"
+      - "scripts/**"
+      - "compatibility.json"
+      - "CHANGELOG.md"
+      - "requirements.txt"
+      - "tests/requirements-schema.txt"
+      - ".github/workflows/docs.yml"
   push:
     # A push to main is a real run of this workflow, so the README badge reads it
     # instead of the last pull request's run.
