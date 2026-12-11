@@ -110,6 +110,10 @@ spec:
           env:
             - name: EP_CLIENT_URL
               value: {{ include "emuplane.web.clientUrl" . | quote }}
+            - name: EP_BACKEND_URL
+              value: ""
+            - name: EP_STORE_URL
+              value: ""
 {{- $pwSecret := include "emuplane.mailPasswordSecret" . }}
 {{- if and $pwSecret (not $mailSecret) }}
             - name: EP_MAIL_PASSWORD
@@ -128,14 +132,16 @@ spec:
             httpGet:
               path: /readyz
               port: web
-            failureThreshold: 30
+            failureThreshold: 90
             periodSeconds: 2
+            timeoutSeconds: 5
           readinessProbe:
             httpGet:
               path: /readyz
               port: web
             initialDelaySeconds: 5
             periodSeconds: 10
+            timeoutSeconds: 5
           livenessProbe:
             httpGet:
               path: /health

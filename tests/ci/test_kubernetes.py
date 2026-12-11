@@ -126,6 +126,33 @@ def test_the_gateway_signs_its_store_at_the_emulator():
     )
 
 
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_the_console_reaches_the_emulator_only_through_the_gateway():
+    """The console's own route to MiniStack is the gateway; its store URL is unset."""
+    documents = _umbrella()
+    web = _deployment(documents, "emuplane-web")
+    env = _env(web)
+    assert env["EP_CLIENT_URL"] == "http://emuplane-gateway:4571"
+    assert env["EP_BACKEND_URL"] == ""
+    assert env["EP_STORE_URL"] == ""
+    inits = [c["name"] for c in web["spec"]["template"]["spec"]["initContainers"]]
+    assert "wait-for-store" not in inits
+    assert "wait-for-gateway" in inits
+    documents = _umbrella("--set", "global.networkPolicy.enabled=true")
+    policy = next(
+        document
+        for document in documents
+        if document["kind"] == "NetworkPolicy"
+        and document["metadata"]["name"] == "emuplane-web"
+    )
+    ports = {
+        port.get("port")
+        for rule in policy["spec"].get("egress", [])
+        for port in rule.get("ports", [])
+    }
+    assert 4566 not in ports, "the console must not have a route to the emulator"
+
+
 def test_the_chart_has_no_shape_switch_and_exposes_nothing_by_default():
     """The microservices shape is unconditional, and exposure is opt-in."""
     values = _load(UMBRELLA / "values.yaml")
@@ -1812,8 +1839,8 @@ def test_every_wait_loop_logs_and_compiles():
                 compile(script, container["name"], "exec")
                 assert "flush=True" in script, chart.name
                 seen += 1
-    # The gateway and the Job wait for MiniStack; the console waits for the gateway.
-    assert seen == 3
+    # The Job waits for MiniStack, the gateway for MiniStack and the store, the console for the gateway.
+    assert seen == 4
 
 
 def test_every_workload_pins_apparmor():

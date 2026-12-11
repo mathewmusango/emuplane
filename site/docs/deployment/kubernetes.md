@@ -181,6 +181,9 @@ non-secret settings, keyed by their environment names:
 | `EP_POLL_SECONDS` | `10` |
 | `TZ` | `UTC` |
 
+The console overrides `EP_STORE_URL` and `EP_BACKEND_URL` to empty and sets `EP_CLIENT_URL`
+to the gateway, so its own reads go through the gateway even when this pair is yours.
+
 The Secret carries the mail credentials:
 
 | Key | Example |
@@ -432,9 +435,9 @@ block in `values.yaml`.
 The bootstrap Job creates the control's tables. Its name carries a hash of its inputs, so a
 new release runs it once and unchanged values keep it; under Argo CD it is
 `sync-wave: "1"`. It waits for the emulator's health endpoint, and the gateway waits for the
-emulator. The console reads its own tables from the emulator directly
-([`EP_STORE_URL`](/docs/reference/configuration)), while its client calls go through the
-gateway.
+emulator and for the tables. The console reaches the emulator only through the gateway
+([`EP_CLIENT_URL`](/docs/reference/configuration)), signed with the control key derived from
+`EP_API_TOKEN`; only the gateway and the bootstrap Job hold a direct route.
 
 ## What does not work
 
