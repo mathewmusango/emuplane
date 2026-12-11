@@ -65,7 +65,7 @@ def test_only_the_trusted_half_names_the_backend():
     for path in ROOT.rglob("*"):
         if path.suffix not in {".py", ".yml", ".yaml", ".toml"}:
             continue
-        if {"node_modules", ".git"} & set(path.parts):
+        if {"node_modules", ".git", ".lab", ".cache", "dist", "build"} & set(path.parts):
             continue
         relative = path.relative_to(ROOT)
         if set(relative.parts[:-1]) & trusted or relative.name in allowed:

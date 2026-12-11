@@ -31,7 +31,7 @@ jobs:
         run: |
           set -euo pipefail
           tag="${RELEASE_BRANCH#release/}"
-          if ! printf '%s\n' "$tag" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+          if ! [[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "::error::release tag '$tag' must look like vX.Y.Z"
             exit 1
           fi

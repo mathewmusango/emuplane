@@ -12,7 +12,7 @@ RELEASE = ROOT / ".github" / "workflows" / "release.yml"
 def test_the_tag_must_be_v_prefixed():
     text = WORKFLOW.read_text(encoding="utf-8")
     assert "startsWith(github.event.pull_request.head.ref, 'release/v')" in text
-    assert r"grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'" in text
+    assert r"[[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]" in text
     assert "must look like vX.Y.Z" in text
 
 
@@ -20,7 +20,7 @@ def test_the_manual_path_checks_the_tag_shape():
     """`v*` also matches a malformed tag, so the release guard repeats the check."""
     text = RELEASE.read_text(encoding="utf-8")
     assert 'tags: ["v*"]' in text
-    assert r"grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'" in text
+    assert r"[[ $GITHUB_REF_NAME =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]" in text
     assert "must look like vX.Y.Z" in text
 
 
