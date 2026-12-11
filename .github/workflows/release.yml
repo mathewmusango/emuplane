@@ -5,8 +5,16 @@ name: "CD: Release"
 on:
   push:
     tags: ["v*"]
-  # Also dispatchable by hand.
+  # Also dispatchable by hand. `tag` publishes a tag whose push could not finish,
+  # because a failed release has no other route: the tag is immutable, and the
+  # workflow file that runs is the one in the tag's own tree.
   workflow_dispatch:
+    inputs:
+      tag:
+        description: The vX.Y.Z tag to publish; defaults to the ref that triggered the run
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -17,37 +25,67 @@ concurrency:
 
 jobs:
   # The tag must be the released commit, which a tag ruleset cannot express.
+  # A push must be the tip of main (the tag workflow tags the merge commit); a
+  # dispatch may republish the newest tag after main has moved past it.
   guard:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
       notes: ${{ steps.section.outputs.notes }}
+      tag: ${{ steps.resolve.outputs.tag }}
+      version: ${{ steps.resolve.outputs.version }}
     steps:
-      - name: The tag must look like vX.Y.Z
+      - name: Resolve the tag
+        id: resolve
+        env:
+          REQUESTED: ${{ inputs.tag }}
         run: |
           set -euo pipefail
-          if ! [[ $GITHUB_REF_NAME =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::tag '$GITHUB_REF_NAME' must look like vX.Y.Z"
+          tag="${REQUESTED:-$GITHUB_REF_NAME}"
+          if ! [[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::tag '$tag' must look like vX.Y.Z"
             exit 1
           fi
+          {
+            echo "tag=$tag"
+            echo "version=${tag#v}"
+          } >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: ${{ steps.resolve.outputs.tag }}
           fetch-depth: 0
           persist-credentials: false
-      - name: The tag must be the tip of main
+      - name: The tag is a commit on main
+        env:
+          TAG: ${{ steps.resolve.outputs.tag }}
         run: |
           set -euo pipefail
           git fetch --no-tags origin main
-          if [ "$(git rev-parse "$GITHUB_SHA^{commit}")" != "$(git rev-parse origin/main)" ]; then
-            echo "::error::$GITHUB_REF_NAME is not the tip of main: tag the commit you released, nothing older."
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::$TAG is not on main: release a commit you merged, never a stray branch."
             exit 1
+          fi
+          if [ "${{ github.event_name }}" != "workflow_dispatch" ]; then
+            if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then
+              echo "::error::$TAG is not the tip of main: tag the commit you released, nothing older."
+              exit 1
+            fi
+          else
+            # A dispatch may only republish the newest tag: an older one would move `latest` back.
+            newest="$(git ls-remote --tags --refs origin 'v*' | awk '{print $2}' | sed 's#refs/tags/##' | sort -V | tail -1)"
+            if [ "$TAG" != "$newest" ]; then
+              echo "::error::asked to publish $TAG, but the newest tag is $newest; republish the newest only."
+              exit 1
+            fi
           fi
       - name: The changelog has a section for this tag
         id: section
+        env:
+          TAG: ${{ steps.resolve.outputs.tag }}
         run: |
           set -euo pipefail
-          python3 scripts/release/changelog.py --version "$GITHUB_REF_NAME" --check
-          python3 - "$GITHUB_REF_NAME" > notes.md <<'PY'
+          python3 scripts/release/changelog.py --version "$TAG" --check
+          python3 - "$TAG" > notes.md <<'PY'
           import pathlib, re, sys
 
           tag = sys.argv[1]
@@ -74,6 +112,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.guard.outputs.tag }}
           persist-credentials: false
       - name: Install the chart schema parser
         # The packaging gate checks values.schema.json against values.yaml.
@@ -131,11 +170,14 @@ jobs:
           - target: bootstrap
             suffix: "-bootstrap"
             latest: false
-    uses: mathewmusango/my-workflows/.github/workflows/release-image-ghcr.yml@414c3b0d825a588ee0312dd67d06179cb0d647a0 # v2026.1201.1513Z
+    uses: mathewmusango/my-workflows/.github/workflows/release-image-ghcr.yml@4dcc6c1afe50434e562beb1fd1b63e7f38d57ab3 # v2026.1211.2240Z
     with:
       target: ${{ matrix.target }}
       tag_suffix: ${{ matrix.suffix }}
       latest: ${{ matrix.latest }}
+      # Build the tag, not the dispatch ref: a recovery runs on `main`.
+      ref: ${{ needs.guard.outputs.tag }}
+      version: ${{ needs.guard.outputs.version }}
 
   release:
     needs: [image, guard]
@@ -143,10 +185,11 @@ jobs:
       contents: write
     uses: mathewmusango/my-workflows/.github/workflows/release-github.yml@414c3b0d825a588ee0312dd67d06179cb0d647a0 # v2026.1201.1513Z
     with:
+      tag: ${{ needs.guard.outputs.tag }}
       body: ${{ needs.guard.outputs.notes }}
 
   artifacts:
-    needs: [image, release]
+    needs: [guard, image, release]
     permissions:
       contents: write
       packages: write
@@ -155,9 +198,12 @@ jobs:
     timeout-minutes: 15
     outputs:
       subjects: ${{ steps.subjects.outputs.subjects }}
+    env:
+      TAG: ${{ needs.guard.outputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.guard.outputs.tag }}
           persist-credentials: false
       - name: Sign in to the registry
         env:
@@ -169,7 +215,7 @@ jobs:
         run: |
           set -euo pipefail
           for suffix in "" -web -gateway -bootstrap; do
-            ref="ghcr.io/${GITHUB_REPOSITORY}:${GITHUB_REF_NAME#v}${suffix}"
+            ref="ghcr.io/${GITHUB_REPOSITORY}:${TAG#v}${suffix}"
             digest=$(docker buildx imagetools inspect "$ref" --format '{{.Manifest.Digest}}')
             cosign sign --yes "$ref@$digest"
           done
@@ -178,7 +224,7 @@ jobs:
           set -euo pipefail
           : > refs.txt
           for suffix in "" -web -gateway -bootstrap; do
-            ref="ghcr.io/${GITHUB_REPOSITORY}:${GITHUB_REF_NAME#v}${suffix}"
+            ref="ghcr.io/${GITHUB_REPOSITORY}:${TAG#v}${suffix}"
             echo "$ref" >> refs.txt
             docker buildx imagetools inspect "$ref" \
               --format '{{json .SBOM}}' > sbom-attestation.json
@@ -197,7 +243,7 @@ jobs:
                   f"{os.environ['SUFFIX'] or 'all'}: the image carries no SPDX attestation: "
                   "was it built with sbom: true?"
               )
-          name = f"emuplane-{os.environ['GITHUB_REF_NAME']}{os.environ['SUFFIX']}.spdx.json"
+          name = f"emuplane-{os.environ['TAG']}{os.environ['SUFFIX']}.spdx.json"
           pathlib.Path(name).write_text(json.dumps(spdx, indent=2) + "\n", encoding="utf-8")
           print(f"wrote {name}")
           PY
@@ -206,7 +252,7 @@ jobs:
         # Attaches the files needed to run this version without cloning.
         run: |
           set -euo pipefail
-          version="$GITHUB_REF_NAME"
+          version="$TAG"
           mkdir -p bundle
           cp docker-compose.yml docker-compose.all.yml .env.example .env.all.example bundle/
           cat > bundle/README.txt <<TXT
@@ -236,7 +282,7 @@ jobs:
       - name: Checksums and the digests the tags resolve to
         run: |
           set -euo pipefail
-          version="$GITHUB_REF_NAME"
+          version="$TAG"
           shopt -s nullglob
           sha256sum emuplane-"${version}"*.spdx.json "emuplane-${version}-compose.tar.gz" > SHA256SUMS
           : > IMAGE-DIGEST
@@ -250,13 +296,13 @@ jobs:
         run: |
           set -euo pipefail
           shopt -s nullglob
-          files=(emuplane-"${GITHUB_REF_NAME}"*.spdx.json "emuplane-${GITHUB_REF_NAME}-compose.tar.gz" SHA256SUMS IMAGE-DIGEST)
+          files=(emuplane-"${TAG}"*.spdx.json "emuplane-${TAG}-compose.tar.gz" SHA256SUMS IMAGE-DIGEST)
           sha256sum "${files[@]}" | base64 -w0 > subjects.b64
           echo "subjects=$(cat subjects.b64)" >> "$GITHUB_OUTPUT"
       - name: Sign every release file, keyless
         run: |
           set -euo pipefail
-          version="$GITHUB_REF_NAME"
+          version="$TAG"
           shopt -s nullglob
           for file in emuplane-"${version}"*.spdx.json "emuplane-${version}-compose.tar.gz" SHA256SUMS IMAGE-DIGEST; do
             cosign sign-blob --yes --bundle "${file}.sigstore.json" "$file"
@@ -265,8 +311,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: >-
-          gh release upload "$GITHUB_REF_NAME"
-          "emuplane-${GITHUB_REF_NAME}"*.spdx.json "emuplane-${GITHUB_REF_NAME}-compose.tar.gz"
+          gh release upload "$TAG"
+          "emuplane-${TAG}"*.spdx.json "emuplane-${TAG}-compose.tar.gz"
           SHA256SUMS IMAGE-DIGEST ./*.sigstore.json
           --repo "$GITHUB_REPOSITORY" --clobber
 
