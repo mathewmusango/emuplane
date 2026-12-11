@@ -80,6 +80,11 @@ def test_the_readme_points_at_the_docs_badges_and_the_workflow_publishes_them():
     assert "scripts/checks/badges.py" in docs
     assert "workflow_call:" in docs
     assert "workflow_run:" not in docs
-    for name in ("tests.yml", "compatibility.yml"):
-        caller = (ROOT / ".github" / "workflows" / name).read_text(encoding="utf-8")
-        assert "./.github/workflows/docs.yml" in caller
+    # The badge reads this workflow's own runs, so a push to main must produce one.
+    assert "branches: [main]" in docs
+    assert "docs.yml?label=Docs" in readme and "branch=main" in readme
+    caller = (ROOT / ".github" / "workflows" / "compatibility.yml").read_text(encoding="utf-8")
+    assert "./.github/workflows/docs.yml" in caller
+    # A reusable call creates no run of its own, so the suite no longer calls it.
+    tests_workflow = (ROOT / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8")
+    assert "./.github/workflows/docs.yml" not in tests_workflow
