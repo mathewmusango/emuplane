@@ -1,11 +1,12 @@
 // A sign-in link names the account, so the IAM form opens ready to take a username.
 
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import SignIn from '../../web/src/pages/SignIn'
 import { renderAt } from './fixtures'
 
 describe('sign-in link', () => {
+  afterEach(() => vi.unstubAllEnvs())
   it('opens the IAM form with the linked account filled in', async () => {
     renderAt(<SignIn />, ['/login?account=iamuicheck'])
 
@@ -18,5 +19,13 @@ describe('sign-in link', () => {
 
     expect(await screen.findByText('Sign In')).toBeTruthy()
     expect(screen.queryByText('IAM user sign in')).toBeNull()
+  })
+
+  it('loads the brand mark from the console root, not the emulator root', async () => {
+    vi.stubEnv('BASE_URL', '/console/')
+    renderAt(<SignIn />, ['/login'])
+
+    const mark = await screen.findByAltText('Emuplane')
+    expect(mark.getAttribute('src')).toBe('/console/emuplane.png')
   })
 })

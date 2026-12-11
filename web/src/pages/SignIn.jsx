@@ -92,7 +92,7 @@ function Card({ title, description, info, children }) {
         </button>
         <Container className="signin__surface">
           <div className="signin__body">
-            <img className="signin__mark" src="/emuplane.png" alt="Emuplane" />
+            <img className="signin__mark" src={consoleUrl('/emuplane.png')} alt="Emuplane" />
             <div className="signin__heading">
               {/* The title is a raw h1: Cloudscape's Header heading root is a flex row that will not centre. */}
               <h1 className="signin__title">

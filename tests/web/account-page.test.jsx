@@ -93,6 +93,14 @@ describe('account page', () => {
     }
   })
 
+  it('loads the brand mark from the console root, not the emulator root', async () => {
+    vi.stubEnv('BASE_URL', '/console/')
+    renderAt(<Account />, ['/Account'])
+
+    const mark = await screen.findByAltText('Emuplane')
+    expect(mark.getAttribute('src')).toBe('/console/emuplane.png')
+  })
+
   it('offers Close account only to a principal that may close', async () => {
     installFetch({
       '/api/meta': { ...META, me: { ...META.me, role: 'iam', user: 'deploy' } },
