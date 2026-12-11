@@ -11,7 +11,8 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # The claims job pushes a branch; a cancelled run would leave it half-written.
+  cancel-in-progress: false
 
 jobs:
   drift:

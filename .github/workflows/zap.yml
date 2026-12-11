@@ -14,7 +14,8 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # No pull-request trigger, so nothing is ever superseded: never cancel a scan.
+  cancel-in-progress: false
 
 jobs:
   baseline:
@@ -57,7 +58,7 @@ jobs:
           chmod 777 zap-report
           docker run --rm --network host \
             --volume "$PWD/zap-report:/zap/wrk:rw" \
-            docker.io/zaproxy/zap-stable:2.17.0 \
+            docker.io/zaproxy/zap-stable:2.17.0@sha256:9624669db72f54d86c4b46a7064518bd9bf79d8c61a4c31befa9923489f328af \
             zap-baseline.py -t http://127.0.0.1:4570 \
               -r baseline.html -J baseline.json -w baseline.md \
               -j -m 2 -T 15 -I

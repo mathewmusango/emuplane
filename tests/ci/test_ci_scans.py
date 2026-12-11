@@ -33,6 +33,19 @@ def test_compose_smoke_boots_the_reader_facing_stack():
     assert "http://127.0.0.1:4570/console/login" in text
 
 
+def test_the_image_scan_builds_only_what_it_scans():
+    """Four stage builds per run, one scanned: the other three were dead work."""
+    text = (WORKFLOWS / "trivy.yml").read_text(encoding="utf-8")
+    assert "for target in" not in text
+    assert "docker build --target all" in text
+
+
+def test_the_zap_image_is_pinned_by_digest():
+    """A tag is mutable; every other tool in these workflows is immutable."""
+    text = (WORKFLOWS / "zap.yml").read_text(encoding="utf-8")
+    assert "zaproxy/zap-stable:2.17.0@sha256:" in text
+
+
 def test_every_checkout_keeps_credentials_off_the_disk():
     offenders = []
     for path in sorted(WORKFLOWS.glob("*.yml")):
