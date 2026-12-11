@@ -21,7 +21,7 @@
   <a href="https://github.com/mathewmusango/emuplane/actions/workflows/tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/mathewmusango/emuplane/tests.yml?label=Tests" alt="Tests"></a>
   <a href="https://github.com/mathewmusango/emuplane/actions/workflows/stack-smoke.yml"><img src="https://img.shields.io/github/actions/workflow/status/mathewmusango/emuplane/stack-smoke.yml?label=Compose" alt="Compose smoke"></a>
   <a href="https://github.com/mathewmusango/emuplane/actions/workflows/role-smoke.yml"><img src="https://img.shields.io/github/actions/workflow/status/mathewmusango/emuplane/role-smoke.yml?label=Role%20smoke" alt="Role smoke"></a>
-  <a href="https://github.com/mathewmusango/emuplane/actions/workflows/docs.yml"><img src="https://img.shields.io/github/actions/workflow/status/mathewmusango/emuplane/docs.yml?label=Docs" alt="Docs"></a>
+  <a href="https://github.com/mathewmusango/emuplane/actions/workflows/docs.yml"><img src="https://img.shields.io/github/actions/workflow/status/mathewmusango/emuplane/docs.yml?label=Docs&amp;branch=main" alt="Docs"></a>
   <a href="https://github.com/mathewmusango/emuplane/actions/workflows/security.yml"><img src="https://img.shields.io/github/actions/workflow/status/mathewmusango/emuplane/security.yml?label=Security" alt="Security"></a>
   <a href="https://github.com/mathewmusango/emuplane/actions/workflows/kubesec.yml"><img src="https://img.shields.io/github/actions/workflow/status/mathewmusango/emuplane/kubesec.yml?label=Kubesec" alt="Kubesec"></a>
   <a href="https://github.com/mathewmusango/emuplane/actions/workflows/codeql.yml"><img src="https://img.shields.io/github/actions/workflow/status/mathewmusango/emuplane/codeql.yml?label=CodeQL" alt="CodeQL"></a>

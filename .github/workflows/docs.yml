@@ -3,6 +3,9 @@ name: "CD: Docs"
 on:
   pull_request:
   push:
+    # A push to main is a real run of this workflow, so the README badge reads it
+    # instead of the last pull request's run.
+    branches: [main]
     tags: ['v*']
   workflow_call:
   workflow_dispatch:
