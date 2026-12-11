@@ -58,8 +58,9 @@ measured against.
    `refactor/`, `security/` or `test/`.
 3. **Write the change complete** — the test that fails before it and passes after,
    and the page it changes.
-4. **Run the three gates first** — the QA check, the console's TypeScript and tests,
-   and the docs build. They are all three commands, under the bar below.
+4. **Run the gates first** — the QA check, the console's TypeScript and tests, and
+   the docs build. One command runs them together with every other job the
+   workflows can reproduce on your machine, under the bar below.
 5. **Open the pull request against `main`**, its body saying `Closes #N` for the one
    issue it lands — a workflow checks that the line exists and that it names exactly
    one issue, since it is what the changelog and the release plan read.
@@ -69,10 +70,13 @@ review, and nobody pushes to it, including the owner.
 
 ```bash
 export EP_EMULATOR_SRC=/tmp/ministack
-python3 scripts/checks/qa_check.py --tests
-cd web && npx tsc --noEmit && npm test
-npm --prefix site run build
+python3 scripts/checks/ci_local.py --changed
 ```
+
+[`ci_local.py`](https://github.com/mathewmusango/emuplane/blob/main/scripts/checks/ci_local.py)
+runs the deterministic jobs the workflows run — linting, the compose config, both
+test suites, the chart checks and the docs build — skipping the ones whose tool is
+not installed; `--changed` narrows it to what your branch touches.
 
 `build` is the one that catches a broken documentation link; `dev` will serve one
 happily. If the change touches the control API or the coverage page, re-run the

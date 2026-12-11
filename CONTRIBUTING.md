@@ -66,16 +66,23 @@ review, and nobody pushes to it, including the owner.
 ```bash
 # The Python suite reads the emulator's source; point it at a checkout of the tag under test.
 export EP_EMULATOR_SRC=/tmp/ministack
-python3 scripts/checks/qa_check.py --tests
-cd web && npx tsc --noEmit && npm test
-npm --prefix site run build
+python3 scripts/checks/ci_local.py --changed   # every workflow job this box can reproduce
+python3 scripts/checks/ci_local.py --list      # each job and the workflow it mirrors
 ```
 
-The three are [the QA check][qa], [the console's TypeScript and tests][web] and the
-[documentation build][docs-site]. The last is the one that catches a broken
-documentation link; `dev` will serve one happily. The docs workflow re-runs the
-generators and fails on a dirty tree, so a tree it would rewrite is a closed pull
-request rather than a rebase.
+[`ci_local.py`][ci-local] runs the deterministic jobs the workflows run — ruff,
+shellcheck, the YAML parse, actionlint, the compose config, the Python suite, the
+console's typecheck and tests, the chart checks and the docs build — and skips a job
+whose tool is not installed, naming it, unless `--strict` is given. `--changed`
+narrows the set to the paths this branch touches, the way the workflows' path filters
+do, so a pull request is not the first place a check runs. CodeQL, Semgrep, Trivy,
+ZAP and the release workflows are not approximated; its docstring says so.
+
+The three headline gates on their own are [the QA check][qa], [the console's
+TypeScript and tests][web] and the [documentation build][docs-site]. The last is the
+one that catches a broken documentation link; `dev` will serve one happily. The docs
+workflow re-runs the generators and fails on a dirty tree, so a tree it would
+rewrite is a closed pull request rather than a rebase.
 
 While writing, `npm --prefix site run dev` rebuilds on save (port 3000; the working
 pages are `/emuplane/docs/next/…`). `npm --prefix site run serve` serves the last
@@ -83,6 +90,7 @@ pages are `/emuplane/docs/next/…`). `npm --prefix site run serve` serves the l
 the next build — run `build` before pushing either way.
 
 [qa]: scripts/checks/qa_check.py
+[ci-local]: scripts/checks/ci_local.py
 [web]: web
 [docs-site]: site
 
