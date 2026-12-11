@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import http.client
 import os
+import secrets
 import ssl
+from pathlib import Path
 from urllib.parse import urlsplit
 
 CONTROL_PORT = 4570
@@ -55,6 +57,51 @@ def store_account() -> str:
 
 def store_region() -> str:
     return os.environ.get("EP_STORE_REGION") or "us-east-1"
+
+
+def _token_from(prefix: str) -> str:
+    """The value `prefix` carries, else the file `prefix_FILE` names, stripped."""
+    token = os.environ.get(prefix, "").strip()
+    if token:
+        return token
+    path = os.environ.get(f"{prefix}_FILE", "").strip()
+    if not path:
+        return ""
+    try:
+        return Path(path).read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+
+
+def api_token_value() -> str:
+    """The control API's bearer token: `EP_API_TOKEN`, else the file `EP_API_TOKEN_FILE` names."""
+    return _token_from("EP_API_TOKEN")
+
+
+def control_token_value() -> str:
+    """The secret the per-account control keys are derived from.
+
+    `EP_CONTROL_TOKEN`/`EP_CONTROL_TOKEN_FILE`, or the legacy `EP_API_TOKEN` pair that once
+    carried both jobs, so an install that has not split its tokens keeps working.
+    """
+    return _token_from("EP_CONTROL_TOKEN") or api_token_value()
+
+
+_GENERATED_CONTROL_TOKEN = ""
+
+
+def generated_control_token() -> str:
+    """A process-local control token, generated on first use.
+
+    A Docker/Podman single process (`EP_ROLE=all`) is its own gateway: it signs an emulator
+    call at `EP_CLIENT_URL` and verifies it in the same process, so one generated value is
+    enough. A split install may not use this one — `api_token.require_shared` refuses to
+    start when the two processes have no configured value to share.
+    """
+    global _GENERATED_CONTROL_TOKEN
+    if not _GENERATED_CONTROL_TOKEN:
+        _GENERATED_CONTROL_TOKEN = secrets.token_urlsafe(32)
+    return _GENERATED_CONTROL_TOKEN
 
 
 def gateway_auth_enabled() -> bool:

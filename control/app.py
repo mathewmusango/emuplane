@@ -82,6 +82,9 @@ def main() -> None:
         raise SystemExit(
             "control: missing required .env setting(s): " + ", ".join(missing)
         )
+    # Validate the shared credential before the first store read: a split install that cannot
+    # sign would fail every emulator call, so refuse now instead of answering 403 later.
+    api_token.require_shared(role)
     try:
         wait_for_store()
     except (OSError, DynamoError) as exc:
@@ -100,7 +103,8 @@ def main() -> None:
     if role != "web":
         require_emulator_auth()
     load_sessions()
-    if api_token.apply():
+    # Only a process that serves the control API hashes the bearer token; the gateway does not.
+    if role != "gateway" and api_token.apply():
         print("control: bearer token set from the deployment's setting", flush=True)
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     plan = endpoints(role)

@@ -7,6 +7,15 @@ from core import state
 from core.dynamo import Dynamo
 from core.state import Accounts, derived_control_secret
 
+import pytest
+
+
+@pytest.fixture(autouse=True)
+def no_split_control_token(monkeypatch):
+    """These tests name the legacy API token; an ambient split token must not shadow it."""
+    monkeypatch.delenv("EP_CONTROL_TOKEN", raising=False)
+    monkeypatch.delenv("EP_CONTROL_TOKEN_FILE", raising=False)
+
 
 class _EmptyStore:
     """A fresh deployment's store: no rows, and any write is a mistake."""
@@ -88,8 +97,26 @@ def test_wait_for_store_retries_an_unprovisioned_store(monkeypatch):
     assert calls["n"] == 2
 
 
-def test_no_token_means_no_control_key(monkeypatch):
-    monkeypatch.delenv("EP_API_TOKEN", raising=False)
-    monkeypatch.delenv("EP_API_TOKEN_FILE", raising=False)
+def test_no_configured_token_still_derives_a_process_local_key(monkeypatch):
+    """A single process that is its own gateway signs and verifies with one generated value."""
+    for name in ("EP_CONTROL_TOKEN", "EP_CONTROL_TOKEN_FILE", "EP_API_TOKEN", "EP_API_TOKEN_FILE"):
+        monkeypatch.delenv(name, raising=False)
     accounts = Accounts(_EmptyStore())
-    assert accounts.control_key("111111111111") == ("", "")
+    first = accounts.control_key("111111111111")
+    second = accounts.control_key("111111111111")
+    assert first[0] == "EP111111111111"
+    assert first[1]
+    assert first == second
+
+
+def test_the_control_token_beats_the_legacy_api_token(monkeypatch):
+    monkeypatch.setenv("EP_API_TOKEN", "legacy-token")
+    monkeypatch.delenv("EP_CONTROL_TOKEN", raising=False)
+    accounts = Accounts(_EmptyStore())
+    assert accounts.control_key("111111111111")[1] == derived_control_secret(
+        "legacy-token", "111111111111"
+    )
+    monkeypatch.setenv("EP_CONTROL_TOKEN", "control-token")
+    assert accounts.control_key("111111111111")[1] == derived_control_secret(
+        "control-token", "111111111111"
+    )

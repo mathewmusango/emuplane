@@ -36,8 +36,9 @@ console and the gateway into their own services, and the gateway then keeps `:45
 | **Console** | A React + Cloudscape UI: a region menu, service pages, the S3 pages, the request inspector and the sign-in screens. |
 
 Nothing is seeded. The first account is made at `/console/signup`, and the deployment's
-bearer token comes from `EP_API_TOKEN` (or a Secret) or is minted once inside the
-container (`python /app/api_token.py`).
+credentials are two tokens: the API bearer token comes from `EP_API_TOKEN` (or a Secret) or is
+minted once inside the container (`python /app/api_token.py`), and the gateway's signing key
+comes from `EP_CONTROL_TOKEN` (or the chart's generated Secret).
 
 ![Console Home: recently visited services, the welcome panel, usage and the two endpoints](/img/console/console-home.png)
 

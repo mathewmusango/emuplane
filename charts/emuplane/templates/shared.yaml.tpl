@@ -38,9 +38,11 @@ metadata:
     {{- include "emuplane.commonLabels" $ | nindent 4 }}
 type: Opaque
 {{- $mailSecret := include "emuplane.mailSecretName" . }}
-{{- $apiToken := dig "apiToken" "" (.Values.global | default dict) }}
-{{- $apiTokenSecret := dig "apiTokenSecret" (dict) (.Values.global | default dict) }}
-{{- if or (not $mailSecret) $apiToken $apiTokenSecret.name }}
+{{- $apiInline := dig "tokens" "api" "token" "" (.Values.global | default dict) }}
+{{- $controlInline := dig "tokens" "control" "token" "" (.Values.global | default dict) }}
+{{- $apiFile := include "emuplane.token.file" (dict "root" . "name" "api") }}
+{{- $controlFile := include "emuplane.token.file" (dict "root" . "name" "control") }}
+{{- if or (not $mailSecret) $apiInline $apiFile $controlInline $controlFile }}
 stringData:
 {{- if not $mailSecret }}
   EP_MAIL_HOST: {{ .Values.global.mail.host | quote }}
@@ -52,10 +54,15 @@ stringData:
 {{- end }}
   EP_MAIL_FROM: {{ .Values.global.mail.from | quote }}
 {{- end }}
-{{- if $apiToken }}
-  EP_API_TOKEN: {{ $apiToken | quote }}
-{{- else if $apiTokenSecret.name }}
-  EP_API_TOKEN_FILE: {{ include "emuplane.apiTokenFile" . | quote }}
+{{- if $apiInline }}
+  EP_API_TOKEN: {{ $apiInline | quote }}
+{{- else if $apiFile }}
+  EP_API_TOKEN_FILE: {{ $apiFile | quote }}
+{{- end }}
+{{- if $controlInline }}
+  EP_CONTROL_TOKEN: {{ $controlInline | quote }}
+{{- else if $controlFile }}
+  EP_CONTROL_TOKEN_FILE: {{ $controlFile | quote }}
 {{- end }}
 {{- end }}
 {{- end }}

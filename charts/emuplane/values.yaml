@@ -3,6 +3,29 @@
 
 global:
   # At the top: the knobs that shape every workload in the release.
+  # Two independent tokens:
+  #   api      the control API's bearer token, hashed into the store on boot.
+  #   control  the secret the per-account gateway keys are derived from (console signs, gateway verifies).
+  # `mode: auto` generates one into a Secret the chart owns; `manual` uses `token` or `tokenSecret`.
+  tokens:
+    api:
+      mode: auto
+      # mode: manual
+      # Bytes of randomness, used when mode is auto.
+      keySize: 32
+      # token: a-token
+      tokenSecret: ""
+      # tokenSecret: emuplane-api-token
+      tokenKey: token
+    control:
+      mode: auto
+      # mode: manual
+      keySize: 32
+      # token: a-control-token
+      tokenSecret: ""
+      # tokenSecret: emuplane-control-token
+      tokenKey: token
+
   # The AppArmor profile every pod asks for; empty omits the field.
   appArmorProfile: ""
   # appArmorProfile: RuntimeDefault
@@ -17,15 +40,6 @@ global:
     name: ""
     # name: emuplane-secrets
     create: true
-
-  # The API bearer token: pass it at install time, never in this file, and never a ConfigMap.
-  apiToken: ""
-  # apiToken: a-token
-  # Keep it in a Secret you own instead; its key is mounted as a file the control reads.
-  apiTokenSecret:
-    name: ""
-    # name: emuplane-api-token
-    key: token
 
   # The emulator this control plane fronts: its Service as host[:port] or a full URL.
   backend:

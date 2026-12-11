@@ -31,8 +31,14 @@ def wire(monkeypatch) -> FakeStore:
 @pytest.fixture(autouse=True)
 def no_deployment_token(monkeypatch):
     """The host's own environment must not decide what these tests see."""
-    monkeypatch.delenv("EP_API_TOKEN", raising=False)
-    monkeypatch.delenv("EP_API_TOKEN_FILE", raising=False)
+    for name in (
+        "EP_API_TOKEN",
+        "EP_API_TOKEN_FILE",
+        "EP_CONTROL_TOKEN",
+        "EP_CONTROL_TOKEN_FILE",
+        "EP_GATEWAY_AUTH",
+    ):
+        monkeypatch.delenv(name, raising=False)
 
 
 def test_digest_is_keyed_not_a_bare_hash():
@@ -167,3 +173,40 @@ def test_main_dispatches_and_names_itself_on_a_bare_call(monkeypatch, capsys):
 
     monkeypatch.setattr(sys, "argv", ["token.py", "--status"])
     assert api_token.main() == 0
+
+
+def test_a_split_role_with_auth_on_refuses_without_a_control_token(monkeypatch):
+    monkeypatch.setenv("EP_GATEWAY_AUTH", "on")
+    for role in ("web", "gateway"):
+        with pytest.raises(SystemExit) as raised:
+            api_token.require_shared(role)
+        assert "EP_CONTROL_TOKEN" in str(raised.value)
+
+
+def test_a_single_process_may_generate_a_control_token(monkeypatch):
+    monkeypatch.setenv("EP_GATEWAY_AUTH", "on")
+    api_token.require_shared("all")
+
+
+def test_auth_off_needs_no_token(monkeypatch):
+    api_token.require_shared("web")
+    api_token.require_shared("gateway")
+
+
+def test_a_configured_control_token_satisfies_a_split_role(monkeypatch, tmp_path):
+    monkeypatch.setenv("EP_GATEWAY_AUTH", "on")
+    monkeypatch.setenv("EP_CONTROL_TOKEN", "shared")
+    api_token.require_shared("web")
+    api_token.require_shared("gateway")
+
+    monkeypatch.delenv("EP_CONTROL_TOKEN")
+    path = tmp_path / "control-token"
+    path.write_text("from-file\n", encoding="utf-8")
+    monkeypatch.setenv("EP_CONTROL_TOKEN_FILE", str(path))
+    api_token.require_shared("web")
+
+
+def test_the_legacy_api_token_still_satisfies_a_split_role(monkeypatch):
+    monkeypatch.setenv("EP_GATEWAY_AUTH", "on")
+    monkeypatch.setenv("EP_API_TOKEN", "legacy")
+    api_token.require_shared("gateway")

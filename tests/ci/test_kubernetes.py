@@ -96,8 +96,8 @@ def test_no_private_host_or_lab_name_is_committed():
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
-def test_the_chart_always_renders_the_three_workloads():
-    """Kubernetes is the microservices shape only: console, gateway and the bootstrap Job."""
+def test_the_chart_renders_the_control_workloads():
+    """The chart always renders the console, the gateway, the bootstrap Job, and the token Job."""
     documents = _umbrella()
     deployments = {
         document["metadata"]["name"]
@@ -105,10 +105,15 @@ def test_the_chart_always_renders_the_three_workloads():
         if document["kind"] == "Deployment"
     }
     assert deployments == {"emuplane-web", "emuplane-gateway"}
-    jobs = [document for document in documents if document["kind"] == "Job"]
-    assert len(jobs) == 1
-    assert jobs[0]["metadata"]["name"].startswith("emuplane-bootstrap-")
-    assert jobs[0]["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"] == "1"
+    jobs = {
+        document["metadata"]["name"]: document
+        for document in documents
+        if document["kind"] == "Job"
+    }
+    bootstrap = next(name for name in jobs if name.startswith("emuplane-bootstrap-"))
+    assert jobs[bootstrap]["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"] == "1"
+    token = next(name for name in jobs if name.startswith("emuplane-tokens-"))
+    assert jobs[token]["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"] == "1"
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
@@ -874,7 +879,8 @@ def test_the_whole_mail_config_can_come_from_an_existing_secret():
         for document in documents
         if document["kind"] == "Secret" and document["metadata"]["name"] == "emuplane-secrets"
     )
-    assert "stringData" not in secret
+    # The tokens still land here (they are auto unless configured), but no mail key does.
+    assert not any(key.startswith("EP_MAIL_") for key in (secret.get("stringData") or {}))
     for name in ("emuplane-web", "emuplane-gateway"):
         container = _deployment(documents, name)["spec"]["template"]["spec"]["containers"][0]
         assert {"secretRef": {"name": "smtp-all"}} in container["envFrom"], name
@@ -882,68 +888,134 @@ def test_the_whole_mail_config_can_come_from_an_existing_secret():
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
-def test_the_bearer_token_is_a_value_or_a_secret_never_a_config_map():
-    """`global.apiToken` fills the shared Secret; `global.apiTokenSecret` mounts a file instead."""
+def test_the_tokens_are_values_or_secrets_never_a_config_map():
+    """Each token is inline in the shared Secret or mounted from one, never a ConfigMap."""
     config = next(
         document
         for document in _umbrella()
         if document["kind"] == "ConfigMap" and document["metadata"]["name"] == "emuplane-config"
     )
-    assert "EP_API_TOKEN" not in config["data"]
+    for key in ("EP_API_TOKEN", "EP_CONTROL_TOKEN"):
+        assert key not in config["data"]
 
-    inline = _umbrella("--set", "global.apiToken=a-token")
+    inline = _umbrella(
+        "--set", "global.tokens.api.mode=manual",
+        "--set", "global.tokens.api.token=a-token",
+        "--set", "global.tokens.control.mode=manual",
+        "--set", "global.tokens.control.token=a-control-token",
+    )
     secret = next(
         document
         for document in inline
         if document["kind"] == "Secret" and document["metadata"]["name"] == "emuplane-secrets"
     )
     assert secret["stringData"]["EP_API_TOKEN"] == "a-token"
+    assert secret["stringData"]["EP_CONTROL_TOKEN"] == "a-control-token"
     assert "EP_API_TOKEN_FILE" not in secret["stringData"]
+    assert "EP_CONTROL_TOKEN_FILE" not in secret["stringData"]
+    # Nothing to generate, so no token Job and no mount.
+    assert not any(
+        document["kind"] == "Job" and "tokens" in document["metadata"]["name"]
+        for document in inline
+    )
+    web = _deployment(inline, "emuplane-web")["spec"]["template"]["spec"]
+    assert not any(
+        mount["name"].startswith("tokens-") for mount in web["containers"][0]["volumeMounts"]
+    )
 
-    external = _umbrella(
-        "--set",
-        "global.apiToken=leak",
-        "--set",
-        "global.apiTokenSecret.name=api-token",
-        "--set",
-        "global.apiTokenSecret.key=value",
+    secret_paths = _umbrella(
+        "--set", "global.tokens.api.mode=manual",
+        "--set", "global.tokens.api.tokenSecret=api-token",
+        "--set", "global.tokens.api.tokenKey=value",
+        "--set", "global.tokens.control.mode=manual",
+        "--set", "global.tokens.control.tokenSecret=control-token",
     )
     secret = next(
         document
-        for document in external
-        if document["kind"] == "Secret" and document["metadata"]["name"] == "emuplane-secrets"
-    )
-    # The value wins, as it does in the container; the referenced Secret takes over when it is unset.
-    assert secret["stringData"]["EP_API_TOKEN"] == "leak"
-
-    mounted = _umbrella(
-        "--set",
-        "global.apiTokenSecret.name=api-token",
-        "--set",
-        "global.apiTokenSecret.key=value",
-    )
-    secret = next(
-        document
-        for document in mounted
+        for document in secret_paths
         if document["kind"] == "Secret" and document["metadata"]["name"] == "emuplane-secrets"
     )
     assert "EP_API_TOKEN" not in secret["stringData"]
-    assert secret["stringData"]["EP_API_TOKEN_FILE"] == "/var/run/secrets/emuplane/value"
-    web = _deployment(mounted, "emuplane-web")["spec"]["template"]["spec"]
-    container = web["containers"][0]
-    assert {
-        "name": "api-token",
-        "mountPath": "/var/run/secrets/emuplane",
-        "readOnly": True,
-    } in container["volumeMounts"]
-    assert {"name": "api-token", "secret": {"secretName": "api-token"}} in web["volumes"]
-    # The gateway derives its control key from the bearer token, so it mounts the same file.
-    gateway = _deployment(mounted, "emuplane-gateway")["spec"]["template"]["spec"]
-    assert {"name": "api-token", "secret": {"secretName": "api-token"}} in gateway["volumes"]
-    assert any(
-        mount["name"] == "api-token" and mount["mountPath"] == "/var/run/secrets/emuplane"
-        for mount in gateway["containers"][0]["volumeMounts"]
+    assert secret["stringData"]["EP_API_TOKEN_FILE"] == "/var/run/secrets/emuplane/api/value"
+    assert (
+        secret["stringData"]["EP_CONTROL_TOKEN_FILE"]
+        == "/var/run/secrets/emuplane/control/token"
     )
+    web = _deployment(secret_paths, "emuplane-web")["spec"]["template"]["spec"]
+    assert {"name": "tokens-api", "secret": {"secretName": "api-token"}} in web["volumes"]
+    assert {
+        "name": "tokens-control",
+        "secret": {"secretName": "control-token"},
+    } in web["volumes"]
+    gateway = _deployment(secret_paths, "emuplane-gateway")["spec"]["template"]["spec"]
+    assert {
+        "name": "tokens-control",
+        "secret": {"secretName": "control-token"},
+    } in gateway["volumes"]
+    # The gateway never needs the API bearer.
+    assert not any(volume["name"] == "tokens-api" for volume in gateway["volumes"])
+
+
+def test_the_chart_generates_both_tokens_by_default():
+    """No configured token: one Job writes one Secret, and both workloads read it."""
+    documents = _umbrella()
+    secret = next(
+        document
+        for document in documents
+        if document["kind"] == "Secret" and document["metadata"]["name"] == "emuplane-secrets"
+    )
+    assert secret["stringData"]["EP_API_TOKEN_FILE"] == "/var/run/secrets/emuplane/auto/api"
+    assert (
+        secret["stringData"]["EP_CONTROL_TOKEN_FILE"]
+        == "/var/run/secrets/emuplane/auto/control"
+    )
+    # The generated Secret is not a Helm object, so the Job writes it; only one Secret renders.
+    assert not any(
+        document["kind"] == "Secret" and document["metadata"]["name"] == "emuplane-tokens"
+        for document in documents
+    )
+    role = next(
+        document for document in documents if document["kind"] == "Role"
+    )
+    assert role["metadata"]["name"] == "emuplane-tokens"
+    assert any(
+        rule["verbs"] == ["get", "update"]
+        and rule.get("resourceNames") == ["emuplane-tokens"]
+        for rule in role["rules"]
+    )
+    for name in ("emuplane-web", "emuplane-gateway"):
+        pod = _deployment(documents, name)["spec"]["template"]["spec"]
+        assert {
+            "name": "tokens-auto",
+            "secret": {"secretName": "emuplane-tokens"},
+        } in pod["volumes"], name
+    job = next(
+        document
+        for document in documents
+        if document["kind"] == "Job" and "tokens" in document["metadata"]["name"]
+    )
+    script = job["spec"]["template"]["spec"]["containers"][0]["command"][-1]
+    assert 'keys = ["api","control"]' in script
+
+
+def test_a_mixed_token_setup_generates_only_the_auto_one():
+    documents = _umbrella(
+        "--set", "global.tokens.control.mode=manual",
+        "--set", "global.tokens.control.tokenSecret=control-token",
+    )
+    job = next(
+        document
+        for document in documents
+        if document["kind"] == "Job" and "tokens" in document["metadata"]["name"]
+    )
+    script = job["spec"]["template"]["spec"]["containers"][0]["command"][-1]
+    assert 'keys = ["api"]' in script
+    gateway = _deployment(documents, "emuplane-gateway")["spec"]["template"]["spec"]
+    assert {
+        "name": "tokens-control",
+        "secret": {"secretName": "control-token"},
+    } in gateway["volumes"]
+    assert not any(volume["name"] == "tokens-auto" for volume in gateway["volumes"])
 
 
 def test_each_install_carries_its_methods():
@@ -1847,6 +1919,20 @@ def test_every_wait_loop_logs_and_compiles():
                 seen += 1
     # The Job waits for MiniStack, the gateway for MiniStack and the store, the console for the gateway.
     assert seen == 4
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_the_token_job_script_compiles_and_reports():
+    """The generated-Secret Job runs inline Python, so it must be valid and say what it did."""
+    job = next(
+        document
+        for document in _umbrella()
+        if document["kind"] == "Job" and "tokens" in document["metadata"]["name"]
+    )
+    script = job["spec"]["template"]["spec"]["containers"][0]["command"][-1]
+    compile(script, "tokens", "exec")
+    assert "flush=True" in script
+    assert "KUBERNETES_SERVICE_HOST" in script
 
 
 def test_every_workload_pins_apparmor():

@@ -154,10 +154,10 @@ docker compose exec emuplane python /app/password.py <user>          # set it ou
 Setting a password this way revokes that principal's sessions. `--link` mints the
 same one-time token `/forgot` mints, for a deployment with no mail relay.
 
-A deployment that sets `EP_API_TOKEN` (or mounts `EP_API_TOKEN_FILE`, which is how
-the chart's `global.apiTokenSecret` arrives) owns the token: `--rotate` refuses,
-because the setting would replace it at the next start. Change the secret and
-restart instead.
+A deployment that sets `EP_API_TOKEN` (or mounts `EP_API_TOKEN_FILE`) owns the bearer
+token: `--rotate` refuses, because the setting would replace it at the next start. Change
+the secret and restart instead. The gateway's signing key is separate — it comes from
+`EP_CONTROL_TOKEN`, which the chart's `global.tokens.control` generates or supplies.
 
 ## Before you push
 
