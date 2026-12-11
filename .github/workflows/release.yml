@@ -192,11 +192,18 @@ jobs:
           print(found.group(0).strip() if found else "")
           PY
           test -s notes.md
-      - uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
-        with:
-          tag_name: ${{ needs.guard.outputs.tag }}
-          generate_release_notes: false
-          body_path: notes.md
+      - name: Publish the release
+        # The runner ships `gh`, so the release needs no third-party action.
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.guard.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --notes-file notes.md
+          else
+            gh release create "$TAG" --title "$TAG" --notes-file notes.md --verify-tag
+          fi
 
   artifacts:
     needs: [guard, image, release]

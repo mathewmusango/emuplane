@@ -34,7 +34,7 @@ def test_a_failed_release_can_be_published_again():
     # A dispatch runs on `main`, where the ref is not the tag: the tag has to travel as a value.
     assert 'echo "tag=$tag"' in text
     assert 'echo "version=${tag#v}"' in text
-    assert "tag_name: ${{ needs.guard.outputs.tag }}" in text
+    assert "TAG: ${{ needs.guard.outputs.tag }}" in text
     assert "ref: ${{ needs.guard.outputs.tag }}" in text
     assert "version: ${{ needs.guard.outputs.version }}" in text
 
@@ -57,9 +57,10 @@ def test_the_docs_and_release_workflows_are_dispatched_at_the_tag():
 def test_the_release_body_is_the_changelog_section():
     """A job output carrying the notes is dropped as a possible secret, so slice it here."""
     text = RELEASE.read_text(encoding="utf-8")
-    assert "body_path: notes.md" in text
-    assert "generate_release_notes: false" in text
+    assert "gh release create \"$TAG\" --title \"$TAG\" --notes-file notes.md" in text
+    assert "gh release edit \"$TAG\" --notes-file notes.md" in text
     assert "steps.section.outputs.notes" not in text
+    assert "generate_release_notes" not in text
 
 
 def test_the_provenance_upload_names_the_tag():
