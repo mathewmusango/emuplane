@@ -17,6 +17,12 @@ under `Unreleased`, and are the only part of this file written by hand.
 
 - Deployment documentation follows the served release and the runtime the reader selected ([#511](https://github.com/mathewmusango/emuplane/issues/511))
 
+## [v0.15.1] - 2026-12-11
+
+### Security
+
+- security: the chart fetch follows any scheme a published index names ([#622](https://github.com/mathewmusango/emuplane/issues/622)) ([0466733](https://github.com/mathewmusango/emuplane/commit/046673304b9c360083576494cf7922cf9f7ea093))
+
 ## [v0.15.0] - 2026-12-11
 
 ### Added

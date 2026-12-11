@@ -18,7 +18,7 @@ spec:
     namespace: emuplane
   source:
     repoURL: https://github.com/mathewmusango/emuplane.git
-    targetRevision: v0.15.0
+    targetRevision: v0.15.1
     path: charts/emuplane
     helm:
       releaseName: emuplane
