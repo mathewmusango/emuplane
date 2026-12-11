@@ -23,7 +23,10 @@ def all_handler() -> type:
         _read_body = GatewayHandler._read_body
 
         def log_message(self, fmt: str, *args) -> None:
-            print(f"control: {fmt % args}", flush=True)
+            line = fmt % args
+            if "/readyz" in line or "/health" in line:
+                return
+            print(f"control: {line}", flush=True)
 
         def _serve(self, console, gateway):
             if is_console_request(self.path):

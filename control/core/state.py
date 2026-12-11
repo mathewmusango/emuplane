@@ -3188,11 +3188,23 @@ def identity(account: str, region: str) -> dict:
 STARTUP_WAIT_SECONDS = float(os.environ.get("EP_STARTUP_WAIT_SECONDS") or 60)
 
 
+def _wait_reason(exc: Exception) -> str:
+    """One line saying why the store is not ready, without an upstream XML body."""
+    if isinstance(exc, StoreNotProvisioned):
+        return "the store tables are not provisioned yet"
+    if isinstance(exc, DynamoError):
+        if exc.code == "ResourceNotFoundException":
+            return "the store tables are not provisioned yet"
+        return exc.code or "the store did not answer"
+    return str(exc).splitlines()[0][:120]
+
+
 def wait_for_store(deadline_seconds: float | None = None) -> None:
     """A container that starts beside its emulator waits for it, rather than exiting on the first refusal."""
     deadline = time.monotonic() + (
         STARTUP_WAIT_SECONDS if deadline_seconds is None else deadline_seconds
     )
+    last = ""
     while True:
         try:
             DB.verify_tables()
@@ -3201,7 +3213,10 @@ def wait_for_store(deadline_seconds: float | None = None) -> None:
             if time.monotonic() >= deadline:
                 raise
             endpoint = getattr(getattr(DB, "dynamo", None), "endpoint", "") or "the store"
-            print(f"control: waiting for {endpoint}: {exc}", flush=True)
+            line = f"control: waiting for {endpoint}: {_wait_reason(exc)}"
+            if line != last:
+                print(line, flush=True)
+                last = line
             time.sleep(2)
 
 
