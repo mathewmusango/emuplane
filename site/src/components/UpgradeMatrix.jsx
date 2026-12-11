@@ -19,15 +19,15 @@ function ComposeUpgrade({ runtime }) {
       <CodeBlock language="bash">{`git pull
 ${compose} --env-file ${env} -f ${file} up -d`}</CodeBlock>
       <p>
-        Pinning the tag in your own override moves the same way: change it, then run the
-        same <code>up</code>.
+        A deployment that pins the tag in its own overlay can point at a version directly,
+        without waiting for a repository change:
       </p>
+      <CodeBlock language="yaml" title="docker-compose.override.yml">{`services:
+  emuplane:
+    image: ghcr.io/mathewmusango/emuplane:0.14.0`}</CodeBlock>
+      <CodeBlock language="bash">{`${compose} --env-file ${env} -f ${file} up -d`}</CodeBlock>
     </>
   )
-}
-
-function ComposeTabs({ runtime }) {
-  return <ComposeUpgrade runtime={runtime} />
 }
 
 function KubernetesUpgrade() {
@@ -44,11 +44,27 @@ helm upgrade ministack emuplane/ministack \\
   --namespace ministack --reuse-values
 helm upgrade emuplane emuplane/emuplane \\
   --namespace emuplane --reuse-values`}</CodeBlock>
+        <p>
+          A deployment that pins the release in its own overlay can point at a version
+          directly. Replace <code>X.Y.Z</code> with the release you are moving to; the three
+          role images carry the <code>-web</code>, <code>-gateway</code> and{' '}
+          <code>-bootstrap</code> suffixes, so the tag is set per workload.
+        </p>
+        <CodeBlock language="bash">{`helm upgrade emuplane oci://ghcr.io/mathewmusango/charts/emuplane \\
+  --version X.Y.Z \\
+  --namespace emuplane --reuse-values \\
+  --set web.image.tag=0.14.0-web \\
+  --set gateway.image.tag=0.14.0-gateway \\
+  --set bootstrap.image.tag=0.14.0-bootstrap`}</CodeBlock>
       </TabItem>
       <TabItem value="argo-cd" label="Argo CD">
         <p>
           Sync both Applications — <code>ministack</code> first, then <code>emuplane</code>.
           Nothing needs deleting before the sync for the same reason.
+        </p>
+        <p>
+          To move a release, change the Application&apos;s <code>targetRevision</code>; the
+          images follow the chart.
         </p>
       </TabItem>
     </Tabs>
@@ -59,10 +75,10 @@ export default function UpgradeMatrix({ defaultRuntime = 'docker' }) {
   return (
     <Tabs groupId="upgrade-runtime" defaultValue={defaultRuntime}>
       <TabItem value="docker" label="Docker">
-        <ComposeTabs runtime="docker" />
+        <ComposeUpgrade runtime="docker" />
       </TabItem>
       <TabItem value="podman" label="Podman">
-        <ComposeTabs runtime="podman" />
+        <ComposeUpgrade runtime="podman" />
       </TabItem>
       <TabItem value="kubernetes" label="Kubernetes">
         <KubernetesUpgrade />

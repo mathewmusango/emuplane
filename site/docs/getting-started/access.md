@@ -9,13 +9,13 @@ a browser; the **gateway** answers anything that signs a request.
 
 | What | On the host | Inside the compose network | Behind a proxy |
 | --- | --- | --- | --- |
-| Console | `http://localhost:4570/console/` | `http://emuplane:4570/console/` | `EP_CONSOLE_URL` |
-| Control API | `http://localhost:4570/api/…` | `http://emuplane:4570/api/…` | `EP_GATEWAY_URL/api/…` |
+| Console | `http://localhost:4570/console/` | `http://emuplane:4570/console/` | [`EP_CONSOLE_URL`](../reference/configuration.md) |
+| Control API | `http://localhost:4570/api/…` | `http://emuplane:4570/api/…` | [`EP_GATEWAY_URL`](../reference/configuration.md)/api/… |
 | AWS gateway (emulator) | `http://localhost:4570` | `http://emuplane:4570` | `EP_GATEWAY_URL` |
 
 The compose file calls the service `emuplane` and serves both halves on `:4570`. The
-split `web` and `gateway` services exist only in the Helm charts, where the gateway
-keeps `:4571`.
+split `web` and `gateway` services exist only in the [Helm charts](../deployment/kubernetes.md),
+where the gateway keeps `:4571`.
 
 The host side publishes **only on loopback** (`127.0.0.1`), so `localhost:4570` is
 the address on the machine running compose. From another machine, use the proxy

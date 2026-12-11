@@ -29,54 +29,6 @@ the shape inside Docker and Podman):
 
 <UpgradeMatrix />
 
-A deployment that pins the tag in its own overlay instead can point at a version
-directly, without waiting for a repository change:
-
-<Tabs groupId="upgrade-runtime" defaultValue="docker">
-  <TabItem value="docker" label="Docker">
-
-```yaml title="docker-compose.override.yml"
-services:
-  emuplane:
-    image: ghcr.io/mathewmusango/emuplane:0.14.0
-```
-
-```bash
-docker compose --env-file .env.all -f docker-compose.all.yml up -d
-```
-
-  </TabItem>
-  <TabItem value="podman" label="Podman">
-
-```yaml title="docker-compose.override.yml"
-services:
-  emuplane:
-    image: ghcr.io/mathewmusango/emuplane:0.14.0
-```
-
-```bash
-podman-compose --env-file .env.all -f docker-compose.all.yml up -d
-```
-
-  </TabItem>
-  <TabItem value="kubernetes" label="Kubernetes">
-
-```bash
-helm upgrade emuplane oci://ghcr.io/mathewmusango/charts/emuplane \
-  --version X.Y.Z \
-  --namespace emuplane --reuse-values \
-  --set web.image.tag=0.14.0-web \
-  --set gateway.image.tag=0.14.0-gateway \
-  --set bootstrap.image.tag=0.14.0-bootstrap
-```
-
-Replace `X.Y.Z` with the chart release you are moving to. The three role images carry the
-`-web`, `-gateway` and `-bootstrap` suffixes on the release, so the tag is set per workload.
-Under Argo CD, move the Application's `targetRevision` instead.
-
-  </TabItem>
-</Tabs>
-
 Both the bare tag and the `v`-prefixed one are pushed to the same digest, so a tag
 copied from the release page works as written. `latest`
 exists for a quick look at the newest release; a deployment should pin, or the
