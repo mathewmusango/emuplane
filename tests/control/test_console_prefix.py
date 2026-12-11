@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import http.client
 import json
+import urllib.parse
 
 import pytest
 
@@ -21,6 +22,23 @@ def _get(host: str, path: str, headers: dict | None = None) -> tuple[int, dict[s
             dict(response.getheaders()),
             response.read().decode("utf-8", errors="replace"),
         )
+    finally:
+        connection.close()
+
+
+def _post_form(host: str, path: str, fields: dict[str, str]) -> tuple[int, dict[str, str]]:
+    name, _, port = host.partition(":")
+    body = urllib.parse.urlencode(fields).encode()
+    connection = http.client.HTTPConnection(name, int(port), timeout=15)
+    try:
+        connection.request(
+            "POST",
+            path,
+            body=body,
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+        )
+        response = connection.getresponse()
+        return response.status, dict(response.getheaders())
     finally:
         connection.close()
 
@@ -114,6 +132,22 @@ def test_an_unread_body_does_not_poison_the_connection(monolith):
 
 def test_the_console_owns_a_prefix_and_the_root_goes_there(console):
     status, headers, _ = _get(console, "/")
+    assert status == 302
+    assert headers["Location"] == "/console"
+
+
+def test_signup_lands_on_the_console_root(console):
+    """The form is posted under the prefix, so its 302 must name the console, not `/`."""
+    status, headers = _post_form(
+        console,
+        "/signup",
+        {
+            "email": "prefix-signup@example.com",
+            "account": "prefix-signup",
+            "password": "Pass@word1",
+            "confirm": "Pass@word1",
+        },
+    )
     assert status == 302
     assert headers["Location"] == "/console"
 

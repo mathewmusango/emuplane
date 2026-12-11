@@ -92,6 +92,8 @@ spec:
   owner: mathewmusango
   lifecycle: production
   system: emuplane
+  providesApis:
+    - emuplane-aws-api
   dependsOn:
     - resource:default/ministack
 ---
@@ -130,6 +132,19 @@ spec:
   system: emuplane
   definition:
     $text: https://raw.githubusercontent.com/mathewmusango/emuplane/main/openapi.json
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: emuplane-aws-api
+  description: The advertised operations of the emulated AWS surface, described by aws-openapi.json.
+spec:
+  type: openapi
+  owner: mathewmusango
+  lifecycle: production
+  system: emuplane
+  definition:
+    $text: https://raw.githubusercontent.com/mathewmusango/emuplane/main/aws-openapi.json
 ---
 apiVersion: backstage.io/v1alpha1
 kind: Resource

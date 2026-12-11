@@ -434,7 +434,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
             account["alias"],
         )
         self.send_response(302)
-        self.send_header("Location", "/")
+        self.send_header("Location", console_path("/").rstrip("/") or "/")
         self.send_header(
             "Set-Cookie",
             f"emuplane_session={session}; Path=/; Max-Age={SESSION_SECONDS}; "

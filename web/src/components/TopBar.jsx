@@ -154,7 +154,7 @@ export default function TopBar({
         aria-label="Console Home"
         onClick={() => onNavigate('/')}
       >
-        <img src="/emuplane.png" alt="Emuplane" />
+        <img src={consoleUrl('/emuplane.png')} alt="Emuplane" />
       </button>
 
       <button
