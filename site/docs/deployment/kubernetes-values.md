@@ -13,9 +13,9 @@ authoritative list is `helm show values <chart>`. In the umbrella, `global` sets
 for every component and a component key wins when set. `""` is omitted or derived.
 
 `global.backend.host` is the emulator's Service; `global.backend.ssl.enabled` makes the URL `https`
-and `global.backend.ssl.verify` verifies its certificate. `global.host` (or `exposure.host`) is the one
-public host: the emulator owns `/` and `exposure.console.pathPrefix` mounts the console and the
-control API beneath it. A full URL in a host value is used as-is.
+and `global.backend.ssl.verify` verifies its certificate. `exposure.host` is the one public host:
+the emulator owns `/` and `exposure.console.pathPrefix` mounts the console and the control API
+beneath it. A full URL in a host value is used as-is.
 
 <Tabs groupId="k8s-values-chart" defaultValue="emuplane">
   <TabItem value="emuplane" label="emuplane">
@@ -33,7 +33,6 @@ control API beneath it. A full URL in a host value is used as-is.
 | `global.backend.host` | `""` |
 | `global.backend.ssl.enabled` | `false` |
 | `global.backend.ssl.verify` | `false` |
-| `global.host` | `""` |
 | `global.commonLabels` | `{}` |
 | `global.podLabels` | `{}` |
 | `global.imagePullSecrets` | `[]` |
@@ -190,60 +189,62 @@ control API beneath it. A full URL in a host value is used as-is.
 
 | Value | Default |
 | --- | --- |
-| `image.repository` | `"docker.io/ministackorg/ministack"` |
-| `image.tag` | `"1.5.47-full"` |
-| `image.pullPolicy` | `"IfNotPresent"` |
-| `imagePullSecrets` | `[]` |
-| `ssl.enabled` | `false` |
-| `ssl.secretName` | `""` |
-| `extraEnv` | `[]` |
-| `extraEnvFrom` | `[]` |
-| `persistence.size` | `"2Gi"` |
-| `persistence.storageClass` | `""` |
-| `persistence.existingClaim` | `""` |
-| `resources.requests.cpu` | `"200m"` |
-| `resources.requests.memory` | `"256Mi"` |
-| `resources.limits.cpu` | `"1"` |
-| `resources.limits.memory` | `"1Gi"` |
-| `nodeSelector.kubernetes.io/os` | `"linux"` |
-| `tolerations` | `[]` |
-| `affinity` | `{}` |
-| `priorityClassName` | `""` |
-| `serviceAccount.create` | `true` |
-| `serviceAccount.name` | `""` |
-| `serviceAccount.annotations` | `{}` |
-| `podDisruptionBudget.enabled` | `false` |
-| `podDisruptionBudget.minAvailable` | `1` |
-| `podDisruptionBudget.maxUnavailable` | `""` |
-| `networkPolicy.enabled` | `false` |
-| `networkPolicy.provider` | `"default"` |
-| `networkPolicy.policyTypes` | `["Ingress","Egress"]` |
-| `networkPolicy.ingress` | `[]` |
-| `networkPolicy.egress` | `[{"ports":[{"protocol":"UDP","port":53},{"protocol":"TCP","port":53}]}]` |
-| `networkPolicy.cilium.policyType` | `"CiliumNetworkPolicy"` |
-| `networkPolicy.cilium.ingress` | `[]` |
-| `networkPolicy.cilium.egress` | `[]` |
-| `namespace.create` | `false` |
-| `namespace.name` | `""` |
-| `namespace.podSecurityEnforce` | `"privileged"` |
-| `appArmorProfile` | `""` |
-| `timezone` | `"UTC"` |
-| `host` | `""` |
-| `terminationGracePeriodSeconds` | `30` |
-| `service.headless` | `true` |
-| `service.annotations` | `{}` |
-| `dind.enabled` | `false` |
-| `dind.image.repository` | `"docker"` |
-| `dind.image.tag` | `"27-dind"` |
-| `dind.storageDriver` | `""` |
-| `dind.persistence.enabled` | `false` |
-| `dind.persistence.size` | `"20Gi"` |
-| `dind.persistence.storageClass` | `""` |
-| `dind.persistence.existingClaim` | `""` |
-| `dind.resources.requests.cpu` | `"100m"` |
-| `dind.resources.requests.memory` | `"256Mi"` |
-| `dind.resources.limits.cpu` | `"2"` |
-| `dind.resources.limits.memory` | `"2Gi"` |
+| `ministack.appArmorProfile` | `""` |
+| `ministack.commonLabels` | `{}` |
+| `ministack.podLabels` | `{}` |
+| `ministack.imagePullSecrets` | `[]` |
+| `ministack.timezone` | `"UTC"` |
+| `ministack.networkPolicy.enabled` | `false` |
+| `ministack.networkPolicy.provider` | `"default"` |
+| `ministack.networkPolicy.policyTypes` | `["Ingress","Egress"]` |
+| `ministack.networkPolicy.ingress` | `[{"from":[{"podSelector":{"matchLabels":{"emuplane.io/role-gateway":"true","app.kubernetes.io/part-of":"emuplane"}}}],"ports":[{"protocol":"TCP","port":4566}]},{"from":[{"podSelector":{"matchLabels":{"emuplane.io/role-bootstrap":"true","app.kubernetes.io/part-of":"emuplane"}}}],"ports":[{"protocol":"TCP","port":4566}]},{"from":[{"podSelector":{"matchLabels":{"emuplane.io/role-console":"true","app.kubernetes.io/part-of":"emuplane"}}}],"ports":[{"protocol":"TCP","port":4566}]}]` |
+| `ministack.networkPolicy.egress` | `[{"ports":[{"protocol":"UDP","port":53},{"protocol":"TCP","port":53}]}]` |
+| `ministack.networkPolicy.cilium.policyType` | `"CiliumNetworkPolicy"` |
+| `ministack.networkPolicy.cilium.ingress` | `[{"fromEndpoints":[{"matchLabels":{"k8s:app.kubernetes.io/part-of":"emuplane","k8s:emuplane.io/role-gateway":"true"}}],"toPorts":[{"ports":[{"port":"4566","protocol":"TCP"}]}]},{"fromEndpoints":[{"matchLabels":{"k8s:app.kubernetes.io/part-of":"emuplane","k8s:emuplane.io/role-bootstrap":"true"}}],"toPorts":[{"ports":[{"port":"4566","protocol":"TCP"}]}]},{"fromEndpoints":[{"matchLabels":{"k8s:app.kubernetes.io/part-of":"emuplane","k8s:emuplane.io/role-console":"true"}}],"toPorts":[{"ports":[{"port":"4566","protocol":"TCP"}]}]}]` |
+| `ministack.networkPolicy.cilium.egress` | `[{"toPorts":[{"ports":[{"port":"53","protocol":"UDP"},{"port":"53","protocol":"TCP"}]}]}]` |
+| `ministack.extraEnv` | `[]` |
+| `ministack.extraEnvFrom` | `[]` |
+| `ministack.image.repository` | `"docker.io/ministackorg/ministack"` |
+| `ministack.image.tag` | `"1.5.47-full"` |
+| `ministack.image.pullPolicy` | `"IfNotPresent"` |
+| `ministack.auth.enabled` | `true` |
+| `ministack.ssl.enabled` | `false` |
+| `ministack.ssl.secretName` | `""` |
+| `ministack.persistence.size` | `"2Gi"` |
+| `ministack.persistence.storageClass` | `""` |
+| `ministack.persistence.existingClaim` | `""` |
+| `ministack.resources.requests.cpu` | `"200m"` |
+| `ministack.resources.requests.memory` | `"256Mi"` |
+| `ministack.resources.limits.cpu` | `"1"` |
+| `ministack.resources.limits.memory` | `"1Gi"` |
+| `ministack.serviceAccount.create` | `true` |
+| `ministack.serviceAccount.name` | `""` |
+| `ministack.serviceAccount.annotations` | `{}` |
+| `ministack.podDisruptionBudget.enabled` | `false` |
+| `ministack.podDisruptionBudget.minAvailable` | `1` |
+| `ministack.podDisruptionBudget.maxUnavailable` | `""` |
+| `ministack.terminationGracePeriodSeconds` | `30` |
+| `ministack.nodeSelector.kubernetes.io/os` | `"linux"` |
+| `ministack.tolerations` | `[]` |
+| `ministack.affinity` | `{}` |
+| `ministack.priorityClassName` | `""` |
+| `ministack.service.headless` | `true` |
+| `ministack.service.annotations` | `{}` |
+| `ministack.namespace.create` | `false` |
+| `ministack.namespace.name` | `""` |
+| `ministack.namespace.podSecurityEnforce` | `"privileged"` |
+| `ministack.dind.enabled` | `false` |
+| `ministack.dind.image.repository` | `"docker"` |
+| `ministack.dind.image.tag` | `"27-dind"` |
+| `ministack.dind.storageDriver` | `""` |
+| `ministack.dind.persistence.enabled` | `false` |
+| `ministack.dind.persistence.size` | `"20Gi"` |
+| `ministack.dind.persistence.storageClass` | `""` |
+| `ministack.dind.persistence.existingClaim` | `""` |
+| `ministack.dind.resources.requests.cpu` | `"100m"` |
+| `ministack.dind.resources.requests.memory` | `"256Mi"` |
+| `ministack.dind.resources.limits.cpu` | `"2"` |
+| `ministack.dind.resources.limits.memory` | `"2Gi"` |
 | `exposure.type` | `"none"` |
 | `exposure.host` | `""` |
 | `exposure.pathPrefix` | `""` |
@@ -258,6 +259,8 @@ control API beneath it. A full URL in a host value is used as-is.
 | `exposure.gateway.addresses` | `[]` |
 | `exposure.gateway.allowedRoutes` | `{}` |
 | `exposure.gateway.parentRefs` | `[]` |
+| `exposure.ingress.className` | `""` |
+| `exposure.ingress.annotations` | `{}` |
 | `exposure.tls.enabled` | `false` |
 | `exposure.tls.secretName` | `""` |
 | `exposure.tls.secretNamespace` | `""` |

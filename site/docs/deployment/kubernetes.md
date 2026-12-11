@@ -31,7 +31,9 @@ flowchart TD
 Charts install from the OCI registry at `oci://ghcr.io/mathewmusango/charts`. The same
 versions are also published to the Helm repository at
 `https://mathewmusango.github.io/emuplane/charts` if you prefer `helm repo add`. Pin a
-release with `--version X.Y.Z`.
+release with `--version X.Y.Z`. The repository is the single [Artifact Hub](https://artifacthub.io/packages/search?repo=emuplane)
+listing (`emuplane` and `ministack`), where each chart's README is its package page and the
+OCI copies carry the keyless cosign signature.
 
 Every chart ships a `values.schema.json`, so `helm install` refuses a value whose type
 contradicts the default instead of rendering a manifest the pod cannot use. The OCI
@@ -84,9 +86,11 @@ The Application installs the three control workloads in `emuplane` at `baseline`
   <TabItem value="emulator" label="emulator (MiniStack)">
 
 A one-replica **StatefulSet** with a PVC. The Service is headless by default, so an emulated
-EKS cluster's dynamic port is reachable from another pod. `dind.enabled` adds a privileged
+EKS cluster's dynamic port is reachable from another pod. `ministack.dind.enabled` adds a privileged
 `docker:dind` sidecar for ECS, EKS, RDS, DocumentDB and ElastiCache; the namespace must be
-`privileged`.
+`privileged`. The emulator authenticates every request (`ministack.auth.enabled`, default
+`true`) because Emuplane's gateway fronts it; turn it off only for a bare install on a
+trusted network.
 
 <Tabs groupId="k8s-method" defaultValue="helm">
   <TabItem value="helm" label="Helm">
@@ -94,13 +98,14 @@ EKS cluster's dynamic port is reachable from another pod. `dind.enabled` adds a 
 ```bash
 helm install ministack oci://ghcr.io/mathewmusango/charts/ministack \
   --namespace ministack --create-namespace --take-ownership \
-  --set namespace.create=true \
-  --set dind.enabled=true \
-  --set terminationGracePeriodSeconds=60
+  --set ministack.namespace.create=true \
+  --set ministack.dind.enabled=true \
+  --set ministack.terminationGracePeriodSeconds=60
 ```
 
-`namespace.create` labels the namespace `privileged`; an existing namespace needs
-`--take-ownership`. `host` defaults to `ministack.<namespace>.svc.cluster.local`.
+`ministack.namespace.create` labels the namespace `privileged`; an existing namespace needs
+`--take-ownership`. `exposure.host` (when exposure is enabled) is also `MINISTACK_HOST`;
+otherwise it is `ministack.<namespace>.svc.cluster.local`.
 
   </TabItem>
   <TabItem value="argo-cd" label="Argo CD">
@@ -143,6 +148,7 @@ non-secret settings, keyed by their environment names:
 | --- | --- |
 | `EP_BACKEND_URL` | `http://ministack:4566` |
 | `EP_BACKEND_TLS_VERIFY` | `off` |
+| `EP_STORE_URL` | `http://ministack:4566` |
 | `EP_STORE_ACCOUNT` | `111111111111` |
 | `EP_STORE_REGION` | `us-east-1` |
 | `EP_CONSOLE_URL` | `https://emuplane.example.com/console` |
@@ -303,13 +309,16 @@ and the chart owns the Gateway, it also adds an HTTP listener on port 80 and a 3
 route to HTTPS. Keep LoadBalancer `externalTrafficPolicy: Cluster` (the default); `Local`
 can drop packets with Cilium's L2 leader election.
 
-The console is `emuplane-web` on :4570 and the gateway is `emuplane-gateway` on :4571; the
-`ministack` chart takes the same `exposure` block with `exposure.host` as its own hostname.
+The console is `emuplane-web` on :4570 and the gateway is `emuplane-gateway` on :4571. The
+`ministack` chart takes the same `exposure` block (`none`, `loadBalancer`, `gateway`,
+`ingress`); because the emulator has no console, its path is `exposure.pathPrefix` rather
+than `exposure.console.pathPrefix`, and `exposure.host` is its own hostname.
 
 ### Ingress, any controller
 
 `exposure.type: ingress` renders one `networking.k8s.io/v1` Ingress on the same paths:
-`/console` and `/api` to the console, `/` to the gateway. It is provider-neutral —
+`/console` and `/api` to the console, `/` to the gateway. The `ministack` chart's Ingress
+routes its one `exposure.pathPrefix` (default `/`) to the emulator. It is provider-neutral —
 set `exposure.ingress.className` and put the controller-specific behaviour in
 `exposure.ingress.annotations` (NGINX, Traefik, HAProxy, Contour, Kong, Cilium, Istio, Envoy,
 AWS ALB, GCE, Azure). No rewrite annotation is needed, so a controller cannot break the
@@ -340,13 +349,19 @@ node-to-node hops; on one node, same-node pod traffic stays local.
 
 `global.networkPolicy.enabled` installs one policy per workload with a **default-deny**
 posture: both directions are isolated, so a direction with no rule is denied. The baseline
-allows DNS only; each workload adds what it needs — the console opens 4570 and calls the
-gateway on 4571, the gateway opens 4571 and calls the emulator on 4566, and the bootstrap Job
-takes no inbound traffic and calls only the emulator. The same defaults render in either
+allows DNS only; each workload adds what it needs — the console opens 4570, calls the
+gateway on 4571 and reads its own tables from the emulator on 4566, the gateway opens 4571
+and calls the emulator on 4566, and the bootstrap Job takes no inbound traffic and calls
+only the emulator. The same defaults render in either
 syntax: `provider: default` emits `networkPolicy.ingress`/`egress`, and `provider: cilium`
 emits the parallel `networkPolicy.cilium.ingress`/`egress` (`k8s:` selectors, `toPorts`,
-`toEndpoints`). Extend the baseline or a workload's rules to add traffic; commented examples
-sit beside the gateway block in `values.yaml`.
+`toEndpoints`). The emulator chart owns the other half: its `ministack.networkPolicy.ingress`
+defaults admit the control's gateway, bootstrap and console pods in the same namespace, in
+both provider shapes (the console reads the store directly). A split install adds the
+emulator's `namespaceSelector` to the gateway's, the bootstrap Job's and the console's
+egress and the control's namespace to the emulator's ingress. Extend the
+baseline or a workload's rules to add traffic; commented examples sit beside the gateway
+block in `values.yaml`.
 
 - **In transit**: WireGuard (or IPsec) at the CNI is the cheapest layer and needs no app
   change. NetworkPolicy already gives the L3/L4 identity boundary; if you need workload mTLS,
@@ -364,12 +379,13 @@ sit beside the gateway block in `values.yaml`.
 
 The bootstrap Job creates the control's tables. Its name carries a hash of its inputs, so a
 new release runs it once and unchanged values keep it; under Argo CD it is
-`sync-wave: "1"`. It waits for the emulator's health endpoint, the gateway waits for the
-emulator, and the console reaches the emulator only through the gateway.
+`sync-wave: "1"`. It waits for the emulator's health endpoint, and the gateway waits for the
+emulator. The console reads its own tables from the emulator directly (`EP_STORE_URL`),
+while its client calls go through the gateway.
 
 ## What does not work
 
-Without `dind.enabled` a pod has no Docker API, so ECS, EKS, DocumentDB, RDS and the RDS
+Without `ministack.dind.enabled` a pod has no Docker API, so ECS, EKS, DocumentDB, RDS and the RDS
 Data API stay records. With dind they run, but an emulated EKS API server is reachable only
 through the headless Service (another pod) or a `kubectl port-forward` (a laptop). See
 [Limits](../reference/limits.md).

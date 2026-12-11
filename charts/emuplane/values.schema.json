@@ -802,10 +802,6 @@
           },
           "type": "object"
         },
-        "host": {
-          "default": "",
-          "type": "string"
-        },
         "imagePullSecrets": {
           "type": "array"
         },

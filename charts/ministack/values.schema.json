@@ -1,103 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "properties": {
-    "affinity": {
-      "type": "object"
-    },
-    "appArmorProfile": {
-      "default": "",
-      "type": "string"
-    },
-    "dind": {
-      "properties": {
-        "enabled": {
-          "default": false,
-          "type": "boolean"
-        },
-        "image": {
-          "properties": {
-            "repository": {
-              "default": "docker",
-              "type": "string"
-            },
-            "tag": {
-              "default": "27-dind",
-              "type": "string"
-            }
-          },
-          "type": "object"
-        },
-        "persistence": {
-          "properties": {
-            "enabled": {
-              "default": false,
-              "type": "boolean"
-            },
-            "existingClaim": {
-              "default": "",
-              "type": "string"
-            },
-            "size": {
-              "default": "20Gi",
-              "type": "string"
-            },
-            "storageClass": {
-              "default": "",
-              "type": "string"
-            }
-          },
-          "type": "object"
-        },
-        "resources": {
-          "properties": {
-            "limits": {
-              "properties": {
-                "cpu": {
-                  "default": "2",
-                  "type": [
-                    "integer",
-                    "string"
-                  ]
-                },
-                "memory": {
-                  "default": "2Gi",
-                  "type": [
-                    "integer",
-                    "string"
-                  ]
-                }
-              },
-              "type": "object"
-            },
-            "requests": {
-              "properties": {
-                "cpu": {
-                  "default": "100m",
-                  "type": [
-                    "integer",
-                    "string"
-                  ]
-                },
-                "memory": {
-                  "default": "256Mi",
-                  "type": [
-                    "integer",
-                    "string"
-                  ]
-                }
-              },
-              "type": "object"
-            }
-          },
-          "type": "object"
-        },
-        "storageDriver": {
-          "default": "",
-          "type": "string"
-        }
-      },
-      "type": "object"
-    },
     "exposure": {
       "properties": {
         "annotations": {
@@ -140,6 +43,18 @@
           "default": "",
           "type": "string"
         },
+        "ingress": {
+          "properties": {
+            "annotations": {
+              "type": "object"
+            },
+            "className": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
         "loadBalancerIP": {
           "default": "",
           "type": "string"
@@ -175,184 +90,417 @@
       },
       "type": "object"
     },
-    "extraEnv": {
-      "type": "array"
-    },
-    "extraEnvFrom": {
-      "type": "array"
-    },
-    "host": {
-      "default": "",
-      "type": "string"
-    },
-    "image": {
+    "ministack": {
       "properties": {
-        "pullPolicy": {
-          "default": "IfNotPresent",
-          "type": "string"
+        "affinity": {
+          "type": "object"
         },
-        "repository": {
-          "default": "docker.io/ministackorg/ministack",
-          "type": "string"
-        },
-        "tag": {
-          "default": "1.5.47-full",
-          "type": "string"
-        }
-      },
-      "type": "object"
-    },
-    "imagePullSecrets": {
-      "type": "array"
-    },
-    "namespace": {
-      "properties": {
-        "create": {
-          "default": false,
-          "type": "boolean"
-        },
-        "name": {
+        "appArmorProfile": {
           "default": "",
           "type": "string"
         },
-        "podSecurityEnforce": {
-          "default": "privileged",
-          "type": "string"
-        }
-      },
-      "type": "object"
-    },
-    "networkPolicy": {
-      "properties": {
-        "cilium": {
+        "auth": {
           "properties": {
-            "egress": {
-              "type": "array"
-            },
-            "ingress": {
-              "type": "array"
-            },
-            "policyType": {
-              "default": "CiliumNetworkPolicy",
-              "type": "string"
+            "enabled": {
+              "default": true,
+              "type": "boolean"
             }
           },
           "type": "object"
         },
-        "egress": {
-          "items": {
-            "properties": {
-              "ports": {
-                "items": {
+        "commonLabels": {
+          "type": "object"
+        },
+        "dind": {
+          "properties": {
+            "enabled": {
+              "default": false,
+              "type": "boolean"
+            },
+            "image": {
+              "properties": {
+                "repository": {
+                  "default": "docker",
+                  "type": "string"
+                },
+                "tag": {
+                  "default": "27-dind",
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "persistence": {
+              "properties": {
+                "enabled": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "existingClaim": {
+                  "default": "",
+                  "type": "string"
+                },
+                "size": {
+                  "default": "20Gi",
+                  "type": "string"
+                },
+                "storageClass": {
+                  "default": "",
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "resources": {
+              "properties": {
+                "limits": {
                   "properties": {
-                    "port": {
-                      "default": 53,
+                    "cpu": {
+                      "default": "2",
                       "type": [
                         "integer",
                         "string"
                       ]
                     },
-                    "protocol": {
-                      "default": "UDP",
-                      "type": "string"
+                    "memory": {
+                      "default": "2Gi",
+                      "type": [
+                        "integer",
+                        "string"
+                      ]
                     }
                   },
                   "type": "object"
                 },
-                "type": "array"
-              }
+                "requests": {
+                  "properties": {
+                    "cpu": {
+                      "default": "100m",
+                      "type": [
+                        "integer",
+                        "string"
+                      ]
+                    },
+                    "memory": {
+                      "default": "256Mi",
+                      "type": [
+                        "integer",
+                        "string"
+                      ]
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
             },
-            "type": "object"
+            "storageDriver": {
+              "default": "",
+              "type": "string"
+            }
           },
+          "type": "object"
+        },
+        "extraEnv": {
           "type": "array"
         },
-        "enabled": {
-          "default": false,
-          "type": "boolean"
-        },
-        "ingress": {
+        "extraEnvFrom": {
           "type": "array"
         },
-        "policyTypes": {
-          "items": {
-            "default": "Ingress",
-            "type": "string"
-          },
-          "type": "array"
-        },
-        "provider": {
-          "default": "default",
-          "type": "string"
-        }
-      },
-      "type": "object"
-    },
-    "nodeSelector": {
-      "properties": {
-        "kubernetes.io/os": {
-          "default": "linux",
-          "type": "string"
-        }
-      },
-      "type": "object"
-    },
-    "persistence": {
-      "properties": {
-        "existingClaim": {
-          "default": "",
-          "type": "string"
-        },
-        "size": {
-          "default": "2Gi",
-          "type": "string"
-        },
-        "storageClass": {
-          "default": "",
-          "type": "string"
-        }
-      },
-      "type": "object"
-    },
-    "podDisruptionBudget": {
-      "properties": {
-        "enabled": {
-          "default": false,
-          "type": "boolean"
-        },
-        "maxUnavailable": {
-          "default": "",
-          "type": [
-            "integer",
-            "string"
-          ]
-        },
-        "minAvailable": {
-          "default": 1,
-          "type": [
-            "integer",
-            "string"
-          ]
-        }
-      },
-      "type": "object"
-    },
-    "priorityClassName": {
-      "default": "",
-      "type": "string"
-    },
-    "resources": {
-      "properties": {
-        "limits": {
+        "image": {
           "properties": {
-            "cpu": {
-              "default": "1",
+            "pullPolicy": {
+              "default": "IfNotPresent",
+              "type": "string"
+            },
+            "repository": {
+              "default": "docker.io/ministackorg/ministack",
+              "type": "string"
+            },
+            "tag": {
+              "default": "1.5.47-full",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "imagePullSecrets": {
+          "type": "array"
+        },
+        "namespace": {
+          "properties": {
+            "create": {
+              "default": false,
+              "type": "boolean"
+            },
+            "name": {
+              "default": "",
+              "type": "string"
+            },
+            "podSecurityEnforce": {
+              "default": "privileged",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "networkPolicy": {
+          "properties": {
+            "cilium": {
+              "properties": {
+                "egress": {
+                  "items": {
+                    "properties": {
+                      "toPorts": {
+                        "items": {
+                          "properties": {
+                            "ports": {
+                              "items": {
+                                "properties": {
+                                  "port": {
+                                    "default": "53",
+                                    "type": [
+                                      "integer",
+                                      "string"
+                                    ]
+                                  },
+                                  "protocol": {
+                                    "default": "UDP",
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "type": "array"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "ingress": {
+                  "items": {
+                    "properties": {
+                      "fromEndpoints": {
+                        "items": {
+                          "properties": {
+                            "matchLabels": {
+                              "properties": {
+                                "k8s:app.kubernetes.io/part-of": {
+                                  "default": "emuplane",
+                                  "type": "string"
+                                },
+                                "k8s:emuplane.io/role-bootstrap": {
+                                  "default": "true",
+                                  "type": "string"
+                                },
+                                "k8s:emuplane.io/role-console": {
+                                  "default": "true",
+                                  "type": "string"
+                                },
+                                "k8s:emuplane.io/role-gateway": {
+                                  "default": "true",
+                                  "type": "string"
+                                }
+                              },
+                              "type": "object"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "type": "array"
+                      },
+                      "toPorts": {
+                        "items": {
+                          "properties": {
+                            "ports": {
+                              "items": {
+                                "properties": {
+                                  "port": {
+                                    "default": "4566",
+                                    "type": [
+                                      "integer",
+                                      "string"
+                                    ]
+                                  },
+                                  "protocol": {
+                                    "default": "TCP",
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "type": "array"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "policyType": {
+                  "default": "CiliumNetworkPolicy",
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "egress": {
+              "items": {
+                "properties": {
+                  "ports": {
+                    "items": {
+                      "properties": {
+                        "port": {
+                          "default": 53,
+                          "type": [
+                            "integer",
+                            "string"
+                          ]
+                        },
+                        "protocol": {
+                          "default": "UDP",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "enabled": {
+              "default": false,
+              "type": "boolean"
+            },
+            "ingress": {
+              "items": {
+                "properties": {
+                  "from": {
+                    "items": {
+                      "properties": {
+                        "podSelector": {
+                          "properties": {
+                            "matchLabels": {
+                              "properties": {
+                                "app.kubernetes.io/part-of": {
+                                  "default": "emuplane",
+                                  "type": "string"
+                                },
+                                "emuplane.io/role-bootstrap": {
+                                  "default": "true",
+                                  "type": "string"
+                                },
+                                "emuplane.io/role-console": {
+                                  "default": "true",
+                                  "type": "string"
+                                },
+                                "emuplane.io/role-gateway": {
+                                  "default": "true",
+                                  "type": "string"
+                                }
+                              },
+                              "type": "object"
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "ports": {
+                    "items": {
+                      "properties": {
+                        "port": {
+                          "default": 4566,
+                          "type": [
+                            "integer",
+                            "string"
+                          ]
+                        },
+                        "protocol": {
+                          "default": "TCP",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "policyTypes": {
+              "items": {
+                "default": "Ingress",
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "provider": {
+              "default": "default",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "nodeSelector": {
+          "properties": {
+            "kubernetes.io/os": {
+              "default": "linux",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "persistence": {
+          "properties": {
+            "existingClaim": {
+              "default": "",
+              "type": "string"
+            },
+            "size": {
+              "default": "2Gi",
+              "type": "string"
+            },
+            "storageClass": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "podDisruptionBudget": {
+          "properties": {
+            "enabled": {
+              "default": false,
+              "type": "boolean"
+            },
+            "maxUnavailable": {
+              "default": "",
               "type": [
                 "integer",
                 "string"
               ]
             },
-            "memory": {
-              "default": "1Gi",
+            "minAvailable": {
+              "default": 1,
               "type": [
                 "integer",
                 "string"
@@ -361,79 +509,110 @@
           },
           "type": "object"
         },
-        "requests": {
+        "podLabels": {
+          "type": "object"
+        },
+        "priorityClassName": {
+          "default": "",
+          "type": "string"
+        },
+        "resources": {
           "properties": {
-            "cpu": {
-              "default": "200m",
-              "type": [
-                "integer",
-                "string"
-              ]
+            "limits": {
+              "properties": {
+                "cpu": {
+                  "default": "1",
+                  "type": [
+                    "integer",
+                    "string"
+                  ]
+                },
+                "memory": {
+                  "default": "1Gi",
+                  "type": [
+                    "integer",
+                    "string"
+                  ]
+                }
+              },
+              "type": "object"
             },
-            "memory": {
-              "default": "256Mi",
-              "type": [
-                "integer",
-                "string"
-              ]
+            "requests": {
+              "properties": {
+                "cpu": {
+                  "default": "200m",
+                  "type": [
+                    "integer",
+                    "string"
+                  ]
+                },
+                "memory": {
+                  "default": "256Mi",
+                  "type": [
+                    "integer",
+                    "string"
+                  ]
+                }
+              },
+              "type": "object"
             }
           },
           "type": "object"
-        }
-      },
-      "type": "object"
-    },
-    "service": {
-      "properties": {
-        "annotations": {
+        },
+        "service": {
+          "properties": {
+            "annotations": {
+              "type": "object"
+            },
+            "headless": {
+              "default": true,
+              "type": "boolean"
+            }
+          },
           "type": "object"
         },
-        "headless": {
-          "default": true,
-          "type": "boolean"
-        }
-      },
-      "type": "object"
-    },
-    "serviceAccount": {
-      "properties": {
-        "annotations": {
+        "serviceAccount": {
+          "properties": {
+            "annotations": {
+              "type": "object"
+            },
+            "create": {
+              "default": true,
+              "type": "boolean"
+            },
+            "name": {
+              "default": "",
+              "type": "string"
+            }
+          },
           "type": "object"
         },
-        "create": {
-          "default": true,
-          "type": "boolean"
+        "ssl": {
+          "properties": {
+            "enabled": {
+              "default": false,
+              "type": "boolean"
+            },
+            "secretName": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          "type": "object"
         },
-        "name": {
-          "default": "",
+        "terminationGracePeriodSeconds": {
+          "default": 30,
+          "type": "integer"
+        },
+        "timezone": {
+          "default": "UTC",
           "type": "string"
+        },
+        "tolerations": {
+          "type": "array"
         }
       },
       "type": "object"
-    },
-    "ssl": {
-      "properties": {
-        "enabled": {
-          "default": false,
-          "type": "boolean"
-        },
-        "secretName": {
-          "default": "",
-          "type": "string"
-        }
-      },
-      "type": "object"
-    },
-    "terminationGracePeriodSeconds": {
-      "default": 30,
-      "type": "integer"
-    },
-    "timezone": {
-      "default": "UTC",
-      "type": "string"
-    },
-    "tolerations": {
-      "type": "array"
     }
   },
   "title": "ministack values",

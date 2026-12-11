@@ -36,10 +36,11 @@ is silent:
 | `EP_CONSOLE_URL` | `http://localhost:4570/console` | the console's address; set it to the proxy's address behind one. It already names the console's path, so reset links and redirects land on the console |
 | `EP_GATEWAY_URL` | `http://localhost:4570` | the address clients sign against; the emulator owns `/`, so this carries no prefix. It is also where the console derives every client address from — the ECR registry host, the endpoints on Home and About |
 | `EP_CONSOLE_PATH_PREFIX` | `/console` | the path the console and its assets are mounted under. `/api` stays the control API and every other path belongs to the emulator, so a bucket named `api`, `console`, `health`, `readyz` or `v2` can never be reached |
+| `EP_GATEWAY_AUTH` | `on` | the gateway verifies SigV4 itself, the second auth layer after the emulator's `AUTH`; `off` forwards as the account root marker (a bare process defaults to off). The Helm chart hardcodes `on`; the compose files default it to `on` |
 | `EP_CLIENT_URL` | `http://127.0.0.1:4570` | where the control sends its own emulator calls. It is the gateway, so the console's reads pass the same tenancy and region rules as a client's; a deployment that runs the gateway as its own container names it here |
 | `EP_STORE_ACCOUNT` | `111111111111` | account the control reads its own DynamoDB tables as |
 | `EP_STORE_REGION` | `us-east-1` | region those tables live in |
-| `EP_STORE_URL` | empty | where the control's own tables live; **empty means the gateway** (`EP_CLIENT_URL`), so the store takes the same path as every other read. Name an endpoint only to point the store somewhere else deliberately |
+| `EP_STORE_URL` | empty | where the control's own tables live; **empty means the gateway** (`EP_CLIENT_URL`), so the store takes the same path as every other read. Name an endpoint only to point the store somewhere else deliberately; a Helm install sets it to the emulator so the console and the bootstrap Job do not queue behind the gateway's authentication |
 | `EP_API_TOKEN` | empty | the control API's bearer token, supplied by the deployment and hashed into the store at boot, so every request keeps checking one place; `EP_API_TOKEN_FILE` names a file to read instead, for a Docker or Podman `secrets:` mount. A set value wins over `--rotate`, which then refuses, and unsetting it leaves the stored digest in place |
 | `EP_POLL_SECONDS` | `10` | seconds between emulator health polls |
 | `EP_SESSION_SECONDS` | `28800` | session lifetime, extended on activity |

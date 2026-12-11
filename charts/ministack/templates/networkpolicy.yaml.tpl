@@ -1,7 +1,9 @@
-{{- if .Values.networkPolicy.enabled }}
-{{- $cilium := .Values.networkPolicy.cilium | default dict }}
+{{- $v := .Values.ministack | default dict }}
+{{- $policy := $v.networkPolicy | default dict }}
+{{- if $policy.enabled }}
+{{- $cilium := $policy.cilium | default dict }}
 {{- $kind := $cilium.policyType | default "CiliumNetworkPolicy" }}
-{{- if eq (.Values.networkPolicy.provider | default "default") "cilium" }}
+{{- if eq ($policy.provider | default "default") "cilium" }}
 apiVersion: cilium.io/v2
 kind: {{ $kind }}
 metadata:
@@ -14,14 +16,10 @@ spec:
       k8s:app.kubernetes.io/name: ministack
       k8s:app.kubernetes.io/part-of: ministack
       k8s:emuplane.io/role-emulator: "true"
-{{- if hasKey $cilium "ingress" }}
   ingress:
-{{ toYaml $cilium.ingress | indent 4 }}
-{{- end }}
-{{- if hasKey $cilium "egress" }}
+{{ toYaml (dig "ingress" list $cilium) | indent 4 }}
   egress:
-{{ toYaml $cilium.egress | indent 4 }}
-{{- end }}
+{{ toYaml (dig "egress" list $cilium) | indent 4 }}
 {{- else }}
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -36,14 +34,10 @@ spec:
       app.kubernetes.io/part-of: ministack
       emuplane.io/role-emulator: "true"
   policyTypes:
-{{ toYaml .Values.networkPolicy.policyTypes | indent 4 }}
-{{- with .Values.networkPolicy.ingress }}
+{{ toYaml $policy.policyTypes | indent 4 }}
   ingress:
-{{ toYaml . | indent 4 }}
-{{- end }}
-{{- with .Values.networkPolicy.egress }}
+{{ toYaml (default list $policy.ingress) | indent 4 }}
   egress:
-{{ toYaml . | indent 4 }}
-{{- end }}
+{{ toYaml (default list $policy.egress) | indent 4 }}
 {{- end }}
 {{- end }}

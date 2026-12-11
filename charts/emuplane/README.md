@@ -36,7 +36,9 @@ helm install emuplane oci://ghcr.io/mathewmusango/charts/emuplane \
 Pin a version with `--version X.Y.Z`, or install from the Helm repository with
 `helm repo add emuplane https://mathewmusango.github.io/emuplane/charts`.
 
-`global.backend.host` is required; the chart has no emulator of its own.
+`global.backend.host` is required; the chart has no emulator of its own. The shared
+ConfigMap sets `EP_STORE_URL` to that address, so the console and the bootstrap Job read
+their own tables directly instead of through the gateway.
 
 ### Workloads
 

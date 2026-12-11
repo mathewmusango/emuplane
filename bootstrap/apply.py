@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import http.client
 import os
+import ssl
 import sys
 import time
 from datetime import datetime, timezone
@@ -44,6 +45,24 @@ def endpoint() -> str:
     ).rstrip("/")
 
 
+def _connection(url) -> http.client.HTTPConnection:
+    """HTTP by default; HTTPS when the store URL says so, verified per EP_BACKEND_TLS_VERIFY."""
+    if url.scheme == "https":
+        context = ssl.create_default_context()
+        if os.environ.get("EP_BACKEND_TLS_VERIFY", "off").strip().lower() not in {
+            "on",
+            "1",
+            "true",
+            "yes",
+        }:
+            context.check_hostname = False
+            context.verify_mode = ssl.CERT_NONE
+        return http.client.HTTPSConnection(
+            url.hostname, url.port or 443, timeout=10, context=context
+        )
+    return http.client.HTTPConnection(url.hostname, url.port or 80, timeout=10)
+
+
 def call(action: str, params: dict[str, str]) -> Element:
     """One CloudFormation query call, signed like the store's DynamoDB calls: no boto3, no secret."""
     url = urlsplit(endpoint())
@@ -51,8 +70,9 @@ def call(action: str, params: dict[str, str]) -> Element:
     region = os.environ.get("EP_STORE_REGION") or "us-east-1"
     body = urlencode({"Action": action, "Version": API_VERSION, **params}).encode()
     now = datetime.now(timezone.utc)
+    default_port = 443 if url.scheme == "https" else 80
     headers = {
-        "Host": f"{url.hostname}:{url.port or 80}",
+        "Host": f"{url.hostname}:{url.port or default_port}",
         "Authorization": (
             f"AWS4-HMAC-SHA256 Credential={account}/{now:%Y%m%d}/{region}"
             "/cloudformation/aws4_request, SignedHeaders=host, Signature=local"
@@ -61,7 +81,7 @@ def call(action: str, params: dict[str, str]) -> Element:
         "Content-Type": "application/x-www-form-urlencoded",
         "Content-Length": str(len(body)),
     }
-    conn = http.client.HTTPConnection(url.hostname, url.port or 80, timeout=10)
+    conn = _connection(url)
     try:
         conn.request("POST", url.path or "/", body=body, headers=headers)
         response = conn.getresponse()

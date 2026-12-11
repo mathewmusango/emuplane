@@ -44,10 +44,9 @@ flowchart TB
 The gateway checks the *shape* of the request, not the secret behind it: it routes
 on the credential's account and region, and the emulator decides the rest. With
 `AUTH=true` the emulator verifies every signature and trusts the root key Emuplane
-signs with, so by default the gateway stays a router with an authorisation rule rather
-than an authenticator; `EP_GATEWAY_AUTH=on` makes it verify SigV4 itself (next section).
-The Helm charts set it to `on` for every workload, so a Kubernetes install is always
-behind the verifier; the variable is a compose-only switch.
+signs with. `EP_GATEWAY_AUTH=on` makes the gateway verify SigV4 itself as a second
+layer; the Helm charts and the compose files set it on, so a deployment is always behind
+the verifier, and a bare process defaults to off.
 The control's service calls take this path too, signed as the signed-in principal, so a console action and a CLI action meet the same rules; the control's own store reads go direct.
 
 ## Two ways in, one door
@@ -61,8 +60,8 @@ The console and your tools reach that same gateway with different credentials.
 | Privilege | the caller's policy, the same as a tool | what the key allows |
 | Open without a credential | `/health`, `/readyz`, and `/console/signup` until the console's sign-up setting is turned off | an S3 request its bucket policy allows; `ListBuckets` is refused at the gateway, any other service by the emulator |
 
-The tool path is anonymous until `EP_GATEWAY_AUTH=on`: then the gateway refuses an
-anonymous call, an unknown key and a wrong signature before anything is forwarded. A
+With `EP_GATEWAY_AUTH=on` (the deployment default), the gateway refuses an anonymous
+call, an unknown key and a wrong signature before anything is forwarded. A
 root-shaped key is trusted by name, so treat account ids as sensitive and keep `:4566`
 off any network you do not control; the gateway is a router with an authorisation rule,
 not a second authenticator.

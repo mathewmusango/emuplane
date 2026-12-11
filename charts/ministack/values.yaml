@@ -1,256 +1,263 @@
-image:
-  repository: docker.io/ministackorg/ministack
-  tag: 1.5.47-full
-  pullPolicy: IfNotPresent
+# The emulator and its workload settings.
+ministack:
+  # The AppArmor profile every pod asks for; empty omits the field.
+  appArmorProfile: ""
+  # appArmorProfile: RuntimeDefault
 
-imagePullSecrets: []
-# imagePullSecrets:
-#   - name: regcred
+  # Labels every resource carries, in addition to its own.
+  commonLabels: {}
+  # commonLabels:
+  #   team: platform
 
-# TLS on the emulator's own port: USE_SSL=1, self-signed unless a Secret is named.
-# The control's clients do not speak HTTPS yet; in-cluster transit is Cilium WireGuard.
-ssl:
-  enabled: false
-  # secretName: ministack-tls
-  secretName: ""
+  # Labels on the pod template; never a selector.
+  podLabels: {}
+  # podLabels:
+  #   tier: emulator
 
-extraEnv: []
-# extraEnv:
-#   - name: USE_SSL
-#     value: "1"
-extraEnvFrom: []
-# extraEnvFrom:
-#   - configMapRef:
-#       name: extra
+  # Image pull secrets every pod uses.
+  imagePullSecrets: []
+  # imagePullSecrets:
+  #   - name: regcred
 
-persistence:
-  size: 2Gi
-  storageClass: ""
-  # storageClass: standard
-  existingClaim: ""
-  # existingClaim: ministack-data
+  # IANA zone; see https://whatismytimezone.net/.
+  timezone: UTC
 
-resources:
-  requests:
-    cpu: 200m
-    memory: 256Mi
-  limits:
-    cpu: "1"
-    memory: 1Gi
-
-# Linux-only image; add `kubernetes.io/arch` or a node label to pin further.
-nodeSelector:
-  kubernetes.io/os: linux
-  # kubernetes.io/arch: amd64                    # k8s sets this: amd64 / arm64
-  # disk: ssd                                    # your own label (kubectl label node ...)
-  # topology.kubernetes.io/zone: eu-west-1a      # or a zone/role label
-tolerations: []
-# tolerations:
-#   - key: dedicated
-#     operator: Equal
-#     value: emulator
-#     effect: NoSchedule
-affinity: {}
-# affinity:
-#   podAntiAffinity:
-#     preferredDuringSchedulingIgnoredDuringExecution:
-#       - weight: 100
-#         podAffinityTerm:
-#           topologyKey: kubernetes.io/hostname
-#           labelSelector:
-#             matchLabels:
-#               app.kubernetes.io/name: ministack
-priorityClassName: ""
-# priorityClassName: high-priority
-
-serviceAccount:
-  create: true
-  name: ""
-  # name: ministack
-  annotations: {}
-  # annotations:
-  #   example.com/annotation: value
-
-podDisruptionBudget:
-  enabled: false
-  minAvailable: 1
-  maxUnavailable: ""
-
-networkPolicy:
-  enabled: false
-  # `default` renders networking.k8s.io/v1; `cilium` renders cilium.io/v2 from
-  # the rules under `cilium`, which are Cilium's own shape.
-  provider: default
-  # provider: cilium
-  # Directions the policy isolates; an isolated direction with no rules denies it.
-  policyTypes:
-    - Ingress
-    - Egress
-  # Rules are values: `ingress` and `egress`. An empty list with `enabled`
-  # denies the direction; the chart's default egress is DNS.
-  ingress: []
-  # ingress:
-  #   - from:
-  #       - namespaceSelector:
-  #           matchLabels:
-  #             kubernetes.io/metadata.name: emuplane
-  #         podSelector:
-  #           matchLabels:
-  #             emuplane.io/role-gateway: "true"
-  #             app.kubernetes.io/part-of: emuplane
-  #     ports:
-  #       - protocol: TCP
-  #         port: 4566
-  egress:
-    - ports:
-        - protocol: UDP
-          port: 53
-        - protocol: TCP
-          port: 53
-    # EKS, ECS, RDS, ElastiCache and DocumentDB start containers, so the dind
-    # sidecar pulls images: allow the registry on 443. Without it those services
-    # stay records. The install values include this rule.
-    # - ports:
-    #     - protocol: TCP
-    #       port: 443
-  # Cilium's rules, used when `provider` is `cilium`. An explicit empty list
-  # isolates that direction; an omitted key leaves it unrestricted.
-  cilium:
-    # `CiliumNetworkPolicy` (namespaced) or `CiliumClusterwideNetworkPolicy`.
-    policyType: CiliumNetworkPolicy
-    # policyType: CiliumClusterwideNetworkPolicy
-    ingress: []
-    # ingress:
-    #   - fromEndpoints:
-    #       - matchLabels:
-    #           k8s:io.kubernetes.pod.namespace: emuplane
-    #           k8s:app.kubernetes.io/part-of: emuplane
-    #           k8s:emuplane.io/role-gateway: "true"
-    #     toPorts:
-    #       - ports:
-    #           - port: "4566"
-    #             protocol: TCP
-    egress: []
-    # egress:
-    #   - toFQDNs:
-    #       - matchName: registry-1.docker.io
-    #       - matchName: mirror.gcr.io
-    #     toPorts:
-    #       - ports:
-    #           - port: "443"
-    #             protocol: TCP
-    #   - toPorts:
-    #       - ports:
-    #           - port: "53"
-    #             protocol: UDP
-    #           - port: "53"
-    #             protocol: TCP
-
-# Create the release namespace from the chart, with the admission label dind
-# needs. Helm will not adopt a namespace it did not create, so an existing
-# namespace needs --take-ownership.
-namespace:
-  create: false
-  name: ""
-  # name: ministack
-  podSecurityEnforce: privileged
-
-# The AppArmor profile every pod asks for. Empty omits the field, which works on
-# any node; set `RuntimeDefault` where AppArmor is enforced.
-appArmorProfile: ""
-# appArmorProfile: RuntimeDefault
-
-# IANA zone; see https://whatismytimezone.net/ (an offset like GMT+3 means UTC-3).
-timezone: UTC
-
-# The address MiniStack writes into an emulated EKS cluster's kubeconfig. Empty
-# derives `ministack.<namespace>.svc.cluster.local`; set it when clients reach the
-# emulator through another address.
-host: ""
-# host: emulator.example.com
-
-# A dind pod needs time to stop the containers nested in it.
-terminationGracePeriodSeconds: 30
-
-# The Service is headless by default: it resolves to the pod IP, which is how an
-# emulated EKS cluster's dynamic port is reached from another pod. Its name
-# resolves to `ministack-0`'s IP, so `ministack.<ns>` and
-# `ministack-0.ministack.<ns>` are the same address; port 4566 works either way.
-# Set `headless: false` for a plain ClusterIP (4566 only).
-service:
-  headless: true
-  annotations: {}
-  # annotations:
-  #   example.com/annotation: value
-
-# A privileged Docker daemon for the container-backed services (ECS, EKS, RDS,
-# DocumentDB, ElastiCache); needs a `privileged` namespace.
-dind:
-  enabled: false
-  image:
-    repository: docker
-    tag: 27-dind
-  storageDriver: ""
-  # storageDriver: vfs
-  persistence:
+  # Default-deny per workload; the default admits the control in this namespace.
+  networkPolicy:
     enabled: false
-    size: 20Gi
+    # `default` renders networking.k8s.io/v1; `cilium` renders cilium.io/v2 from `cilium`.
+    provider: default
+    # provider: cilium
+    policyTypes:
+      - Ingress
+      - Egress
+    ingress:
+      - from:
+          - podSelector:
+              matchLabels:
+                emuplane.io/role-gateway: "true"
+                app.kubernetes.io/part-of: emuplane
+        ports:
+          - protocol: TCP
+            port: 4566
+      - from:
+          - podSelector:
+              matchLabels:
+                emuplane.io/role-bootstrap: "true"
+                app.kubernetes.io/part-of: emuplane
+        ports:
+          - protocol: TCP
+            port: 4566
+      # The console reads the store directly (EP_STORE_URL).
+      - from:
+          - podSelector:
+              matchLabels:
+                emuplane.io/role-console: "true"
+                app.kubernetes.io/part-of: emuplane
+        ports:
+          - protocol: TCP
+            port: 4566
+    egress:
+      - ports:
+          - protocol: UDP
+            port: 53
+          - protocol: TCP
+            port: 53
+      # With `dind.enabled`, add the registry on 443 to the world.
+      # - ports:
+      #     - protocol: TCP
+      #       port: 443
+    # Cilium's shape, with the same baseline.
+    cilium:
+      policyType: CiliumNetworkPolicy
+      # policyType: CiliumClusterwideNetworkPolicy
+      ingress:
+        - fromEndpoints:
+            - matchLabels:
+                k8s:app.kubernetes.io/part-of: emuplane
+                k8s:emuplane.io/role-gateway: "true"
+          toPorts:
+            - ports:
+                - port: "4566"
+                  protocol: TCP
+        - fromEndpoints:
+            - matchLabels:
+                k8s:app.kubernetes.io/part-of: emuplane
+                k8s:emuplane.io/role-bootstrap: "true"
+          toPorts:
+            - ports:
+                - port: "4566"
+                  protocol: TCP
+        # The console reads the store directly (EP_STORE_URL).
+        - fromEndpoints:
+            - matchLabels:
+                k8s:app.kubernetes.io/part-of: emuplane
+                k8s:emuplane.io/role-console: "true"
+          toPorts:
+            - ports:
+                - port: "4566"
+                  protocol: TCP
+      egress:
+        - toPorts:
+            - ports:
+                - port: "53"
+                  protocol: UDP
+                - port: "53"
+                  protocol: TCP
+      # With `dind.enabled`, add the registry to the world.
+      # - toFQDNs:
+      #     - matchName: registry-1.docker.io
+      #   toPorts:
+      #     - ports:
+      #         - port: "443"
+      #           protocol: TCP
+
+  extraEnv: []
+  # extraEnv:
+  #   - name: EXAMPLE_FLAG
+  #     value: "1"
+  extraEnvFrom: []
+  # extraEnvFrom:
+  #   - configMapRef:
+  #       name: extra
+
+  image:
+    repository: docker.io/ministackorg/ministack
+    tag: 1.5.47-full
+    pullPolicy: IfNotPresent
+
+  # The emulator authenticates every request; on because Emuplane fronts it.
+  auth:
+    enabled: true
+
+  # TLS on the emulator's own port: USE_SSL=1, self-signed unless a Secret is named.
+  ssl:
+    enabled: false
+    secretName: ""
+    # secretName: ministack-tls
+
+  persistence:
+    size: 2Gi
     storageClass: ""
     # storageClass: standard
     existingClaim: ""
-    # existingClaim: dind-data
+    # existingClaim: ministack-data
+
   resources:
     requests:
-      cpu: 100m
+      cpu: 200m
       memory: 256Mi
     limits:
-      cpu: "2"
-      memory: 2Gi
+      cpu: "1"
+      memory: 1Gi
 
-# none | loadBalancer | gateway. The headless Service stays as it is; this adds
-# a reachable Service (and optionally a Gateway API route) for other clusters.
+  serviceAccount:
+    create: true
+    name: ""
+    # name: ministack
+    annotations: {}
+
+  podDisruptionBudget:
+    enabled: false
+    minAvailable: 1
+    maxUnavailable: ""
+
+  # A dind pod needs time to stop the containers nested in it.
+  terminationGracePeriodSeconds: 30
+
+  # Linux-only image; add a node label to pin further.
+  nodeSelector:
+    kubernetes.io/os: linux
+    # kubernetes.io/arch: amd64                    # k8s sets this: amd64 / arm64
+    # disk: ssd                                    # your own label (kubectl label node ...)
+    # topology.kubernetes.io/zone: eu-west-1a      # or a zone/role label
+  tolerations: []
+  # tolerations:
+  #   - key: dedicated
+  #     operator: Equal
+  #     value: emulator
+  #     effect: NoSchedule
+  affinity: {}
+  # affinity:
+  #   podAntiAffinity:
+  #     preferredDuringSchedulingIgnoredDuringExecution:
+  #       - weight: 100
+  #         podAffinityTerm:
+  #           topologyKey: kubernetes.io/hostname
+  #           labelSelector:
+  #             matchLabels:
+  #               app.kubernetes.io/name: ministack
+  priorityClassName: ""
+  # priorityClassName: high-priority
+
+  # The Service is headless by default, so an EKS dynamic port is reachable.
+  service:
+    headless: true
+    annotations: {}
+    # annotations:
+    #   example.com/annotation: value
+
+  # Create the release namespace from the chart, with the admission dind needs.
+  namespace:
+    create: false
+    name: ""
+    # name: ministack
+    podSecurityEnforce: privileged
+
+  # A privileged Docker daemon for the container-backed services; needs `privileged`.
+  dind:
+    enabled: false
+    image:
+      repository: docker
+      tag: 27-dind
+    storageDriver: ""
+    # storageDriver: vfs
+    persistence:
+      enabled: false
+      size: 20Gi
+      storageClass: ""
+      # storageClass: standard
+      existingClaim: ""
+      # existingClaim: dind-data
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        cpu: "2"
+        memory: 2Gi
+
+# none | loadBalancer | gateway | ingress; adds a reachable Service.
 exposure:
   type: none
+  # The public host; when exposure is enabled it also becomes MINISTACK_HOST.
   host: ""
   # host: ministack.example.com
-  # Serve this chart under a path on a shared host.
   pathPrefix: ""
   # pathPrefix: /ministack
   annotations: {}
-  # Keep Cluster with Cilium L2: Local can drop when the ARP leader is not the pod's node.
   externalTrafficPolicy: Cluster
-  # Pin one address for a provider that supports it; empty lets the provider choose.
   loadBalancerIP: ""
   loadBalancerSourceRanges: []
   gateway:
-    # A Gateway is created only when this is true. `parentRefs` attaches the
-    # route to one that already exists and implies `create: false`.
     create: false
     name: ""
     className: cilium
-    # Any installed GatewayClass: cilium, nginx, traefik, istio, envoy-gateway.
     annotations: {}
     addresses: []
     # addresses:
     #   - type: IPAddress
     #     value: 10.10.0.220
     allowedRoutes: {}
-    # The control's namespace and this one; `from: All` is looser.
-    # allowedRoutes:
-    #   namespaces:
-    #     from: Selector
-    #     selector:
-    #       matchExpressions:
-    #         - key: kubernetes.io/metadata.name
-    #           operator: In
-    #           values: [emuplane, ministack]
     parentRefs: []
-    # The parent Gateway may live in another namespace; its allowedRoutes must
-    # permit this release namespace.
+  ingress:
+    className: ""
+    # className: nginx
+    annotations: {}
+    # annotations:
+    #   nginx.ingress.kubernetes.io/ssl-redirect: "true"
   tls:
     enabled: false
     secretName: ""
     # secretName: ministack-tls
-    # Empty resolves to cilium-secrets; a generated ReferenceGrant covers a
-    # cross-namespace Secret.
     secretNamespace: ""

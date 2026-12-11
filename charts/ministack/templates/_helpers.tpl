@@ -6,4 +6,7 @@ app.kubernetes.io/component: emulator
 app.kubernetes.io/part-of: ministack
 app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
 app.kubernetes.io/managed-by: Helm
+{{- with (.Values.ministack | default dict).commonLabels }}
+{{ toYaml . }}
+{{- end }}
 {{- end }}

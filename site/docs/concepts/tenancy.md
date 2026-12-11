@@ -71,12 +71,10 @@ Access keys are what your tools use. They are minted per account in the console,
 shown **once**, and the secret is not readable afterwards.
 
 The gateway resolves the key to its account and checks the request's signing
-region. By default it does **not** verify the signature: the emulator trusts a
-root-shaped key by name, so the gateway is a router with an authorisation rule,
-not an authenticator. Setting `EP_GATEWAY_AUTH=on` makes it verify the SigV4
-signature itself and refuse a wrong secret, an unknown key or an anonymous call.
-Until that is on, treat account ids as sensitive and keep the endpoint off any
-network you do not control.
+region. With `EP_GATEWAY_AUTH=on` (the compose and Helm default) it verifies the
+SigV4 signature itself and refuses a wrong secret, an unknown key or an anonymous
+call; a bare process defaults to off. Treat account ids as sensitive either way and
+keep the endpoint off any network you do not control.
 
 ## Sessions
 
