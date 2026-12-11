@@ -31,7 +31,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      notes: ${{ steps.section.outputs.notes }}
       tag: ${{ steps.resolve.outputs.tag }}
       version: ${{ steps.resolve.outputs.version }}
     steps:
@@ -79,25 +78,11 @@ jobs:
             fi
           fi
       - name: The changelog has a section for this tag
-        id: section
         env:
           TAG: ${{ steps.resolve.outputs.tag }}
         run: |
           set -euo pipefail
           python3 scripts/release/changelog.py --version "$TAG" --check
-          python3 - "$TAG" > notes.md <<'PY'
-          import pathlib, re, sys
-
-          tag = sys.argv[1]
-          text = pathlib.Path("CHANGELOG.md").read_text(encoding="utf-8")
-          found = re.search(rf"^## \[{re.escape(tag)}\].*?(?=^## \[|\Z)", text, re.M | re.S)
-          print(found.group(0).strip() if found else "")
-          PY
-          {
-            echo "notes<<RELEASE_NOTES"
-            cat notes.md
-            echo "RELEASE_NOTES"
-          } >> "$GITHUB_OUTPUT"
 
   charts:
     needs: guard
@@ -183,10 +168,42 @@ jobs:
     needs: [image, guard]
     permissions:
       contents: write
-    uses: mathewmusango/my-workflows/.github/workflows/release-github.yml@414c3b0d825a588ee0312dd67d06179cb0d647a0 # v2026.1201.1513Z
-    with:
-      tag: ${{ needs.guard.outputs.tag }}
-      body: ${{ needs.guard.outputs.notes }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.guard.outputs.tag }}
+          persist-credentials: false
+      - name: The changelog section becomes the release body
+        # A job output carrying this text is dropped with "Skip output 'notes' since it
+        # may contain secret", which left the body empty and GitHub generated its own
+        # notes for 0.15.0. Slicing it here keeps it out of an output.
+        env:
+          TAG: ${{ needs.guard.outputs.tag }}
+        run: |
+          set -euo pipefail
+          python3 - "$TAG" > notes.md <<'PY'
+          import pathlib, re, sys
+
+          tag = sys.argv[1]
+          text = pathlib.Path("CHANGELOG.md").read_text(encoding="utf-8")
+          found = re.search(rf"^## \[{re.escape(tag)}\].*?(?=^## \[|\Z)", text, re.M | re.S)
+          print(found.group(0).strip() if found else "")
+          PY
+          test -s notes.md
+      - name: Publish the release
+        # The runner ships `gh`, so the release needs no third-party action.
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.guard.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --notes-file notes.md
+          else
+            gh release create "$TAG" --title "$TAG" --notes-file notes.md --verify-tag
+          fi
 
   artifacts:
     needs: [guard, image, release]
@@ -317,7 +334,7 @@ jobs:
           --repo "$GITHUB_REPOSITORY" --clobber
 
   provenance:
-    needs: [artifacts]
+    needs: [artifacts, guard]
     permissions:
       actions: read
       id-token: write
@@ -326,3 +343,6 @@ jobs:
     with:
       base64-subjects: ${{ needs.artifacts.outputs.subjects }}
       upload-assets: true
+      # A dispatch runs at `main`, so the generator needs the tag named: without it the
+      # upload job skips and `final` exits 27.
+      upload-tag-name: ${{ needs.guard.outputs.tag }}
