@@ -25,6 +25,7 @@ import subprocess
 import sys
 import tempfile
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -147,6 +148,11 @@ def metadata_problems() -> list[str]:
     return problems
 
 
+def _http(address: str) -> bool:
+    """The published index is network data: only http(s) from it may be fetched."""
+    return urllib.parse.urlsplit(address).scheme in {"http", "https"}
+
+
 def fetch(url: str, destination: Path) -> bool:
     """The index already published, so an older release stays installable."""
     try:
@@ -169,6 +175,12 @@ def carry_previous(url: str, destination: Path) -> int:
                 address = listed
             else:
                 address = f"{url.rstrip('/')}/{listed.lstrip('/')}"
+            if not _http(address):
+                print(
+                    f"charts: dropping {listed} ({address} is not an http(s) URL)",
+                    file=sys.stderr,
+                )
+                continue
             name = address.rsplit("/", 1)[-1]
             chart = name.rsplit("-", 1)[0]
             if chart in RETIRED:
