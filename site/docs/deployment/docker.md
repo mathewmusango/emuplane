@@ -3,12 +3,6 @@ sidebar_position: 2
 title: Running Docker
 ---
 
-<Tabs groupId="installation-shape" defaultValue="full">
-  <TabItem value="full" label="One image">
-
-The console and the gateway run in one process, on one port: the console and the
-control API under `/console` and `/api`, the emulator on `/`.
-
 ```bash
 cp .env.all.example .env.all
 docker compose --env-file .env.all -f docker-compose.all.yml up -d
@@ -19,12 +13,6 @@ store tables and is idempotent, so a restart does not repeat it. The console the
 on `127.0.0.1:4570/console` and the gateway on `127.0.0.1:4570`. Stop it with
 `docker compose --env-file .env.all -f docker-compose.all.yml down`; the named volumes
 keep the emulator's data.
-
-This is the default shape on Docker and Podman. The split-role images remain for the
-Helm charts; there is no compose file that runs them.
-
-  </TabItem>
-</Tabs>
 
 ## Authentication
 

@@ -25,7 +25,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 # gateway-only image does not have to carry them.
 import signed  # noqa: E402  (local module: the root-signed calls)
 import traffic  # noqa: E402  (local module: the gateway's bounded request record)
-from dynamo import DynamoError  # noqa: E402
+from dynamo import Dynamo, DynamoError  # noqa: E402
 from backends import profile  # noqa: E402
 from core.net import (  # noqa: F401,E402  (re-exported)
     CONTROL_PORT,
@@ -373,6 +373,39 @@ NODES: list[dict] = [
 ]
 
 
+CONTROL_KEY_PREFIX = "EP"
+
+
+def _deployment_token() -> str:
+    """The deployment's bearer token: `EP_API_TOKEN`, else the file `EP_API_TOKEN_FILE` names."""
+    token = os.environ.get("EP_API_TOKEN", "").strip()
+    if token:
+        return token
+    path = os.environ.get("EP_API_TOKEN_FILE", "").strip()
+    if not path:
+        return ""
+    try:
+        return Path(path).read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+
+
+def derived_control_secret(token: str, account_id: str) -> str:
+    """The control's signing secret for one account, derived from the deployment token."""
+    digest = hmac.new(
+        token.encode(), f"emuplane-control:{account_id}".encode(), hashlib.sha256
+    ).digest()
+    return base64.b32encode(digest).decode().rstrip("=")[:40]
+
+
+def control_key_pair(account_id: str) -> tuple[str, str]:
+    """The control's key pair for an account, from the deployment token and nothing else."""
+    token = _deployment_token()
+    if not token or not account_id:
+        return "", ""
+    return CONTROL_KEY_PREFIX + account_id, derived_control_secret(token, account_id)
+
+
 class Accounts:
     """Accounts are the tenancy boundary: one store row per account, its principals holding IAM keys."""
 
@@ -632,24 +665,24 @@ class Accounts:
         return ""
 
     def control_key(self, account_id: str) -> tuple[str, str]:
-        """The key pair the control signs with for this account, minted on first use."""
-        account = self.accounts.get(account_id)
-        if account is None:
-            return "", ""
-        held = account.get("control_key") or {}
-        if held.get("access_key_id") and held.get("secret_access_key"):
-            return held["access_key_id"], held["secret_access_key"]
-        alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
-        key_id = "AKIA" + "".join(secrets.choice(alphabet) for _ in range(16))
-        secret = "".join(secrets.choice(alphabet) for _ in range(40))
-        account["control_key"] = {"access_key_id": key_id, "secret_access_key": secret}
-        self._put(account)
-        return key_id, secret
+        """The key pair the control signs with for this account, derived from the deployment token."""
+        return control_key_pair(account_id)
 
     def credential_for_key(self, key_id: str) -> dict:
         """Who a key belongs to: the account, the secret, the principal, and whether it is the control's own."""
         if not key_id:
             return {}
+        if key_id.startswith(CONTROL_KEY_PREFIX):
+            account_id = key_id[len(CONTROL_KEY_PREFIX):]
+            token = _deployment_token()
+            if token and re.fullmatch(r"\d{12}", account_id):
+                return {
+                    "account": account_id,
+                    "secret": derived_control_secret(token, account_id),
+                    "control": True,
+                    "user": "root",
+                    "role": "root",
+                }
         for account in self.accounts.values():
             held = account.get("control_key") or {}
             if held.get("access_key_id") == key_id:
@@ -1141,7 +1174,7 @@ class _Lazy:
 
 DB = Store()
 ACCOUNTS = _Lazy(lambda: Accounts(DB))
-DB.key_provider = lambda account: ACCOUNTS.control_key(account)
+Dynamo.key_provider = staticmethod(control_key_pair)
 USERS = _Lazy(lambda: UserStore(DB))
 SETTINGS = _Lazy(lambda: Settings(DB))
 OWNERS = _Lazy(lambda: Owners(DB))
@@ -3155,22 +3188,35 @@ def identity(account: str, region: str) -> dict:
 STARTUP_WAIT_SECONDS = float(os.environ.get("EP_STARTUP_WAIT_SECONDS") or 60)
 
 
+def _wait_reason(exc: Exception) -> str:
+    """One line saying why the store is not ready, without an upstream XML body."""
+    if isinstance(exc, StoreNotProvisioned):
+        return "the store tables are not provisioned yet"
+    if isinstance(exc, DynamoError):
+        if exc.code == "ResourceNotFoundException":
+            return "the store tables are not provisioned yet"
+        return exc.code or "the store did not answer"
+    return str(exc).splitlines()[0][:120]
+
+
 def wait_for_store(deadline_seconds: float | None = None) -> None:
     """A container that starts beside its emulator waits for it, rather than exiting on the first refusal."""
     deadline = time.monotonic() + (
         STARTUP_WAIT_SECONDS if deadline_seconds is None else deadline_seconds
     )
+    last = ""
     while True:
         try:
             DB.verify_tables()
             return
-        except StoreNotProvisioned:
-            raise
-        except (OSError, DynamoError) as exc:
+        except (OSError, DynamoError, StoreNotProvisioned) as exc:
             if time.monotonic() >= deadline:
                 raise
             endpoint = getattr(getattr(DB, "dynamo", None), "endpoint", "") or "the store"
-            print(f"control: waiting for {endpoint}: {exc}", flush=True)
+            line = f"control: waiting for {endpoint}: {_wait_reason(exc)}"
+            if line != last:
+                print(line, flush=True)
+                last = line
             time.sleep(2)
 
 

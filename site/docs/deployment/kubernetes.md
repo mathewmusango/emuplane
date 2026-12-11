@@ -30,10 +30,18 @@ flowchart TD
 
 Charts install from the OCI registry at `oci://ghcr.io/mathewmusango/charts`. The same
 versions are also published to the Helm repository at
-`https://mathewmusango.github.io/emuplane/charts` if you prefer `helm repo add`. Pin a
-release with `--version X.Y.Z`. The repository is the single [Artifact Hub](https://artifacthub.io/packages/search?repo=emuplane)
-listing (`emuplane` and `ministack`), where each chart's README is its package page and the
-OCI copies carry the keyless cosign signature.
+[mathewmusango.github.io/emuplane/charts](https://mathewmusango.github.io/emuplane/charts).
+Pin a release with `--version X.Y.Z`.
+
+```bash
+helm repo add emuplane https://mathewmusango.github.io/emuplane/charts
+helm repo update
+```
+
+OCI is the primary distribution. The Helm repository — the one behind the
+[Artifact Hub](https://artifacthub.io/packages/search?repo=emuplane) listing (`emuplane` and
+`ministack`) — is the fallback when OCI cannot be used. Each chart's README is its package
+page, and the OCI copies carry the keyless cosign signature.
 
 Every chart ships a `values.schema.json`, so `helm install` refuses a value whose type
 contradicts the default instead of rendering a manifest the pod cannot use. The OCI
@@ -54,14 +62,14 @@ separate component chart to install.
 <Tabs groupId="k8s-component" defaultValue="emuplane">
   <TabItem value="emuplane" label="emuplane (control)">
 
+<Tabs groupId="k8s-method" defaultValue="helm">
+  <TabItem value="helm" label="Helm">
+
 ```bash
 helm install emuplane oci://ghcr.io/mathewmusango/charts/emuplane \
   --namespace emuplane --create-namespace \
   --set global.backend.host=ministack.ministack.svc.cluster.local:4566
 ```
-
-<Tabs groupId="k8s-method" defaultValue="helm">
-  <TabItem value="helm" label="Helm">
 
 `global.backend.host` is required — the chart has no emulator. Use `ministack:4566`
 when the emulator is in the same namespace. `--namespace` is the release namespace;
@@ -123,12 +131,26 @@ The Application installs the chart in `ministack` with dind, a headless Service 
   </TabItem>
 </Tabs>
 
+## The emulator's store
+
+The emulator's whole state — tables, accounts, buckets and objects — is the
+`data-ministack-0` PVC. A `helm upgrade` or an Argo CD sync restarts the pod, and the
+emulator writes its state on shutdown and reads it back on start, so an upgrade keeps it.
+
+A move to a different namespace does not: the PVC is namespace-scoped, so a new namespace
+starts an empty store, and deleting the namespace or the PVC does the same. Copy
+`/var/lib/ministack/state` (and `s3`, when objects matter) out of the old PVC first, or
+expect to sign up again.
+
 ## Bring your own ConfigMap, Secret and mail credentials
 
-The chart generates `<release>-config` and `<release>-secrets` from the values and mounts
-them in every workload. These switches replace them with resources you manage.
+The control chart generates `<release>-config` and `<release>-secrets` from the values and
+mounts them in every workload. These switches replace them with resources you manage. The
+emulator chart generates neither; its settings live in values and `extraEnv`.
 
-### Use a shared pair you already created
+### emuplane (control)
+
+#### Use a shared pair you already created
 
 ```yaml
 global:
@@ -159,6 +181,9 @@ non-secret settings, keyed by their environment names:
 | `EP_POLL_SECONDS` | `10` |
 | `TZ` | `UTC` |
 
+The console overrides `EP_STORE_URL` and `EP_BACKEND_URL` to empty and sets `EP_CLIENT_URL`
+to the gateway, so its own reads go through the gateway even when this pair is yours.
+
 The Secret carries the mail credentials:
 
 | Key | Example |
@@ -173,7 +198,7 @@ The Secret carries the mail credentials:
 `global.backend.host` and the other values still shape the workloads the chart renders; the
 pair only replaces the generated configuration.
 
-### Take the mail credentials from their own Secret
+#### Take the mail credentials from their own Secret
 
 `global.mail.existingSecret` mounts a Secret you own through `envFrom` and leaves every
 `EP_MAIL_*` key out of the shared Secret:
@@ -201,7 +226,7 @@ stringData:
 The keys are the environment names, so the pods receive exactly `EP_MAIL_HOST`,
 `EP_MAIL_PORT` and the rest.
 
-### Keep only the password in a Secret
+#### Keep only the password in a Secret
 
 When the rest of the relay settings are not secret, name a Secret and key holding the
 password; the chart mounts it as `EP_MAIL_PASSWORD` and keeps the other keys in its own
@@ -218,6 +243,36 @@ global:
 
 Set `existingSecret` or `passwordSecret`, not both: `existingSecret` replaces the whole mail
 block when it is present.
+
+### ministack (emulator)
+
+The emulator chart generates **no ConfigMap and no Secret of its own**. Its values render
+directly into the StatefulSet's environment, and `ministack.extraEnv` / `ministack.extraEnvFrom`
+are the only ways to add anything else:
+
+| Env | From values |
+| --- | --- |
+| `AUTH` | `ministack.auth.enabled` |
+| `USE_SSL` | `ministack.ssl.enabled` (`1` when true) |
+| `MINISTACK_HOST` | `exposure.host` when exposure is enabled, else `ministack.<namespace>.svc.cluster.local` |
+| `MINISTACK_SSL_CERT` / `MINISTACK_SSL_KEY` | `ministack.ssl.secretName`, mounted at `/etc/ministack/tls/tls.crt` and `tls.key` |
+| `GATEWAY_PORT` | fixed at `4566` — the emulator's listen port |
+
+The rest are fixed or come from a single value: `PERSIST_STATE=1`, `STATE_DIR`, `S3_PERSIST=1`,
+`S3_DATA_DIR`, `TZ` from `ministack.timezone`, and `DOCKER_HOST` with dind.
+
+```yaml
+ministack:
+  extraEnv:
+    - name: EXAMPLE_FLAG
+      value: "1"
+  extraEnvFrom:
+    - configMapRef:
+        name: extra
+```
+
+The StatefulSet sets `enableServiceLinks: false`, so a Service named `gateway` cannot inject
+its own `GATEWAY_PORT` over the emulator's listen port.
 
 ## Reach the console and gateway
 
@@ -380,8 +435,9 @@ block in `values.yaml`.
 The bootstrap Job creates the control's tables. Its name carries a hash of its inputs, so a
 new release runs it once and unchanged values keep it; under Argo CD it is
 `sync-wave: "1"`. It waits for the emulator's health endpoint, and the gateway waits for the
-emulator. The console reads its own tables from the emulator directly (`EP_STORE_URL`),
-while its client calls go through the gateway.
+emulator and for the tables. The console reaches the emulator only through the gateway
+([`EP_CLIENT_URL`](/docs/reference/configuration)), signed with the control key derived from
+`EP_API_TOKEN`; only the gateway and the bootstrap Job hold a direct route.
 
 ## What does not work
 

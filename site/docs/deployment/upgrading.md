@@ -22,60 +22,16 @@ volume and nothing on the host. **Replacing the container costs nothing**, which
 is also why rolling back costs nothing. See
 [Architecture](../concepts/architecture.md#the-control-plane-owns-the-rest).
 
+An upgrade keeps the emulator's store: the pod restarts and MiniStack saves and reloads
+its state. Moving the emulator to a new namespace, or deleting the namespace or its PVC,
+is not an upgrade — it starts an empty store.
+
 ## The procedure
 
 An upgrade moves the pin — the image tag or the chart version. Pick the runtime (and
 the shape inside Docker and Podman):
 
 <UpgradeMatrix />
-
-A deployment that pins the tag in its own overlay instead can point at a version
-directly, without waiting for a repository change:
-
-<Tabs groupId="upgrade-runtime" defaultValue="docker">
-  <TabItem value="docker" label="Docker">
-
-```yaml title="docker-compose.override.yml"
-services:
-  emuplane:
-    image: ghcr.io/mathewmusango/emuplane:0.14.0
-```
-
-```bash
-docker compose --env-file .env.all -f docker-compose.all.yml up -d
-```
-
-  </TabItem>
-  <TabItem value="podman" label="Podman">
-
-```yaml title="docker-compose.override.yml"
-services:
-  emuplane:
-    image: ghcr.io/mathewmusango/emuplane:0.14.0
-```
-
-```bash
-podman-compose --env-file .env.all -f docker-compose.all.yml up -d
-```
-
-  </TabItem>
-  <TabItem value="kubernetes" label="Kubernetes">
-
-```bash
-helm upgrade emuplane oci://ghcr.io/mathewmusango/charts/emuplane \
-  --version X.Y.Z \
-  --namespace emuplane --reuse-values \
-  --set web.image.tag=0.14.0-web \
-  --set gateway.image.tag=0.14.0-gateway \
-  --set bootstrap.image.tag=0.14.0-bootstrap
-```
-
-Replace `X.Y.Z` with the chart release you are moving to. The three role images carry the
-`-web`, `-gateway` and `-bootstrap` suffixes on the release, so the tag is set per workload.
-Under Argo CD, move the Application's `targetRevision` instead.
-
-  </TabItem>
-</Tabs>
 
 Both the bare tag and the `v`-prefixed one are pushed to the same digest, so a tag
 copied from the release page works as written. `latest`

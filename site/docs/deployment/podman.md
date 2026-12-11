@@ -3,9 +3,6 @@ sidebar_position: 3
 title: Running Podman
 ---
 
-<Tabs groupId="installation-shape" defaultValue="full">
-  <TabItem value="full" label="One image">
-
 Rootless Podman publishes the loopback port exactly as Docker does, and the image's
 healthcheck runs unprivileged. On an SELinux host a bind mount needs the `:Z` label — the
 local dev overlay that mounts the console and control source adds it for you.
@@ -19,12 +16,6 @@ The first-setup job runs once, before the console serves: it creates the emulato
 store tables and is idempotent, so a restart does not repeat it. Stop it with
 `podman-compose --env-file .env.all -f docker-compose.all.yml down`; the named volumes
 keep the emulator's data.
-
-The split-role images remain for the Helm charts; there is no compose file that runs
-them.
-
-  </TabItem>
-</Tabs>
 
 ## Authentication
 
@@ -97,11 +88,13 @@ cat /sys/fs/cgroup/user.slice/user-$(id -u).slice/user@$(id -u).service/cgroup.c
 
 After a fresh session the emulator container sees `cpuset` in its own
 `cgroup.controllers`, and `CreateCluster` starts a k3s container that stays up.
-That is as far as rootless Podman goes on this kind of host: the in-container
+That is as far as **rootless** Podman goes on this kind of host: the in-container
 kubelet then needs `KubeletInUserNamespace`, a nested overlay snapshotter, and a
 `kubepods` cgroup it can own, so no API server comes up and `kubectl` through the
-returned kubeconfig is not expected to work. A rootful Docker daemon has none of
-these constraints. What is and is not real in the record is on the
-[Limits](../reference/limits.md#eks-on-rootless-podman) page.
+returned kubeconfig is not expected to work. A **rootful Podman** session has none
+of these constraints, and neither does a rootful Docker daemon — the kubelet owns
+the cgroups and `CreateCluster` brings up a real API server. What is and is not
+real in the record is on the [Limits](../reference/limits.md#eks-on-rootless-podman)
+page.
 
 [compat]: https://podman-desktop.io/docs/migrating-from-docker/managing-docker-compatibility

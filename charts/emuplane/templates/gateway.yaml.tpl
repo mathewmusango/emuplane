@@ -97,6 +97,33 @@ spec:
                   raise SystemExit(1)
           securityContext:
 {{ toYaml $containerSecurityContext | indent 12 }}
+        - name: wait-for-store
+          image: "{{ $v.image.repository }}:{{ $v.image.tag }}"
+          envFrom:
+            - configMapRef:
+                name: {{ include "emuplane.configMapName" . }}
+            - secretRef:
+                name: {{ include "emuplane.secretName" . }}
+          command:
+            - python3
+            - -c
+            - |
+              import sys, time
+              sys.path.insert(0, "/app")
+              from core.store import Store
+              for attempt in range(1, 91):
+                  try:
+                      Store().verify_tables()
+                      print("wait-for-store: tables provisioned", flush=True)
+                      break
+                  except Exception as error:
+                      print(f"wait-for-store: attempt {attempt}: {error}", flush=True)
+                      time.sleep(2)
+              else:
+                  print("wait-for-store: tables still missing", file=sys.stderr, flush=True)
+                  raise SystemExit(1)
+          securityContext:
+{{ toYaml $containerSecurityContext | indent 12 }}
       containers:
         - name: gateway
           image: "{{ $v.image.repository }}:{{ $v.image.tag }}"
@@ -150,9 +177,20 @@ spec:
 {{ toYaml $containerSecurityContext | indent 12 }}
           resources:
 {{ toYaml $v.resources | indent 12 }}
+{{- $apiTokenSecret := dig "apiTokenSecret" (dict) ($.Values.global | default dict) }}
           volumeMounts:
             - name: tmp
               mountPath: /tmp
+{{- if $apiTokenSecret.name }}
+            - name: api-token
+              mountPath: {{ include "emuplane.apiTokenMount" . }}
+              readOnly: true
+{{- end }}
       volumes:
         - name: tmp
           emptyDir: {}
+{{- if $apiTokenSecret.name }}
+        - name: api-token
+          secret:
+            secretName: {{ $apiTokenSecret.name }}
+{{- end }}

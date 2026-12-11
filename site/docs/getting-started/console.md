@@ -9,13 +9,6 @@ instead of showing an empty table.
 
 ![The console home page: recently visited services, the welcome panel, usage and the two endpoints](/img/console/console-home.png)
 
-<figure>
-  <figcaption>Console Home is a grid of widgets, every one of them a read: the
-  services this account has opened, the account's resource counts, and the
-  addresses to point a CLI at. The instance's own readings — versions, backend,
-  emulator reachability and uptime — live on <b>About</b>, not here.</figcaption>
-</figure>
-
 ## The frame
 
 - **Region menu** (top bar) — sets the region every page acts in, and follows
@@ -27,9 +20,6 @@ instead of showing an empty table.
 - **Account menu** — the signed-in account's ID, name and alias, links to Account,
   Organization (the About page) and Security credentials, multi-session switching,
   and Sign out.
-
-Signing out is a real session revocation, and a wrong password is answered as a
-wrong password rather than as "your session expired".
 
 ## The menu is a short list, not an inventory
 

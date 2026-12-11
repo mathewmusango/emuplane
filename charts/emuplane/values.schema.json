@@ -967,7 +967,7 @@
           "type": "object"
         },
         "startupWaitSeconds": {
-          "default": 60,
+          "default": 180,
           "type": "integer"
         },
         "store": {

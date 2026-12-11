@@ -20,7 +20,10 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
     _body_buffer = None
 
     def log_message(self, fmt: str, *args) -> None:
-        print(f"control: {fmt % args}", flush=True)
+        line = fmt % args
+        if "/readyz" in line or "/health" in line:
+            return
+        print(f"control: {line}", flush=True)
 
     def _json(self, status: int, payload, cookie: str = "") -> None:
         body = json.dumps(payload, indent=2).encode()

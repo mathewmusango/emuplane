@@ -19,7 +19,8 @@ def _limited_account(control) -> str:
     return account_id
 
 
-def test_a_control_key_is_the_root_identity(control):
+def test_a_control_key_is_the_root_identity(control, monkeypatch):
+    monkeypatch.setenv("EP_API_TOKEN", "test-token")
     key, _secret = control.ACCOUNTS.control_key(ACCOUNT)
 
     record = control.ACCOUNTS.credential_for_key(key)
@@ -58,6 +59,7 @@ def test_the_console_signs_as_an_iam_user(control, monkeypatch):
 
 def test_a_root_session_still_signs_with_the_control_key(control, monkeypatch):
     monkeypatch.setenv("EP_GATEWAY_AUTH", "on")
+    monkeypatch.setenv("EP_API_TOKEN", "test-token")
     control_key, _secret = control.ACCOUNTS.control_key(ACCOUNT)
     seen: dict = {}
 
