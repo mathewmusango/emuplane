@@ -14,6 +14,8 @@ def test_the_tag_must_be_v_prefixed():
     assert "startsWith(github.event.pull_request.head.ref, 'release/v')" in text
     assert r"[[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]" in text
     assert "must look like vX.Y.Z" in text
+    # `persist-credentials: false` keeps the credential off the disk, so the push carries it.
+    assert "x-access-token:${GH_TOKEN}" in text
 
 
 def test_the_manual_path_checks_the_tag_shape():

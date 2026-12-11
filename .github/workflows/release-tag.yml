@@ -39,7 +39,8 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git tag --annotate "$tag" --message "Release $tag"
           python3 scripts/release/units.py --version "$tag" --check
-          git push origin "$tag"
+          # The checkout keeps the credential off the disk, so this one command carries it.
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$tag"
           # A GITHUB_TOKEN tag push starts no workflow, so dispatch both explicitly.
           gh workflow run docs.yml --ref "$tag"
           gh workflow run release.yml --ref "$tag"
