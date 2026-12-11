@@ -1191,31 +1191,27 @@ def seed_local_admin() -> None:
 
 
 def iam_request(account_id: str, action: str, **params) -> tuple[bool, str]:
+    """One IAM call, routed through the gateway exactly as the control's other emulator calls are.
+
+    In a split install `node["endpoint"]` can be an unreachable default (the console pod
+    leaves `EP_BACKEND_URL` empty), so dialing it directly fails with `Connection refused`.
+    `node_request` follows `EP_CLIENT_URL` to the gateway and signs with the control key.
+    """
     node = primary_node()
     if node is None:
         return False, "emulator is not registered"
     form = urlencode({"Action": action, "Version": "2010-05-08", **params}).encode()
-    url = urlsplit(node["endpoint"])
-    host = url_host(url)
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%d")
-    headers = {
-        "Host": host,
-        "Content-Type": "application/x-www-form-urlencoded",
-        "Content-Length": str(len(form)),
-        "Authorization": (
-            f"AWS4-HMAC-SHA256 Credential={account_id}/{stamp}/{DEFAULT_REGION}"
-            "/iam/aws4_request, SignedHeaders=host, Signature=local"
-        ),
-    }
-    conn = connection(url, 10)
-    try:
-        conn.request("POST", "/", body=form, headers=headers)
-        response = conn.getresponse()
-        return response.status == 200, response.read().decode(errors="replace")
-    except OSError as exc:
-        return False, str(exc)
-    finally:
-        conn.close()
+    status, body = node_request(
+        node,
+        "POST",
+        "/",
+        body=form,
+        timeout=10,
+        extra_headers={"Content-Type": "application/x-www-form-urlencoded"},
+        account=account_id,
+        service="iam",
+    )
+    return status == 200, body.decode(errors="replace")
 
 
 def _policy_grants_close(document: str) -> bool:
@@ -1859,6 +1855,7 @@ def node_request(
     timeout: float = 15,
     extra_headers: dict | None = None,
     account: str = "",
+    service: str = "s3",
 ) -> tuple[int, bytes]:
     """One call to the emulator's own routes, through this deployment's gateway when it has one."""
     gateway = gateway_endpoint()
@@ -1868,9 +1865,9 @@ def node_request(
     headers = {"Host": url_host(url)}
     if node.get("token"):
         headers["Authorization"] = f"Bearer {node['token']}"
-    elif gateway:
+    else:
         key, secret = ("", "")
-        if gateway_auth_enabled():
+        if gateway and gateway_auth_enabled():
             key, secret = ACCOUNTS.control_key(account or store_account())
         if key:
             split = urlsplit(path)
@@ -1884,12 +1881,14 @@ def node_request(
                     split.query,
                     body or b"",
                     store_region(),
-                    "s3",
+                    service,
                 )
             )
         else:
+            # No gateway (or no key): the account-id root marker, which the emulator
+            # accepts without a verified signature and routes by the service scope.
             headers["Authorization"] = signed.authorization(
-                "s3", account or store_account(), store_region()
+                service, account or store_account(), store_region()
             )
     if extra_headers:
         headers.update(extra_headers)
