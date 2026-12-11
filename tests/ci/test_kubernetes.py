@@ -937,7 +937,13 @@ def test_the_bearer_token_is_a_value_or_a_secret_never_a_config_map():
         "readOnly": True,
     } in container["volumeMounts"]
     assert {"name": "api-token", "secret": {"secretName": "api-token"}} in web["volumes"]
-    assert all(volume["name"] != "api-token" for volume in _deployment(mounted, "emuplane-gateway")["spec"]["template"]["spec"]["volumes"])
+    # The gateway derives its control key from the bearer token, so it mounts the same file.
+    gateway = _deployment(mounted, "emuplane-gateway")["spec"]["template"]["spec"]
+    assert {"name": "api-token", "secret": {"secretName": "api-token"}} in gateway["volumes"]
+    assert any(
+        mount["name"] == "api-token" and mount["mountPath"] == "/var/run/secrets/emuplane"
+        for mount in gateway["containers"][0]["volumeMounts"]
+    )
 
 
 def test_each_install_carries_its_methods():
