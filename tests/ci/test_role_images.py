@@ -1,9 +1,10 @@
 """The role images: one stage per microservice, published in step and built in CI.
 
 The split (`control/roles.py`, `--role`) is only real if the images that ship it come
-from the right stage and are actually built. CI used to build just the default target,
-so `web`, `gateway` and `bootstrap` were first built at tag time. These pins keep the
-Dockerfile, the release matrix and the Trivy build from drifting apart.
+from the right stage and are actually built. `web`, `gateway` and `bootstrap` used to be
+first built at tag time, so this pins that *some* CI job builds each of them: `trivy`
+builds the all-in-one it scans, and `role-smoke` builds the three roles on the paths that
+can change them.
 """
 
 from __future__ import annotations
@@ -17,7 +18,11 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent.parent
 DOCKERFILE = ROOT / "Dockerfile"
 RELEASE = ROOT / ".github" / "workflows" / "release.yml"
-TRIVY = ROOT / ".github" / "workflows" / "trivy.yml"
+# The jobs that build an image on a pull request or a push to main.
+CI_BUILDS = tuple(
+    ROOT / ".github" / "workflows" / name
+    for name in ("trivy.yml", "role-smoke.yml", "stack-smoke.yml")
+)
 
 # Each microservice, the stage it inherits, and the command it runs.
 ROLES = {
@@ -96,8 +101,18 @@ def test_the_artifacts_job_reads_every_role_image():
 
 
 def test_ci_builds_every_role_image():
-    text = _run_text(yaml.safe_load(TRIVY.read_text(encoding="utf-8"))["jobs"]["image"])
-    listed = _listed(text, "target")
-    assert listed == set(ROLES), (
-        f"CI builds {sorted(listed)}, the release publishes {sorted(ROLES)}"
+    """Across the jobs that build on a change, one of them builds each stage."""
+    targets: set[str] = set()
+    for path in CI_BUILDS:
+        document = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        for job in (document.get("jobs") or {}).values():
+            for step in job.get("steps") or []:
+                text = step.get("run") or ""
+                for single in re.finditer(r"--target\s+\"?(\w+)\"?", text):
+                    targets.add(single.group(1))
+                for loop in re.finditer(r"for\s+\w+\s+in\s+([^;]+);", text):
+                    targets.update(token.strip('"') for token in loop.group(1).split())
+    built = targets & set(ROLES)
+    assert built == set(ROLES), (
+        f"CI builds {sorted(built)}, the release publishes {sorted(ROLES)}"
     )
