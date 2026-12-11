@@ -32,8 +32,10 @@ from core.net import (  # noqa: F401,E402  (re-exported)
     GATEWAY_PORT,
     client_endpoint,
     connection,
+    control_token_value,
     gateway_auth_enabled,
     gateway_endpoint,
+    generated_control_token,
     store_account,
     store_region,
     url_host,
@@ -377,17 +379,8 @@ CONTROL_KEY_PREFIX = "EP"
 
 
 def _deployment_token() -> str:
-    """The deployment's bearer token: `EP_API_TOKEN`, else the file `EP_API_TOKEN_FILE` names."""
-    token = os.environ.get("EP_API_TOKEN", "").strip()
-    if token:
-        return token
-    path = os.environ.get("EP_API_TOKEN_FILE", "").strip()
-    if not path:
-        return ""
-    try:
-        return Path(path).read_text(encoding="utf-8").strip()
-    except OSError:
-        return ""
+    """The gateway's signing secret: the deployment's control token, or a process-local one."""
+    return control_token_value() or generated_control_token()
 
 
 def derived_control_secret(token: str, account_id: str) -> str:

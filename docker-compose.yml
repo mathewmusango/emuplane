@@ -28,6 +28,8 @@ x-emuplane: &emuplane
   EP_IMAGE_SIZE_CACHE_SECONDS: "${EP_IMAGE_SIZE_CACHE_SECONDS:-0}"
   # The control API's bearer token, supplied by the deployment.
   EP_API_TOKEN: "${EP_API_TOKEN:-}"
+  # The secret the gateway's control keys are derived from; empty takes a generated one.
+  EP_CONTROL_TOKEN: "${EP_CONTROL_TOKEN:-}"
   # Mail for the reset link; an empty host turns mail off.
   EP_MAIL_HOST: "${EP_MAIL_HOST:-}"
   EP_MAIL_PORT: "${EP_MAIL_PORT:-587}"

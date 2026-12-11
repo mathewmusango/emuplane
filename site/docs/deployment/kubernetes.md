@@ -244,6 +244,58 @@ global:
 Set `existingSecret` or `passwordSecret`, not both: `existingSecret` replaces the whole mail
 block when it is present.
 
+#### Keep the two tokens
+
+There are two independent tokens, and they do different jobs:
+
+| Token | Used by | Lands in |
+| --- | --- | --- |
+| `api` | the control API's bearer auth | hashed into the store at boot |
+| `control` | console signs, gateway verifies | never stored; keys are derived |
+
+Each block has the same shape:
+
+```yaml
+global:
+  tokens:
+    api:
+      mode: auto          # auto | manual
+      keySize: 32         # bytes, when auto
+      token: ""           # inline value, when manual
+      tokenSecret: ""     # an existing Secret, when manual
+      tokenKey: token     # the key inside tokenSecret
+    control:
+      mode: auto
+      keySize: 32
+```
+
+**`mode: auto` (default).** A Job runs at sync wave 1 and writes `<release>-tokens` with the
+`api` and `control` keys, generating each at `keySize` bytes. The Secret is not a Helm object:
+the Job creates it once and only adds a missing key, so an upgrade, a re-sync or a reinstall
+keeps the same token. Delete the Secret to rotate. The Job carries its own labels, so the
+per-workload NetworkPolicies do not select it; a namespace-wide default-deny must still allow
+the Kubernetes API server (Cilium: `toEntities: [kube-apiserver]`). The chart grants one
+ServiceAccount `get`/`update` on that one Secret and `create` on Secrets in the namespace
+(`create` cannot be scoped by name).
+
+**`mode: manual`.** Setting `token` puts the value inline in the shared Secret (never a
+ConfigMap); setting `tokenSecret`/`tokenKey` mounts a Secret you manage instead. Supplying a
+value or a Secret selects manual even if `mode` still says `auto`. In a split install the
+`control` token must be supplied or auto-generated: two processes with different values would
+verify each other's signatures as `SignatureDoesNotMatch`.
+
+```yaml
+global:
+  tokens:
+    api:
+      mode: manual
+      token: an-api-token
+    control:
+      mode: manual
+      tokenSecret: emuplane-control-token
+      tokenKey: token
+```
+
 ### ministack (emulator)
 
 The emulator chart generates **no ConfigMap and no Secret of its own**. Its values render
@@ -437,7 +489,9 @@ new release runs it once and unchanged values keep it; under Argo CD it is
 `sync-wave: "1"`. It waits for the emulator's health endpoint, and the gateway waits for the
 emulator and for the tables. The console reaches the emulator only through the gateway
 ([`EP_CLIENT_URL`](/docs/reference/configuration)), signed with the control key derived from
-`EP_API_TOKEN`; only the gateway and the bootstrap Job hold a direct route.
+`EP_CONTROL_TOKEN`; only the gateway and the bootstrap Job hold a direct route. The token Job is
+`sync-wave: "1"` too, so the Secret the console and the gateway mount exists before either pod
+starts.
 
 ## What does not work
 

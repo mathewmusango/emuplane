@@ -743,23 +743,6 @@
           },
           "type": "object"
         },
-        "apiToken": {
-          "default": "",
-          "type": "string"
-        },
-        "apiTokenSecret": {
-          "properties": {
-            "key": {
-              "default": "token",
-              "type": "string"
-            },
-            "name": {
-              "default": "",
-              "type": "string"
-            }
-          },
-          "type": "object"
-        },
         "appArmorProfile": {
           "default": "",
           "type": "string"
@@ -986,6 +969,53 @@
         "timezone": {
           "default": "UTC",
           "type": "string"
+        },
+        "tokens": {
+          "properties": {
+            "api": {
+              "properties": {
+                "keySize": {
+                  "default": 32,
+                  "type": "integer"
+                },
+                "mode": {
+                  "default": "auto",
+                  "type": "string"
+                },
+                "tokenKey": {
+                  "default": "token",
+                  "type": "string"
+                },
+                "tokenSecret": {
+                  "default": "",
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "control": {
+              "properties": {
+                "keySize": {
+                  "default": 32,
+                  "type": "integer"
+                },
+                "mode": {
+                  "default": "auto",
+                  "type": "string"
+                },
+                "tokenKey": {
+                  "default": "token",
+                  "type": "string"
+                },
+                "tokenSecret": {
+                  "default": "",
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            }
+          },
+          "type": "object"
         }
       },
       "type": "object"

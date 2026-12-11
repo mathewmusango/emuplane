@@ -9,6 +9,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+from core.net import control_token_value, gateway_auth_enabled
 from dynamo import DynamoError
 from store import Store
 from token_digest import digest
@@ -42,8 +43,24 @@ def configured() -> str:
         return ""
 
 
+def require_shared(role: str) -> None:
+    """Refuse a split install whose gateway authenticates but has no control token to sign with.
+
+    The console signs its emulator calls with a key derived from this token, and the gateway
+    verifies with the same one, so the two processes must share a value the deployment supplied.
+    A single-process (`all`) role derives and verifies in one process and needs none.
+    """
+    if role == "all" or not gateway_auth_enabled() or control_token_value():
+        return
+    raise SystemExit(
+        "control: EP_GATEWAY_AUTH is on but no EP_CONTROL_TOKEN or EP_CONTROL_TOKEN_FILE is set; "
+        "the web and gateway processes must share one control token "
+        "(the chart generates one unless global.tokens.control.mode is manual)"
+    )
+
+
 def apply(store: Store | None = None) -> str:
-    """Boot: hash the deployment's token into the store, which stays the single source of truth."""
+    """Boot: hash the deployment's API token into the store, which stays the single source of truth."""
     token = configured()
     if not token:
         return ""
