@@ -17,6 +17,35 @@ under `Unreleased`, and are the only part of this file written by hand.
 
 - Deployment documentation follows the served release and the runtime the reader selected ([#511](https://github.com/mathewmusango/emuplane/issues/511))
 
+## [v0.15.0] - 2026-12-11
+
+### Added
+
+- charts: OCI distribution and an honest Artifact Hub listing ([#542](https://github.com/mathewmusango/emuplane/issues/542)) ([7f8c5ec](https://github.com/mathewmusango/emuplane/commit/7f8c5ec73e0dd935b78c4e3c2bc4f3c818b5028e))
+- s3: preview objects by type, drop the Content tab, and add a parent row ([#551](https://github.com/mathewmusango/emuplane/issues/551)) ([7bdd639](https://github.com/mathewmusango/emuplane/commit/7bdd6391362f6dae1fb4df4c3fe7e2e1f8121974))
+- Add a read-only service catalogue ([#556](https://github.com/mathewmusango/emuplane/issues/556)) ([2a7ca4c](https://github.com/mathewmusango/emuplane/commit/2a7ca4c9d69728689e9233722d52db0846f97ea2))
+- Add Gateway exposure and generated values docs ([#558](https://github.com/mathewmusango/emuplane/issues/558)) ([02d2393](https://github.com/mathewmusango/emuplane/commit/02d2393dc20a7f686212e467441d0975014dd0d8))
+- Bearer token from a Secret (EP_API_TOKEN / EP_API_TOKEN_FILE) ([#577](https://github.com/mathewmusango/emuplane/issues/577)) ([9b7aac3](https://github.com/mathewmusango/emuplane/commit/9b7aac3741794c2b5e0c9d48343a1eda36eb8ac6))
+- Separate the API bearer token from the gateway control token ([#606](https://github.com/mathewmusango/emuplane/issues/606)) ([6047a83](https://github.com/mathewmusango/emuplane/commit/6047a8396d0742013bd60d1cbcd94e698ccf0653))
+
+### Changed
+
+- charts: one emuplane chart, Kubernetes microservices only ([#562](https://github.com/mathewmusango/emuplane/issues/562)) ([6415c6f](https://github.com/mathewmusango/emuplane/commit/6415c6fd087fc6df6bd98bfd46edb9a82880aacf))
+- The Helm charts always run the gateway behind the verifier ([#571](https://github.com/mathewmusango/emuplane/issues/571)) ([852eb00](https://github.com/mathewmusango/emuplane/commit/852eb0006ad01ce635ea0736aa3d88ce924c6828))
+- Expose one host: /, /control-api, /gateway ([#578](https://github.com/mathewmusango/emuplane/issues/578)) ([94764a3](https://github.com/mathewmusango/emuplane/commit/94764a3d7a225ac98988181b00f320064b8e4e0f))
+- Gateway is the brain for S3: MFA delete, owner audit, principal-signed console calls ([#580](https://github.com/mathewmusango/emuplane/issues/580)) ([a15ad6b](https://github.com/mathewmusango/emuplane/commit/a15ad6b9a24708f2ebd40840f84226307c803636))
+- Account: own the name, contact, colour and closure ([#584](https://github.com/mathewmusango/emuplane/issues/584)) ([ffe47a3](https://github.com/mathewmusango/emuplane/commit/ffe47a39dc687c48904dc9a839ac4fb6d6a3b78a))
+- Charts: keep emuplane and ministack independent with explicit policy defaults ([#595](https://github.com/mathewmusango/emuplane/issues/595)) ([61eb7fc](https://github.com/mathewmusango/emuplane/commit/61eb7fc1cf9a752d2da4adaedc8c2ce9da88a5db))
+
+### Fixed
+
+- Keep the current URL when the signed-in identity changes ([#292](https://github.com/mathewmusango/emuplane/issues/292)) ([804c857](https://github.com/mathewmusango/emuplane/commit/804c857f09cb7e0417587d66c1b536f50ba70158))
+- Read a bucket's real region and open objects inline ([#557](https://github.com/mathewmusango/emuplane/issues/557)) ([9f3c504](https://github.com/mathewmusango/emuplane/commit/9f3c5042b5d4a802f2da3ba23d6c73094e57ee7c))
+- Console links must stay under /console, and the account colour must be real ([#591](https://github.com/mathewmusango/emuplane/issues/591)) ([84ee56b](https://github.com/mathewmusango/emuplane/commit/84ee56bf14489a67d08aacee3a179c3cee5fb09f))
+- Console: land sign-up on /console and load the brand mark under the prefix ([#596](https://github.com/mathewmusango/emuplane/issues/596)) ([b88183b](https://github.com/mathewmusango/emuplane/commit/b88183bf5def488872de014db877bf2c1f5fa045))
+- IAM provisioning fails in the split: CreateUser dials the console's localhost ([#605](https://github.com/mathewmusango/emuplane/issues/605)) ([f136269](https://github.com/mathewmusango/emuplane/commit/f136269ba5446c9d3ad7fb44f396e5a9cba0b8f6))
+- docs: a burst of merges cancels the queued site deploy ([#611](https://github.com/mathewmusango/emuplane/issues/611)) ([be7b1a0](https://github.com/mathewmusango/emuplane/commit/be7b1a0f94138ce8b358a55d3032e2805ce51421))
+
 ## [v0.14.0] - 2026-12-05
 
 ### Added

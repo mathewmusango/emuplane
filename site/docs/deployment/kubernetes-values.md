@@ -73,7 +73,7 @@ beneath it. A full URL in a host value is used as-is.
 | `web.networkPolicy.cilium.ingress` | `[{"toPorts":[{"ports":[{"port":"4570","protocol":"TCP"}]}]}]` |
 | `web.networkPolicy.cilium.egress` | `[{"toEndpoints":[{"matchLabels":{"k8s:app.kubernetes.io/part-of":"emuplane","k8s:emuplane.io/role-gateway":"true"}}],"toPorts":[{"ports":[{"port":"4571","protocol":"TCP"}]}]}]` |
 | `web.image.repository` | `"ghcr.io/mathewmusango/emuplane"` |
-| `web.image.tag` | `"0.14.0-web"` |
+| `web.image.tag` | `"0.15.0-web"` |
 | `web.resources.requests.cpu` | `"100m"` |
 | `web.resources.requests.memory` | `"128Mi"` |
 | `web.resources.limits.cpu` | `"500m"` |
@@ -113,7 +113,7 @@ beneath it. A full URL in a host value is used as-is.
 | `gateway.networkPolicy.cilium.ingress` | `[{"toPorts":[{"ports":[{"port":"4571","protocol":"TCP"}]}]}]` |
 | `gateway.networkPolicy.cilium.egress` | `[{"toEndpoints":[{"matchLabels":{"k8s:app.kubernetes.io/part-of":"ministack","k8s:emuplane.io/role-emulator":"true"}}],"toPorts":[{"ports":[{"port":"4566","protocol":"TCP"}]}]}]` |
 | `gateway.image.repository` | `"ghcr.io/mathewmusango/emuplane"` |
-| `gateway.image.tag` | `"0.14.0-gateway"` |
+| `gateway.image.tag` | `"0.15.0-gateway"` |
 | `gateway.resources.requests.cpu` | `"50m"` |
 | `gateway.resources.requests.memory` | `"64Mi"` |
 | `gateway.resources.limits.cpu` | `"500m"` |
@@ -147,7 +147,7 @@ beneath it. A full URL in a host value is used as-is.
 | `bootstrap.podLabels` | `{}` |
 | `bootstrap.podAnnotations` | `{}` |
 | `bootstrap.image.repository` | `"ghcr.io/mathewmusango/emuplane"` |
-| `bootstrap.image.tag` | `"0.14.0-bootstrap"` |
+| `bootstrap.image.tag` | `"0.15.0-bootstrap"` |
 | `bootstrap.image.pullPolicy` | `"IfNotPresent"` |
 | `bootstrap.extraEnv` | `[]` |
 | `bootstrap.extraEnvFrom` | `[]` |
