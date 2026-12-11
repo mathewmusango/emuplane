@@ -69,7 +69,7 @@ describe('s3', () => {
     renderAt(<Resources />)
     await screen.findAllByText('General purpose buckets')
     expect(await screen.findByText('AWS Region')).toBeTruthy()
-    expect(screen.getByText('US East (N. Virginia)')).toBeTruthy()
+    expect(await screen.findByText('US East (N. Virginia)')).toBeTruthy()
     expect(screen.getAllByText('us-east-1').length).toBeGreaterThan(0)
   })
 
