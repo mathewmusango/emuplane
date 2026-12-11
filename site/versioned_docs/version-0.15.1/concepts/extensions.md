@@ -1,0 +1,66 @@
+---
+sidebar_position: 3
+title: Beyond the emulator
+---
+
+The emulator answers AWS APIs. Emuplane adds what an emulator has no opinion
+about: who is calling, which account a key belongs to, and which rules survive a
+restart. This page lists those additions — its counterpart is
+[Limits](../reference/limits.md), which lists what is deliberately *not* done.
+
+Every entry names **where the rule lives**. When it says *control*, the emulator
+knows nothing about it, so the rule is Emuplane's to keep and to document.
+
+| What | Where | How it shows |
+| --- | --- | --- |
+| Accounts, users, sessions | control | sign-in, and the `emuplane-accounts` / `-users` / `-sessions` tables |
+| **Account name, contact, colour and closure** | control | the Account page edits Emuplane's own record; the name defaults to *MiniStack Local Account*; closing suspends now and deletes after `EP_ACCOUNT_CLOSE_DAYS`, and only the root (or an IAM user explicitly granted `account:CloseAccount`) may close |
+| Access key → account | gateway | an issued `AKIA…` key resolves through IAM; a 12-digit key *is* the account |
+| Anonymous requests | gateway | `ListBuckets` with no resolvable key is `403 AccessDenied`, not the emulator's default-principal list |
+| Tenancy isolation | control API | a session cannot read or act on another account's resources |
+| Region opt-in | gateway + control | `us-east-1` is always on; a catalogue region is added to the account on first use, and a region outside the catalogue is `403 AccessDenied` at the gateway |
+| Bucket-name uniqueness | gateway | one `409 BucketAlreadyExists`, whichever account or region asks |
+| Name provenance | gateway + control | `emuplane-owners` records the principal behind a resource; the gateway writes the S3 create |
+| **MFA delete** | gateway | set and read on `PutBucketVersioning` / `GetBucketVersioning`; a version delete or a versioning change needs `x-amz-mfa`; the bucket cannot be deleted while it is on |
+| Control API and bearer token | control | the console and automation share one API; the token is minted inside the container |
+| **The ECR registry** | gateway | `/v2/…` is served at the gateway: the tenant and region are the first two path segments (`<account>/<region>/<repository>`), and the Basic credential is the password `aws ecr get-login-password` issues |
+| Bootstrap stack | control | `bootstrap/` applies the `emuplane` CloudFormation stack that creates the tables |
+
+## MFA delete, worked through
+
+MFA delete is the clearest example of the split, because the emulator implements
+the *field* and not the *rule*.
+
+1. `PutBucketVersioning` accepts `<MfaDelete>` and answers `200`.
+2. `GetBucketVersioning` never returns it, and no delete is ever refused.
+3. So the **gateway** keeps the flag on the bucket's claim: it persists it on a
+   successful `PutBucketVersioning` and injects `<MfaDelete>` into a
+   `GetBucketVersioning` response, so a client reads back what it set.
+4. A version delete or a versioning change without `x-amz-mfa` is `403`, and
+   `DeleteBucket` is refused while the flag is on.
+5. Enabling it **enables versioning in the same call**, because MFA delete only
+   exists on a versioned bucket.
+6. The console uses the same calls, signed as the signed-in principal.
+
+The two caveats — the code is not checked, and the gateway is the only place it
+is enforced — are on the [Limits](../reference/limits.md#mfa-delete) page.
+
+A test in `tests/control/test_parity.py` pins step 1 and 2 against the emulator
+itself. If MiniStack ever returns `MfaDelete`, that test fails: the right move is
+then to delete the control's flag, not to keep two answers.
+
+## The rule for adding one
+
+An addition is only worth keeping if it is **stated where it is enforced** and
+**documented where a user will look**:
+
+- the rule lives in exactly one component (gateway or control), never duplicated
+  in both;
+- the console labels the answer's source when it is not the emulator's;
+- a page here says what it adds, and a line in [Limits](../reference/limits.md)
+  says what it costs;
+- a parity test pins the emulator behaviour the addition stands on.
+
+Everything else the console shows is the emulator's own answer, read back rather
+than cached — including the parts that look like convenience, such as folder
+listings, `Load more objects` paging, creation dates and versioning state.

@@ -17,6 +17,13 @@ under `Unreleased`, and are the only part of this file written by hand.
 
 - Deployment documentation follows the served release and the runtime the reader selected ([#511](https://github.com/mathewmusango/emuplane/issues/511))
 
+## [v0.15.1] - 2026-12-11
+
+### Fixed
+
+- release: the tag-on-merge workflow cannot push the tag ([#614](https://github.com/mathewmusango/emuplane/issues/614)) ([38ea82a](https://github.com/mathewmusango/emuplane/commit/38ea82a9e2fd70f0c6f54a6acbd48aa366f98686))
+- release: a failed release can never be published again ([#616](https://github.com/mathewmusango/emuplane/issues/616)) ([aa37b46](https://github.com/mathewmusango/emuplane/commit/aa37b46b12395ffa543d9532d531e1ab26dba6eb))
+
 ## [v0.15.0] - 2026-12-11
 
 ### Added
