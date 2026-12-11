@@ -15,8 +15,11 @@ permissions:
   actions: read
 
 concurrency:
-  group: pages
-  cancel-in-progress: false
+  # The deploy serialises on one group; a pull request builds in its own, so a burst of
+  # release-plan updates cannot replace the queued main run (2026-12-11: three merges
+  # left the site undeployed while the pull-request runs took the group).
+  group: pages-${{ github.event_name == 'pull_request' && github.event.pull_request.number || 'deploy' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 defaults:
   run:
