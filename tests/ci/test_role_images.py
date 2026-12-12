@@ -49,6 +49,23 @@ def stages() -> dict[str, dict]:
     return found
 
 
+def test_the_version_file_lands_beside_state_py():
+    """`state.py` reads VERSION beside itself, so the Dockerfile must write it there.
+
+    The image copies `control/core` to `/app/core`; writing the version to `/app/VERSION`
+    instead makes `product_version()` fall back to `dev` in every deployment.
+    """
+    dockerfile = DOCKERFILE.read_text(encoding="utf-8")
+    copy = next(
+        line for line in dockerfile.splitlines()
+        if line.startswith("COPY") and line.endswith(" control/core /app/core")
+    )
+    assert copy.split()[-1] == "/app/core"
+    assert re.search(r"cp /app/VERSION /app/core/VERSION", dockerfile)
+    state = (ROOT / "control" / "core" / "state.py").read_text(encoding="utf-8")
+    assert 'VERSION_FILE = Path(__file__).resolve().parent / "VERSION"' in state
+
+
 def _jobs() -> dict:
     return yaml.safe_load(RELEASE.read_text(encoding="utf-8"))["jobs"]
 
