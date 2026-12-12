@@ -30,7 +30,7 @@
               "type": "string"
             },
             "tag": {
-              "default": "0.15.1-bootstrap",
+              "default": "0.15.2-bootstrap",
               "type": "string"
             }
           },
@@ -397,7 +397,7 @@
               "type": "string"
             },
             "tag": {
-              "default": "0.15.1-gateway",
+              "default": "0.15.2-gateway",
               "type": "string"
             }
           },
@@ -1066,7 +1066,7 @@
               "type": "string"
             },
             "tag": {
-              "default": "0.15.1-web",
+              "default": "0.15.2-web",
               "type": "string"
             }
           },

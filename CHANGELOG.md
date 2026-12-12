@@ -17,6 +17,13 @@ under `Unreleased`, and are the only part of this file written by hand.
 
 - Deployment documentation follows the served release and the runtime the reader selected ([#511](https://github.com/mathewmusango/emuplane/issues/511))
 
+## [v0.15.2] - 2026-12-12
+
+### Fixed
+
+- About reports dev: the version file is written where state.py does not read it ([#645](https://github.com/mathewmusango/emuplane/issues/645)) ([4d1a537](https://github.com/mathewmusango/emuplane/commit/4d1a537d6d511640605dc6a0aed2af80c1301be1))
+- Auto tokens write one Secret with two keys instead of a named Secret per token ([#647](https://github.com/mathewmusango/emuplane/issues/647)) ([ba57b77](https://github.com/mathewmusango/emuplane/commit/ba57b777b886845faa35c164db4144ddbbb778b9))
+
 ## [v0.15.1] - 2026-12-11
 
 ### Security
