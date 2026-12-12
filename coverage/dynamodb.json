@@ -7,10 +7,31 @@
   "console_service": "dynamodb",
   "intro": [
     "Every DynamoDB operation the emulator advertises, and what Emuplane does with it.",
-    "The console lists, creates, deletes, scans and puts items; queries, batches,",
-    "transactions, TTL, backups, tags and streaming destinations are reachable over the",
-    "wire and are exercised by the API tests."
+    "The console lists, creates and describes tables, reads and writes items by key,",
+    "runs batches, and edits TTL, point-in-time recovery and tags; transactions,",
+    "backups and streaming destinations are reachable over the wire and are exercised",
+    "by the API tests."
   ],
+  "gui": {
+    "ListTables": "DynamoDB page › Tables",
+    "CreateTable": "DynamoDB page › Create table",
+    "DescribeTable": "DynamoDB page › Table › Overview",
+    "DeleteTable": "DynamoDB page › Tables › Delete table",
+    "Scan": "DynamoDB page › Table › Explore items › Scan",
+    "Query": "DynamoDB page › Table › Explore items › Query",
+    "GetItem": "DynamoDB page › Table › Explore items › Get item",
+    "PutItem": "DynamoDB page › Table › Explore items › Put item",
+    "UpdateItem": "DynamoDB page › Table › Explore items › Update item",
+    "DeleteItem": "DynamoDB page › Table › Explore items › Delete",
+    "BatchWriteItem": "DynamoDB page › Table › Explore items › Batch write",
+    "DescribeTimeToLive": "DynamoDB page › Table › Settings",
+    "UpdateTimeToLive": "DynamoDB page › Table › Settings › Save TTL",
+    "DescribeContinuousBackups": "DynamoDB page › Table › Settings",
+    "UpdateContinuousBackups": "DynamoDB page › Table › Settings › Save recovery",
+    "ListTagsOfResource": "DynamoDB page › Table › Settings",
+    "TagResource": "DynamoDB page › Table › Settings › Add tag",
+    "UntagResource": "DynamoDB page › Table › Settings › Remove"
+  },
   "action_operations": {
     "list-tables": [
       "ListTables"
@@ -18,64 +39,90 @@
     "create-table": [
       "CreateTable"
     ],
+    "describe-table": [
+      "DescribeTable"
+    ],
     "delete-table": [
       "DeleteTable"
     ],
     "scan": [
       "Scan"
     ],
+    "query": [
+      "Query"
+    ],
+    "get-item": [
+      "GetItem"
+    ],
     "put-item": [
       "PutItem"
+    ],
+    "update-item": [
+      "UpdateItem"
+    ],
+    "delete-item": [
+      "DeleteItem"
+    ],
+    "batch-write-item": [
+      "BatchWriteItem"
+    ],
+    "describe-ttl": [
+      "DescribeTimeToLive"
+    ],
+    "update-ttl": [
+      "UpdateTimeToLive"
+    ],
+    "describe-pitr": [
+      "DescribeContinuousBackups"
+    ],
+    "update-pitr": [
+      "UpdateContinuousBackups"
+    ],
+    "list-tags": [
+      "ListTagsOfResource"
+    ],
+    "tag-resource": [
+      "TagResource"
+    ],
+    "untag-resource": [
+      "UntagResource"
     ]
   },
   "not_console": {
     "UpdateTable": "not a console action",
-    "DescribeTable": "not a console action",
-    "GetItem": "not a console action",
-    "DeleteItem": "not a console action",
-    "UpdateItem": "not a console action",
-    "Query": "not a console action",
-    "BatchWriteItem": "not a console action",
     "BatchGetItem": "not a console action",
     "TransactWriteItems": "not a console action",
     "TransactGetItems": "not a console action",
-    "DescribeTimeToLive": "not a console action",
-    "UpdateTimeToLive": "not a console action",
-    "DescribeContinuousBackups": "not a console action",
-    "UpdateContinuousBackups": "not a console action",
     "DescribeEndpoints": "not a console action",
-    "TagResource": "not a console action",
-    "UntagResource": "not a console action",
-    "ListTagsOfResource": "not a console action",
     "EnableKinesisStreamingDestination": "not a console action",
     "DisableKinesisStreamingDestination": "not a console action",
     "DescribeKinesisStreamingDestination": "not a console action",
     "UpdateKinesisStreamingDestination": "not a console action"
   },
   "covered": {
-    "CreateTable": "tests/control/test_dynamodb_operations.py",
-    "UpdateTable": "tests/control/test_dynamodb_operations.py",
-    "DeleteTable": "tests/control/test_dynamodb_operations.py",
-    "DescribeTable": "tests/control/test_dynamodb_operations.py",
+    "CreateTable": "tests/control/test_dynamodb_console.py",
+    "DescribeTable": "tests/control/test_dynamodb_console.py",
+    "DeleteTable": "tests/control/test_dynamodb_console.py",
     "ListTables": "tests/control/test_dynamodb_operations.py",
-    "PutItem": "tests/control/test_dynamodb_operations.py",
-    "GetItem": "tests/control/test_dynamodb_operations.py",
-    "DeleteItem": "tests/control/test_dynamodb_operations.py",
-    "UpdateItem": "tests/control/test_dynamodb_operations.py",
-    "Query": "tests/control/test_dynamodb_operations.py",
+    "PutItem": "tests/control/test_dynamodb_console.py",
+    "GetItem": "tests/control/test_dynamodb_console.py",
+    "DeleteItem": "tests/control/test_dynamodb_console.py",
+    "UpdateItem": "tests/control/test_dynamodb_console.py",
+    "Query": "tests/control/test_dynamodb_console.py",
     "Scan": "tests/control/test_dynamodb_operations.py",
-    "BatchWriteItem": "tests/control/test_dynamodb_operations.py",
+    "BatchWriteItem": "tests/control/test_dynamodb_console.py",
     "BatchGetItem": "tests/control/test_dynamodb_operations.py",
     "TransactWriteItems": "tests/control/test_dynamodb_operations.py",
     "TransactGetItems": "tests/control/test_dynamodb_operations.py",
-    "DescribeTimeToLive": "tests/control/test_dynamodb_operations.py",
-    "UpdateTimeToLive": "tests/control/test_dynamodb_operations.py",
-    "DescribeContinuousBackups": "tests/control/test_dynamodb_operations.py",
-    "UpdateContinuousBackups": "tests/control/test_dynamodb_operations.py",
+    "UpdateTable": "tests/control/test_dynamodb_operations.py",
+    "DescribeTimeToLive": "tests/control/test_dynamodb_console.py",
+    "UpdateTimeToLive": "tests/control/test_dynamodb_console.py",
+    "DescribeContinuousBackups": "tests/control/test_dynamodb_console.py",
+    "UpdateContinuousBackups": "tests/control/test_dynamodb_console.py",
     "DescribeEndpoints": "tests/control/test_dynamodb_operations.py",
-    "TagResource": "tests/control/test_dynamodb_operations.py",
-    "UntagResource": "tests/control/test_dynamodb_operations.py",
-    "ListTagsOfResource": "tests/control/test_dynamodb_operations.py",
+    "TagResource": "tests/control/test_dynamodb_console.py",
+    "UntagResource": "tests/control/test_dynamodb_console.py",
+    "ListTagsOfResource": "tests/control/test_dynamodb_console.py",
     "EnableKinesisStreamingDestination": "tests/control/test_dynamodb_operations.py",
     "DisableKinesisStreamingDestination": "tests/control/test_dynamodb_operations.py",
     "DescribeKinesisStreamingDestination": "tests/control/test_dynamodb_operations.py",

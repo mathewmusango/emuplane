@@ -11,6 +11,7 @@ import BucketDetail from './pages/BucketDetail'
 import AccessPoints from './pages/AccessPoints'
 import CreateAccessPoint from './pages/CreateAccessPoint'
 import { ECRCreate, ECRRegistry, ECRRepository, ECRRepositories } from './pages/ECR'
+import { DynamoDBCreate, DynamoDBTable, DynamoDBTables } from './pages/DynamoDB'
 import Account from './pages/Account'
 import SecurityCredentials from './pages/SecurityCredentials'
 import About from './pages/About'
@@ -49,6 +50,10 @@ export default function App() {
         <Route path="/ecr/create" element={<ECRCreate />} />
         <Route path="/ecr/registry" element={<ECRRegistry />} />
         <Route path="/ecr/repositories/:name" element={<ECRRepository />} />
+        {/* DynamoDB has its own pages: tables, Create table, and one table's tabs. */}
+        <Route path="/dynamodb/home" element={<DynamoDBTables />} />
+        <Route path="/dynamodb/create" element={<DynamoDBCreate />} />
+        <Route path="/dynamodb/tables/:name" element={<DynamoDBTable />} />
         <Route path="/iam/dashboard" element={<IAMSection section="dashboard" />} />
         <Route path="/iam/users" element={<IAMSection section="users" />} />
         <Route path="/iam/groups" element={<IAMSection section="groups" />} />

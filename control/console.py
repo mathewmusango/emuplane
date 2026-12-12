@@ -113,10 +113,164 @@ def _lambda_invoke(params, account, region, call, rest):
 
 
 def _put_item(params):
-    item = json.loads(params.get("ItemJson") or "{}")
+    return {"TableName": params["TableName"], "Item": _attributes(_document(params, "ItemJson"))}
+
+
+def _document(params, name):
+    """A JSON textarea as an object; an empty box is an empty object."""
+    text = str(params.get(name) or "").strip() or "{}"
+    value = json.loads(text)
+    if not isinstance(value, dict):
+        raise ValueError(f"{name} must be a JSON object")
+    return value
+
+
+def _typed(value):
+    """A console value in DynamoDB's typed form: strings, numbers and booleans are enough for a form."""
+    if isinstance(value, bool):
+        return {"BOOL": value}
+    if isinstance(value, (int, float)):
+        return {"N": str(value)}
+    return {"S": str(value)}
+
+
+def _attributes(raw):
+    return {name: _typed(value) for name, value in raw.items()}
+
+
+def _key_body(params):
     return {
         "TableName": params["TableName"],
-        "Item": {key: {"S": str(value)} for key, value in item.items()},
+        "Key": _attributes(_document(params, "KeyJson")),
+    }
+
+
+def _delete_item(params):
+    body = _key_body(params)
+    body["ReturnValues"] = "ALL_OLD"
+    return body
+
+
+def _update_item(params):
+    attributes = _document(params, "AttributesJson")
+    if not attributes:
+        raise ValueError("AttributesJson needs at least one attribute")
+    names = {f"#a{index}": name for index, name in enumerate(attributes)}
+    values = {f":a{index}": _typed(value) for index, value in enumerate(attributes.values())}
+    body = _key_body(params)
+    body["UpdateExpression"] = "SET " + ", ".join(
+        f"{name} = {value}" for name, value in zip(names, values)
+    )
+    body["ExpressionAttributeNames"] = names
+    body["ExpressionAttributeValues"] = values
+    body["ReturnValues"] = "ALL_NEW"
+    return body
+
+
+def _ddb_query(params):
+    attributes = _document(params, "KeyJson")
+    if not attributes:
+        raise ValueError("KeyJson needs at least one attribute")
+    names = {f"#k{index}": name for index, name in enumerate(attributes)}
+    values = {f":k{index}": _typed(value) for index, value in enumerate(attributes.values())}
+    body = {
+        "TableName": params["TableName"],
+        "KeyConditionExpression": " AND ".join(
+            f"{name} = {value}" for name, value in zip(names, values)
+        ),
+        "ExpressionAttributeNames": names,
+        "ExpressionAttributeValues": values,
+    }
+    if str(params.get("Limit", "")).strip():
+        body["Limit"] = int(params["Limit"])
+    return body
+
+
+def _batch_write(params):
+    items = json.loads(params.get("ItemsJson") or "[]")
+    keys = json.loads(params.get("DeleteKeysJson") or "[]")
+    if not isinstance(items, list) or not isinstance(keys, list):
+        raise ValueError("ItemsJson and DeleteKeysJson must be JSON arrays")
+    requests = [{"PutRequest": {"Item": _attributes(item)}} for item in items]
+    requests += [{"DeleteRequest": {"Key": _attributes(key)}} for key in keys]
+    return {"RequestItems": {params["TableName"]: requests}}
+
+
+def _enabled(params, name="Enabled"):
+    return str(params.get(name, "")).strip().lower() in ("true", "1", "yes", "on")
+
+
+def _time_to_live(params):
+    specification = {"Enabled": _enabled(params)}
+    if str(params.get("AttributeName", "")).strip():
+        specification["AttributeName"] = params["AttributeName"]
+    return {"TableName": params["TableName"], "TimeToLiveSpecification": specification}
+
+
+def _continuous_backups(params):
+    return {
+        "TableName": params["TableName"],
+        "PointInTimeRecoverySpecification": {
+            "PointInTimeRecoveryEnabled": _enabled(params)
+        },
+    }
+
+
+def _table_arn(params, account, region):
+    return str(params.get("TableArn") or "").strip() or (
+        f"arn:aws:dynamodb:{region}:{account}:table/{params['TableName']}"
+    )
+
+
+def _list_tags(params, account, region):
+    return {"ResourceArn": _table_arn(params, account, region)}
+
+
+def _tag_resource(params, account, region):
+    body = {
+        "ResourceArn": _table_arn(params, account, region),
+        "Tags": [
+            {"Key": key, "Value": str(value)}
+            for key, value in _document(params, "TagsJson").items()
+        ],
+    }
+    return body
+
+
+def _untag_resource(params, account, region):
+    keys = [key.strip() for key in str(params.get("TagKeys") or "").split(",") if key.strip()]
+    return {"ResourceArn": _table_arn(params, account, region), "TagKeys": keys}
+
+
+def _tagged(target, build):
+    """A tag call whose body names the table's ARN, which only the account and region can build."""
+
+    def run(params, account, region, call, s3):
+        status, text = call(
+            account, region, "dynamodb", target=target, body=build(params, account, region)
+        )
+        return 200 <= status < 300, status, text
+
+    return run
+
+
+def _create_table(params):
+    partition = params.get("PartitionKey") or "pk"
+    sort = str(params.get("SortKey") or "").strip()
+    definitions = [
+        {"AttributeName": partition, "AttributeType": params.get("PartitionKeyType") or "S"}
+    ]
+    schema = [{"AttributeName": partition, "KeyType": "HASH"}]
+    if sort:
+        definitions.append(
+            {"AttributeName": sort, "AttributeType": params.get("SortKeyType") or "S"}
+        )
+        schema.append({"AttributeName": sort, "KeyType": "RANGE"})
+    return {
+        "TableName": params["TableName"],
+        "BillingMode": "PAY_PER_REQUEST",
+        "AttributeDefinitions": definitions,
+        "KeySchema": schema,
     }
 
 
@@ -125,18 +279,6 @@ def _scan(params):
     if str(params.get("Limit", "")).strip():
         body["Limit"] = int(params["Limit"])
     return body
-
-
-def _create_table(params):
-    name = params.get("PartitionKey") or "pk"
-    return {
-        "TableName": params["TableName"],
-        "BillingMode": "PAY_PER_REQUEST",
-        "AttributeDefinitions": [
-            {"AttributeName": name, "AttributeType": params.get("PartitionKeyType") or "S"}
-        ],
-        "KeySchema": [{"AttributeName": name, "KeyType": "HASH"}],
-    }
 
 
 def _ecr_new_repository(params):
@@ -471,10 +613,23 @@ CATALOGUE: dict[str, dict] = {
                 "params": [
                     field("TableName", "Table name", True),
                     field("PartitionKey", "Partition key", False, default="pk"),
-                    field("PartitionKeyType", "Key type", False, default="S"),
+                    field("PartitionKeyType", "Partition key type", False, default="S"),
+                    field("SortKey", "Sort key (optional)"),
+                    field("SortKeyType", "Sort key type", False, default="S"),
                 ],
                 "run": _json(
                     "dynamodb", "DynamoDB_20120810.CreateTable", build=_create_table
+                ),
+            },
+            {
+                "id": "describe-table",
+                "label": "Describe table",
+                "cli": "aws dynamodb describe-table --table-name <name>",
+                "params": [field("TableName", "Table name", True)],
+                "run": _json(
+                    "dynamodb",
+                    "DynamoDB_20120810.DescribeTable",
+                    names=("TableName",),
                 ),
             },
             {
@@ -498,15 +653,207 @@ CATALOGUE: dict[str, dict] = {
                 "run": _json("dynamodb", "DynamoDB_20120810.Scan", build=_scan),
             },
             {
+                "id": "query",
+                "label": "Query by key",
+                "cli": "aws dynamodb query --table-name <name> --key-condition-expression …",
+                "params": [
+                    field("TableName", "Table name", True),
+                    field(
+                        "KeyJson",
+                        "Key (JSON object)",
+                        True,
+                        kind="textarea",
+                        placeholder='{"pk": "one"}',
+                    ),
+                    field("Limit", "Limit", False, kind="number"),
+                ],
+                "run": _json("dynamodb", "DynamoDB_20120810.Query", build=_ddb_query),
+            },
+            {
+                "id": "get-item",
+                "label": "Get item",
+                "cli": "aws dynamodb get-item --table-name <name> --key '{…}'",
+                "params": [
+                    field("TableName", "Table name", True),
+                    field(
+                        "KeyJson",
+                        "Key (JSON object)",
+                        True,
+                        kind="textarea",
+                        placeholder='{"pk": "one"}',
+                    ),
+                ],
+                "run": _json("dynamodb", "DynamoDB_20120810.GetItem", build=_key_body),
+            },
+            {
                 "id": "put-item",
                 "label": "Put item",
                 "cli": "aws dynamodb put-item --table-name … --item '{…}'",
                 "params": [
                     field("TableName", "Table name", True),
-                    field("ItemJson", "Item (JSON object)", True, kind="textarea",
-                          placeholder='{"pk": "one", "value": "hello"}'),
+                    field(
+                        "ItemJson",
+                        "Item (JSON object)",
+                        True,
+                        kind="textarea",
+                        placeholder='{"pk": "one", "value": "hello"}',
+                    ),
                 ],
                 "run": _json("dynamodb", "DynamoDB_20120810.PutItem", build=_put_item),
+            },
+            {
+                "id": "update-item",
+                "label": "Update item",
+                "cli": "aws dynamodb update-item --table-name … --key '{…}' --update-expression …",
+                "params": [
+                    field("TableName", "Table name", True),
+                    field(
+                        "KeyJson",
+                        "Key (JSON object)",
+                        True,
+                        kind="textarea",
+                        placeholder='{"pk": "one"}',
+                    ),
+                    field(
+                        "AttributesJson",
+                        "Attributes to set (JSON object)",
+                        True,
+                        kind="textarea",
+                        placeholder='{"value": "second"}',
+                    ),
+                ],
+                "run": _json(
+                    "dynamodb", "DynamoDB_20120810.UpdateItem", build=_update_item
+                ),
+            },
+            {
+                "id": "delete-item",
+                "label": "Delete item",
+                "cli": "aws dynamodb delete-item --table-name <name> --key '{…}'",
+                "destructive": True,
+                "params": [
+                    field("TableName", "Table name", True),
+                    field(
+                        "KeyJson",
+                        "Key (JSON object)",
+                        True,
+                        kind="textarea",
+                        placeholder='{"pk": "one"}',
+                    ),
+                ],
+                "run": _json(
+                    "dynamodb", "DynamoDB_20120810.DeleteItem", build=_delete_item
+                ),
+            },
+            {
+                "id": "batch-write-item",
+                "label": "Batch write items",
+                "cli": "aws dynamodb batch-write-item --request-items '{…}'",
+                "params": [
+                    field("TableName", "Table name", True),
+                    field(
+                        "ItemsJson",
+                        "Items to put (JSON array)",
+                        False,
+                        kind="textarea",
+                        placeholder='[{"pk": "one", "value": "hello"}]',
+                    ),
+                    field(
+                        "DeleteKeysJson",
+                        "Keys to delete (JSON array)",
+                        False,
+                        kind="textarea",
+                        placeholder='[{"pk": "old"}]',
+                    ),
+                ],
+                "run": _json(
+                    "dynamodb", "DynamoDB_20120810.BatchWriteItem", build=_batch_write
+                ),
+            },
+            {
+                "id": "describe-ttl",
+                "label": "Describe TTL",
+                "cli": "aws dynamodb describe-time-to-live --table-name <name>",
+                "params": [field("TableName", "Table name", True)],
+                "run": _json(
+                    "dynamodb",
+                    "DynamoDB_20120810.DescribeTimeToLive",
+                    names=("TableName",),
+                ),
+            },
+            {
+                "id": "update-ttl",
+                "label": "Update TTL",
+                "cli": "aws dynamodb update-time-to-live --table-name <name> …",
+                "params": [
+                    field("TableName", "Table name", True),
+                    field("AttributeName", "TTL attribute", False, default="expires_at"),
+                    field("Enabled", "Enabled", False, kind="boolean", default="true"),
+                ],
+                "run": _json(
+                    "dynamodb", "DynamoDB_20120810.UpdateTimeToLive", build=_time_to_live
+                ),
+            },
+            {
+                "id": "describe-pitr",
+                "label": "Describe point-in-time recovery",
+                "cli": "aws dynamodb describe-continuous-backups --table-name <name>",
+                "params": [field("TableName", "Table name", True)],
+                "run": _json(
+                    "dynamodb",
+                    "DynamoDB_20120810.DescribeContinuousBackups",
+                    names=("TableName",),
+                ),
+            },
+            {
+                "id": "update-pitr",
+                "label": "Update point-in-time recovery",
+                "cli": "aws dynamodb update-continuous-backups --table-name <name> …",
+                "params": [
+                    field("TableName", "Table name", True),
+                    field("Enabled", "Enabled", False, kind="boolean", default="true"),
+                ],
+                "run": _json(
+                    "dynamodb",
+                    "DynamoDB_20120810.UpdateContinuousBackups",
+                    build=_continuous_backups,
+                ),
+            },
+            {
+                "id": "list-tags",
+                "label": "List tags",
+                "cli": "aws dynamodb list-tags-of-resource --resource-arn <arn>",
+                "params": [field("TableName", "Table name", True)],
+                "run": _tagged(
+                    "DynamoDB_20120810.ListTagsOfResource", _list_tags
+                ),
+            },
+            {
+                "id": "tag-resource",
+                "label": "Tag table",
+                "cli": "aws dynamodb tag-resource --resource-arn <arn> --tags '[…]'",
+                "params": [
+                    field("TableName", "Table name", True),
+                    field(
+                        "TagsJson",
+                        "Tags (JSON object)",
+                        True,
+                        kind="textarea",
+                        placeholder='{"team": "platform"}',
+                    ),
+                ],
+                "run": _tagged("DynamoDB_20120810.TagResource", _tag_resource),
+            },
+            {
+                "id": "untag-resource",
+                "label": "Remove tags",
+                "cli": "aws dynamodb untag-resource --resource-arn <arn> --tag-keys <key>",
+                "destructive": True,
+                "params": [
+                    field("TableName", "Table name", True),
+                    field("TagKeys", "Tag keys (comma separated)", True),
+                ],
+                "run": _tagged("DynamoDB_20120810.UntagResource", _untag_resource),
             },
         ],
     },

@@ -212,6 +212,19 @@ emulator, and where each of those rules lives.
   on that page instead of as rows, and `tests/control/test_api.py` pins each
   against the emulator.
 
+## The DynamoDB console
+
+- Item forms take a **flat JSON object**: strings, numbers and booleans become `S`,
+  `N` and `BOOL`. Sets, maps, lists and binary values are written over the wire only.
+- A query matches the key attributes named in the form with equality; a sort-key
+  condition, a filter expression and an index selection are not offered.
+- An update writes with `SET` only — an attribute left out of the form is not removed —
+  and there is no `REMOVE`, `ADD` or `DELETE` clause.
+- `BatchGetItem`, the transaction calls, `UpdateTable`, `DescribeEndpoints` and the
+  four Kinesis streaming-destination operations have no page.
+- A scan is one page of up to 1000 items and the page shows no continuation cursor;
+  the form's `Limit` is passed through as it is.
+
 ## MFA delete
 
 MFA delete is implemented and enforced at the gateway: it is set and read through
