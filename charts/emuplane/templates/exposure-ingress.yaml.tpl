@@ -28,6 +28,7 @@ spec:
   tls:
     - hosts:
         - {{ $host | quote }}
+        - {{ printf "*.%s" $host | quote }}
       secretName: {{ include "emuplane.tls.secretName" . }}
 {{- end }}
   rules:
@@ -49,6 +50,17 @@ spec:
                 name: {{ include "emuplane.consoleService" . }}
                 port:
                   number: 4570
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "emuplane.gatewayService" . }}
+                port:
+                  number: 4571
+    # S3 Control names the account as a hostname prefix; only the gateway answers it.
+    - host: {{ printf "*.%s" $host | quote }}
+      http:
+        paths:
           - path: /
             pathType: Prefix
             backend:

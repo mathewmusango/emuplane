@@ -24,10 +24,22 @@ spec:
   tls:
     - hosts:
         - {{ .Values.exposure.host | quote }}
+        - {{ printf "*.%s" .Values.exposure.host | quote }}
       secretName: {{ $secretName | quote }}
 {{- end }}
   rules:
     - host: {{ .Values.exposure.host | quote }}
+      http:
+        paths:
+          - path: {{ $path | quote }}
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ printf "%s-api" .Release.Name }}
+                port:
+                  number: 4566
+    # S3 Control names the account as a hostname prefix; the emulator answers it there.
+    - host: {{ printf "*.%s" .Values.exposure.host | quote }}
       http:
         paths:
           - path: {{ $path | quote }}
