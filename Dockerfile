@@ -45,12 +45,14 @@ RUN --mount=type=cache,target=/root/.cache/pip,sharing=locked \
 
 # The version About reports, taken from the release the source is at: nothing in a deployment
 # types it. The release build passes no argument, so the newest CHANGELOG entry is baked in;
-# `--build-arg EP_VERSION=dev` says "a source build".
+# `--build-arg EP_VERSION=dev` says "a source build". `state.py` reads VERSION beside itself,
+# and this image copies `control/core` to `/app/core`, so the file must land there.
 ARG EP_VERSION=""
 COPY CHANGELOG.md /tmp/CHANGELOG.md
 RUN version="${EP_VERSION:-$(sed -n '/^## \[v\?[0-9][0-9.]*\]/ { s/^## \[v\?\([0-9][0-9.]*\)\].*/\1/; p; q; }' /tmp/CHANGELOG.md)}" \
-    && printf '%s\n' "${version:-dev}" > /app/VERSION \
-    && chown 10001:10001 /app/VERSION \
+    && mkdir -p /app/core \
+    && printf '%s\n' "${version:-dev}" | tee /app/VERSION > /app/core/VERSION \
+    && chown 10001:10001 /app/VERSION /app/core/VERSION \
     && rm /tmp/CHANGELOG.md
 
 # pip is dead weight at runtime: the one pinned dependency is installed above and stays.
