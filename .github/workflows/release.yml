@@ -138,7 +138,8 @@ jobs:
     permissions:
       contents: read
       packages: write
-    # One image per role; only the all-in-one carries the floating `latest` tag.
+    # One image per role, each with its own floating tag: `latest` for the all-in-one
+    # and `latest-<role>` for the rest, so no two builds race for one tag.
     strategy:
       fail-fast: false
       matrix:
@@ -148,14 +149,14 @@ jobs:
             latest: true
           - target: web
             suffix: "-web"
-            latest: false
+            latest: true
           - target: gateway
             suffix: "-gateway"
-            latest: false
+            latest: true
           - target: bootstrap
             suffix: "-bootstrap"
-            latest: false
-    uses: mathewmusango/my-workflows/.github/workflows/release-image-ghcr.yml@4dcc6c1afe50434e562beb1fd1b63e7f38d57ab3 # v2026.1211.2240Z
+            latest: true
+    uses: mathewmusango/my-workflows/.github/workflows/release-image-ghcr.yml@4371cedf3283d063b828095e09482e9f39a981c8 # v2026.1212.1425Z
     with:
       target: ${{ matrix.target }}
       tag_suffix: ${{ matrix.suffix }}
