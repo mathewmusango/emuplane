@@ -71,15 +71,19 @@ def test_the_release_plan_regenerates_the_chart_artifacts_before_freezing():
         assert write.index(script) < freeze, f"{script} runs after the freeze, which copies the page stale"
 
 
-def test_the_rewrite_covers_both_forms_and_keeps_the_suffix():
+def test_the_rewrite_covers_every_form_and_a_retired_suffix():
     text = (
         "`ghcr.io/mathewmusango/emuplane` / `0.13.0`\n"
+        "`ghcr.io/mathewmusango/emuplane/web` / `0.13.0`\n"
         "ghcr.io/mathewmusango/emuplane:v0.13.0-web\n"
+        "ghcr.io/mathewmusango/emuplane/web:v0.13.0\n"
         "ghcr.io/mathewmusango/emuplane:latest\n"
     )
     assert docs_tags.rewrite(text, "0.14.0") == (
         "`ghcr.io/mathewmusango/emuplane` / `0.14.0`\n"
+        "`ghcr.io/mathewmusango/emuplane/web` / `0.14.0`\n"
         "ghcr.io/mathewmusango/emuplane:0.14.0-web\n"
+        "ghcr.io/mathewmusango/emuplane/web:0.14.0\n"
         "ghcr.io/mathewmusango/emuplane:latest\n"
     )
 

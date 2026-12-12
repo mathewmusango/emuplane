@@ -134,28 +134,32 @@ jobs:
     permissions:
       contents: read
       packages: write
-    # One image per role, each with its own floating tag: `latest` for the all-in-one
-    # and `latest-<role>` for the rest, so no two builds race for one tag.
+    # One package per role, so each image owns its own `latest`: the all-in-one at
+    # the bare repo path, the roles beneath it (`/web`, `/gateway`, `/bootstrap`).
     strategy:
       fail-fast: false
       matrix:
         include:
           - target: all
-            suffix: ""
+            role: ""
+            image: ""
             latest: true
           - target: web
-            suffix: "-web"
+            role: web
+            image: /web
             latest: true
           - target: gateway
-            suffix: "-gateway"
+            role: gateway
+            image: /gateway
             latest: true
           - target: bootstrap
-            suffix: "-bootstrap"
+            role: bootstrap
+            image: /bootstrap
             latest: true
-    uses: mathewmusango/my-workflows/.github/workflows/release-image-ghcr.yml@cc00a76a9ea4ba9ceb1f8c73138c2e77ef0e34a0 # v2026.1212.1433Z
+    uses: mathewmusango/my-workflows/.github/workflows/release-image-ghcr.yml@179d0b19b301853ff0e907b645c50c6261ae61ec # v2026.1212.1621Z
     with:
       target: ${{ matrix.target }}
-      tag_suffix: ${{ matrix.suffix }}
+      image: ghcr.io/${{ github.repository }}${{ matrix.image }}
       latest: ${{ matrix.latest }}
       # The run is at the tag the guard validated; the reusable workflow checks out
       # its own ref rather than an input, so no caller can choose the code.
@@ -226,8 +230,8 @@ jobs:
       - name: Sign each image's digest, keyless
         run: |
           set -euo pipefail
-          for suffix in "" -web -gateway -bootstrap; do
-            ref="ghcr.io/${GITHUB_REPOSITORY}:${TAG#v}${suffix}"
+          for role in "" web gateway bootstrap; do
+            ref="ghcr.io/${GITHUB_REPOSITORY}${role:+/$role}:${TAG#v}"
             digest=$(docker buildx imagetools inspect "$ref" --format '{{.Manifest.Digest}}')
             cosign sign --yes "$ref@$digest"
           done
@@ -235,12 +239,12 @@ jobs:
         run: |
           set -euo pipefail
           : > refs.txt
-          for suffix in "" -web -gateway -bootstrap; do
-            ref="ghcr.io/${GITHUB_REPOSITORY}:${TAG#v}${suffix}"
+          for role in "" web gateway bootstrap; do
+            ref="ghcr.io/${GITHUB_REPOSITORY}${role:+/$role}:${TAG#v}"
             echo "$ref" >> refs.txt
             docker buildx imagetools inspect "$ref" \
               --format '{{json .SBOM}}' > sbom-attestation.json
-            SUFFIX="$suffix" python3 - <<'PY'
+            ROLE="$role" python3 - <<'PY'
           import json, os, pathlib, sys
 
           raw = pathlib.Path("sbom-attestation.json").read_text(encoding="utf-8").strip()
@@ -251,11 +255,13 @@ jobs:
               or next((value for key, value in data.items() if key.startswith("SPDX")), None)
           )
           if not spdx:
+              role = os.environ["ROLE"]
               sys.exit(
-                  f"{os.environ['SUFFIX'] or 'all'}: the image carries no SPDX attestation: "
+                  f"{role or 'all'}: the image carries no SPDX attestation: "
                   "was it built with sbom: true?"
               )
-          name = f"emuplane-{os.environ['TAG']}{os.environ['SUFFIX']}.spdx.json"
+          role = os.environ["ROLE"]
+          name = f"emuplane-{os.environ['TAG']}{f'-{role}' if role else ''}.spdx.json"
           pathlib.Path(name).write_text(json.dumps(spdx, indent=2) + "\n", encoding="utf-8")
           print(f"wrote {name}")
           PY
@@ -271,10 +277,10 @@ jobs:
           Emuplane ${version}: the compose files and their environment examples.
 
           Every stack here pins the images this release published:
-            ghcr.io/${GITHUB_REPOSITORY}:${version#v}            (all-in-one)
-            ghcr.io/${GITHUB_REPOSITORY}:${version#v}-web        (the console)
-            ghcr.io/${GITHUB_REPOSITORY}:${version#v}-gateway    (the gateway)
-            ghcr.io/${GITHUB_REPOSITORY}:${version#v}-bootstrap  (the first setup)
+            ghcr.io/${GITHUB_REPOSITORY}:${version#v}           (all-in-one)
+            ghcr.io/${GITHUB_REPOSITORY}/web:${version#v}       (the console)
+            ghcr.io/${GITHUB_REPOSITORY}/gateway:${version#v}   (the gateway)
+            ghcr.io/${GITHUB_REPOSITORY}/bootstrap:${version#v} (the first setup)
 
           The whole stack in one container, emulator included:
             cp .env.all.example .env.all

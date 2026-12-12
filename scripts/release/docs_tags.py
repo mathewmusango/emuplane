@@ -2,10 +2,11 @@
 """Point every concrete emuplane image tag in the working docs at one release.
 
 `release-plan` runs this before the docs freeze, so a page that names a release
-follows the version being cut. Two forms count:
+follows the version being cut. Three forms count:
 
     ghcr.io/mathewmusango/emuplane:0.14.0
-    `ghcr.io/mathewmusango/emuplane` / `0.14.0`     (the Helm-values table)
+    ghcr.io/mathewmusango/emuplane/web:0.14.0          (a role package)
+    `ghcr.io/mathewmusango/emuplane` / `0.14.0`        (the Helm-values table)
 
 `latest` and a placeholder are left alone.
 """
@@ -20,7 +21,8 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 DOCS = ROOT / "site" / "docs"
 
 IMAGE = re.compile(
-    r"(ghcr\.io/mathewmusango/emuplane)(`?)([ \t]*[:/][ \t]*)(`?)v?(\d+\.\d+\.\d+)"
+    r"(ghcr\.io/mathewmusango/emuplane(?:/(?:web|gateway|bootstrap))?)"
+    r"(`?)([ \t]*[:/][ \t]*)(`?)v?(\d+\.\d+\.\d+)"
 )
 
 
