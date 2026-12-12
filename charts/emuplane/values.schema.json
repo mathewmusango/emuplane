@@ -982,11 +982,11 @@
                   "default": "auto",
                   "type": "string"
                 },
-                "tokenKey": {
+                "secretKey": {
                   "default": "token",
                   "type": "string"
                 },
-                "tokenSecret": {
+                "secretName": {
                   "default": "",
                   "type": "string"
                 }
@@ -1003,11 +1003,11 @@
                   "default": "auto",
                   "type": "string"
                 },
-                "tokenKey": {
+                "secretKey": {
                   "default": "token",
                   "type": "string"
                 },
-                "tokenSecret": {
+                "secretName": {
                   "default": "",
                   "type": "string"
                 }

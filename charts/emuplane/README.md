@@ -61,8 +61,8 @@ To mount a ConfigMap/Secret you already manage, set `global.configMap.create: fa
 `global.secret.create: false` with the `name` of each; the [Kubernetes guide](https://mathewmusango.github.io/emuplane/docs/deployment/kubernetes/)
 lists their keys. `global.mail.existingSecret` does the same for the mail credentials alone.
 `global.tokens.api` and `global.tokens.control` are two independent credentials: each defaults
-to `mode: auto` (a Job generates a Secret once), or takes `token`/`tokenSecret` when you would
-rather manage it.
+to `mode: auto` (the Job writes `<release>-api-token` / `<release>-control-token` once), or takes
+`secretName`/`secretKey` when you would rather manage it.
 
 ## Uninstall
 

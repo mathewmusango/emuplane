@@ -177,32 +177,16 @@ spec:
 {{ toYaml $containerSecurityContext | indent 12 }}
           resources:
 {{ toYaml $v.resources | indent 12 }}
-{{- $autoSecret := include "emuplane.token.autoSecret" . }}
-{{- $controlAuto := eq (include "emuplane.token.auto" (dict "root" . "name" "control")) "true" }}
-{{- $controlSecret := dig "tokens" "control" "tokenSecret" "" ($.Values.global | default dict) }}
+{{- $controlSecret := include "emuplane.token.secretName" (dict "root" . "name" "control") }}
           volumeMounts:
             - name: tmp
               mountPath: /tmp
-{{- if and $autoSecret $controlAuto }}
-            - name: tokens-auto
-              mountPath: {{ include "emuplane.token.autoMount" . }}
-              readOnly: true
-{{- end }}
-{{- if $controlSecret }}
             - name: tokens-control
               mountPath: {{ include "emuplane.token.controlMount" . }}
               readOnly: true
-{{- end }}
       volumes:
         - name: tmp
           emptyDir: {}
-{{- if and $autoSecret $controlAuto }}
-        - name: tokens-auto
-          secret:
-            secretName: {{ $autoSecret }}
-{{- end }}
-{{- if $controlSecret }}
         - name: tokens-control
           secret:
             secretName: {{ $controlSecret }}
-{{- end }}

@@ -261,39 +261,39 @@ global:
     api:
       mode: auto          # auto | manual
       keySize: 32         # bytes, when auto
-      token: ""           # inline value, when manual
-      tokenSecret: ""     # an existing Secret, when manual
-      tokenKey: token     # the key inside tokenSecret
+      secretName: ""      # an existing Secret; selects manual
+      secretKey: token    # the key inside it
     control:
       mode: auto
       keySize: 32
 ```
 
-**`mode: auto` (default).** A Job runs at sync wave 1 and writes `<release>-tokens` with the
-`api` and `control` keys, generating each at `keySize` bytes. The Secret is not a Helm object:
-the Job creates it once and only adds a missing key, so an upgrade, a re-sync or a reinstall
-keeps the same token. Delete the Secret to rotate. The Job carries its own labels, so the
-per-workload NetworkPolicies do not select it; a namespace-wide default-deny must still allow
-the Kubernetes API server (Cilium: `toEntities: [kube-apiserver]`). The chart grants one
-ServiceAccount `get`/`update` on that one Secret and `create` on Secrets in the namespace
-(`create` cannot be scoped by name).
+**`mode: auto` (default).** A Job runs at sync wave 1 and writes one Secret per token:
+`<release>-api-token` and `<release>-control-token`, each with a single key, `token`, generated
+at `keySize` bytes. Neither is a Helm object: the Job creates them once and only fills a missing
+Secret, so an upgrade, a re-sync or a reinstall keeps the same token. Delete a Secret to rotate
+that token. The Job carries its own labels, so the per-workload NetworkPolicies do not select
+it; a namespace-wide default-deny must still allow the Kubernetes API server (Cilium:
+`toEntities: [kube-apiserver]`). The chart grants one ServiceAccount `get`/`update` on the two
+named Secrets and `create` on Secrets in the namespace (`create` cannot be scoped by name).
 
-**`mode: manual`.** Setting `token` puts the value inline in the shared Secret (never a
-ConfigMap); setting `tokenSecret`/`tokenKey` mounts a Secret you manage instead. Supplying a
-value or a Secret selects manual even if `mode` still says `auto`. In a split install the
-`control` token must be supplied or auto-generated: two processes with different values would
-verify each other's signatures as `SignatureDoesNotMatch`.
+**`mode: manual`.** Setting `secretName` mounts a Secret you manage, read at `secretKey`
+(default `token`). Supplying a Secret selects manual even if `mode` still says `auto`. A token
+value is never written into the chart's shared Secret or ConfigMap — only the file path is. In a
+split install both processes must read the same `control` Secret: two different values make each
+verify the other's signature as `SignatureDoesNotMatch`.
 
 ```yaml
 global:
   tokens:
     api:
       mode: manual
-      token: an-api-token
+      secretName: emuplane-api-token
+      secretKey: token
     control:
       mode: manual
-      tokenSecret: emuplane-control-token
-      tokenKey: token
+      secretName: emuplane-control-token
+      secretKey: token
 ```
 
 ### ministack (emulator)

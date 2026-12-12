@@ -24,12 +24,12 @@ beneath it. A full URL in a host value is used as-is.
 | --- | --- |
 | `global.tokens.api.mode` | `"auto"` |
 | `global.tokens.api.keySize` | `32` |
-| `global.tokens.api.tokenSecret` | `""` |
-| `global.tokens.api.tokenKey` | `"token"` |
+| `global.tokens.api.secretName` | `""` |
+| `global.tokens.api.secretKey` | `"token"` |
 | `global.tokens.control.mode` | `"auto"` |
 | `global.tokens.control.keySize` | `32` |
-| `global.tokens.control.tokenSecret` | `""` |
-| `global.tokens.control.tokenKey` | `"token"` |
+| `global.tokens.control.secretName` | `""` |
+| `global.tokens.control.secretKey` | `"token"` |
 | `global.appArmorProfile` | `""` |
 | `global.configMap.name` | `""` |
 | `global.configMap.create` | `true` |
