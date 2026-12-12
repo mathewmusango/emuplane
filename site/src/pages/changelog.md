@@ -4,6 +4,12 @@ description: Every release, and what it changed.
 hide_table_of_contents: false
 ---
 
+## [v0.15.3] - 2026-12-12
+
+### Fixed
+
+- The release races one shared latest tag across every role image ([#650](https://github.com/mathewmusango/emuplane/issues/650)) ([5acae87](https://github.com/mathewmusango/emuplane/commit/5acae879ea0ff49b78e4d9f09b514afdda2c1538))
+
 ## [v0.15.2] - 2026-12-12
 
 ### Fixed
