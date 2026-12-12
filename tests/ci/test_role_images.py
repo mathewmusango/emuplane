@@ -97,13 +97,14 @@ def test_the_release_publishes_one_image_per_role():
     legs = {leg["target"]: leg for leg in _jobs()["image"]["strategy"]["matrix"]["include"]}
     assert set(legs) == set(ROLES), f"the matrix builds {sorted(legs)}, not {sorted(ROLES)}"
     assert legs["all"]["suffix"] == ""
-    assert legs["all"]["latest"] is True
     for role in ("web", "gateway", "bootstrap"):
         assert legs[role]["suffix"] == f"-{role}"
-        assert legs[role]["latest"] is False
-    assert sum(1 for leg in legs.values() if leg["latest"]) == 1, (
-        "more than one image carries latest"
-    )
+    # Each image carries its own floating tag; `latest` belongs to the all-in-one only.
+    for role, leg in legs.items():
+        assert leg["latest"] is True, f"{role} must carry a floating tag"
+    floating = {"latest" + leg["suffix"] for leg in legs.values()}
+    assert len(floating) == len(legs), "two images would share a floating tag"
+    assert "latest" in floating
 
 
 def test_the_artifacts_job_reads_every_role_image():

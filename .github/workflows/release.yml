@@ -5,16 +5,10 @@ name: "CD: Release"
 on:
   push:
     tags: ["v*"]
-  # Also dispatchable by hand. `tag` publishes a tag whose push could not finish,
-  # because a failed release has no other route: the tag is immutable, and the
-  # workflow file that runs is the one in the tag's own tree.
+  # Also dispatchable by hand, always at the tag: `gh workflow run release.yml --ref v0.15.2`.
+  # A failed release has no other route: the tag is immutable, and the workflow file
+  # that runs is the one in the tag's own tree.
   workflow_dispatch:
-    inputs:
-      tag:
-        description: The vX.Y.Z tag to publish; defaults to the ref that triggered the run
-        required: false
-        type: string
-        default: ""
 
 permissions:
   contents: read
@@ -36,11 +30,13 @@ jobs:
     steps:
       - name: Resolve the tag
         id: resolve
-        env:
-          REQUESTED: ${{ inputs.tag }}
         run: |
           set -euo pipefail
-          tag="${REQUESTED:-$GITHUB_REF_NAME}"
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ "$GITHUB_REF_TYPE" != "tag" ]; then
+            echo "::error::dispatch the release at a tag: gh workflow run release.yml --ref vX.Y.Z"
+            exit 1
+          fi
+          tag="$GITHUB_REF_NAME"
           if ! [[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "::error::tag '$tag' must look like vX.Y.Z"
             exit 1
@@ -138,7 +134,8 @@ jobs:
     permissions:
       contents: read
       packages: write
-    # One image per role; only the all-in-one carries the floating `latest` tag.
+    # One image per role, each with its own floating tag: `latest` for the all-in-one
+    # and `latest-<role>` for the rest, so no two builds race for one tag.
     strategy:
       fail-fast: false
       matrix:
@@ -148,20 +145,20 @@ jobs:
             latest: true
           - target: web
             suffix: "-web"
-            latest: false
+            latest: true
           - target: gateway
             suffix: "-gateway"
-            latest: false
+            latest: true
           - target: bootstrap
             suffix: "-bootstrap"
-            latest: false
-    uses: mathewmusango/my-workflows/.github/workflows/release-image-ghcr.yml@4dcc6c1afe50434e562beb1fd1b63e7f38d57ab3 # v2026.1211.2240Z
+            latest: true
+    uses: mathewmusango/my-workflows/.github/workflows/release-image-ghcr.yml@cc00a76a9ea4ba9ceb1f8c73138c2e77ef0e34a0 # v2026.1212.1433Z
     with:
       target: ${{ matrix.target }}
       tag_suffix: ${{ matrix.suffix }}
       latest: ${{ matrix.latest }}
-      # Build the tag, not the dispatch ref: a recovery runs on `main`.
-      ref: ${{ needs.guard.outputs.tag }}
+      # The run is at the tag the guard validated; the reusable workflow checks out
+      # its own ref rather than an input, so no caller can choose the code.
       version: ${{ needs.guard.outputs.version }}
 
   release:
