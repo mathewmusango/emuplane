@@ -14,12 +14,16 @@ import FormField from '@cloudscape-design/components/form-field'
 import Header from '@cloudscape-design/components/header'
 import Input from '@cloudscape-design/components/input'
 import Modal from '@cloudscape-design/components/modal'
+import Pagination from '@cloudscape-design/components/pagination'
+import RadioGroup from '@cloudscape-design/components/radio-group'
 import Select from '@cloudscape-design/components/select'
 import SpaceBetween from '@cloudscape-design/components/space-between'
 import StatusIndicator from '@cloudscape-design/components/status-indicator'
+import Table from '@cloudscape-design/components/table'
 import Tabs from '@cloudscape-design/components/tabs'
 import Textarea from '@cloudscape-design/components/textarea'
 import Toggle from '@cloudscape-design/components/toggle'
+import { useCollection } from '@cloudscape-design/collection-hooks'
 
 import { api } from '../api'
 import ConsoleTable from '../components/ConsoleTable'
@@ -27,10 +31,23 @@ import { Shell } from '../components/Shell'
 import { useSession } from '../context'
 
 const KEY_TYPES = [
-  { label: 'String (S)', value: 'S' },
-  { label: 'Number (N)', value: 'N' },
-  { label: 'Binary (B)', value: 'B' },
+  { label: 'String', value: 'S' },
+  { label: 'Number', value: 'N' },
+  { label: 'Binary', value: 'B' },
 ]
+
+const TYPE_NAMES = {
+  S: 'String',
+  N: 'Number',
+  B: 'Binary',
+  BOOL: 'Boolean',
+  NULL: 'Null',
+  SS: 'String Set',
+  NS: 'Number Set',
+  BS: 'Binary Set',
+  L: 'List',
+  M: 'Map',
+}
 
 function useFlash() {
   const [flash, setFlash] = useState([])
@@ -57,11 +74,17 @@ function plain(value) {
   if ('BOOL' in value) return value.BOOL
   if ('NULL' in value) return null
   if ('SS' in value) return value.SS.join(', ')
-  if ('NS' in value) return value.NS.join(', ')
+  if ('NS' in value) return value.NS.map(Number).join(', ')
   if ('L' in value) return `[${value.L.length} items]`
   if ('M' in value) return '{map}'
+  if ('B' in value) return '(binary)'
   return JSON.stringify(value)
 }
+
+const typeOf = (value) =>
+  value && typeof value === 'object' && !Array.isArray(value)
+    ? TYPE_NAMES[Object.keys(value)[0]] || 'Value'
+    : 'Value'
 
 const show = (value) => (value === null ? 'null' : String(value ?? ''))
 
@@ -77,7 +100,28 @@ const keySchema = (table) => table?.KeySchema || []
 
 const keyNames = (table) => keySchema(table).map((entry) => entry.AttributeName)
 
+const indexName = (index) => index.IndexName || index.LocalSecondaryIndexName
+
+const indexKeys = (index, table) => {
+  const typeOfKey = (key) =>
+    table?.AttributeDefinitions?.find((entry) => entry.AttributeName === key?.AttributeName)
+      ?.AttributeType || 'S'
+  const partition = (index.KeySchema || []).find((entry) => entry.KeyType === 'HASH')
+  const sort = (index.KeySchema || []).find((entry) => entry.KeyType === 'RANGE')
+  return {
+    partition: partition ? `${partition.AttributeName} (${typeOfKey(partition)})` : '\u2014',
+    sort: sort ? `${sort.AttributeName} (${typeOfKey(sort)})` : '\u2014',
+  }
+}
+
 const failed = (answer, what) => `Could not ${what}: ${answer?.error || `HTTP ${answer?.status}`}.`
+
+const sizeText = (bytes) => {
+  if (bytes === undefined || bytes === null) return '\u2014'
+  if (bytes < 1024) return `${bytes} bytes`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
 
 export function DynamoDBTables() {
   const navigate = useNavigate()
@@ -91,7 +135,32 @@ export function DynamoDBTables() {
     setLoading(true)
     try {
       const answer = await api.browse(account, region, 'dynamodb')
-      setRows(answer.resources || [])
+      const listed = answer.resources || []
+      const described = await Promise.all(
+        listed.map(async (row) => {
+          const seen = await api.exec(
+            {
+              account,
+              region: row.region || region,
+              service: 'dynamodb',
+              operation: 'describe-table',
+              params: { TableName: row.name },
+            },
+            { keepErrors: true },
+          )
+          const table = answerBody(seen).Table || {}
+          return {
+            ...row,
+            billing: table.BillingModeSummary?.BillingMode || 'PROVISIONED',
+            indexes:
+              (table.GlobalSecondaryIndexes || []).length +
+              (table.LocalSecondaryIndexes || []).length,
+            count: table.ItemCount ?? 0,
+            size: table.TableSizeBytes ?? 0,
+          }
+        }),
+      )
+      setRows(described)
       setError('')
     } catch (err) {
       setError(err.message)
@@ -167,11 +236,33 @@ export function DynamoDBTables() {
                 sortingField: 'name',
               },
               {
-                id: 'region',
-                header: 'Region',
-                cell: (item) => item.region || region,
-                sortingField: 'region',
-                width: 220,
+                id: 'billing',
+                header: 'Capacity mode',
+                cell: (item) =>
+                  item.billing === 'PAY_PER_REQUEST' ? 'On-demand' : 'Provisioned',
+                sortingField: 'billing',
+                width: 150,
+              },
+              {
+                id: 'indexes',
+                header: 'Indexes',
+                cell: (item) => item.indexes,
+                sortingField: 'indexes',
+                width: 100,
+              },
+              {
+                id: 'count',
+                header: 'Item count',
+                cell: (item) => item.count,
+                sortingField: 'count',
+                width: 130,
+              },
+              {
+                id: 'size',
+                header: 'Total size',
+                cell: (item) => sizeText(item.size),
+                sortingValue: (item) => item.size,
+                width: 140,
               },
             ]}
             header={<Header counter={`(${rows.length})`}>Tables</Header>}
@@ -313,7 +404,7 @@ export function DynamoDBCreate() {
                   </FormField>
                 </ColumnLayout>
                 <Box color="text-body-secondary">
-                  Billing mode is pay-per-request, the only mode this emulator offers.
+                  Billing mode is on-demand, the only mode this emulator offers.
                 </Box>
               </SpaceBetween>
             </Container>
@@ -331,7 +422,7 @@ export function DynamoDBTable() {
   const [searchParams] = useSearchParams()
   const { account, region: sessionRegion } = useSession()
   const region = searchParams.get('region') || sessionRegion
-  const [tab, setTab] = useState('overview')
+  const [tab, setTab] = useState('settings')
   const [flash, addFlash] = useFlash()
   const [loading, setLoading] = useState(true)
   const [table, setTable] = useState(null)
@@ -405,6 +496,9 @@ export function DynamoDBTable() {
           <Button onClick={() => navigate(`/dynamodb/home?region=${region}`)}>
             Back to tables
           </Button>
+          <Button variant="primary" onClick={() => setTab('explore')}>
+            Explore table items
+          </Button>
         </SpaceBetween>
       }
     >
@@ -446,23 +540,6 @@ export function DynamoDBTable() {
             onChange={({ detail }) => setTab(detail.activeTabId)}
             tabs={[
               {
-                id: 'overview',
-                label: 'Overview',
-                content: <Overview table={table} loading={loading} />,
-              },
-              {
-                id: 'items',
-                label: 'Explore items',
-                content: (
-                  <Items
-                    table={table}
-                    exec={exec}
-                    addFlash={addFlash}
-                    loading={loading}
-                  />
-                ),
-              },
-              {
                 id: 'settings',
                 label: 'Settings',
                 content: (
@@ -474,8 +551,21 @@ export function DynamoDBTable() {
                     exec={exec}
                     addFlash={addFlash}
                     reload={load}
+                    loading={loading}
                   />
                 ),
+              },
+              {
+                id: 'explore',
+                label: 'Explore items',
+                content: (
+                  <Items table={table} exec={exec} addFlash={addFlash} loading={loading} />
+                ),
+              },
+              {
+                id: 'indexes',
+                label: 'Indexes',
+                content: <Indexes table={table} loading={loading} />,
               },
             ]}
           />
@@ -485,91 +575,380 @@ export function DynamoDBTable() {
   )
 }
 
-function Overview({ table, loading }) {
-  if (!table) {
-    return <Container>{loading ? 'Reading the table…' : 'No table to describe.'}</Container>
+function Settings({ table, ttl, pitr, tags, exec, addFlash, reload, loading }) {
+  const [ttlOn, setTtlOn] = useState(Boolean(ttl?.TimeToLiveStatus === 'ENABLED'))
+  const [ttlAttribute, setTtlAttribute] = useState(ttl?.AttributeName || 'expires_at')
+  const [recoveryOn, setRecoveryOn] = useState(
+    Boolean(pitr?.PointInTimeRecoveryStatus === 'ENABLED'),
+  )
+  const [tagging, setTagging] = useState(false)
+  const [tagKey, setTagKey] = useState('')
+  const [tagValue, setTagValue] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    setTtlOn(Boolean(ttl?.TimeToLiveStatus === 'ENABLED'))
+    setTtlAttribute(ttl?.AttributeName || 'expires_at')
+  }, [ttl])
+
+  useEffect(() => {
+    setRecoveryOn(Boolean(pitr?.PointInTimeRecoveryStatus === 'ENABLED'))
+  }, [pitr])
+
+  if (!table) return <Container>{loading ? 'Reading the table…' : 'No table to describe.'}</Container>
+
+  const saveTtl = async () => {
+    setBusy(true)
+    try {
+      const answer = await exec('update-ttl', {
+        Enabled: String(ttlOn),
+        AttributeName: ttlAttribute,
+      })
+      if (answer.ok) {
+        addFlash('success', 'Time to live saved.')
+        reload()
+      } else {
+        addFlash('error', failed(answer, 'save time to live'))
+      }
+    } finally {
+      setBusy(false)
+    }
   }
-  const indexes = [...(table.GlobalSecondaryIndexes || []), ...(table.LocalSecondaryIndexes || [])]
+
+  const saveRecovery = async () => {
+    setBusy(true)
+    try {
+      const answer = await exec('update-pitr', { Enabled: String(recoveryOn) })
+      if (answer.ok) {
+        addFlash('success', 'Point-in-time recovery saved.')
+        reload()
+      } else {
+        addFlash('error', failed(answer, 'save point-in-time recovery'))
+      }
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const addTag = async () => {
+    setBusy(true)
+    try {
+      const answer = await exec('tag-resource', {
+        TagsJson: JSON.stringify({ [tagKey.trim()]: tagValue }),
+      })
+      if (answer.ok) {
+        addFlash('success', `Tag ${tagKey.trim()} added.`)
+        setTagging(false)
+        setTagKey('')
+        setTagValue('')
+        reload()
+      } else {
+        addFlash('error', failed(answer, 'tag the table'))
+      }
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const removeTag = async (key) => {
+    setBusy(true)
+    try {
+      const answer = await exec('untag-resource', { TagKeys: key })
+      if (answer.ok) {
+        addFlash('success', `Tag ${key} removed.`)
+        reload()
+      } else {
+        addFlash('error', failed(answer, 'remove the tag'))
+      }
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const partition = keySchema(table).find((entry) => entry.KeyType === 'HASH')
+  const sort = keySchema(table).find((entry) => entry.KeyType === 'RANGE')
+  const typeOfKey = (key) =>
+    table.AttributeDefinitions?.find((entry) => entry.AttributeName === key?.AttributeName)
+      ?.AttributeType || ''
+  const average = table.ItemCount
+    ? Math.round((table.TableSizeBytes || 0) / table.ItemCount)
+    : 0
+
   return (
     <SpaceBetween size="l">
-      <Container header={<Header variant="h2">Table details</Header>}>
-        <ColumnLayout columns={3} variant="text-grid">
+      <Container header={<Header variant="h2">General information</Header>}>
+        <ColumnLayout columns={4} variant="text-grid">
           <div>
-            <Box variant="awsui-key-label">Status</Box>
+            <Box variant="awsui-key-label">Partition key</Box>
+            <Box>
+              {partition ? `${partition.AttributeName} (${typeOfKey(partition)})` : '\u2014'}
+            </Box>
+          </div>
+          <div>
+            <Box variant="awsui-key-label">Sort key</Box>
+            <Box>{sort ? `${sort.AttributeName} (${typeOfKey(sort)})` : 'None'}</Box>
+          </div>
+          <div>
+            <Box variant="awsui-key-label">Capacity mode</Box>
+            <Box>
+              {table.BillingModeSummary?.BillingMode === 'PAY_PER_REQUEST'
+                ? 'On-demand'
+                : 'Provisioned'}
+            </Box>
+          </div>
+          <div>
+            <Box variant="awsui-key-label">Table status</Box>
             <StatusIndicator type={table.TableStatus === 'ACTIVE' ? 'success' : 'in-progress'}>
               {table.TableStatus}
             </StatusIndicator>
           </div>
           <div>
-            <Box variant="awsui-key-label">Billing mode</Box>
-            <Box>{table.BillingModeSummary?.BillingMode || 'PROVISIONED'}</Box>
-          </div>
-          <div>
-            <Box variant="awsui-key-label">Items</Box>
+            <Box variant="awsui-key-label">Item count</Box>
             <Box>{table.ItemCount ?? 0}</Box>
           </div>
           <div>
             <Box variant="awsui-key-label">Table size</Box>
-            <Box>{table.TableSizeBytes ?? 0} bytes</Box>
+            <Box>{sizeText(table.TableSizeBytes)}</Box>
           </div>
           <div>
-            <Box variant="awsui-key-label">Created</Box>
-            <Box>{table.CreationDateTime || '\u2014'}</Box>
+            <Box variant="awsui-key-label">Average item size</Box>
+            <Box>{average} bytes</Box>
           </div>
           <div>
-            <Box variant="awsui-key-label">Stream</Box>
-            <Box>{table.LatestStreamArn || 'None'}</Box>
+            <Box variant="awsui-key-label">Point-in-time recovery</Box>
+            <Box>{pitr?.PointInTimeRecoveryStatus === 'ENABLED' ? 'On' : 'Off'}</Box>
           </div>
         </ColumnLayout>
+        <Box margin={{ top: 'm' }}>
+          <Box variant="awsui-key-label">Amazon Resource Name (ARN)</Box>
+          <span className="mono">{table.TableArn || '\u2014'}</span>
+        </Box>
       </Container>
 
-      <Container header={<Header variant="h2">Keys</Header>}>
-        <SpaceBetween size="xs">
-          {keySchema(table).map((key) => {
-            const type =
-              table.AttributeDefinitions?.find(
-                (entry) => entry.AttributeName === key.AttributeName,
-              )?.AttributeType || ''
-            return (
-              <Box key={key.AttributeName}>
-                <span className="mono">{key.AttributeName}</span>{' '}
-                <Box variant="span" color="text-body-secondary">
-                  {key.KeyType === 'HASH' ? 'partition key' : 'sort key'} · {type}
-                </Box>
-              </Box>
-            )
-          })}
+      <Container header={<Header variant="h2">Read/write capacity</Header>}>
+        <ColumnLayout columns={3} variant="text-grid">
+          <div>
+            <Box variant="awsui-key-label">Capacity mode</Box>
+            <Box>
+              {table.BillingModeSummary?.BillingMode === 'PAY_PER_REQUEST'
+                ? 'On-demand'
+                : 'Provisioned'}
+            </Box>
+          </div>
+          <div>
+            <Box variant="awsui-key-label">Read request units</Box>
+            <Box>{table.ProvisionedThroughput?.ReadCapacityUnits ?? '\u2014'}</Box>
+          </div>
+          <div>
+            <Box variant="awsui-key-label">Write request units</Box>
+            <Box>{table.ProvisionedThroughput?.WriteCapacityUnits ?? '\u2014'}</Box>
+          </div>
+        </ColumnLayout>
+        {table.StreamSpecification?.StreamEnabled && (
+          <Box margin={{ top: 'm' }}>
+            <Box variant="awsui-key-label">Stream</Box>
+            <span className="mono">{table.LatestStreamArn || 'Enabled'}</span>
+          </Box>
+        )}
+      </Container>
+
+      <Container
+        header={
+          <Header
+            variant="h2"
+            actions={
+              <Button loading={busy} onClick={saveTtl}>
+                Save TTL
+              </Button>
+            }
+          >
+            Time to Live (TTL)
+          </Header>
+        }
+      >
+        <SpaceBetween size="m">
+          <Toggle checked={ttlOn} onChange={({ detail }) => setTtlOn(detail.checked)}>
+            Automatically delete expired items from the table
+          </Toggle>
+          <FormField label="TTL attribute">
+            <Input
+              value={ttlAttribute}
+              onChange={({ detail }) => setTtlAttribute(detail.value)}
+            />
+          </FormField>
+          <Box color="text-body-secondary">
+            Status: {ttl?.TimeToLiveStatus || 'DISABLED'}
+            {ttl?.AttributeName ? ` · ${ttl.AttributeName}` : ''}
+          </Box>
         </SpaceBetween>
       </Container>
 
-      <Container header={<Header variant="h2">Indexes</Header>}>
-        {indexes.length ? (
-          <SpaceBetween size="xs">
-            {indexes.map((index) => (
-              <Box key={index.IndexName}>
-                <span className="mono">{index.IndexName}</span>{' '}
-                <Box variant="span" color="text-body-secondary">
-                  {(index.Projection?.ProjectionType || 'ALL') + ' · '}
-                  {index.KeySchema.map(
-                    (key) => `${key.AttributeName} (${key.KeyType === 'HASH' ? 'HASH' : 'RANGE'})`,
-                  ).join(', ')}
-                </Box>
-              </Box>
-            ))}
-          </SpaceBetween>
-        ) : (
-          <Box color="text-body-secondary">No secondary indexes.</Box>
-        )}
+      <Container
+        header={
+          <Header
+            variant="h2"
+            actions={
+              <Button loading={busy} onClick={saveRecovery}>
+                Save recovery
+              </Button>
+            }
+          >
+            Point-in-time recovery
+          </Header>
+        }
+      >
+        <SpaceBetween size="m">
+          <Toggle
+            checked={recoveryOn}
+            onChange={({ detail }) => setRecoveryOn(detail.checked)}
+          >
+            Enable point-in-time recovery
+          </Toggle>
+          <Box color="text-body-secondary">
+            Status: {pitr?.PointInTimeRecoveryStatus || 'DISABLED'}
+          </Box>
+        </SpaceBetween>
       </Container>
+
+      <ConsoleTable
+        tableId="dynamodb-tags"
+        items={tags}
+        itemNoun="tags"
+        preferencesTitle="Tag preferences"
+        filterPlaceholder="Find a tag"
+        trackBy={(tag) => tag.Key}
+        columnDefinitions={[
+          { id: 'key', header: 'Key', cell: (tag) => tag.Key, sortingField: 'Key' },
+          { id: 'value', header: 'Value', cell: (tag) => tag.Value, sortingField: 'Value' },
+          {
+            id: 'remove',
+            header: '',
+            width: 90,
+            cell: (tag) => (
+              <Button variant="inline-link" onClick={() => removeTag(tag.Key)}>
+                Remove
+              </Button>
+            ),
+          },
+        ]}
+        header={
+          <Header
+            variant="h2"
+            counter={`(${tags.length})`}
+            actions={<Button onClick={() => setTagging(true)}>Manage tags</Button>}
+          >
+            Tags
+          </Header>
+        }
+        empty={<Box textAlign="center">No tags on this table.</Box>}
+      />
+
+      <Modal
+        visible={tagging}
+        onDismiss={() => setTagging(false)}
+        header="Add tag"
+        footer={
+          <Box float="right">
+            <SpaceBetween direction="horizontal" size="xs">
+              <Button variant="link" onClick={() => setTagging(false)}>
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                loading={busy}
+                disabled={!tagKey.trim()}
+                onClick={addTag}
+              >
+                Add tag
+              </Button>
+            </SpaceBetween>
+          </Box>
+        }
+      >
+        <SpaceBetween size="m">
+          <FormField label="Key" constraintText="Required">
+            <Input value={tagKey} onChange={({ detail }) => setTagKey(detail.value)} />
+          </FormField>
+          <FormField label="Value">
+            <Input value={tagValue} onChange={({ detail }) => setTagValue(detail.value)} />
+          </FormField>
+        </SpaceBetween>
+      </Modal>
+    </SpaceBetween>
+  )
+}
+
+function Indexes({ table, loading }) {
+  if (!table) return <Container>{loading ? 'Reading the table…' : 'No table to describe.'}</Container>
+
+  const rows = [
+    ...(table.GlobalSecondaryIndexes || []).map((index) => ({
+      ...index,
+      kind: 'Global secondary index',
+    })),
+    ...(table.LocalSecondaryIndexes || []).map((index) => ({
+      ...index,
+      kind: 'Local secondary index',
+    })),
+  ]
+
+  const columns = [
+    { id: 'name', header: 'Name', cell: (index) => indexName(index), sortingField: 'IndexName', width: 220 },
+    {
+      id: 'status',
+      header: 'Status',
+      cell: (index) => (
+        <StatusIndicator type={index.IndexStatus === 'ACTIVE' ? 'success' : 'in-progress'}>
+          {index.IndexStatus || 'ACTIVE'}
+        </StatusIndicator>
+      ),
+      width: 120,
+    },
+    {
+      id: 'partition',
+      header: 'Partition key',
+      cell: (index) => indexKeys(index, table).partition,
+    },
+    { id: 'sort', header: 'Sort key', cell: (index) => indexKeys(index, table).sort },
+    {
+      id: 'projection',
+      header: 'Projected attributes',
+      cell: (index) => index.Projection?.ProjectionType || 'ALL',
+      width: 180,
+    },
+    {
+      id: 'count',
+      header: 'Item count',
+      cell: (index) => index.ItemCount ?? 0,
+      width: 120,
+    },
+    {
+      id: 'size',
+      header: 'Size',
+      cell: (index) => sizeText(index.IndexSizeBytes),
+      width: 120,
+    },
+  ]
+
+  return (
+    <SpaceBetween size="l">
+      <Table
+        items={rows}
+        columnDefinitions={columns}
+        trackBy={(index) => indexName(index)}
+        header={<Header counter={`(${rows.length})`}>Secondary indexes</Header>}
+        empty={<Box textAlign="center">No secondary indexes.</Box>}
+      />
     </SpaceBetween>
   )
 }
 
 function Items({ table, exec, addFlash, loading }) {
+  const [mode, setMode] = useState('scan')
+  const [keys, setKeys] = useState({})
   const [items, setItems] = useState([])
-  const [reading, setReading] = useState(true)
-  const [limit, setLimit] = useState('25')
-  const [keyJson, setKeyJson] = useState('')
+  const [reading, setReading] = useState(false)
+  const [returned, setReturned] = useState(null)
   const [found, setFound] = useState('')
   const [putting, setPutting] = useState(false)
   const [itemJson, setItemJson] = useState('{\n  \n}')
@@ -581,51 +960,55 @@ function Items({ table, exec, addFlash, loading }) {
   const [batchDeletes, setBatchDeletes] = useState('[]')
   const [busy, setBusy] = useState(false)
 
-  const keys = keyNames(table)
+  const names = useMemo(() => keyNames(table), [table])
 
-  const read = useCallback(async () => {
+  const keyJson = (values) => {
+    const entered = Object.fromEntries(
+      Object.entries(values).filter(([, value]) => String(value).trim() !== ''),
+    )
+    return Object.keys(entered).length ? JSON.stringify(entered) : ''
+  }
+
+  const run = useCallback(async () => {
     if (!table) return
+    if (mode === 'query' && !keyJson(keys)) return
     setReading(true)
     try {
-      const answer = await exec('scan', limit ? { Limit: limit } : {})
+      const answer =
+        mode === 'query'
+          ? await exec('query', { KeyJson: keyJson(keys) })
+          : await exec('scan', {})
       if (answer.ok) {
-        setItems(answerBody(answer).Items || [])
+        const body = answerBody(answer)
+        setItems(body.Items || [])
+        setReturned(body.Count ?? (body.Items || []).length)
       } else {
-        addFlash('error', failed(answer, 'scan the table'))
+        addFlash('error', failed(answer, mode === 'query' ? 'query the table' : 'scan the table'))
       }
     } catch (err) {
       addFlash('error', err.message)
     } finally {
       setReading(false)
     }
-  }, [table, exec, limit, addFlash])
+  }, [table, mode, keys, exec, addFlash])
 
   useEffect(() => {
-    read()
-  }, [read])
+    run()
+    // First read only: the table is the page's subject, not a dependency of the form.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [table])
 
-  const query = async () => {
-    setBusy(true)
-    try {
-      const answer = await exec('query', { KeyJson: keyJson })
-      if (answer.ok) {
-        const body = answerBody(answer)
-        setItems(body.Items || [])
-        addFlash('success', `Query returned ${body.Count ?? 0} items.`)
-      } else {
-        addFlash('error', failed(answer, 'query the table'))
-      }
-    } catch (err) {
-      addFlash('error', err.message)
-    } finally {
-      setBusy(false)
-    }
+  const reset = () => {
+    setKeys({})
+    setItems([])
+    setReturned(null)
+    setFound('')
   }
 
   const get = async () => {
     setBusy(true)
     try {
-      const answer = await exec('get-item', { KeyJson: keyJson })
+      const answer = await exec('get-item', { KeyJson: keyJson(keys) })
       if (answer.ok) {
         const item = answerBody(answer).Item
         setFound(item ? JSON.stringify(item, null, 2) : 'No item with that key.')
@@ -644,25 +1027,9 @@ function Items({ table, exec, addFlash, loading }) {
       if (answer.ok) {
         addFlash('success', 'Item written.')
         setPutting(false)
-        read()
+        run()
       } else {
         addFlash('error', failed(answer, 'write the item'))
-      }
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const remove = async (item) => {
-    const key = Object.fromEntries(keys.map((entry) => [entry, plain(item[entry])]))
-    setBusy(true)
-    try {
-      const answer = await exec('delete-item', { KeyJson: JSON.stringify(key) })
-      if (answer.ok) {
-        addFlash('success', 'Item deleted.')
-        read()
-      } else {
-        addFlash('error', failed(answer, 'delete the item'))
       }
     } finally {
       setBusy(false)
@@ -679,7 +1046,7 @@ function Items({ table, exec, addFlash, loading }) {
       if (answer.ok) {
         addFlash('success', 'Item updated.')
         setUpdating(false)
-        read()
+        run()
       } else {
         addFlash('error', failed(answer, 'update the item'))
       }
@@ -698,7 +1065,7 @@ function Items({ table, exec, addFlash, loading }) {
       if (answer.ok) {
         addFlash('success', 'Batch written.')
         setBatching(false)
-        read()
+        run()
       } else {
         addFlash('error', failed(answer, 'write the batch'))
       }
@@ -707,32 +1074,37 @@ function Items({ table, exec, addFlash, loading }) {
     }
   }
 
-  const columns = useMemo(
-    () => [
-      {
-        id: 'key',
-        header: keys.join(' + '),
-        cell: (item) => (
-          <span className="mono">
-            {keys.map((entry) => show(plain(item[entry]))).join(' \u00b7 ')}
-          </span>
-        ),
-        sortingValue: (item) => keys.map((entry) => show(plain(item[entry]))).join(' '),
-      },
-      {
-        id: 'item',
-        header: 'Item',
-        cell: (item) => (
-          <span className="mono">
-            {JSON.stringify(
-              Object.fromEntries(
-                Object.entries(item).map(([entry, value]) => [entry, plain(value)]),
-              ),
-            )}
-          </span>
-        ),
-        sortingValue: (item) => JSON.stringify(item),
-      },
+  const remove = async (item) => {
+    const key = Object.fromEntries(names.map((entry) => [entry, plain(item[entry])]))
+    setBusy(true)
+    try {
+      const answer = await exec('delete-item', { KeyJson: JSON.stringify(key) })
+      if (answer.ok) {
+        addFlash('success', 'Item deleted.')
+        run()
+      } else {
+        addFlash('error', failed(answer, 'delete the item'))
+      }
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const columns = useMemo(() => {
+    const seen = []
+    for (const item of items) {
+      for (const [name, value] of Object.entries(item)) {
+        if (!seen.some((entry) => entry.name === name)) {
+          seen.push({ name, type: typeOf(value) })
+        }
+      }
+    }
+    return [
+      ...seen.map((entry) => ({
+        id: entry.name,
+        header: `${entry.name} (${entry.type})`,
+        cell: (item) => <span className="mono">{show(plain(item[entry.name]))}</span>,
+      })),
       {
         id: 'remove',
         header: '',
@@ -743,9 +1115,10 @@ function Items({ table, exec, addFlash, loading }) {
           </Button>
         ),
       },
-    ],
-    [keys],
-  )
+    ]
+  }, [items, names])
+
+  const collection = useCollection(items, { pagination: { pageSize: 10 } })
 
   if (loading || !table) {
     return <Container>Reading the table…</Container>
@@ -753,78 +1126,123 @@ function Items({ table, exec, addFlash, loading }) {
 
   return (
     <SpaceBetween size="l">
-      <Container header={<Header variant="h2">Read items</Header>}>
-        <SpaceBetween size="m">
-          <ColumnLayout columns={2}>
-            <FormField
-              label="Key (JSON object)"
-              constraintText="Every key attribute, as values: a query matches what you name"
-            >
-              <Textarea
-                value={keyJson}
-                onChange={({ detail }) => setKeyJson(detail.value)}
-                placeholder={JSON.stringify(
-                  Object.fromEntries(keys.map((entry) => [entry, 'value'])),
-                )}
-                rows={3}
-              />
-            </FormField>
-            <SpaceBetween size="xs">
-              <FormField label="Limit">
-                <Input
-                  type="number"
-                  value={limit}
-                  onChange={({ detail }) => setLimit(detail.value)}
+      <Table
+        items={[{ id: 'query' }]}
+        columnDefinitions={[
+          {
+            id: 'query',
+            header: (
+              <span>
+                Scan, query or search items
+              </span>
+            ),
+            cell: () => (
+              <SpaceBetween size="m">
+                <RadioGroup
+                  value={mode}
+                  onChange={({ detail }) => setMode(detail.value)}
+                  items={[
+                    { value: 'scan', label: 'Scan' },
+                    { value: 'query', label: 'Query' },
+                  ]}
                 />
-              </FormField>
+                <ColumnLayout columns={2}>
+                  <FormField label="Select a table or index">
+                    <Select
+                      selectedOption={{ label: `Table - ${table.TableName}`, value: 'table' }}
+                      options={[{ label: `Table - ${table.TableName}`, value: 'table' }]}
+                      onChange={() => {}}
+                    />
+                  </FormField>
+                  <FormField label="Select attribute projection">
+                    <Select
+                      selectedOption={{ label: 'All attributes', value: 'all' }}
+                      options={[{ label: 'All attributes', value: 'all' }]}
+                      onChange={() => {}}
+                    />
+                  </FormField>
+                </ColumnLayout>
+                {mode === 'query' && (
+                  <ColumnLayout columns={names.length || 1}>
+                    {names.map((entry) => (
+                      <FormField key={entry} label={entry} constraintText="Key value">
+                        <Input
+                          value={keys[entry] || ''}
+                          onChange={({ detail }) =>
+                            setKeys((current) => ({ ...current, [entry]: detail.value }))
+                          }
+                        />
+                      </FormField>
+                    ))}
+                  </ColumnLayout>
+                )}
+                <SpaceBetween direction="horizontal" size="xs">
+                  <Button
+                    variant="primary"
+                    loading={reading}
+                    disabled={mode === 'query' && !keyJson(keys)}
+                    onClick={run}
+                  >
+                    Run
+                  </Button>
+                  <Button onClick={reset}>Reset</Button>
+                  <Button onClick={get} disabled={!keyJson(keys)}>
+                    Get item
+                  </Button>
+                </SpaceBetween>
+              </SpaceBetween>
+            ),
+          },
+        ]}
+        variant="container"
+      />
+
+      {returned !== null && (
+        <Alert type="info" header={`${mode === 'query' ? 'Query' : 'Scan'} returned ${returned} items`}>
+          {mode === 'query'
+            ? 'Only the partition named above is read.'
+            : 'One page of the table, as the emulator answers it.'}
+        </Alert>
+      )}
+
+      {found && <pre className="result-body">{found}</pre>}
+
+      <Table
+        {...collection.collectionProps}
+        items={collection.items}
+        columnDefinitions={columns}
+        pagination={<Pagination {...collection.paginationProps} />}
+        trackBy={(item) => JSON.stringify(names.map((entry) => item[entry]))}
+        header={
+          <Header
+            counter={`(${items.length})`}
+            actions={
               <SpaceBetween direction="horizontal" size="xs">
-                <Button onClick={read} loading={reading}>
-                  Scan
-                </Button>
-                <Button onClick={query} loading={busy} disabled={!keyJson.trim()}>
-                  Query
-                </Button>
-                <Button onClick={get} loading={busy} disabled={!keyJson.trim()}>
-                  Get item
-                </Button>
-                <Button variant="primary" onClick={() => setPutting(true)}>
-                  Put item
-                </Button>
+                <Button onClick={() => setBatching(true)}>Batch write</Button>
                 <Button
                   onClick={() => {
-                    setUpdateKey(keyJson)
+                    setUpdateKey(keyJson(keys))
                     setUpdating(true)
                   }}
                 >
                   Update item
                 </Button>
-                <Button onClick={() => setBatching(true)}>Batch write</Button>
+                <Button variant="primary" onClick={() => setPutting(true)}>
+                  Create item
+                </Button>
               </SpaceBetween>
-            </SpaceBetween>
-          </ColumnLayout>
-          {found && <pre className="result-body">{found}</pre>}
-        </SpaceBetween>
-      </Container>
-
-      <ConsoleTable
-        tableId="dynamodb-items"
-        items={items}
-        paginated
-        itemNoun="items"
-        preferencesTitle="Item preferences"
-        filterPlaceholder="Find an item"
-        loading={reading}
-        loadingText="Scanning the table"
-        trackBy={(item) => JSON.stringify(keys.map((entry) => item[entry]))}
-        columnDefinitions={columns}
-        header={<Header counter={`(${items.length})`}>Items</Header>}
-        empty={<Box textAlign="center">No items on this scan.</Box>}
+            }
+          >
+            Items
+          </Header>
+        }
+        empty={<Box textAlign="center">No items on this read.</Box>}
       />
 
       <Modal
         visible={putting}
         onDismiss={() => setPutting(false)}
-        header="Put item"
+        header="Create item"
         footer={
           <Box float="right">
             <SpaceBetween direction="horizontal" size="xs">
@@ -832,7 +1250,7 @@ function Items({ table, exec, addFlash, loading }) {
                 Cancel
               </Button>
               <Button variant="primary" loading={busy} onClick={put}>
-                Put
+                Create
               </Button>
             </SpaceBetween>
           </Box>
@@ -929,208 +1347,6 @@ function Items({ table, exec, addFlash, loading }) {
               onChange={({ detail }) => setBatchDeletes(detail.value)}
               rows={4}
             />
-          </FormField>
-        </SpaceBetween>
-      </Modal>
-    </SpaceBetween>
-  )
-}
-
-function Settings({ table, ttl, pitr, tags, exec, addFlash, reload }) {
-  const [ttlOn, setTtlOn] = useState(Boolean(ttl?.TimeToLiveStatus === 'ENABLED'))
-  const [ttlAttribute, setTtlAttribute] = useState(ttl?.AttributeName || 'expires_at')
-  const [recoveryOn, setRecoveryOn] = useState(
-    Boolean(pitr?.PointInTimeRecoveryStatus === 'ENABLED'),
-  )
-  const [tagging, setTagging] = useState(false)
-  const [tagKey, setTagKey] = useState('')
-  const [tagValue, setTagValue] = useState('')
-  const [busy, setBusy] = useState(false)
-
-  useEffect(() => {
-    setTtlOn(Boolean(ttl?.TimeToLiveStatus === 'ENABLED'))
-    setTtlAttribute(ttl?.AttributeName || 'expires_at')
-  }, [ttl])
-
-  useEffect(() => {
-    setRecoveryOn(Boolean(pitr?.PointInTimeRecoveryStatus === 'ENABLED'))
-  }, [pitr])
-
-  if (!table) return <Container>Reading the table…</Container>
-
-  const saveTtl = async () => {
-    setBusy(true)
-    try {
-      const answer = await exec('update-ttl', {
-        Enabled: String(ttlOn),
-        AttributeName: ttlAttribute,
-      })
-      if (answer.ok) {
-        addFlash('success', 'Time to live saved.')
-        reload()
-      } else {
-        addFlash('error', failed(answer, 'save time to live'))
-      }
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const saveRecovery = async () => {
-    setBusy(true)
-    try {
-      const answer = await exec('update-pitr', { Enabled: String(recoveryOn) })
-      if (answer.ok) {
-        addFlash('success', 'Point-in-time recovery saved.')
-        reload()
-      } else {
-        addFlash('error', failed(answer, 'save point-in-time recovery'))
-      }
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const addTag = async () => {
-    setBusy(true)
-    try {
-      const answer = await exec('tag-resource', {
-        TagsJson: JSON.stringify({ [tagKey.trim()]: tagValue }),
-      })
-      if (answer.ok) {
-        addFlash('success', `Tag ${tagKey.trim()} added.`)
-        setTagging(false)
-        setTagKey('')
-        setTagValue('')
-        reload()
-      } else {
-        addFlash('error', failed(answer, 'tag the table'))
-      }
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const removeTag = async (key) => {
-    setBusy(true)
-    try {
-      const answer = await exec('untag-resource', { TagKeys: key })
-      if (answer.ok) {
-        addFlash('success', `Tag ${key} removed.`)
-        reload()
-      } else {
-        addFlash('error', failed(answer, 'remove the tag'))
-      }
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <SpaceBetween size="l">
-      <Container header={<Header variant="h2">Time to live (TTL)</Header>}>
-        <SpaceBetween size="m">
-          <Toggle checked={ttlOn} onChange={({ detail }) => setTtlOn(detail.checked)}>
-            Expire items from an attribute
-          </Toggle>
-          <FormField label="TTL attribute">
-            <Input
-              value={ttlAttribute}
-              onChange={({ detail }) => setTtlAttribute(detail.value)}
-            />
-          </FormField>
-          <Box color="text-body-secondary">
-            Status: {ttl?.TimeToLiveStatus || 'DISABLED'}
-            {ttl?.AttributeName ? ` · ${ttl.AttributeName}` : ''}
-          </Box>
-          <Box>
-            <Button variant="primary" loading={busy} onClick={saveTtl}>
-              Save TTL
-            </Button>
-          </Box>
-        </SpaceBetween>
-      </Container>
-
-      <Container header={<Header variant="h2">Point-in-time recovery</Header>}>
-        <SpaceBetween size="m">
-          <Toggle
-            checked={recoveryOn}
-            onChange={({ detail }) => setRecoveryOn(detail.checked)}
-          >
-            Enable point-in-time recovery
-          </Toggle>
-          <Box color="text-body-secondary">
-            Status: {pitr?.PointInTimeRecoveryStatus || 'DISABLED'}
-          </Box>
-          <Box>
-            <Button variant="primary" loading={busy} onClick={saveRecovery}>
-              Save recovery
-            </Button>
-          </Box>
-        </SpaceBetween>
-      </Container>
-
-      <ConsoleTable
-        tableId="dynamodb-tags"
-        items={tags}
-        itemNoun="tags"
-        preferencesTitle="Tag preferences"
-        filterPlaceholder="Find a tag"
-        trackBy={(tag) => tag.Key}
-        columnDefinitions={[
-          { id: 'key', header: 'Key', cell: (tag) => tag.Key, sortingField: 'Key' },
-          { id: 'value', header: 'Value', cell: (tag) => tag.Value, sortingField: 'Value' },
-          {
-            id: 'remove',
-            header: '',
-            width: 90,
-            cell: (tag) => (
-              <Button variant="inline-link" onClick={() => removeTag(tag.Key)}>
-                Remove
-              </Button>
-            ),
-          },
-        ]}
-        header={
-          <Header
-            variant="h2"
-            counter={`(${tags.length})`}
-            actions={<Button onClick={() => setTagging(true)}>Add tag</Button>}
-          >
-            Tags
-          </Header>
-        }
-        empty={<Box textAlign="center">No tags on this table.</Box>}
-      />
-
-      <Modal
-        visible={tagging}
-        onDismiss={() => setTagging(false)}
-        header="Add tag"
-        footer={
-          <Box float="right">
-            <SpaceBetween direction="horizontal" size="xs">
-              <Button variant="link" onClick={() => setTagging(false)}>
-                Cancel
-              </Button>
-              <Button
-                variant="primary"
-                loading={busy}
-                disabled={!tagKey.trim()}
-                onClick={addTag}
-              >
-                Add tag
-              </Button>
-            </SpaceBetween>
-          </Box>
-        }
-      >
-        <SpaceBetween size="m">
-          <FormField label="Key" constraintText="Required">
-            <Input value={tagKey} onChange={({ detail }) => setTagKey(detail.value)} />
-          </FormField>
-          <FormField label="Value">
-            <Input value={tagValue} onChange={({ detail }) => setTagValue(detail.value)} />
           </FormField>
         </SpaceBetween>
       </Modal>

@@ -157,17 +157,18 @@ and `GetAuthorizationToken`, whose password the page shows as push commands.
 
 ## DynamoDB
 
-DynamoDB is the fourth purpose-built section. The tables page is a searchable list
-with a create form; a table opens on its own tabs and reads its keys, indexes, TTL,
-point-in-time recovery and tags from the emulator.
+DynamoDB is the fourth purpose-built section, laid out as AWS's: a **Tables** list
+with capacity mode, index count, item count and total size read from
+`DescribeTable`; a create form; and a table page whose header carries
+**Explore table items**.
 
 | Page | What it is |
 | --- | --- |
-| **Tables** | Every table `ListTables` answers for the region, with its own region. |
+| **Tables** | Every table `ListTables` answers, described for its capacity mode, indexes, item count and size. |
 | **Create table** | Name, partition key and an optional sort key, each with a type. |
-| **Table › Overview** | Status, billing mode, item count and size, key schema, secondary indexes, stream ARN. |
-| **Table › Explore items** | Scan, query by a key you type, get one item by key, and put, update, delete or batch-write items. |
-| **Table › Settings** | Time to live, point-in-time recovery and the table's tags. |
+| **Table › Settings** | General information, read/write capacity, time to live, point-in-time recovery and the table's tags. |
+| **Table › Explore items** | Scan or query, get one item by key, and create, update, delete or batch-write items, with the columns named from the attributes each item carries. |
+| **Table › Indexes** | Global and local secondary indexes with status, keys, projection, size and item count. |
 
 Item forms take a flat JSON object: strings, numbers and booleans become `S`, `N` and
 `BOOL`, and a query matches the key attributes it names. [DynamoDB coverage](/docs/reference/dynamodb-coverage)

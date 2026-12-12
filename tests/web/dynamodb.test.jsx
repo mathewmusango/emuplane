@@ -147,12 +147,16 @@ describe('DynamoDB tables', () => {
 describe('a DynamoDB table', () => {
   it('shows the table, its keys and its indexes', async () => {
     open([])
+    const user = userEvent.setup()
 
     expect(await screen.findByText('ACTIVE')).toBeTruthy()
-    expect(screen.getByText('PAY_PER_REQUEST')).toBeTruthy()
-    expect(screen.getByText('id')).toBeTruthy()
-    expect(screen.getByText('by-value')).toBeTruthy()
-    expect(screen.getByText(TABLE.TableArn)).toBeTruthy()
+    expect(screen.getAllByText('On-demand').length).toBeGreaterThan(0)
+    expect(screen.getByText('id (S)')).toBeTruthy()
+    expect(screen.getAllByText(TABLE.TableArn).length).toBeGreaterThan(0)
+
+    await user.click(screen.getByRole('tab', { name: 'Indexes' }))
+    expect(await screen.findByText('by-value')).toBeTruthy()
+    expect(screen.getByText('value (S)')).toBeTruthy()
   })
 
   it('reads items by scan, query, get, put, update, batch and delete', async () => {
@@ -161,21 +165,22 @@ describe('a DynamoDB table', () => {
     const user = userEvent.setup()
 
     await user.click(await screen.findByRole('tab', { name: 'Explore items' }))
-    await user.click(screen.getByRole('button', { name: 'Scan' }))
-    await waitFor(() => expect(posts.some((post) => post.operation === 'scan')).toBe(true))
-    expect(await screen.findByText('kept', { exact: false })).toBeTruthy()
+    expect(await screen.findByText('kept')).toBeTruthy()
 
-    const [keyInput] = screen.getAllByRole('textbox', { name: 'Key (JSON object)' })
-    fireEvent.change(keyInput, { target: { value: '{"id": "one"}' } })
-    await user.click(screen.getByRole('button', { name: 'Query' }))
+    await user.click(screen.getByRole('radio', { name: 'Query' }))
+    await user.type(screen.getByRole('textbox', { name: 'id' }), 'one')
+    await user.click(screen.getByRole('button', { name: 'Run' }))
     await waitFor(() => expect(posts.some((post) => post.operation === 'query')).toBe(true))
 
     await user.click(screen.getByRole('button', { name: 'Get item' }))
     expect(await screen.findByText(/"S": "kept"/)).toBeTruthy()
 
-    await user.click(screen.getByRole('button', { name: 'Put item' }))
-    const put = dialogWith('Put')
-    await user.click(within(put).getByRole('button', { name: 'Put' }))
+    await user.click(screen.getByRole('button', { name: 'Create item' }))
+    const put = dialogWith('Create')
+    fireEvent.change(within(put).getByRole('textbox', { name: 'Item (JSON object)' }), {
+      target: { value: '{"id": "two"}' },
+    })
+    await user.click(within(put).getByRole('button', { name: 'Create' }))
     await waitFor(() => expect(posts.some((post) => post.operation === 'put-item')).toBe(true))
 
     await user.click(screen.getByRole('button', { name: 'Update item' }))
@@ -216,8 +221,7 @@ describe('a DynamoDB table', () => {
     )
 
     expect(screen.getByText('team')).toBeTruthy()
-    const [addTag] = screen.getAllByRole('button', { name: 'Add tag' })
-    await user.click(addTag)
+    await user.click(screen.getByRole('button', { name: 'Manage tags' }))
     const tag = dialogWith('Add tag')
     await user.type(within(tag).getByRole('textbox', { name: 'Key' }), 'stage')
     await user.type(within(tag).getByRole('textbox', { name: 'Value' }), 'prod')
