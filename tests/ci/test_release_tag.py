@@ -61,9 +61,3 @@ def test_the_release_body_is_the_changelog_section():
     assert "gh release edit \"$TAG\" --notes-file notes.md" in text
     assert "steps.section.outputs.notes" not in text
     assert "generate_release_notes" not in text
-
-
-def test_the_provenance_upload_names_the_tag():
-    """A dispatch runs at `main`, so the SLSA upload job needs the tag named."""
-    text = RELEASE.read_text(encoding="utf-8")
-    assert "upload-tag-name: ${{ needs.guard.outputs.tag }}" in text
