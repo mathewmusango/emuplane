@@ -213,8 +213,6 @@ jobs:
       id-token: write
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    outputs:
-      subjects: ${{ steps.subjects.outputs.subjects }}
     env:
       TAG: ${{ needs.guard.outputs.tag }}
     steps:
@@ -308,14 +306,6 @@ jobs:
             printf '%s  %s\n' "$digest" "$ref" >> IMAGE-DIGEST
           done < refs.txt
           cat SHA256SUMS IMAGE-DIGEST
-      - name: The subjects the provenance attests
-        id: subjects
-        run: |
-          set -euo pipefail
-          shopt -s nullglob
-          files=(emuplane-"${TAG}"*.spdx.json "emuplane-${TAG}-compose.tar.gz" SHA256SUMS IMAGE-DIGEST)
-          sha256sum "${files[@]}" | base64 -w0 > subjects.b64
-          echo "subjects=$(cat subjects.b64)" >> "$GITHUB_OUTPUT"
       - name: Sign every release file, keyless
         run: |
           set -euo pipefail
@@ -332,17 +322,3 @@ jobs:
           "emuplane-${TAG}"*.spdx.json "emuplane-${TAG}-compose.tar.gz"
           SHA256SUMS IMAGE-DIGEST ./*.sigstore.json
           --repo "$GITHUB_REPOSITORY" --clobber
-
-  provenance:
-    needs: [artifacts, guard]
-    permissions:
-      actions: read
-      id-token: write
-      contents: write
-    uses: slsa-framework/slsa-github-generator/.github/workflows/generator_generic_slsa3.yml@f7dd8c54c2067bafc12ca7a55595d5ee9b75204a # v2.1.0
-    with:
-      base64-subjects: ${{ needs.artifacts.outputs.subjects }}
-      upload-assets: true
-      # A dispatch runs at `main`, so the generator needs the tag named: without it the
-      # upload job skips and `final` exits 27.
-      upload-tag-name: ${{ needs.guard.outputs.tag }}

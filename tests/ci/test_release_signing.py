@@ -29,12 +29,8 @@ def test_the_artifacts_job_can_sign_keyless():
     assert "id-token: write" in artifacts
 
 
-def test_provenance_attests_the_same_files():
+def test_the_release_claims_no_provenance_it_does_not_produce():
+    """The SLSA generic generator never emitted a subject here; native attestations are the follow-up."""
     text = RELEASE.read_text(encoding="utf-8")
-    assert (
-        "generator_generic_slsa3.yml@f7dd8c54c2067bafc12ca7a55595d5ee9b75204a"
-        in text
-    )
-    assert "base64-subjects" in text
-    assert "upload-assets: true" in text
-    assert "subjects: ${{ steps.subjects.outputs.subjects }}" in text
+    assert "slsa-github-generator" not in text
+    assert "provenance:" not in text
