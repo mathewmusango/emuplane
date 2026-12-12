@@ -51,7 +51,8 @@ ARG EP_VERSION=""
 COPY CHANGELOG.md /tmp/CHANGELOG.md
 RUN version="${EP_VERSION:-$(sed -n '/^## \[v\?[0-9][0-9.]*\]/ { s/^## \[v\?\([0-9][0-9.]*\)\].*/\1/; p; q; }' /tmp/CHANGELOG.md)}" \
     && mkdir -p /app/core \
-    && printf '%s\n' "${version:-dev}" | tee /app/VERSION > /app/core/VERSION \
+    && printf '%s\n' "${version:-dev}" > /app/VERSION \
+    && cp /app/VERSION /app/core/VERSION \
     && chown 10001:10001 /app/VERSION /app/core/VERSION \
     && rm /tmp/CHANGELOG.md
 

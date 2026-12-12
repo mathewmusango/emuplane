@@ -61,7 +61,7 @@ def test_the_version_file_lands_beside_state_py():
         if line.startswith("COPY") and line.endswith(" control/core /app/core")
     )
     assert copy.split()[-1] == "/app/core"
-    assert re.search(r">\s*/app/core/VERSION", dockerfile)
+    assert re.search(r"cp /app/VERSION /app/core/VERSION", dockerfile)
     state = (ROOT / "control" / "core" / "state.py").read_text(encoding="utf-8")
     assert 'VERSION_FILE = Path(__file__).resolve().parent / "VERSION"' in state
 
