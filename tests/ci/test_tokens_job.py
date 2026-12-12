@@ -1,9 +1,11 @@
-"""The auto token Secret is written once and then left alone.
+"""The auto token Secrets are written once and then left alone.
 
-`mode: auto` renders a Job whose inline Python ensures `<release>-tokens`. It is get-first:
-an upgrade (a new Job, because the name carries the image tag) must not rotate the token, and
-a key added later must not disturb the key that was already there. This runs the rendered script
-against a stand-in Kubernetes API, so the guarantee is exercised rather than asserted in prose.
+`mode: auto` renders a Job whose inline Python ensures `<release>-api-token` and
+`<release>-control-token`, each holding the key `token`. It is get-first: an
+upgrade (a new Job, because the name carries the image tag) must not rotate a
+token, and a token that was deleted is the only one rewritten. This runs the
+rendered script against a stand-in Kubernetes API, so the guarantee is exercised
+rather than asserted in prose.
 """
 
 from __future__ import annotations
@@ -23,6 +25,8 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 CHART = ROOT / "charts" / "emuplane"
+API_SECRET = "emuplane-api-token"
+CONTROL_SECRET = "emuplane-control-token"
 
 
 def _render(*settings: str) -> list[dict]:
@@ -63,31 +67,37 @@ class _Api(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _name(self) -> str:
+        return self.path.rstrip("/").rsplit("/", 1)[-1]
+
     def do_GET(self) -> None:
-        if self.server.record is None:
+        record = self.server.records.get(self._name())
+        if record is None:
             return self._send(404, {"kind": "Status", "reason": "NotFound"})
-        return self._send(200, self.server.record)
+        return self._send(200, record)
 
     def do_POST(self) -> None:
         body = self._payload()
         self.server.writes += 1
-        body.setdefault("metadata", {})["resourceVersion"] = "1"
-        self.server.record = body
+        name = body["metadata"]["name"]
+        body["metadata"]["resourceVersion"] = "1"
+        self.server.records[name] = body
         return self._send(201, body)
 
     def do_PUT(self) -> None:
         body = self._payload()
         self.server.writes += 1
-        version = int(self.server.record["metadata"]["resourceVersion"]) + 1
-        body.setdefault("metadata", {})["resourceVersion"] = str(version)
-        self.server.record = body
+        name = body["metadata"]["name"]
+        version = int(self.server.records[name]["metadata"]["resourceVersion"]) + 1
+        body["metadata"]["resourceVersion"] = str(version)
+        self.server.records[name] = body
         return self._send(200, body)
 
 
 @pytest.fixture
 def api():
     server = ThreadingHTTPServer(("127.0.0.1", 0), _Api)
-    server.record = None
+    server.records = {}
     server.writes = 0
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -119,42 +129,41 @@ def test_auto_tokens_are_written_once_and_do_not_rotate(api):
 
     first = _run(script, api)
     assert first.returncode == 0, first.stderr
-    values = _values(api.record)
-    assert set(values) == {"api", "control"}
-    assert all(len(value) >= 32 for value in values.values())
-    assert api.writes == 1
+    assert set(api.records) == {API_SECRET, CONTROL_SECRET}
+    for record in api.records.values():
+        assert set(_values(record)) == {"token"}
+        assert len(_values(record)["token"]) >= 32
+    assert api.writes == 2
+    tokens = {name: _values(record)["token"] for name, record in api.records.items()}
 
     # A new release re-runs the Job under a new name; it must read, not regenerate.
     second = _run(script, api)
     assert second.returncode == 0, second.stderr
-    assert api.writes == 1
-    assert _values(api.record) == values
-    assert "already holds" in second.stdout
+    assert api.writes == 2
+    assert {name: _values(record)["token"] for name, record in api.records.items()} == tokens
+    assert second.stdout.count("already holds") == 2
 
 
-def test_adding_a_later_key_keeps_the_existing_one(api):
+def test_a_missing_token_is_the_only_one_rewritten(api):
     script = _token_script()
     assert _run(script, api).returncode == 0
-    values = _values(api.record)
+    control = _values(api.records[CONTROL_SECRET])["token"]
 
-    # A token switched from manual to auto: the Job fills only the missing key.
-    del api.record["data"]["api"]
+    del api.records[API_SECRET]
     writes = api.writes
 
     result = _run(script, api)
     assert result.returncode == 0, result.stderr
     assert api.writes == writes + 1
-    updated = _values(api.record)
-    assert updated["control"] == values["control"]
-    assert updated["api"] and updated["api"] != ""
+    assert set(api.records) == {API_SECRET, CONTROL_SECRET}
+    assert _values(api.records[CONTROL_SECRET])["token"] == control
+    assert _values(api.records[API_SECRET])["token"]
 
 
 def test_manual_tokens_render_no_generator_job():
     documents = _render(
-        "--set", "global.tokens.api.mode=manual",
-        "--set", "global.tokens.api.token=a-token",
-        "--set", "global.tokens.control.mode=manual",
-        "--set", "global.tokens.control.token=a-control-token",
+        "--set", "global.tokens.api.secretName=my-api-token",
+        "--set", "global.tokens.control.secretName=my-control-token",
     )
     assert not any(
         document["kind"] == "Job" and "tokens" in document["metadata"]["name"]

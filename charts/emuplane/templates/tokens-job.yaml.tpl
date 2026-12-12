@@ -1,12 +1,14 @@
-{{- $autoSecret := include "emuplane.token.autoSecret" . }}
-{{- if $autoSecret }}
+{{- $tokens := list }}
+{{- if eq (include "emuplane.token.auto" (dict "root" $ "name" "api")) "true" }}
+{{- $tokens = append $tokens (dict "name" (include "emuplane.token.secretName" (dict "root" $ "name" "api")) "key" "token" "size" (dig "tokens" "api" "keySize" 32 ($.Values.global | default dict))) }}
+{{- end }}
+{{- if eq (include "emuplane.token.auto" (dict "root" $ "name" "control")) "true" }}
+{{- $tokens = append $tokens (dict "name" (include "emuplane.token.secretName" (dict "root" $ "name" "control")) "key" "token" "size" (dig "tokens" "control" "keySize" 32 ($.Values.global | default dict))) }}
+{{- end }}
+{{- if $tokens }}
 {{- $v := .Values.bootstrap }}
-{{- $apiAuto := eq (include "emuplane.token.auto" (dict "root" $ "name" "api")) "true" }}
-{{- $controlAuto := eq (include "emuplane.token.auto" (dict "root" $ "name" "control")) "true" }}
-{{- $keys := list }}
-{{- if $apiAuto }}{{ $keys = append $keys "api" }}{{ end }}
-{{- if $controlAuto }}{{ $keys = append $keys "control" }}{{ end }}
-{{- $sizes := dict "api" (dig "tokens" "api" "keySize" 32 ($.Values.global | default dict)) "control" (dig "tokens" "control" "keySize" 32 ($.Values.global | default dict)) }}
+{{- $names := list }}
+{{- range $tokens }}{{ $names = append $names .name }}{{ end }}
 {{- $sa := printf "%s-tokens" $.Release.Name }}
 apiVersion: v1
 kind: ServiceAccount
@@ -29,10 +31,10 @@ metadata:
     app.kubernetes.io/part-of: emuplane
     {{- include "emuplane.commonLabels" $ | nindent 4 }}
 rules:
-  # `get` and `update` are scoped to the one Secret; `create` cannot be.
+  # `get` and `update` are scoped to the named Secrets; `create` cannot be.
   - apiGroups: [""]
     resources: ["secrets"]
-    resourceNames: ["{{ $autoSecret }}"]
+    resourceNames: {{ $names | toJson }}
     verbs: ["get", "update"]
   - apiGroups: [""]
     resources: ["secrets"]
@@ -59,14 +61,14 @@ subjects:
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: {{ $.Release.Name }}-tokens-{{ sha256sum (printf "%s|%s|%v|%v" $autoSecret (join "," $keys) $sizes $v.image.tag) | trunc 8 }}
+  name: {{ $.Release.Name }}-tokens-{{ sha256sum (printf "%s|%v|%v" (join "," $names) $tokens $v.image.tag) | trunc 8 }}
   labels:
     app.kubernetes.io/name: tokens
     app.kubernetes.io/component: tokens
     app.kubernetes.io/part-of: emuplane
     {{- include "emuplane.commonLabels" $ | nindent 4 }}
   annotations:
-    # Runs before the control: the console and gateway mount the Secret this Job writes.
+    # Runs before the control: each workload mounts the Secret this Job writes.
     argocd.argoproj.io/sync-wave: "1"
 spec:
   backoffLimit: 6
@@ -123,57 +125,55 @@ spec:
               import base64, json, os, secrets, ssl, urllib.error, urllib.request
               from pathlib import Path
               mount = Path(os.environ.get("EP_KUBERNETES_SA_DIR", "/var/run/secrets/kubernetes.io/serviceaccount"))
-              name = "{{ $autoSecret }}"
-              keys = {{ $keys | toJson }}
-              sizes = {{ $sizes | toJson }}
+              tokens = {{ $tokens | toJson }}
               namespace = os.environ.get("EP_KUBERNETES_NAMESPACE") or (mount / "namespace").read_text().strip()
               bearer = os.environ.get("EP_KUBERNETES_TOKEN") or (mount / "token").read_text().strip()
               api = os.environ.get("EP_KUBERNETES_API") or f"https://{os.environ['KUBERNETES_SERVICE_HOST']}:{os.environ.get('KUBERNETES_SERVICE_PORT', '443')}"
               context = ssl.create_default_context(cafile=str(mount / "ca.crt")) if api.startswith("https:") else None
               base = f"{api}/api/v1/namespaces/{namespace}/secrets"
               headers = {"Authorization": f"Bearer {bearer}", "Accept": "application/json"}
-              url = f"{base}/{name}"
-              try:
-                  with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=10, context=context) as answer:
-                      record = json.loads(answer.read() or b"{}")
-              except urllib.error.HTTPError as error:
-                  if error.code != 404:
-                      raise
-                  record = None
-              data = dict((record or {}).get("data") or {})
-              missing = [key for key in keys if not data.get(key)]
-              if not missing:
-                  print(f"tokens: {name} already holds {', '.join(keys)}", flush=True)
-                  raise SystemExit(0)
-              for key in missing:
-                  data[key] = base64.b64encode(secrets.token_urlsafe(sizes[key]).encode()).decode()
-              body = {
-                  "apiVersion": "v1",
-                  "kind": "Secret",
-                  "metadata": {
-                      "name": name,
-                      "namespace": namespace,
-                      "labels": {
-                          "app.kubernetes.io/part-of": "emuplane",
-                          "app.kubernetes.io/component": "tokens",
+              for token in tokens:
+                  name, key, size = token["name"], token["key"], token["size"]
+                  url = f"{base}/{name}"
+                  try:
+                      with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=10, context=context) as answer:
+                          record = json.loads(answer.read() or b"{}")
+                  except urllib.error.HTTPError as error:
+                      if error.code != 404:
+                          raise
+                      record = None
+                  data = dict((record or {}).get("data") or {})
+                  if data.get(key):
+                      print(f"tokens: {name} already holds {key}", flush=True)
+                      continue
+                  data[key] = base64.b64encode(secrets.token_urlsafe(size).encode()).decode()
+                  body = {
+                      "apiVersion": "v1",
+                      "kind": "Secret",
+                      "metadata": {
+                          "name": name,
+                          "namespace": namespace,
+                          "labels": {
+                              "app.kubernetes.io/part-of": "emuplane",
+                              "app.kubernetes.io/component": "tokens",
+                          },
                       },
-                  },
-                  "type": "Opaque",
-                  "data": data,
-              }
-              if record:
-                  body["metadata"]["resourceVersion"] = record["metadata"]["resourceVersion"]
-                  method, target = "PUT", url
-              else:
-                  method, target = "POST", base
-              request = urllib.request.Request(
-                  target,
-                  data=json.dumps(body).encode(),
-                  method=method,
-                  headers={**headers, "Content-Type": "application/json"},
-              )
-              with urllib.request.urlopen(request, timeout=10, context=context) as answer:
-                  print(f"tokens: wrote {name} ({', '.join(missing)})", flush=True)
+                      "type": "Opaque",
+                      "data": data,
+                  }
+                  if record:
+                      body["metadata"]["resourceVersion"] = record["metadata"]["resourceVersion"]
+                      method, target = "PUT", url
+                  else:
+                      method, target = "POST", base
+                  request = urllib.request.Request(
+                      target,
+                      data=json.dumps(body).encode(),
+                      method=method,
+                      headers={**headers, "Content-Type": "application/json"},
+                  )
+                  with urllib.request.urlopen(request, timeout=10, context=context) as answer:
+                      print(f"tokens: wrote {name} ({key})", flush=True)
           securityContext:
 {{ toYaml $containerSecurityContext | indent 12 }}
           resources:

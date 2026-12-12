@@ -93,10 +93,6 @@ app.kubernetes.io/managed-by: Helm
 {{- end }}
 
 {{/* Where a token Secret is mounted. The whole Secret is mounted, so each key is a file. */}}
-{{- define "emuplane.token.autoMount" -}}
-/var/run/secrets/emuplane/auto
-{{- end }}
-
 {{- define "emuplane.token.apiMount" -}}
 /var/run/secrets/emuplane/api
 {{- end }}
@@ -105,32 +101,27 @@ app.kubernetes.io/managed-by: Helm
 /var/run/secrets/emuplane/control
 {{- end }}
 
-{{/* "true" when the chart generates this token: mode auto, and no value or external Secret. */}}
+{{/* The Secret holding a token: the one values name, or the one the Job writes. */}}
+{{- define "emuplane.token.secretName" -}}
+{{- $t := dig "tokens" .name (dict) (.root.Values.global | default dict) -}}
+{{- default (printf "%s-%s-token" .root.Release.Name .name) (dig "secretName" "" $t) -}}
+{{- end }}
+
+{{/* The key inside that Secret. */}}
+{{- define "emuplane.token.secretKey" -}}
+{{- $t := dig "tokens" .name (dict) (.root.Values.global | default dict) -}}
+{{- default "token" (dig "secretKey" "" $t) -}}
+{{- end }}
+
+{{/* "true" when the chart generates this token: mode auto, and no Secret named. */}}
 {{- define "emuplane.token.auto" -}}
 {{- $t := dig "tokens" .name (dict) (.root.Values.global | default dict) -}}
-{{- if and (eq (dig "mode" "auto" $t) "auto") (not (dig "token" "" $t)) (not (dig "tokenSecret" "" $t)) -}}true{{- end -}}
+{{- if and (eq (dig "mode" "auto" $t) "auto") (not (dig "secretName" "" $t)) -}}true{{- end -}}
 {{- end }}
 
-{{/* The generated Secret's name, when at least one token is auto. */}}
-{{- define "emuplane.token.autoSecret" -}}
-{{- $api := include "emuplane.token.auto" (dict "root" . "name" "api") -}}
-{{- $control := include "emuplane.token.auto" (dict "root" . "name" "control") -}}
-{{- if or (eq $api "true") (eq $control "true") -}}
-{{- printf "%s-tokens" .Release.Name -}}
-{{- end -}}
-{{- end }}
-
-{{/* The file the control reads for this token, or empty when the value is inline. */}}
+{{/* The file each workload reads for this token. */}}
 {{- define "emuplane.token.file" -}}
-{{- $root := .root -}}
-{{- $name := .name -}}
-{{- $t := dig "tokens" $name (dict) ($root.Values.global | default dict) -}}
-{{- if dig "token" "" $t -}}
-{{- else if dig "tokenSecret" "" $t -}}
-{{- printf "%s/%s" (include (printf "emuplane.token.%sMount" $name) $root) (default "token" (dig "tokenKey" "" $t)) -}}
-{{- else if eq (include "emuplane.token.auto" (dict "root" $root "name" $name)) "true" -}}
-{{- printf "%s/%s" (include "emuplane.token.autoMount" $root) $name -}}
-{{- end -}}
+{{- printf "%s/%s" (include (printf "emuplane.token.%sMount" .name) .root) (include "emuplane.token.secretKey" .) -}}
 {{- end }}
 
 {{/* The Services the listeners and routes target. */}}

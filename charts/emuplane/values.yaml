@@ -3,28 +3,27 @@
 
 global:
   # At the top: the knobs that shape every workload in the release.
-  # Two independent tokens:
+  # Two independent tokens, each in its own Secret:
   #   api      the control API's bearer token, hashed into the store on boot.
   #   control  the secret the per-account gateway keys are derived from (console signs, gateway verifies).
-  # `mode: auto` generates one into a Secret the chart owns; `manual` uses `token` or `tokenSecret`.
+  # `mode: auto` has the tokens Job create `<release>-<name>-token` once (key `token`);
+  # `secretName`/`secretKey` mount a Secret you manage instead. Tokens never enter the shared Secret.
   tokens:
     api:
       mode: auto
       # mode: manual
-      # Bytes of randomness, used when mode is auto.
+      # Bytes of randomness, used when the Job creates the Secret.
       keySize: 32
-      # token: a-token
-      tokenSecret: ""
-      # tokenSecret: emuplane-api-token
-      tokenKey: token
+      secretName: ""
+      # secretName: emuplane-api-token
+      secretKey: token
     control:
       mode: auto
       # mode: manual
       keySize: 32
-      # token: a-control-token
-      tokenSecret: ""
-      # tokenSecret: emuplane-control-token
-      tokenKey: token
+      secretName: ""
+      # secretName: emuplane-control-token
+      secretKey: token
 
   # The AppArmor profile every pod asks for; empty omits the field.
   appArmorProfile: ""

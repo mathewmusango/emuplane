@@ -38,12 +38,12 @@ metadata:
     {{- include "emuplane.commonLabels" $ | nindent 4 }}
 type: Opaque
 {{- $mailSecret := include "emuplane.mailSecretName" . }}
-{{- $apiInline := dig "tokens" "api" "token" "" (.Values.global | default dict) }}
-{{- $controlInline := dig "tokens" "control" "token" "" (.Values.global | default dict) }}
 {{- $apiFile := include "emuplane.token.file" (dict "root" . "name" "api") }}
 {{- $controlFile := include "emuplane.token.file" (dict "root" . "name" "control") }}
-{{- if or (not $mailSecret) $apiInline $apiFile $controlInline $controlFile }}
 stringData:
+  # A path, not the token: each token lives in its own Secret, mounted by its workload.
+  EP_API_TOKEN_FILE: {{ $apiFile | quote }}
+  EP_CONTROL_TOKEN_FILE: {{ $controlFile | quote }}
 {{- if not $mailSecret }}
   EP_MAIL_HOST: {{ .Values.global.mail.host | quote }}
   EP_MAIL_PORT: {{ .Values.global.mail.port | quote }}
@@ -53,16 +53,5 @@ stringData:
   EP_MAIL_PASSWORD: {{ .Values.global.mail.password | quote }}
 {{- end }}
   EP_MAIL_FROM: {{ .Values.global.mail.from | quote }}
-{{- end }}
-{{- if $apiInline }}
-  EP_API_TOKEN: {{ $apiInline | quote }}
-{{- else if $apiFile }}
-  EP_API_TOKEN_FILE: {{ $apiFile | quote }}
-{{- end }}
-{{- if $controlInline }}
-  EP_CONTROL_TOKEN: {{ $controlInline | quote }}
-{{- else if $controlFile }}
-  EP_CONTROL_TOKEN_FILE: {{ $controlFile | quote }}
-{{- end }}
 {{- end }}
 {{- end }}

@@ -879,7 +879,7 @@ def test_the_whole_mail_config_can_come_from_an_existing_secret():
         for document in documents
         if document["kind"] == "Secret" and document["metadata"]["name"] == "emuplane-secrets"
     )
-    # The tokens still land here (they are auto unless configured), but no mail key does.
+    # Only the token *paths* land here; no token value and no mail key does.
     assert not any(key.startswith("EP_MAIL_") for key in (secret.get("stringData") or {}))
     for name in ("emuplane-web", "emuplane-gateway"):
         container = _deployment(documents, name)["spec"]["template"]["spec"]["containers"][0]
@@ -888,8 +888,8 @@ def test_the_whole_mail_config_can_come_from_an_existing_secret():
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
-def test_the_tokens_are_values_or_secrets_never_a_config_map():
-    """Each token is inline in the shared Secret or mounted from one, never a ConfigMap."""
+def test_a_token_never_lands_in_the_shared_objects():
+    """Only its path does: each token lives in its own Secret, mounted by its workload."""
     config = next(
         document
         for document in _umbrella()
@@ -898,56 +898,30 @@ def test_the_tokens_are_values_or_secrets_never_a_config_map():
     for key in ("EP_API_TOKEN", "EP_CONTROL_TOKEN"):
         assert key not in config["data"]
 
-    inline = _umbrella(
-        "--set", "global.tokens.api.mode=manual",
-        "--set", "global.tokens.api.token=a-token",
-        "--set", "global.tokens.control.mode=manual",
-        "--set", "global.tokens.control.token=a-control-token",
+    named = _umbrella(
+        "--set", "global.tokens.api.secretName=api-token",
+        "--set", "global.tokens.api.secretKey=value",
+        "--set", "global.tokens.control.secretName=control-token",
     )
     secret = next(
         document
-        for document in inline
-        if document["kind"] == "Secret" and document["metadata"]["name"] == "emuplane-secrets"
-    )
-    assert secret["stringData"]["EP_API_TOKEN"] == "a-token"
-    assert secret["stringData"]["EP_CONTROL_TOKEN"] == "a-control-token"
-    assert "EP_API_TOKEN_FILE" not in secret["stringData"]
-    assert "EP_CONTROL_TOKEN_FILE" not in secret["stringData"]
-    # Nothing to generate, so no token Job and no mount.
-    assert not any(
-        document["kind"] == "Job" and "tokens" in document["metadata"]["name"]
-        for document in inline
-    )
-    web = _deployment(inline, "emuplane-web")["spec"]["template"]["spec"]
-    assert not any(
-        mount["name"].startswith("tokens-") for mount in web["containers"][0]["volumeMounts"]
-    )
-
-    secret_paths = _umbrella(
-        "--set", "global.tokens.api.mode=manual",
-        "--set", "global.tokens.api.tokenSecret=api-token",
-        "--set", "global.tokens.api.tokenKey=value",
-        "--set", "global.tokens.control.mode=manual",
-        "--set", "global.tokens.control.tokenSecret=control-token",
-    )
-    secret = next(
-        document
-        for document in secret_paths
+        for document in named
         if document["kind"] == "Secret" and document["metadata"]["name"] == "emuplane-secrets"
     )
     assert "EP_API_TOKEN" not in secret["stringData"]
+    assert "EP_CONTROL_TOKEN" not in secret["stringData"]
     assert secret["stringData"]["EP_API_TOKEN_FILE"] == "/var/run/secrets/emuplane/api/value"
     assert (
         secret["stringData"]["EP_CONTROL_TOKEN_FILE"]
         == "/var/run/secrets/emuplane/control/token"
     )
-    web = _deployment(secret_paths, "emuplane-web")["spec"]["template"]["spec"]
+    web = _deployment(named, "emuplane-web")["spec"]["template"]["spec"]
     assert {"name": "tokens-api", "secret": {"secretName": "api-token"}} in web["volumes"]
     assert {
         "name": "tokens-control",
         "secret": {"secretName": "control-token"},
     } in web["volumes"]
-    gateway = _deployment(secret_paths, "emuplane-gateway")["spec"]["template"]["spec"]
+    gateway = _deployment(named, "emuplane-gateway")["spec"]["template"]["spec"]
     assert {
         "name": "tokens-control",
         "secret": {"secretName": "control-token"},
@@ -957,51 +931,58 @@ def test_the_tokens_are_values_or_secrets_never_a_config_map():
 
 
 def test_the_chart_generates_both_tokens_by_default():
-    """No configured token: one Job writes one Secret, and both workloads read it."""
+    """No configured token: one Job writes two named Secrets, one per token."""
     documents = _umbrella()
     secret = next(
         document
         for document in documents
         if document["kind"] == "Secret" and document["metadata"]["name"] == "emuplane-secrets"
     )
-    assert secret["stringData"]["EP_API_TOKEN_FILE"] == "/var/run/secrets/emuplane/auto/api"
+    assert secret["stringData"]["EP_API_TOKEN_FILE"] == "/var/run/secrets/emuplane/api/token"
     assert (
         secret["stringData"]["EP_CONTROL_TOKEN_FILE"]
-        == "/var/run/secrets/emuplane/auto/control"
+        == "/var/run/secrets/emuplane/control/token"
     )
-    # The generated Secret is not a Helm object, so the Job writes it; only one Secret renders.
-    assert not any(
-        document["kind"] == "Secret" and document["metadata"]["name"] == "emuplane-tokens"
-        for document in documents
-    )
+    # Both are written by the Job, so neither renders as a chart object.
+    for name in ("emuplane-api-token", "emuplane-control-token"):
+        assert not any(
+            document["kind"] == "Secret" and document["metadata"]["name"] == name
+            for document in documents
+        )
     role = next(
-        document for document in documents if document["kind"] == "Role"
+        document
+        for document in documents
+        if document["kind"] == "Role" and document["metadata"]["name"] == "emuplane-tokens"
     )
-    assert role["metadata"]["name"] == "emuplane-tokens"
     assert any(
         rule["verbs"] == ["get", "update"]
-        and rule.get("resourceNames") == ["emuplane-tokens"]
+        and rule.get("resourceNames") == ["emuplane-api-token", "emuplane-control-token"]
         for rule in role["rules"]
     )
     for name in ("emuplane-web", "emuplane-gateway"):
         pod = _deployment(documents, name)["spec"]["template"]["spec"]
         assert {
-            "name": "tokens-auto",
-            "secret": {"secretName": "emuplane-tokens"},
+            "name": "tokens-control",
+            "secret": {"secretName": "emuplane-control-token"},
         } in pod["volumes"], name
+    web = _deployment(documents, "emuplane-web")["spec"]["template"]["spec"]
+    assert {
+        "name": "tokens-api",
+        "secret": {"secretName": "emuplane-api-token"},
+    } in web["volumes"]
     job = next(
         document
         for document in documents
         if document["kind"] == "Job" and "tokens" in document["metadata"]["name"]
     )
     script = job["spec"]["template"]["spec"]["containers"][0]["command"][-1]
-    assert 'keys = ["api","control"]' in script
+    assert '"name":"emuplane-api-token"' in script
+    assert '"name":"emuplane-control-token"' in script
 
 
 def test_a_mixed_token_setup_generates_only_the_auto_one():
     documents = _umbrella(
-        "--set", "global.tokens.control.mode=manual",
-        "--set", "global.tokens.control.tokenSecret=control-token",
+        "--set", "global.tokens.control.secretName=control-token",
     )
     job = next(
         document
@@ -1009,13 +990,13 @@ def test_a_mixed_token_setup_generates_only_the_auto_one():
         if document["kind"] == "Job" and "tokens" in document["metadata"]["name"]
     )
     script = job["spec"]["template"]["spec"]["containers"][0]["command"][-1]
-    assert 'keys = ["api"]' in script
+    assert '"name":"emuplane-api-token"' in script
+    assert '"name":"emuplane-control-token"' not in script
     gateway = _deployment(documents, "emuplane-gateway")["spec"]["template"]["spec"]
     assert {
         "name": "tokens-control",
         "secret": {"secretName": "control-token"},
     } in gateway["volumes"]
-    assert not any(volume["name"] == "tokens-auto" for volume in gateway["volumes"])
 
 
 def test_each_install_carries_its_methods():
