@@ -175,8 +175,8 @@ web:
                 - port: "4571"
                   protocol: TCP
   image:
-    repository: ghcr.io/mathewmusango/emuplane
-    tag: 0.15.2-web
+    repository: ghcr.io/mathewmusango/emuplane/web
+    tag: 0.15.2
   resources:
     requests:
       cpu: 100m
@@ -305,8 +305,8 @@ gateway:
       #         - port: "587"
       #           protocol: TCP
   image:
-    repository: ghcr.io/mathewmusango/emuplane
-    tag: 0.15.2-gateway
+    repository: ghcr.io/mathewmusango/emuplane/gateway
+    tag: 0.15.2
   resources:
     requests:
       cpu: 50m
@@ -359,8 +359,8 @@ bootstrap:
   # podAnnotations:
   #   example.com/note: value
   image:
-    repository: ghcr.io/mathewmusango/emuplane
-    tag: 0.15.2-bootstrap
+    repository: ghcr.io/mathewmusango/emuplane/bootstrap
+    tag: 0.15.2
     pullPolicy: IfNotPresent
   extraEnv: []
   # extraEnv:

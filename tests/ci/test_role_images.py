@@ -96,24 +96,26 @@ def test_each_role_is_a_stage_with_its_own_command():
 def test_the_release_publishes_one_image_per_role():
     legs = {leg["target"]: leg for leg in _jobs()["image"]["strategy"]["matrix"]["include"]}
     assert set(legs) == set(ROLES), f"the matrix builds {sorted(legs)}, not {sorted(ROLES)}"
-    assert legs["all"]["suffix"] == ""
+    assert legs["all"]["image"] == "", "the all-in-one keeps the bare repo path"
     for role in ("web", "gateway", "bootstrap"):
-        assert legs[role]["suffix"] == f"-{role}"
-    # Each image carries its own floating tag; `latest` belongs to the all-in-one only.
+        assert legs[role]["image"] == f"/{role}", (
+            f"{role} publishes to {legs[role]['image']}, not /{role}"
+        )
+    # One package per image, so each can own a floating tag without a race.
     for role, leg in legs.items():
         assert leg["latest"] is True, f"{role} must carry a floating tag"
-    floating = {"latest" + leg["suffix"] for leg in legs.values()}
-    assert len(floating) == len(legs), "two images would share a floating tag"
-    assert "latest" in floating
+    packages = {leg["image"] for leg in legs.values()}
+    assert len(packages) == len(legs), "two images would share a package"
+    assert "" in packages, "nothing publishes to the bare repo path"
 
 
 def test_the_artifacts_job_reads_every_role_image():
     matrix = _jobs()["image"]["strategy"]["matrix"]["include"]
-    suffixes = {leg["suffix"] for leg in matrix}
+    roles = {leg["role"] for leg in matrix}
     text = _run_text(_jobs()["artifacts"])
-    assert _listed(text, "suffix") == suffixes, (
-        f"artifacts reads {sorted(_listed(text, 'suffix'))}, "
-        f"the matrix publishes {sorted(suffixes)}"
+    assert _listed(text, "role") == roles, (
+        f"artifacts reads {sorted(_listed(text, 'role'))}, "
+        f"the matrix publishes {sorted(roles)}"
     )
     assert "IMAGE-DIGEST" in text
 

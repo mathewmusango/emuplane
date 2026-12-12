@@ -26,11 +26,11 @@
               "type": "string"
             },
             "repository": {
-              "default": "ghcr.io/mathewmusango/emuplane",
+              "default": "ghcr.io/mathewmusango/emuplane/bootstrap",
               "type": "string"
             },
             "tag": {
-              "default": "0.15.2-bootstrap",
+              "default": "0.15.2",
               "type": "string"
             }
           },
@@ -393,11 +393,11 @@
         "image": {
           "properties": {
             "repository": {
-              "default": "ghcr.io/mathewmusango/emuplane",
+              "default": "ghcr.io/mathewmusango/emuplane/gateway",
               "type": "string"
             },
             "tag": {
-              "default": "0.15.2-gateway",
+              "default": "0.15.2",
               "type": "string"
             }
           },
@@ -1062,11 +1062,11 @@
         "image": {
           "properties": {
             "repository": {
-              "default": "ghcr.io/mathewmusango/emuplane",
+              "default": "ghcr.io/mathewmusango/emuplane/web",
               "type": "string"
             },
             "tag": {
-              "default": "0.15.2-web",
+              "default": "0.15.2",
               "type": "string"
             }
           },
