@@ -33,9 +33,9 @@ the services Emuplane has not built for are reachable over the wire only. The
 
 That leaves fifteen entries. Each opens a **resource list** the console reads —
 buckets, instances, queues, functions, users, repositories, log groups, and so on,
-one *kind* per row. Actions belong to the service that has been built for: S3, IAM
-and ECR carry their own, and every other page stays read-only until its own actions
-land. S3 Tables and S3 Files are children of S3 with pages of their own.
+one *kind* per row. Actions belong to the service that has been built for: S3, IAM,
+ECR and DynamoDB carry their own, and every other page stays read-only until its own
+actions land. S3 Tables and S3 Files are children of S3 with pages of their own.
 
 **All services** also links to the **Service catalogue**, a read-only audit of every
 service the emulator advertises. Each row names the emulator's group and marks the
@@ -154,6 +154,27 @@ every account. [The registry](../guides/registry.md) covers the address and logi
 [ECR coverage](/docs/reference/ecr-coverage) records the 19 operations the console
 reaches and the seven it does not — the docker client's push, pull and layer upload,
 and `GetAuthorizationToken`, whose password the page shows as push commands.
+
+## DynamoDB
+
+DynamoDB is the fourth purpose-built section, laid out as AWS's: a **Tables** list
+with capacity mode, index count, item count and total size read from
+`DescribeTable`; a create form; and a table page whose header carries
+**Explore table items**.
+
+| Page | What it is |
+| --- | --- |
+| **Tables** | Every table `ListTables` answers, described for its capacity mode, indexes, item count and size. |
+| **Create table** | Name, partition key and an optional sort key, each with a type. |
+| **Table › Settings** | General information, read/write capacity, time to live, point-in-time recovery and the table's tags. |
+| **Table › Explore items** | Scan or query, get one item by key, and create, update, delete or batch-write items, with the columns named from the attributes each item carries. |
+| **Table › Indexes** | Global and local secondary indexes with status, keys, projection, size and item count. |
+
+Item forms take a flat JSON object: strings, numbers and booleans become `S`, `N` and
+`BOOL`, and a query matches the key attributes it names. [DynamoDB coverage](/docs/reference/dynamodb-coverage)
+records the 18 operations the console reaches and the nine it does not — the Kinesis
+streaming destinations, `UpdateTable`, `DescribeEndpoints`, and the batch-read and
+transaction calls.
 
 ## IAM
 
