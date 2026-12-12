@@ -27,16 +27,18 @@ def test_the_manual_path_checks_the_tag_shape():
 
 
 def test_a_failed_release_can_be_published_again():
-    """The tag is immutable and its own workflow file runs, so recovery must be a dispatch."""
+    """The tag is immutable and its own workflow file runs, so recovery is a dispatch at the tag."""
     text = RELEASE.read_text(encoding="utf-8")
     assert "workflow_dispatch:" in text
-    assert "description: The vX.Y.Z tag to publish" in text
-    # A dispatch runs on `main`, where the ref is not the tag: the tag has to travel as a value.
+    # A dispatch at a branch would build the wrong tree, so the guard refuses one.
+    assert '"$GITHUB_REF_TYPE" != "tag"' in text
+    assert "dispatch the release at a tag" in text
     assert 'echo "tag=$tag"' in text
     assert 'echo "version=${tag#v}"' in text
     assert "TAG: ${{ needs.guard.outputs.tag }}" in text
-    assert "ref: ${{ needs.guard.outputs.tag }}" in text
     assert "version: ${{ needs.guard.outputs.version }}" in text
+    # No checkout takes a caller-supplied ref (CodeQL actions/untrusted-checkout).
+    assert "ref: ${{ inputs." not in text
 
 
 def test_the_release_commit_must_be_on_main():
