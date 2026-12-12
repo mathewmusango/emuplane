@@ -112,6 +112,158 @@ def _lambda_invoke(params, account, region, call, rest):
     return 200 <= status < 300, status, text
 
 
+def _logs_integer(name, params):
+    """A number a form sent as text."""
+    text = str(params.get(name, "")).strip()
+    return int(text) if text else None
+
+
+def _logs_retention(params):
+    body = {"logGroupName": params["logGroupName"]}
+    days = _logs_integer("retentionInDays", params)
+    if days is not None:
+        body["retentionInDays"] = days
+    return body
+
+
+def _logs_events(params):
+    body = {"logGroupName": params["logGroupName"], "logStreamName": params["logStreamName"]}
+    for name in ("startTime", "endTime", "limit"):
+        value = _logs_integer(name, params)
+        if value is not None:
+            body[name] = value
+    if str(params.get("startFromHead", "")).strip().lower() in ("true", "yes", "1"):
+        body["startFromHead"] = True
+    return body
+
+
+def _logs_filter(params):
+    body = {"logGroupName": params["logGroupName"]}
+    if str(params.get("filterPattern", "")).strip():
+        body["filterPattern"] = params["filterPattern"]
+    for name in ("startTime", "endTime", "limit"):
+        value = _logs_integer(name, params)
+        if value is not None:
+            body[name] = value
+    return body
+
+
+def _put_item(params):
+    item = json.loads(params.get("ItemJson") or "{}")
+    return {
+        "TableName": params["TableName"],
+        "Item": {key: {"S": str(value)} for key, value in item.items()},
+    }
+
+
+def _scan(params):
+    body = {"TableName": params["TableName"]}
+    if str(params.get("Limit", "")).strip():
+        body["Limit"] = int(params["Limit"])
+    return body
+
+
+def _create_table(params):
+    name = params.get("PartitionKey") or "pk"
+    return {
+        "TableName": params["TableName"],
+        "BillingMode": "PAY_PER_REQUEST",
+        "AttributeDefinitions": [
+            {"AttributeName": name, "AttributeType": params.get("PartitionKeyType") or "S"}
+        ],
+        "KeySchema": [{"AttributeName": name, "KeyType": "HASH"}],
+    }
+
+
+def _ecr_new_repository(params):
+    """CreateRepository's optional half: mutability is upper-cased, scanning only when asked."""
+    body = {"repositoryName": params["repositoryName"]}
+    mutability = str(params.get("imageTagMutability", "")).strip().upper()
+    if mutability:
+        body["imageTagMutability"] = mutability
+    if params.get("scanOnPush"):
+        body["imageScanningConfiguration"] = {"scanOnPush": True}
+    return body
+
+
+def _ecr_image_ids(params):
+    """List/Describe images: a comma-separated tag list, and a digest when the value carries a colon."""
+    body = {"repositoryName": params["repositoryName"]}
+    ids = []
+    for value in str(params.get("imageIds", "")).split(","):
+        value = value.strip()
+        if not value:
+            continue
+        ids.append({"imageDigest": value} if ":" in value else {"imageTag": value})
+    if ids:
+        body["imageIds"] = ids
+    return body
+
+
+def _ecr_scanning_configuration(params):
+    return {
+        "repositoryName": params["repositoryName"],
+        "imageScanningConfiguration": {"scanOnPush": bool(params.get("scanOnPush"))},
+    }
+
+
+def _ecr_mutability(params):
+    return {
+        "repositoryName": params["repositoryName"],
+        "imageTagMutability": str(params.get("imageTagMutability", "MUTABLE")).strip().upper(),
+    }
+
+
+def _ecr_tag_list(text):
+    """`key=value, key2=value2` from one form field, because a tag set is a list of objects."""
+    tags = []
+    for pair in str(text or "").split(","):
+        key, _, value = pair.partition("=")
+        key = key.strip()
+        if key:
+            tags.append({"Key": key, "Value": value.strip()})
+    return tags
+
+
+def _ecr_tags(operation):
+    """The tag operations name the repository by ARN, which the page knows only as a name."""
+
+    def run(params, account, region, call, s3):
+        body = {
+            "resourceArn": params.get("resourceArn")
+            or f"arn:aws:ecr:{region}:{account}:repository/{params['repositoryName']}"
+        }
+        if operation == "TagResource":
+            body["tags"] = _ecr_tag_list(params.get("tags"))
+        if operation == "UntagResource":
+            body["tagKeys"] = [
+                key.strip()
+                for key in str(params.get("tagKeys", "")).split(",")
+                if key.strip()
+            ]
+        status, text = call(
+            account,
+            region,
+            "ecr",
+            target=f"AmazonEC2ContainerRegistry_V20150921.{operation}",
+            body=body,
+        )
+        return status == 200, status, text
+
+    return run
+
+
+def _ecr_batch_delete(params):
+    body = _ecr_image_ids(params)
+    if not body.get("imageIds"):
+        raise ValueError("at least one image tag or digest is required")
+    return body
+
+
+def _pass_state(params):
+    return params.get("definition") or json.dumps(
+        {"StartAt": "Done", "States": {"Done": {"Type": "Succeed"}}}
+    )
 def _put_item(params):
     return {"TableName": params["TableName"], "Item": _attributes(_document(params, "ItemJson"))}
 
@@ -2125,7 +2277,7 @@ CATALOGUE: dict[str, dict] = {
         ],
     },
     "logs": {
-        "description": "Log groups and streams.",
+        "description": "Log groups, streams and their events.",
         "operations": [
             {
                 "id": "describe-log-groups",
@@ -2154,6 +2306,28 @@ CATALOGUE: dict[str, dict] = {
                 ),
             },
             {
+                "id": "put-retention",
+                "label": "Set retention",
+                "cli": "aws logs put-retention-policy --log-group-name <name> --retention-in-days <n>",
+                "params": [
+                    field("logGroupName", "Log group name", True),
+                    field("retentionInDays", "Retention (days)", True, kind="number"),
+                ],
+                "run": _json(
+                    "logs", "Logs_20140328.PutRetentionPolicy", build=_logs_retention
+                ),
+            },
+            {
+                "id": "delete-retention",
+                "label": "Clear retention",
+                "cli": "aws logs delete-retention-policy --log-group-name <name>",
+                "destructive": True,
+                "params": [field("logGroupName", "Log group name", True)],
+                "run": _json(
+                    "logs", "Logs_20140328.DeleteRetentionPolicy", names=("logGroupName",)
+                ),
+            },
+            {
                 "id": "describe-log-streams",
                 "label": "List streams",
                 "cli": "aws logs describe-log-streams --log-group-name <name>",
@@ -2161,6 +2335,33 @@ CATALOGUE: dict[str, dict] = {
                 "run": _json(
                     "logs", "Logs_20140328.DescribeLogStreams", names=("logGroupName",)
                 ),
+            },
+            {
+                "id": "get-events",
+                "label": "Read events",
+                "cli": "aws logs get-log-events --log-group-name <name> --log-stream-name <stream>",
+                "params": [
+                    field("logGroupName", "Log group name", True),
+                    field("logStreamName", "Log stream name", True),
+                    field("startTime", "Start (epoch ms)", False, kind="number"),
+                    field("endTime", "End (epoch ms)", False, kind="number"),
+                    field("limit", "Limit", False, kind="number"),
+                    field("startFromHead", "From the oldest event", False),
+                ],
+                "run": _json("logs", "Logs_20140328.GetLogEvents", build=_logs_events),
+            },
+            {
+                "id": "filter-events",
+                "label": "Filter events",
+                "cli": "aws logs filter-log-events --log-group-name <name> --filter-pattern <pattern>",
+                "params": [
+                    field("logGroupName", "Log group name", True),
+                    field("filterPattern", "Filter pattern", False),
+                    field("startTime", "Start (epoch ms)", False, kind="number"),
+                    field("endTime", "End (epoch ms)", False, kind="number"),
+                    field("limit", "Limit", False, kind="number"),
+                ],
+                "run": _json("logs", "Logs_20140328.FilterLogEvents", build=_logs_filter),
             },
         ],
     },

@@ -81,6 +81,16 @@ emulator, and where each of those rules lives.
   push and the registry are on the pages; the docker client's own push, pull and
   layer upload are over the wire only, and so is the public registry.
 
+## The CloudWatch Logs console
+
+- **The event view is a bounded read.** It asks `GetLogEvents` (or `FilterLogEvents`
+  when a pattern is set) for one page inside the chosen window and refreshes on
+  demand; `StartLiveTail` holds a connection open until the client disconnects, so it
+  is over the wire only.
+
+- **A stream is created by its writer.** The group page lists the streams that exist;
+  `CreateLogStream` is not a console action, so a reader never invents one.
+
 ## The account page
 
 - **The editable name, contact block and colour are Emuplane's record, not the

@@ -7,6 +7,7 @@ export const SERVICE_ROUTES = {
   iam: '/iam/dashboard',
   ecr: '/ecr/home',
   dynamodb: '/dynamodb/home',
+  logs: '/logs/home',
 }
 
 export function serviceHref(name) {
