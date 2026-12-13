@@ -79,8 +79,8 @@ def security() -> list[str]:
     files = tracked_files()
     names = {path.relative_to(ROOT).as_posix() for path in files}
     for required in POLICY_FILES:
-        if required not in names:
-            problems.append(f"missing repo policy file {required}")
+        if required not in names and f".github/{required}" not in names:
+            problems.append(f"missing repo policy file {required} (root or .github/)")
     if ".env" in names:
         problems.append(".env is tracked; secrets must never be committed")
     for path in files:
