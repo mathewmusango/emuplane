@@ -4,6 +4,9 @@
 {{- $provider := $base.provider | default "default" }}
 {{- $policyTypes := $base.policyTypes | default (list "Ingress" "Egress") }}
 {{- $baseCilium := dig "cilium" (dict) $base }}
+{{- $mail := dig "mail" (dict) $global }}
+{{- $mailHost := $mail.host | default "" }}
+{{- $mailPort := $mail.port | default "587" }}
 {{- $workloads := list
       (dict "name" "web" "app" "web" "component" "console" "role" "console" "np" (dig "networkPolicy" (dict) (.Values.web | default dict)))
       (dict "name" "gateway" "app" "gateway" "component" "gateway" "role" "gateway" "np" (dig "networkPolicy" (dict) (.Values.gateway | default dict)))
@@ -12,12 +15,35 @@
 {{- $np := $w.np }}
 {{- $ingress := default list (concat (default list $base.ingress) (default list $np.ingress)) }}
 {{- $egress := default list (concat (default list $base.egress) (default list $np.egress)) }}
+{{- if and (eq $w.name "web") $mailHost }}
+{{- $mailPortInt := int $mailPort }}
+{{- $hasMail := false }}
+{{- range $rule := $egress }}
+{{- range $port := (default list $rule.ports) }}
+{{- if eq (int $port.port) $mailPortInt }}{{ $hasMail = true }}{{ end }}
+{{- end }}
+{{- end }}
+{{- if not $hasMail }}
+{{- $egress = append $egress (dict "ports" (list (dict "protocol" "TCP" "port" $mailPortInt))) }}
+{{- end }}
+{{- end }}
 ---
 {{- if eq $provider "cilium" }}
 {{- $cilium := dig "cilium" (dict) $np }}
 {{- $kind := dig "policyType" "CiliumNetworkPolicy" $baseCilium }}
 {{- $ciliumIngress := default list (concat (default list (dig "ingress" list $baseCilium)) (default list (dig "ingress" list $cilium))) }}
 {{- $ciliumEgress := default list (concat (default list (dig "egress" list $baseCilium)) (default list (dig "egress" list $cilium))) }}
+{{- if and (eq $w.name "web") $mailHost }}
+{{- $hasMail := false }}
+{{- range $rule := $ciliumEgress }}
+{{- range $fqdn := (default list $rule.toFQDNs) }}
+{{- if eq (toString $fqdn.matchName) (toString $mailHost) }}{{ $hasMail = true }}{{ end }}
+{{- end }}
+{{- end }}
+{{- if not $hasMail }}
+{{- $ciliumEgress = append $ciliumEgress (dict "toFQDNs" (list (dict "matchName" $mailHost)) "toPorts" (list (dict "ports" (list (dict "port" (toString $mailPort) "protocol" "TCP"))))) }}
+{{- end }}
+{{- end }}
 apiVersion: cilium.io/v2
 kind: {{ $kind }}
 metadata:

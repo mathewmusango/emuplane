@@ -114,6 +114,9 @@ global:
           - protocol: TCP
             port: 53
     # Cilium's shape, with the same baseline; per-workload rules live on each workload.
+    # The DNS rule is an L7 rule so Cilium's proxy sees the query: a `toFQDNs`
+    # egress (an SMTP relay, for one) only matches once the proxy fills the FQDN
+    # cache. A bare port-53 rule lets the query through and still drops the peer.
     cilium:
       policyType: CiliumNetworkPolicy
       # policyType: CiliumClusterwideNetworkPolicy
@@ -125,6 +128,9 @@ global:
                   protocol: UDP
                 - port: "53"
                   protocol: TCP
+              rules:
+                dns:
+                  - matchPattern: "*"
 
 # The console; one of the three workloads this chart always renders.
 web:
@@ -144,7 +150,9 @@ web:
   #   - configMapRef:
   #       name: extra
   networkPolicy:
-    # The console is reached on 4570 and calls the gateway on 4571.
+    # The console is reached on 4570 and calls the gateway on 4571. When
+    # `global.mail.host` is set, its policy also opens that relay: a toFQDNs rule
+    # under Cilium, a port rule under the default provider.
     ingress:
       - ports:
           - protocol: TCP
@@ -277,11 +285,8 @@ gateway:
         ports:
           - protocol: TCP
             port: 4566
-    # Add the SMTP relay on 587 as another egress rule.
-    # - ports:
-    #     - protocol: TCP
-    #       port: 587
-    # Cilium's shape of the same rules; add the SMTP relay on 587 here when needed.
+    # Cilium's shape of the same rules. Mail is sent by the console, not the gateway;
+    # the console's policy adds `global.mail.host` automatically.
     cilium:
       ingress:
         - toPorts:
@@ -297,13 +302,6 @@ gateway:
             - ports:
                 - port: "4566"
                   protocol: TCP
-      # Add the SMTP relay: a hostname for Cilium, a port for the default policy.
-      # - toFQDNs:
-      #     - matchName: smtp.example.com
-      #   toPorts:
-      #     - ports:
-      #         - port: "587"
-      #           protocol: TCP
   image:
     repository: ghcr.io/mathewmusango/emuplane/gateway
     tag: 0.15.2
