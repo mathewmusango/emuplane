@@ -62,6 +62,14 @@ curl -fsSLO https://mathewmusango.github.io/emuplane/charts/signing-key.asc
 helm verify --keyring signing-key.asc emuplane-X.Y.Z.tgz
 ```
 
+:::danger Before you install: user namespaces
+
+`global.hostUsers` defaults to `false`. A cluster that does not enable user namespaces rejects the control pods. Set `global.hostUsers: true` before installing or upgrading; the field is then omitted.
+
+See [User namespaces](#user-namespaces).
+
+:::
+
 ## Install
 
 Kubernetes runs the **Microservices** shape: the gateway, the console and the bootstrap Job
@@ -519,8 +527,11 @@ starts.
 ## User namespaces
 
 The control pods run in their own user namespace (`global.hostUsers: false`), which keeps a
-container's root separate from the node's. A cluster that does not enable user namespaces
-rejects the pods, so set `global.hostUsers: true` there; the field is then omitted.
+container's root separate from the node's.
+
+:::warning
+A cluster that does not enable user namespaces rejects the control pods. Set `global.hostUsers: true` before installing or upgrading; the field is then omitted.
+:::
 
 ## What does not work
 
