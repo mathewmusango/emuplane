@@ -1702,6 +1702,17 @@ def test_global_values_reach_every_workload():
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_every_control_workload_pins_the_image_user_and_group():
+    """The image runs as 10001; the pod spec names it so an image swap cannot drop it."""
+    for document in _umbrella():
+        if document["kind"] not in {"Deployment", "Job"}:
+            continue
+        context = document["spec"]["template"]["spec"]["securityContext"]
+        assert context["runAsUser"] == 10001, document["metadata"]["name"]
+        assert context["runAsGroup"] == 10001, document["metadata"]["name"]
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
 def test_common_labels_and_pod_labels_land_where_they_are_asked_for():
     """`global.commonLabels` is on every resource; pod labels only on the pods, never a selector."""
     app_version = str(_load(UMBRELLA / "Chart.yaml")["appVersion"])
