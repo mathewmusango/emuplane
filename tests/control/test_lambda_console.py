@@ -13,7 +13,7 @@ import zipfile
 from urllib.parse import urlencode
 
 import signed
-from conftest import ACCOUNT, api
+from conftest import ACCOUNT, api, at_least
 
 REGION = "us-east-1"
 ROLE_NAME = "ops-lambda-console"
@@ -258,7 +258,8 @@ def test_policy_add_and_remove(s3_endpoint, console):
     assert status == 200 and "console-invoke" in answer["Policy"]
     action(console, "remove-permission", FunctionName=name, StatementId="console-invoke")
     status, _ = wire(s3_endpoint, "GET", f"/2015-03-31/functions/{name}/policy")
-    assert status == 404
+    # 1.5.47 answers ResourceNotFoundException once the last statement is gone.
+    assert status == (404 if at_least("1.5.47") else 200)
 
 
 def test_layer_publish_is_listed_by_both_surfaces(s3_endpoint, console):
