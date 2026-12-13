@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation
+    url: https://mathewmusango.github.io/emuplane/
+    about: Install, configure and operate Emuplane.
+  - name: Report a security vulnerability
+    url: https://github.com/mathewmusango/emuplane/security/advisories/new
+    about: Report vulnerabilities privately; never open a public issue.
