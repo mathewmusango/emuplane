@@ -99,16 +99,9 @@ spec:
       containers:
         - name: web
           image: "{{ $v.image.repository }}:{{ $v.image.tag }}"
-{{- $mailSecret := include "emuplane.mailSecretName" . }}
           envFrom:
             - configMapRef:
                 name: {{ include "emuplane.configMapName" . }}
-            - secretRef:
-                name: {{ include "emuplane.secretName" . }}
-{{- if $mailSecret }}
-            - secretRef:
-                name: {{ $mailSecret }}
-{{- end }}
 {{- with $v.extraEnvFrom }}
 {{ toYaml . | indent 12 }}
 {{- end }}
@@ -119,14 +112,11 @@ spec:
               value: ""
             - name: EP_STORE_URL
               value: ""
-{{- $pwSecret := include "emuplane.mailPasswordSecret" . }}
-{{- if and $pwSecret (not $mailSecret) }}
-            - name: EP_MAIL_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: {{ $pwSecret }}
-                  key: {{ include "emuplane.mailPasswordKey" . }}
-{{- end }}
+            - name: EP_API_TOKEN_FILE
+              value: {{ include "emuplane.token.file" (dict "root" . "name" "api") | quote }}
+            - name: EP_CONTROL_TOKEN_FILE
+              value: {{ include "emuplane.token.file" (dict "root" . "name" "control") | quote }}
+{{- include "emuplane.mailFileEnv" . | nindent 12 }}
 {{- with $v.extraEnv }}
 {{ toYaml . | indent 12 }}
 {{- end }}
@@ -168,6 +158,7 @@ spec:
           volumeMounts:
             - name: tmp
               mountPath: /tmp
+{{- include "emuplane.mailVolumeMount" . | nindent 12 }}
             - name: tokens-api
               mountPath: {{ include "emuplane.token.apiMount" . }}
               readOnly: true
@@ -177,6 +168,7 @@ spec:
       volumes:
         - name: tmp
           emptyDir: {}
+{{- include "emuplane.mailVolume" . | nindent 8 }}
         - name: tokens-api
           secret:
             secretName: {{ $apiSecret }}

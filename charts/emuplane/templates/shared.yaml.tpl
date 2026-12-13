@@ -1,3 +1,5 @@
+{{- $mailSecret := include "emuplane.mailSecretName" . }}
+{{- $pwSecret := include "emuplane.mailPasswordSecret" . }}
 {{- if dig "configMap" "create" true (.Values.global | default dict) }}
 apiVersion: v1
 kind: ConfigMap
@@ -24,6 +26,13 @@ data:
   EP_STARTUP_WAIT_SECONDS: {{ .Values.global.startupWaitSeconds | quote }}
   EP_POLL_SECONDS: {{ .Values.global.pollSeconds | quote }}
   TZ: {{ .Values.global.timezone | quote }}
+{{- if not $mailSecret }}
+  EP_MAIL_HOST: {{ .Values.global.mail.host | quote }}
+  EP_MAIL_PORT: {{ .Values.global.mail.port | quote }}
+  EP_MAIL_SECURITY: {{ .Values.global.mail.security | quote }}
+  EP_MAIL_USER: {{ .Values.global.mail.user | quote }}
+  EP_MAIL_FROM: {{ .Values.global.mail.from | quote }}
+{{- end }}
 {{- end }}
 {{- if dig "secret" "create" true (.Values.global | default dict) }}
 ---
@@ -37,21 +46,10 @@ metadata:
     app.kubernetes.io/part-of: emuplane
     {{- include "emuplane.commonLabels" $ | nindent 4 }}
 type: Opaque
-{{- $mailSecret := include "emuplane.mailSecretName" . }}
-{{- $apiFile := include "emuplane.token.file" (dict "root" . "name" "api") }}
-{{- $controlFile := include "emuplane.token.file" (dict "root" . "name" "control") }}
+{{- if and (not $mailSecret) (not $pwSecret) }}
 stringData:
-  # A path, not the token: each token lives in its own Secret, mounted by its workload.
-  EP_API_TOKEN_FILE: {{ $apiFile | quote }}
-  EP_CONTROL_TOKEN_FILE: {{ $controlFile | quote }}
-{{- if not $mailSecret }}
-  EP_MAIL_HOST: {{ .Values.global.mail.host | quote }}
-  EP_MAIL_PORT: {{ .Values.global.mail.port | quote }}
-  EP_MAIL_SECURITY: {{ .Values.global.mail.security | quote }}
-  EP_MAIL_USER: {{ .Values.global.mail.user | quote }}
-{{- if not (include "emuplane.mailPasswordSecret" .) }}
   EP_MAIL_PASSWORD: {{ .Values.global.mail.password | quote }}
-{{- end }}
-  EP_MAIL_FROM: {{ .Values.global.mail.from | quote }}
+{{- else }}
+stringData: {}
 {{- end }}
 {{- end }}

@@ -64,6 +64,9 @@ Mail is optional, for the password-reset link:
 | `EP_MAIL_FROM` | empty | From header |
 | `EP_RESET_SECONDS` | `1800` | how long a reset link stays valid |
 
+Every `EP_MAIL_*` key also accepts a `_FILE` suffix naming a file to read, which is how the
+Helm chart mounts its Secret without putting a value in the environment.
+
 Two tokens have two jobs. `EP_API_TOKEN` is the control API's bearer token: at startup the
 control hashes it into `settings/admin_token`, so the store stays the single source of truth
 and only the digest is kept. `EP_CONTROL_TOKEN` is the *signing* secret: every control key the

@@ -201,7 +201,7 @@ non-secret settings, keyed by their environment names:
 The console overrides `EP_STORE_URL` and `EP_BACKEND_URL` to empty and sets `EP_CLIENT_URL`
 to the gateway, so its own reads go through the gateway even when this pair is yours.
 
-The Secret carries the mail credentials:
+The ConfigMap carries the relay settings, and only the password is in the Secret:
 
 | Key | Example |
 | --- | --- |
@@ -209,16 +209,19 @@ The Secret carries the mail credentials:
 | `EP_MAIL_PORT` | `587` |
 | `EP_MAIL_SECURITY` | `starttls` |
 | `EP_MAIL_USER` | `notices` |
-| `EP_MAIL_PASSWORD` | the relay password |
+| `EP_MAIL_PASSWORD` (Secret) | the relay password |
 | `EP_MAIL_FROM` | `emuplane@example.com` |
+
+Each workload mounts the Secret and reads the password through `EP_MAIL_PASSWORD_FILE`, so no
+secret is injected as an environment value.
 
 `global.backend.host` and the other values still shape the workloads the chart renders; the
 pair only replaces the generated configuration.
 
 #### Take the mail credentials from their own Secret
 
-`global.mail.existingSecret` mounts a Secret you own through `envFrom` and leaves every
-`EP_MAIL_*` key out of the shared Secret:
+`global.mail.existingSecret` mounts a Secret you own as files and leaves every `EP_MAIL_*`
+key out of the shared objects:
 
 ```yaml
 global:
@@ -240,14 +243,14 @@ stringData:
   EP_MAIL_FROM: emuplane@example.com
 ```
 
-The keys are the environment names, so the pods receive exactly `EP_MAIL_HOST`,
-`EP_MAIL_PORT` and the rest.
+The keys are the file names in the mount, and the pods read them through `EP_MAIL_HOST_FILE`,
+`EP_MAIL_PORT_FILE` and the rest, so the values never enter the environment.
 
 #### Keep only the password in a Secret
 
 When the rest of the relay settings are not secret, name a Secret and key holding the
-password; the chart mounts it as `EP_MAIL_PASSWORD` and keeps the other keys in its own
-Secret:
+password; the chart mounts that key as a file, points `EP_MAIL_PASSWORD_FILE` at it, and keeps
+the other keys in the ConfigMap:
 
 ```yaml
 global:
