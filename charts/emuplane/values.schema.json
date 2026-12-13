@@ -744,7 +744,7 @@
           "type": "object"
         },
         "appArmorProfile": {
-          "default": "",
+          "default": "RuntimeDefault",
           "type": "string"
         },
         "backend": {
