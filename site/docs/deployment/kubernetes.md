@@ -62,6 +62,14 @@ curl -fsSLO https://mathewmusango.github.io/emuplane/charts/signing-key.asc
 helm verify --keyring signing-key.asc emuplane-X.Y.Z.tgz
 ```
 
+:::danger Before you install: AppArmor
+
+`global.appArmorProfile` defaults to `RuntimeDefault`. A node without AppArmor, or a cluster that does not support the pod-level AppArmor field, rejects the control pods. Set `global.appArmorProfile: ""` before installing or upgrading; the field is then omitted.
+
+See [AppArmor](#apparmor).
+
+:::
+
 ## Install
 
 Kubernetes runs the **Microservices** shape: the gateway, the console and the bootstrap Job
@@ -144,8 +152,13 @@ The Application installs the chart in `ministack` with dind, a headless Service 
 
 The control pods ask for the `RuntimeDefault` AppArmor profile. The pod-level
 `securityContext.appArmorProfile` field needs a cluster that supports it (Kubernetes 1.30+,
-with `AppArmorFields` enabled); on an older cluster, or a node without AppArmor, set
-`global.appArmorProfile: ""` and the field is omitted.
+with `AppArmorFields` enabled).
+
+:::warning
+A node without AppArmor, or a cluster that does not support the pod-level AppArmor field,
+rejects the control pods. Set `global.appArmorProfile: ""` before installing or upgrading;
+the field is then omitted.
+:::
 
 ## The emulator's store
 
