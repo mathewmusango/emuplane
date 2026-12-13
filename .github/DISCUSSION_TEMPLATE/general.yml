@@ -1,0 +1,13 @@
+title: "[General] "
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: "Ask about behaviour, a rule or a design decision."
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+      description: What are you trying to do, and what did you see?
+    validations:
+      required: true

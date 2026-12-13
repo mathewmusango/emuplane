@@ -1,0 +1,26 @@
+# Used by actions/labeler once a workflow calls it. Every label here already exists.
+"module:control":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "control/**"
+          - "tests/control/**"
+"module:console":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "web/**"
+"module:docs":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "site/**"
+"module:ci":
+  - changed-files:
+      - any-glob-to-any-file:
+          - ".github/**"
+          - "Dockerfile"
+          - "docker-compose*.yml"
+"dependencies":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "requirements*.txt"
+          - "tests/requirements-*.txt"
+          - "**/package-lock.json"

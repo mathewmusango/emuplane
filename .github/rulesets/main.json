@@ -1,0 +1,136 @@
+{
+  "name": "main",
+  "target": "branch",
+  "enforcement": "active",
+  "conditions": {
+    "ref_name": {
+      "exclude": [],
+      "include": [
+        "~DEFAULT_BRANCH"
+      ]
+    }
+  },
+  "bypass_actors": [],
+  "rules": [
+    {
+      "type": "deletion"
+    },
+    {
+      "type": "non_fast_forward"
+    },
+    {
+      "type": "required_linear_history"
+    },
+    {
+      "type": "pull_request",
+      "parameters": {
+        "required_approving_review_count": 1,
+        "dismiss_stale_reviews_on_push": true,
+        "required_reviewers": [],
+        "require_code_owner_review": false,
+        "require_last_push_approval": true,
+        "required_review_thread_resolution": true,
+        "require_extra_approval_for_unattributed_changes": true,
+        "allowed_merge_methods": [
+          "squash"
+        ]
+      }
+    },
+    {
+      "type": "required_status_checks",
+      "parameters": {
+        "strict_required_status_checks_policy": true,
+        "do_not_enforce_on_create": true,
+        "required_status_checks": [
+          {
+            "context": "python / ruff",
+            "integration_id": 15368
+          },
+          {
+            "context": "js / syntax",
+            "integration_id": 15368
+          },
+          {
+            "context": "shell / shellcheck",
+            "integration_id": 15368
+          },
+          {
+            "context": "yaml / syntax",
+            "integration_id": 15368
+          },
+          {
+            "context": "yaml / actionlint",
+            "integration_id": 15368
+          },
+          {
+            "context": "docker / hadolint",
+            "integration_id": 15368
+          },
+          {
+            "context": "vitest / vitest",
+            "integration_id": 15368
+          },
+          {
+            "context": "window",
+            "integration_id": 15368
+          },
+          {
+            "context": "python (3.13)",
+            "integration_id": 15368
+          },
+          {
+            "context": "python (3.14)",
+            "integration_id": 15368
+          },
+          {
+            "context": "python (3.15)",
+            "integration_id": 15368
+          },
+          {
+            "context": "deps / dependency-review",
+            "integration_id": 15368
+          },
+          {
+            "context": "osv / osv-scan",
+            "integration_id": 15368
+          },
+          {
+            "context": "semgrep/ci",
+            "integration_id": 15368
+          },
+          {
+            "context": "zizmor",
+            "integration_id": 15368
+          },
+          {
+            "context": "image",
+            "integration_id": 15368
+          },
+          {
+            "context": "links-an-issue",
+            "integration_id": 15368
+          }
+        ]
+      }
+    },
+    {
+      "type": "copilot_code_review",
+      "parameters": {
+        "review_on_push": true,
+        "review_draft_pull_requests": false
+      }
+    },
+    {
+      "type": "code_scanning",
+      "parameters": {
+        "code_scanning_tools": [
+          {
+            "tool": "CodeQL",
+            "security_alerts_threshold": "high_or_higher",
+            "alerts_threshold": "errors"
+          }
+        ]
+      }
+    }
+  ]
+}
