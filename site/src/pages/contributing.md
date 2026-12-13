@@ -42,7 +42,7 @@ Questions about how a rule is meant to behave belong in
 the tracker.
 
 **A security problem is never a public issue.** Report it privately — see
-[SECURITY.md](https://github.com/mathewmusango/emuplane/blob/main/SECURITY.md) for
+[SECURITY.md](https://github.com/mathewmusango/emuplane/blob/main/.github/SECURITY.md) for
 the two private routes and what is in scope.
 
 ## Send a change
@@ -103,9 +103,9 @@ part of it, read every line it produced, and make sure the evidence comes from y
 own run — a pull request its author cannot explain is closed.
 
 The mechanics are in
-[CONTRIBUTING.md](https://github.com/mathewmusango/emuplane/blob/main/CONTRIBUTING.md).
+[CONTRIBUTING.md](https://github.com/mathewmusango/emuplane/blob/main/.github/CONTRIBUTING.md).
 
 The licence is [MIT](https://github.com/mathewmusango/emuplane/blob/main/LICENSE)
 and there is no CLA: a contribution is offered under the same licence, and the
-[Code of Conduct](https://github.com/mathewmusango/emuplane/blob/main/CODE_OF_CONDUCT.md)
+[Code of Conduct](https://github.com/mathewmusango/emuplane/blob/main/.github/CODE_OF_CONDUCT.md)
 applies to issues, discussions and review.

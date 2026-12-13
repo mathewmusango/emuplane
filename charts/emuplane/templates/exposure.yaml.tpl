@@ -84,6 +84,7 @@ spec:
 {{- end }}
   hostnames:
     - {{ $host | quote }}
+    - {{ printf "*.%s" $host | quote }}
   rules:
     # The console and the control API; the gateway owns every other path.
     - matches:
@@ -116,6 +117,7 @@ spec:
 {{- end }}
   hostnames:
     - {{ $host | quote }}
+    - {{ printf "*.%s" $host | quote }}
   rules:
     - matches:
         - path:
@@ -141,6 +143,7 @@ spec:
       sectionName: http
   hostnames:
     - {{ $host | quote }}
+    - {{ printf "*.%s" $host | quote }}
   rules:
     - filters:
         - type: RequestRedirect

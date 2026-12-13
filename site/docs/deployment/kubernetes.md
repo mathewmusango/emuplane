@@ -373,6 +373,13 @@ exposure:
 The Secret must already exist in `secretNamespace`; the chart does not issue certificates.
 A cross-namespace reference gets a generated Cilium/Gateway API `ReferenceGrant`.
 
+**The certificate must also cover `*.<host>`.** S3 Control addresses an account as
+`{account-id}.<host>`, so both routes (and the HTTP redirect) match the wildcard host.
+A Secret naming only the bare host fails hostname verification before the request is
+routed — the client's `404` never reaches the gateway. Issue the certificate with a
+wildcard SAN (`*.<host>`, e.g. cert-manager DNS-01). Terraform needs no change: its
+`endpoint` stays the bare host, and the account label is added by the SDK.
+
 `exposure.gateway.create` is **false** by default. Set `create: true` to provision the
 Gateway and routes, or set `parentRefs` to attach the routes to a Gateway you already run
 (in this namespace or another) — `parentRefs` implies `create: false`, and setting neither
@@ -445,7 +452,8 @@ exposure:
 ```
 
 An Ingress TLS Secret must live in the release namespace; `exposure.tls.secretNamespace` is
-Gateway-only.
+Gateway-only. The Ingress also carries a `*.<host>` rule to the gateway, for the same
+S3 Control addressing, so the Secret must include that wildcard SAN as well.
 
 ## Pod-to-pod traffic
 

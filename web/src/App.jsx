@@ -11,6 +11,7 @@ import BucketDetail from './pages/BucketDetail'
 import AccessPoints from './pages/AccessPoints'
 import CreateAccessPoint from './pages/CreateAccessPoint'
 import { ECRCreate, ECRRegistry, ECRRepository, ECRRepositories } from './pages/ECR'
+import { LambdaFunctions, LambdaFunction, LambdaLayers } from './pages/Lambda'
 import { LogGroups, LogGroup } from './pages/Logs'
 import { DynamoDBCreate, DynamoDBTable, DynamoDBTables } from './pages/DynamoDB'
 import Account from './pages/Account'
@@ -55,6 +56,10 @@ export default function App() {
         <Route path="/dynamodb/home" element={<DynamoDBTables />} />
         <Route path="/dynamodb/create" element={<DynamoDBCreate />} />
         <Route path="/dynamodb/tables/:name" element={<DynamoDBTable />} />
+        {/* Lambda's function list, one function's tabs and the layer catalogue. */}
+        <Route path="/lambda/home" element={<LambdaFunctions />} />
+        <Route path="/lambda/functions/:name" element={<LambdaFunction />} />
+        <Route path="/lambda/layers" element={<LambdaLayers />} />
         {/* CloudWatch Logs: the groups, and one group's streams and events. */}
         <Route path="/logs/home" element={<LogGroups />} />
         <Route path="/logs/groups/:name" element={<LogGroup />} />

@@ -2665,7 +2665,7 @@ def is_console_route(path: str) -> bool:
     parts = [part for part in path.split("/") if part]
     if not parts:
         return False
-    if parts[0] in ("s3", "iam", "ecr", "dynamodb", "logs"):
+    if parts[0] in ("s3", "iam", "ecr", "dynamodb", "lambda", "logs"):
         return True
     return len(parts) == 2 and parts[1] in ("home", "create")
 
