@@ -1,6 +1,8 @@
 [config]
 model = "deepseek/deepseek-v4-flash"
 fallback_models = []
+output_run_details = true
+output_run_cost = true
 
 [ignore]
 glob = [
@@ -16,8 +18,8 @@ glob = [
 [pr_reviewer]
 num_max_findings = 8
 persistent_comment = true
+require_merge_recommendation = true
 extra_instructions = """
 Skip what the existing gates already cover: formatting, lint, type checks, YAML, Dockerfile and Helm linting, dependency CVEs, secret scanning, CodeQL and Semgrep findings.
 Look instead for emulator semantics that diverge from the AWS API, error paths that return the wrong status or leak a stack trace, handles and streams that are not closed, concurrency and shared state in the gateway and control handlers, behaviour a test does not cover, and documentation that promises something the code does not do.
-Finish every review with one closing line: either No blocking findings, or Blocking findings plus the count and a one-line summary of each. The summary must answer whether the pull request can merge without opening the inline threads.
 """
