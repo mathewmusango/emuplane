@@ -142,8 +142,10 @@ The Application installs the chart in `ministack` with dind, a headless Service 
 
 ### AppArmor
 
-The control pods ask for the `RuntimeDefault` AppArmor profile. A node without AppArmor
-rejects the pods, so set `global.appArmorProfile: ""` there.
+The control pods ask for the `RuntimeDefault` AppArmor profile. The pod-level
+`securityContext.appArmorProfile` field needs a cluster that supports it (Kubernetes 1.30+,
+with `AppArmorFields` enabled); on an older cluster, or a node without AppArmor, set
+`global.appArmorProfile: ""` and the field is omitted.
 
 ## The emulator's store
 

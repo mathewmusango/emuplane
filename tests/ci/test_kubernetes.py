@@ -1685,16 +1685,21 @@ def test_the_umbrella_derives_its_addresses_and_has_one_config_pair():
 def test_global_values_reach_every_workload():
     """AppArmor is one global setting, and the console's gateway URL is the in-chart Service."""
 
-    def gateway_app_armor(*settings):
-        documents = _helm_template(UMBRELLA, "e", *BACKEND, *settings)
-        pod = _deployment(documents, "emuplane-gateway")["spec"]["template"]["spec"]
-        return pod["securityContext"].get("appArmorProfile")
-
-    assert gateway_app_armor() == {"type": "RuntimeDefault"}
-    assert gateway_app_armor("--set", "global.appArmorProfile=") is None
-    assert "appArmorProfile" not in _load(UMBRELLA / "values.yaml")["gateway"]
+    def app_armor(document):
+        return document["spec"]["template"]["spec"]["securityContext"].get("appArmorProfile")
 
     documents = _helm_template(UMBRELLA, "e", *BACKEND)
+    for name in ("emuplane-web", "emuplane-gateway"):
+        assert app_armor(_deployment(documents, name)) == {"type": "RuntimeDefault"}, name
+    for job in (document for document in documents if document["kind"] == "Job"):
+        assert app_armor(job) == {"type": "RuntimeDefault"}, job["metadata"]["name"]
+
+    empty = _helm_template(UMBRELLA, "e", *BACKEND, "--set", "global.appArmorProfile=")
+    for name in ("emuplane-web", "emuplane-gateway"):
+        assert app_armor(_deployment(empty, name)) is None, name
+    for job in (document for document in empty if document["kind"] == "Job"):
+        assert app_armor(job) is None, job["metadata"]["name"]
+    assert "appArmorProfile" not in _load(UMBRELLA / "values.yaml")["gateway"]
     assert _env(_deployment(documents, "emuplane-web"))["EP_CLIENT_URL"] == (
         "http://emuplane-gateway:4571"
     )

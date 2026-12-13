@@ -17,6 +17,9 @@ and `global.backend.ssl.verify` verifies its certificate. `exposure.host` is the
 the emulator owns `/` and `exposure.console.pathPrefix` mounts the console and the control API
 beneath it. A full URL in a host value is used as-is.
 
+`global.appArmorProfile` defaults to `RuntimeDefault`; set it to `""` on an older
+cluster or a node without AppArmor.
+
 <Tabs groupId="k8s-values-chart" defaultValue="emuplane">
   <TabItem value="emuplane" label="emuplane">
 
