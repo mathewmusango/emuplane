@@ -5,18 +5,29 @@ from __future__ import annotations
 import io
 import json
 import time
+import uuid
 import zipfile
 
 import botocore.exceptions
 
-from clients import ACCOUNT
-
 FUNCTION = "ops-sdk-lambda-client"
-ROLE = f"arn:aws:iam::{ACCOUNT}:role/ops-sdk-lambda"
+ROLE_NAME = "ops-sdk-lambda"
 HANDLER = """
 def handler(event, context):
     return {"echo": event.get("value", "")}
 """
+TRUST = json.dumps(
+    {
+        "Version": "2012-10-17",
+        "Statement": [
+            {
+                "Effect": "Allow",
+                "Principal": {"Service": "lambda.amazonaws.com"},
+                "Action": "sts:AssumeRole",
+            }
+        ],
+    }
+)
 
 
 def package():
@@ -26,13 +37,26 @@ def package():
     return buffer.getvalue()
 
 
+def ensure_role(sdk):
+    """A live emulator checks the role exists; in-process it is always admitted."""
+
+    iam = sdk("iam")
+    try:
+        iam.create_role(RoleName=ROLE_NAME, AssumeRolePolicyDocument=TRUST)
+    except iam.exceptions.EntityAlreadyExistsException:
+        pass
+    account = sdk("sts").get_caller_identity()["Account"]
+    return f"arn:aws:iam::{account}:role/{ROLE_NAME}"
+
+
 def test_the_lambda_client_runs_a_function_lifecycle(sdk):
     lambda_client = sdk("lambda")
+    role = ensure_role(sdk)
     try:
         lambda_client.create_function(
             FunctionName=FUNCTION,
             Runtime="python3.12",
-            Role=ROLE,
+            Role=role,
             Handler="index.handler",
             Code={"ZipFile": package()},
         )
@@ -47,10 +71,11 @@ def test_the_lambda_client_runs_a_function_lifecycle(sdk):
     published = lambda_client.publish_version(FunctionName=FUNCTION)
     assert published["Version"] != "$LATEST"
 
+    alias = f"sdk-{uuid.uuid4().hex[:8]}"
     lambda_client.create_alias(
-        FunctionName=FUNCTION, Name="sdk", FunctionVersion=published["Version"]
+        FunctionName=FUNCTION, Name=alias, FunctionVersion=published["Version"]
     )
-    assert lambda_client.get_alias(FunctionName=FUNCTION, Name="sdk")["Name"] == "sdk"
+    assert lambda_client.get_alias(FunctionName=FUNCTION, Name=alias)["Name"] == alias
 
     lambda_client.put_function_concurrency(
         FunctionName=FUNCTION, ReservedConcurrentExecutions=2
