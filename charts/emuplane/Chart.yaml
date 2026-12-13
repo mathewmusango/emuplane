@@ -15,6 +15,9 @@ annotations:
       url: https://github.com/mathewmusango/emuplane
     - name: support
       url: https://github.com/mathewmusango/emuplane/issues
+  artifacthub.io/signKey: |
+    fingerprint: F5BE68736AF1F76901FC423BEC4A266702B38AEB
+    url: https://mathewmusango.github.io/emuplane/charts/signing-key.asc
 keywords:
   - aws
   - emulator

@@ -98,7 +98,24 @@ jobs:
       - name: Install the chart schema parser
         # The packaging gate checks values.schema.json against values.yaml.
         run: pip install --quiet --require-hashes -r tests/requirements-schema.txt
+      - name: Write the chart signing key
+        # A release must publish signed charts, so an absent key stops it here.
+        env:
+          SIGNING_KEY: ${{ secrets.CHART_SIGNING_KEY }}
+          SIGNING_PASSPHRASE: ${{ secrets.CHART_SIGNING_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SIGNING_KEY" ] || [ -z "$SIGNING_PASSPHRASE" ]; then
+            echo "::error::CHART_SIGNING_KEY and CHART_SIGNING_PASSPHRASE must be set; the release publishes signed charts."
+            exit 1
+          fi
+          printf '%s\n' "$SIGNING_KEY" > "$RUNNER_TEMP/chart-signing-key.asc"
+          printf '%s\n' "$SIGNING_PASSPHRASE" > "$RUNNER_TEMP/chart-signing.pass"
+          chmod 600 "$RUNNER_TEMP/chart-signing-key.asc" "$RUNNER_TEMP/chart-signing.pass"
       - name: Package the charts at this tag
+        env:
+          HELM_SIGN_KEYRING: ${{ runner.temp }}/chart-signing-key.asc
+          HELM_SIGN_PASSPHRASE_FILE: ${{ runner.temp }}/chart-signing.pass
         run: python3 scripts/release/charts.py --no-merge --destination dist/charts
       - name: Sign in to the registry
         env:

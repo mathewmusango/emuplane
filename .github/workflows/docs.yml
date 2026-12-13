@@ -91,10 +91,39 @@ jobs:
           python3 ../scripts/services_manifest.py --check
           python3 ../scripts/release/chart_docs.py --check
           git diff --exit-code -- docs src/pages/changelog.md
+      - name: Write the chart signing key
+        # The packages carry a provenance file only when this key is present; the key
+        # itself is a repository secret and never a file in the tree.
+        if: github.event_name != 'pull_request'
+        env:
+          SIGNING_KEY: ${{ secrets.CHART_SIGNING_KEY }}
+          SIGNING_PASSPHRASE: ${{ secrets.CHART_SIGNING_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SIGNING_KEY" ]; then
+            echo "::warning::CHART_SIGNING_KEY is not set; the repository publishes unsigned charts."
+            exit 0
+          fi
+          if [ -z "$SIGNING_PASSPHRASE" ]; then
+            echo "::error::CHART_SIGNING_KEY is set but CHART_SIGNING_PASSPHRASE is not; the key cannot be unlocked."
+            exit 1
+          fi
+          printf '%s\n' "$SIGNING_KEY" > "$RUNNER_TEMP/chart-signing-key.asc"
+          chmod 600 "$RUNNER_TEMP/chart-signing-key.asc"
+          printf '%s\n' "$SIGNING_PASSPHRASE" > "$RUNNER_TEMP/chart-signing.pass"
+          chmod 600 "$RUNNER_TEMP/chart-signing.pass"
       - name: Package the Helm charts into the site
         # The chart repository is served from the docs site, so the packages ride the same artifact.
         if: github.event_name != 'pull_request'
-        run: python3 ../scripts/release/charts.py
+        run: |
+          set -euo pipefail
+          if [ -f "$RUNNER_TEMP/chart-signing-key.asc" ]; then
+            export HELM_SIGN_KEYRING="$RUNNER_TEMP/chart-signing-key.asc"
+            if [ -f "$RUNNER_TEMP/chart-signing.pass" ]; then
+              export HELM_SIGN_PASSPHRASE_FILE="$RUNNER_TEMP/chart-signing.pass"
+            fi
+          fi
+          python3 ../scripts/release/charts.py
       - name: Build the site
         run: npm run build
       - name: Upload the site
