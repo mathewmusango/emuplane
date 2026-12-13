@@ -4,9 +4,11 @@ title: CloudWatch Logs coverage
 ---
 
 Every CloudWatch Logs operation the emulator advertises, and what Emuplane does
-with it. The console lists, creates and deletes log groups; streams, events,
-filters, queries, destinations, deliveries and resource policies are reachable over
-the wire and are exercised by the API tests.
+with it. The console lists, creates and deletes log groups, sets and clears the
+retention policy, opens a group's streams and reads a bounded tail of its events,
+and filters a time range with a pattern; queries, destinations, deliveries,
+subscription filters, metric filters and resource policies are reachable over the
+wire and are exercised by the API tests.
 
 The table is generated from the emulator's own operation list; the console column
 names the page or API explorer entry that reaches an operation, and a row under
@@ -22,15 +24,15 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 *Part of the [coverage map](../coverage/index.md).*
 
 - Operations upstream advertises: **51**
-- Console actions (`/api/exec`, the create page): **4**
+- Console actions (`/api/exec`, the create page): **8**
 - Operations with an emuplane test: **51**
 - Operations blocked on a dependant: **0**
 - Operations shown in the console: **0**
-- Operations that are not console actions: **47**
+- Operations that are not console actions: **43**
 - GET operations (Get/List/Head/Describe) shown in the console: **0** of **19**
 - Operations with no emuplane test: **0**
 
-- Group: **Core** · operations: **51** · Console actions: **4**
+- Group: **Core** · operations: **51** · Console actions: **8**
 
 
 
@@ -47,13 +49,13 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 | `DeleteLogStream` | N/A | not a console action | tests/control/test_logs_operations.py |
 | `DescribeLogStreams` | describe-log-streams | not yet | tests/control/test_logs_operations.py |
 | `PutLogEvents` | N/A | not a console action | tests/control/test_logs_operations.py |
-| `GetLogEvents` | N/A | not a console action | tests/control/test_logs_operations.py |
-| `FilterLogEvents` | N/A | not a console action | tests/control/test_logs_operations.py |
+| `GetLogEvents` | get-events | not yet | tests/control/test_logs_operations.py |
+| `FilterLogEvents` | filter-events | not yet | tests/control/test_logs_operations.py |
 | `GetLogRecord` | N/A | not a console action | tests/control/test_logs_operations.py |
 | `GetLogGroupFields` | N/A | not a console action | tests/control/test_logs_operations.py |
 | `StartLiveTail` | N/A | not a console action | tests/control/test_logs_operations.py |
-| `PutRetentionPolicy` | N/A | not a console action | tests/control/test_logs_operations.py |
-| `DeleteRetentionPolicy` | N/A | not a console action | tests/control/test_logs_operations.py |
+| `PutRetentionPolicy` | put-retention | not yet | tests/control/test_logs_operations.py |
+| `DeleteRetentionPolicy` | delete-retention | not yet | tests/control/test_logs_operations.py |
 | `PutSubscriptionFilter` | N/A | not a console action | tests/control/test_logs_operations.py |
 | `DeleteSubscriptionFilter` | N/A | not a console action | tests/control/test_logs_operations.py |
 | `DescribeSubscriptionFilters` | N/A | not a console action | tests/control/test_logs_operations.py |

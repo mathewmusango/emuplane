@@ -92,6 +92,16 @@ emulator, and where each of those rules lives.
   base64 and the emulator validates it as a readable zip, so the layer catalogue lists
   what a deployment published rather than offering an upload form.
 
+## The CloudWatch Logs console
+
+- **The event view is a bounded read.** It asks `GetLogEvents` (or `FilterLogEvents`
+  when a pattern is set) for one page inside the chosen window and refreshes on
+  demand; `StartLiveTail` holds a connection open until the client disconnects, so it
+  is over the wire only.
+
+- **A stream is created by its writer.** The group page lists the streams that exist;
+  `CreateLogStream` is not a console action, so a reader never invents one.
+
 ## The account page
 
 - **The editable name, contact block and colour are Emuplane's record, not the

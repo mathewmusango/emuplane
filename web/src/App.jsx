@@ -12,6 +12,7 @@ import AccessPoints from './pages/AccessPoints'
 import CreateAccessPoint from './pages/CreateAccessPoint'
 import { ECRCreate, ECRRegistry, ECRRepository, ECRRepositories } from './pages/ECR'
 import { LambdaFunctions, LambdaFunction, LambdaLayers } from './pages/Lambda'
+import { LogGroups, LogGroup } from './pages/Logs'
 import { DynamoDBCreate, DynamoDBTable, DynamoDBTables } from './pages/DynamoDB'
 import Account from './pages/Account'
 import SecurityCredentials from './pages/SecurityCredentials'
@@ -59,6 +60,9 @@ export default function App() {
         <Route path="/lambda/home" element={<LambdaFunctions />} />
         <Route path="/lambda/functions/:name" element={<LambdaFunction />} />
         <Route path="/lambda/layers" element={<LambdaLayers />} />
+        {/* CloudWatch Logs: the groups, and one group's streams and events. */}
+        <Route path="/logs/home" element={<LogGroups />} />
+        <Route path="/logs/groups/:name" element={<LogGroup />} />
         <Route path="/iam/dashboard" element={<IAMSection section="dashboard" />} />
         <Route path="/iam/users" element={<IAMSection section="users" />} />
         <Route path="/iam/groups" element={<IAMSection section="groups" />} />

@@ -7,9 +7,11 @@
   "console_service": "logs",
   "intro": [
     "Every CloudWatch Logs operation the emulator advertises, and what Emuplane does",
-    "with it. The console lists, creates and deletes log groups; streams, events,",
-    "filters, queries, destinations, deliveries and resource policies are reachable over",
-    "the wire and are exercised by the API tests. `StartLiveTail` is an eventstream held",
+    "with it. The console lists, creates and deletes log groups, sets and clears the",
+    "retention policy, opens a group's streams and reads a bounded tail of its events,",
+    "and filters a time range with a pattern; queries, destinations, deliveries,",
+    "subscription filters, metric filters and resource policies are reachable over the",
+    "wire and are exercised by the API tests. `StartLiveTail` is an eventstream held",
     "open until the client disconnects, so its test reads `sessionStart` and closes the",
     "connection rather than waiting for an end that never comes."
   ],
@@ -25,19 +27,27 @@
     ],
     "describe-log-streams": [
       "DescribeLogStreams"
+    ],
+    "put-retention": [
+      "PutRetentionPolicy"
+    ],
+    "delete-retention": [
+      "DeleteRetentionPolicy"
+    ],
+    "get-events": [
+      "GetLogEvents"
+    ],
+    "filter-events": [
+      "FilterLogEvents"
     ]
   },
   "not_console": {
     "CreateLogStream": "not a console action",
     "DeleteLogStream": "not a console action",
     "PutLogEvents": "not a console action",
-    "GetLogEvents": "not a console action",
-    "FilterLogEvents": "not a console action",
     "GetLogRecord": "not a console action",
     "GetLogGroupFields": "not a console action",
     "StartLiveTail": "not a console action",
-    "PutRetentionPolicy": "not a console action",
-    "DeleteRetentionPolicy": "not a console action",
     "PutSubscriptionFilter": "not a console action",
     "DeleteSubscriptionFilter": "not a console action",
     "DescribeSubscriptionFilters": "not a console action",
