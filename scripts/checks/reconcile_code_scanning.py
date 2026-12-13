@@ -10,7 +10,9 @@ An alert is orphaned when its path is absent from the worktree but present in th
 repository's history: the file was deleted, not generated. A path that was never
 committed (a rendered artifact such as ``rendered.yaml``) is left alone, and a
 category is reconciled only when *every* open alert in it is orphaned, so a live
-finding is never closed. CodeQL is skipped: it re-analyses the whole tree each run
+finding is never closed. A category retired from its workflow (the old Kubesec
+``all-in-one`` matrix entry) is reconciled explicitly, and a test fails if the
+workflow starts producing it again. CodeQL is skipped: it re-analyses the whole tree each run
 and already closes a deleted file's alert on the next scan.
 
     GH_TOKEN=... python3 scripts/checks/reconcile_code_scanning.py --json
@@ -30,6 +32,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
 SELF_RECONCILING = frozenset({"CodeQL"})
+RETIRED_CATEGORIES = {"kubesec-all-in-one": "Kubesec"}
 
 
 def candidates(raw: str) -> Iterator[str]:
@@ -97,6 +100,11 @@ def plan(
         elif any(states):
             mixed.append(category)
     return reconcile, mixed
+
+
+def include_retired(reconcile: dict[str, str]) -> dict[str, str]:
+    """Add the categories no workflow produces any more; a live plan wins a clash."""
+    return {**RETIRED_CATEGORIES, **reconcile}
 
 
 class GitIndex:
@@ -167,11 +175,15 @@ def main(argv: list[str] | None = None) -> int:
 
     index = GitIndex()
     alerts = load_alerts(args.repo)
-    reconcile, mixed = plan(alerts, index.exists, index.ever_existed)
+    planned, mixed = plan(alerts, index.exists, index.ever_existed)
+    reconcile = include_retired(planned)
 
     if args.json:
         print(json.dumps({"reconcile": reconcile, "mixed": mixed}, indent=2))
     for category, tool in sorted(reconcile.items()):
+        if category not in planned:
+            print(f"reconcile {tool} category {category} (retired)")
+            continue
         dropped = sum(
             1
             for alert in alerts
