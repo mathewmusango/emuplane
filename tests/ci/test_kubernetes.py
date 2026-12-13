@@ -398,7 +398,10 @@ def test_ministack_can_expose_its_service_on_a_gateway():
         for document in documents
         if document["kind"] == "HTTPRoute" and document["metadata"]["name"] == "emulator-api"
     )
-    assert rendered["spec"]["hostnames"] == ["ministack.example.com"]
+    assert rendered["spec"]["hostnames"] == [
+        "ministack.example.com",
+        "*.ministack.example.com",
+    ]
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
@@ -444,10 +447,27 @@ def test_ministack_ingress_exposure_routes_one_host_and_tls():
                     }
                 ]
             },
-        }
+        },
+        {
+            "host": "*.ministack.example.com",
+            "http": {
+                "paths": [
+                    {
+                        "path": "/ministack",
+                        "pathType": "Prefix",
+                        "backend": {
+                            "service": {"name": "emulator-api", "port": {"number": 4566}}
+                        },
+                    }
+                ]
+            },
+        },
     ]
     assert ingress["spec"]["tls"] == [
-        {"hosts": ["ministack.example.com"], "secretName": "emulator-tls"}
+        {
+            "hosts": ["ministack.example.com", "*.ministack.example.com"],
+            "secretName": "emulator-tls",
+        }
     ]
 
 
@@ -576,7 +596,10 @@ def test_the_umbrella_gateway_exposure_routes_one_host():
         for document in documents
         if document["kind"] == "HTTPRoute"
     }
-    assert routes["emuplane-console"]["spec"]["hostnames"] == ["emuplane.example.com"]
+    assert routes["emuplane-console"]["spec"]["hostnames"] == [
+        "emuplane.example.com",
+        "*.emuplane.example.com",
+    ]
     assert routes["emuplane-console"]["spec"]["rules"][0]["backendRefs"] == [
         {"name": "emuplane-web", "port": 4570}
     ]
@@ -584,13 +607,29 @@ def test_the_umbrella_gateway_exposure_routes_one_host():
         {"path": {"type": "PathPrefix", "value": "/console"}},
         {"path": {"type": "PathPrefix", "value": "/api"}},
     ]
-    assert routes["emuplane-gateway"]["spec"]["hostnames"] == ["emuplane.example.com"]
+    assert routes["emuplane-gateway"]["spec"]["hostnames"] == [
+        "emuplane.example.com",
+        "*.emuplane.example.com",
+    ]
     assert routes["emuplane-gateway"]["spec"]["rules"][0]["matches"] == [
         {"path": {"type": "PathPrefix", "value": "/"}}
     ]
     assert routes["emuplane-gateway"]["spec"]["rules"][0]["backendRefs"] == [
         {"name": "emuplane-gateway", "port": 4571}
     ]
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_the_gateway_matches_the_account_prefixed_host():
+    """S3 Control addresses `{account}.{host}`; the wildcard is what Terraform's call reaches."""
+    documents = _umbrella_exposure("--set", "exposure.tls.enabled=true")
+    routes = {
+        document["metadata"]["name"]: document
+        for document in documents
+        if document["kind"] == "HTTPRoute"
+    }
+    for name in ("emuplane-console", "emuplane-gateway", "emuplane-redirect"):
+        assert "*.emuplane.example.com" in routes[name]["spec"]["hostnames"], name
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
@@ -650,7 +689,10 @@ def test_umbrella_gateway_tls_grants_its_secret_and_redirects_http():
         for document in documents
         if document["kind"] == "HTTPRoute"
     }
-    assert routes["emuplane-redirect"]["spec"]["hostnames"] == ["emuplane.example.com"]
+    assert routes["emuplane-redirect"]["spec"]["hostnames"] == [
+        "emuplane.example.com",
+        "*.emuplane.example.com",
+    ]
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
@@ -675,7 +717,10 @@ def test_ingress_exposure_routes_one_host_and_tls():
     assert ingress["spec"]["ingressClassName"] == "nginx"
     assert ingress["metadata"]["annotations"]["nginx.ingress.kubernetes.io/ssl-redirect"] == "true"
     assert ingress["spec"]["tls"] == [
-        {"hosts": ["emuplane.example.com"], "secretName": "emuplane-tls"}
+        {
+            "hosts": ["emuplane.example.com", "*.emuplane.example.com"],
+            "secretName": "emuplane-tls",
+        }
     ]
     rule = ingress["spec"]["rules"][0]
     assert rule["host"] == "emuplane.example.com"
@@ -683,6 +728,15 @@ def test_ingress_exposure_routes_one_host_and_tls():
     assert paths["/console"] == {"name": "emuplane-web", "port": {"number": 4570}}
     assert paths["/api"] == {"name": "emuplane-web", "port": {"number": 4570}}
     assert paths["/"] == {"name": "emuplane-gateway", "port": {"number": 4571}}
+    wildcard = ingress["spec"]["rules"][1]
+    assert wildcard["host"] == "*.emuplane.example.com"
+    assert wildcard["http"]["paths"] == [
+        {
+            "path": "/",
+            "pathType": "Prefix",
+            "backend": {"service": {"name": "emuplane-gateway", "port": {"number": 4571}}},
+        }
+    ]
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
