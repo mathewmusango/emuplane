@@ -92,6 +92,20 @@ def test_an_empty_plan_keeps_the_matrix_legal():
     assert reconcile.matrix({}) == [{"category": "__none__", "tool": "Kubesec"}]
 
 
+def test_a_retired_category_is_reconciled():
+    """The all-in-one matrix entry is gone, so its stale instances need the empty upload."""
+    present, history = index(present=[], history=[])
+    planned, _ = reconcile.plan([alert("/workspace/rendered.yaml")], present, history)
+    assert planned == {}
+    assert reconcile.include_retired(planned)["kubesec-all-in-one"] == "Kubesec"
+
+
+def test_a_retired_category_must_not_be_produced_by_a_live_workflow():
+    """Re-adding the matrix entry must fail here, not reconcile a live category."""
+    workflow = (ROOT / ".github" / "workflows" / "kubesec.yml").read_text(encoding="utf-8")
+    assert "name: all-in-one" not in workflow
+
+
 def test_the_workflow_uploads_an_empty_result_and_never_dismisses():
     document = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
     text = WORKFLOW.read_text(encoding="utf-8")
