@@ -61,7 +61,7 @@ subjects:
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: {{ $.Release.Name }}-tokens-{{ sha256sum (printf "%s|%v|%v" (join "," $names) $tokens $v.image.tag) | trunc 8 }}
+  name: {{ $.Release.Name }}-tokens-{{ sha256sum (printf "%s|%v|%v|%s|%s" (join "," $names) $tokens $v.image.tag (toJson (default dict $v.podSecurityContext)) (toJson (default dict $v.containerSecurityContext))) | trunc 8 }}
   labels:
     app.kubernetes.io/name: tokens
     app.kubernetes.io/component: tokens
