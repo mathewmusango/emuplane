@@ -62,11 +62,12 @@ curl -fsSLO https://mathewmusango.github.io/emuplane/charts/signing-key.asc
 helm verify --keyring signing-key.asc emuplane-X.Y.Z.tgz
 ```
 
-:::danger Before you install: user namespaces
+:::danger Before you install: AppArmor and user namespaces
 
-`global.hostUsers` defaults to `false`. A cluster that does not enable user namespaces rejects the control pods. Set `global.hostUsers: true` before installing or upgrading; the field is then omitted.
+- `global.appArmorProfile` defaults to `RuntimeDefault`. A node without AppArmor, or a cluster that does not support the pod-level AppArmor field, rejects the control pods. Set `global.appArmorProfile: ""` before installing or upgrading; the field is then omitted.
+- `global.hostUsers` defaults to `false`. A cluster that does not enable user namespaces rejects the control pods. Set `global.hostUsers: true` before installing or upgrading; the field is then omitted.
 
-See [User namespaces](#user-namespaces).
+See [AppArmor](#apparmor) and [User namespaces](#user-namespaces).
 
 :::
 
@@ -147,6 +148,18 @@ The Application installs the chart in `ministack` with dind, a headless Service 
 
   </TabItem>
 </Tabs>
+
+### AppArmor
+
+The control pods ask for the `RuntimeDefault` AppArmor profile. The pod-level
+`securityContext.appArmorProfile` field needs a cluster that supports it (Kubernetes 1.30+,
+with `AppArmorFields` enabled).
+
+:::warning
+A node without AppArmor, or a cluster that does not support the pod-level AppArmor field,
+rejects the control pods. Set `global.appArmorProfile: ""` before installing or upgrading;
+the field is then omitted.
+:::
 
 ## The emulator's store
 

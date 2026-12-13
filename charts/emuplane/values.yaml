@@ -26,8 +26,8 @@ global:
       secretKey: token
 
   # The AppArmor profile every pod asks for; empty omits the field.
-  appArmorProfile: ""
-  # appArmorProfile: RuntimeDefault
+  appArmorProfile: RuntimeDefault
+  # appArmorProfile: ""
 
   # Pods run in their own user namespace; set true on a cluster that does not support them.
   hostUsers: false
