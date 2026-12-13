@@ -85,7 +85,8 @@ keep the endpoint off any network you do not control.
 - Resetting a password revokes that user's sessions.
 - `/forgot` issues a single-use link. With no mail transport configured — the
   default — it says to ask an administrator, and `python /app/password.py`
-  inside the container does the reset.
+  inside the container does the reset, writing any generated password to a `0600`
+  file rather than printing it.
 
 ## What a token is, and is not
 

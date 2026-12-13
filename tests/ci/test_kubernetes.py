@@ -1702,6 +1702,35 @@ def test_global_values_reach_every_workload():
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_every_control_workload_pins_the_image_user_and_group():
+    """The image runs as 10001; the pod spec names it so an image swap cannot drop it."""
+    for document in _umbrella():
+        if document["kind"] not in {"Deployment", "Job"}:
+            continue
+        context = document["spec"]["template"]["spec"]["securityContext"]
+        assert context["runAsUser"] == 10001, document["metadata"]["name"]
+        assert context["runAsGroup"] == 10001, document["metadata"]["name"]
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_a_pod_security_change_renames_the_jobs():
+    """A Job's pod template is immutable, so its name hash must cover the security contexts."""
+
+    def job_names(*settings):
+        return sorted(
+            document["metadata"]["name"]
+            for document in _umbrella(*settings)
+            if document["kind"] == "Job"
+        )
+
+    default = job_names()
+    assert len(default) == 2
+    changed = job_names("--set", "bootstrap.podSecurityContext.runAsUser=20002")
+    assert len(changed) == 2
+    assert set(default) & set(changed) == set()
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
 def test_common_labels_and_pod_labels_land_where_they_are_asked_for():
     """`global.commonLabels` is on every resource; pod labels only on the pods, never a selector."""
     app_version = str(_load(UMBRELLA / "Chart.yaml")["appVersion"])

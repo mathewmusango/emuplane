@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sys
+from pathlib import Path
 
 import password
 
@@ -126,11 +127,18 @@ def test_a_supplied_password_is_set_and_sessions_are_purged(monkeypatch, capsys)
     assert "password reset" in capsys.readouterr().out
 
 
-def test_a_generated_password_is_printed_once(monkeypatch, capsys):
+def test_a_generated_password_is_written_to_a_private_file(monkeypatch, capsys, tmp_path):
     users, _, purged = wire(monkeypatch)
+    monkeypatch.setattr(password.tempfile, "tempdir", str(tmp_path))
     monkeypatch.setattr(sys, "argv", ["password.py", "root"])
     assert password.main() == 0
     captured = capsys.readouterr()
-    assert "new password:" in captured.out
-    assert users.changed and len(users.changed[0][2]) >= 16
+    value = users.changed[0][2]
+    assert len(value) >= 16
     assert purged == [("111111111111", "root")]
+    assert value not in captured.out
+    assert value not in captured.err
+    path = Path(captured.out.split("written to ", 1)[1].split(" ", 1)[0])
+    assert path.parent == tmp_path
+    assert path.stat().st_mode & 0o777 == 0o600
+    assert path.read_text(encoding="utf-8").strip() == value
