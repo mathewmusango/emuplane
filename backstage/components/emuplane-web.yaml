@@ -1,0 +1,36 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: emuplane-web
+  title: Emuplane console and control API
+  description: The web role image serving the control API and the built React console on port 4570.
+  tags:
+    - python
+    - react
+    - cloudscape
+    - aws
+    - emulator
+  annotations:
+    github.com/project-slug: mathewmusango/emuplane
+  links:
+    - title: Control API reference
+      url: https://mathewmusango.github.io/emuplane/docs/reference/control-api/
+    - title: Console guide
+      url: https://mathewmusango.github.io/emuplane/docs/getting-started/console/
+    - title: Documentation
+      url: https://mathewmusango.github.io/emuplane/
+    - title: Container image
+      url: https://github.com/mathewmusango/emuplane/pkgs/container/emuplane
+    - title: Releases
+      url: https://github.com/mathewmusango/emuplane/releases
+    - title: Changelog
+      url: https://github.com/mathewmusango/emuplane/blob/main/CHANGELOG.md
+spec:
+  type: service
+  owner: mathewmusango
+  lifecycle: production
+  system: emuplane
+  providesApis:
+    - emuplane-control-api
+  dependsOn:
+    - component:default/emuplane-gateway

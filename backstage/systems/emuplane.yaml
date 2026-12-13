@@ -1,0 +1,15 @@
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: emuplane
+  title: Emuplane
+  description: Accounts, keys, console and gateway that make an AWS emulator usable by more than one person.
+  tags:
+    - aws
+    - emulator
+    - kubernetes
+    - helm
+    - python
+spec:
+  owner: mathewmusango
+  domain: cloud-emulation

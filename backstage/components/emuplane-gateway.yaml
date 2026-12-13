@@ -1,0 +1,27 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: emuplane-gateway
+  title: Emuplane gateway
+  description: The gateway role image on port 4571, authenticating callers and proxying signed requests to the emulator.
+  tags:
+    - python
+    - aws
+    - emulator
+    - s3
+  annotations:
+    github.com/project-slug: mathewmusango/emuplane
+  links:
+    - title: Limitations
+      url: https://mathewmusango.github.io/emuplane/docs/reference/limits/
+    - title: Documentation
+      url: https://mathewmusango.github.io/emuplane/
+spec:
+  type: service
+  owner: mathewmusango
+  lifecycle: production
+  system: emuplane
+  providesApis:
+    - emuplane-aws-api
+  dependsOn:
+    - resource:default/ministack

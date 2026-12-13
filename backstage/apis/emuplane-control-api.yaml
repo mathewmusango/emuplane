@@ -1,0 +1,13 @@
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: emuplane-control-api
+  title: Emuplane control API
+  description: Control API served by the console, described by openapi.json.
+spec:
+  type: openapi
+  owner: mathewmusango
+  lifecycle: production
+  system: emuplane
+  definition:
+    $text: https://raw.githubusercontent.com/mathewmusango/emuplane/main/openapi.json
