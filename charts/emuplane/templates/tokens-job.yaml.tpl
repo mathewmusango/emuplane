@@ -99,6 +99,9 @@ spec:
         appArmorProfile:
           type: {{ . }}
 {{- end }}
+{{- if hasKey ($.Values.global | default dict) "hostUsers" }}
+      hostUsers: {{ $.Values.global.hostUsers }}
+{{- end }}
       terminationGracePeriodSeconds: {{ $v.terminationGracePeriodSeconds }}
 {{- with $v.nodeSelector }}
       nodeSelector:

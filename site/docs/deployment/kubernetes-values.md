@@ -31,6 +31,7 @@ beneath it. A full URL in a host value is used as-is.
 | `global.tokens.control.secretName` | `""` |
 | `global.tokens.control.secretKey` | `"token"` |
 | `global.appArmorProfile` | `""` |
+| `global.hostUsers` | `false` |
 | `global.configMap.name` | `""` |
 | `global.configMap.create` | `true` |
 | `global.secret.name` | `""` |

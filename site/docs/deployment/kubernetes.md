@@ -516,6 +516,12 @@ emulator and for the tables. The console reaches the emulator only through the g
 `sync-wave: "1"` too, so the Secret the console and the gateway mount exists before either pod
 starts.
 
+## User namespaces
+
+The control pods run in their own user namespace (`global.hostUsers: false`), which keeps a
+container's root separate from the node's. A cluster that does not enable user namespaces
+rejects the pods, so set `global.hostUsers: true` there.
+
 ## What does not work
 
 Without `ministack.dind.enabled` a pod has no Docker API, so ECS, EKS, DocumentDB, RDS and the RDS
