@@ -196,3 +196,11 @@ def test_a_mounted_secret_is_read_from_its_file(monkeypatch, tmp_path):
     assert mail.host() == "relay"
     assert mail.configured()
     assert mail._env("EP_MAIL_PASSWORD") == "secret"
+
+
+def test_a_missing_optional_file_falls_back_to_the_environment(monkeypatch, tmp_path):
+    """A key absent from the mounted Secret is optional; a real read error is not."""
+    monkeypatch.setenv("EP_MAIL_HOST", "relay")
+    monkeypatch.setenv("EP_MAIL_HOST_FILE", str(tmp_path / "absent"))
+
+    assert mail.host() == "relay"

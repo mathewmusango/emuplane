@@ -884,12 +884,20 @@ def test_the_mail_password_can_come_from_its_own_secret():
     )
     assert "EP_MAIL_PASSWORD" in secret["stringData"]
     for name in ("emuplane-web", "emuplane-gateway"):
-        deployment = _deployment(generated, name)
-        container = deployment["spec"]["template"]["spec"]["containers"][0]
+        pod = _deployment(generated, name)["spec"]["template"]["spec"]
+        container = pod["containers"][0]
         assert all(
             item["name"] != "EP_MAIL_PASSWORD"
             for item in (container.get("env") or [])
         ), name
+        env = {item["name"]: item.get("value") for item in container["env"]}
+        assert env["EP_MAIL_PASSWORD_FILE"] == (
+            "/var/run/secrets/emuplane/shared/EP_MAIL_PASSWORD"
+        ), name
+        assert {
+            "name": "shared-secrets",
+            "secret": {"secretName": "emuplane-secrets"},
+        } in pod["volumes"], name
 
     external = _umbrella(
         "--set",

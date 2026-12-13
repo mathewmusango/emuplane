@@ -20,7 +20,7 @@ def _env(name: str, default: str = "") -> str:
         try:
             with open(path, encoding="utf-8") as handle:
                 return handle.read().strip()
-        except OSError:
+        except FileNotFoundError:
             pass
     return os.environ.get(name, default).strip()
 
