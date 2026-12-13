@@ -10,6 +10,9 @@ name: "SEC: Code scanning reconcile"
 # orphaned category, which marks the alerts fixed. It never dismisses an alert,
 # and it only touches a category whose every open alert is orphaned.
 #
+# A category retired from its workflow is reconciled explicitly (the old Kubesec
+# `all-in-one` matrix entry), and a test fails if the workflow produces it again.
+#
 # CodeQL is excluded in the script: it re-analyses the whole tree under one
 # category each run, so a deleted file's alert already closes on the next scan.
 
