@@ -212,6 +212,7 @@ jobs:
       contents: write
       packages: write
       id-token: write
+      attestations: write
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -317,11 +318,24 @@ jobs:
           for file in emuplane-"${version}"*.spdx.json "emuplane-${version}-compose.tar.gz" SHA256SUMS IMAGE-DIGEST; do
             cosign sign-blob --yes --bundle "${file}.sigstore.json" "$file"
           done
+      - name: Provenance for the release files
+        id: attest
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            emuplane-${{ needs.guard.outputs.tag }}*.spdx.json
+            emuplane-${{ needs.guard.outputs.tag }}-compose.tar.gz
+            SHA256SUMS
+            IMAGE-DIGEST
+      - name: Name the provenance bundle as a release asset
+        env:
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        run: cp "$BUNDLE" "emuplane-${TAG}.intoto.jsonl"
       - name: Attach them to the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: >-
           gh release upload "$TAG"
           "emuplane-${TAG}"*.spdx.json "emuplane-${TAG}-compose.tar.gz"
-          SHA256SUMS IMAGE-DIGEST ./*.sigstore.json
+          SHA256SUMS IMAGE-DIGEST ./*.sigstore.json ./*.intoto.jsonl
           --repo "$GITHUB_REPOSITORY" --clobber
