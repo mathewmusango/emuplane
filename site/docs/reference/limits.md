@@ -439,3 +439,16 @@ signed for the wrong region gets the `301` AWS returns.
 Use **path-style** S3 addressing (`s3_use_path_style = true` in Terraform).
 Virtual-hosted requests are parsed best-effort; presigned SigV4 credentials in the
 query string are honoured.
+
+### The account label in an S3 Control host
+
+ECR is path-addressed because Emuplane defines the registry protocol:
+`<host>/<account>/<region>/<repository>`. S3 Control is not ours to address. The AWS
+SDK builds `https://{account-id}.<host>/v20180820/...` even when the endpoint is
+overridden — its endpoint rules prepend the account to whatever host you configured,
+and the Terraform provider has no path-style switch for S3 Control (`s3_use_path_style`
+is the S3 client's). A one-host deployment therefore routes a wildcard host alongside the
+bare one, and the certificate carries a `*.<host>` SAN. Terraform is unchanged: the
+endpoint stays the bare host, and the account label is added by the client. A bucket-tag
+read (`S3 Control/ListTagsForResource`) is the first call that exercises the wildcard
+host.
