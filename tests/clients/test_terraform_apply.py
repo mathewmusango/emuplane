@@ -21,6 +21,7 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+import time
 
 import pytest
 
@@ -59,18 +60,18 @@ provider "aws" {
   skip_requesting_account_id  = true
   skip_metadata_api_check     = true
   s3_use_path_style           = true
-  insecure                    = true
+  insecure                    = %(insecure)s
 
   endpoints {
     s3         = "%(endpoint)s"
-    s3_control = "%(endpoint)s"
+    s3control  = "%(endpoint)s"
     sts        = "%(endpoint)s"
     iam        = "%(endpoint)s"
   }
 }
 
 resource "aws_s3_bucket" "client" {
-  bucket = "ops-terraform-client"
+  bucket = "%(bucket)s"
 
   tags = {
     client = "terraform"
@@ -81,7 +82,13 @@ resource "aws_s3_bucket" "client" {
 
 def test_terraform_applies_a_bucket_with_tags(tmp_path):
     endpoint = os.environ["EP_LAB_EMULATOR"].rstrip("/")
-    (tmp_path / "main.tf").write_text(CONFIG % {"endpoint": endpoint}, encoding="utf-8")
+    insecure = os.environ.get("EP_TF_INSECURE", "true").lower()
+    # A fresh state cannot adopt the bucket an earlier run left behind, so each run names its own.
+    bucket = f"ops-terraform-{os.getpid()}-{int(time.time())}"
+    (tmp_path / "main.tf").write_text(
+        CONFIG % {"endpoint": endpoint, "insecure": insecure, "bucket": bucket},
+        encoding="utf-8",
+    )
 
     environment = dict(
         os.environ,

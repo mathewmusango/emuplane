@@ -24,4 +24,7 @@ EP_TF_ACCESS_KEY=... EP_TF_SECRET_KEY=... \
 python3 -m pytest tests/clients/test_terraform_apply.py -q
 ```
 
+The run creates its own bucket, so repeat runs never collide. `EP_TF_INSECURE=false`
+turns TLS verification on; with a private CA, point `SSL_CERT_FILE` at its root:
+
 Credentials are passed as environment variables, never written to the test tree or a log.
