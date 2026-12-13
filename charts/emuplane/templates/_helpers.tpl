@@ -92,6 +92,71 @@ app.kubernetes.io/managed-by: Helm
 {{- dig "mail" "existingSecret" "" $global -}}
 {{- end }}
 
+{{/* The mail settings read from mounted files, never from environment values. */}}
+{{- define "emuplane.mailFileEnv" -}}
+{{- $mailSecret := include "emuplane.mailSecretName" . -}}
+{{- $pwSecret := include "emuplane.mailPasswordSecret" . -}}
+{{- if $mailSecret }}
+- name: EP_MAIL_HOST_FILE
+  value: /var/run/secrets/emuplane/mail/EP_MAIL_HOST
+- name: EP_MAIL_PORT_FILE
+  value: /var/run/secrets/emuplane/mail/EP_MAIL_PORT
+- name: EP_MAIL_SECURITY_FILE
+  value: /var/run/secrets/emuplane/mail/EP_MAIL_SECURITY
+- name: EP_MAIL_USER_FILE
+  value: /var/run/secrets/emuplane/mail/EP_MAIL_USER
+- name: EP_MAIL_PASSWORD_FILE
+  value: /var/run/secrets/emuplane/mail/EP_MAIL_PASSWORD
+- name: EP_MAIL_FROM_FILE
+  value: /var/run/secrets/emuplane/mail/EP_MAIL_FROM
+{{- else if $pwSecret }}
+- name: EP_MAIL_PASSWORD_FILE
+  value: /var/run/secrets/emuplane/mail-password/password
+{{- else }}
+- name: EP_MAIL_PASSWORD_FILE
+  value: /var/run/secrets/emuplane/shared/EP_MAIL_PASSWORD
+{{- end }}
+{{- end -}}
+
+{{- define "emuplane.mailVolume" -}}
+{{- $mailSecret := include "emuplane.mailSecretName" . -}}
+{{- $pwSecret := include "emuplane.mailPasswordSecret" . -}}
+{{- if $mailSecret }}
+- name: mail
+  secret:
+    secretName: {{ $mailSecret }}
+{{- else if $pwSecret }}
+- name: mail-password
+  secret:
+    secretName: {{ $pwSecret }}
+    items:
+      - key: {{ include "emuplane.mailPasswordKey" . }}
+        path: password
+{{- else }}
+- name: shared-secrets
+  secret:
+    secretName: {{ include "emuplane.secretName" . }}
+{{- end }}
+{{- end -}}
+
+{{- define "emuplane.mailVolumeMount" -}}
+{{- $mailSecret := include "emuplane.mailSecretName" . -}}
+{{- $pwSecret := include "emuplane.mailPasswordSecret" . -}}
+{{- if $mailSecret }}
+- name: mail
+  mountPath: /var/run/secrets/emuplane/mail
+  readOnly: true
+{{- else if $pwSecret }}
+- name: mail-password
+  mountPath: /var/run/secrets/emuplane/mail-password
+  readOnly: true
+{{- else }}
+- name: shared-secrets
+  mountPath: /var/run/secrets/emuplane/shared
+  readOnly: true
+{{- end }}
+{{- end -}}
+
 {{/* Where a token Secret is mounted. The whole Secret is mounted, so each key is a file. */}}
 {{- define "emuplane.token.apiMount" -}}
 /var/run/secrets/emuplane/api

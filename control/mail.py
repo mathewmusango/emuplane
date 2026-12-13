@@ -14,6 +14,14 @@ class MailError(RuntimeError):
 
 
 def _env(name: str, default: str = "") -> str:
+    """The value named by `name`, read from `name_FILE` when a Secret is mounted as a file."""
+    path = os.environ.get(f"{name}_FILE", "").strip()
+    if path:
+        try:
+            with open(path, encoding="utf-8") as handle:
+                return handle.read().strip()
+        except OSError:
+            pass
     return os.environ.get(name, default).strip()
 
 
