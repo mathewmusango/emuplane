@@ -1,0 +1,16 @@
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: ministack
+  title: MiniStack (AWS emulator)
+  description: Upstream AWS emulator that Emuplane fronts; the tested support window lives in compatibility.json.
+  tags:
+    - aws
+    - emulator
+  links:
+    - title: Compatibility matrix
+      url: https://mathewmusango.github.io/emuplane/docs/reference/compatibility/
+spec:
+  type: emulator
+  owner: mathewmusango
+  system: emuplane

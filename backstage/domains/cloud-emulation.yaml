@@ -1,0 +1,8 @@
+apiVersion: backstage.io/v1alpha1
+kind: Domain
+metadata:
+  name: cloud-emulation
+  title: Cloud emulation
+  description: Systems that emulate cloud services locally.
+spec:
+  owner: mathewmusango

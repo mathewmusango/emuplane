@@ -1,0 +1,22 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: emuplane-bootstrap
+  title: Emuplane bootstrap job
+  description: One-shot job that applies bootstrap/template.yml to the emulator, creating the store's tables.
+  tags:
+    - python
+    - cloudformation
+    - aws
+  annotations:
+    github.com/project-slug: mathewmusango/emuplane
+  links:
+    - title: Documentation
+      url: https://mathewmusango.github.io/emuplane/
+spec:
+  type: job
+  owner: mathewmusango
+  lifecycle: production
+  system: emuplane
+  dependsOn:
+    - resource:default/ministack
