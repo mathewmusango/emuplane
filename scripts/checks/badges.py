@@ -33,11 +33,6 @@ COLOURS = {
     "timed_out": FAILING,
     "startup_failure": FAILING,
     "action_required": PENDING,
-    "in_progress": PENDING,
-    "pending": PENDING,
-    "queued": PENDING,
-    "requested": PENDING,
-    "waiting": PENDING,
 }
 
 
@@ -56,7 +51,8 @@ def conclusion(jobs: list[dict], name: str) -> str | None:
     """The named job's conclusion, or `None` when this run has no such job."""
     for job in jobs:
         if job.get("name") == name:
-            return str(job.get("conclusion") or job.get("status") or "unknown")
+            # A job with no conclusion has no result yet; only a completed run is read.
+            return str(job.get("conclusion") or "unknown")
     return None
 
 
@@ -150,9 +146,13 @@ def gh(*args: str) -> str:
 
 
 def latest_jobs(workflow: str) -> list[dict]:
-    """The jobs of the newest main-branch run of one workflow."""
+    """The jobs of the newest completed main-branch run of one workflow."""
+    # The docs build runs beside the tests it reports, so an in-flight run is not a result.
     runs = json.loads(
-        gh("api", f"repos/{REPO}/actions/workflows/{workflow}/runs?branch=main&per_page=1")
+        gh(
+            "api",
+            f"repos/{REPO}/actions/workflows/{workflow}/runs?branch=main&status=completed&per_page=1",
+        )
     )
     run = (runs.get("workflow_runs") or [None])[0]
     if not run:

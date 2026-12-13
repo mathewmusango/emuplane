@@ -70,6 +70,32 @@ def test_the_svg_has_one_segment_per_version_newest_first_and_no_passing_word():
     assert order == sorted(order)
 
 
+def test_the_badge_reads_the_last_completed_run_only():
+    """The docs build runs beside the tests, so an in-flight run is not a result."""
+    calls: list[list[str]] = []
+
+    def fake_gh(*args: str) -> str:
+        calls.append(list(args))
+        if "runs?" in args[1]:
+            return json.dumps({"workflow_runs": [{"id": 7}]})
+        return json.dumps({"jobs": []})
+
+    original = badges.gh
+    badges.gh = fake_gh
+    try:
+        assert badges.latest_jobs("tests.yml") == []
+    finally:
+        badges.gh = original
+    assert "status=completed" in calls[0][1]
+    assert "branch=main" in calls[0][1]
+
+
+def test_a_job_without_a_conclusion_is_unknown_not_pending():
+    jobs = [{"name": "python (3.13)", "status": "in_progress", "conclusion": None}]
+    assert badges.states(jobs)["python"]["3.13"] == "unknown"
+    assert badges.PENDING not in badges.render(jobs)["python.svg"]
+
+
 def test_the_readme_points_at_the_docs_badges_and_the_workflow_publishes_them():
     readme = README.read_text(encoding="utf-8")
     assert "https://mathewmusango.github.io/emuplane/badges/python.svg" in readme
