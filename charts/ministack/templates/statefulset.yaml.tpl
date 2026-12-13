@@ -9,6 +9,10 @@ spec:
   serviceName: ministack
   replicas: 1
   podManagementPolicy: OrderedReady
+  # The PVC half of keeping data: a deleted/scaled-down StatefulSet leaves its claims.
+  persistentVolumeClaimRetentionPolicy:
+    whenDeleted: {{ dig "retentionPolicy" "whenDeleted" "Retain" ($v.persistence | default dict) | quote }}
+    whenScaled: {{ dig "retentionPolicy" "whenScaled" "Retain" ($v.persistence | default dict) | quote }}
   selector:
     matchLabels:
       app.kubernetes.io/name: ministack
@@ -44,6 +48,10 @@ spec:
         appArmorProfile:
           type: {{ . }}
 {{- end }}
+{{- /* A privileged dind container cannot run in a user namespace. */}}
+{{- if and (hasKey $v "hostUsers") (not $v.hostUsers) (not $v.dind.enabled) }}
+      hostUsers: false
+{{- end }}
 {{- with $v.nodeSelector }}
       nodeSelector:
 {{ toYaml . | indent 8 }}
@@ -69,14 +77,28 @@ spec:
               value: "4566"
             - name: AUTH
               value: {{ ternary "true" "false" $v.auth.enabled | quote }}
+{{- $persist := $v.persist | default dict }}
+{{- $pOn := dig "enabled" true $persist }}
             - name: PERSIST_STATE
-              value: "1"
+              value: {{ ternary "1" "0" (and $pOn (dig "state" "enabled" true $persist)) | quote }}
             - name: STATE_DIR
-              value: /var/lib/ministack/state
+              value: {{ dig "state" "dir" "/var/lib/ministack/state" $persist | quote }}
             - name: S3_PERSIST
-              value: "1"
+              value: {{ ternary "1" "0" (and $pOn (dig "s3" "enabled" true $persist)) | quote }}
             - name: S3_DATA_DIR
-              value: /var/lib/ministack/s3
+              value: {{ dig "s3" "dir" "/var/lib/ministack/s3" $persist | quote }}
+            # Container-backed services keep their named volumes; without these the
+            # reaper removes them (RDS/Postgres, DocumentDB, DSQL, MWAA).
+            - name: RDS_PERSIST
+              value: {{ ternary "1" "0" (and $pOn (dig "rds" "enabled" true $persist)) | quote }}
+            - name: DOCDB_PERSIST
+              value: {{ ternary "1" "0" (and $pOn (dig "documentdb" "enabled" true $persist)) | quote }}
+            - name: DSQL_PERSIST
+              value: {{ ternary "1" "0" (and $pOn (dig "dsql" "enabled" true $persist)) | quote }}
+            - name: MWAA_PERSIST
+              value: {{ ternary "1" "0" (and $pOn (dig "mwaa" "enabled" true $persist)) | quote }}
+            - name: LOCALSTACK_PERSIST
+              value: {{ ternary "1" "0" (and $pOn (dig "localstack" "enabled" true $persist)) | quote }}
             - name: TZ
               value: {{ $v.timezone | quote }}
 {{- if $v.ssl.enabled }}
@@ -195,8 +217,8 @@ spec:
         resources:
           requests:
             storage: {{ $v.persistence.size }}
-{{- if $v.persistence.storageClass }}
-        storageClassName: {{ $v.persistence.storageClass }}
+{{- with (include "ministack.storageClass" .) }}
+        storageClassName: {{ . | quote }}
 {{- end }}
 {{- end }}
 {{- if and $v.dind.enabled $v.dind.persistence.enabled (not $v.dind.persistence.existingClaim) }}
@@ -208,8 +230,9 @@ spec:
         resources:
           requests:
             storage: {{ $v.dind.persistence.size }}
-{{- if $v.dind.persistence.storageClass }}
-        storageClassName: {{ $v.dind.persistence.storageClass }}
+{{- $dindClass := $v.dind.persistence.storageClass | default (include "ministack.storageClass" .) }}
+{{- with $dindClass }}
+        storageClassName: {{ . | quote }}
 {{- end }}
 {{- end }}
 {{- end }}
