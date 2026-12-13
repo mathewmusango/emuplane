@@ -3,8 +3,10 @@
 
 from __future__ import annotations
 
+import os
 import secrets
 import sys
+import tempfile
 
 import app  # the live stores and the same revocation the API uses
 
@@ -26,6 +28,18 @@ def resolve(name: str, account_ref: str) -> tuple[str, dict] | None:
         if record is not None:
             return account["account_id"], record
     return None
+
+
+def write_generated(password: str) -> str:
+    """Write the generated password to a fresh `0600` file and return the path."""
+    handle, path = tempfile.mkstemp(prefix="emuplane-password-", suffix=".txt")
+    try:
+        with os.fdopen(handle, "w", encoding="utf-8") as stream:
+            stream.write(password + "\n")
+    except OSError:
+        os.unlink(path)
+        raise
+    return path
 
 
 def main() -> int:
@@ -82,7 +96,8 @@ def main() -> int:
         print(f"account {account_id} reopened by the root password reset")
     print(f"password reset for {record['username']} in {account_id}")
     if not supplied:
-        print(f"new password: {password}  (shown once)")
+        path = write_generated(password)
+        print(f"new password written to {path} (mode 0600; delete it after use)")
     return 0
 
 

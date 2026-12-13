@@ -148,11 +148,15 @@ silently serves the last built image.
 docker compose exec emuplane python /app/api_token.py --rotate   # mint or rotate, printed once
 docker compose exec emuplane python /app/api_token.py --status   # is there one?
 docker compose exec emuplane python /app/password.py <user> --link   # a one-time /reset link
-docker compose exec emuplane python /app/password.py <user>          # set it outright
+docker compose exec emuplane python /app/password.py <user>          # generate one, written to a 0600 file
+docker compose cp emuplane:<the path it printed> ./password.txt      # read the generated value
 ```
 
 Setting a password this way revokes that principal's sessions. `--link` mints the
-same one-time token `/forgot` mints, for a deployment with no mail relay.
+same one-time token `/forgot` mints, for a deployment with no mail relay. A generated
+password is never printed: it is written to a fresh `0600` file and the path is shown,
+so delete the file once you have copied the value out. `--password VALUE` sets a
+password you already hold and writes nothing.
 
 A deployment that sets `EP_API_TOKEN` (or mounts `EP_API_TOKEN_FILE`) owns the bearer
 token: `--rotate` refuses, because the setting would replace it at the next start. Change
