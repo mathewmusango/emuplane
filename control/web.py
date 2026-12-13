@@ -554,10 +554,8 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
 """,
         )
 
-    def _forgot_page(
-        self, sent: bool = False, problem: str = "", mode: str = "root"
-    ) -> str:
-        """Ask who needs the reset: a root by email, an IAM user by account and name."""
+    def _forgot_page(self, sent: bool = False, problem: str = "") -> str:
+        """Ask for the address; an address names one principal, root or IAM."""
         minutes = RESET_SECONDS // 60
         notice = f'<div class="error">{html.escape(problem)}</div>' if problem else ""
         if sent:
@@ -600,45 +598,21 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
 """,
             )
 
-        root_href = console_path("/forgot")
-        iam_href = console_path("/forgot?mode=iam")
-        if mode == "iam":
-            intro = (
-                "Enter the account (its name or 12-digit ID) and the IAM user name. "
-                "The reset link goes to the address on that user."
-            )
-            fields = """
-      <div class="field">
-        <label for="account">Account</label>
-        <input id="account" name="account" type="text"
-               placeholder="acme or 111111111111" required autofocus>
-      </div>
-      <div class="field">
-        <label for="username">IAM user name</label>
-        <input id="username" name="username" type="text"
-               placeholder="deploy" autocomplete="username" required>
-      </div>
-      <input type="hidden" name="mode" value="iam">"""
-        else:
-            intro = "Enter the address on the account root and we will email a link."
-            fields = """
+        return self._auth_layout(
+            "Reset password",
+            f"""
+    <h1 class="auth-title">Reset your password</h1>
+    <p class="hint">Enter the address on the account and we will email a link. It
+      belongs to one principal — a root user or an IAM user — so it names the reset
+      unambiguously. The link expires in {minutes} minutes and can be used once.</p>
+    {notice}
+    <form method="post" action="{console_path('/forgot')}">
       <div class="field">
         <label for="email">Email address</label>
         <input id="email" name="email" type="email"
                placeholder="username@example.com" autocomplete="email"
                required autofocus>
       </div>
-      <input type="hidden" name="mode" value="root">"""
-        return self._auth_layout(
-            "Reset password",
-            f"""
-    <h1 class="auth-title">Reset your password</h1>
-    <p class="hint">{intro} The link expires in {minutes} minutes and can be used once.</p>
-    <p class="hint">Resetting a <a href="{root_href}">root user</a> or an
-      <a href="{iam_href}">IAM user</a>.</p>
-    {notice}
-    <form method="post" action="{console_path('/forgot')}">
-      {fields}
       <div class="actions">
         <button type="submit">Send reset link</button>
         <a class="secondary" href="{console_path('/login')}">Sign in</a>
@@ -650,46 +624,26 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
     def _forgot_submit(self) -> None:
         """Mail a reset link. The answer is identical whether or not it exists."""
         form = self._form()
-        mode = (form.get("mode") or "root").strip().lower()
         if not mail.configured():
             return self._page(
-                self._forgot_page(
-                    problem="No mail relay is configured on this server.", mode=mode
-                ),
+                self._forgot_page(problem="No mail relay is configured on this server."),
                 400,
             )
-        if mode == "iam":
-            account_ref = (form.get("account") or "").strip()
-            username = (form.get("username") or "").strip()
-            if not account_ref or not username:
-                return self._page(
-                    self._forgot_page(
-                        problem="An account and an IAM user name are required.",
-                        mode=mode,
-                    ),
-                    400,
-                )
-            account = ACCOUNTS.by_ref(account_ref)
-            user = USERS.get(account["account_id"], username) if account else None
-            email = (user or {}).get("email") or ""
-        else:
-            email = (form.get("email") or "").strip()
-            if not email:
-                return self._page(
-                    self._forgot_page(
-                        problem="An email address is required.", mode=mode
-                    ),
-                    400,
-                )
-            matches = USERS.all_by_email(email)
-            if len(matches) > 1:
-                # Two principals on one address is a store written before addresses had to be unique.
-                print(
-                    f"control: {len(matches)} principals share an address; no reset mailed",
-                    flush=True,
-                )
-            user = matches[0] if len(matches) == 1 else None
-        if user is not None and email:
+        email = (form.get("email") or "").strip()
+        if not email:
+            return self._page(
+                self._forgot_page(problem="An email address is required."),
+                400,
+            )
+        matches = USERS.all_by_email(email)
+        if len(matches) > 1:
+            # Two principals on one address is a store written before addresses had to be unique.
+            print(
+                f"control: {len(matches)} principals share an address; no reset mailed",
+                flush=True,
+            )
+        user = matches[0] if len(matches) == 1 else None
+        if user is not None:
             token = mint_reset(user["username"], user.get("account_id", ""))
             link = f"{console_address()}/reset?token={token}"
             body = (
@@ -955,8 +909,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         if path == "/signup":
             return self._page(self._signup_page())
         if path == "/forgot":
-            mode = (parse_qs(urlsplit(self.path).query).get("mode") or ["root"])[0]
-            return self._page(self._forgot_page(mode=mode))
+            return self._page(self._forgot_page())
         if path == "/reset":
             token = (parse_qs(urlsplit(self.path).query).get("token") or [""])[0]
             live = bool(token) and read_reset(token) is not None
