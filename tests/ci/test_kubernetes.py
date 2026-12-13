@@ -884,12 +884,20 @@ def test_the_mail_password_can_come_from_its_own_secret():
     )
     assert "EP_MAIL_PASSWORD" in secret["stringData"]
     for name in ("emuplane-web", "emuplane-gateway"):
-        deployment = _deployment(generated, name)
-        container = deployment["spec"]["template"]["spec"]["containers"][0]
+        pod = _deployment(generated, name)["spec"]["template"]["spec"]
+        container = pod["containers"][0]
         assert all(
             item["name"] != "EP_MAIL_PASSWORD"
             for item in (container.get("env") or [])
         ), name
+        env = {item["name"]: item.get("value") for item in container["env"]}
+        assert env["EP_MAIL_PASSWORD_FILE"] == (
+            "/var/run/secrets/emuplane/shared/EP_MAIL_PASSWORD"
+        ), name
+        assert {
+            "name": "shared-secrets",
+            "secret": {"secretName": "emuplane-secrets"},
+        } in pod["volumes"], name
 
     external = _umbrella(
         "--set",
@@ -908,15 +916,18 @@ def test_the_mail_password_can_come_from_its_own_secret():
     assert "leak" not in str(secret)
     for name in ("emuplane-web", "emuplane-gateway"):
         deployment = _deployment(external, name)
-        entry = next(
-            item
-            for item in deployment["spec"]["template"]["spec"]["containers"][0]["env"]
-            if item["name"] == "EP_MAIL_PASSWORD"
-        )
-        assert entry["valueFrom"]["secretKeyRef"] == {
-            "name": "smtp-credentials",
-            "key": "smtp-password",
-        }, name
+        pod = deployment["spec"]["template"]["spec"]
+        env = {item["name"]: item.get("value") for item in pod["containers"][0]["env"]}
+        assert env["EP_MAIL_PASSWORD_FILE"] == (
+            "/var/run/secrets/emuplane/mail-password/password"
+        ), name
+        assert {
+            "name": "mail-password",
+            "secret": {
+                "secretName": "smtp-credentials",
+                "items": [{"key": "smtp-password", "path": "password"}],
+            },
+        } in pod["volumes"], name
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
@@ -937,8 +948,15 @@ def test_the_whole_mail_config_can_come_from_an_existing_secret():
     assert not any(key.startswith("EP_MAIL_") for key in (secret.get("stringData") or {}))
     for name in ("emuplane-web", "emuplane-gateway"):
         container = _deployment(documents, name)["spec"]["template"]["spec"]["containers"][0]
-        assert {"secretRef": {"name": "smtp-all"}} in container["envFrom"], name
-        assert all(item["name"] != "EP_MAIL_PASSWORD" for item in (container.get("env") or [])), name
+        pod = _deployment(documents, name)["spec"]["template"]["spec"]
+        assert {"name": "mail", "secret": {"secretName": "smtp-all"}} in pod["volumes"], name
+        env = {item["name"]: item.get("value") for item in container["env"]}
+        assert env["EP_MAIL_PASSWORD_FILE"] == (
+            "/var/run/secrets/emuplane/mail/EP_MAIL_PASSWORD"
+        ), name
+        assert env["EP_MAIL_HOST_FILE"] == (
+            "/var/run/secrets/emuplane/mail/EP_MAIL_HOST"
+        ), name
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
@@ -964,12 +982,10 @@ def test_a_token_never_lands_in_the_shared_objects():
     )
     assert "EP_API_TOKEN" not in secret["stringData"]
     assert "EP_CONTROL_TOKEN" not in secret["stringData"]
-    assert secret["stringData"]["EP_API_TOKEN_FILE"] == "/var/run/secrets/emuplane/api/value"
-    assert (
-        secret["stringData"]["EP_CONTROL_TOKEN_FILE"]
-        == "/var/run/secrets/emuplane/control/token"
-    )
     web = _deployment(named, "emuplane-web")["spec"]["template"]["spec"]
+    env = {item["name"]: item.get("value") for item in web["containers"][0]["env"]}
+    assert env["EP_API_TOKEN_FILE"] == "/var/run/secrets/emuplane/api/value"
+    assert env["EP_CONTROL_TOKEN_FILE"] == "/var/run/secrets/emuplane/control/token"
     assert {"name": "tokens-api", "secret": {"secretName": "api-token"}} in web["volumes"]
     assert {
         "name": "tokens-control",
@@ -987,16 +1003,10 @@ def test_a_token_never_lands_in_the_shared_objects():
 def test_the_chart_generates_both_tokens_by_default():
     """No configured token: one Job writes two named Secrets, one per token."""
     documents = _umbrella()
-    secret = next(
-        document
-        for document in documents
-        if document["kind"] == "Secret" and document["metadata"]["name"] == "emuplane-secrets"
-    )
-    assert secret["stringData"]["EP_API_TOKEN_FILE"] == "/var/run/secrets/emuplane/api/token"
-    assert (
-        secret["stringData"]["EP_CONTROL_TOKEN_FILE"]
-        == "/var/run/secrets/emuplane/control/token"
-    )
+    web = _deployment(documents, "emuplane-web")["spec"]["template"]["spec"]
+    env = {item["name"]: item.get("value") for item in web["containers"][0]["env"]}
+    assert env["EP_API_TOKEN_FILE"] == "/var/run/secrets/emuplane/api/token"
+    assert env["EP_CONTROL_TOKEN_FILE"] == "/var/run/secrets/emuplane/control/token"
     # Both are written by the Job, so neither renders as a chart object.
     for name in ("emuplane-api-token", "emuplane-control-token"):
         assert not any(
@@ -1448,10 +1458,13 @@ def test_the_umbrella_mounts_one_shared_config():
     job_refs = job["spec"]["template"]["spec"]["containers"][-1]["envFrom"]
     assert {"configMapRef": {"name": "emuplane-config"}} in job_refs
     for name in ("emuplane-web", "emuplane-gateway"):
-        deployment = _deployment(documents, name)
-        refs = deployment["spec"]["template"]["spec"]["containers"][-1]["envFrom"]
+        pod = _deployment(documents, name)["spec"]["template"]["spec"]
+        refs = pod["containers"][-1]["envFrom"]
         assert {"configMapRef": {"name": "emuplane-config"}} in refs, name
-        assert {"secretRef": {"name": "emuplane-secrets"}} in refs, name
+        assert {
+            "name": "shared-secrets",
+            "secret": {"secretName": "emuplane-secrets"},
+        } in pod["volumes"], name
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
@@ -1627,9 +1640,13 @@ def test_the_umbrella_derives_its_addresses_and_has_one_config_pair():
     configs = {d["metadata"]["name"] for d in named if d["kind"] == "ConfigMap"}
     assert configs == {"shared"}
     for name in ("emuplane-web", "emuplane-gateway"):
-        refs = _deployment(named, name)["spec"]["template"]["spec"]["containers"][-1]["envFrom"]
+        pod = _deployment(named, name)["spec"]["template"]["spec"]
+        refs = pod["containers"][-1]["envFrom"]
         assert {"configMapRef": {"name": "shared"}} in refs, name
-        assert {"secretRef": {"name": "shared-secret"}} in refs, name
+        assert {
+            "name": "shared-secrets",
+            "secret": {"secretName": "shared-secret"},
+        } in pod["volumes"], name
     job = next(document for document in named if document["kind"] == "Job")
     assert {"configMapRef": {"name": "shared"}} in job["spec"]["template"]["spec"]["containers"][-1][
         "envFrom"
@@ -1650,11 +1667,12 @@ def test_the_umbrella_derives_its_addresses_and_has_one_config_pair():
     )
     assert not [d for d in existing if d["kind"] == "ConfigMap"]
     assert not [d for d in existing if d["kind"] == "Secret"]
-    refs = _deployment(existing, "emuplane-web")["spec"]["template"]["spec"]["containers"][-1][
-        "envFrom"
-    ]
-    assert {"configMapRef": {"name": "shared"}} in refs
-    assert {"secretRef": {"name": "shared-secret"}} in refs
+    pod = _deployment(existing, "emuplane-web")["spec"]["template"]["spec"]
+    assert {"configMapRef": {"name": "shared"}} in pod["containers"][-1]["envFrom"]
+    assert {
+        "name": "shared-secrets",
+        "secret": {"secretName": "shared-secret"},
+    } in pod["volumes"]
 
     # `global.backend.ssl.enabled` makes the URL https, and `global.backend.ssl.verify` turns verification on.
     secure = render("--set", "global.backend.host=ministack:4566", "--set", "global.backend.ssl.enabled=true")
@@ -1704,6 +1722,24 @@ def test_global_values_reach_every_workload():
         "http://emuplane-gateway:4571"
     )
     assert "clientUrl" not in _load(UMBRELLA / "values.yaml")["web"]
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_pods_use_a_user_namespace_unless_disabled():
+    """`hostUsers: false` is the hardened default; true is the cluster escape hatch."""
+    documents = _umbrella()
+    for name in ("emuplane-web", "emuplane-gateway"):
+        assert (
+            _deployment(documents, name)["spec"]["template"]["spec"]["hostUsers"] is False
+        ), name
+    for job in (document for document in documents if document["kind"] == "Job"):
+        assert job["spec"]["template"]["spec"]["hostUsers"] is False, job["metadata"]["name"]
+
+    opted_out = _umbrella("--set", "global.hostUsers=true")
+    for name in ("emuplane-web", "emuplane-gateway"):
+        assert "hostUsers" not in _deployment(opted_out, name)["spec"]["template"]["spec"], name
+    for job in (document for document in opted_out if document["kind"] == "Job"):
+        assert "hostUsers" not in job["spec"]["template"]["spec"], job["metadata"]["name"]
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")

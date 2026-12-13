@@ -785,6 +785,10 @@
           },
           "type": "object"
         },
+        "hostUsers": {
+          "default": false,
+          "type": "boolean"
+        },
         "imagePullSecrets": {
           "type": "array"
         },

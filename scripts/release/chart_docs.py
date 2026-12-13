@@ -88,7 +88,8 @@ def expected() -> str:
         "beneath it. A full URL in a host value is used as-is.",
         "",
         "`global.appArmorProfile` defaults to `RuntimeDefault`; set it to `\"\"` on an older",
-        "cluster or a node without AppArmor.",
+        "cluster or a node without AppArmor. `global.hostUsers` defaults to `false`; set it to",
+        "`true` on a cluster without user namespaces.",
         "",
         '<Tabs groupId="k8s-values-chart" defaultValue="emuplane">',
     ]

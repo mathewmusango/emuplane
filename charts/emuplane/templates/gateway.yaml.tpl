@@ -48,6 +48,11 @@ spec:
         appArmorProfile:
           type: {{ . }}
 {{- end }}
+{{- if hasKey ($.Values.global | default dict) "hostUsers" }}
+{{- if not $.Values.global.hostUsers }}
+      hostUsers: false
+{{- end }}
+{{- end }}
       terminationGracePeriodSeconds: {{ $v.terminationGracePeriodSeconds }}
 {{- if $v.priorityClassName }}
       priorityClassName: {{ $v.priorityClassName | quote }}
@@ -102,8 +107,6 @@ spec:
           envFrom:
             - configMapRef:
                 name: {{ include "emuplane.configMapName" . }}
-            - secretRef:
-                name: {{ include "emuplane.secretName" . }}
           command:
             - python3
             - -c
@@ -127,32 +130,18 @@ spec:
       containers:
         - name: gateway
           image: "{{ $v.image.repository }}:{{ $v.image.tag }}"
-{{- $mailSecret := include "emuplane.mailSecretName" . }}
           envFrom:
             - configMapRef:
                 name: {{ include "emuplane.configMapName" . }}
-            - secretRef:
-                name: {{ include "emuplane.secretName" . }}
-{{- if $mailSecret }}
-            - secretRef:
-                name: {{ $mailSecret }}
-{{- end }}
 {{- with $v.extraEnvFrom }}
 {{ toYaml . | indent 12 }}
 {{- end }}
-{{- $pwSecret := include "emuplane.mailPasswordSecret" . }}
-{{- if or (and $pwSecret (not $mailSecret)) $v.extraEnv }}
           env:
-{{- if and $pwSecret (not $mailSecret) }}
-            - name: EP_MAIL_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: {{ $pwSecret }}
-                  key: {{ include "emuplane.mailPasswordKey" . }}
-{{- end }}
+            - name: EP_CONTROL_TOKEN_FILE
+              value: {{ include "emuplane.token.file" (dict "root" . "name" "control") | quote }}
+{{- include "emuplane.mailFileEnv" . | nindent 12 }}
 {{- with $v.extraEnv }}
 {{ toYaml . | indent 12 }}
-{{- end }}
 {{- end }}
           ports:
             - name: gateway
@@ -181,12 +170,14 @@ spec:
           volumeMounts:
             - name: tmp
               mountPath: /tmp
+{{- include "emuplane.mailVolumeMount" . | nindent 12 }}
             - name: tokens-control
               mountPath: {{ include "emuplane.token.controlMount" . }}
               readOnly: true
       volumes:
         - name: tmp
           emptyDir: {}
+{{- include "emuplane.mailVolume" . | nindent 8 }}
         - name: tokens-control
           secret:
             secretName: {{ $controlSecret }}

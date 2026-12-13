@@ -29,6 +29,9 @@ global:
   appArmorProfile: RuntimeDefault
   # appArmorProfile: ""
 
+  # Pods run in their own user namespace; set true on a cluster that does not support them.
+  hostUsers: false
+
   # The shared pair every workload mounts; empty names <release>-config/-secrets.
   # Set `create: false` to mount resources you already created.
   configMap:
