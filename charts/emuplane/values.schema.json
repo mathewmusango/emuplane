@@ -860,6 +860,23 @@
                                 "type": "object"
                               },
                               "type": "array"
+                            },
+                            "rules": {
+                              "properties": {
+                                "dns": {
+                                  "items": {
+                                    "properties": {
+                                      "matchPattern": {
+                                        "default": "*",
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "type": "object"
                             }
                           },
                           "type": "object"

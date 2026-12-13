@@ -2124,11 +2124,120 @@ def test_the_cilium_provider_ships_the_same_least_privilege_defaults():
     )
 
     dns = {
-        "toPorts":
-            [{"ports": [{"port": "53", "protocol": "UDP"}, {"port": "53", "protocol": "TCP"}]}]
+        "toPorts": [
+            {
+                "ports": [
+                    {"port": "53", "protocol": "UDP"},
+                    {"port": "53", "protocol": "TCP"},
+                ],
+                "rules": {"dns": [{"matchPattern": "*"}]},
+            }
+        ]
     }
     for policy in policies.values():
-        assert dns in policy["spec"]["egress"]
+        assert dns in policy["spec"]["egress"], "a bare DNS rule cannot fill the FQDN cache"
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_a_configured_mail_relay_joins_only_the_console_egress():
+    """`global.mail.host` opens the relay for the workload that sends mail."""
+    documents = _umbrella(
+        "--set",
+        "global.networkPolicy.enabled=true",
+        "--set",
+        "global.networkPolicy.provider=cilium",
+        "--set",
+        "global.mail.host=smtp.example.com",
+        "--set",
+        "global.mail.port=587",
+    )
+    policies = {
+        document["metadata"]["name"]: document
+        for document in documents
+        if document["kind"] == "CiliumNetworkPolicy"
+    }
+    mail = {
+        "toFQDNs": [{"matchName": "smtp.example.com"}],
+        "toPorts": [{"ports": [{"port": "587", "protocol": "TCP"}]}],
+    }
+    assert mail in policies["emuplane-web"]["spec"]["egress"]
+    for name in ("emuplane-gateway", "emuplane-bootstrap"):
+        assert mail not in policies[name]["spec"]["egress"]
+
+    documents = _umbrella(
+        "--set",
+        "global.networkPolicy.enabled=true",
+        "--set",
+        "global.mail.host=smtp.example.com",
+        "--set",
+        "global.mail.port=587",
+    )
+    policies = {
+        document["metadata"]["name"]: document
+        for document in documents
+        if document["kind"] == "NetworkPolicy"
+    }
+    relay = {"ports": [{"protocol": "TCP", "port": 587}]}
+    assert relay in policies["emuplane-web"]["spec"]["egress"]
+    for name in ("emuplane-gateway", "emuplane-bootstrap"):
+        assert relay not in policies[name]["spec"]["egress"]
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_mail_is_not_opened_without_a_relay():
+    """No `global.mail.host` means no relay egress in either policy shape."""
+    documents = _umbrella(
+        "--set",
+        "global.networkPolicy.enabled=true",
+        "--set",
+        "global.networkPolicy.provider=cilium",
+    )
+    web = next(
+        document
+        for document in documents
+        if document["kind"] == "CiliumNetworkPolicy"
+        and document["metadata"]["name"] == "emuplane-web"
+    )
+    assert not any(rule.get("toFQDNs") for rule in web["spec"]["egress"])
+
+    documents = _umbrella("--set", "global.networkPolicy.enabled=true")
+    web = next(
+        document
+        for document in documents
+        if document["kind"] == "NetworkPolicy"
+        and document["metadata"]["name"] == "emuplane-web"
+    )
+    assert not any(
+        port.get("port") == 587 for rule in web["spec"]["egress"] for port in rule.get("ports", [])
+    )
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_a_supplied_mail_rule_is_not_duplicated():
+    """An operator rule that names the relay is kept once, not appended to."""
+    documents = _umbrella(
+        "--set",
+        "global.networkPolicy.enabled=true",
+        "--set",
+        "global.networkPolicy.provider=cilium",
+        "--set",
+        "global.mail.host=smtp.example.com",
+        "--set-json",
+        'global.networkPolicy.cilium.egress=[{"toFQDNs":[{"matchName":"smtp.example.com"}],'
+        '"toPorts":[{"ports":[{"port":"587","protocol":"TCP"}]}]}]',
+    )
+    web = next(
+        document
+        for document in documents
+        if document["kind"] == "CiliumNetworkPolicy"
+        and document["metadata"]["name"] == "emuplane-web"
+    )
+    matches = [
+        rule
+        for rule in web["spec"]["egress"]
+        if any(fqdn.get("matchName") == "smtp.example.com" for fqdn in rule.get("toFQDNs", []))
+    ]
+    assert len(matches) == 1
 
 
 def test_the_console_calls_through_the_gateway_and_reads_the_store_directly():

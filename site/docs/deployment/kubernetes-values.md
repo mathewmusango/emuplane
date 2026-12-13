@@ -63,7 +63,7 @@ beneath it. A full URL in a host value is used as-is.
 | `global.networkPolicy.egress` | `[{"ports":[{"protocol":"UDP","port":53},{"protocol":"TCP","port":53}]}]` |
 | `global.networkPolicy.cilium.policyType` | `"CiliumNetworkPolicy"` |
 | `global.networkPolicy.cilium.ingress` | `[]` |
-| `global.networkPolicy.cilium.egress` | `[{"toPorts":[{"ports":[{"port":"53","protocol":"UDP"},{"port":"53","protocol":"TCP"}]}]}]` |
+| `global.networkPolicy.cilium.egress` | `[{"toPorts":[{"ports":[{"port":"53","protocol":"UDP"},{"port":"53","protocol":"TCP"}],"rules":{"dns":[{"matchPattern":"*"}]}}]}]` |
 | `web.podLabels` | `{}` |
 | `web.podAnnotations` | `{}` |
 | `web.extraEnv` | `[]` |
