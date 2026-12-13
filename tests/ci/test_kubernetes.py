@@ -1713,10 +1713,10 @@ def test_pods_use_a_user_namespace_unless_disabled():
         assert job["spec"]["template"]["spec"]["hostUsers"] is False, job["metadata"]["name"]
 
     opted_out = _umbrella("--set", "global.hostUsers=true")
-    assert (
-        _deployment(opted_out, "emuplane-gateway")["spec"]["template"]["spec"]["hostUsers"]
-        is True
-    )
+    for name in ("emuplane-web", "emuplane-gateway"):
+        assert "hostUsers" not in _deployment(opted_out, name)["spec"]["template"]["spec"], name
+    for job in (document for document in opted_out if document["kind"] == "Job"):
+        assert "hostUsers" not in job["spec"]["template"]["spec"], job["metadata"]["name"]
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")

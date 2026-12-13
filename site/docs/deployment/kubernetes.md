@@ -520,7 +520,7 @@ starts.
 
 The control pods run in their own user namespace (`global.hostUsers: false`), which keeps a
 container's root separate from the node's. A cluster that does not enable user namespaces
-rejects the pods, so set `global.hostUsers: true` there.
+rejects the pods, so set `global.hostUsers: true` there; the field is then omitted.
 
 ## What does not work
 
