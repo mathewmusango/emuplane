@@ -1,0 +1,22 @@
+[config]
+model = "deepseek/deepseek-v4-flash"
+fallback_models = []
+
+[ignore]
+glob = [
+  "**/*.lock",
+  "package-lock.json",
+  "**/dist/**",
+  "**/*.min.js",
+  "**/*.snap",
+  "site/static/charts/**",
+  "site/static/badges/**",
+]
+
+[pr_reviewer]
+num_max_findings = 8
+persistent_comment = true
+extra_instructions = """
+Skip what the existing gates already cover: formatting, lint, type checks, YAML, Dockerfile and Helm linting, dependency CVEs, secret scanning, CodeQL and Semgrep findings.
+Look instead for emulator semantics that diverge from the AWS API, error paths that return the wrong status or leak a stack trace, handles and streams that are not closed, concurrency and shared state in the gateway and control handlers, behaviour a test does not cover, and documentation that promises something the code does not do.
+"""
