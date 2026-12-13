@@ -14,8 +14,8 @@ instead of showing an empty table.
 - **Region menu** (top bar) — sets the region every page acts in, and follows
   into the URL, so a page you can see is a page you can bookmark.
 - **Navigation** — services down the side, and only those with a page behind them:
-  S3 and its sub-pages, IAM's and ECR's own console sections, and the resource list
-  every other service opens. A name with nothing behind it is not offered. The
+  S3 and its sub-pages, IAM's, ECR's and Lambda's own console sections, and the
+  resource list every other service opens. A name with nothing behind it is not offered. The
   request inspector has no entry; its page is `/console/traffic`.
 - **Account menu** — the signed-in account's ID, name and alias, links to Account,
   Organization (the About page) and Security credentials, multi-session switching,
@@ -34,8 +34,10 @@ the services Emuplane has not built for are reachable over the wire only. The
 That leaves fifteen entries. Each opens a **resource list** the console reads —
 buckets, instances, queues, functions, users, repositories, log groups, and so on,
 one *kind* per row. Actions belong to the service that has been built for: S3, IAM,
-ECR and DynamoDB carry their own, and every other page stays read-only until its own
-actions land. S3 Tables and S3 Files are children of S3 with pages of their own.
+ECR, DynamoDB and Lambda carry their own, and every other page stays read-only until
+its own actions land. S3 Tables and S3 Files are children of S3 with pages of their
+own. A function opens on its configuration, versions, aliases, triggers, tags and a
+test event.
 
 **All services** also links to the **Service catalogue**, a read-only audit of every
 service the emulator advertises. Each row names the emulator's group and marks the

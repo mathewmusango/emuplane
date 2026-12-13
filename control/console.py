@@ -5,7 +5,7 @@ from __future__ import annotations
 import html
 import json
 import re
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 
 import buckets
 
@@ -112,6 +112,107 @@ def _lambda_invoke(params, account, region, call, rest):
     return 200 <= status < 300, status, text
 
 
+def _lambda_rest(method, path, names=(), build=None, query=None, ok=None):
+    """A Lambda REST call: the path names the resource, the JSON body carries the rest."""
+
+    def run(params, account, region, call, rest):
+        target = path.format(**params)
+        if query:
+            extra = query(params)
+            if extra:
+                target += "?" + extra
+        body = build(params) if build else {
+            name: params[name] for name in names if str(params.get(name, "")).strip()
+        }
+        status, text = rest(
+            "lambda", account, region, method, target, json.dumps(body) if body else ""
+        )
+        accepted = status in ok if ok else 200 <= status < 300
+        return accepted, status, text
+
+    return run
+
+
+def _lambda_alias(params):
+    body = {
+        "Name": params["Name"],
+        "FunctionVersion": str(params.get("FunctionVersion") or "$LATEST"),
+    }
+    if str(params.get("Description", "")).strip():
+        body["Description"] = params["Description"]
+    return body
+
+
+def _lambda_url(params):
+    return {"AuthType": str(params.get("AuthType") or "NONE").upper()}
+
+
+def _lambda_permission(params):
+    return {
+        "StatementId": params["StatementId"],
+        "Action": str(params.get("Action") or "lambda:InvokeFunction"),
+        "Principal": str(params.get("Principal") or "*"),
+    }
+
+
+def _int_param(name, params):
+    text = str(params.get(name, "")).strip()
+    return int(text) if text else None
+
+
+def _lambda_concurrency(params):
+    value = _int_param("ReservedConcurrentExecutions", params)
+    if value is None:
+        raise ValueError("ReservedConcurrentExecutions is required")
+    return {"ReservedConcurrentExecutions": value}
+
+
+def _tag_pairs(text):
+    """`key=value, key2=value2` from one form field, because a tag map is not a form field."""
+    tags = {}
+    for pair in str(text or "").split(","):
+        key, _, value = pair.partition("=")
+        if key.strip():
+            tags[key.strip()] = value.strip()
+    return tags
+
+
+def _lambda_tags(params):
+    return {"Tags": _tag_pairs(params.get("Tags"))}
+
+
+def _lambda_tag_query(params):
+    keys = [key.strip() for key in str(params.get("TagKeys", "")).split(",") if key.strip()]
+    return urlencode([("tagKeys", key) for key in keys])
+
+
+def _lambda_esm(params):
+    body = {"FunctionName": params["FunctionName"]}
+    if str(params.get("EventSourceArn", "")).strip():
+        body["EventSourceArn"] = params["EventSourceArn"]
+    batch = _int_param("BatchSize", params)
+    if batch is not None:
+        body["BatchSize"] = batch
+    return body
+
+
+def _lambda_esm_query(params):
+    name = str(params.get("FunctionName", "")).strip()
+    return urlencode({"FunctionName": name}) if name else ""
+
+
+def _lambda_layer(params):
+    body = {"Content": {"ZipFile": str(params.get("ZipFile", "")).strip()}}
+    if str(params.get("Description", "")).strip():
+        body["Description"] = params["Description"]
+    runtimes = [
+        runtime.strip()
+        for runtime in str(params.get("CompatibleRuntimes", "")).split(",")
+        if runtime.strip()
+    ]
+    if runtimes:
+        body["CompatibleRuntimes"] = runtimes
+    return body
 def _put_item(params):
     return {"TableName": params["TableName"], "Item": _attributes(_document(params, "ItemJson"))}
 
@@ -2088,7 +2189,7 @@ CATALOGUE: dict[str, dict] = {
         ],
     },
     "lambda": {
-        "description": "Functions: list, inspect, invoke and delete.",
+        "description": "Functions, versions, aliases, layers, event sources, URLs and concurrency.",
         "operations": [
             {
                 "id": "list-functions",
@@ -2103,6 +2204,15 @@ CATALOGUE: dict[str, dict] = {
                 "cli": "aws lambda get-function --function-name <name>",
                 "params": [field("FunctionName", "Function name", True)],
                 "run": _rest("lambda", "GET", "/2015-03-31/functions/{FunctionName}"),
+            },
+            {
+                "id": "get-configuration",
+                "label": "Get configuration",
+                "cli": "aws lambda get-function-configuration --function-name <name>",
+                "params": [field("FunctionName", "Function name", True)],
+                "run": _rest(
+                    "lambda", "GET", "/2015-03-31/functions/{FunctionName}/configuration"
+                ),
             },
             {
                 "id": "invoke-function",
@@ -2121,6 +2231,298 @@ CATALOGUE: dict[str, dict] = {
                 "destructive": True,
                 "params": [field("FunctionName", "Function name", True)],
                 "run": _rest("lambda", "DELETE", "/2015-03-31/functions/{FunctionName}"),
+            },
+            {
+                "id": "list-versions",
+                "label": "List versions",
+                "cli": "aws lambda list-versions-by-function --function-name <name>",
+                "params": [field("FunctionName", "Function name", True)],
+                "run": _lambda_rest(
+                    "GET", "/2015-03-31/functions/{FunctionName}/versions"
+                ),
+            },
+            {
+                "id": "publish-version",
+                "label": "Publish version",
+                "cli": "aws lambda publish-version --function-name <name>",
+                "params": [
+                    field("FunctionName", "Function name", True),
+                    field("Description", "Description"),
+                ],
+                "run": _lambda_rest(
+                    "POST",
+                    "/2015-03-31/functions/{FunctionName}/versions",
+                    names=("Description",),
+                ),
+            },
+            {
+                "id": "list-aliases",
+                "label": "List aliases",
+                "cli": "aws lambda list-aliases --function-name <name>",
+                "params": [field("FunctionName", "Function name", True)],
+                "run": _lambda_rest(
+                    "GET", "/2015-03-31/functions/{FunctionName}/aliases"
+                ),
+            },
+            {
+                "id": "create-alias",
+                "label": "Create alias",
+                "cli": "aws lambda create-alias --function-name <name> --name <alias> --function-version <n>",
+                "params": [
+                    field("FunctionName", "Function name", True),
+                    field("Name", "Alias name", True),
+                    field("FunctionVersion", "Version", False, default="$LATEST"),
+                    field("Description", "Description"),
+                ],
+                "run": _lambda_rest(
+                    "POST", "/2015-03-31/functions/{FunctionName}/aliases", build=_lambda_alias
+                ),
+            },
+            {
+                "id": "update-alias",
+                "label": "Update alias",
+                "cli": "aws lambda update-alias --function-name <name> --name <alias> --function-version <n>",
+                "params": [
+                    field("FunctionName", "Function name", True),
+                    field("Name", "Alias name", True),
+                    field("FunctionVersion", "Version", False, default="$LATEST"),
+                    field("Description", "Description"),
+                ],
+                "run": _lambda_rest(
+                    "PUT",
+                    "/2015-03-31/functions/{FunctionName}/aliases/{Name}",
+                    build=_lambda_alias,
+                ),
+            },
+            {
+                "id": "delete-alias",
+                "label": "Delete alias",
+                "cli": "aws lambda delete-alias --function-name <name> --name <alias>",
+                "destructive": True,
+                "params": [
+                    field("FunctionName", "Function name", True),
+                    field("Name", "Alias name", True),
+                ],
+                "run": _lambda_rest(
+                    "DELETE", "/2015-03-31/functions/{FunctionName}/aliases/{Name}"
+                ),
+            },
+            {
+                "id": "get-concurrency",
+                "label": "Get concurrency",
+                "cli": "aws lambda get-function-concurrency --function-name <name>",
+                "params": [field("FunctionName", "Function name", True)],
+                "run": _lambda_rest(
+                    "GET", "/2015-03-31/functions/{FunctionName}/concurrency"
+                ),
+            },
+            {
+                "id": "put-concurrency",
+                "label": "Set concurrency",
+                "cli": "aws lambda put-function-concurrency --function-name <name> --reserved-concurrent-executions <n>",
+                "params": [
+                    field("FunctionName", "Function name", True),
+                    field("ReservedConcurrentExecutions", "Reserved executions", True, kind="number"),
+                ],
+                "run": _lambda_rest(
+                    "PUT",
+                    "/2015-03-31/functions/{FunctionName}/concurrency",
+                    build=_lambda_concurrency,
+                ),
+            },
+            {
+                "id": "delete-concurrency",
+                "label": "Remove concurrency",
+                "cli": "aws lambda delete-function-concurrency --function-name <name>",
+                "destructive": True,
+                "params": [field("FunctionName", "Function name", True)],
+                "run": _lambda_rest(
+                    "DELETE", "/2015-03-31/functions/{FunctionName}/concurrency"
+                ),
+            },
+            {
+                "id": "get-function-url",
+                "label": "Get function URL",
+                "cli": "aws lambda get-function-url-config --function-name <name>",
+                "params": [field("FunctionName", "Function name", True)],
+                "run": _lambda_rest("GET", "/2021-10-31/functions/{FunctionName}/url"),
+            },
+            {
+                "id": "create-function-url",
+                "label": "Create function URL",
+                "cli": "aws lambda create-function-url-config --function-name <name> --auth-type NONE",
+                "params": [
+                    field("FunctionName", "Function name", True),
+                    field("AuthType", "Auth type", False, default="NONE"),
+                ],
+                "run": _lambda_rest(
+                    "POST", "/2021-10-31/functions/{FunctionName}/url", build=_lambda_url
+                ),
+            },
+            {
+                "id": "update-function-url",
+                "label": "Update function URL",
+                "cli": "aws lambda update-function-url-config --function-name <name> --auth-type AWS_IAM",
+                "params": [
+                    field("FunctionName", "Function name", True),
+                    field("AuthType", "Auth type", False, default="AWS_IAM"),
+                ],
+                "run": _lambda_rest(
+                    "PUT", "/2021-10-31/functions/{FunctionName}/url", build=_lambda_url
+                ),
+            },
+            {
+                "id": "delete-function-url",
+                "label": "Delete function URL",
+                "cli": "aws lambda delete-function-url-config --function-name <name>",
+                "destructive": True,
+                "params": [field("FunctionName", "Function name", True)],
+                "run": _lambda_rest("DELETE", "/2021-10-31/functions/{FunctionName}/url"),
+            },
+            {
+                "id": "get-policy",
+                "label": "Get resource policy",
+                "cli": "aws lambda get-policy --function-name <name>",
+                "params": [field("FunctionName", "Function name", True)],
+                "run": _lambda_rest("GET", "/2015-03-31/functions/{FunctionName}/policy"),
+            },
+            {
+                "id": "add-permission",
+                "label": "Add permission",
+                "cli": "aws lambda add-permission --function-name <name> --statement-id <id> --action lambda:InvokeFunction --principal <p>",
+                "params": [
+                    field("FunctionName", "Function name", True),
+                    field("StatementId", "Statement ID", True),
+                    field("Action", "Action", False, default="lambda:InvokeFunction"),
+                    field("Principal", "Principal", False, default="*"),
+                ],
+                "run": _lambda_rest(
+                    "POST",
+                    "/2015-03-31/functions/{FunctionName}/policy",
+                    build=_lambda_permission,
+                ),
+            },
+            {
+                "id": "remove-permission",
+                "label": "Remove permission",
+                "cli": "aws lambda remove-permission --function-name <name> --statement-id <id>",
+                "destructive": True,
+                "params": [
+                    field("FunctionName", "Function name", True),
+                    field("StatementId", "Statement ID", True),
+                ],
+                "run": _lambda_rest(
+                    "DELETE", "/2015-03-31/functions/{FunctionName}/policy/{StatementId}"
+                ),
+            },
+            {
+                "id": "list-tags",
+                "label": "List tags",
+                "cli": "aws lambda list-tags --resource <arn>",
+                "params": [field("Resource", "Function ARN", True)],
+                "run": _lambda_rest("GET", "/2015-03-31/tags/{Resource}"),
+            },
+            {
+                "id": "tag-resource",
+                "label": "Add tags",
+                "cli": "aws lambda tag-resource --resource <arn> --tags Key=value",
+                "params": [
+                    field("Resource", "Function ARN", True),
+                    field("Tags", "Tags", True, placeholder="team=ops, env=lab"),
+                ],
+                "run": _lambda_rest(
+                    "POST", "/2015-03-31/tags/{Resource}", build=_lambda_tags
+                ),
+            },
+            {
+                "id": "untag-resource",
+                "label": "Remove tags",
+                "cli": "aws lambda untag-resource --resource <arn> --tag-keys <key>",
+                "destructive": True,
+                "params": [
+                    field("Resource", "Function ARN", True),
+                    field("TagKeys", "Tag keys (comma-separated)", True),
+                ],
+                "run": _lambda_rest(
+                    "DELETE",
+                    "/2015-03-31/tags/{Resource}",
+                    query=_lambda_tag_query,
+                ),
+            },
+            {
+                "id": "list-event-source-mappings",
+                "label": "List event sources",
+                "cli": "aws lambda list-event-source-mappings --function-name <name>",
+                "params": [field("FunctionName", "Function name")],
+                "run": _lambda_rest(
+                    "GET",
+                    "/2015-03-31/event-source-mappings/",
+                    query=_lambda_esm_query,
+                ),
+            },
+            {
+                "id": "create-event-source-mapping",
+                "label": "Create event source",
+                "cli": "aws lambda create-event-source-mapping --function-name <name> --event-source-arn <arn>",
+                "params": [
+                    field("FunctionName", "Function name", True),
+                    field("EventSourceArn", "Event source ARN", True),
+                    field("BatchSize", "Batch size", False, kind="number"),
+                ],
+                "run": _lambda_rest(
+                    "POST", "/2015-03-31/event-source-mappings/", build=_lambda_esm
+                ),
+            },
+            {
+                "id": "delete-event-source-mapping",
+                "label": "Delete event source",
+                "cli": "aws lambda delete-event-source-mapping --uuid <uuid>",
+                "destructive": True,
+                "params": [field("UUID", "Mapping UUID", True)],
+                "run": _lambda_rest(
+                    "DELETE", "/2015-03-31/event-source-mappings/{UUID}"
+                ),
+            },
+            {
+                "id": "list-layers",
+                "label": "List layers",
+                "cli": "aws lambda list-layers",
+                "params": [],
+                "run": _lambda_rest("GET", "/2015-03-31/layers"),
+            },
+            {
+                "id": "list-layer-versions",
+                "label": "List layer versions",
+                "cli": "aws lambda list-layer-versions --layer-name <name>",
+                "params": [field("LayerName", "Layer name", True)],
+                "run": _lambda_rest(
+                    "GET", "/2015-03-31/layers/{LayerName}/versions"
+                ),
+            },
+            {
+                "id": "publish-layer-version",
+                "label": "Publish layer version",
+                "cli": "aws lambda publish-layer-version --layer-name <name> --zip-file fileb://layer.zip",
+                "params": [
+                    field("LayerName", "Layer name", True),
+                    field("ZipFile", "Zip file (base64)", True, kind="textarea"),
+                    field("Description", "Description"),
+                    field("CompatibleRuntimes", "Compatible runtimes (comma-separated)"),
+                ],
+                "run": _lambda_rest(
+                    "POST",
+                    "/2015-03-31/layers/{LayerName}/versions",
+                    build=_lambda_layer,
+                ),
+            },
+            {
+                "id": "get-code-signing-config",
+                "label": "Code signing config",
+                "cli": "aws lambda get-function-code-signing-config --function-name <name>",
+                "params": [field("FunctionName", "Function name", True)],
+                "run": _lambda_rest(
+                    "GET", "/2015-03-31/functions/{FunctionName}/code-signing-config"
+                ),
             },
         ],
     },

@@ -81,6 +81,17 @@ emulator, and where each of those rules lives.
   push and the registry are on the pages; the docker client's own push, pull and
   layer upload are over the wire only, and so is the public registry.
 
+## The Lambda console
+
+- **A function's code is deployed, not edited, from the console.**
+  `UpdateFunctionCode` and `UpdateFunctionConfiguration` stay wire-only; the page
+  reads the configuration and manages the lifecycle around it — versions, aliases,
+  concurrency, function URL, resource policy, tags, triggers and layers.
+
+- **Publishing a layer needs a zip package.** The console action takes the archive as
+  base64 and the emulator validates it as a readable zip, so the layer catalogue lists
+  what a deployment published rather than offering an upload form.
+
 ## The account page
 
 - **The editable name, contact block and colour are Emuplane's record, not the
