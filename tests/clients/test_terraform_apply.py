@@ -6,6 +6,10 @@ bucket's tags through `S3 Control/ListTagsForResource`, whose host is
 and needs a deployment that answers the wildcard host with a matching certificate — so it
 is gated on the lab variables and skipped with the reason named.
 
+The DynamoDB case mirrors my-portfolio's module: `server_side_encryption { enabled = true }`
+makes the provider call KMS `DescribeKey` for the AWS-managed `alias/aws/dynamodb`, a `ttl`
+block makes it update and read TTL, and the GSI makes it wait for the table to be ACTIVE.
+
 Run it after a deployment:
 
 ```bash
@@ -38,7 +42,7 @@ pytestmark = pytest.mark.skipif(
     reason="Terraform needs terraform, EP_TERRAFORM_TEST and the lab endpoint and credentials",
 )
 
-CONFIG = """
+TERRAFORM_BLOCK = """
 terraform {
   required_providers {
     aws = {
@@ -67,9 +71,15 @@ provider "aws" {
     s3control  = "%(endpoint)s"
     sts        = "%(endpoint)s"
     iam        = "%(endpoint)s"
+    kms        = "%(endpoint)s"
+    dynamodb   = "%(endpoint)s"
   }
 }
+"""
 
+BUCKET_CONFIG = (
+    TERRAFORM_BLOCK
+    + """
 resource "aws_s3_bucket" "client" {
   bucket = "%(bucket)s"
 
@@ -78,24 +88,72 @@ resource "aws_s3_bucket" "client" {
   }
 }
 """
+)
+
+TABLE_CONFIG = (
+    TERRAFORM_BLOCK
+    + """
+resource "aws_dynamodb_table" "client" {
+  name         = "%(table)s"
+  billing_mode = "PAY_PER_REQUEST"
+  hash_key     = "date"
+  range_key    = "sk"
+
+  attribute {
+    name = "date"
+    type = "S"
+  }
+
+  attribute {
+    name = "sk"
+    type = "S"
+  }
+
+  attribute {
+    name = "page"
+    type = "S"
+  }
+
+  global_secondary_index {
+    name            = "page-date-index"
+    hash_key        = "page"
+    range_key       = "date"
+    projection_type = "ALL"
+  }
+
+  ttl {
+    attribute_name = "ttl"
+    enabled        = true
+  }
+
+  server_side_encryption {
+    enabled = true
+  }
+
+  tags = {
+    client = "terraform"
+  }
+}
+"""
+)
 
 
-def test_terraform_applies_a_bucket_with_tags(tmp_path):
-    endpoint = os.environ["EP_LAB_EMULATOR"].rstrip("/")
-    insecure = os.environ.get("EP_TF_INSECURE", "true").lower()
-    # A fresh state cannot adopt the bucket an earlier run left behind, so each run names its own.
-    bucket = f"ops-terraform-{os.getpid()}-{int(time.time())}"
-    (tmp_path / "main.tf").write_text(
-        CONFIG % {"endpoint": endpoint, "insecure": insecure, "bucket": bucket},
-        encoding="utf-8",
-    )
-
-    environment = dict(
+def _environment():
+    return dict(
         os.environ,
         TF_IN_AUTOMATION="1",
         TF_VAR_access_key=os.environ["EP_TF_ACCESS_KEY"],
         TF_VAR_secret_key=os.environ["EP_TF_SECRET_KEY"],
+        # Do not let a host profile inject its own endpoint_url (my-portfolio's lab run
+        # otherwise reached a local emulator for every service it had not overridden).
+        AWS_CONFIG_FILE="/dev/null",
+        AWS_SHARED_CREDENTIALS_FILE="/dev/null",
     )
+
+
+def _init_and_apply(tmp_path, config):
+    (tmp_path / "main.tf").write_text(config, encoding="utf-8")
+    environment = _environment()
 
     init = subprocess.run(
         [TERRAFORM, "init", "-input=false"],
@@ -117,3 +175,27 @@ def test_terraform_applies_a_bucket_with_tags(tmp_path):
     )
     assert apply.returncode == 0, apply.stdout + apply.stderr
     assert "Apply complete!" in apply.stdout
+    return apply
+
+
+def test_terraform_applies_a_bucket_with_tags(tmp_path):
+    endpoint = os.environ["EP_LAB_EMULATOR"].rstrip("/")
+    insecure = os.environ.get("EP_TF_INSECURE", "true").lower()
+    # A fresh state cannot adopt the bucket an earlier run left behind, so each run names its own.
+    bucket = f"ops-terraform-{os.getpid()}-{int(time.time())}"
+    _init_and_apply(
+        tmp_path,
+        BUCKET_CONFIG
+        % {"endpoint": endpoint, "insecure": insecure, "bucket": bucket},
+    )
+
+
+def test_terraform_applies_a_dynamodb_table_with_sse_and_ttl(tmp_path):
+    endpoint = os.environ["EP_LAB_EMULATOR"].rstrip("/")
+    insecure = os.environ.get("EP_TF_INSECURE", "true").lower()
+    # The table's SSE validation resolves KMS `alias/aws/dynamodb`; a fresh state needs its own name.
+    table = f"ops-terraform-table-{os.getpid()}-{int(time.time())}"
+    _init_and_apply(
+        tmp_path,
+        TABLE_CONFIG % {"endpoint": endpoint, "insecure": insecure, "table": table},
+    )
