@@ -40,9 +40,7 @@ def test_a_push_to_main_is_never_filtered():
     assert "paths" not in push
     assert push["branches"] == ["main"]
 
-def test_a_completed_compatibility_run_refreshes_the_badges():
-    run = triggers()["workflow_run"]
-    assert run["workflows"] == ["CI: Compatibility"]
-    assert run["types"] == ["completed"]
-    assert run["branches"] == ["main"]
+def test_a_nightly_run_refreshes_the_badges_after_the_sweep():
+    schedule = triggers()["schedule"]
+    assert schedule[0]["cron"] == "17 4 * * *"
 

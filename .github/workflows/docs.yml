@@ -21,11 +21,9 @@ on:
     # instead of the last pull request's run.
     branches: [main]
     tags: ['v*']
-  workflow_run:
-    # The nightly compatibility sweep refreshes the badges with its own result.
-    workflows: ["CI: Compatibility"]
-    types: [completed]
-    branches: [main]
+  schedule:
+    # After the nightly compatibility sweep, so the badges read its completed result.
+    - cron: '17 4 * * *'
   workflow_call:
   workflow_dispatch:
 
@@ -46,7 +44,6 @@ defaults:
 
 jobs:
   build:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

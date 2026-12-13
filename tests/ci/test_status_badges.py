@@ -105,8 +105,8 @@ def test_the_readme_points_at_the_docs_badges_and_the_workflow_publishes_them():
     docs = DOCS.read_text(encoding="utf-8")
     assert "scripts/checks/badges.py" in docs
     assert "workflow_call:" in docs
-    assert "workflow_run:" in docs
-    assert 'workflows: ["CI: Compatibility"]' in docs
+    assert "schedule:" in docs
+    assert "17 4 * * *" in docs
     # The badge reads this workflow's own runs, so a push to main must produce one.
     assert "branches: [main]" in docs
     assert "docs.yml?label=Docs" in readme and "branch=main" in readme
