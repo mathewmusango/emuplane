@@ -1,0 +1,8 @@
+name: "Emuplane CodeQL"
+
+# Generated trees only. Everything hand-written stays in the analysis.
+paths-ignore:
+  - "**/node_modules/**"
+  - "web/dist/**"
+  - "site/build/**"
+  - "site/static/charts/**"

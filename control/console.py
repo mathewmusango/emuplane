@@ -5,7 +5,7 @@ from __future__ import annotations
 import html
 import json
 import re
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 
 import buckets
 
@@ -112,6 +112,517 @@ def _lambda_invoke(params, account, region, call, rest):
     return 200 <= status < 300, status, text
 
 
+def _logs_integer(name, params):
+    """A number a form sent as text."""
+    text = str(params.get(name, "")).strip()
+    return int(text) if text else None
+
+
+def _logs_retention(params):
+    body = {"logGroupName": params["logGroupName"]}
+    days = _logs_integer("retentionInDays", params)
+    if days is not None:
+        body["retentionInDays"] = days
+    return body
+
+
+def _logs_events(params):
+    body = {"logGroupName": params["logGroupName"], "logStreamName": params["logStreamName"]}
+    for name in ("startTime", "endTime", "limit"):
+        value = _logs_integer(name, params)
+        if value is not None:
+            body[name] = value
+    if str(params.get("startFromHead", "")).strip().lower() in ("true", "yes", "1"):
+        body["startFromHead"] = True
+    return body
+
+
+def _logs_filter(params):
+    body = {"logGroupName": params["logGroupName"]}
+    if str(params.get("filterPattern", "")).strip():
+        body["filterPattern"] = params["filterPattern"]
+    for name in ("startTime", "endTime", "limit"):
+        value = _logs_integer(name, params)
+        if value is not None:
+            body[name] = value
+    return body
+
+
+def _put_item(params):
+    item = json.loads(params.get("ItemJson") or "{}")
+    return {
+        "TableName": params["TableName"],
+        "Item": {key: {"S": str(value)} for key, value in item.items()},
+    }
+
+
+def _scan(params):
+    body = {"TableName": params["TableName"]}
+    if str(params.get("Limit", "")).strip():
+        body["Limit"] = int(params["Limit"])
+    return body
+
+
+def _create_table(params):
+    name = params.get("PartitionKey") or "pk"
+    return {
+        "TableName": params["TableName"],
+        "BillingMode": "PAY_PER_REQUEST",
+        "AttributeDefinitions": [
+            {"AttributeName": name, "AttributeType": params.get("PartitionKeyType") or "S"}
+        ],
+        "KeySchema": [{"AttributeName": name, "KeyType": "HASH"}],
+    }
+
+
+def _ecr_new_repository(params):
+    """CreateRepository's optional half: mutability is upper-cased, scanning only when asked."""
+    body = {"repositoryName": params["repositoryName"]}
+    mutability = str(params.get("imageTagMutability", "")).strip().upper()
+    if mutability:
+        body["imageTagMutability"] = mutability
+    if params.get("scanOnPush"):
+        body["imageScanningConfiguration"] = {"scanOnPush": True}
+    return body
+
+
+def _ecr_image_ids(params):
+    """List/Describe images: a comma-separated tag list, and a digest when the value carries a colon."""
+    body = {"repositoryName": params["repositoryName"]}
+    ids = []
+    for value in str(params.get("imageIds", "")).split(","):
+        value = value.strip()
+        if not value:
+            continue
+        ids.append({"imageDigest": value} if ":" in value else {"imageTag": value})
+    if ids:
+        body["imageIds"] = ids
+    return body
+
+
+def _ecr_scanning_configuration(params):
+    return {
+        "repositoryName": params["repositoryName"],
+        "imageScanningConfiguration": {"scanOnPush": bool(params.get("scanOnPush"))},
+    }
+
+
+def _ecr_mutability(params):
+    return {
+        "repositoryName": params["repositoryName"],
+        "imageTagMutability": str(params.get("imageTagMutability", "MUTABLE")).strip().upper(),
+    }
+
+
+def _ecr_tag_list(text):
+    """`key=value, key2=value2` from one form field, because a tag set is a list of objects."""
+    tags = []
+    for pair in str(text or "").split(","):
+        key, _, value = pair.partition("=")
+        key = key.strip()
+        if key:
+            tags.append({"Key": key, "Value": value.strip()})
+    return tags
+
+
+def _ecr_tags(operation):
+    """The tag operations name the repository by ARN, which the page knows only as a name."""
+
+    def run(params, account, region, call, s3):
+        body = {
+            "resourceArn": params.get("resourceArn")
+            or f"arn:aws:ecr:{region}:{account}:repository/{params['repositoryName']}"
+        }
+        if operation == "TagResource":
+            body["tags"] = _ecr_tag_list(params.get("tags"))
+        if operation == "UntagResource":
+            body["tagKeys"] = [
+                key.strip()
+                for key in str(params.get("tagKeys", "")).split(",")
+                if key.strip()
+            ]
+        status, text = call(
+            account,
+            region,
+            "ecr",
+            target=f"AmazonEC2ContainerRegistry_V20150921.{operation}",
+            body=body,
+        )
+        return status == 200, status, text
+
+    return run
+
+
+def _ecr_batch_delete(params):
+    body = _ecr_image_ids(params)
+    if not body.get("imageIds"):
+        raise ValueError("at least one image tag or digest is required")
+    return body
+
+
+def _pass_state(params):
+    return params.get("definition") or json.dumps(
+        {"StartAt": "Done", "States": {"Done": {"Type": "Succeed"}}}
+    )
+def _put_item(params):
+    return {"TableName": params["TableName"], "Item": _attributes(_document(params, "ItemJson"))}
+
+
+def _document(params, name):
+    """A JSON textarea as an object; an empty box is an empty object."""
+    text = str(params.get(name) or "").strip() or "{}"
+    value = json.loads(text)
+    if not isinstance(value, dict):
+        raise ValueError(f"{name} must be a JSON object")
+    return value
+
+
+def _typed(value):
+    """A console value in DynamoDB's typed form: strings, numbers and booleans are enough for a form."""
+    if isinstance(value, bool):
+        return {"BOOL": value}
+    if isinstance(value, (int, float)):
+        return {"N": str(value)}
+    return {"S": str(value)}
+
+
+def _attributes(raw):
+    return {name: _typed(value) for name, value in raw.items()}
+
+
+def _key_body(params):
+    return {
+        "TableName": params["TableName"],
+        "Key": _attributes(_document(params, "KeyJson")),
+    }
+
+
+def _delete_item(params):
+    body = _key_body(params)
+    body["ReturnValues"] = "ALL_OLD"
+    return body
+
+
+def _update_item(params):
+    attributes = _document(params, "AttributesJson")
+    if not attributes:
+        raise ValueError("AttributesJson needs at least one attribute")
+    names = {f"#a{index}": name for index, name in enumerate(attributes)}
+    values = {f":a{index}": _typed(value) for index, value in enumerate(attributes.values())}
+    body = _key_body(params)
+    body["UpdateExpression"] = "SET " + ", ".join(
+        f"{name} = {value}" for name, value in zip(names, values)
+    )
+    body["ExpressionAttributeNames"] = names
+    body["ExpressionAttributeValues"] = values
+    body["ReturnValues"] = "ALL_NEW"
+    return body
+
+
+def _ddb_query(params):
+    attributes = _document(params, "KeyJson")
+    if not attributes:
+        raise ValueError("KeyJson needs at least one attribute")
+    names = {f"#k{index}": name for index, name in enumerate(attributes)}
+    values = {f":k{index}": _typed(value) for index, value in enumerate(attributes.values())}
+    body = {
+        "TableName": params["TableName"],
+        "KeyConditionExpression": " AND ".join(
+            f"{name} = {value}" for name, value in zip(names, values)
+        ),
+        "ExpressionAttributeNames": names,
+        "ExpressionAttributeValues": values,
+    }
+    if str(params.get("Limit", "")).strip():
+        body["Limit"] = int(params["Limit"])
+    return body
+
+
+def _batch_write(params):
+    items = json.loads(params.get("ItemsJson") or "[]")
+    keys = json.loads(params.get("DeleteKeysJson") or "[]")
+    if not isinstance(items, list) or not isinstance(keys, list):
+        raise ValueError("ItemsJson and DeleteKeysJson must be JSON arrays")
+    requests = [{"PutRequest": {"Item": _attributes(item)}} for item in items]
+    requests += [{"DeleteRequest": {"Key": _attributes(key)}} for key in keys]
+    return {"RequestItems": {params["TableName"]: requests}}
+
+
+def _enabled(params, name="Enabled"):
+    return str(params.get(name, "")).strip().lower() in ("true", "1", "yes", "on")
+
+
+def _time_to_live(params):
+    specification = {"Enabled": _enabled(params)}
+    if str(params.get("AttributeName", "")).strip():
+        specification["AttributeName"] = params["AttributeName"]
+    return {"TableName": params["TableName"], "TimeToLiveSpecification": specification}
+
+
+def _continuous_backups(params):
+    return {
+        "TableName": params["TableName"],
+        "PointInTimeRecoverySpecification": {
+            "PointInTimeRecoveryEnabled": _enabled(params)
+        },
+    }
+
+
+def _table_arn(params, account, region):
+    return str(params.get("TableArn") or "").strip() or (
+        f"arn:aws:dynamodb:{region}:{account}:table/{params['TableName']}"
+    )
+
+
+def _list_tags(params, account, region):
+    return {"ResourceArn": _table_arn(params, account, region)}
+
+
+def _tag_resource(params, account, region):
+    body = {
+        "ResourceArn": _table_arn(params, account, region),
+        "Tags": [
+            {"Key": key, "Value": str(value)}
+            for key, value in _document(params, "TagsJson").items()
+        ],
+    }
+    return body
+
+
+def _untag_resource(params, account, region):
+    keys = [key.strip() for key in str(params.get("TagKeys") or "").split(",") if key.strip()]
+    return {"ResourceArn": _table_arn(params, account, region), "TagKeys": keys}
+
+
+def _tagged(target, build):
+    """A tag call whose body names the table's ARN, which only the account and region can build."""
+
+    def run(params, account, region, call, s3):
+        status, text = call(
+            account, region, "dynamodb", target=target, body=build(params, account, region)
+        )
+        return 200 <= status < 300, status, text
+
+    return run
+
+
+def _create_table(params):
+    partition = params.get("PartitionKey") or "pk"
+    sort = str(params.get("SortKey") or "").strip()
+    definitions = [
+        {"AttributeName": partition, "AttributeType": params.get("PartitionKeyType") or "S"}
+    ]
+    schema = [{"AttributeName": partition, "KeyType": "HASH"}]
+    if sort:
+        definitions.append(
+            {"AttributeName": sort, "AttributeType": params.get("SortKeyType") or "S"}
+        )
+        schema.append({"AttributeName": sort, "KeyType": "RANGE"})
+    return {
+        "TableName": params["TableName"],
+        "BillingMode": "PAY_PER_REQUEST",
+        "AttributeDefinitions": definitions,
+        "KeySchema": schema,
+    }
+
+
+def _scan(params):
+    body = {"TableName": params["TableName"]}
+    if str(params.get("Limit", "")).strip():
+        body["Limit"] = int(params["Limit"])
+    return body
+
+
+def _ecr_new_repository(params):
+    """CreateRepository's optional half: mutability is upper-cased, scanning only when asked."""
+    body = {"repositoryName": params["repositoryName"]}
+    mutability = str(params.get("imageTagMutability", "")).strip().upper()
+    if mutability:
+        body["imageTagMutability"] = mutability
+    if params.get("scanOnPush"):
+        body["imageScanningConfiguration"] = {"scanOnPush": True}
+    return body
+
+
+def _ecr_image_ids(params):
+    """List/Describe images: a comma-separated tag list, and a digest when the value carries a colon."""
+    body = {"repositoryName": params["repositoryName"]}
+    ids = []
+    for value in str(params.get("imageIds", "")).split(","):
+        value = value.strip()
+        if not value:
+            continue
+        ids.append({"imageDigest": value} if ":" in value else {"imageTag": value})
+    if ids:
+        body["imageIds"] = ids
+    return body
+
+
+def _ecr_scanning_configuration(params):
+    return {
+        "repositoryName": params["repositoryName"],
+        "imageScanningConfiguration": {"scanOnPush": bool(params.get("scanOnPush"))},
+    }
+
+
+def _ecr_mutability(params):
+    return {
+        "repositoryName": params["repositoryName"],
+        "imageTagMutability": str(params.get("imageTagMutability", "MUTABLE")).strip().upper(),
+    }
+
+
+def _ecr_tag_list(text):
+    """`key=value, key2=value2` from one form field, because a tag set is a list of objects."""
+    tags = []
+    for pair in str(text or "").split(","):
+        key, _, value = pair.partition("=")
+        key = key.strip()
+        if key:
+            tags.append({"Key": key, "Value": value.strip()})
+    return tags
+
+
+def _ecr_tags(operation):
+    """The tag operations name the repository by ARN, which the page knows only as a name."""
+
+    def run(params, account, region, call, s3):
+        body = {
+            "resourceArn": params.get("resourceArn")
+            or f"arn:aws:ecr:{region}:{account}:repository/{params['repositoryName']}"
+        }
+        if operation == "TagResource":
+            body["tags"] = _ecr_tag_list(params.get("tags"))
+        if operation == "UntagResource":
+            body["tagKeys"] = [
+                key.strip()
+                for key in str(params.get("tagKeys", "")).split(",")
+                if key.strip()
+            ]
+        status, text = call(
+            account,
+            region,
+            "ecr",
+            target=f"AmazonEC2ContainerRegistry_V20150921.{operation}",
+            body=body,
+        )
+        return status == 200, status, text
+
+    return run
+
+
+def _ecr_batch_delete(params):
+    body = _ecr_image_ids(params)
+    if not body.get("imageIds"):
+        raise ValueError("at least one image tag or digest is required")
+    return body
+
+
+def _pass_state(params):
+    return params.get("definition") or json.dumps(
+        {"StartAt": "Done", "States": {"Done": {"Type": "Succeed"}}}
+    )
+def _lambda_rest(method, path, names=(), build=None, query=None, ok=None):
+    """A Lambda REST call: the path names the resource, the JSON body carries the rest."""
+
+    def run(params, account, region, call, rest):
+        target = path.format(**params)
+        if query:
+            extra = query(params)
+            if extra:
+                target += "?" + extra
+        body = build(params) if build else {
+            name: params[name] for name in names if str(params.get(name, "")).strip()
+        }
+        status, text = rest(
+            "lambda", account, region, method, target, json.dumps(body) if body else ""
+        )
+        accepted = status in ok if ok else 200 <= status < 300
+        return accepted, status, text
+
+    return run
+
+
+def _lambda_alias(params):
+    body = {
+        "Name": params["Name"],
+        "FunctionVersion": str(params.get("FunctionVersion") or "$LATEST"),
+    }
+    if str(params.get("Description", "")).strip():
+        body["Description"] = params["Description"]
+    return body
+
+
+def _lambda_url(params):
+    return {"AuthType": str(params.get("AuthType") or "NONE").upper()}
+
+
+def _lambda_permission(params):
+    return {
+        "StatementId": params["StatementId"],
+        "Action": str(params.get("Action") or "lambda:InvokeFunction"),
+        "Principal": str(params.get("Principal") or "*"),
+    }
+
+
+def _int_param(name, params):
+    text = str(params.get(name, "")).strip()
+    return int(text) if text else None
+
+
+def _lambda_concurrency(params):
+    value = _int_param("ReservedConcurrentExecutions", params)
+    if value is None:
+        raise ValueError("ReservedConcurrentExecutions is required")
+    return {"ReservedConcurrentExecutions": value}
+
+
+def _tag_pairs(text):
+    """`key=value, key2=value2` from one form field, because a tag map is not a form field."""
+    tags = {}
+    for pair in str(text or "").split(","):
+        key, _, value = pair.partition("=")
+        if key.strip():
+            tags[key.strip()] = value.strip()
+    return tags
+
+
+def _lambda_tags(params):
+    return {"Tags": _tag_pairs(params.get("Tags"))}
+
+
+def _lambda_tag_query(params):
+    keys = [key.strip() for key in str(params.get("TagKeys", "")).split(",") if key.strip()]
+    return urlencode([("tagKeys", key) for key in keys])
+
+
+def _lambda_esm(params):
+    body = {"FunctionName": params["FunctionName"]}
+    if str(params.get("EventSourceArn", "")).strip():
+        body["EventSourceArn"] = params["EventSourceArn"]
+    batch = _int_param("BatchSize", params)
+    if batch is not None:
+        body["BatchSize"] = batch
+    return body
+
+
+def _lambda_esm_query(params):
+    name = str(params.get("FunctionName", "")).strip()
+    return urlencode({"FunctionName": name}) if name else ""
+
+
+def _lambda_layer(params):
+    body = {"Content": {"ZipFile": str(params.get("ZipFile", "")).strip()}}
+    if str(params.get("Description", "")).strip():
+        body["Description"] = params["Description"]
+    runtimes = [
+        runtime.strip()
+        for runtime in str(params.get("CompatibleRuntimes", "")).split(",")
+        if runtime.strip()
+    ]
+    if runtimes:
+        body["CompatibleRuntimes"] = runtimes
+    return body
 def _put_item(params):
     return {"TableName": params["TableName"], "Item": _attributes(_document(params, "ItemJson"))}
 
@@ -2088,7 +2599,7 @@ CATALOGUE: dict[str, dict] = {
         ],
     },
     "lambda": {
-        "description": "Functions: list, inspect, invoke and delete.",
+        "description": "Functions, versions, aliases, layers, event sources, URLs and concurrency.",
         "operations": [
             {
                 "id": "list-functions",
@@ -2103,6 +2614,15 @@ CATALOGUE: dict[str, dict] = {
                 "cli": "aws lambda get-function --function-name <name>",
                 "params": [field("FunctionName", "Function name", True)],
                 "run": _rest("lambda", "GET", "/2015-03-31/functions/{FunctionName}"),
+            },
+            {
+                "id": "get-configuration",
+                "label": "Get configuration",
+                "cli": "aws lambda get-function-configuration --function-name <name>",
+                "params": [field("FunctionName", "Function name", True)],
+                "run": _rest(
+                    "lambda", "GET", "/2015-03-31/functions/{FunctionName}/configuration"
+                ),
             },
             {
                 "id": "invoke-function",
@@ -2122,10 +2642,302 @@ CATALOGUE: dict[str, dict] = {
                 "params": [field("FunctionName", "Function name", True)],
                 "run": _rest("lambda", "DELETE", "/2015-03-31/functions/{FunctionName}"),
             },
+            {
+                "id": "list-versions",
+                "label": "List versions",
+                "cli": "aws lambda list-versions-by-function --function-name <name>",
+                "params": [field("FunctionName", "Function name", True)],
+                "run": _lambda_rest(
+                    "GET", "/2015-03-31/functions/{FunctionName}/versions"
+                ),
+            },
+            {
+                "id": "publish-version",
+                "label": "Publish version",
+                "cli": "aws lambda publish-version --function-name <name>",
+                "params": [
+                    field("FunctionName", "Function name", True),
+                    field("Description", "Description"),
+                ],
+                "run": _lambda_rest(
+                    "POST",
+                    "/2015-03-31/functions/{FunctionName}/versions",
+                    names=("Description",),
+                ),
+            },
+            {
+                "id": "list-aliases",
+                "label": "List aliases",
+                "cli": "aws lambda list-aliases --function-name <name>",
+                "params": [field("FunctionName", "Function name", True)],
+                "run": _lambda_rest(
+                    "GET", "/2015-03-31/functions/{FunctionName}/aliases"
+                ),
+            },
+            {
+                "id": "create-alias",
+                "label": "Create alias",
+                "cli": "aws lambda create-alias --function-name <name> --name <alias> --function-version <n>",
+                "params": [
+                    field("FunctionName", "Function name", True),
+                    field("Name", "Alias name", True),
+                    field("FunctionVersion", "Version", False, default="$LATEST"),
+                    field("Description", "Description"),
+                ],
+                "run": _lambda_rest(
+                    "POST", "/2015-03-31/functions/{FunctionName}/aliases", build=_lambda_alias
+                ),
+            },
+            {
+                "id": "update-alias",
+                "label": "Update alias",
+                "cli": "aws lambda update-alias --function-name <name> --name <alias> --function-version <n>",
+                "params": [
+                    field("FunctionName", "Function name", True),
+                    field("Name", "Alias name", True),
+                    field("FunctionVersion", "Version", False, default="$LATEST"),
+                    field("Description", "Description"),
+                ],
+                "run": _lambda_rest(
+                    "PUT",
+                    "/2015-03-31/functions/{FunctionName}/aliases/{Name}",
+                    build=_lambda_alias,
+                ),
+            },
+            {
+                "id": "delete-alias",
+                "label": "Delete alias",
+                "cli": "aws lambda delete-alias --function-name <name> --name <alias>",
+                "destructive": True,
+                "params": [
+                    field("FunctionName", "Function name", True),
+                    field("Name", "Alias name", True),
+                ],
+                "run": _lambda_rest(
+                    "DELETE", "/2015-03-31/functions/{FunctionName}/aliases/{Name}"
+                ),
+            },
+            {
+                "id": "get-concurrency",
+                "label": "Get concurrency",
+                "cli": "aws lambda get-function-concurrency --function-name <name>",
+                "params": [field("FunctionName", "Function name", True)],
+                "run": _lambda_rest(
+                    "GET", "/2015-03-31/functions/{FunctionName}/concurrency"
+                ),
+            },
+            {
+                "id": "put-concurrency",
+                "label": "Set concurrency",
+                "cli": "aws lambda put-function-concurrency --function-name <name> --reserved-concurrent-executions <n>",
+                "params": [
+                    field("FunctionName", "Function name", True),
+                    field("ReservedConcurrentExecutions", "Reserved executions", True, kind="number"),
+                ],
+                "run": _lambda_rest(
+                    "PUT",
+                    "/2015-03-31/functions/{FunctionName}/concurrency",
+                    build=_lambda_concurrency,
+                ),
+            },
+            {
+                "id": "delete-concurrency",
+                "label": "Remove concurrency",
+                "cli": "aws lambda delete-function-concurrency --function-name <name>",
+                "destructive": True,
+                "params": [field("FunctionName", "Function name", True)],
+                "run": _lambda_rest(
+                    "DELETE", "/2015-03-31/functions/{FunctionName}/concurrency"
+                ),
+            },
+            {
+                "id": "get-function-url",
+                "label": "Get function URL",
+                "cli": "aws lambda get-function-url-config --function-name <name>",
+                "params": [field("FunctionName", "Function name", True)],
+                "run": _lambda_rest("GET", "/2021-10-31/functions/{FunctionName}/url"),
+            },
+            {
+                "id": "create-function-url",
+                "label": "Create function URL",
+                "cli": "aws lambda create-function-url-config --function-name <name> --auth-type NONE",
+                "params": [
+                    field("FunctionName", "Function name", True),
+                    field("AuthType", "Auth type", False, default="NONE"),
+                ],
+                "run": _lambda_rest(
+                    "POST", "/2021-10-31/functions/{FunctionName}/url", build=_lambda_url
+                ),
+            },
+            {
+                "id": "update-function-url",
+                "label": "Update function URL",
+                "cli": "aws lambda update-function-url-config --function-name <name> --auth-type AWS_IAM",
+                "params": [
+                    field("FunctionName", "Function name", True),
+                    field("AuthType", "Auth type", False, default="AWS_IAM"),
+                ],
+                "run": _lambda_rest(
+                    "PUT", "/2021-10-31/functions/{FunctionName}/url", build=_lambda_url
+                ),
+            },
+            {
+                "id": "delete-function-url",
+                "label": "Delete function URL",
+                "cli": "aws lambda delete-function-url-config --function-name <name>",
+                "destructive": True,
+                "params": [field("FunctionName", "Function name", True)],
+                "run": _lambda_rest("DELETE", "/2021-10-31/functions/{FunctionName}/url"),
+            },
+            {
+                "id": "get-policy",
+                "label": "Get resource policy",
+                "cli": "aws lambda get-policy --function-name <name>",
+                "params": [field("FunctionName", "Function name", True)],
+                "run": _lambda_rest("GET", "/2015-03-31/functions/{FunctionName}/policy"),
+            },
+            {
+                "id": "add-permission",
+                "label": "Add permission",
+                "cli": "aws lambda add-permission --function-name <name> --statement-id <id> --action lambda:InvokeFunction --principal <p>",
+                "params": [
+                    field("FunctionName", "Function name", True),
+                    field("StatementId", "Statement ID", True),
+                    field("Action", "Action", False, default="lambda:InvokeFunction"),
+                    field("Principal", "Principal", False, default="*"),
+                ],
+                "run": _lambda_rest(
+                    "POST",
+                    "/2015-03-31/functions/{FunctionName}/policy",
+                    build=_lambda_permission,
+                ),
+            },
+            {
+                "id": "remove-permission",
+                "label": "Remove permission",
+                "cli": "aws lambda remove-permission --function-name <name> --statement-id <id>",
+                "destructive": True,
+                "params": [
+                    field("FunctionName", "Function name", True),
+                    field("StatementId", "Statement ID", True),
+                ],
+                "run": _lambda_rest(
+                    "DELETE", "/2015-03-31/functions/{FunctionName}/policy/{StatementId}"
+                ),
+            },
+            {
+                "id": "list-tags",
+                "label": "List tags",
+                "cli": "aws lambda list-tags --resource <arn>",
+                "params": [field("Resource", "Function ARN", True)],
+                "run": _lambda_rest("GET", "/2015-03-31/tags/{Resource}"),
+            },
+            {
+                "id": "tag-resource",
+                "label": "Add tags",
+                "cli": "aws lambda tag-resource --resource <arn> --tags Key=value",
+                "params": [
+                    field("Resource", "Function ARN", True),
+                    field("Tags", "Tags", True, placeholder="team=ops, env=lab"),
+                ],
+                "run": _lambda_rest(
+                    "POST", "/2015-03-31/tags/{Resource}", build=_lambda_tags
+                ),
+            },
+            {
+                "id": "untag-resource",
+                "label": "Remove tags",
+                "cli": "aws lambda untag-resource --resource <arn> --tag-keys <key>",
+                "destructive": True,
+                "params": [
+                    field("Resource", "Function ARN", True),
+                    field("TagKeys", "Tag keys (comma-separated)", True),
+                ],
+                "run": _lambda_rest(
+                    "DELETE",
+                    "/2015-03-31/tags/{Resource}",
+                    query=_lambda_tag_query,
+                ),
+            },
+            {
+                "id": "list-event-source-mappings",
+                "label": "List event sources",
+                "cli": "aws lambda list-event-source-mappings --function-name <name>",
+                "params": [field("FunctionName", "Function name")],
+                "run": _lambda_rest(
+                    "GET",
+                    "/2015-03-31/event-source-mappings/",
+                    query=_lambda_esm_query,
+                ),
+            },
+            {
+                "id": "create-event-source-mapping",
+                "label": "Create event source",
+                "cli": "aws lambda create-event-source-mapping --function-name <name> --event-source-arn <arn>",
+                "params": [
+                    field("FunctionName", "Function name", True),
+                    field("EventSourceArn", "Event source ARN", True),
+                    field("BatchSize", "Batch size", False, kind="number"),
+                ],
+                "run": _lambda_rest(
+                    "POST", "/2015-03-31/event-source-mappings/", build=_lambda_esm
+                ),
+            },
+            {
+                "id": "delete-event-source-mapping",
+                "label": "Delete event source",
+                "cli": "aws lambda delete-event-source-mapping --uuid <uuid>",
+                "destructive": True,
+                "params": [field("UUID", "Mapping UUID", True)],
+                "run": _lambda_rest(
+                    "DELETE", "/2015-03-31/event-source-mappings/{UUID}"
+                ),
+            },
+            {
+                "id": "list-layers",
+                "label": "List layers",
+                "cli": "aws lambda list-layers",
+                "params": [],
+                "run": _lambda_rest("GET", "/2015-03-31/layers"),
+            },
+            {
+                "id": "list-layer-versions",
+                "label": "List layer versions",
+                "cli": "aws lambda list-layer-versions --layer-name <name>",
+                "params": [field("LayerName", "Layer name", True)],
+                "run": _lambda_rest(
+                    "GET", "/2015-03-31/layers/{LayerName}/versions"
+                ),
+            },
+            {
+                "id": "publish-layer-version",
+                "label": "Publish layer version",
+                "cli": "aws lambda publish-layer-version --layer-name <name> --zip-file fileb://layer.zip",
+                "params": [
+                    field("LayerName", "Layer name", True),
+                    field("ZipFile", "Zip file (base64)", True, kind="textarea"),
+                    field("Description", "Description"),
+                    field("CompatibleRuntimes", "Compatible runtimes (comma-separated)"),
+                ],
+                "run": _lambda_rest(
+                    "POST",
+                    "/2015-03-31/layers/{LayerName}/versions",
+                    build=_lambda_layer,
+                ),
+            },
+            {
+                "id": "get-code-signing-config",
+                "label": "Code signing config",
+                "cli": "aws lambda get-function-code-signing-config --function-name <name>",
+                "params": [field("FunctionName", "Function name", True)],
+                "run": _lambda_rest(
+                    "GET", "/2015-03-31/functions/{FunctionName}/code-signing-config"
+                ),
+            },
         ],
     },
     "logs": {
-        "description": "Log groups and streams.",
+        "description": "Log groups, streams and their events.",
         "operations": [
             {
                 "id": "describe-log-groups",
@@ -2154,6 +2966,28 @@ CATALOGUE: dict[str, dict] = {
                 ),
             },
             {
+                "id": "put-retention",
+                "label": "Set retention",
+                "cli": "aws logs put-retention-policy --log-group-name <name> --retention-in-days <n>",
+                "params": [
+                    field("logGroupName", "Log group name", True),
+                    field("retentionInDays", "Retention (days)", True, kind="number"),
+                ],
+                "run": _json(
+                    "logs", "Logs_20140328.PutRetentionPolicy", build=_logs_retention
+                ),
+            },
+            {
+                "id": "delete-retention",
+                "label": "Clear retention",
+                "cli": "aws logs delete-retention-policy --log-group-name <name>",
+                "destructive": True,
+                "params": [field("logGroupName", "Log group name", True)],
+                "run": _json(
+                    "logs", "Logs_20140328.DeleteRetentionPolicy", names=("logGroupName",)
+                ),
+            },
+            {
                 "id": "describe-log-streams",
                 "label": "List streams",
                 "cli": "aws logs describe-log-streams --log-group-name <name>",
@@ -2161,6 +2995,33 @@ CATALOGUE: dict[str, dict] = {
                 "run": _json(
                     "logs", "Logs_20140328.DescribeLogStreams", names=("logGroupName",)
                 ),
+            },
+            {
+                "id": "get-events",
+                "label": "Read events",
+                "cli": "aws logs get-log-events --log-group-name <name> --log-stream-name <stream>",
+                "params": [
+                    field("logGroupName", "Log group name", True),
+                    field("logStreamName", "Log stream name", True),
+                    field("startTime", "Start (epoch ms)", False, kind="number"),
+                    field("endTime", "End (epoch ms)", False, kind="number"),
+                    field("limit", "Limit", False, kind="number"),
+                    field("startFromHead", "From the oldest event", False),
+                ],
+                "run": _json("logs", "Logs_20140328.GetLogEvents", build=_logs_events),
+            },
+            {
+                "id": "filter-events",
+                "label": "Filter events",
+                "cli": "aws logs filter-log-events --log-group-name <name> --filter-pattern <pattern>",
+                "params": [
+                    field("logGroupName", "Log group name", True),
+                    field("filterPattern", "Filter pattern", False),
+                    field("startTime", "Start (epoch ms)", False, kind="number"),
+                    field("endTime", "End (epoch ms)", False, kind="number"),
+                    field("limit", "Limit", False, kind="number"),
+                ],
+                "run": _json("logs", "Logs_20140328.FilterLogEvents", build=_logs_filter),
             },
         ],
     },
