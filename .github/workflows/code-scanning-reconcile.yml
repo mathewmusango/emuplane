@@ -1,0 +1,97 @@
+name: "SEC: Code scanning reconcile"
+
+# Close a third-party scan's alerts when the file it caught is deleted.
+#
+# GitHub marks an alert fixed only when a later analysis for the same category
+# stops reporting it. A scan that uploads one category per file (the old
+# Kubesec scan of `kubernetes/manifest/`) stops uploading a deleted file's
+# category, so those alerts stay open forever. This finds open alerts whose path
+# was committed but is gone from the tree and uploads an empty result for each
+# orphaned category, which marks the alerts fixed. It never dismisses an alert,
+# and it only touches a category whose every open alert is orphaned.
+#
+# CodeQL is excluded in the script: it re-analyses the whole tree under one
+# category each run, so a deleted file's alert already closes on the next scan.
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 7 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      security-events: read
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Plan the orphaned categories
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 scripts/checks/reconcile_code_scanning.py --github-output "$GITHUB_OUTPUT"
+
+  reconcile:
+    name: reconcile (${{ matrix.category }})
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - name: Nothing to reconcile
+        if: ${{ matrix.category == '__none__' }}
+        run: echo "no orphaned category"
+      - name: Write an empty SARIF
+        if: ${{ matrix.category != '__none__' }}
+        env:
+          TOOL: ${{ matrix.tool }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import os
+
+          sarif = {
+              "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+              "version": "2.1.0",
+              "runs": [
+                  {
+                      "tool": {"driver": {"name": os.environ["TOOL"], "rules": []}},
+                      "results": [],
+                  }
+              ],
+          }
+          with open("empty.sarif", "w", encoding="utf-8") as handle:
+              json.dump(sarif, handle)
+          PY
+      - name: Mark the category fixed
+        if: ${{ matrix.category != '__none__' }}
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: empty.sarif
+          category: ${{ matrix.category }}
