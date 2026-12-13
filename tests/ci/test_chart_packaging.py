@@ -8,6 +8,8 @@ comes back is a failure, and so is a `dependencies:` block in the umbrella.
 from __future__ import annotations
 
 import importlib.util
+import re
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -152,3 +154,62 @@ def test_a_configured_key_asks_helm_to_write_a_provenance_file(monkeypatch):
         "--passphrase-file",
         "/tmp/passphrase",
     ]
+
+
+def test_a_keyring_alone_signs_with_the_committed_identity(monkeypatch):
+    """Helm selects a key by identity, so the selector is committed, not repeated in CI."""
+    monkeypatch.delenv("HELM_SIGN_KEY", raising=False)
+    monkeypatch.setenv("HELM_SIGN_KEYRING", "/tmp/keyring.asc")
+    charts = _charts()
+    flags = charts.signing()
+    assert flags[:4] == ["--sign", "--key", charts.identity(), "--keyring"]
+    assert flags[4] == "/tmp/keyring.asc"
+
+
+def test_the_signing_key_is_published_with_the_repository():
+    """The provenance files are only useful if the served key and the claim agree."""
+    charts = _charts()
+    assert charts.signing_problems() == []
+    assert re.fullmatch(r"[0-9A-F]{40}", charts.SIGNING_FINGERPRINT.read_text().strip())
+    assert charts.SIGNING_KEY.read_text().startswith("-----BEGIN PGP PUBLIC KEY BLOCK-----")
+
+
+def test_the_committed_fingerprint_is_the_key_fingerprint():
+    """A typed fingerprint is a claim; gpg is the reader that can check it."""
+    gpg = shutil.which("gpg")
+    if not gpg:
+        pytest.skip("gpg is not installed")
+    charts = _charts()
+    result = subprocess.run(
+        [gpg, "--batch", "--with-colons", "--show-keys", str(charts.SIGNING_KEY)],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    fingerprints = [
+        line.split(":")[9] for line in result.stdout.splitlines() if line.startswith("fpr:")
+    ]
+    assert charts.SIGNING_FINGERPRINT.read_text().strip() in fingerprints
+
+
+def test_packaging_serves_the_public_signing_key(tmp_path, monkeypatch):
+    charts = _charts()
+    monkeypatch.setattr(charts, "signing", lambda: [])
+    monkeypatch.setattr(charts, "carry_previous", lambda url, destination: 0)
+    monkeypatch.setattr(
+        charts.subprocess, "run", lambda *args, **kwargs: subprocess.CompletedProcess(args, 0)
+    )
+    charts.package(tmp_path, charts.URL, merge=False)
+    assert (tmp_path / charts.SIGNING_KEY.name).read_text() == charts.SIGNING_KEY.read_text()
+
+
+def test_the_chart_workflows_carry_the_signing_key():
+    """The docs deploy publishes the index and the release pushes OCI; both sign."""
+    workflows = ROOT / ".github" / "workflows"
+    for name in ("docs.yml", "release.yml"):
+        text = (workflows / name).read_text(encoding="utf-8")
+        assert "secrets.CHART_SIGNING_KEY" in text, name
+        assert "secrets.CHART_SIGNING_PASSPHRASE" in text, name
+        assert "HELM_SIGN_KEYRING" in text, name
+    release = (workflows / "release.yml").read_text(encoding="utf-8")
+    assert "the release publishes signed charts" in release

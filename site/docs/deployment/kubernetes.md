@@ -53,6 +53,15 @@ cosign verify ghcr.io/mathewmusango/charts/emuplane:X.Y.Z \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
+Both distributions also carry Helm provenance: every `.tgz` has a matching `.tgz.prov`
+signed with the chart-signing key, named by the chart's `artifacthub.io/signKey`. Verify a
+downloaded package against the public key served beside the index:
+
+```bash
+curl -fsSLO https://mathewmusango.github.io/emuplane/charts/signing-key.asc
+helm verify --keyring signing-key.asc emuplane-X.Y.Z.tgz
+```
+
 ## Install
 
 Kubernetes runs the **Microservices** shape: the gateway, the console and the bootstrap Job

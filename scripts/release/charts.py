@@ -11,7 +11,8 @@ index already lists are fetched into the same directory first, so an older relea
 stays installable; one that can no longer be fetched, or that belongs to a chart
 this release retired, is dropped rather than left as a dangling entry.
 `artifacthub-repo.yml`
-is copied beside the index, which is where Artifact Hub reads the publisher claim.
+is copied beside the index, which is where Artifact Hub reads the publisher claim,
+and so is the public signing key the provenance files name.
 """
 
 from __future__ import annotations
@@ -33,6 +34,9 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 HELM = ROOT / "charts"
 UMBRELLA = HELM / "emuplane"
 METADATA = HELM / "artifacthub-repo.yml"
+SIGNING_KEY = HELM / "signing-key.asc"
+SIGNING_FINGERPRINT = HELM / "signing-key.fingerprint"
+SIGNING_IDENTITY = HELM / "signing-key.identity"
 # What a user installs by name. Kubernetes is the microservices shape inside the
 # `emuplane` chart, so the retired component charts are not published (or carried
 # forward) any more.
@@ -128,6 +132,7 @@ def check() -> list[str]:
         if (HELM / name).exists():
             problems.append(f"{name}: a retired chart still exists at charts/{name}")
     problems += metadata_problems()
+    problems += signing_problems()
     problems += schema_problems()
     problems += docs_problems()
     return problems
@@ -145,6 +150,35 @@ def metadata_problems() -> list[str]:
         r"^[ \t]+-[ \t]+name:[ \t]*\S", text, re.MULTILINE
     ):
         problems.append("artifacthub-repo.yml: no owners")
+    return problems
+
+
+def signing_problems() -> list[str]:
+    """The provenance files are only verifiable against the key the repository serves."""
+    if not SIGNING_KEY.is_file():
+        return [f"no charts/{SIGNING_KEY.name}"]
+    if not SIGNING_FINGERPRINT.is_file():
+        return [f"no charts/{SIGNING_FINGERPRINT.name}"]
+    if not SIGNING_IDENTITY.is_file():
+        return [f"no charts/{SIGNING_IDENTITY.name}"]
+    problems: list[str] = []
+    if "BEGIN PGP PUBLIC KEY BLOCK" not in SIGNING_KEY.read_text(encoding="utf-8"):
+        problems.append("charts/signing-key.asc: not an armored public key")
+    fingerprint = SIGNING_FINGERPRINT.read_text(encoding="utf-8").strip()
+    if not re.fullmatch(r"[0-9A-F]{40}", fingerprint):
+        problems.append("charts/signing-key.fingerprint: not a 40-character fingerprint")
+    identity = SIGNING_IDENTITY.read_text(encoding="utf-8").strip()
+    if not re.fullmatch(r".+ <.+>", identity):
+        problems.append("charts/signing-key.identity: not a PGP identity")
+    for name in PUBLISHED:
+        path = HELM / name / "Chart.yaml"
+        if not path.is_file():
+            continue
+        chart = path.read_text(encoding="utf-8")
+        if f"fingerprint: {fingerprint}" not in chart:
+            problems.append(f"{name}: artifacthub.io/signKey does not name the signing key")
+        if f"url: {URL}/signing-key.asc" not in chart:
+            problems.append(f"{name}: artifacthub.io/signKey does not name {URL}/signing-key.asc")
     return problems
 
 
@@ -204,15 +238,20 @@ def carry_previous(url: str, destination: Path) -> int:
         return carried
 
 
+def identity() -> str:
+    """The key `helm package` selects; Helm matches identities, never fingerprints."""
+    return SIGNING_IDENTITY.read_text(encoding="utf-8").strip()
+
+
 def signing() -> list[str]:
     """The `helm package` flags for a provenance file; empty when no key is configured."""
-    key = os.environ.get("HELM_SIGN_KEY", "")
     keyring = os.environ.get("HELM_SIGN_KEYRING", "")
-    if bool(key) != bool(keyring):
-        raise SystemExit("charts: set both HELM_SIGN_KEY and HELM_SIGN_KEYRING, or neither")
-    if not key:
+    key = os.environ.get("HELM_SIGN_KEY", "")
+    if key and not keyring:
+        raise SystemExit("charts: HELM_SIGN_KEY is set but HELM_SIGN_KEYRING is not")
+    if not keyring:
         return []
-    flags = ["--sign", "--key", key, "--keyring", keyring]
+    flags = ["--sign", "--key", key or identity(), "--keyring", keyring]
     passphrase = os.environ.get("HELM_SIGN_PASSPHRASE_FILE", "")
     if passphrase:
         flags += ["--passphrase-file", passphrase]
@@ -260,6 +299,7 @@ def package(destination: Path, url: str, merge: bool) -> int:
     # Every file in the directory is indexed, so an entry can never outlive its package.
     subprocess.run(["helm", "repo", "index", str(destination), "--url", url], check=True)
     shutil.copyfile(METADATA, destination / METADATA.name)
+    shutil.copyfile(SIGNING_KEY, destination / SIGNING_KEY.name)
     signed = ", signed" if sign else ""
     print(f"charts: {len(PUBLISHED)} packaged{signed}, {carried} carried over, index at {url}")
     return 0

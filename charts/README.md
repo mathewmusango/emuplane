@@ -52,11 +52,24 @@ Each chart is packaged with a `values.schema.json` derived from its `values.yaml
 validates an install and Artifact Hub reports the values schema;
 `scripts/release/chart_schema.py --check` fails when the two drift. The Helm values page's
 tables are generated from the same `values.yaml` files by
-`scripts/release/chart_docs.py --write`; `--check` fails on drift too. The OCI copies are
-signed keyless with cosign at release time, which is what Artifact Hub reads for a signed
-package. The HTTP index can also carry `helm package --sign` provenance files when
-`HELM_SIGN_KEY` and `HELM_SIGN_KEYRING` are set, but that path needs a managed PGP key, so
-it is not enabled yet; the cosign signature on the OCI copies is the default.
+`scripts/release/chart_docs.py --write`; `--check` fails on drift too.
+
+Every package is signed. The OCI copies carry the keyless cosign signature, and both the
+OCI copies and the HTTP index carry a `helm package --sign` provenance file
+(`<chart>-<version>.tgz.prov`) made with the chart-signing key; Artifact Hub reads the
+provenance file for the badge. The public half is committed as
+[`signing-key.asc`](signing-key.asc), served beside the index, and named by each chart's
+`artifacthub.io/signKey`; the private half is the `CHART_SIGNING_KEY` repository secret
+(with its passphrase in `CHART_SIGNING_PASSPHRASE`). A local build signs only when
+`HELM_SIGN_KEYRING` points at the private key, so a fork publishes unsigned packages.
+
+```bash
+curl -fsSLO https://mathewmusango.github.io/emuplane/charts/signing-key.asc
+helm verify --keyring signing-key.asc emuplane-X.Y.Z.tgz
+```
+
+`helm pull --verify --keyring signing-key.asc` does the same before an install. The
+fingerprint Artifact Hub shows is in [`signing-key.fingerprint`](signing-key.fingerprint).
 
 Each tagged release also pushes both charts to `oci://ghcr.io/mathewmusango/charts/<chart>`.
 The index stays the fallback and the single Artifact Hub listing until OCI has five stable
