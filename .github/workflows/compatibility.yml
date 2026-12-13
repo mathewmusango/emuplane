@@ -74,13 +74,3 @@ jobs:
       - name: Run the suite against this release
         run: python3 -m pytest -q tests
 
-  # The nightly sweep refreshes the badges with its own results.
-  docs:
-    name: docs
-    needs: [window, compatibility]
-    permissions:
-      contents: read
-      actions: read
-      pages: write
-      id-token: write
-    uses: ./.github/workflows/docs.yml

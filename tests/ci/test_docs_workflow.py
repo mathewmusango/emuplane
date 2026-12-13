@@ -39,3 +39,32 @@ def test_a_push_to_main_is_never_filtered():
     push = triggers()["push"]
     assert "paths" not in push
     assert push["branches"] == ["main"]
+
+COMPAT = ROOT / ".github" / "workflows" / "compatibility.yml"
+
+
+def _cron_minutes(cron: str) -> int:
+    minute, hour = map(int, cron.split()[:2])
+    return hour * 60 + minute
+
+
+def test_a_nightly_run_refreshes_the_badges_after_the_sweep():
+    compatibility = yaml.safe_load(COMPAT.read_text(encoding="utf-8")) or {}
+    compat_triggers = compatibility.get("on", compatibility.get(True)) or {}
+    docs_cron = triggers()["schedule"][0]["cron"]
+    compat_cron = compat_triggers["schedule"][0]["cron"]
+    assert _cron_minutes(docs_cron) - _cron_minutes(compat_cron) >= 60
+
+
+def test_the_scheduled_refresh_requires_a_successful_sweep():
+    document = yaml.safe_load(DOCS.read_text(encoding="utf-8")) or {}
+    build = document["jobs"]["build"]
+    gate = next(
+        step
+        for step in build["steps"]
+        if step.get("name") == "Require a successful compatibility sweep"
+    )
+    assert gate["if"] == "github.event_name == 'schedule'"
+    assert "compatibility.yml" in gate["run"]
+    assert "refusing to refresh" in gate["run"]
+
