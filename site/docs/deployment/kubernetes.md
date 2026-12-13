@@ -479,7 +479,13 @@ and calls the emulator on 4566, and the bootstrap Job takes no inbound traffic a
 only the emulator. The same defaults render in either
 syntax: `provider: default` emits `networkPolicy.ingress`/`egress`, and `provider: cilium`
 emits the parallel `networkPolicy.cilium.ingress`/`egress` (`k8s:` selectors, `toPorts`,
-`toEndpoints`). The emulator chart owns the other half: its `ministack.networkPolicy.ingress`
+`toEndpoints`). Under `provider: cilium` the DNS rule is an L7 rule
+(`rules.dns.matchPattern: "*"`): the proxy sees the query, so a `toFQDNs` egress rule —
+an SMTP relay, for example — can match. A bare port-53 rule lets the query through but
+never fills Cilium's FQDN cache, and the peer is dropped. When `global.mail.host` is set,
+the console's policy opens that relay on `global.mail.port` automatically: a `toFQDNs`
+rule under Cilium, and the same port under the default provider, which cannot match a
+hostname. No mail host means no rule. The emulator chart owns the other half: its `ministack.networkPolicy.ingress`
 defaults admit the control's gateway, bootstrap and console pods in the same namespace, in
 both provider shapes (the console reads the store directly). A split install adds the
 emulator's `namespaceSelector` to the gateway's, the bootstrap Job's and the console's
