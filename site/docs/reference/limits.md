@@ -277,10 +277,11 @@ the bucket's claim. The console uses the same calls as any client.
   contract is deliberately in place; the enrolment flow is not built. That gap is
   also why the MFA delete guard checks for the header's presence rather than its
   code: there is no enrolled device to check it against.
-- **An IAM reset needs an address on the user.** `/forgot` asks a root for the
-  email and an IAM user for the account plus user name, but the link is mailed to the
-  address stored on that principal; an IAM user created without one has no
-  self-service reset, and an administrator mints the link instead.
+- **Password reset takes an email address only.** The form needs no account type:
+  an address belongs to one principal deployment-wide, so a link resolves to that
+  root or IAM user unambiguously. The link is mailed to that address, so an IAM user
+  created without one has no self-service reset, and an administrator mints the link
+  instead.
 
 - **A root password reset reopens a suspended account.** Resetting the root of a
   closed account cancels its scheduled deletion and returns it to `active`; an IAM

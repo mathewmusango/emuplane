@@ -1,4 +1,4 @@
-"""Password-reset requests: a root is found by email, an IAM user by account and name (H24 / #136)."""
+"""Password-reset requests: one address names one principal, root or IAM (#136)."""
 
 from __future__ import annotations
 
@@ -54,20 +54,15 @@ def _post_forgot(host: str, fields: dict):
     )
 
 
-def test_the_forgot_page_offers_a_root_form_and_an_iam_form(console, web_module, monkeypatch):
+def test_the_forgot_page_asks_for_the_address_only(console, web_module, monkeypatch):
     monkeypatch.setattr(web_module.mail, "configured", lambda: True)
 
     status, text, _ = _call(console, "GET", "/forgot")
     assert status == 200
     assert 'name="email"' in text
-    assert 'name="mode" value="root"' in text
-    assert "IAM user" in text
-
-    status, text, _ = _call(console, "GET", "/forgot?mode=iam")
-    assert status == 200
-    assert 'name="account"' in text
-    assert 'name="username"' in text
-    assert 'name="mode" value="iam"' in text
+    assert 'name="account"' not in text
+    assert 'name="username"' not in text
+    assert 'name="mode"' not in text
 
 
 def test_an_iam_reset_mails_the_users_address(console, web_module, monkeypatch):
@@ -93,13 +88,13 @@ def test_an_iam_reset_mails_the_users_address(console, web_module, monkeypatch):
     )
 
     status, text, _ = _post_forgot(
-        console, {"mode": "iam", "account": "reset-fields", "username": "deploy"}
+        console, {"email": "deploy@reset-fields.example.com"}
     )
     assert status == 200, text
     assert sent == [("deploy@reset-fields.example.com", "Reset your Emuplane password")]
 
 
-def test_an_unknown_iam_user_gets_the_same_answer_and_no_mail(console, web_module, monkeypatch):
+def test_an_unknown_address_gets_the_same_answer_and_no_mail(console, web_module, monkeypatch):
     _signup(console, "reset-miss@example.com", "reset-miss")
     sent = []
     monkeypatch.setattr(web_module.mail, "configured", lambda: True)
@@ -107,9 +102,7 @@ def test_an_unknown_iam_user_gets_the_same_answer_and_no_mail(console, web_modul
         web_module.mail, "send", lambda *a, **kw: sent.append(a)
     )
 
-    status, _text, _ = _post_forgot(
-        console, {"mode": "iam", "account": "reset-miss", "username": "nobody"}
-    )
+    status, _text, _ = _post_forgot(console, {"email": "nobody@example.com"})
     assert status == 200
     assert sent == []
 
@@ -122,6 +115,22 @@ def test_a_root_reset_still_asks_for_the_email(console, web_module, monkeypatch)
         web_module.mail, "send", lambda to, subject, body, **kw: sent.append(to)
     )
 
-    status, _text, _ = _post_forgot(console, {"mode": "root", "email": "reset-by-mail@example.com"})
+    status, _text, _ = _post_forgot(console, {"email": "reset-by-mail@example.com"})
     assert status == 200
     assert sent == ["reset-by-mail@example.com"]
+
+
+def test_a_shared_address_mails_neither_principal(console, control, web_module, monkeypatch):
+    """A store written before addresses were unique must not resolve to a guess."""
+    _signup(console, "shared-reset@example.com", "shared-reset")
+    control.USERS.create(
+        "twin", "shared-reset@example.com", PASSWORD, "999999999999", "iam"
+    )
+
+    sent = []
+    monkeypatch.setattr(web_module.mail, "configured", lambda: True)
+    monkeypatch.setattr(web_module.mail, "send", lambda *a, **kw: sent.append(a))
+
+    status, _text, _ = _post_forgot(console, {"email": "shared-reset@example.com"})
+    assert status == 200
+    assert sent == []
