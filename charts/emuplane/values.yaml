@@ -26,8 +26,8 @@ global:
       secretKey: token
 
   # The AppArmor profile every pod asks for; empty omits the field.
-  appArmorProfile: ""
-  # appArmorProfile: RuntimeDefault
+  appArmorProfile: RuntimeDefault
+  # appArmorProfile: ""
 
   # The shared pair every workload mounts; empty names <release>-config/-secrets.
   # Set `create: false` to mount resources you already created.

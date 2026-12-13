@@ -1422,7 +1422,9 @@ def test_bootstrap_renders_the_escape_hatches():
     default = next(
         document for document in _umbrella() if document["kind"] == "Job"
     )
-    assert "appArmorProfile" not in default["spec"]["template"]["spec"]["securityContext"]
+    assert default["spec"]["template"]["spec"]["securityContext"]["appArmorProfile"] == {
+        "type": "RuntimeDefault"
+    }
     container = next(item for item in pod["containers"] if item["name"] == "bootstrap")
     assert container["imagePullPolicy"] == "Always"
     assert {"configMapRef": {"name": "extra"}} in container["envFrom"]
@@ -1688,10 +1690,8 @@ def test_global_values_reach_every_workload():
         pod = _deployment(documents, "emuplane-gateway")["spec"]["template"]["spec"]
         return pod["securityContext"].get("appArmorProfile")
 
-    assert gateway_app_armor() is None
-    assert gateway_app_armor("--set", "global.appArmorProfile=RuntimeDefault") == {
-        "type": "RuntimeDefault"
-    }
+    assert gateway_app_armor() == {"type": "RuntimeDefault"}
+    assert gateway_app_armor("--set", "global.appArmorProfile=") is None
     assert "appArmorProfile" not in _load(UMBRELLA / "values.yaml")["gateway"]
 
     documents = _helm_template(UMBRELLA, "e", *BACKEND)

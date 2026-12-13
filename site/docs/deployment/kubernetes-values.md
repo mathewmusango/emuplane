@@ -30,7 +30,7 @@ beneath it. A full URL in a host value is used as-is.
 | `global.tokens.control.keySize` | `32` |
 | `global.tokens.control.secretName` | `""` |
 | `global.tokens.control.secretKey` | `"token"` |
-| `global.appArmorProfile` | `""` |
+| `global.appArmorProfile` | `"RuntimeDefault"` |
 | `global.configMap.name` | `""` |
 | `global.configMap.create` | `true` |
 | `global.secret.name` | `""` |

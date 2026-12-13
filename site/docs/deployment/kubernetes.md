@@ -140,6 +140,11 @@ The Application installs the chart in `ministack` with dind, a headless Service 
   </TabItem>
 </Tabs>
 
+### AppArmor
+
+The control pods ask for the `RuntimeDefault` AppArmor profile. A node without AppArmor
+rejects the pods, so set `global.appArmorProfile: ""` there.
+
 ## The emulator's store
 
 The emulator's whole state — tables, accounts, buckets and objects — is the
