@@ -1720,6 +1720,24 @@ def test_global_values_reach_every_workload():
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_pods_use_a_user_namespace_unless_disabled():
+    """`hostUsers: false` is the hardened default; true is the cluster escape hatch."""
+    documents = _umbrella()
+    for name in ("emuplane-web", "emuplane-gateway"):
+        assert (
+            _deployment(documents, name)["spec"]["template"]["spec"]["hostUsers"] is False
+        ), name
+    for job in (document for document in documents if document["kind"] == "Job"):
+        assert job["spec"]["template"]["spec"]["hostUsers"] is False, job["metadata"]["name"]
+
+    opted_out = _umbrella("--set", "global.hostUsers=true")
+    for name in ("emuplane-web", "emuplane-gateway"):
+        assert "hostUsers" not in _deployment(opted_out, name)["spec"]["template"]["spec"], name
+    for job in (document for document in opted_out if document["kind"] == "Job"):
+        assert "hostUsers" not in job["spec"]["template"]["spec"], job["metadata"]["name"]
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
 def test_every_control_workload_pins_the_image_user_and_group():
     """The image runs as 10001; the pod spec names it so an image swap cannot drop it."""
     for document in _umbrella():

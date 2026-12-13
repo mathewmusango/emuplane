@@ -48,6 +48,11 @@ spec:
         appArmorProfile:
           type: {{ . }}
 {{- end }}
+{{- if hasKey ($.Values.global | default dict) "hostUsers" }}
+{{- if not $.Values.global.hostUsers }}
+      hostUsers: false
+{{- end }}
+{{- end }}
       terminationGracePeriodSeconds: {{ $v.terminationGracePeriodSeconds }}
 {{- if $v.priorityClassName }}
       priorityClassName: {{ $v.priorityClassName | quote }}
