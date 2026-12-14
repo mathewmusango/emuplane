@@ -100,6 +100,40 @@ def operations_for(spec: dict) -> list[str]:
     return [op for op in upstream_operations(spec["service"]) if op not in excluded]
 
 
+JOURNEY = {
+    "complete": ("🟢", "Complete"),
+    "progress": ("🟡", "In progress"),
+    "none": ("🔴", "Not started"),
+}
+
+
+def journey(spec: dict) -> dict:
+    """How far the console journey has got: GUI or CLI covers an operation, pending does not."""
+    operations = operations_for(spec)
+    gui = spec.get("gui") or {}
+    cli = set((spec.get("not_console") or {}).keys())
+    for names in (spec.get("action_operations") or {}).values():
+        cli.update(names)
+    shown = [op for op in operations if op in gui]
+    cli_only = [op for op in operations if op in cli and op not in gui]
+    pending = [op for op in operations if op not in gui and op not in cli]
+    if operations and not pending:
+        key = "complete"
+    elif shown or cli_only:
+        key = "progress"
+    else:
+        key = "none"
+    icon, label = JOURNEY[key]
+    return {
+        "key": key,
+        "icon": icon,
+        "label": label,
+        "gui": len(shown),
+        "cli": len(cli_only),
+        "pending": len(pending),
+    }
+
+
 def render(spec: dict) -> str:
     service = spec["service"]
     operations = operations_for(spec)
@@ -143,6 +177,9 @@ def render(spec: dict) -> str:
         f"**{len([o for o in operations if is_read(o)])}**",
         f"- Operations with no emuplane test: "
         f"**{untested_count}**",
+        f"- **Coverage journey**: {journey(spec)['icon']} {journey(spec)['label']} · "
+        f"{journey(spec)['gui']} GUI · {journey(spec)['cli']} CLI · "
+        f"{journey(spec)['pending']} pending",
         "",
     ]
     if not groups and spec.get("group"):
@@ -308,6 +345,7 @@ def index_rows() -> list[dict]:
                 "operations": len(operations),
                 "tested": len([op for op in operations if op in covered]),
                 "blocked": len([op for op in operations if op in blocked and op not in covered]),
+                "journey": journey(spec),
                 "page": page,
             }
         )
@@ -333,16 +371,34 @@ def render_group(group: str) -> str:
     if not rows:
         return "No service in this group has a page yet."
     lines = [
-        "| Service | Operations | Tested | Blocked | Page |",
-        "| --- | ---: | ---: | ---: | --- |",
+        "| Service | Status | Operations | Tested | Blocked | Page |",
+        "| --- | --- | ---: | ---: | ---: | --- |",
     ]
     for row in rows:
         label = row["page"].removesuffix(".md")
+        state = row["journey"]
         lines.append(
-            f"| {row['service']} | {row['operations']} | {row['tested']} | {row['blocked']} "
+            f"| {row['service']} | {state['icon']} {state['label']} | {row['operations']} "
+            f"| {row['tested']} | {row['blocked']} "
             f"| [{label}](../../reference/{row['page']}) |"
         )
     return "\n".join(lines)
+
+
+def group_journey(rows: list[dict]) -> str:
+    counts = {"complete": 0, "progress": 0, "none": 0}
+    for row in rows:
+        counts[row["journey"]["key"]] += 1
+    if counts["complete"] == len(rows):
+        icon, label = JOURNEY["complete"]
+    elif counts["complete"] or counts["progress"]:
+        icon, label = JOURNEY["progress"]
+    else:
+        icon, label = JOURNEY["none"]
+    return (
+        f"{icon} {label} — 🟢 {counts['complete']} · 🟡 {counts['progress']} · "
+        f"🔴 {counts['none']}"
+    )
 
 
 def render_index() -> str:
@@ -354,8 +410,10 @@ def render_index() -> str:
         f"{totals['tested']} tested · {totals['blocked']} blocked. Each page names the "
         "test behind every operation it counts.",
         "",
-        "| Group | Services | Operations | Tested | Blocked |",
-        "| --- | ---: | ---: | ---: | ---: |",
+        "**Coverage journey**: 🟢 complete (GUI or CLI covers every operation) · 🟡 started · 🔴 not started.",
+        "",
+        "| Group | Services | Operations | Tested | Blocked | Status |",
+        "| --- | ---: | ---: | ---: | ---: | --- |",
     ]
     for group in group_order(rows):
         members = group_rows(group)
@@ -363,7 +421,8 @@ def render_index() -> str:
             f"| [{group}]({GROUP_SLUGS[group]}/index.md) | {len(members)} "
             f"| {sum(row['operations'] for row in members)} "
             f"| {sum(row['tested'] for row in members)} "
-            f"| {sum(row['blocked'] for row in members)} |"
+            f"| {sum(row['blocked'] for row in members)} "
+            f"| {group_journey(members)} |"
         )
     return "\n".join(lines).strip()
 
@@ -437,6 +496,7 @@ def write_summary() -> None:
                 "blocked": len(
                     [o for o in operations if o in blocked and o not in covered]
                 ),
+                "journey": journey(spec)["key"],
                 "page": spec["page"].rsplit("reference/", 1)[-1],
             }
         )
@@ -449,12 +509,13 @@ def write_summary() -> None:
         "README. One row per service: the operations the endpoint advertises, the",
         "actions the console drives, and how many are shown or tested.",
         "",
-        "| Service | Group | Operations | Console actions | Shown | Tested | Blocked | Page |",
-        "| --- | --- | ---: | ---: | ---: | ---: | ---: | --- |",
+        "| Service | Group | Journey | Operations | Console actions | Shown | Tested | Blocked | Page |",
+        "| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | --- |",
     ]
     for row in rows:
+        icon, label = JOURNEY[row["journey"]]
         lines.append(
-            f"| {row['service']} | {row['group']} | {row['operations']} "
+            f"| {row['service']} | {row['group']} | {icon} {label} | {row['operations']} "
             f"| {row['actions']} | {row['shown']} | {row['tested']} "
             f"| {row['blocked']} | {row['page']} |"
         )

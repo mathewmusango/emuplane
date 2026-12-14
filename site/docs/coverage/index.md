@@ -21,11 +21,13 @@ npm run coverage   # regenerates this map and every service page
 
 **87 services** · 2585 operations · 2583 tested · 2 blocked. Each page names the test behind every operation it counts.
 
-| Group | Services | Operations | Tested | Blocked |
-| --- | ---: | ---: | ---: | ---: |
-| [Core](core/index.md) | 44 | 1289 | 1289 | 0 |
-| [Extended](extended/index.md) | 4 | 166 | 166 | 0 |
-| [Infrastructure](infrastructure/index.md) | 34 | 1106 | 1104 | 2 |
-| [CloudFormation](cloudformation/index.md) | 5 | 24 | 24 | 0 |
+**Coverage journey**: 🟢 complete (GUI or CLI covers every operation) · 🟡 started · 🔴 not started.
+
+| Group | Services | Operations | Tested | Blocked | Status |
+| --- | ---: | ---: | ---: | ---: | --- |
+| [Core](core/index.md) | 44 | 1289 | 1289 | 0 | 🟡 In progress — 🟢 10 · 🟡 0 · 🔴 34 |
+| [Extended](extended/index.md) | 4 | 166 | 166 | 0 | 🟡 In progress — 🟢 2 · 🟡 0 · 🔴 2 |
+| [Infrastructure](infrastructure/index.md) | 34 | 1106 | 1104 | 2 | 🟡 In progress — 🟢 3 · 🟡 2 · 🔴 29 |
+| [CloudFormation](cloudformation/index.md) | 5 | 24 | 24 | 0 | 🔴 Not started — 🟢 0 · 🟡 0 · 🔴 5 |
 
 <!-- coverage-index:end -->

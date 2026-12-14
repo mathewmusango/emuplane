@@ -27,6 +27,7 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 - Operations that are not console actions: **0**
 - GET operations (Get/List/Head/Describe) shown in the console: **34** of **34**
 - Operations with no emuplane test: **0**
+- **Coverage journey**: 🟢 Complete · 98 GUI · 0 CLI · 0 pending
 
 - Group: **Core** · operations: **98** · Console actions: **121**
 
@@ -79,14 +80,14 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 | `ListInstanceProfileTags` | list-instance-profile-tags | IAM API explorer | tests/control/test_iam_operations.py (instance profile tags) |
 | `CreateGroup` | create-group | IAM user groups page › Create group | tests/control/test_iam_operations.py (groups and membership); lab matrix in test_iam_policies.py |
 | `GetGroup` | get-group | IAM user groups page | tests/control/test_iam_operations.py (groups and membership) |
-| `AddUserToGroup` | add-user-to-group | IAM API explorer | tests/control/test_iam_operations.py (groups and membership); lab matrix in test_iam_policies.py |
-| `RemoveUserFromGroup` | remove-user-from-group | IAM API explorer | tests/control/test_iam_operations.py (groups and membership) |
-| `AttachGroupPolicy` | attach-group-policy | IAM API explorer | tests/control/test_iam_operations.py (group managed policies) |
-| `DetachGroupPolicy` | detach-group-policy | IAM API explorer | tests/control/test_iam_operations.py (group managed policies) |
+| `AddUserToGroup` | add-user-to-group | IAM user groups page › Group › Users › Add users; IAM users page › User › Groups › Add to group | tests/control/test_iam_operations.py (groups and membership); lab matrix in test_iam_policies.py |
+| `RemoveUserFromGroup` | remove-user-from-group | IAM user groups page › Group › Users › Remove; IAM users page › User › Groups › Remove | tests/control/test_iam_operations.py (groups and membership) |
+| `AttachGroupPolicy` | attach-group-policy | IAM user groups page › Group › Attached policies › Attach policy | tests/control/test_iam_operations.py (group managed policies) |
+| `DetachGroupPolicy` | detach-group-policy | IAM user groups page › Group › Attached policies › Detach | tests/control/test_iam_operations.py (group managed policies) |
 | `ListAttachedGroupPolicies` | list-attached-group-policies | IAM user groups page | tests/control/test_iam_operations.py (group managed policies) |
-| `PutGroupPolicy` | put-group-policy | IAM API explorer | tests/control/test_iam_operations.py (group inline policies); lab matrix in test_iam_policies.py |
-| `GetGroupPolicy` | get-group-policy | IAM API explorer | tests/control/test_iam_operations.py (group inline policies) |
-| `DeleteGroupPolicy` | delete-group-policy | IAM API explorer | tests/control/test_iam_operations.py (group inline policies) |
+| `PutGroupPolicy` | put-group-policy | IAM user groups page › Group › Inline policies › Save policy | tests/control/test_iam_operations.py (group inline policies); lab matrix in test_iam_policies.py |
+| `GetGroupPolicy` | get-group-policy | IAM user groups page › Group › Inline policies › Edit | tests/control/test_iam_operations.py (group inline policies) |
+| `DeleteGroupPolicy` | delete-group-policy | IAM user groups page › Group › Inline policies › Delete | tests/control/test_iam_operations.py (group inline policies) |
 | `ListGroupPolicies` | list-group-policies | IAM user groups page | tests/control/test_iam_operations.py (group inline policies) |
 | `CreateServiceLinkedRole` | create-service-linked-role | IAM API explorer | tests/control/test_iam_operations.py (service-linked role lifecycle) |
 | `DeleteServiceLinkedRole` | delete-service-linked-role | IAM API explorer | tests/control/test_iam_operations.py (service-linked role lifecycle) |

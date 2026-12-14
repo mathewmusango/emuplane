@@ -29,6 +29,7 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 - Operations that are not console actions: **20**
 - GET operations (Get/List/Head/Describe) shown in the console: **0** of **12**
 - Operations with no emuplane test: **0**
+- **Coverage journey**: 🟢 Complete · 0 GUI · 24 CLI · 0 pending
 
 - Group: **Extended** · operations: **24** · Console actions: **4**
 

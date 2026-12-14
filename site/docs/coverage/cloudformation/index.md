@@ -9,12 +9,12 @@ each is exercised.
 
 <!-- coverage-index:begin -->
 
-| Service | Operations | Tested | Blocked | Page |
-| --- | ---: | ---: | ---: | --- |
-| Change Sets | 5 | 5 | 0 | [change-sets-coverage](../../reference/change-sets-coverage.md) |
-| Drift Detection | 4 | 4 | 0 | [drift-detection-coverage](../../reference/drift-detection-coverage.md) |
-| Exports | 1 | 1 | 0 | [exports-coverage](../../reference/exports-coverage.md) |
-| Stack Operations | 12 | 12 | 0 | [stack-operations-coverage](../../reference/stack-operations-coverage.md) |
-| StackSets | 2 | 2 | 0 | [stacksets-coverage](../../reference/stacksets-coverage.md) |
+| Service | Status | Operations | Tested | Blocked | Page |
+| --- | --- | ---: | ---: | ---: | --- |
+| Change Sets | 🔴 Not started | 5 | 5 | 0 | [change-sets-coverage](../../reference/change-sets-coverage.md) |
+| Drift Detection | 🔴 Not started | 4 | 4 | 0 | [drift-detection-coverage](../../reference/drift-detection-coverage.md) |
+| Exports | 🔴 Not started | 1 | 1 | 0 | [exports-coverage](../../reference/exports-coverage.md) |
+| Stack Operations | 🔴 Not started | 12 | 12 | 0 | [stack-operations-coverage](../../reference/stack-operations-coverage.md) |
+| StackSets | 🔴 Not started | 2 | 2 | 0 | [stacksets-coverage](../../reference/stacksets-coverage.md) |
 
 <!-- coverage-index:end -->

@@ -15,6 +15,7 @@ title: Amazon ECR coverage
 - Operations that are not console actions: **7**
 - GET operations (Get/List/Head/Describe) shown in the console: **7** of **9**
 - Operations with no emuplane test: **0**
+- **Coverage journey**: 🟢 Complete · 19 GUI · 7 CLI · 0 pending
 
 - Group: **Infrastructure** · operations: **26** · Console actions: **19**
 

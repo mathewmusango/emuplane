@@ -61,6 +61,31 @@ def test_the_published_sts_page_reads_as_out_of_scope():
     assert "Operations that are not console actions: **5**" in page
 
 
+def test_the_journey_counts_gui_and_cli_as_handled(monkeypatch):
+    """Green when every operation is covered by GUI or CLI, yellow on partial work, red on none."""
+    monkeypatch.setattr(
+        engine,
+        "upstream_operations",
+        lambda service: ["ListThings", "GetThing", "DeleteThing"],
+    )
+    base = {"service": "STS", "title": "STS coverage", "page": "p.md"}
+    complete = {
+        **base,
+        "gui": {"ListThings": "Page › Things"},
+        "action_operations": {"get-thing": ["GetThing"]},
+        "not_console": {"DeleteThing": "not a console action"},
+    }
+    assert engine.journey(complete)["key"] == "complete"
+    assert engine.journey(complete)["gui"] == 1
+    assert engine.journey(complete)["cli"] == 2
+
+    partial = {**base, "gui": {"ListThings": "Page › Things"}}
+    state = engine.journey(partial)
+    assert (state["key"], state["pending"]) == ("progress", 2)
+
+    assert engine.journey(base)["key"] == "none"
+
+
 def test_the_map_counts_every_group_it_lists():
     """One row per group on the map, and the totals above it agree with the service pages."""
     _ceiling_only()
