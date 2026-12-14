@@ -5,8 +5,8 @@ ministack:
   appArmorProfile: ""
   networkPolicy:
     enabled: true
-    # The gateway, the bootstrap Job and the console reach the emulator; the
-    # console reads the store directly.
+    # The gateway and the bootstrap Job reach the emulator; the console goes through
+    # the gateway.
     ingress:
       - from:
           - namespaceSelector:
@@ -26,18 +26,6 @@ ministack:
             podSelector:
               matchLabels:
                 emuplane.io/role-bootstrap: "true"
-                app.kubernetes.io/part-of: emuplane
-        ports:
-          - protocol: TCP
-            port: 4566
-      # The console reads the store directly (EP_STORE_URL).
-      - from:
-          - namespaceSelector:
-              matchLabels:
-                kubernetes.io/metadata.name: emuplane
-            podSelector:
-              matchLabels:
-                emuplane.io/role-console: "true"
                 app.kubernetes.io/part-of: emuplane
         ports:
           - protocol: TCP
@@ -70,15 +58,6 @@ ministack:
                 k8s:io.kubernetes.pod.namespace: emuplane
                 k8s:app.kubernetes.io/part-of: emuplane
                 k8s:emuplane.io/role-bootstrap: "true"
-          toPorts:
-            - ports:
-                - port: "4566"
-                  protocol: TCP
-        - fromEndpoints:
-            - matchLabels:
-                k8s:io.kubernetes.pod.namespace: emuplane
-                k8s:app.kubernetes.io/part-of: emuplane
-                k8s:emuplane.io/role-console: "true"
           toPorts:
             - ports:
                 - port: "4566"

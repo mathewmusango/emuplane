@@ -48,15 +48,6 @@ ministack:
         ports:
           - protocol: TCP
             port: 4566
-      # The console reads the store directly (EP_STORE_URL).
-      - from:
-          - podSelector:
-              matchLabels:
-                emuplane.io/role-console: "true"
-                app.kubernetes.io/part-of: emuplane
-        ports:
-          - protocol: TCP
-            port: 4566
     egress:
       - ports:
           - protocol: UDP
@@ -84,15 +75,6 @@ ministack:
             - matchLabels:
                 k8s:app.kubernetes.io/part-of: emuplane
                 k8s:emuplane.io/role-bootstrap: "true"
-          toPorts:
-            - ports:
-                - port: "4566"
-                  protocol: TCP
-        # The console reads the store directly (EP_STORE_URL).
-        - fromEndpoints:
-            - matchLabels:
-                k8s:app.kubernetes.io/part-of: emuplane
-                k8s:emuplane.io/role-console: "true"
           toPorts:
             - ports:
                 - port: "4566"
