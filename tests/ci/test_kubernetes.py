@@ -200,7 +200,6 @@ def test_argo_cd_renders_the_control_and_the_emulator():
     assert [peer["podSelector"]["matchLabels"] for peer in peers] == [
         {"emuplane.io/role-gateway": "true", "app.kubernetes.io/part-of": "emuplane"},
         {"emuplane.io/role-bootstrap": "true", "app.kubernetes.io/part-of": "emuplane"},
-        {"emuplane.io/role-console": "true", "app.kubernetes.io/part-of": "emuplane"},
     ]
     assert all(
         peer["namespaceSelector"]["matchLabels"] == {"kubernetes.io/metadata.name": "emuplane"}
@@ -485,7 +484,7 @@ def test_ministack_cilium_policy_ships_the_same_defaults():
         "ministack.networkPolicy.provider=cilium",
     )
     policy = next(document for document in documents if document["kind"] == "CiliumNetworkPolicy")
-    assert len(policy["spec"]["ingress"]) == 3
+    assert len(policy["spec"]["ingress"]) == 2
     assert {
         "toPorts": [
             {"ports": [{"port": "53", "protocol": "UDP"}, {"port": "53", "protocol": "TCP"}]}
@@ -499,13 +498,12 @@ def test_ministack_cilium_policy_ships_the_same_defaults():
     assert labels == [
         {"k8s:app.kubernetes.io/part-of": "emuplane", "k8s:emuplane.io/role-gateway": "true"},
         {"k8s:app.kubernetes.io/part-of": "emuplane", "k8s:emuplane.io/role-bootstrap": "true"},
-        {"k8s:app.kubernetes.io/part-of": "emuplane", "k8s:emuplane.io/role-console": "true"},
     ]
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
 def test_the_emulator_install_carries_the_cilium_shape():
-    """The split install admits the gateway, bootstrap and console in both policy shapes."""
+    """The split install admits the gateway and bootstrap in both policy shapes."""
     values = _load(INSTALLS / "ministack/helm/values.yaml")
     cilium = values["ministack"]["networkPolicy"]["cilium"]
     labels = [peer["matchLabels"] for rule in cilium["ingress"] for peer in rule["fromEndpoints"]]
@@ -519,11 +517,6 @@ def test_the_emulator_install_carries_the_cilium_shape():
             "k8s:io.kubernetes.pod.namespace": "emuplane",
             "k8s:app.kubernetes.io/part-of": "emuplane",
             "k8s:emuplane.io/role-bootstrap": "true",
-        },
-        {
-            "k8s:io.kubernetes.pod.namespace": "emuplane",
-            "k8s:app.kubernetes.io/part-of": "emuplane",
-            "k8s:emuplane.io/role-console": "true",
         },
     ]
     assert any(
@@ -542,7 +535,7 @@ def test_the_emulator_install_carries_the_cilium_shape():
         "ministack.networkPolicy.provider=cilium",
     )
     policy = next(document for document in documents if document["kind"] == "CiliumNetworkPolicy")
-    assert len(policy["spec"]["ingress"]) == 3, "the install does not admit the control in Cilium"
+    assert len(policy["spec"]["ingress"]) == 2, "the install does not admit the control in Cilium"
     egress = policy["spec"]["egress"]
     # dind is on in the install, so the registry reaches the world on 443.
     assert any(
@@ -1137,7 +1130,6 @@ def test_ministack_exposes_the_usual_helm_escape_hatches():
     ] == [
         {"emuplane.io/role-gateway": "true", "app.kubernetes.io/part-of": "emuplane"},
         {"emuplane.io/role-bootstrap": "true", "app.kubernetes.io/part-of": "emuplane"},
-        {"emuplane.io/role-console": "true", "app.kubernetes.io/part-of": "emuplane"},
     ]
     assert values["ministack"]["networkPolicy"]["policyTypes"] == ["Ingress", "Egress"]
     assert values["ministack"]["networkPolicy"]["egress"]
@@ -2331,9 +2323,8 @@ def test_the_console_calls_through_the_gateway_and_reads_the_store_directly():
     assert [peer["podSelector"]["matchLabels"] for peer in peers] == [
         {"emuplane.io/role-gateway": "true", "app.kubernetes.io/part-of": "emuplane"},
         {"emuplane.io/role-bootstrap": "true", "app.kubernetes.io/part-of": "emuplane"},
-        {"emuplane.io/role-console": "true", "app.kubernetes.io/part-of": "emuplane"},
     ]
-    assert len(peers) == 3, "the console reads the store; the gateway and Job reach the emulator"
+    assert len(peers) == 2, "the gateway and Job reach the emulator; the console goes via the gateway"
 
 
 def test_each_workload_carries_its_networkpolicy_defaults():

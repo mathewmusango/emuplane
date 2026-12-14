@@ -208,10 +208,10 @@ cluster or a node without AppArmor. `global.hostUsers` defaults to `false`; set 
 | `ministack.networkPolicy.enabled` | `false` |
 | `ministack.networkPolicy.provider` | `"default"` |
 | `ministack.networkPolicy.policyTypes` | `["Ingress","Egress"]` |
-| `ministack.networkPolicy.ingress` | `[{"from":[{"podSelector":{"matchLabels":{"emuplane.io/role-gateway":"true","app.kubernetes.io/part-of":"emuplane"}}}],"ports":[{"protocol":"TCP","port":4566}]},{"from":[{"podSelector":{"matchLabels":{"emuplane.io/role-bootstrap":"true","app.kubernetes.io/part-of":"emuplane"}}}],"ports":[{"protocol":"TCP","port":4566}]},{"from":[{"podSelector":{"matchLabels":{"emuplane.io/role-console":"true","app.kubernetes.io/part-of":"emuplane"}}}],"ports":[{"protocol":"TCP","port":4566}]}]` |
+| `ministack.networkPolicy.ingress` | `[{"from":[{"podSelector":{"matchLabels":{"emuplane.io/role-gateway":"true","app.kubernetes.io/part-of":"emuplane"}}}],"ports":[{"protocol":"TCP","port":4566}]},{"from":[{"podSelector":{"matchLabels":{"emuplane.io/role-bootstrap":"true","app.kubernetes.io/part-of":"emuplane"}}}],"ports":[{"protocol":"TCP","port":4566}]}]` |
 | `ministack.networkPolicy.egress` | `[{"ports":[{"protocol":"UDP","port":53},{"protocol":"TCP","port":53}]}]` |
 | `ministack.networkPolicy.cilium.policyType` | `"CiliumNetworkPolicy"` |
-| `ministack.networkPolicy.cilium.ingress` | `[{"fromEndpoints":[{"matchLabels":{"k8s:app.kubernetes.io/part-of":"emuplane","k8s:emuplane.io/role-gateway":"true"}}],"toPorts":[{"ports":[{"port":"4566","protocol":"TCP"}]}]},{"fromEndpoints":[{"matchLabels":{"k8s:app.kubernetes.io/part-of":"emuplane","k8s:emuplane.io/role-bootstrap":"true"}}],"toPorts":[{"ports":[{"port":"4566","protocol":"TCP"}]}]},{"fromEndpoints":[{"matchLabels":{"k8s:app.kubernetes.io/part-of":"emuplane","k8s:emuplane.io/role-console":"true"}}],"toPorts":[{"ports":[{"port":"4566","protocol":"TCP"}]}]}]` |
+| `ministack.networkPolicy.cilium.ingress` | `[{"fromEndpoints":[{"matchLabels":{"k8s:app.kubernetes.io/part-of":"emuplane","k8s:emuplane.io/role-gateway":"true"}}],"toPorts":[{"ports":[{"port":"4566","protocol":"TCP"}]}]},{"fromEndpoints":[{"matchLabels":{"k8s:app.kubernetes.io/part-of":"emuplane","k8s:emuplane.io/role-bootstrap":"true"}}],"toPorts":[{"ports":[{"port":"4566","protocol":"TCP"}]}]}]` |
 | `ministack.networkPolicy.cilium.egress` | `[{"toPorts":[{"ports":[{"port":"53","protocol":"UDP"},{"port":"53","protocol":"TCP"}]}]}]` |
 | `ministack.extraEnv` | `[]` |
 | `ministack.extraEnvFrom` | `[]` |

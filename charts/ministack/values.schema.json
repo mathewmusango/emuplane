@@ -303,10 +303,6 @@
                                   "default": "true",
                                   "type": "string"
                                 },
-                                "k8s:emuplane.io/role-console": {
-                                  "default": "true",
-                                  "type": "string"
-                                },
                                 "k8s:emuplane.io/role-gateway": {
                                   "default": "true",
                                   "type": "string"
@@ -404,10 +400,6 @@
                                   "type": "string"
                                 },
                                 "emuplane.io/role-bootstrap": {
-                                  "default": "true",
-                                  "type": "string"
-                                },
-                                "emuplane.io/role-console": {
                                   "default": "true",
                                   "type": "string"
                                 },

@@ -497,10 +497,9 @@ node-to-node hops; on one node, same-node pod traffic stays local.
 
 `global.networkPolicy.enabled` installs one policy per workload with a **default-deny**
 posture: both directions are isolated, so a direction with no rule is denied. The baseline
-allows DNS only; each workload adds what it needs — the console opens 4570, calls the
-gateway on 4571 and reads its own tables from the emulator on 4566, the gateway opens 4571
-and calls the emulator on 4566, and the bootstrap Job takes no inbound traffic and calls
-only the emulator. The same defaults render in either
+allows DNS only; each workload adds what it needs — the console opens 4570 and calls the
+gateway on 4571, the gateway opens 4571 and calls the emulator on 4566, and the bootstrap
+Job takes no inbound traffic and calls only the emulator. The same defaults render in either
 syntax: `provider: default` emits `networkPolicy.ingress`/`egress`, and `provider: cilium`
 emits the parallel `networkPolicy.cilium.ingress`/`egress` (`k8s:` selectors, `toPorts`,
 `toEndpoints`). Under `provider: cilium` the DNS rule is an L7 rule
@@ -510,9 +509,9 @@ never fills Cilium's FQDN cache, and the peer is dropped. When `global.mail.host
 the console's policy opens that relay on `global.mail.port` automatically: a `toFQDNs`
 rule under Cilium, and the same port under the default provider, which cannot match a
 hostname. No mail host means no rule. The emulator chart owns the other half: its `ministack.networkPolicy.ingress`
-defaults admit the control's gateway, bootstrap and console pods in the same namespace, in
-both provider shapes (the console reads the store directly). A split install adds the
-emulator's `namespaceSelector` to the gateway's, the bootstrap Job's and the console's
+defaults admit the control's gateway and bootstrap pods in the same namespace, in
+both provider shapes. A split install adds the
+emulator's `namespaceSelector` to the gateway's and the bootstrap Job's
 egress and the control's namespace to the emulator's ingress. Extend the
 baseline or a workload's rules to add traffic; commented examples sit beside the gateway
 block in `values.yaml`.
