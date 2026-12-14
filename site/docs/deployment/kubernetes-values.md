@@ -200,6 +200,7 @@ cluster or a node without AppArmor. `global.hostUsers` defaults to `false`; set 
 | Value | Default |
 | --- | --- |
 | `ministack.appArmorProfile` | `""` |
+| `ministack.hostUsers` | `true` |
 | `ministack.commonLabels` | `{}` |
 | `ministack.podLabels` | `{}` |
 | `ministack.imagePullSecrets` | `[]` |
@@ -222,7 +223,20 @@ cluster or a node without AppArmor. `global.hostUsers` defaults to `false`; set 
 | `ministack.ssl.secretName` | `""` |
 | `ministack.persistence.size` | `"2Gi"` |
 | `ministack.persistence.storageClass` | `""` |
+| `ministack.persistence.reclaimPolicy` | `"Retain"` |
+| `ministack.persistence.createStorageClass` | `false` |
+| `ministack.persistence.storageClassProvisioner` | `"rancher.io/local-path"` |
+| `ministack.persistence.retentionPolicy.whenDeleted` | `"Retain"` |
+| `ministack.persistence.retentionPolicy.whenScaled` | `"Retain"` |
 | `ministack.persistence.existingClaim` | `""` |
+| `ministack.persist.enabled` | `true` |
+| `ministack.persist.state.enabled` | `true` |
+| `ministack.persist.s3.enabled` | `true` |
+| `ministack.persist.rds.enabled` | `true` |
+| `ministack.persist.documentdb.enabled` | `true` |
+| `ministack.persist.dsql.enabled` | `true` |
+| `ministack.persist.mwaa.enabled` | `true` |
+| `ministack.persist.localstack.enabled` | `true` |
 | `ministack.resources.requests.cpu` | `"200m"` |
 | `ministack.resources.requests.memory` | `"256Mi"` |
 | `ministack.resources.limits.cpu` | `"1"` |
@@ -247,7 +261,7 @@ cluster or a node without AppArmor. `global.hostUsers` defaults to `false`; set 
 | `ministack.dind.image.repository` | `"docker"` |
 | `ministack.dind.image.tag` | `"27-dind"` |
 | `ministack.dind.storageDriver` | `""` |
-| `ministack.dind.persistence.enabled` | `false` |
+| `ministack.dind.persistence.enabled` | `true` |
 | `ministack.dind.persistence.size` | `"20Gi"` |
 | `ministack.dind.persistence.storageClass` | `""` |
 | `ministack.dind.persistence.existingClaim` | `""` |

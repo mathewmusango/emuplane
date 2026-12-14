@@ -4,6 +4,9 @@ ministack:
   appArmorProfile: ""
   # appArmorProfile: RuntimeDefault
 
+  # Pods run in their own user namespace when false; needs `dind` off and userns support.
+  hostUsers: true
+
   # Labels every resource carries, in addition to its own.
   commonLabels: {}
   # commonLabels:
@@ -118,12 +121,51 @@ ministack:
     secretName: ""
     # secretName: ministack-tls
 
+  # The emulator's claim (PVC) and the disk behind it (PV); both defaults keep data.
   persistence:
+    # The PVC's storage request; size it for what the emulator will hold.
     size: 2Gi
+    # Which class the claim uses: one named here, the chart-created one, or the cluster
+    # default when both this and `createStorageClass` are empty.
     storageClass: ""
     # storageClass: standard
+    # `Retain` keeps the PV, the disk, when its PVC is deleted; `Delete` wipes it.
+    reclaimPolicy: Retain
+    createStorageClass: false
+    # Provisioner the created class uses; required when `createStorageClass` is true.
+    storageClassProvisioner: rancher.io/local-path
+    # Keep the PVC on StatefulSet delete/scale-down; `reclaimPolicy` keeps the PV.
+    retentionPolicy:
+      whenDeleted: Retain
+      whenScaled: Retain
+    # Mount this existing PVC instead of creating one from the template.
     existingClaim: ""
     # existingClaim: ministack-data
+
+  # The emulator's persistence. Everything is on by default; the two directories sit
+  # under the `data` claim mounted at /var/lib/ministack.
+  persist:
+    # Master switch: false sets every flag below to "0".
+    enabled: true
+    # DynamoDB, SQS, SNS, IAM, Secrets and S3 metadata (the in-process store).
+    state:
+      enabled: true
+      # dir: /var/lib/ministack/state
+    # S3 object bytes, written through per object.
+    s3:
+      enabled: true
+      # dir: /var/lib/ministack/s3
+    # Container-backed services keep their named Docker volumes.
+    rds:
+      enabled: true
+    documentdb:
+      enabled: true
+    dsql:
+      enabled: true
+    mwaa:
+      enabled: true
+    localstack:
+      enabled: true
 
   resources:
     requests:
@@ -194,8 +236,9 @@ ministack:
       tag: 27-dind
     storageDriver: ""
     # storageDriver: vfs
+    # Persist nested containers (RDS/Postgres, ECS, EKS) under /var/lib/docker.
     persistence:
-      enabled: false
+      enabled: true
       size: 20Gi
       storageClass: ""
       # storageClass: standard

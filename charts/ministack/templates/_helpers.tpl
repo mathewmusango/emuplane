@@ -10,3 +10,13 @@ app.kubernetes.io/managed-by: Helm
 {{ toYaml . }}
 {{- end }}
 {{- end }}
+
+{{/* The StorageClass the claims use: an explicit class, else the chart-created retain class. */}}
+{{- define "ministack.storageClass" -}}
+{{- $p := (.Values.ministack | default dict).persistence | default dict -}}
+{{- if $p.storageClass -}}
+{{- $p.storageClass -}}
+{{- else if $p.createStorageClass -}}
+{{- printf "%s-%s-retain" .Release.Name .Release.Namespace -}}
+{{- end -}}
+{{- end }}
