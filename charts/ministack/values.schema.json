@@ -133,7 +133,7 @@
             "persistence": {
               "properties": {
                 "enabled": {
-                  "default": false,
+                  "default": true,
                   "type": "boolean"
                 },
                 "existingClaim": {
@@ -206,6 +206,10 @@
         },
         "extraEnvFrom": {
           "type": "array"
+        },
+        "hostUsers": {
+          "default": true,
+          "type": "boolean"
         },
         "image": {
           "properties": {
@@ -469,11 +473,104 @@
           },
           "type": "object"
         },
+        "persist": {
+          "properties": {
+            "documentdb": {
+              "properties": {
+                "enabled": {
+                  "default": true,
+                  "type": "boolean"
+                }
+              },
+              "type": "object"
+            },
+            "dsql": {
+              "properties": {
+                "enabled": {
+                  "default": true,
+                  "type": "boolean"
+                }
+              },
+              "type": "object"
+            },
+            "enabled": {
+              "default": true,
+              "type": "boolean"
+            },
+            "localstack": {
+              "properties": {
+                "enabled": {
+                  "default": true,
+                  "type": "boolean"
+                }
+              },
+              "type": "object"
+            },
+            "mwaa": {
+              "properties": {
+                "enabled": {
+                  "default": true,
+                  "type": "boolean"
+                }
+              },
+              "type": "object"
+            },
+            "rds": {
+              "properties": {
+                "enabled": {
+                  "default": true,
+                  "type": "boolean"
+                }
+              },
+              "type": "object"
+            },
+            "s3": {
+              "properties": {
+                "enabled": {
+                  "default": true,
+                  "type": "boolean"
+                }
+              },
+              "type": "object"
+            },
+            "state": {
+              "properties": {
+                "enabled": {
+                  "default": true,
+                  "type": "boolean"
+                }
+              },
+              "type": "object"
+            }
+          },
+          "type": "object"
+        },
         "persistence": {
           "properties": {
+            "createStorageClass": {
+              "default": false,
+              "type": "boolean"
+            },
             "existingClaim": {
               "default": "",
               "type": "string"
+            },
+            "reclaimPolicy": {
+              "default": "Retain",
+              "type": "string"
+            },
+            "retentionPolicy": {
+              "properties": {
+                "whenDeleted": {
+                  "default": "Retain",
+                  "type": "string"
+                },
+                "whenScaled": {
+                  "default": "Retain",
+                  "type": "string"
+                }
+              },
+              "type": "object"
             },
             "size": {
               "default": "2Gi",
@@ -481,6 +578,10 @@
             },
             "storageClass": {
               "default": "",
+              "type": "string"
+            },
+            "storageClassProvisioner": {
+              "default": "rancher.io/local-path",
               "type": "string"
             }
           },

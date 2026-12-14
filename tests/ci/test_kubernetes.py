@@ -1266,6 +1266,40 @@ def test_the_dind_sidecar_is_marked_on_the_pod():
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_ministack_persists_its_data_and_keeps_its_claim():
+    """The save flags default on and the PVC outlives the StatefulSet."""
+
+    def statefulset(*settings):
+        documents = _helm_template(MINISTACK, "ministack", "--namespace", "ministack", *settings)
+        return next(document for document in documents if document["kind"] == "StatefulSet")
+
+    default = statefulset()
+    pod = default["spec"]["template"]["spec"]
+    env = {item["name"]: item.get("value") for item in pod["containers"][0]["env"]}
+    assert env["PERSIST_STATE"] == "1"
+    assert env["STATE_DIR"] == "/var/lib/ministack/state"
+    assert env["S3_PERSIST"] == "1"
+    assert env["S3_DATA_DIR"] == "/var/lib/ministack/s3"
+    assert default["spec"]["persistentVolumeClaimRetentionPolicy"] == {
+        "whenDeleted": "Retain",
+        "whenScaled": "Retain",
+    }
+    assert default["spec"]["volumeClaimTemplates"][0]["metadata"]["name"] == "data"
+    # Host user namespace is the default; the knob opts into a namespace instead.
+    assert "hostUsers" not in pod
+    assert statefulset("--set", "ministack.hostUsers=false")["spec"]["template"]["spec"][
+        "hostUsers"
+    ] is False
+
+    # A privileged dind container cannot run in a user namespace.
+    dind = statefulset(
+        "--set", "ministack.dind.enabled=true",
+        "--set", "ministack.hostUsers=false",
+    )["spec"]["template"]["spec"]
+    assert "hostUsers" not in dind
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
 def test_ministack_service_is_cluster_ip_or_headless():
     """Headless by default; the chart offers no routable type."""
     chart = MINISTACK
