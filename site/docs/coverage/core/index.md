@@ -30,7 +30,7 @@ observability — the ones a stack is built on before anything else is called.
 | CloudWatch Metrics | 🔴 Not started | 🔴 Not started | 20 | 20 | 0 | [cloudwatch-metrics-coverage](../../reference/cloudwatch-metrics-coverage.md) |
 | Cost & Usage Reports | 🔴 Not started | 🔴 Not started | 7 | 7 | 0 | [cost-usage-reports-coverage](../../reference/cost-usage-reports-coverage.md) |
 | DynamoDB | 🟢 Complete | 🟢 Complete | 27 | 27 | 0 | [dynamodb-coverage](../../reference/dynamodb-coverage.md) |
-| DynamoDB Streams | 🔴 Not started | 🔴 Not started | 4 | 4 | 0 | [dynamodb-streams-coverage](../../reference/dynamodb-streams-coverage.md) |
+| DynamoDB Streams | 🟢 Complete | 🟢 Complete | 4 | 4 | 0 | [dynamodb-streams-coverage](../../reference/dynamodb-streams-coverage.md) |
 | ECS Container Credentials | 🔴 Not started | 🔴 Not started | 1 | 1 | 0 | [ecs-container-credentials-coverage](../../reference/ecs-container-credentials-coverage.md) |
 | ECS Task Metadata V4 | 🔴 Not started | 🔴 Not started | 4 | 4 | 0 | [ecs-task-metadata-coverage](../../reference/ecs-task-metadata-coverage.md) |
 | ELBv2 / ALB | 🔴 Not started | 🔴 Not started | 32 | 32 | 0 | [alb-coverage](../../reference/alb-coverage.md) |

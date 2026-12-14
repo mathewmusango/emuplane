@@ -6,8 +6,9 @@ title: DynamoDB Streams coverage
 Every DynamoDB Streams operation the emulator advertises, and what Emuplane does
 with it. The service reads the records the main DynamoDB service emits on every
 write that changes an item. It signs with the `dynamodb` credential scope and is
-told apart by the `DynamoDBStreams_20120810` target prefix. There is no console
-action.
+told apart by the `DynamoDBStreams_20120810` target prefix. There is no console page
+and none is planned: streams are read over the wire, so every row reads *not a
+console action* rather than a gap.
 
 A table gets one synthetic shard and no shard splitting. Iterator tokens are
 opaque and expire after 15 minutes, `GetRecords` stops at 1,000 records or 1 MB,
@@ -29,10 +30,10 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 - Operations with an emuplane test: **4**
 - Operations blocked on a dependant: **0**
 - Operations shown in the console: **0**
-- Operations that are not console actions: **0**
+- Operations that are not console actions: **4**
 - GET operations (Get/List/Head/Describe) shown in the console: **0** of **4**
 - Operations with no emuplane test: **0**
-- **Coverage journey**: GUI 🔴 Not started (0/4) · CLI 🔴 Not started (0/4)
+- **Coverage journey**: GUI 🟢 Complete (0/0) · CLI 🟢 Complete (4/4)
 
 - Group: **Core** · operations: **4** · Console actions: **0**
 
@@ -44,9 +45,9 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `ListStreams` | N/A | not yet | tests/control/test_dynamodb_streams_operations.py |
-| `DescribeStream` | N/A | not yet | tests/control/test_dynamodb_streams_operations.py |
-| `GetShardIterator` | N/A | not yet | tests/control/test_dynamodb_streams_operations.py |
-| `GetRecords` | N/A | not yet | tests/control/test_dynamodb_streams_operations.py |
+| `ListStreams` | N/A | not a console action (streams are read over the wire) | tests/control/test_dynamodb_streams_operations.py |
+| `DescribeStream` | N/A | not a console action (streams are read over the wire) | tests/control/test_dynamodb_streams_operations.py |
+| `GetShardIterator` | N/A | not a console action (streams are read over the wire) | tests/control/test_dynamodb_streams_operations.py |
+| `GetRecords` | N/A | not a console action (streams are read over the wire) | tests/control/test_dynamodb_streams_operations.py |
 
 <!-- coverage:end -->
