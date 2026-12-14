@@ -16,6 +16,7 @@ import Modal from '@cloudscape-design/components/modal'
 import Select from '@cloudscape-design/components/select'
 import SpaceBetween from '@cloudscape-design/components/space-between'
 import StatusIndicator from '@cloudscape-design/components/status-indicator'
+import Table from '@cloudscape-design/components/table'
 import Textarea from '@cloudscape-design/components/textarea'
 import { api } from '../api'
 import ConsoleTable from '../components/ConsoleTable'
@@ -109,6 +110,279 @@ function ErrorAlert({ error }) {
   return error ? <Alert type="error">{error}</Alert> : null
 }
 
+function policyProblem(raw) {
+  if (!String(raw || '').trim()) return 'Enter a policy document.'
+  let doc
+  try {
+    doc = JSON.parse(raw)
+  } catch (err) {
+    return `Invalid JSON: ${err.message}`
+  }
+  if (!doc || typeof doc !== 'object' || Array.isArray(doc)) {
+    return 'A policy document is a JSON object.'
+  }
+  if (!doc.Statement) return 'A policy document needs a Statement.'
+  return ''
+}
+
+function prettyDocument(raw) {
+  try {
+    return JSON.stringify(JSON.parse(raw), null, 2)
+  } catch {
+    return raw || ''
+  }
+}
+
+function AttachedPoliciesPanel({
+  attached,
+  allPolicies,
+  iam,
+  ownerParam,
+  ownerName,
+  attachOp,
+  detachOp,
+  busy,
+  setBusy,
+  onError,
+  onChanged,
+}) {
+  const [choice, setChoice] = useState(null)
+  const attachedArns = new Set(attached.map((policy) => policy.arn))
+  const options = allPolicies
+    .filter((policy) => !attachedArns.has(policy.arn))
+    .map((policy) => ({ label: policy.name, value: policy.arn, description: policy.arn }))
+
+  const run = async (operation, params) => {
+    setBusy(true)
+    onError('')
+    try {
+      await iam(operation, params)
+      setChoice(null)
+      await onChanged()
+    } catch (err) {
+      onError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Container header={<Header variant="h2" counter={`(${attached.length})`}>Attached policies</Header>}>
+      <SpaceBetween size="m">
+        {attached.length ? (
+          attached.map((policy) => (
+            <Box key={policy.arn}>
+              {policy.name}{' '}
+              <Box variant="small" color="text-status-inactive" display="inline">
+                {policy.arn}
+              </Box>{' '}
+              <Button
+                variant="inline-link"
+                disabled={busy}
+                onClick={() =>
+                  run(detachOp, { [ownerParam]: ownerName, PolicyArn: policy.arn })
+                }
+              >
+                Detach
+              </Button>
+            </Box>
+          ))
+        ) : (
+          <Box color="text-status-inactive">No attached policies.</Box>
+        )}
+        {options.length > 0 && (
+          <SpaceBetween direction="horizontal" size="xs">
+            <Select
+              selectedOption={choice}
+              onChange={({ detail }) => setChoice(detail.selectedOption)}
+              options={options}
+              placeholder="Select a policy"
+              filteringType="auto"
+              ariaLabel="Policy to attach"
+            />
+            <Button
+              disabled={!choice || busy}
+              loading={busy}
+              onClick={() =>
+                run(attachOp, { [ownerParam]: ownerName, PolicyArn: choice.value })
+              }
+            >
+              Attach policy
+            </Button>
+          </SpaceBetween>
+        )}
+      </SpaceBetween>
+    </Container>
+  )
+}
+
+function InlinePoliciesPanel({
+  names,
+  iam,
+  ownerParam,
+  ownerName,
+  getOp,
+  putOp,
+  deleteOp,
+  busy,
+  setBusy,
+  onError,
+  onChanged,
+}) {
+  const [editor, setEditor] = useState(null)
+  const [problem, setProblem] = useState('')
+
+  const openNew = () => {
+    setProblem('')
+    onError('')
+    setEditor({ existing: '', name: '', document: POLICY })
+  }
+
+  const openEdit = async (name) => {
+    setBusy(true)
+    setProblem('')
+    onError('')
+    try {
+      const doc = await iam(getOp, { [ownerParam]: ownerName, PolicyName: name })
+      setEditor({
+        existing: name,
+        name,
+        document: prettyDocument(documentText(text(doc, 'PolicyDocument'))),
+      })
+    } catch (err) {
+      onError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const save = async () => {
+    const invalid = policyProblem(editor.document)
+    if (invalid || !editor.name.trim()) {
+      setProblem(invalid || 'Enter a policy name.')
+      return
+    }
+    setBusy(true)
+    setProblem('')
+    onError('')
+    try {
+      await iam(putOp, {
+        [ownerParam]: ownerName,
+        PolicyName: editor.name.trim(),
+        PolicyDocument: editor.document,
+      })
+      setEditor(null)
+      await onChanged()
+    } catch (err) {
+      setProblem(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const remove = async (name) => {
+    setBusy(true)
+    onError('')
+    try {
+      await iam(deleteOp, { [ownerParam]: ownerName, PolicyName: name })
+      if (editor?.existing === name) setEditor(null)
+      await onChanged()
+    } catch (err) {
+      onError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const invalid = editor ? policyProblem(editor.document) : ''
+
+  return (
+    <Container
+      header={
+        <Header
+          variant="h2"
+          counter={`(${names.length})`}
+          actions={<Button onClick={openNew}>Add inline policy</Button>}
+        >
+          Inline policies
+        </Header>
+      }
+    >
+      <SpaceBetween size="m">
+        {names.length ? (
+          names.map((name) => (
+            <Box key={name}>
+              {name}{' '}
+              <Button variant="inline-link" disabled={busy} onClick={() => openEdit(name)}>
+                Edit
+              </Button>{' '}
+              <Button variant="inline-link" disabled={busy} onClick={() => remove(name)}>
+                Delete
+              </Button>
+            </Box>
+          ))
+        ) : (
+          <Box color="text-status-inactive">No inline policies.</Box>
+        )}
+        {editor && (
+          <Container
+            header={
+              <Header variant="h3">
+                {editor.existing ? `Edit ${editor.existing}` : 'New inline policy'}
+              </Header>
+            }
+          >
+            <SpaceBetween size="m">
+              <FormField label="Policy name" constraintText="Required">
+                <Input
+                  value={editor.name}
+                  disabled={Boolean(editor.existing)}
+                  onChange={({ detail }) =>
+                    setEditor((current) => ({ ...current, name: detail.value }))
+                  }
+                />
+              </FormField>
+              <FormField
+                label="Policy document (JSON)"
+                errorText={invalid}
+                constraintText="Version and Statement are required."
+              >
+                <Textarea
+                  rows={10}
+                  value={editor.document}
+                  onChange={({ detail }) =>
+                    setEditor((current) => ({ ...current, document: detail.value }))
+                  }
+                />
+              </FormField>
+              {problem && <Alert type="error">{problem}</Alert>}
+              <SpaceBetween direction="horizontal" size="xs">
+                <Button
+                  variant="link"
+                  onClick={() => {
+                    setEditor(null)
+                    setProblem('')
+                  }}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  variant="primary"
+                  loading={busy}
+                  disabled={Boolean(invalid) || !editor.name.trim()}
+                  onClick={save}
+                >
+                  Save policy
+                </Button>
+              </SpaceBetween>
+            </SpaceBetween>
+          </Container>
+        )}
+      </SpaceBetween>
+    </Container>
+  )
+}
+
 function useIam() {
   const { account, region } = useSession()
   return useCallback(
@@ -133,13 +407,32 @@ function Users() {
   const [busy, setBusy] = useState(false)
   const [confirm, setConfirm] = useState(null)
   const [detail, setDetail] = useState(null)
+  const [detailBusy, setDetailBusy] = useState(false)
+  const [detailError, setDetailError] = useState('')
+  const [allGroups, setAllGroups] = useState([])
+  const [allPolicies, setAllPolicies] = useState([])
+  const [groupChoice, setGroupChoice] = useState(null)
   const [passwordFor, setPasswordFor] = useState(null)
   const [password, setPassword] = useState('')
 
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const [doc, accounts] = await Promise.all([iam('list-users'), api.users()])
+      const [doc, accounts, groupsDoc, policiesDoc] = await Promise.all([
+        iam('list-users'),
+        api.users(),
+        iam('list-groups').catch(() => null),
+        iam('list-policies').catch(() => null),
+      ])
+      setAllGroups(column(groupsDoc, 'Groups', 'GroupName'))
+      setAllPolicies(
+        members(policiesDoc, 'Policies')
+          .map((policy) => ({
+            name: text(policy, 'PolicyName'),
+            arn: text(policy, 'Arn'),
+          }))
+          .filter((policy) => policy.arn),
+      )
       const principals = (
         accounts.find((entry) => entry.account_id === account)?.users || []
       ).filter((user) => user.role !== 'root')
@@ -235,32 +528,90 @@ function Users() {
     }
   }
 
+  const loadDetail = useCallback(
+    async (row) => {
+      setDetailBusy(true)
+      try {
+        const [groups, attached, inline, keys] = await Promise.all([
+          iam('list-groups-for-user', { UserName: row.name }).catch(() => null),
+          iam('list-attached-user-policies', { UserName: row.name }).catch(() => null),
+          iam('list-user-policies', { UserName: row.name }).catch(() => null),
+          iam('list-access-keys', { UserName: row.name }).catch(() => null),
+        ])
+        setDetail({
+          row,
+          loading: false,
+          groups: column(groups, 'Groups', 'GroupName'),
+          attached: members(attached, 'AttachedPolicies')
+            .map((policy) => ({
+              name: text(policy, 'PolicyName'),
+              arn: text(policy, 'PolicyArn'),
+            }))
+            .filter((policy) => policy.arn),
+          inline: values(inline, 'PolicyNames'),
+          keys: members(keys, 'AccessKeyMetadata').map((key) => ({
+            id: text(key, 'AccessKeyId'),
+            status: text(key, 'Status'),
+          })),
+        })
+        setDetailError('')
+      } catch (err) {
+        setDetailError(err.message)
+      } finally {
+        setDetailBusy(false)
+      }
+    },
+    [iam],
+  )
+
   const openDetail = async (row) => {
     setDetail({ row, loading: true })
+    setDetailError('')
+    setGroupChoice(null)
+    await loadDetail(row)
+  }
+
+  const addToGroup = async () => {
+    if (!detail || !groupChoice?.value) return
+    setDetailBusy(true)
+    setDetailError('')
     try {
-      const [groups, attached, inline, keys] = await Promise.all([
-        iam('list-groups-for-user', { UserName: row.name }).catch(() => null),
-        iam('list-attached-user-policies', { UserName: row.name }).catch(() => null),
-        iam('list-user-policies', { UserName: row.name }).catch(() => null),
-        iam('list-access-keys', { UserName: row.name }).catch(() => null),
-      ])
-      setDetail({
-        row,
-        loading: false,
-        groups: column(groups, 'Groups', 'GroupName'),
-        attached: column(attached, 'AttachedPolicies', 'PolicyName'),
-        inline: values(inline, 'PolicyNames'),
-        keys: members(keys, 'AccessKeyMetadata').map((key) => ({
-          id: text(key, 'AccessKeyId'),
-          status: text(key, 'Status'),
-        })),
+      await iam('add-user-to-group', {
+        GroupName: groupChoice.value,
+        UserName: detail.row.name,
       })
+      setGroupChoice(null)
+      await loadDetail(detail.row)
+      await load()
     } catch (err) {
-      setDetail({ row, loading: false, error: err.message })
+      setDetailError(err.message)
+    } finally {
+      setDetailBusy(false)
+    }
+  }
+
+  const leaveGroup = async (groupName) => {
+    if (!detail) return
+    setDetailBusy(true)
+    setDetailError('')
+    try {
+      await iam('remove-user-from-group', {
+        GroupName: groupName,
+        UserName: detail.row.name,
+      })
+      await loadDetail(detail.row)
+      await load()
+    } catch (err) {
+      setDetailError(err.message)
+    } finally {
+      setDetailBusy(false)
     }
   }
 
   const item = selected[0]
+  const missingGroups = detail
+    ? allGroups.filter((group) => !(detail.groups || []).includes(group))
+    : []
 
   return (
     <Page
@@ -459,10 +810,9 @@ function Users() {
       >
         {!detail ? null : detail.loading ? (
           <Box>Reading the user's details…</Box>
-        ) : detail.error ? (
-          <Alert type="error">{detail.error}</Alert>
         ) : (
-          <SpaceBetween size="m">
+          <SpaceBetween size="l">
+            <ErrorAlert error={detailError} />
             <ColumnLayout columns={3} variant="text-grid">
               <div>
                 <Box variant="awsui-key-label">Path</Box>
@@ -477,26 +827,84 @@ function Users() {
                 <Box>{detail.row.console ? 'Console principal' : 'Outside Emuplane'}</Box>
               </div>
             </ColumnLayout>
-            <div>
-              <Box variant="awsui-key-label">Groups</Box>
-              <Box>{detail.groups?.join(', ') || '—'}</Box>
-            </div>
-            <div>
-              <Box variant="awsui-key-label">Attached policies</Box>
-              <Box>{detail.attached?.join(', ') || '—'}</Box>
-            </div>
-            <div>
-              <Box variant="awsui-key-label">Inline policies</Box>
-              <Box>{detail.inline?.join(', ') || '—'}</Box>
-            </div>
-            <div>
-              <Box variant="awsui-key-label">Access keys</Box>
+            <Container header={<Header variant="h2" counter={`(${detail.groups?.length || 0})`}>Groups</Header>}>
+              <SpaceBetween size="m">
+                {detail.groups?.length ? (
+                  detail.groups.map((group) => (
+                    <Box key={group}>
+                      {group}{' '}
+                      <Button
+                        variant="inline-link"
+                        disabled={detailBusy}
+                        onClick={() => leaveGroup(group)}
+                      >
+                        Remove
+                      </Button>
+                    </Box>
+                  ))
+                ) : (
+                  <Box color="text-status-inactive">This user is not in a group.</Box>
+                )}
+                {missingGroups.length > 0 && (
+                  <SpaceBetween direction="horizontal" size="xs">
+                    <Select
+                      selectedOption={groupChoice}
+                      onChange={({ detail: change }) => setGroupChoice(change.selectedOption)}
+                      options={missingGroups.map((group) => ({ label: group, value: group }))}
+                      placeholder="Select a group"
+                      filteringType="auto"
+                      ariaLabel="Group to join"
+                    />
+                    <Button
+                      disabled={!groupChoice || detailBusy}
+                      loading={detailBusy}
+                      onClick={addToGroup}
+                    >
+                      Add to group
+                    </Button>
+                  </SpaceBetween>
+                )}
+              </SpaceBetween>
+            </Container>
+            <AttachedPoliciesPanel
+              attached={detail.attached || []}
+              allPolicies={allPolicies}
+              iam={iam}
+              ownerParam="UserName"
+              ownerName={detail.row.name}
+              attachOp="attach-user-policy"
+              detachOp="detach-user-policy"
+              busy={detailBusy}
+              setBusy={setDetailBusy}
+              onError={setDetailError}
+              onChanged={async () => {
+                await loadDetail(detail.row)
+                await load()
+              }}
+            />
+            <InlinePoliciesPanel
+              names={detail.inline || []}
+              iam={iam}
+              ownerParam="UserName"
+              ownerName={detail.row.name}
+              getOp="get-user-policy"
+              putOp="put-user-policy"
+              deleteOp="delete-user-policy"
+              busy={detailBusy}
+              setBusy={setDetailBusy}
+              onError={setDetailError}
+              onChanged={async () => {
+                await loadDetail(detail.row)
+                await load()
+              }}
+            />
+            <Container header={<Header variant="h2">Access keys</Header>}>
               <Box>
                 {detail.keys?.length
                   ? detail.keys.map((key) => `${key.id} (${key.status})`).join(', ')
-                  : '—'}
+                  : 'No access keys.'}
               </Box>
-            </div>
+            </Container>
           </SpaceBetween>
         )}
       </Modal>
@@ -518,15 +926,39 @@ function Groups() {
   const [form, setForm] = useState(EMPTY_GROUP)
   const [busy, setBusy] = useState(false)
   const [confirm, setConfirm] = useState(null)
+  const [detail, setDetail] = useState(null)
+  const [detailBusy, setDetailBusy] = useState(false)
+  const [detailError, setDetailError] = useState('')
+  const [allUsers, setAllUsers] = useState([])
+  const [allPolicies, setAllPolicies] = useState([])
+  const [memberChoice, setMemberChoice] = useState([])
 
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const doc = await iam('list-groups')
+      const [doc, usersDoc, policiesDoc] = await Promise.all([
+        iam('list-groups'),
+        iam('list-users').catch(() => null),
+        iam('list-policies').catch(() => null),
+      ])
+      setAllUsers(
+        members(usersDoc, 'Users')
+          .map((user) => text(user, 'UserName'))
+          .filter(Boolean)
+          .sort((a, b) => a.localeCompare(b)),
+      )
+      setAllPolicies(
+        members(policiesDoc, 'Policies')
+          .map((policy) => ({
+            name: text(policy, 'PolicyName'),
+            arn: text(policy, 'Arn'),
+          }))
+          .filter((policy) => policy.arn),
+      )
       const listed = await Promise.all(
         members(doc, 'Groups').map(async (group) => {
           const name = text(group, 'GroupName')
-          const [detail, attached, inline] = await Promise.all([
+          const [groupDoc, attached, inline] = await Promise.all([
             iam('get-group', { GroupName: name }).catch(() => null),
             iam('list-attached-group-policies', { GroupName: name }).catch(() => null),
             iam('list-group-policies', { GroupName: name }).catch(() => null),
@@ -535,7 +967,7 @@ function Groups() {
             name,
             path: text(group, 'Path') || '/',
             created: text(group, 'CreateDate'),
-            users: members(detail, 'Users').length,
+            users: members(groupDoc, 'Users').length,
             policies:
               members(attached, 'AttachedPolicies').length +
               members(inline, 'PolicyNames').length,
@@ -585,7 +1017,94 @@ function Groups() {
     }
   }
 
+  const loadDetail = useCallback(
+    async (row) => {
+      setDetailBusy(true)
+      try {
+        const [groupDoc, attached, inline] = await Promise.all([
+          iam('get-group', { GroupName: row.name }),
+          iam('list-attached-group-policies', { GroupName: row.name }),
+          iam('list-group-policies', { GroupName: row.name }),
+        ])
+        setDetail({
+          row,
+          loading: false,
+          arn: text(groupDoc, 'Arn'),
+          path: text(groupDoc, 'Path') || row.path,
+          created: text(groupDoc, 'CreateDate') || row.created,
+          users: members(groupDoc, 'Users')
+            .map((user) => text(user, 'UserName'))
+            .filter(Boolean),
+          attached: members(attached, 'AttachedPolicies')
+            .map((policy) => ({
+              name: text(policy, 'PolicyName'),
+              arn: text(policy, 'PolicyArn'),
+            }))
+            .filter((policy) => policy.arn),
+          inline: values(inline, 'PolicyNames'),
+        })
+        setDetailError('')
+      } catch (err) {
+        setDetailError(err.message)
+      } finally {
+        setDetailBusy(false)
+      }
+    },
+    [iam],
+  )
+
+  const openDetail = async (row) => {
+    setDetail({ row, loading: true })
+    setDetailError('')
+    setMemberChoice([])
+    await loadDetail(row)
+  }
+
+  const addMembers = async () => {
+    if (!detail || !memberChoice.length) return
+    setDetailBusy(true)
+    setDetailError('')
+    try {
+      for (const member of memberChoice) {
+        await iam('add-user-to-group', {
+          GroupName: detail.row.name,
+          UserName: member.name,
+        })
+      }
+      setMemberChoice([])
+      await loadDetail(detail.row)
+      await load()
+    } catch (err) {
+      setDetailError(err.message)
+    } finally {
+      setDetailBusy(false)
+    }
+  }
+
+  const removeMember = async (userName) => {
+    if (!detail) return
+    setDetailBusy(true)
+    setDetailError('')
+    try {
+      await iam('remove-user-from-group', {
+        GroupName: detail.row.name,
+        UserName: userName,
+      })
+      await loadDetail(detail.row)
+      await load()
+    } catch (err) {
+      setDetailError(err.message)
+    } finally {
+      setDetailBusy(false)
+    }
+  }
+
   const item = selected[0]
+  const availableUsers = detail
+    ? allUsers
+        .filter((name) => !(detail.users || []).includes(name))
+        .map((name) => ({ name }))
+    : []
 
   return (
     <Page
@@ -618,7 +1137,17 @@ function Groups() {
         selectedItems={selected}
         onSelectionChange={({ detail: change }) => setSelected(change.selectedItems)}
         columnDefinitions={[
-          { id: 'name', header: 'Group name', alwaysVisible: true, cell: (row) => row.name, sortingField: 'name' },
+          {
+            id: 'name',
+            header: 'Group name',
+            alwaysVisible: true,
+            cell: (row) => (
+              <Button variant="link" onClick={() => openDetail(row)}>
+                {row.name}
+              </Button>
+            ),
+            sortingField: 'name',
+          },
           { id: 'path', header: 'Path', cell: (row) => row.path, width: 140 },
           { id: 'users', header: 'Users', cell: (row) => row.users, width: 100 },
           { id: 'policies', header: 'Policies', cell: (row) => row.policies, width: 110 },
@@ -689,6 +1218,133 @@ function Groups() {
           This deletes <strong>{confirm?.name}</strong> and its inline policies. Its
           members keep their own identities.
         </Box>
+      </Modal>
+
+      <Modal
+        visible={Boolean(detail)}
+        onDismiss={() => setDetail(null)}
+        header={`Group ${detail?.row?.name || ''}`}
+        size="large"
+        footer={
+          <Box float="right">
+            <Button onClick={() => setDetail(null)}>Close</Button>
+          </Box>
+        }
+      >
+        {!detail ? null : detail.loading ? (
+          <Box>Reading the group's details…</Box>
+        ) : (
+          <SpaceBetween size="l">
+            <ErrorAlert error={detailError} />
+            <ColumnLayout columns={2} variant="text-grid">
+              <div>
+                <Box variant="awsui-key-label">Path</Box>
+                <Box>{detail.path || '/'}</Box>
+              </div>
+              <div>
+                <Box variant="awsui-key-label">Created</Box>
+                <Box>{detail.created || '—'}</Box>
+              </div>
+            </ColumnLayout>
+            {detail.arn && (
+              <div>
+                <Box variant="awsui-key-label">Group ARN</Box>
+                <Box>{detail.arn}</Box>
+              </div>
+            )}
+            <Container
+              header={
+                <Header variant="h2" counter={`(${detail.users?.length || 0})`}>
+                  Users
+                </Header>
+              }
+            >
+              <SpaceBetween size="m">
+                {detail.users?.length ? (
+                  detail.users.map((name) => (
+                    <Box key={name}>
+                      {name}{' '}
+                      <Button
+                        variant="inline-link"
+                        disabled={detailBusy}
+                        onClick={() => removeMember(name)}
+                      >
+                        Remove
+                      </Button>
+                    </Box>
+                  ))
+                ) : (
+                  <Box color="text-status-inactive">No users in this group.</Box>
+                )}
+                {availableUsers.length > 0 ? (
+                  <SpaceBetween size="s">
+                    <Header variant="h3">Add users</Header>
+                    <Table
+                      items={availableUsers}
+                      selectionType="multi"
+                      selectedItems={memberChoice}
+                      onSelectionChange={({ detail: change }) =>
+                        setMemberChoice(change.selectedItems)
+                      }
+                      trackBy="name"
+                      ariaLabels={{
+                        tableLabel: 'Users not in this group',
+                        selectionGroup: 'Select users to add',
+                      }}
+                      columnDefinitions={[
+                        { id: 'name', header: 'User name', cell: (row) => row.name },
+                      ]}
+                      empty={<Box>Every user is already in this group.</Box>}
+                      variant="embedded"
+                    />
+                    <Button
+                      variant="primary"
+                      disabled={!memberChoice.length || detailBusy}
+                      loading={detailBusy}
+                      onClick={addMembers}
+                    >
+                      Add selected users
+                    </Button>
+                  </SpaceBetween>
+                ) : (
+                  <Box color="text-status-inactive">Every user is already in this group.</Box>
+                )}
+              </SpaceBetween>
+            </Container>
+            <AttachedPoliciesPanel
+              attached={detail.attached || []}
+              allPolicies={allPolicies}
+              iam={iam}
+              ownerParam="GroupName"
+              ownerName={detail.row.name}
+              attachOp="attach-group-policy"
+              detachOp="detach-group-policy"
+              busy={detailBusy}
+              setBusy={setDetailBusy}
+              onError={setDetailError}
+              onChanged={async () => {
+                await loadDetail(detail.row)
+                await load()
+              }}
+            />
+            <InlinePoliciesPanel
+              names={detail.inline || []}
+              iam={iam}
+              ownerParam="GroupName"
+              ownerName={detail.row.name}
+              getOp="get-group-policy"
+              putOp="put-group-policy"
+              deleteOp="delete-group-policy"
+              busy={detailBusy}
+              setBusy={setDetailBusy}
+              onError={setDetailError}
+              onChanged={async () => {
+                await loadDetail(detail.row)
+                await load()
+              }}
+            />
+          </SpaceBetween>
+        )}
       </Modal>
     </Page>
   )

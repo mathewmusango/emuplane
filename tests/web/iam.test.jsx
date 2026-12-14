@@ -2,6 +2,7 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import IAMSection from '../../web/src/pages/IAMSection'
 import { META, installFetch, renderAt } from './fixtures'
 
@@ -30,7 +31,9 @@ const XML = {
     <member><UserName>mpeter</UserName><Path>/</Path><CreateDate>2026-01-01T00:00:00Z</CreateDate></member>
     <member><UserName>readonly</UserName><Path>/team/</Path><CreateDate>2026-02-01T00:00:00Z</CreateDate></member>
   </Users></ListUsersResult></ListUsersResponse>`,
-  'list-groups-for-user': '<ListGroupsForUserResponse><ListGroupsForUserResult><Groups></Groups></ListGroupsForUserResult></ListGroupsForUserResponse>',
+  'list-groups-for-user': `<ListGroupsForUserResponse><ListGroupsForUserResult><Groups>
+    <member><GroupName>platform</GroupName></member>
+  </Groups></ListGroupsForUserResult></ListGroupsForUserResponse>`,
   'list-mfa-devices': '<ListMFADevicesResponse><ListMFADevicesResult><MFADevices></MFADevices></ListMFADevicesResult></ListMFADevicesResponse>',
   'create-user': '<CreateUserResponse/>',
   'create-virtual-mfa-device': `<CreateVirtualMFADeviceResponse><CreateVirtualMFADeviceResult>
@@ -41,14 +44,23 @@ const XML = {
   'create-account-alias': '<CreateAccountAliasResponse/>',
   'delete-account-alias': '<DeleteAccountAliasResponse/>',
   'list-access-keys': '<ListAccessKeysResponse><ListAccessKeysResult><AccessKeyMetadata></AccessKeyMetadata></ListAccessKeysResult></ListAccessKeysResponse>',
-  'list-attached-user-policies': '<ListAttachedUserPoliciesResponse><ListAttachedUserPoliciesResult><AttachedPolicies></AttachedPolicies></ListAttachedUserPoliciesResult></ListAttachedUserPoliciesResponse>',
+  'list-attached-user-policies': `<ListAttachedUserPoliciesResponse><ListAttachedUserPoliciesResult><AttachedPolicies>
+    <member><PolicyName>read-logs</PolicyName><PolicyArn>arn:aws:iam::111111111111:policy/read-logs</PolicyArn></member>
+  </AttachedPolicies></ListAttachedUserPoliciesResult></ListAttachedUserPoliciesResponse>`,
   'list-user-policies': '<ListUserPoliciesResponse><ListUserPoliciesResult><PolicyNames></PolicyNames></ListUserPoliciesResult></ListUserPoliciesResponse>',
   'list-groups': `<ListGroupsResponse><ListGroupsResult><Groups>
     <member><GroupName>platform</GroupName><Path>/</Path><CreateDate>2026-01-02T00:00:00Z</CreateDate></member>
+    <member><GroupName>readers</GroupName><Path>/</Path><CreateDate>2026-01-03T00:00:00Z</CreateDate></member>
   </Groups></ListGroupsResult></ListGroupsResponse>`,
-  'get-group': '<GetGroupResponse><GetGroupResult><Group><GroupName>platform</GroupName></Group><Users></Users></GetGroupResult></GetGroupResponse>',
+  'get-group': `<GetGroupResponse><GetGroupResult>
+    <Group><GroupName>platform</GroupName><Path>/</Path><CreateDate>2026-01-02T00:00:00Z</CreateDate><Arn>arn:aws:iam::111111111111:group/platform</Arn></Group>
+    <Users><member><UserName>mpeter</UserName></member></Users>
+  </GetGroupResult></GetGroupResponse>`,
+  'get-group-policy': `<GetGroupPolicyResponse><GetGroupPolicyResult>
+    <PolicyDocument>${encodeURIComponent(JSON.stringify({ Version: '2012-10-17', Statement: [{ Effect: 'Allow', Action: 's3:GetObject', Resource: '*' }] }))}</PolicyDocument>
+  </GetGroupPolicyResult></GetGroupPolicyResponse>`,
   'list-attached-group-policies': '<ListAttachedGroupPoliciesResponse><ListAttachedGroupPoliciesResult><AttachedPolicies></AttachedPolicies></ListAttachedGroupPoliciesResult></ListAttachedGroupPoliciesResponse>',
-  'list-group-policies': '<ListGroupPoliciesResponse><ListGroupPoliciesResult><PolicyNames></PolicyNames></ListGroupPoliciesResult></ListGroupPoliciesResponse>',
+  'list-group-policies': '<ListGroupPoliciesResponse><ListGroupPoliciesResult><PolicyNames><member>read-bucket</member></PolicyNames></ListGroupPoliciesResult></ListGroupPoliciesResponse>',
   'list-roles': `<ListRolesResponse><ListRolesResult><Roles>
     <member><RoleName>metrics-reader</RoleName><Path>/</Path><CreateDate>2026-01-03T00:00:00Z</CreateDate><MaxSessionDuration>3600</MaxSessionDuration><AssumeRolePolicyDocument>${trust}</AssumeRolePolicyDocument></member>
   </Roles></ListRolesResult></ListRolesResponse>`,
@@ -334,5 +346,118 @@ describe('IAM entities', () => {
       )
     })
     expect(await screen.findByText('Generated 2026-11-22T12:00:00Z.')).toBeTruthy()
+  })
+
+  it('adds a user to another group and manages policies from the user details', async () => {
+    const user = userEvent.setup()
+    renderAt(<IAMSection section="users" />, ['/iam/users'])
+
+    await user.click(await screen.findByRole('button', { name: 'mpeter' }))
+    const dialog = await screen.findByRole('dialog', { name: 'User mpeter' })
+    expect(await within(dialog).findByText('read-logs')).toBeTruthy()
+
+    await user.click(within(dialog).getByRole('button', { name: 'Remove' }))
+    await waitFor(() =>
+      expect(
+        execBodies.some(
+          (body) =>
+            body.operation === 'remove-user-from-group' &&
+            body.params.GroupName === 'platform' &&
+            body.params.UserName === 'mpeter',
+        ),
+      ).toBe(true),
+    )
+
+    await user.click(within(dialog).getByRole('button', { name: 'Detach' }))
+    await waitFor(() =>
+      expect(
+        execBodies.some(
+          (body) =>
+            body.operation === 'detach-user-policy' &&
+            body.params.PolicyArn === 'arn:aws:iam::111111111111:policy/read-logs',
+        ),
+      ).toBe(true),
+    )
+
+    const trigger = (await within(dialog).findAllByRole('button')).find(
+      (button) => button.textContent.trim() === 'Select a group',
+    )
+    await user.click(trigger)
+    await user.click(await screen.findByRole('option', { name: 'readers' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Add to group' }))
+    await waitFor(() =>
+      expect(
+        execBodies.some(
+          (body) =>
+            body.operation === 'add-user-to-group' &&
+            body.params.GroupName === 'readers' &&
+            body.params.UserName === 'mpeter',
+        ),
+      ).toBe(true),
+    )
+  })
+
+  it('manages group members and inline policies from the group details', async () => {
+    const user = userEvent.setup()
+    renderAt(<IAMSection section="groups" />, ['/iam/groups'])
+
+    await user.click(await screen.findByRole('button', { name: 'platform' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Group platform' })
+    expect(await within(dialog).findByText('read-bucket')).toBeTruthy()
+
+    await user.click(within(dialog).getByRole('button', { name: 'Remove' }))
+    await waitFor(() =>
+      expect(
+        execBodies.some(
+          (body) =>
+            body.operation === 'remove-user-from-group' &&
+            body.params.GroupName === 'platform' &&
+            body.params.UserName === 'mpeter',
+        ),
+      ).toBe(true),
+    )
+
+    const row = within(dialog).getByText('readonly').closest('tr')
+    await user.click(within(row).getByRole('checkbox'))
+    await user.click(within(dialog).getByRole('button', { name: 'Add selected users' }))
+    await waitFor(() =>
+      expect(
+        execBodies.some(
+          (body) =>
+            body.operation === 'add-user-to-group' &&
+            body.params.GroupName === 'platform' &&
+            body.params.UserName === 'readonly',
+        ),
+      ).toBe(true),
+    )
+
+    await user.click(within(dialog).getByRole('button', { name: 'Add inline policy' }))
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Policy name' }), {
+      target: { value: 'deny-all' },
+    })
+    const documentBox = within(dialog).getByRole('textbox', {
+      name: 'Policy document (JSON)',
+    })
+    fireEvent.change(documentBox, { target: { value: '{not json' } })
+    expect(await within(dialog).findByText(/Invalid JSON/)).toBeTruthy()
+    expect(within(dialog).getByRole('button', { name: 'Save policy' }).disabled).toBe(true)
+
+    fireEvent.change(documentBox, {
+      target: {
+        value: JSON.stringify({
+          Version: '2012-10-17',
+          Statement: [{ Effect: 'Deny', Action: 's3:*', Resource: '*' }],
+        }),
+      },
+    })
+    await user.click(within(dialog).getByRole('button', { name: 'Save policy' }))
+    await waitFor(() =>
+      expect(
+        execBodies.some(
+          (body) =>
+            body.operation === 'put-group-policy' && body.params.PolicyName === 'deny-all',
+        ),
+      ).toBe(true),
+    )
   })
 })
