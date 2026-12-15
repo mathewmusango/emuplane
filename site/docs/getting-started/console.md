@@ -7,20 +7,19 @@ The console is the reason Emuplane exists: every claim it makes is backed by a
 read the console can actually perform. A page that cannot read something says so
 instead of showing an empty table.
 
-![The console home page: recently visited services, the welcome panel, usage and the two endpoints](/img/console/console-home.png)
+<Figure
+  src="/img/console/console-home.png"
+  alt="The console home page: recently visited services, the welcome panel, usage and the two endpoints"
+  caption="Home: the account's work — recently visited services, the welcome panel, usage and the two endpoints."
+/>
 
 ## The frame
 
-- **Region menu** (top bar) — sets the region every page acts in, and follows
-  into the URL, so a page you can see is a page you can bookmark.
-- **Navigation** — services down the side, and only those with a page behind them:
-  S3 and its sub-pages, IAM's, ECR's, Lambda's and CloudWatch Logs' own console
-  sections, and the resource list every other service opens. A name with nothing
-  behind it is not offered. The
-  request inspector has no entry; its page is `/console/traffic`.
-- **Account menu** — the signed-in account's ID, name and alias, links to Account,
-  Organization (the About page) and Security credentials, multi-session switching,
-  and Sign out.
+| Part | What it does |
+| --- | --- |
+| **Region menu** (top bar) | Sets the region every page acts in, and follows into the URL, so a page you can see is a page you can bookmark. |
+| **Navigation** | Services down the side, and only those with a page behind them: S3 and its sub-pages, IAM's, ECR's, Lambda's and CloudWatch Logs' own console sections, and the resource list every other service opens. A name with nothing behind it is not offered. The request inspector has no entry; its page is `/console/traffic`. |
+| **Account menu** | The signed-in account's ID, name and alias, links to Account, Organization (the About page) and Security credentials, multi-session switching, and Sign out. |
 
 ## The menu is a short list, not an inventory
 
@@ -30,7 +29,7 @@ An entry is a promise that something is behind it, so two things earn one: an
 pages of its own. A name that opens a
 page which redirects straight back to All services is worse than no name at all, so
 the services Emuplane has not built for are reachable over the wire only. The
-[coverage pages](/docs/reference/) record what each of them answers.
+[coverage pages](../reference/index.md) record what each of them answers.
 
 That leaves fifteen entries. Each opens a **resource list** the console reads —
 buckets, instances, queues, functions, users, repositories, log groups, and so on,
@@ -49,13 +48,11 @@ page. It changes nothing about the menu: it is the inventory the short list is d
 from, and the place to check whether a service the menu leaves out has a page or a
 test before asking for one.
 
-![All services: the fifteen entries, each with an official mark](/img/services-menu.png)
-
-<figure>
-  <figcaption>Fifteen entries, grouped by kind. Each one has an official mark and a
-  page behind it; a service the emulator answers but Emuplane has not built for is
-  not offered here.</figcaption>
-</figure>
+<Figure
+  src="/img/services-menu.png"
+  alt="All services: the fifteen entries, each with an official mark"
+  caption="Fifteen entries, grouped by kind. Each one has an official mark and a page behind it; a service the emulator answers but Emuplane has not built for is not offered here."
+/>
 
 ```mermaid
 flowchart TB
@@ -82,13 +79,11 @@ are answering, how long the control plane has been up, and the addresses it serv
 Home deliberately carries none of that — it is about the account's work, not about
 the process serving it.
 
-![The Account page: Account details, Contact information and the emulator's regions](/img/console/account.png)
-
-<figure>
-  <figcaption>Billing and Cost Management › Account: the name, contact block and
-  colour are Emuplane's and editable by the account root; the regions are the
-  account's opt-in list, and **Close account** schedules the deletion.</figcaption>
-</figure>
+<Figure
+  src="/img/console/account.png"
+  alt="The Account page: Account details, Contact information and the emulator's regions"
+  caption="Billing and Cost Management › Account: the name, contact block and colour are Emuplane's and editable by the account root; the regions are the account's opt-in list, and Close account schedules the deletion."
+/>
 
 ## Request inspector
 
@@ -110,9 +105,27 @@ account's traffic; the deployment's bearer token is the one caller that reads ev
 account. The emulator's own internal calls never pass the gateway, so they are not
 in the list.
 
-## S3
+## Built-out service pages
 
-![The buckets page: every bucket in the account, each row carrying its own region](/img/console/buckets.png)
+Six services have purpose-built pages and actions of their own; every other entry in
+the menu opens the generic resource list.
+
+| Service | Pages | Guide | Coverage |
+| --- | --- | --- | --- |
+| **S3** | Buckets, bucket tabs and objects, access points | [S3](../guides/s3.md) | [S3 coverage](../reference/s3-coverage.md) |
+| **IAM** | Dashboard and every identity list | [IAM](../guides/iam.md) | [IAM coverage](../reference/iam-coverage.md) |
+| **ECR** | Private repositories, create, repository tabs and registry | [The registry](../guides/registry.md) | [ECR coverage](../reference/ecr-coverage.md) |
+| **DynamoDB** | Tables, create, settings, items and indexes | — | [DynamoDB coverage](../reference/dynamodb-coverage.md) |
+| **Lambda** | Functions, function tabs and layers | — | [Lambda coverage](../reference/lambda-coverage.md) |
+| **CloudWatch Logs** | Log groups, streams and events | — | [CloudWatch Logs coverage](../reference/logs-coverage.md) |
+
+### S3
+
+<Figure
+  src="/img/console/buckets.png"
+  alt="The buckets page: every bucket in the account, each row carrying its own region"
+  caption="S3 › Buckets: every bucket in the account, each row carrying its own region."
+/>
 
 Two pages carry the console's own shape rather than the emulator's:
 
@@ -123,20 +136,68 @@ Two pages carry the console's own shape rather than the emulator's:
 | **Object** | Content, Tags, Annotations, Object Lock — each read on its own. |
 | **Access Points** | General purpose, Multi-Region and Object Lambda, each tab read from the region (or the one region) that serves it. |
 
-![One bucket's Objects tab: the folder listing, the selection toolbar and the folder's incomplete uploads](/img/console/bucket-objects.png)
+<Figure
+  src="/img/console/bucket-objects.png"
+  alt="One bucket's Objects tab: the folder listing, the selection toolbar and the folder's incomplete uploads"
+  caption="A bucket's Objects tab: the folder listing, the selection toolbar and the folder's incomplete uploads."
+/>
 
-[S3](/docs/guides/s3) covers what each of those does, with a screenshot of every
-tab; [S3 coverage](/docs/reference/s3-coverage) records which operations are
+[S3](../guides/s3.md) covers what each of those does, with a screenshot of every
+tab; [S3 coverage](../reference/s3-coverage.md) records which operations are
 reachable and which are not.
 
-## ECR
+### IAM
+
+IAM is the second purpose-built section. Its sidebar is the AWS one: a dashboard,
+Roles, Policies, IAM users, IAM user groups, Identity providers, Server
+certificates, Account settings and the Credential report. Every identity row opens
+its own window with tabs, and every advertised operation is reachable as a click.
+
+<Figure
+  src="/img/console/iam-dashboard.png"
+  alt="The IAM dashboard: security recommendations for the signed-in identity, the account card with the IAM users' sign-in URL and the resource counts"
+  caption="IAM dashboard: security recommendations for the signed-in identity, the account card with the IAM users' sign-in URL and the resource counts."
+/>
+
+| Page | What it is |
+| --- | --- |
+| **IAM users** | The users the emulator holds, each opening on Permissions, Access keys, MFA, Sign-in profile, Service credentials and Tags. |
+| **IAM user groups** | Members and policies, with Users and Permissions tabs. |
+| **Roles** | Trust policy, permissions, instance profiles, tags and service-linked roles; instance profiles have their own window. |
+| **Policies** | Policy documents, versions, attached entities and tags, with a form builder beside JSON. |
+| **Identity providers** | OIDC and SAML providers by type, added from a form or a JSON provider block. |
+| **Server certificates** | Upload, rename, tag and delete. |
+| **Account settings** | The emulator's password policy and its account alias (the sign-in URL carries it). |
+| **Credential report** | The generated CSV, authorization details and service last-accessed reports. |
+
+<Figure
+  src="/img/console/iam-users.png"
+  alt="The IAM users page: the users the emulator holds, a console sign-in column, and MFA per user"
+  caption="IAM users: the users the emulator holds, a console sign-in column and MFA per user."
+/>
+
+<Figure
+  src="/img/console/iam-roles.png"
+  alt="The Roles page: each role's trusted entity and path"
+  caption="IAM roles: each role's trusted entity and path."
+/>
+
+[IAM](../guides/iam.md) covers the dashboard, every identity window and its tabs
+with a screenshot of each; [IAM coverage](../reference/iam-coverage.md) records all
+98 advertised operations and its separate GUI and CLI journey statuses.
+
+### ECR
 
 ECR is the third purpose-built section, laid out as AWS's: a *Private registry*
 sidebar with **Repositories** and **Registry**, a searchable repositories table with
 *View push commands*, *Actions › Delete* and *Create repository*, and a create page in
 AWS's three blocks.
 
-![The private repositories page: each repository's URI, creation time, tag mutability and encryption](/img/console/ecr-repositories.png)
+<Figure
+  src="/img/console/ecr-repositories.png"
+  alt="The private repositories page: each repository's URI, creation time, tag mutability and encryption"
+  caption="ECR › Private registry › Repositories: each repository's URI, creation time, tag mutability and encryption."
+/>
 
 | Page | What it is |
 | --- | --- |
@@ -155,11 +216,11 @@ manifest's length, so the control sums each image's config and layers.
 The registry address is the **gateway's** host with the tenant in the path,
 `<gateway host>/<account>/<region>/<repository>`, so one name and certificate serve
 every account. [The registry](../guides/registry.md) covers the address and login;
-[ECR coverage](/docs/reference/ecr-coverage) records the 19 operations the console
+[ECR coverage](../reference/ecr-coverage.md) records the 19 operations the console
 reaches and the seven it does not — the docker client's push, pull and layer upload,
 and `GetAuthorizationToken`, whose password the page shows as push commands.
 
-## DynamoDB
+### DynamoDB
 
 DynamoDB is the fourth purpose-built section, laid out as AWS's: a **Tables** list
 with capacity mode, index count, item count and total size read from
@@ -175,38 +236,40 @@ with capacity mode, index count, item count and total size read from
 | **Table › Indexes** | Global and local secondary indexes with status, keys, projection, size and item count. |
 
 Item forms take a flat JSON object: strings, numbers and booleans become `S`, `N` and
-`BOOL`, and a query matches the key attributes it names. [DynamoDB coverage](/docs/reference/dynamodb-coverage)
-records the 18 operations the console reaches and the nine it does not — the Kinesis
-streaming destinations, `UpdateTable`, `DescribeEndpoints`, and the batch-read and
-transaction calls.
+`BOOL`, and a query matches the key attributes it names.
+[DynamoDB coverage](../reference/dynamodb-coverage.md) records the 18 operations the
+console reaches and the nine it does not — the Kinesis streaming destinations,
+`UpdateTable`, `DescribeEndpoints`, and the batch-read and transaction calls.
 
-## IAM
+### Lambda
 
-IAM is the second purpose-built section. Its sidebar is the AWS one: a dashboard,
-Roles, Policies, IAM users, IAM user groups, Identity providers, Server
-certificates, Account settings and the Credential report. Every identity row opens
-its own window with tabs, and every advertised operation is reachable as a click.
-
-![The IAM dashboard: security recommendations for the signed-in identity, the account card with the IAM users' sign-in URL and the resource counts](/img/console/iam-dashboard.png)
+Lambda has a **Functions** list, a window for each function and the layer catalogue.
 
 | Page | What it is |
 | --- | --- |
-| **IAM users** | The users the emulator holds, each opening on Permissions, Access keys, MFA, Sign-in profile, Service credentials and Tags. |
-| **IAM user groups** | Members and policies, with Users and Permissions tabs. |
-| **Roles** | Trust policy, permissions, instance profiles, tags and service-linked roles; instance profiles have their own window. |
-| **Policies** | Policy documents, versions, attached entities and tags, with a form builder beside JSON. |
-| **Identity providers** | OIDC and SAML providers by type, added from a form or a JSON provider block. |
-| **Server certificates** | Upload, rename, tag and delete. |
-| **Account settings** | The emulator's password policy and its account alias (the sign-in URL carries it). |
-| **Credential report** | The generated CSV, authorization details and service last-accessed reports. |
+| **Functions** | Every function `ListFunctions` answers, with its runtime and state. |
+| **Function › Configuration** | General configuration, reserved concurrency, the function URL and the resource-based policy. |
+| **Function › Versions** | Published versions, with a publish action. |
+| **Function › Aliases** | Named aliases pointing at a published version or `$LATEST`. |
+| **Function › Triggers** | Event source mappings from SQS, Kinesis or DynamoDB Streams. |
+| **Function › Tags** | Add and remove resource tags. |
+| **Function › Test** | Invoke the function with an event JSON payload and read the response. |
+| **Layers** | The layer catalogue and each layer's versions. |
 
-![The IAM users page: the users the emulator holds, a console sign-in column, and MFA per user](/img/console/iam-users.png)
+[Lambda coverage](../reference/lambda-coverage.md) records the advertised operations
+and which of them the console reaches.
 
-![The Roles page: each role's trusted entity and path](/img/console/iam-roles.png)
+### CloudWatch Logs
 
-[IAM](../guides/iam.md) covers the dashboard, every identity window and its tabs
-with a screenshot of each; [IAM coverage](/docs/reference/iam-coverage) records all
-98 advertised operations and its separate GUI and CLI journey statuses.
+CloudWatch Logs lists log groups and opens each on its streams and events.
+
+| Page | What it is |
+| --- | --- |
+| **Log groups** | Every log group `DescribeLogGroups` answers, with create, delete and retention. |
+| **Log group** | Streams and a bounded event window, filtered by time range, limit and pattern. |
+
+[CloudWatch Logs coverage](../reference/logs-coverage.md) records the advertised
+operations and which of them the console reaches.
 
 ## Where the console is deliberately plain
 

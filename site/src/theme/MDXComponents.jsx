@@ -2,6 +2,7 @@ import React from 'react'
 import MDXComponents from '@theme-original/MDXComponents'
 import Tabs from '@theme/Tabs'
 import TabItem from '@theme/TabItem'
+import Figure from '../components/Figure'
 import UpgradeMatrix from '../components/UpgradeMatrix'
 
 // External links open in their own tab; internal ones stay in place.
@@ -19,6 +20,7 @@ function ExternalAnchor({ href, ...props }) {
 export default {
   ...MDXComponents,
   a: ExternalAnchor,
+  Figure,
   Tabs,
   TabItem,
   UpgradeMatrix,

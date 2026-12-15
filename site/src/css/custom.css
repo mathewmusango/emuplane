@@ -29,6 +29,26 @@
   padding: 8px;
 }
 
+/* A screenshot and its caption as one block. */
+.doc-figure {
+  margin: 1.5rem 0;
+}
+
+.doc-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--ifm-color-emphasis-200);
+  border-radius: 8px;
+}
+
+.doc-figure figcaption {
+  margin-top: 0.6rem;
+  color: var(--ifm-color-emphasis-700);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
 /* The docs banner follows the site toggle, not the operating system. */
 .banner-dark {
   display: none;
