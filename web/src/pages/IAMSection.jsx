@@ -1,6 +1,7 @@
 // The IAM console: dashboard, identities, policies and reports, each backed by the emulator's own API.
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import Alert from '@cloudscape-design/components/alert'
 import Box from '@cloudscape-design/components/box'
 import Button from '@cloudscape-design/components/button'
@@ -49,6 +50,8 @@ const POLICY = JSON.stringify(
   2,
 )
 
+export { TRUST, POLICY }
+
 const DESCRIPTIONS = {
   dashboard: 'Security recommendations, the account behind this console, and what IAM holds.',
   users: 'An IAM user is an identity with long-term credentials inside this account.',
@@ -78,22 +81,35 @@ async function call(account, region, operation, params = {}) {
   return parseIam(result.body)
 }
 
-function Page({ section, counter, actions, children }) {
-  const title = TITLES[section]
+export { call }
+
+export function Page({
+  section,
+  counter,
+  actions,
+  children,
+  activeHref,
+  title: titleOverride,
+  description: descriptionOverride,
+  breadcrumbs: breadcrumbOverride,
+}) {
+  const title = titleOverride || TITLES[section]
   return (
     <Shell
-      activeHref={`/iam/${section}`}
-      breadcrumbs={[
-        { text: 'IAM', href: '/iam/dashboard' },
-        { text: title },
-      ]}
+      activeHref={activeHref || `/iam/${section}`}
+      breadcrumbs={
+        breadcrumbOverride || [
+          { text: 'IAM', href: '/iam/dashboard' },
+          { text: title },
+        ]
+      }
     >
       <ContentLayout
         header={
           <Header
             variant="h1"
             counter={counter}
-            description={DESCRIPTIONS[section]}
+            description={descriptionOverride || DESCRIPTIONS[section]}
             actions={actions}
           >
             {title}
@@ -106,11 +122,19 @@ function Page({ section, counter, actions, children }) {
   )
 }
 
-function ErrorAlert({ error }) {
+export function ErrorAlert({ error }) {
   return error ? <Alert type="error">{error}</Alert> : null
 }
 
-function policyProblem(raw) {
+export function useIam() {
+  const { account, region } = useSession()
+  return useCallback(
+    (operation, params) => call(account, region, operation, params),
+    [account, region],
+  )
+}
+
+export function policyProblem(raw) {
   if (!String(raw || '').trim()) return 'Enter a policy document.'
   let doc
   try {
@@ -125,7 +149,7 @@ function policyProblem(raw) {
   return ''
 }
 
-function prettyDocument(raw) {
+export function prettyDocument(raw) {
   try {
     return JSON.stringify(JSON.parse(raw), null, 2)
   } catch {
@@ -133,7 +157,364 @@ function prettyDocument(raw) {
   }
 }
 
-function AttachedPoliciesPanel({
+function listText(value) {
+  return Array.isArray(value) ? value.join(', ') : String(value ?? '')
+}
+
+function splitList(raw) {
+  const items = String(raw)
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean)
+  return items.length <= 1 ? items[0] || '' : items
+}
+
+export function PolicyEditor({
+  value,
+  onChange,
+  label = 'Policy document (JSON)',
+  rows = 10,
+  mode = 'identity',
+}) {
+  const [view, setView] = useState('json')
+  let doc = null
+  let parseError = ''
+  try {
+    doc = JSON.parse(value)
+  } catch (err) {
+    parseError = `Invalid JSON: ${err.message}`
+  }
+  const modes = (
+    <SpaceBetween direction="horizontal" size="xs">
+      <Button
+        variant={view === 'form' ? 'primary' : 'normal'}
+        disabled={Boolean(parseError)}
+        onClick={() => setView('form')}
+      >
+        Form builder
+      </Button>
+      <Button
+        variant={view === 'json' ? 'primary' : 'normal'}
+        onClick={() => setView('json')}
+      >
+        JSON
+      </Button>
+    </SpaceBetween>
+  )
+  if (view === 'form' && !parseError) {
+    const statements = Array.isArray(doc.Statement)
+      ? doc.Statement
+      : doc.Statement
+        ? [doc.Statement]
+        : []
+    const edit = (change) => {
+      const next = JSON.parse(JSON.stringify(doc))
+      next.Statement = Array.isArray(next.Statement)
+        ? next.Statement
+        : next.Statement
+          ? [next.Statement]
+          : []
+      change(next)
+      onChange(JSON.stringify(next, null, 2))
+    }
+    return (
+      <SpaceBetween size="s">
+        {modes}
+        <FormField label="Version">
+          <Input
+            value={doc.Version || ''}
+            onChange={({ detail }) =>
+              edit((next) => {
+                next.Version = detail.value
+              })
+            }
+          />
+        </FormField>
+        {statements.map((statement, index) => {
+          const principal = statement.Principal
+          const kind =
+            principal === '*'
+              ? '*'
+              : principal && typeof principal === 'object'
+                ? Object.keys(principal)[0] || 'Service'
+                : 'Service'
+          const principalValue =
+            principal === '*'
+              ? '*'
+              : typeof principal === 'string'
+                ? principal
+                : principal?.[kind] ?? ''
+          return (
+            <Container
+              key={index}
+              header={
+                <Header
+                  variant="h3"
+                  actions={
+                    <Button
+                      variant="inline-link"
+                      onClick={() =>
+                        edit((next) => {
+                          next.Statement.splice(index, 1)
+                        })
+                      }
+                    >
+                      Remove statement
+                    </Button>
+                  }
+                >
+                  Statement {index + 1}
+                </Header>
+              }
+            >
+              <SpaceBetween size="m">
+                <FormField label="Effect">
+                  <Select
+                    selectedOption={{
+                      label: statement.Effect || 'Allow',
+                      value: statement.Effect || 'Allow',
+                    }}
+                    options={[
+                      { label: 'Allow', value: 'Allow' },
+                      { label: 'Deny', value: 'Deny' },
+                    ]}
+                    onChange={({ detail }) =>
+                      edit((next) => {
+                        next.Statement[index].Effect = detail.selectedOption.value
+                      })
+                    }
+                  />
+                </FormField>
+                {mode === 'trust' && (
+                  <SpaceBetween direction="horizontal" size="m">
+                    <FormField label="Principal type">
+                      <Select
+                        selectedOption={{
+                          label: kind === '*' ? 'Everyone (*)' : kind,
+                          value: kind,
+                        }}
+                        options={['Service', 'AWS', 'Federated', '*'].map((item) => ({
+                          label: item === '*' ? 'Everyone (*)' : item,
+                          value: item,
+                        }))}
+                        onChange={({ detail }) =>
+                          edit((next) => {
+                            const selected = detail.selectedOption.value
+                            next.Statement[index].Principal =
+                              selected === '*'
+                                ? '*'
+                                : { [selected]: principalValue || '' }
+                          })
+                        }
+                      />
+                    </FormField>
+                    <FormField label="Principal">
+                      <Input
+                        value={listText(principalValue)}
+                        disabled={kind === '*'}
+                        placeholder="lambda.amazonaws.com"
+                        onChange={({ detail }) =>
+                          edit((next) => {
+                            next.Statement[index].Principal = {
+                              [kind]: splitList(detail.value),
+                            }
+                          })
+                        }
+                      />
+                    </FormField>
+                  </SpaceBetween>
+                )}
+                <FormField label="Actions (comma separated)">
+                  <Input
+                    value={listText(statement.Action)}
+                    placeholder="s3:GetObject"
+                    onChange={({ detail }) =>
+                      edit((next) => {
+                        next.Statement[index].Action = splitList(detail.value)
+                      })
+                    }
+                  />
+                </FormField>
+                {mode !== 'trust' && (
+                  <FormField label="Resources (comma separated)">
+                    <Input
+                      value={listText(statement.Resource)}
+                      placeholder="*"
+                      onChange={({ detail }) =>
+                        edit((next) => {
+                          next.Statement[index].Resource = splitList(detail.value)
+                        })
+                      }
+                    />
+                  </FormField>
+                )}
+              </SpaceBetween>
+            </Container>
+          )
+        })}
+        <Button
+          onClick={() =>
+            edit((next) => {
+              next.Statement.push(
+                mode === 'trust'
+                  ? { Effect: 'Allow', Principal: { Service: '' }, Action: '' }
+                  : { Effect: 'Allow', Action: '', Resource: '*' },
+              )
+            })
+          }
+        >
+          Add statement
+        </Button>
+        <Box color="text-body-secondary" fontSize="body-s">
+          Conditions and advanced fields stay in the JSON view.
+        </Box>
+      </SpaceBetween>
+    )
+  }
+  return (
+    <SpaceBetween size="s">
+      {modes}
+      <FormField label={label} errorText={parseError}>
+        <Textarea
+          rows={rows}
+          value={value}
+          onChange={({ detail }) => onChange(detail.value)}
+        />
+      </FormField>
+    </SpaceBetween>
+  )
+}
+
+export function TagsPanel({
+  iam,
+  ownerParam,
+  ownerName,
+  listOp,
+  tagOp,
+  untagOp,
+  busy,
+  setBusy,
+  onError,
+}) {
+  const [tags, setTags] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [key, setKey] = useState('')
+  const [value, setValue] = useState('')
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    try {
+      const doc = await iam(listOp, { [ownerParam]: ownerName })
+      setTags(
+        members(doc, 'Tags')
+          .map((tag) => ({ Key: text(tag, 'Key'), Value: text(tag, 'Value') }))
+          .filter((tag) => tag.Key),
+      )
+    } catch (err) {
+      onError(err.message)
+    } finally {
+      setLoading(false)
+    }
+  }, [iam, listOp, ownerParam, ownerName, onError])
+
+  useEffect(() => {
+    load()
+  }, [load])
+
+  const add = async () => {
+    if (!key.trim()) return
+    setBusy(true)
+    onError('')
+    try {
+      await iam(tagOp, {
+        [ownerParam]: ownerName,
+        'Tags.member.1.Key': key.trim(),
+        'Tags.member.1.Value': value,
+      })
+      setKey('')
+      setValue('')
+      await load()
+    } catch (err) {
+      onError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const remove = async (tagKey) => {
+    setBusy(true)
+    onError('')
+    try {
+      await iam(untagOp, {
+        [ownerParam]: ownerName,
+        'TagKeys.member.1': tagKey,
+      })
+      await load()
+    } catch (err) {
+      onError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Container
+      header={
+        <Header variant="h2" counter={`(${tags.length})`}>
+          Tags
+        </Header>
+      }
+    >
+      <SpaceBetween size="m">
+        <SpaceBetween direction="horizontal" size="xs">
+          <FormField label="Tag key">
+            <Input value={key} onChange={({ detail }) => setKey(detail.value)} />
+          </FormField>
+          <FormField label="Tag value">
+            <Input value={value} onChange={({ detail }) => setValue(detail.value)} />
+          </FormField>
+          <Button
+            variant="primary"
+            disabled={!key.trim() || busy}
+            loading={busy}
+            onClick={add}
+          >
+            Add tag
+          </Button>
+        </SpaceBetween>
+        <ConsoleTable
+          tableId={`iam-tags-${ownerParam}-${ownerName}`}
+          items={tags}
+          loading={loading}
+          loadingText="Reading tags"
+          trackBy={(tag) => tag.Key}
+          itemNoun="tags"
+          preferencesTitle="Tag preferences"
+          columnDefinitions={[
+            { id: 'key', header: 'Key', cell: (tag) => tag.Key, sortingField: 'Key' },
+            { id: 'value', header: 'Value', cell: (tag) => tag.Value, sortingField: 'Value' },
+            {
+              id: 'remove',
+              header: '',
+              cell: (tag) => (
+                <Button
+                  variant="inline-link"
+                  disabled={busy}
+                  onClick={() => remove(tag.Key)}
+                >
+                  Remove
+                </Button>
+              ),
+            },
+          ]}
+          empty={<Box textAlign="center">No tags.</Box>}
+        />
+      </SpaceBetween>
+    </Container>
+  )
+}
+
+export function AttachedPoliciesPanel({
   attached,
   allPolicies,
   iam,
@@ -216,7 +597,7 @@ function AttachedPoliciesPanel({
   )
 }
 
-function InlinePoliciesPanel({
+export function InlinePoliciesPanel({
   names,
   iam,
   ownerParam,
@@ -342,19 +723,15 @@ function InlinePoliciesPanel({
                   }
                 />
               </FormField>
-              <FormField
+              <PolicyEditor
+                value={editor.document}
+                onChange={(value) =>
+                  setEditor((current) => ({ ...current, document: value }))
+                }
                 label="Policy document (JSON)"
-                errorText={invalid}
-                constraintText="Version and Statement are required."
-              >
-                <Textarea
-                  rows={10}
-                  value={editor.document}
-                  onChange={({ detail }) =>
-                    setEditor((current) => ({ ...current, document: detail.value }))
-                  }
-                />
-              </FormField>
+                rows={10}
+                mode="identity"
+              />
               {problem && <Alert type="error">{problem}</Alert>}
               <SpaceBetween direction="horizontal" size="xs">
                 <Button
@@ -383,14 +760,6 @@ function InlinePoliciesPanel({
   )
 }
 
-function useIam() {
-  const { account, region } = useSession()
-  return useCallback(
-    (operation, params) => call(account, region, operation, params),
-    [account, region],
-  )
-}
-
 // ---------------------------------------------------------------------- users
 
 const EMPTY_USER = { username: '', email: '', password: '' }
@@ -406,33 +775,13 @@ function Users() {
   const [form, setForm] = useState(EMPTY_USER)
   const [busy, setBusy] = useState(false)
   const [confirm, setConfirm] = useState(null)
-  const [detail, setDetail] = useState(null)
-  const [detailBusy, setDetailBusy] = useState(false)
-  const [detailError, setDetailError] = useState('')
-  const [allGroups, setAllGroups] = useState([])
-  const [allPolicies, setAllPolicies] = useState([])
-  const [groupChoice, setGroupChoice] = useState(null)
   const [passwordFor, setPasswordFor] = useState(null)
   const [password, setPassword] = useState('')
 
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const [doc, accounts, groupsDoc, policiesDoc] = await Promise.all([
-        iam('list-users'),
-        api.users(),
-        iam('list-groups').catch(() => null),
-        iam('list-policies').catch(() => null),
-      ])
-      setAllGroups(column(groupsDoc, 'Groups', 'GroupName'))
-      setAllPolicies(
-        members(policiesDoc, 'Policies')
-          .map((policy) => ({
-            name: text(policy, 'PolicyName'),
-            arn: text(policy, 'Arn'),
-          }))
-          .filter((policy) => policy.arn),
-      )
+      const [doc, accounts] = await Promise.all([iam('list-users'), api.users()])
       const principals = (
         accounts.find((entry) => entry.account_id === account)?.users || []
       ).filter((user) => user.role !== 'root')
@@ -528,90 +877,8 @@ function Users() {
     }
   }
 
-  const loadDetail = useCallback(
-    async (row) => {
-      setDetailBusy(true)
-      try {
-        const [groups, attached, inline, keys] = await Promise.all([
-          iam('list-groups-for-user', { UserName: row.name }).catch(() => null),
-          iam('list-attached-user-policies', { UserName: row.name }).catch(() => null),
-          iam('list-user-policies', { UserName: row.name }).catch(() => null),
-          iam('list-access-keys', { UserName: row.name }).catch(() => null),
-        ])
-        setDetail({
-          row,
-          loading: false,
-          groups: column(groups, 'Groups', 'GroupName'),
-          attached: members(attached, 'AttachedPolicies')
-            .map((policy) => ({
-              name: text(policy, 'PolicyName'),
-              arn: text(policy, 'PolicyArn'),
-            }))
-            .filter((policy) => policy.arn),
-          inline: values(inline, 'PolicyNames'),
-          keys: members(keys, 'AccessKeyMetadata').map((key) => ({
-            id: text(key, 'AccessKeyId'),
-            status: text(key, 'Status'),
-          })),
-        })
-        setDetailError('')
-      } catch (err) {
-        setDetailError(err.message)
-      } finally {
-        setDetailBusy(false)
-      }
-    },
-    [iam],
-  )
-
-  const openDetail = async (row) => {
-    setDetail({ row, loading: true })
-    setDetailError('')
-    setGroupChoice(null)
-    await loadDetail(row)
-  }
-
-  const addToGroup = async () => {
-    if (!detail || !groupChoice?.value) return
-    setDetailBusy(true)
-    setDetailError('')
-    try {
-      await iam('add-user-to-group', {
-        GroupName: groupChoice.value,
-        UserName: detail.row.name,
-      })
-      setGroupChoice(null)
-      await loadDetail(detail.row)
-      await load()
-    } catch (err) {
-      setDetailError(err.message)
-    } finally {
-      setDetailBusy(false)
-    }
-  }
-
-  const leaveGroup = async (groupName) => {
-    if (!detail) return
-    setDetailBusy(true)
-    setDetailError('')
-    try {
-      await iam('remove-user-from-group', {
-        GroupName: groupName,
-        UserName: detail.row.name,
-      })
-      await loadDetail(detail.row)
-      await load()
-    } catch (err) {
-      setDetailError(err.message)
-    } finally {
-      setDetailBusy(false)
-    }
-  }
-
+  const navigate = useNavigate()
   const item = selected[0]
-  const missingGroups = detail
-    ? allGroups.filter((group) => !(detail.groups || []).includes(group))
-    : []
 
   return (
     <Page
@@ -655,7 +922,10 @@ function Users() {
             header: 'User name',
             alwaysVisible: true,
             cell: (row) => (
-              <Button variant="link" onClick={() => openDetail(row)}>
+              <Button
+                variant="link"
+                onClick={() => navigate(`/iam/users/${encodeURIComponent(row.name)}`)}
+              >
                 {row.name}
               </Button>
             ),
@@ -802,112 +1072,6 @@ function Users() {
         </Form>
       </Modal>
 
-      <Modal
-        visible={Boolean(detail)}
-        onDismiss={() => setDetail(null)}
-        header={`User ${detail?.row?.name || ''}`}
-        size="large"
-      >
-        {!detail ? null : detail.loading ? (
-          <Box>Reading the user's details…</Box>
-        ) : (
-          <SpaceBetween size="l">
-            <ErrorAlert error={detailError} />
-            <ColumnLayout columns={3} variant="text-grid">
-              <div>
-                <Box variant="awsui-key-label">Path</Box>
-                <Box>{detail.row.path}</Box>
-              </div>
-              <div>
-                <Box variant="awsui-key-label">Created</Box>
-                <Box>{detail.row.created || '—'}</Box>
-              </div>
-              <div>
-                <Box variant="awsui-key-label">Sign-in</Box>
-                <Box>{detail.row.console ? 'Console principal' : 'Outside Emuplane'}</Box>
-              </div>
-            </ColumnLayout>
-            <Container header={<Header variant="h2" counter={`(${detail.groups?.length || 0})`}>Groups</Header>}>
-              <SpaceBetween size="m">
-                {detail.groups?.length ? (
-                  detail.groups.map((group) => (
-                    <Box key={group}>
-                      {group}{' '}
-                      <Button
-                        variant="inline-link"
-                        disabled={detailBusy}
-                        onClick={() => leaveGroup(group)}
-                      >
-                        Remove
-                      </Button>
-                    </Box>
-                  ))
-                ) : (
-                  <Box color="text-status-inactive">This user is not in a group.</Box>
-                )}
-                {missingGroups.length > 0 && (
-                  <SpaceBetween direction="horizontal" size="xs">
-                    <Select
-                      selectedOption={groupChoice}
-                      onChange={({ detail: change }) => setGroupChoice(change.selectedOption)}
-                      options={missingGroups.map((group) => ({ label: group, value: group }))}
-                      placeholder="Select a group"
-                      filteringType="auto"
-                      ariaLabel="Group to join"
-                    />
-                    <Button
-                      disabled={!groupChoice || detailBusy}
-                      loading={detailBusy}
-                      onClick={addToGroup}
-                    >
-                      Add to group
-                    </Button>
-                  </SpaceBetween>
-                )}
-              </SpaceBetween>
-            </Container>
-            <AttachedPoliciesPanel
-              attached={detail.attached || []}
-              allPolicies={allPolicies}
-              iam={iam}
-              ownerParam="UserName"
-              ownerName={detail.row.name}
-              attachOp="attach-user-policy"
-              detachOp="detach-user-policy"
-              busy={detailBusy}
-              setBusy={setDetailBusy}
-              onError={setDetailError}
-              onChanged={async () => {
-                await loadDetail(detail.row)
-                await load()
-              }}
-            />
-            <InlinePoliciesPanel
-              names={detail.inline || []}
-              iam={iam}
-              ownerParam="UserName"
-              ownerName={detail.row.name}
-              getOp="get-user-policy"
-              putOp="put-user-policy"
-              deleteOp="delete-user-policy"
-              busy={detailBusy}
-              setBusy={setDetailBusy}
-              onError={setDetailError}
-              onChanged={async () => {
-                await loadDetail(detail.row)
-                await load()
-              }}
-            />
-            <Container header={<Header variant="h2">Access keys</Header>}>
-              <Box>
-                {detail.keys?.length
-                  ? detail.keys.map((key) => `${key.id} (${key.status})`).join(', ')
-                  : 'No access keys.'}
-              </Box>
-            </Container>
-          </SpaceBetween>
-        )}
-      </Modal>
     </Page>
   )
 }
@@ -926,35 +1090,11 @@ function Groups() {
   const [form, setForm] = useState(EMPTY_GROUP)
   const [busy, setBusy] = useState(false)
   const [confirm, setConfirm] = useState(null)
-  const [detail, setDetail] = useState(null)
-  const [detailBusy, setDetailBusy] = useState(false)
-  const [detailError, setDetailError] = useState('')
-  const [allUsers, setAllUsers] = useState([])
-  const [allPolicies, setAllPolicies] = useState([])
-  const [memberChoice, setMemberChoice] = useState([])
 
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const [doc, usersDoc, policiesDoc] = await Promise.all([
-        iam('list-groups'),
-        iam('list-users').catch(() => null),
-        iam('list-policies').catch(() => null),
-      ])
-      setAllUsers(
-        members(usersDoc, 'Users')
-          .map((user) => text(user, 'UserName'))
-          .filter(Boolean)
-          .sort((a, b) => a.localeCompare(b)),
-      )
-      setAllPolicies(
-        members(policiesDoc, 'Policies')
-          .map((policy) => ({
-            name: text(policy, 'PolicyName'),
-            arn: text(policy, 'Arn'),
-          }))
-          .filter((policy) => policy.arn),
-      )
+      const doc = await iam('list-groups')
       const listed = await Promise.all(
         members(doc, 'Groups').map(async (group) => {
           const name = text(group, 'GroupName')
@@ -1017,94 +1157,8 @@ function Groups() {
     }
   }
 
-  const loadDetail = useCallback(
-    async (row) => {
-      setDetailBusy(true)
-      try {
-        const [groupDoc, attached, inline] = await Promise.all([
-          iam('get-group', { GroupName: row.name }),
-          iam('list-attached-group-policies', { GroupName: row.name }),
-          iam('list-group-policies', { GroupName: row.name }),
-        ])
-        setDetail({
-          row,
-          loading: false,
-          arn: text(groupDoc, 'Arn'),
-          path: text(groupDoc, 'Path') || row.path,
-          created: text(groupDoc, 'CreateDate') || row.created,
-          users: members(groupDoc, 'Users')
-            .map((user) => text(user, 'UserName'))
-            .filter(Boolean),
-          attached: members(attached, 'AttachedPolicies')
-            .map((policy) => ({
-              name: text(policy, 'PolicyName'),
-              arn: text(policy, 'PolicyArn'),
-            }))
-            .filter((policy) => policy.arn),
-          inline: values(inline, 'PolicyNames'),
-        })
-        setDetailError('')
-      } catch (err) {
-        setDetailError(err.message)
-      } finally {
-        setDetailBusy(false)
-      }
-    },
-    [iam],
-  )
-
-  const openDetail = async (row) => {
-    setDetail({ row, loading: true })
-    setDetailError('')
-    setMemberChoice([])
-    await loadDetail(row)
-  }
-
-  const addMembers = async () => {
-    if (!detail || !memberChoice.length) return
-    setDetailBusy(true)
-    setDetailError('')
-    try {
-      for (const member of memberChoice) {
-        await iam('add-user-to-group', {
-          GroupName: detail.row.name,
-          UserName: member.name,
-        })
-      }
-      setMemberChoice([])
-      await loadDetail(detail.row)
-      await load()
-    } catch (err) {
-      setDetailError(err.message)
-    } finally {
-      setDetailBusy(false)
-    }
-  }
-
-  const removeMember = async (userName) => {
-    if (!detail) return
-    setDetailBusy(true)
-    setDetailError('')
-    try {
-      await iam('remove-user-from-group', {
-        GroupName: detail.row.name,
-        UserName: userName,
-      })
-      await loadDetail(detail.row)
-      await load()
-    } catch (err) {
-      setDetailError(err.message)
-    } finally {
-      setDetailBusy(false)
-    }
-  }
-
+  const navigate = useNavigate()
   const item = selected[0]
-  const availableUsers = detail
-    ? allUsers
-        .filter((name) => !(detail.users || []).includes(name))
-        .map((name) => ({ name }))
-    : []
 
   return (
     <Page
@@ -1142,7 +1196,10 @@ function Groups() {
             header: 'Group name',
             alwaysVisible: true,
             cell: (row) => (
-              <Button variant="link" onClick={() => openDetail(row)}>
+              <Button
+                variant="link"
+                onClick={() => navigate(`/iam/groups/${encodeURIComponent(row.name)}`)}
+              >
                 {row.name}
               </Button>
             ),
@@ -1220,132 +1277,6 @@ function Groups() {
         </Box>
       </Modal>
 
-      <Modal
-        visible={Boolean(detail)}
-        onDismiss={() => setDetail(null)}
-        header={`Group ${detail?.row?.name || ''}`}
-        size="large"
-        footer={
-          <Box float="right">
-            <Button onClick={() => setDetail(null)}>Close</Button>
-          </Box>
-        }
-      >
-        {!detail ? null : detail.loading ? (
-          <Box>Reading the group's details…</Box>
-        ) : (
-          <SpaceBetween size="l">
-            <ErrorAlert error={detailError} />
-            <ColumnLayout columns={2} variant="text-grid">
-              <div>
-                <Box variant="awsui-key-label">Path</Box>
-                <Box>{detail.path || '/'}</Box>
-              </div>
-              <div>
-                <Box variant="awsui-key-label">Created</Box>
-                <Box>{detail.created || '—'}</Box>
-              </div>
-            </ColumnLayout>
-            {detail.arn && (
-              <div>
-                <Box variant="awsui-key-label">Group ARN</Box>
-                <Box>{detail.arn}</Box>
-              </div>
-            )}
-            <Container
-              header={
-                <Header variant="h2" counter={`(${detail.users?.length || 0})`}>
-                  Users
-                </Header>
-              }
-            >
-              <SpaceBetween size="m">
-                {detail.users?.length ? (
-                  detail.users.map((name) => (
-                    <Box key={name}>
-                      {name}{' '}
-                      <Button
-                        variant="inline-link"
-                        disabled={detailBusy}
-                        onClick={() => removeMember(name)}
-                      >
-                        Remove
-                      </Button>
-                    </Box>
-                  ))
-                ) : (
-                  <Box color="text-status-inactive">No users in this group.</Box>
-                )}
-                {availableUsers.length > 0 ? (
-                  <SpaceBetween size="s">
-                    <Header variant="h3">Add users</Header>
-                    <Table
-                      items={availableUsers}
-                      selectionType="multi"
-                      selectedItems={memberChoice}
-                      onSelectionChange={({ detail: change }) =>
-                        setMemberChoice(change.selectedItems)
-                      }
-                      trackBy="name"
-                      ariaLabels={{
-                        tableLabel: 'Users not in this group',
-                        selectionGroup: 'Select users to add',
-                      }}
-                      columnDefinitions={[
-                        { id: 'name', header: 'User name', cell: (row) => row.name },
-                      ]}
-                      empty={<Box>Every user is already in this group.</Box>}
-                      variant="embedded"
-                    />
-                    <Button
-                      variant="primary"
-                      disabled={!memberChoice.length || detailBusy}
-                      loading={detailBusy}
-                      onClick={addMembers}
-                    >
-                      Add selected users
-                    </Button>
-                  </SpaceBetween>
-                ) : (
-                  <Box color="text-status-inactive">Every user is already in this group.</Box>
-                )}
-              </SpaceBetween>
-            </Container>
-            <AttachedPoliciesPanel
-              attached={detail.attached || []}
-              allPolicies={allPolicies}
-              iam={iam}
-              ownerParam="GroupName"
-              ownerName={detail.row.name}
-              attachOp="attach-group-policy"
-              detachOp="detach-group-policy"
-              busy={detailBusy}
-              setBusy={setDetailBusy}
-              onError={setDetailError}
-              onChanged={async () => {
-                await loadDetail(detail.row)
-                await load()
-              }}
-            />
-            <InlinePoliciesPanel
-              names={detail.inline || []}
-              iam={iam}
-              ownerParam="GroupName"
-              ownerName={detail.row.name}
-              getOp="get-group-policy"
-              putOp="put-group-policy"
-              deleteOp="delete-group-policy"
-              busy={detailBusy}
-              setBusy={setDetailBusy}
-              onError={setDetailError}
-              onChanged={async () => {
-                await loadDetail(detail.row)
-                await load()
-              }}
-            />
-          </SpaceBetween>
-        )}
-      </Modal>
     </Page>
   )
 }
@@ -1371,6 +1302,7 @@ function trustedEntity(role) {
 
 function Roles() {
   const iam = useIam()
+  const navigate = useNavigate()
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -1379,6 +1311,8 @@ function Roles() {
   const [form, setForm] = useState(EMPTY_ROLE)
   const [busy, setBusy] = useState(false)
   const [confirm, setConfirm] = useState(null)
+  const [linkedOpen, setLinkedOpen] = useState(false)
+  const [linked, setLinked] = useState({ service: '', suffix: '', description: '' })
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -1455,6 +1389,7 @@ function Roles() {
           <Button disabled={!item} onClick={() => item && setConfirm(item)}>
             Delete
           </Button>
+          <Button onClick={() => setLinkedOpen(true)}>Service-linked role</Button>
           <Button variant="primary" onClick={() => setCreateOpen(true)}>
             Create role
           </Button>
@@ -1474,7 +1409,20 @@ function Roles() {
         selectedItems={selected}
         onSelectionChange={({ detail: change }) => setSelected(change.selectedItems)}
         columnDefinitions={[
-          { id: 'name', header: 'Role name', alwaysVisible: true, cell: (row) => row.name, sortingField: 'name' },
+          {
+            id: 'name',
+            header: 'Role name',
+            alwaysVisible: true,
+            cell: (row) => (
+              <Button
+                variant="link"
+                onClick={() => navigate(`/iam/roles/${encodeURIComponent(row.name)}`)}
+              >
+                {row.name}
+              </Button>
+            ),
+            sortingField: 'name',
+          },
           { id: 'trusted', header: 'Trusted entities', cell: (row) => row.trusted },
           { id: 'path', header: 'Path', cell: (row) => row.path, width: 160 },
           {
@@ -1527,15 +1475,17 @@ function Roles() {
               />
             </FormField>
             <FormField
-              label="Trust policy (JSON)"
+              label="Trust policy"
               description="The entities allowed to assume this role."
             >
-              <Textarea
-                rows={8}
+              <PolicyEditor
                 value={form.trust}
-                onChange={({ detail }) =>
-                  setForm((current) => ({ ...current, trust: detail.value }))
+                onChange={(value) =>
+                  setForm((current) => ({ ...current, trust: value }))
                 }
+                label="Trust policy (JSON)"
+                rows={8}
+                mode="trust"
               />
             </FormField>
           </SpaceBetween>
@@ -1564,6 +1514,55 @@ function Roles() {
           policy or instance profile still references it.
         </Box>
       </Modal>
+
+      <Modal
+        visible={linkedOpen}
+        onDismiss={() => setLinkedOpen(false)}
+        header="Create service-linked role"
+        footer={
+          <Box float="right">
+            <SpaceBetween direction="horizontal" size="xs">
+              <Button variant="link" onClick={() => setLinkedOpen(false)}>Cancel</Button>
+              <Button
+                variant="primary"
+                loading={busy}
+                onClick={async () => {
+                  setBusy(true)
+                  setError('')
+                  try {
+                    await iam('create-service-linked-role', {
+                      AWSServiceName: linked.service.trim(),
+                      CustomSuffix: linked.suffix.trim(),
+                      Description: linked.description.trim(),
+                    })
+                    setLinkedOpen(false)
+                    setLinked({ service: '', suffix: '', description: '' })
+                    await load()
+                  } catch (err) {
+                    setError(err.message)
+                  } finally {
+                    setBusy(false)
+                  }
+                }}
+              >
+                Create service-linked role
+              </Button>
+            </SpaceBetween>
+          </Box>
+        }
+      >
+        <SpaceBetween size="m">
+          <FormField label="AWS service name">
+            <Input value={linked.service} onChange={({ detail: change }) => setLinked((current) => ({ ...current, service: change.value }))} placeholder="autoscaling.amazonaws.com" />
+          </FormField>
+          <FormField label="Custom suffix">
+            <Input value={linked.suffix} onChange={({ detail: change }) => setLinked((current) => ({ ...current, suffix: change.value }))} />
+          </FormField>
+          <FormField label="Description">
+            <Input value={linked.description} onChange={({ detail: change }) => setLinked((current) => ({ ...current, description: change.value }))} />
+          </FormField>
+        </SpaceBetween>
+      </Modal>
     </Page>
   )
 }
@@ -1578,6 +1577,7 @@ function isAwsManaged(arn) {
 
 function Policies() {
   const iam = useIam()
+  const navigate = useNavigate()
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -1685,7 +1685,24 @@ function Policies() {
         selectedItems={selected}
         onSelectionChange={({ detail: change }) => setSelected(change.selectedItems)}
         columnDefinitions={[
-          { id: 'name', header: 'Policy name', alwaysVisible: true, cell: (row) => row.name, sortingField: 'name' },
+          {
+            id: 'name',
+            header: 'Policy name',
+            alwaysVisible: true,
+            cell: (row) => (
+              <Button
+                variant="link"
+                onClick={() =>
+                  navigate(
+                    `/iam/policies/${encodeURIComponent(row.name)}?arn=${encodeURIComponent(row.arn)}`,
+                  )
+                }
+              >
+                {row.name}
+              </Button>
+            ),
+            sortingField: 'name',
+          },
           { id: 'type', header: 'Type', cell: (row) => row.type, width: 170 },
           { id: 'attachments', header: 'Attachments', cell: (row) => row.attachments, width: 150 },
           { id: 'description', header: 'Description', cell: (row) => row.description || '—' },
@@ -1730,13 +1747,15 @@ function Policies() {
                 }
               />
             </FormField>
-            <FormField label="Policy document (JSON)">
-              <Textarea
-                rows={10}
+            <FormField label="Policy document">
+              <PolicyEditor
                 value={form.document}
-                onChange={({ detail }) =>
-                  setForm((current) => ({ ...current, document: detail.value }))
+                onChange={(value) =>
+                  setForm((current) => ({ ...current, document: value }))
                 }
+                label="Policy document (JSON)"
+                rows={10}
+                mode="identity"
               />
             </FormField>
           </SpaceBetween>
@@ -1778,6 +1797,33 @@ const EMPTY_PROVIDER = {
   thumbprint: '',
   name: '',
   metadata: '',
+  jsonMode: false,
+  json: '',
+}
+
+const PROVIDER_JSON = {
+  oidc: JSON.stringify(
+    {
+      Url: 'https://oidc.example.com',
+      ClientIDList: ['client-id'],
+      ThumbprintList: ['0123456789abcdef0123456789abcdef01234567'],
+    },
+    null,
+    2,
+  ),
+  saml: JSON.stringify(
+    { Name: 'corporate-saml', SAMLMetadataDocument: '<EntityDescriptor …>' },
+    null,
+    2,
+  ),
+}
+
+function listMembers(valuesList, param) {
+  const items = String(valuesList || '')
+    .split(/[,\n]/)
+    .map((item) => item.trim())
+    .filter(Boolean)
+  return Object.fromEntries(items.map((item, index) => [`${param}.member.${index + 1}`, item]))
 }
 
 function Providers() {
@@ -1790,6 +1836,8 @@ function Providers() {
   const [form, setForm] = useState(EMPTY_PROVIDER)
   const [busy, setBusy] = useState(false)
   const [confirm, setConfirm] = useState(null)
+  const [detail, setDetail] = useState(null)
+  const [metadata, setMetadata] = useState('')
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -1833,15 +1881,65 @@ function Providers() {
     load()
   }, [load])
 
+  const openDetail = async (row) => {
+    setDetail({ ...row, loading: true })
+    try {
+      if (row.arn.includes(':oidc-provider/')) {
+        const doc = await iam('get-open-id-connect-provider', {
+          OpenIDConnectProviderArn: row.arn,
+        })
+        setDetail({
+          ...row,
+          loading: false,
+          url: text(doc, 'Url'),
+          clientIds: values(doc, 'ClientIDList'),
+          thumbprints: values(doc, 'ThumbprintList'),
+        })
+      } else {
+        const doc = await iam('get-saml-provider', { SAMLProviderArn: row.arn })
+        setMetadata(text(doc, 'SAMLMetadataDocument'))
+        setDetail({
+          ...row,
+          loading: false,
+          created: text(doc, 'CreateDate') || row.created,
+          validUntil: text(doc, 'ValidUntil'),
+          encryption: text(doc, 'AssertionEncryptionMode'),
+        })
+      }
+    } catch (err) {
+      setError(err.message)
+      setDetail({ ...row, loading: false })
+    }
+  }
+
   const create = async () => {
     setBusy(true)
     setError('')
     try {
-      if (form.type.value === 'oidc') {
+      if (form.jsonMode) {
+        let parsed
+        try {
+          parsed = JSON.parse(form.json)
+        } catch (err) {
+          throw new Error(`Invalid JSON: ${err.message}`)
+        }
+        if (form.type.value === 'oidc') {
+          await iam('create-open-id-connect-provider', {
+            Url: parsed.Url || parsed.url || '',
+            ...listMembers((parsed.ClientIDList || parsed.clientIds || []).join(','), 'ClientIDList'),
+            ...listMembers((parsed.ThumbprintList || parsed.thumbprints || []).join(','), 'ThumbprintList'),
+          })
+        } else {
+          await iam('create-saml-provider', {
+            Name: parsed.Name || parsed.name || '',
+            SAMLMetadataDocument: parsed.SAMLMetadataDocument || parsed.metadata || '',
+          })
+        }
+      } else if (form.type.value === 'oidc') {
         await iam('create-open-id-connect-provider', {
           Url: form.url.trim(),
-          'ClientIDList.member.1': form.clientId.trim(),
-          'ThumbprintList.member.1': form.thumbprint.trim(),
+          ...listMembers(form.clientId, 'ClientIDList'),
+          ...listMembers(form.thumbprint, 'ThumbprintList'),
         })
       } else {
         await iam('create-saml-provider', {
@@ -1913,7 +2011,17 @@ function Providers() {
         selectedItems={selected}
         onSelectionChange={({ detail: change }) => setSelected(change.selectedItems)}
         columnDefinitions={[
-          { id: 'name', header: 'Provider name', alwaysVisible: true, cell: (row) => row.name, sortingField: 'name' },
+          {
+            id: 'name',
+            header: 'Provider name',
+            alwaysVisible: true,
+            cell: (row) => (
+              <Button variant="link" onClick={() => openDetail(row)}>
+                {row.name}
+              </Button>
+            ),
+            sortingField: 'name',
+          },
           { id: 'type', header: 'Type', cell: (row) => row.type, width: 170 },
           { id: 'created', header: 'Creation time', cell: (row) => row.created || '—' },
           {
@@ -1945,11 +2053,35 @@ function Providers() {
       >
         <Form>
           <SpaceBetween size="m">
+            <SpaceBetween direction="horizontal" size="xs">
+              <Button
+                variant={form.jsonMode ? 'normal' : 'primary'}
+                onClick={() => setForm((current) => ({ ...current, jsonMode: false }))}
+              >
+                Form
+              </Button>
+              <Button
+                variant={form.jsonMode ? 'primary' : 'normal'}
+                onClick={() =>
+                  setForm((current) => ({
+                    ...current,
+                    jsonMode: true,
+                    json: current.json || PROVIDER_JSON[current.type.value],
+                  }))
+                }
+              >
+                JSON
+              </Button>
+            </SpaceBetween>
             <FormField label="Provider type">
               <Select
                 selectedOption={form.type}
                 onChange={({ detail }) =>
-                  setForm((current) => ({ ...current, type: detail.selectedOption }))
+                  setForm((current) => ({
+                    ...current,
+                    type: detail.selectedOption,
+                    json: PROVIDER_JSON[detail.selectedOption.value],
+                  }))
                 }
                 options={[
                   { label: 'OpenID Connect', value: 'oidc' },
@@ -1957,7 +2089,20 @@ function Providers() {
                 ]}
               />
             </FormField>
-            {form.type.value === 'oidc' ? (
+            {form.jsonMode ? (
+              <FormField
+                label="Provider configuration (JSON)"
+                description="OIDC: Url, ClientIDList, ThumbprintList. SAML: Name, SAMLMetadataDocument."
+              >
+                <Textarea
+                  rows={12}
+                  value={form.json}
+                  onChange={({ detail }) =>
+                    setForm((current) => ({ ...current, json: detail.value }))
+                  }
+                />
+              </FormField>
+            ) : form.type.value === 'oidc' ? (
               <>
                 <FormField label="Provider URL">
                   <Input
@@ -1968,16 +2113,18 @@ function Providers() {
                     placeholder="https://oidc.example.com"
                   />
                 </FormField>
-                <FormField label="Client ID">
-                  <Input
+                <FormField label="Client IDs" description="Comma separated; one per entry.">
+                  <Textarea
+                    rows={3}
                     value={form.clientId}
                     onChange={({ detail }) =>
                       setForm((current) => ({ ...current, clientId: detail.value }))
                     }
                   />
                 </FormField>
-                <FormField label="Thumbprint">
-                  <Input
+                <FormField label="Thumbprints" description="Comma separated SHA-1 fingerprints.">
+                  <Textarea
+                    rows={3}
                     value={form.thumbprint}
                     onChange={({ detail }) =>
                       setForm((current) => ({ ...current, thumbprint: detail.value }))
@@ -2032,6 +2179,57 @@ function Providers() {
           This deletes <strong>{confirm?.name}</strong>. Roles that trust it keep their
           trust policy but can no longer assume it.
         </Box>
+      </Modal>
+      <Modal
+        visible={Boolean(detail)}
+        onDismiss={() => setDetail(null)}
+        header={`Identity provider ${detail?.name || ''}`}
+        size="large"
+        footer={<Box float="right"><Button onClick={() => setDetail(null)}>Close</Button></Box>}
+      >
+        {detail?.loading ? (
+          <Box>Reading the provider…</Box>
+        ) : detail ? (
+          <SpaceBetween size="m">
+            <Box>ARN: <span className="mono">{detail.arn}</span></Box>
+            <Box>Type: {detail.type} · Created: {detail.created || '—'}</Box>
+            {detail.type === 'SAML' ? (
+              <>
+                {detail.validUntil && <Box>Valid until: {detail.validUntil}</Box>}
+                <FormField label="SAML metadata XML">
+                  <Textarea rows={10} value={metadata} onChange={({ detail: change }) => setMetadata(change.value)} />
+                </FormField>
+                <Button
+                  variant="primary"
+                  loading={busy}
+                  onClick={async () => {
+                    setBusy(true)
+                    setError('')
+                    try {
+                      await iam('update-s-a-m-l-provider', {
+                        SAMLProviderArn: detail.arn,
+                        SAMLMetadataDocument: metadata,
+                      })
+                      await load()
+                    } catch (err) {
+                      setError(err.message)
+                    } finally {
+                      setBusy(false)
+                    }
+                  }}
+                >
+                  Save metadata
+                </Button>
+              </>
+            ) : (
+              <>
+                <Box>URL: {detail.url || '—'}</Box>
+                <Box>Client IDs: {detail.clientIds?.join(', ') || '—'}</Box>
+                <Box>Thumbprints: {detail.thumbprints?.join(', ') || '—'}</Box>
+              </>
+            )}
+          </SpaceBetween>
+        ) : null}
       </Modal>
     </Page>
   )
@@ -2337,6 +2535,11 @@ function Report() {
   const [generated, setGenerated] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [authFilter, setAuthFilter] = useState({ label: 'All entities', value: '' })
+  const [authSummary, setAuthSummary] = useState('')
+  const [lastArn, setLastArn] = useState('')
+  const [jobId, setJobId] = useState('')
+  const [jobStatus, setJobStatus] = useState('')
 
   const download = async () => {
     setBusy(true)
@@ -2393,6 +2596,100 @@ function Report() {
           )}
         </SpaceBetween>
       </Container>
+      <Container
+        header={
+          <Header
+            variant="h2"
+            description="Every IAM user, group, role and policy with its policies and attachments."
+          >
+            Authorization details
+          </Header>
+        }
+      >
+        <SpaceBetween size="m">
+          <SpaceBetween direction="horizontal" size="xs">
+            <Select
+              selectedOption={authFilter}
+              onChange={({ detail: change }) => setAuthFilter(change.selectedOption)}
+              options={[
+                { label: 'All entities', value: '' },
+                { label: 'Users', value: 'User' },
+                { label: 'Groups', value: 'Group' },
+                { label: 'Roles', value: 'Role' },
+              ]}
+              ariaLabel="Authorization detail filter"
+            />
+            <Button
+              loading={busy}
+              onClick={async () => {
+                setBusy(true)
+                setError('')
+                try {
+                  const doc = await iam('get-account-authorization-details', authFilter.value ? { 'Filter.member.1': authFilter.value } : {})
+                  setAuthSummary(
+                    `Users ${members(doc, 'UserDetailList').length} · Groups ${members(doc, 'GroupDetailList').length} · Roles ${members(doc, 'RoleDetailList').length} · Policies ${members(doc, 'Policies').length}`,
+                  )
+                } catch (err) {
+                  setError(err.message)
+                } finally {
+                  setBusy(false)
+                }
+              }}
+            >
+              Read authorization details
+            </Button>
+          </SpaceBetween>
+          {authSummary && <Box>{authSummary}</Box>}
+        </SpaceBetween>
+      </Container>
+      <Container header={<Header variant="h2">Service last accessed</Header>}>
+        <SpaceBetween size="m">
+          <SpaceBetween direction="horizontal" size="xs">
+            <Input value={lastArn} onChange={({ detail: change }) => setLastArn(change.value)} placeholder="arn:aws:iam::111111111111:role/example" />
+            <Button
+              loading={busy}
+              disabled={!lastArn.trim()}
+              onClick={async () => {
+                setBusy(true)
+                setError('')
+                try {
+                  const doc = await iam('generate-service-last-accessed-details', { Arn: lastArn.trim() })
+                  setJobId(text(doc, 'JobId'))
+                  setJobStatus('')
+                } catch (err) {
+                  setError(err.message)
+                } finally {
+                  setBusy(false)
+                }
+              }}
+            >
+              Generate report
+            </Button>
+          </SpaceBetween>
+          <SpaceBetween direction="horizontal" size="xs">
+            <Input value={jobId} onChange={({ detail: change }) => setJobId(change.value)} placeholder="Job ID" />
+            <Button
+              loading={busy}
+              disabled={!jobId.trim()}
+              onClick={async () => {
+                setBusy(true)
+                setError('')
+                try {
+                  const doc = await iam('get-service-last-accessed-details', { JobId: jobId.trim() })
+                  setJobStatus(text(doc, 'JobStatus') || 'Unknown')
+                } catch (err) {
+                  setError(err.message)
+                } finally {
+                  setBusy(false)
+                }
+              }}
+            >
+              Read report status
+            </Button>
+          </SpaceBetween>
+          {jobStatus && <Box>Status: {jobStatus}</Box>}
+        </SpaceBetween>
+      </Container>
     </Page>
   )
 }
@@ -2411,6 +2708,6 @@ const PAGES = {
 }
 
 export default function IAMSection({ section = 'dashboard' }) {
-  const Chosen = useMemo(() => PAGES[section] || Dashboard, [section])
+  const Chosen = useMemo(() => PAGES[section] || IAMDashboard, [section])
   return <Chosen />
 }

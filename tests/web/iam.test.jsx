@@ -4,7 +4,19 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import IAMSection from '../../web/src/pages/IAMSection'
+import {
+  IAMGroupDetail,
+  IAMPolicyDetail,
+  IAMRoleDetail,
+  IAMUserDetail,
+} from '../../web/src/pages/IAMDetail'
 import { META, installFetch, renderAt } from './fixtures'
+import { Route, Routes } from 'react-router-dom'
+
+const POLICY_DOC = JSON.stringify({
+  Version: '2012-10-17',
+  Statement: [{ Effect: 'Allow', Action: 'logs:DescribeLogGroups', Resource: '*' }],
+})
 
 const trust = encodeURIComponent(
   JSON.stringify({
@@ -31,6 +43,39 @@ const XML = {
     <member><UserName>mpeter</UserName><Path>/</Path><CreateDate>2026-01-01T00:00:00Z</CreateDate></member>
     <member><UserName>readonly</UserName><Path>/team/</Path><CreateDate>2026-02-01T00:00:00Z</CreateDate></member>
   </Users></ListUsersResult></ListUsersResponse>`,
+  'get-user': `<GetUserResponse><GetUserResult><User>
+    <UserName>mpeter</UserName><UserId>AIDA1</UserId><Arn>arn:aws:iam::111111111111:user/mpeter</Arn><Path>/</Path><CreateDate>2026-01-01T00:00:00Z</CreateDate>
+  </User></GetUserResult></GetUserResponse>`,
+  'list-user-tags': '<ListUserTagsResponse><ListUserTagsResult><Tags></Tags></ListUserTagsResult></ListUserTagsResponse>',
+  'list-role-tags': '<ListRoleTagsResponse><ListRoleTagsResult><Tags></Tags></ListRoleTagsResult></ListRoleTagsResponse>',
+  'list-policy-tags': '<ListPolicyTagsResponse><ListPolicyTagsResult><Tags></Tags></ListPolicyTagsResult></ListPolicyTagsResponse>',
+  'list-access-keys': '<ListAccessKeysResponse><ListAccessKeysResult><AccessKeyMetadata></AccessKeyMetadata></ListAccessKeysResult></ListAccessKeysResponse>',
+  'list-mfa-devices': '<ListMFADevicesResponse><ListMFADevicesResult><MFADevices></MFADevices></ListMFADevicesResult></ListMFADevicesResponse>',
+  'list-virtual-mfa-devices': '<ListVirtualMFADevicesResponse><ListVirtualMFADevicesResult><VirtualMFADevices></VirtualMFADevices></ListVirtualMFADevicesResult></ListVirtualMFADevicesResponse>',
+  'list-service-specific-credentials': '<ListServiceSpecificCredentialsResponse><ListServiceSpecificCredentialsResult><ServiceSpecificCredentials></ServiceSpecificCredentials></ListServiceSpecificCredentialsResult></ListServiceSpecificCredentialsResponse>',
+  'create-access-key': `<CreateAccessKeyResponse><CreateAccessKeyResult><AccessKey>
+    <AccessKeyId>AKIAEXAMPLE</AccessKeyId><SecretAccessKey>secret-example</SecretAccessKey><Status>Active</Status>
+  </AccessKey></CreateAccessKeyResult></CreateAccessKeyResponse>`,
+  'get-role': `<GetRoleResponse><GetRoleResult><Role>
+    <RoleName>metrics-reader</RoleName><RoleId>AROA1</RoleId><Arn>arn:aws:iam::111111111111:role/metrics-reader</Arn><Path>/</Path>
+    <CreateDate>2026-01-03T00:00:00Z</CreateDate><Description>Reads metrics</Description><MaxSessionDuration>3600</MaxSessionDuration>
+    <AssumeRolePolicyDocument>${trust}</AssumeRolePolicyDocument>
+  </Role></GetRoleResult></GetRoleResponse>`,
+  'list-attached-role-policies': '<ListAttachedRolePoliciesResponse><ListAttachedRolePoliciesResult><AttachedPolicies></AttachedPolicies></ListAttachedRolePoliciesResult></ListAttachedRolePoliciesResponse>',
+  'list-role-policies': '<ListRolePoliciesResponse><ListRolePoliciesResult><PolicyNames></PolicyNames></ListRolePoliciesResult></ListRolePoliciesResponse>',
+  'list-instance-profiles-for-role': '<ListInstanceProfilesForRoleResponse><ListInstanceProfilesForRoleResult><InstanceProfiles></InstanceProfiles></ListInstanceProfilesForRoleResult></ListInstanceProfilesForRoleResponse>',
+  'list-instance-profiles': '<ListInstanceProfilesResponse><ListInstanceProfilesResult><InstanceProfiles></InstanceProfiles></ListInstanceProfilesResult></ListInstanceProfilesResponse>',
+  'get-policy': `<GetPolicyResponse><GetPolicyResult><Policy>
+    <PolicyName>read-logs</PolicyName><PolicyId>ANPA1</PolicyId><Arn>arn:aws:iam::111111111111:policy/read-logs</Arn>
+    <Path>/</Path><DefaultVersionId>v1</DefaultVersionId><AttachmentCount>1</AttachmentCount><Description>Reads logs</Description>
+  </Policy></GetPolicyResult></GetPolicyResponse>`,
+  'list-policy-versions': `<ListPolicyVersionsResponse><ListPolicyVersionsResult><Versions>
+    <member><VersionId>v1</VersionId><IsDefaultVersion>true</IsDefaultVersion><CreateDate>2026-01-01T00:00:00Z</CreateDate></member>
+  </Versions></ListPolicyVersionsResult></ListPolicyVersionsResponse>`,
+  'get-policy-version': `<GetPolicyVersionResponse><GetPolicyVersionResult><PolicyVersion>
+    <Document>${encodeURIComponent(POLICY_DOC)}</Document><VersionId>v1</VersionId><IsDefaultVersion>true</IsDefaultVersion>
+  </PolicyVersion></GetPolicyVersionResult></GetPolicyVersionResponse>`,
+  'list-entities-for-policy': '<ListEntitiesForPolicyResponse><ListEntitiesForPolicyResult><PolicyGroups></PolicyGroups><PolicyRoles></PolicyRoles><PolicyUsers></PolicyUsers></ListEntitiesForPolicyResult></ListEntitiesForPolicyResponse>',
   'list-groups-for-user': `<ListGroupsForUserResponse><ListGroupsForUserResult><Groups>
     <member><GroupName>platform</GroupName></member>
   </Groups></ListGroupsForUserResult></ListGroupsForUserResponse>`,
@@ -233,6 +278,8 @@ describe('IAM dashboard', () => {
     expect(await screen.findByRole('link', { name: 'IAM users' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Roles' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Credential report' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Instance profiles' })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'API explorer' })).toBeNull()
     expect(screen.getByText('Identity and Access Management (IAM)')).toBeTruthy()
   })
 })
@@ -318,11 +365,34 @@ describe('IAM entities', () => {
     expect(screen.getByText('AWS managed')).toBeTruthy()
   })
 
-  it('lists identity providers by type', async () => {
+  it('lists identity providers by type and adds one from JSON', async () => {
+    const user = userEvent.setup()
     renderAt(<IAMSection section="providers" />, ['/iam/providers'])
 
     expect(await screen.findByText('oidc.example.com')).toBeTruthy()
     expect(screen.getAllByText('OpenID Connect').length).toBeGreaterThan(0)
+    await user.click(screen.getAllByRole('button', { name: 'Add provider' })[0])
+    const dialog = await screen.findByRole('dialog', { name: 'Add identity provider' })
+    await user.click(within(dialog).getByRole('button', { name: 'JSON' }))
+    fireEvent.change(within(dialog).getByRole('textbox', { name: /Provider configuration/ }), {
+      target: {
+        value: JSON.stringify({
+          Url: 'https://idp.example.com',
+          ClientIDList: ['c1', 'c2'],
+          ThumbprintList: ['t1'],
+        }),
+      },
+    })
+    await user.click(within(dialog).getByRole('button', { name: 'Add provider' }))
+    await waitFor(() =>
+      expect(
+        execBodies.some(
+          (body) =>
+            body.operation === 'create-open-id-connect-provider' &&
+            body.params['ClientIDList.member.2'] === 'c2',
+        ),
+      ).toBe(true),
+    )
   })
 
   it('reads the password policy and the account alias', async () => {
@@ -350,13 +420,17 @@ describe('IAM entities', () => {
 
   it('adds a user to another group and manages policies from the user details', async () => {
     const user = userEvent.setup()
-    renderAt(<IAMSection section="users" />, ['/iam/users'])
+    renderAt(
+      <Routes>
+        <Route path="/iam/users/:name" element={<IAMUserDetail />} />
+      </Routes>,
+      ['/iam/users/mpeter'],
+    )
 
-    await user.click(await screen.findByRole('button', { name: 'mpeter' }))
-    const dialog = await screen.findByRole('dialog', { name: 'User mpeter' })
-    expect(await within(dialog).findByText('read-logs')).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'mpeter', level: 1 })).toBeTruthy()
+    expect(await screen.findByText('read-logs')).toBeTruthy()
 
-    await user.click(within(dialog).getByRole('button', { name: 'Remove' }))
+    await user.click(screen.getByRole('button', { name: 'Remove' }))
     await waitFor(() =>
       expect(
         execBodies.some(
@@ -368,7 +442,7 @@ describe('IAM entities', () => {
       ).toBe(true),
     )
 
-    await user.click(within(dialog).getByRole('button', { name: 'Detach' }))
+    await user.click(screen.getByRole('button', { name: 'Detach' }))
     await waitFor(() =>
       expect(
         execBodies.some(
@@ -379,12 +453,12 @@ describe('IAM entities', () => {
       ).toBe(true),
     )
 
-    const trigger = (await within(dialog).findAllByRole('button')).find(
-      (button) => button.textContent.trim() === 'Select a group',
+    const trigger = (await screen.findAllByRole('button')).find(
+      (button) => button.textContent.trim() === 'Select groups',
     )
     await user.click(trigger)
-    await user.click(await screen.findByRole('option', { name: 'readers' }))
-    await user.click(within(dialog).getByRole('button', { name: 'Add to group' }))
+    await user.click(await screen.findByText('readers'))
+    await user.click(screen.getByRole('button', { name: 'Add selected groups' }))
     await waitFor(() =>
       expect(
         execBodies.some(
@@ -395,17 +469,26 @@ describe('IAM entities', () => {
         ),
       ).toBe(true),
     )
+
+    await user.click(screen.getByRole('tab', { name: 'Access keys' }))
+    await user.click(await screen.findByRole('button', { name: 'Create access key' }))
+    expect(await screen.findByText(/AKIAEXAMPLE/)).toBeTruthy()
+    expect(execBodies.some((body) => body.operation === 'create-access-key')).toBe(true)
   })
 
   it('manages group members and inline policies from the group details', async () => {
     const user = userEvent.setup()
-    renderAt(<IAMSection section="groups" />, ['/iam/groups'])
+    renderAt(
+      <Routes>
+        <Route path="/iam/groups/:name" element={<IAMGroupDetail />} />
+      </Routes>,
+      ['/iam/groups/platform'],
+    )
 
-    await user.click(await screen.findByRole('button', { name: 'platform' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Group platform' })
-    expect(await within(dialog).findByText('read-bucket')).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'platform', level: 1 })).toBeTruthy()
+    expect(await screen.findByText('mpeter')).toBeTruthy()
 
-    await user.click(within(dialog).getByRole('button', { name: 'Remove' }))
+    await user.click(screen.getByRole('button', { name: 'Remove' }))
     await waitFor(() =>
       expect(
         execBodies.some(
@@ -416,10 +499,14 @@ describe('IAM entities', () => {
         ),
       ).toBe(true),
     )
+    await screen.findByRole('tab', { name: 'Permissions' })
 
-    const row = within(dialog).getByText('readonly').closest('tr')
-    await user.click(within(row).getByRole('checkbox'))
-    await user.click(within(dialog).getByRole('button', { name: 'Add selected users' }))
+    const trigger = (await screen.findAllByRole('button')).find(
+      (button) => button.textContent.trim() === 'Select users',
+    )
+    await user.click(trigger)
+    await user.click(await screen.findByRole('option', { name: /readonly/ }))
+    await user.click(screen.getByRole('button', { name: 'Add selected users' }))
     await waitFor(() =>
       expect(
         execBodies.some(
@@ -430,17 +517,20 @@ describe('IAM entities', () => {
         ),
       ).toBe(true),
     )
+    await screen.findByRole('tab', { name: 'Permissions' })
 
-    await user.click(within(dialog).getByRole('button', { name: 'Add inline policy' }))
-    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Policy name' }), {
+    await user.click(screen.getByRole('tab', { name: 'Permissions' }))
+    expect(await screen.findByText('read-bucket')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Add inline policy' }))
+    fireEvent.change(screen.getByRole('textbox', { name: 'Policy name' }), {
       target: { value: 'deny-all' },
     })
-    const documentBox = within(dialog).getByRole('textbox', {
+    const documentBox = screen.getByRole('textbox', {
       name: 'Policy document (JSON)',
     })
     fireEvent.change(documentBox, { target: { value: '{not json' } })
-    expect(await within(dialog).findByText(/Invalid JSON/)).toBeTruthy()
-    expect(within(dialog).getByRole('button', { name: 'Save policy' }).disabled).toBe(true)
+    expect(await screen.findByText(/Invalid JSON/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Save policy' }).disabled).toBe(true)
 
     fireEvent.change(documentBox, {
       target: {
@@ -450,7 +540,7 @@ describe('IAM entities', () => {
         }),
       },
     })
-    await user.click(within(dialog).getByRole('button', { name: 'Save policy' }))
+    await user.click(screen.getByRole('button', { name: 'Save policy' }))
     await waitFor(() =>
       expect(
         execBodies.some(
@@ -459,5 +549,31 @@ describe('IAM entities', () => {
         ),
       ).toBe(true),
     )
+  })
+
+  it('opens a role and policy detail with form and JSON policy editing', async () => {
+    const user = userEvent.setup()
+    const roles = renderAt(
+      <Routes>
+        <Route path="/iam/roles/:name" element={<IAMRoleDetail />} />
+      </Routes>,
+      ['/iam/roles/metrics-reader'],
+    )
+    expect(await screen.findByRole('heading', { name: 'metrics-reader', level: 1 })).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Form builder' }))
+    expect(await screen.findByText('Statement 1')).toBeTruthy()
+    expect(screen.getAllByDisplayValue('sts:AssumeRole').length).toBeGreaterThan(0)
+    roles.unmount()
+
+    renderAt(
+      <Routes>
+        <Route path="/iam/policies/:name" element={<IAMPolicyDetail />} />
+      </Routes>,
+      ['/iam/policies/read-logs?arn=arn%3Aaws%3Aiam%3A%3A111111111111%3Apolicy%2Fread-logs'],
+    )
+    expect(await screen.findByRole('heading', { name: 'read-logs', level: 1 })).toBeTruthy()
+    expect(await screen.findByDisplayValue(/logs:DescribeLogGroups/)).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Edit policy' }))
+    expect(await screen.findByText('Form builder')).toBeTruthy()
   })
 })
