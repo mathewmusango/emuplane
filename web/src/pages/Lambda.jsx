@@ -8,10 +8,12 @@ import ButtonDropdown from '@cloudscape-design/components/button-dropdown'
 import ColumnLayout from '@cloudscape-design/components/column-layout'
 import Container from '@cloudscape-design/components/container'
 import ContentLayout from '@cloudscape-design/components/content-layout'
+import FileUpload from '@cloudscape-design/components/file-upload'
 import Flashbar from '@cloudscape-design/components/flashbar'
 import FormField from '@cloudscape-design/components/form-field'
 import Header from '@cloudscape-design/components/header'
 import Input from '@cloudscape-design/components/input'
+import Link from '@cloudscape-design/components/link'
 import Modal from '@cloudscape-design/components/modal'
 import SpaceBetween from '@cloudscape-design/components/space-between'
 import StatusIndicator from '@cloudscape-design/components/status-indicator'
@@ -243,6 +245,7 @@ export function LambdaFunction() {
   const [policy, setPolicy] = useState(null)
   const [concurrency, setConcurrency] = useState(null)
   const [codeSigning, setCodeSigning] = useState(null)
+  const [codeInfo, setCodeInfo] = useState({})
   const [busy, setBusy] = useState(false)
   const [payload, setPayload] = useState('{"value": "from the console"}')
   const [invoked, setInvoked] = useState(null)
@@ -272,7 +275,7 @@ export function LambdaFunction() {
         return
       }
       const functionArn = payloadOf(config).FunctionArn || ''
-      const [tagged, urlConfig, policyAnswer, reserved, signing] = await Promise.all([
+      const [tagged, urlConfig, policyAnswer, reserved, signing, detail] = await Promise.all([
         functionArn
           ? run({
               account,
@@ -304,6 +307,7 @@ export function LambdaFunction() {
           params: { FunctionName: name },
         }),
         call('get-code-signing-config'),
+        call('get-function'),
       ])
       setConfigured(payloadOf(config))
       setTags(missing(tagged) ? {} : payloadOf(tagged).Tags || {})
@@ -316,6 +320,7 @@ export function LambdaFunction() {
         missing(reserved) ? null : payloadOf(reserved).ReservedConcurrentExecutions ?? null,
       )
       setCodeSigning(missing(signing) ? null : payloadOf(signing))
+      setCodeInfo(missing(detail) ? {} : payloadOf(detail).Code || {})
       setError('')
     } catch (err) {
       setError(err.message)
@@ -430,6 +435,7 @@ export function LambdaFunction() {
                   <ConfigurationTab
                     config={config}
                     codeSigning={codeSigning}
+                    code={codeInfo}
                     concurrency={concurrency}
                     url={url}
                     policy={policy}
@@ -643,6 +649,7 @@ export function LambdaFunction() {
 function ConfigurationTab({
   config,
   codeSigning,
+  code,
   concurrency,
   url,
   policy,
@@ -701,6 +708,20 @@ function ConfigurationTab({
           <Box>
             <Box variant="awsui-key-label">Code signing</Box>
             {codeSigning?.CodeSigningConfigArn || 'None'}
+          </Box>
+          <Box>
+            <Box variant="awsui-key-label">Code repository</Box>
+            {code?.RepositoryType || '\u2014'}
+          </Box>
+          <Box>
+            <Box variant="awsui-key-label">Code location</Box>
+            {code?.Location ? (
+              <Link href={code.Location} external>
+                Open code location
+              </Link>
+            ) : (
+              '\u2014'
+            )}
           </Box>
           <Box>
             <Box variant="awsui-key-label">Function ARN</Box>
@@ -1290,10 +1311,13 @@ function InvokeModal({ visible, busy, payload, invoked, onPayload, onClose, onIn
 
 export function LambdaLayers() {
   const { account, region } = useSession()
+  const [flash, addFlash] = useFlash()
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [selected, setSelected] = useState(null)
+  const [publishing, setPublishing] = useState(false)
+  const [busy, setBusy] = useState(false)
 
   const load = useCallback(async () => {
     if (!account) return
@@ -1320,6 +1344,29 @@ export function LambdaLayers() {
     load()
   }, [load])
 
+  const publish = async (values) => {
+    setBusy(true)
+    try {
+      const answer = await run({
+        account,
+        region,
+        service: 'lambda',
+        operation: 'publish-layer-version',
+        params: values,
+      })
+      const problem = reply(answer, 'publish the layer')
+      if (problem) {
+        addFlash('error', problem)
+        return
+      }
+      addFlash('success', `Layer ${values.LayerName} published.`)
+      setPublishing(false)
+      await load()
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (
     <Shell
       breadcrumbs={[
@@ -1331,14 +1378,22 @@ export function LambdaLayers() {
         header={
           <Header
             variant="h1"
-            description="Layers in this account and region. Publishing a layer needs a zip package; the console lists what a deployment published."
-            actions={<Button iconName="refresh" ariaLabel="Refresh" onClick={load} />}
+            description="Layers in this account and region, with a publish form for a zip package."
+            actions={
+              <SpaceBetween direction="horizontal" size="xs">
+                <Button iconName="refresh" ariaLabel="Refresh" onClick={load} />
+                <Button variant="primary" onClick={() => setPublishing(true)}>
+                  Publish layer version
+                </Button>
+              </SpaceBetween>
+            }
           >
             Layers
           </Header>
         }
       >
         <SpaceBetween size="l">
+          {flash.length > 0 && <Flashbar items={flash} />}
           {error && (
             <Alert type="error" header="Could not read layers">
               {error}
@@ -1376,7 +1431,108 @@ export function LambdaLayers() {
         </SpaceBetween>
       </ContentLayout>
       <LayerVersionsModal layer={selected} onClose={() => setSelected(null)} />
+      <PublishLayerModal
+        visible={publishing}
+        busy={busy}
+        onClose={() => setPublishing(false)}
+        onPublish={publish}
+      />
     </Shell>
+  )
+}
+
+function readBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => {
+      const result = String(reader.result || '')
+      const comma = result.indexOf(',')
+      resolve(comma >= 0 ? result.slice(comma + 1) : result)
+    }
+    reader.onerror = () => reject(reader.error || new Error('Could not read the file'))
+    reader.readAsDataURL(file)
+  })
+}
+
+function PublishLayerModal({ visible, busy, onClose, onPublish }) {
+  const [name, setName] = useState('')
+  const [description, setDescription] = useState('')
+  const [runtimes, setRuntimes] = useState('')
+  const [files, setFiles] = useState([])
+  const [error, setError] = useState('')
+
+  const submit = async () => {
+    const chosen = files[0]
+    if (!name.trim() || !chosen) return
+    setError('')
+    try {
+      const zip = await readBase64(chosen)
+      await onPublish({
+        LayerName: name.trim(),
+        ZipFile: zip,
+        Description: description.trim(),
+        CompatibleRuntimes: runtimes.trim(),
+      })
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  return (
+    <Modal
+      visible={visible}
+      onDismiss={onClose}
+      header="Publish a layer version"
+      footer={
+        <Box float="right">
+          <SpaceBetween direction="horizontal" size="xs">
+            <Button variant="link" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              loading={busy}
+              disabled={!name.trim() || !files.length}
+              onClick={submit}
+            >
+              Publish
+            </Button>
+          </SpaceBetween>
+        </Box>
+      }
+    >
+      <SpaceBetween size="m">
+        {error && <Alert type="error">{error}</Alert>}
+        <FormField label="Layer name" constraintText="Required">
+          <Input value={name} onChange={({ detail }) => setName(detail.value)} />
+        </FormField>
+        <FormField label="Description">
+          <Input
+            value={description}
+            onChange={({ detail }) => setDescription(detail.value)}
+          />
+        </FormField>
+        <FormField label="Compatible runtimes" description="Comma-separated, for example python3.12, nodejs20.x">
+          <Input value={runtimes} onChange={({ detail }) => setRuntimes(detail.value)} />
+        </FormField>
+        <FileUpload
+          value={files}
+          onChange={({ detail }) => setFiles(detail.value)}
+          accept=".zip,application/zip"
+          showFileSize
+          constraintText="One zip archive, sent as base64 to PublishLayerVersion."
+          i18nStrings={{
+            uploadButtonText: () => 'Choose zip file',
+            dropzoneText: () => 'Drop a zip file here, or choose one',
+            removeFileAriaLabel: (index) => `Remove file ${index + 1}`,
+            limitShowFewer: 'Show fewer files',
+            limitShowMore: 'Show more files',
+            errorIconAriaLabel: 'Error',
+            warningIconAriaLabel: 'Warning',
+          }}
+        />
+      </SpaceBetween>
+    </Modal>
   )
 }
 

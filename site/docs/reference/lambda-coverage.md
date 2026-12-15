@@ -38,11 +38,11 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 - Console actions (`/api/exec`, the create page): **31**
 - Operations with an emuplane test: **57**
 - Operations blocked on a dependant: **0**
-- Operations shown in the console: **28**
+- Operations shown in the console: **30**
 - Operations that are not console actions: **27**
-- GET operations (Get/List/Head/Describe) shown in the console: **11** of **24**
+- GET operations (Get/List/Head/Describe) shown in the console: **12** of **24**
 - Operations with no emuplane test: **0**
-- **Coverage journey**: GUI 🟡 In progress (28/30) · CLI 🟢 Complete (57/57)
+- **Coverage journey**: GUI 🟢 Complete (30/30) · CLI 🟢 Complete (57/57)
 
 - Group: **Core** · operations: **57** · Console actions: **31**
 
@@ -57,7 +57,7 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 | --- | --- | --- | --- |
 | `CreateFunction` | N/A | not a console action | tests/control/test_lambda_operations.py |
 | `DeleteFunction` | delete-function | Lambda page › Function › Actions › Delete function | tests/control/test_lambda_operations.py |
-| `GetFunction` | get-function | not yet | tests/control/test_lambda_operations.py |
+| `GetFunction` | get-function | Lambda page › Function › Configuration | tests/control/test_lambda_operations.py |
 | `GetFunctionConfiguration` | get-configuration | Lambda page › Function › Configuration | tests/control/test_lambda_operations.py |
 | `ListFunctions` | list-functions | Lambda page › Functions | tests/control/test_lambda_operations.py |
 | `Invoke` | invoke-function | Lambda page › Function › Test | tests/control/test_lambda_operations.py |
@@ -94,7 +94,7 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 | `UpdateFunctionEventInvokeConfig` | N/A | not a console action | tests/control/test_lambda_operations.py |
 | `DeleteFunctionEventInvokeConfig` | N/A | not a console action | tests/control/test_lambda_operations.py |
 | `ListFunctionEventInvokeConfigs` | N/A | not a console action | tests/control/test_lambda_operations.py |
-| `PublishLayerVersion` | publish-layer-version | not yet | tests/control/test_lambda_operations.py |
+| `PublishLayerVersion` | publish-layer-version | Lambda page › Layers › Publish layer version | tests/control/test_lambda_operations.py |
 | `GetLayerVersion` | N/A | not a console action | tests/control/test_lambda_operations.py |
 | `GetLayerVersionByArn` | N/A | not a console action | tests/control/test_lambda_operations.py |
 | `ListLayerVersions` | list-layer-versions | Lambda page › Layers › Layer versions | tests/control/test_lambda_operations.py |

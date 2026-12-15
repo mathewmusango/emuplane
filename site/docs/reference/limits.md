@@ -89,9 +89,10 @@ emulator, and where each of those rules lives.
   reads the configuration and manages the lifecycle around it — versions, aliases,
   concurrency, function URL, resource policy, tags, triggers and layers.
 
-- **Publishing a layer needs a zip package.** The console action takes the archive as
-  base64 and the emulator validates it as a readable zip, so the layer catalogue lists
-  what a deployment published rather than offering an upload form.
+- **Publishing a layer takes a zip file.** The page reads the chosen file as base64
+  and posts `PublishLayerVersion`; the emulator validates that the archive is a
+  readable zip, so the form offers a file picker, a description and compatible
+  runtimes rather than a code editor.
 
 - **Code signing is read, not configured.** The emulator answers
   `GetFunctionCodeSigningConfig` without advertising it in its README row, so the

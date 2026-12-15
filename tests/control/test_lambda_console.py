@@ -126,6 +126,16 @@ def test_get_configuration_names_the_runtime(s3_endpoint, console):
     assert config["Handler"] == "index.handler"
 
 
+def test_get_function_returns_configuration_and_code(s3_endpoint, console):
+    name = create_function(s3_endpoint, "ops-console-lambda-fetch")
+    found = action(console, "get-function", FunctionName=name)
+    assert found["Configuration"]["Runtime"] == "python3.12"
+    assert found["Code"]["RepositoryType"] == "S3"
+    status, answer = wire(s3_endpoint, "GET", f"/2015-03-31/functions/{name}")
+    assert status == 200, answer
+    assert answer["Configuration"]["FunctionName"] == name
+
+
 def test_invoke_returns_the_handler_result(s3_endpoint, console):
     create_function(s3_endpoint, "ops-console-lambda-invoke")
     payload = exec_action(

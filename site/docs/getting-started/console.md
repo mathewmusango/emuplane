@@ -248,13 +248,13 @@ Lambda has a **Functions** list, a window for each function and the layer catalo
 | Page | What it is |
 | --- | --- |
 | **Functions** | Every function `ListFunctions` answers, with its runtime and state. Select one and use **Actions › Delete function**, typing the function name to confirm. |
-| **Function › Configuration** | General configuration, the attached code-signing configuration, reserved concurrency, the function URL and the resource-based policy. |
+| **Function › Configuration** | General configuration, the code repository and location, the attached code-signing configuration, reserved concurrency, the function URL and the resource-based policy. |
 | **Function › Versions** | Published versions, with a publish action. |
 | **Function › Aliases** | Named aliases pointing at a published version or `$LATEST`. |
 | **Function › Triggers** | Event source mappings from SQS, Kinesis or DynamoDB Streams. |
 | **Function › Tags** | Add and remove resource tags. |
 | **Function › Test** | Invoke the function with an event JSON payload and read the response. |
-| **Layers** | The layer catalogue and each layer's versions. |
+| **Layers** | The layer catalogue and each layer's versions, with a zip-upload form to publish a layer version. |
 
 [Lambda coverage](../reference/lambda-coverage.md) records the advertised operations
 and which of them the console reaches.

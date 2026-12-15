@@ -117,6 +117,7 @@
   },
   "gui": {
     "ListFunctions": "Lambda page › Functions",
+    "GetFunction": "Lambda page › Function › Configuration",
     "Invoke": "Lambda page › Function › Test",
     "DeleteFunction": "Lambda page › Function › Actions › Delete function",
     "GetFunctionConfiguration": "Lambda page › Function › Configuration",
@@ -143,7 +144,8 @@
     "CreateEventSourceMapping": "Lambda page › Function › Triggers › Add trigger",
     "DeleteEventSourceMapping": "Lambda page › Function › Triggers › Delete",
     "ListLayers": "Lambda page › Layers",
-    "ListLayerVersions": "Lambda page › Layers › Layer versions"
+    "ListLayerVersions": "Lambda page › Layers › Layer versions",
+    "PublishLayerVersion": "Lambda page › Layers › Publish layer version"
   },
   "not_console": {
     "CreateFunction": "not a console action",

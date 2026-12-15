@@ -43,6 +43,7 @@ const lambda = (posts) => {
     tags: { team: 'ops' },
     concurrency: 4,
     codeSigning: `arn:aws:lambda:us-east-1:${ACCOUNT}:code-signing-config:csc-1`,
+    layers: [],
     url: null,
     policy: null,
   }
@@ -56,6 +57,30 @@ const lambda = (posts) => {
         return answer({ Functions: state.functions })
       case 'get-configuration':
         return answer(state.functions[0])
+      case 'get-function':
+        return answer({
+          Configuration: state.functions[0],
+          Code: {
+            RepositoryType: 'S3',
+            Location: `http://127.0.0.1:4566/2015-03-31/functions/${state.functions[0].FunctionName}/code`,
+          },
+        })
+      case 'list-layers':
+        return answer({ Layers: state.layers })
+      case 'publish-layer-version': {
+        const created = {
+          LayerName: params.LayerName,
+          LatestMatchingVersion: {
+            Version: 1,
+            CompatibleRuntimes: (params.CompatibleRuntimes || '')
+              .split(',')
+              .map((value) => value.trim())
+              .filter(Boolean),
+          },
+        }
+        state.layers = [created]
+        return answer({ Version: 1, LayerName: params.LayerName })
+      }
       case 'get-code-signing-config':
         return answer({
           FunctionName: state.functions[0].FunctionName,
@@ -123,6 +148,8 @@ describe('the Lambda console', () => {
     expect(screen.getByText('index.handler')).toBeTruthy()
     expect(screen.getByText('4 executions')).toBeTruthy()
     expect(screen.getByText(/code-signing-config:csc-1/)).toBeTruthy()
+    expect(screen.getByText('S3')).toBeTruthy()
+    expect(screen.getByText('Open code location')).toBeTruthy()
     await userEvent.click(screen.getByRole('tab', { name: 'Tags' }))
     expect(await screen.findByText('team')).toBeTruthy()
   })
@@ -181,6 +208,36 @@ describe('the Lambda console', () => {
       FunctionName: 'metrics-writer',
     })
     expect(await screen.findByText('Function metrics-writer deleted.')).toBeTruthy()
+  })
+
+  it('publishes a layer version from the Layers page', async () => {
+    const posts = []
+    installFetch({ '/api/exec': lambda(posts) })
+    renderAt(<App />, ['/lambda/layers?region=us-east-1'])
+    const user = userEvent.setup()
+
+    await screen.findByRole('heading', { name: 'Layers' })
+    await user.click(screen.getByRole('button', { name: 'Publish layer version' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Publish a layer version' })
+    await user.type(within(dialog).getByRole('textbox', { name: 'Layer name' }), 'shared-lib')
+    await user.type(
+      within(dialog).getByRole('textbox', { name: 'Compatible runtimes' }),
+      'python3.12',
+    )
+    const file = new File(['zip-bytes'], 'layer.zip', { type: 'application/zip' })
+    const input = document.querySelector('input[type="file"]')
+    Object.defineProperty(input, 'files', { value: [file], configurable: true })
+    fireEvent.change(input)
+    await user.click(within(dialog).getByRole('button', { name: 'Publish' }))
+
+    await waitFor(() =>
+      expect(posts.some((post) => post.operation === 'publish-layer-version')).toBe(true),
+    )
+    const sent = posts.find((post) => post.operation === 'publish-layer-version')
+    expect(sent.params.LayerName).toBe('shared-lib')
+    expect(sent.params.CompatibleRuntimes).toBe('python3.12')
+    expect(atob(sent.params.ZipFile)).toBe('zip-bytes')
+    expect(await screen.findByText('shared-lib')).toBeTruthy()
   })
 
   it('creates an alias from the Aliases tab', async () => {
