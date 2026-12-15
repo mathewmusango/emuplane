@@ -38,6 +38,11 @@ an issue too: say what problem it solves. A "no" comes with a reason. A question
 about how a rule is meant to behave belongs in [Discussions][discussions] rather
 than in the tracker.
 
+A maintainer can comment `/issues` on any issue or pull request to audit the open
+tracker. The reply lists issues that look stale, that a merged pull request already
+closes, that may duplicate another open issue, or that lack a changelog label or
+assignee.
+
 ## Send a pull request
 
 Five steps, then the bar it is measured against.
