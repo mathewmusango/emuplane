@@ -183,26 +183,30 @@ transaction calls.
 ## IAM
 
 IAM is the second purpose-built section. Its sidebar is the AWS one: a dashboard,
-the five identity lists, account settings, the credential report and the API
-explorer for everything the pages do not draw.
+Roles, Policies, IAM users, IAM user groups, Identity providers, Server
+certificates, Account settings and the Credential report. Every identity row opens
+its own window with tabs, and every advertised operation is reachable as a click.
 
-![The IAM dashboard: security recommendations for the signed-in identity, the account card with the IAM users' sign-in URL, the resource counts and the virtual MFA devices](/img/console/iam-dashboard.png)
+![The IAM dashboard: security recommendations for the signed-in identity, the account card with the IAM users' sign-in URL and the resource counts](/img/console/iam-dashboard.png)
 
 | Page | What it is |
 | --- | --- |
-| **IAM users** | Every IAM user the emulator holds, with groups, MFA and whether it can sign in to this console; create, delete and set a password. |
-| **Roles** | Each role's trusted entity and path, with create and delete. |
-| **Policies** | AWS-managed and customer-managed policies, attachment counts and descriptions. |
-| **Groups / Identity providers** | Members and attached policies; OIDC and SAML providers by type. |
+| **IAM users** | The users the emulator holds, each opening on Permissions, Access keys, MFA, Sign-in profile, Service credentials and Tags. |
+| **IAM user groups** | Members and policies, with Users and Permissions tabs. |
+| **Roles** | Trust policy, permissions, instance profiles, tags and service-linked roles; instance profiles have their own window. |
+| **Policies** | Policy documents, versions, attached entities and tags, with a form builder beside JSON. |
+| **Identity providers** | OIDC and SAML providers by type, added from a form or a JSON provider block. |
+| **Server certificates** | Upload, rename, tag and delete. |
 | **Account settings** | The emulator's password policy and its account alias (the sign-in URL carries it). |
-| **Credential report** | Generated and downloaded as the CSV the emulator answers. |
+| **Credential report** | The generated CSV, authorization details and service last-accessed reports. |
 
 ![The IAM users page: the users the emulator holds, a console sign-in column, and MFA per user](/img/console/iam-users.png)
 
-![The Roles page: a service role, a service-linked role, a cross-account trust, an OIDC trust and two instance-profile roles, each with its path](/img/console/iam-roles.png)
+![The Roles page: each role's trusted entity and path](/img/console/iam-roles.png)
 
-[IAM coverage](/docs/reference/iam-coverage) records every advertised operation,
-which of them the console reaches, and the test that exercises it.
+[IAM](../guides/iam.md) covers the dashboard, every identity window and its tabs
+with a screenshot of each; [IAM coverage](/docs/reference/iam-coverage) records all
+98 advertised operations and its separate GUI and CLI journey statuses.
 
 ## Where the console is deliberately plain
 

@@ -27,17 +27,20 @@ const COVERAGE = {
 // A page that documents this service beyond the console guide.
 const EXTRA = {
   ecr: 'guides/registry',
+  iam: 'next/guides/iam',
   s3: 'guides/s3',
 }
 
 const EXTRA_LABEL = {
   ecr: 'pushing to the registry',
+  iam: 'the IAM guide',
   s3: 'the S3 guide',
 }
 
 // The console guide is one page per area; ECR has its own section there.
 const ANCHOR = {
   ecr: '#ecr',
+  iam: '#iam',
 }
 
 /** A service's guide, or `null` when the path is not a resource page. */

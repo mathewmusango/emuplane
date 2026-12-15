@@ -70,15 +70,15 @@ app.kubernetes.io/managed-by: Helm
 {{- default (printf "%s-config" .Release.Name) (dig "name" "" $config) -}}
 {{- end }}
 
-{{- define "emuplane.secretName" -}}
-{{- $secret := dig "secret" (dict) (.Values.global | default dict) -}}
-{{- default (printf "%s-secrets" .Release.Name) (dig "name" "" $secret) -}}
-{{- end }}
-
-{{/* The Secret holding EP_MAIL_PASSWORD: set `global.mail.passwordSecret`. */}}
+{{/* The Secret holding the mail password: `passwordSecret`, or `<release>-smtp-password` for inline `mail.password`. */}}
 {{- define "emuplane.mailPasswordSecret" -}}
-{{- $global := .Values.global | default dict -}}
-{{- dig "mail" "passwordSecret" "" $global -}}
+{{- $mail := dig "mail" (dict) (.Values.global | default dict) -}}
+{{- if dig "existingSecret" "" $mail -}}
+{{- else if dig "passwordSecret" "" $mail -}}
+{{- dig "passwordSecret" "" $mail -}}
+{{- else if dig "password" "" $mail -}}
+{{- printf "%s-smtp-password" .Release.Name -}}
+{{- end -}}
 {{- end }}
 
 {{- define "emuplane.mailPasswordKey" -}}
@@ -112,9 +112,6 @@ app.kubernetes.io/managed-by: Helm
 {{- else if $pwSecret }}
 - name: EP_MAIL_PASSWORD_FILE
   value: /var/run/secrets/emuplane/mail-password/password
-{{- else }}
-- name: EP_MAIL_PASSWORD_FILE
-  value: /var/run/secrets/emuplane/shared/EP_MAIL_PASSWORD
 {{- end }}
 {{- end -}}
 
@@ -132,10 +129,6 @@ app.kubernetes.io/managed-by: Helm
     items:
       - key: {{ include "emuplane.mailPasswordKey" . }}
         path: password
-{{- else }}
-- name: shared-secrets
-  secret:
-    secretName: {{ include "emuplane.secretName" . }}
 {{- end }}
 {{- end -}}
 
@@ -149,10 +142,6 @@ app.kubernetes.io/managed-by: Helm
 {{- else if $pwSecret }}
 - name: mail-password
   mountPath: /var/run/secrets/emuplane/mail-password
-  readOnly: true
-{{- else }}
-- name: shared-secrets
-  mountPath: /var/run/secrets/emuplane/shared
   readOnly: true
 {{- end }}
 {{- end -}}

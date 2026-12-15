@@ -38,8 +38,6 @@ cluster or a node without AppArmor. `global.hostUsers` defaults to `false`; set 
 | `global.hostUsers` | `false` |
 | `global.configMap.name` | `""` |
 | `global.configMap.create` | `true` |
-| `global.secret.name` | `""` |
-| `global.secret.create` | `true` |
 | `global.backend.host` | `""` |
 | `global.backend.ssl.enabled` | `false` |
 | `global.backend.ssl.verify` | `false` |

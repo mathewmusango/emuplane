@@ -50,9 +50,11 @@ gateway on `:4571`.
   regions — and nothing outside it.
 - **IAM users are created and managed in the console.** The **IAM users** page
   lists them, creates one with a console password, sets a new password and deletes
-  the identity with its keys and policies. The control API keeps the same operations
-  (`POST /api/users`, see the [control API reference](/docs/reference/control-api));
-  an IAM user signs in at `/login` choosing **IAM user**, with the account name, the
-  user name and their password.
+  the identity with its keys and policies; each user opens on tabs for groups and
+  policies, access keys, MFA, sign-in profile, service credentials and tags. The
+  control API keeps the same operations (`POST /api/users`, see the
+  [control API reference](/docs/reference/control-api)); an IAM user signs in at
+  `/login` choosing **IAM user**, with the account name, the user name and their
+  password.
 - A key belongs to one principal. An IAM user's key reaches that account and no
   other, exactly like root's.

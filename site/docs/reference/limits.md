@@ -133,19 +133,20 @@ emulator, and where each of those rules lives.
   simulator, root access management, temporary delegation requests and multi-account
   access borrow DNS and organisations the emulator has no operations for. The IAM
   sidebar offers Dashboard, Roles, Policies, IAM users, IAM user groups, Identity
-  providers, Account settings and the Credential report — every one a real read.
+  providers, Server certificates, Account settings and the Credential report — every
+  one a real read.
 
-- **The identity pages create and delete; the rest is the API explorer.** Roles,
-  policies, groups, identity providers, the password policy and the account alias
-  are read, created and deleted from their pages. Attaching a policy, permissions
-  boundaries, instance profiles, login profiles, service-specific credentials and
-  server certificates are reachable through the IAM API explorer (`/iam/home`), not
-  drawn as controls.
+- **Every advertised IAM operation has a window or tab.** Roles, policies, groups,
+  identity providers, instance profiles, users, login profiles, permissions
+  boundaries, service-specific credentials, server certificates, tags, policy
+  versions and the password policy are drawn as controls, not only listed; there is
+  no IAM API explorer entry in the sidebar.
 
-- **The API explorer draws one value per parameter.** Operations whose request is a
-  list — several tags, several client IDs, several filter values — take only the
-  first member from the form. Everything is still reachable, but a multi-value
-  request belongs to the AWS CLI or a client, not the explorer.
+- **The generic service explorer draws one value per parameter.** On services
+  without a purpose-built page, operations whose request is a list — several tags,
+  several client IDs, several filter values — take only the first member from the
+  form. IAM's own windows send the full member lists; a multi-value request on a
+  generic page belongs to the AWS CLI or a client.
 
 - **Alias sign-in URLs stop at a query parameter.** The dashboard links IAM users to
   `/login?account=<alias>`, and the form opens on the IAM step with the account filled
@@ -156,21 +157,18 @@ emulator, and where each of those rules lives.
   stores its base32 secret on the principal in the accounts table, and signing in
   stops at a six-digit code before the session is minted. **One device per
   principal**: enrolling again replaces the stored secret rather than adding a
-  second. Enrolment and removal are **self-service** — the dashboard acts on the
-  signed-in user, and there is no admin control for someone else's device. A
-  pending challenge lives in memory only, so a control restart mid-sign-in asks
-  for the password again. A lost authenticator has no recovery code — remove the
-  device from a signed-in session, or clear `mfa_enabled`, `mfa_serial` and
-  `mfa_secret` from the account row with the deployment's own tools.
+  second. Root MFA and IAM-user MFA are administered from the IAM dashboard and the
+  user window's MFA tab; the emulator's virtual MFA devices are separate and sit in
+  the MFA tab's advanced section. A pending challenge lives in memory only, so a
+  control restart mid-sign-in asks for the password again. A lost authenticator has
+  no recovery code — remove the device from a signed-in session, or clear
+  `mfa_enabled`, `mfa_serial` and `mfa_secret` from the account row with the
+  deployment's own tools.
 
-- **The root cannot enrol MFA.** The emulator has no root IAM user to attach a
-  device to, so the root dashboard shows the account-summary flag (which counts
-  any device in use) and offers no *Add MFA* action; only an IAM user can be
-  challenged at sign-in.
-
-- **The MFA devices card is account-wide.** It lists every virtual device the
-  emulator holds with its serial and assignment, which is what makes an orphaned
-  device removable; it never returns a seed.
+- **Root MFA lives in the control store.** The emulator has no root IAM user to
+  attach a device to, so the root's device and secret are kept on the account record
+  and enforced by Emuplane's sign-in; the dashboard's *Add MFA* / *Remove MFA*
+  controls manage that device.
 
 - **The sign-in URL uses the emulator's IAM alias.** It is not Emuplane's account
   name, so an account can show one alias in the top bar and a different one in
@@ -184,8 +182,13 @@ emulator, and where each of those rules lives.
 - **A console-created user carries the emulator's admin policy.** Creating a user
   pairs `CreateUser` with an inline `ministack-admin` policy (`Allow *`), the same
   pairing the console has always used when it issues a key. Narrowing a user's
-  permissions is done from the IAM API explorer until per-user policy editing is
-  drawn.
+  permissions is done from the user window's Permissions tab.
+
+- **Console sign-in and the emulator's login profile are separate.** The Sign-in
+  profile tab's console controls (enable/disable login, password, reset flag,
+  email) are Emuplane's; the emulator's own `CreateLoginProfile` / `GetLoginProfile`
+  / `UpdateLoginProfile` / `DeleteLoginProfile` operations are in that tab's advanced
+  section.
 
 ## The S3 console
 

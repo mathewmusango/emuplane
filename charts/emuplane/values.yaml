@@ -7,7 +7,7 @@ global:
   #   api      the control API's bearer token, hashed into the store on boot.
   #   control  the secret the per-account gateway keys are derived from (console signs, gateway verifies).
   # `mode: auto` has the tokens Job create `<release>-<name>-token` once (key `token`);
-  # `secretName`/`secretKey` mount a Secret you manage instead. Tokens never enter the shared Secret.
+  # `secretName`/`secretKey` mount a Secret you manage instead.
   tokens:
     api:
       mode: auto
@@ -32,15 +32,11 @@ global:
   # Pods run in their own user namespace; set true on a cluster that does not support them.
   hostUsers: false
 
-  # The shared pair every workload mounts; empty names <release>-config/-secrets.
-  # Set `create: false` to mount resources you already created.
+  # The ConfigMap every workload reads; an empty name is <release>-config.
+  # Set `create: false` to mount a ConfigMap you already created.
   configMap:
     name: ""
     # name: emuplane-config
-    create: true
-  secret:
-    name: ""
-    # name: emuplane-secrets
     create: true
 
   # The emulator this control plane fronts: its Service as host[:port] or a full URL.
@@ -89,14 +85,15 @@ global:
     # user: notices
     password: ""
     # password: a-password
-    # Keep only the password in a Secret of your own; the shared Secret drops the key.
+    # Inline password creates <release>-smtp-password; or keep it in a Secret of your own.
     passwordSecret: ""
+    # passwordSecret: <release>-smtp-password
     passwordKey: password
     from: ""
     # from: emuplane@example.com
     # Or keep every EP_MAIL_* key in a Secret of your own, named by its env keys.
     existingSecret: ""
-    # existingSecret: smtp-credentials
+    # existingSecret: <release>-smtp
 
   # Default-deny per workload: a direction with no rules denies it, then these apply.
   networkPolicy:

@@ -64,6 +64,10 @@ const XML = {
     <SerialNumber>arn:aws:iam::111111111111:mfa/new</SerialNumber><Base32StringSeed>JBSWY3DPEHPK3PXP</Base32StringSeed>
   </VirtualMFADevice></CreateVirtualMFADeviceResult></CreateVirtualMFADeviceResponse>`,
   'get-login-profile': '<GetLoginProfileResponse><GetLoginProfileResult><LoginProfile><UserName>mpeter</UserName><CreateDate>2026-01-01T00:00:00Z</CreateDate><PasswordResetRequired>false</PasswordResetRequired></LoginProfile></GetLoginProfileResult></GetLoginProfileResponse>',
+  'create-login-profile': '<CreateLoginProfileResponse><CreateLoginProfileResult><LoginProfile><UserName>mpeter</UserName><CreateDate>2026-01-01T00:00:00Z</CreateDate><PasswordResetRequired>false</PasswordResetRequired></LoginProfile></CreateLoginProfileResult></CreateLoginProfileResponse>',
+  'update-login-profile': '<UpdateLoginProfileResponse><UpdateLoginProfileResult><LoginProfile><UserName>mpeter</UserName><CreateDate>2026-01-01T00:00:00Z</CreateDate><PasswordResetRequired>false</PasswordResetRequired></LoginProfile></UpdateLoginProfileResult></UpdateLoginProfileResponse>',
+  'delete-login-profile': '<DeleteLoginProfileResponse><DeleteLoginProfileResult/></DeleteLoginProfileResponse>',
+  'resync-m-f-a-device': '<ResyncMFADeviceResponse><ResyncMFADeviceResult/></ResyncMFADeviceResponse>',
   'list-service-specific-credentials': `<ListServiceSpecificCredentialsResponse><ListServiceSpecificCredentialsResult><ServiceSpecificCredentials>
     <member><ServiceSpecificCredentialId>ACCA1</ServiceSpecificCredentialId><ServiceName>codecommit.amazonaws.com</ServiceName><ServiceUserName>mpeter-at-1</ServiceUserName><Status>Active</Status></member>
   </ServiceSpecificCredentials></ListServiceSpecificCredentialsResult></ListServiceSpecificCredentialsResponse>`,
@@ -221,6 +225,22 @@ describe('IAM detail windows', () => {
         ),
       ).toBe(true),
     )
+    await user.click(screen.getByText('Virtual MFA devices (advanced)'))
+    const serialTrigger = (await screen.findAllByRole('button')).find(
+      (button) => button.textContent.trim() === 'Select a virtual MFA device',
+    )
+    await user.click(serialTrigger)
+    await user.click(
+      await screen.findByRole('option', { name: 'arn:aws:iam::111111111111:mfa/free' }),
+    )
+    fireEvent.change(screen.getByLabelText('Authentication code 1'), {
+      target: { value: '123456' },
+    })
+    fireEvent.change(screen.getByLabelText('Authentication code 2'), {
+      target: { value: '654321' },
+    })
+    await user.click(screen.getByRole('button', { name: 'Resync MFA device' }))
+    await waitFor(() => expect(calls('resync-m-f-a-device').length).toBe(1))
 
     await user.click(screen.getByRole('tab', { name: 'Sign-in profile' }))
     expect(await screen.findByLabelText('Console sign-in enabled')).toBeTruthy()
@@ -240,6 +260,20 @@ describe('IAM detail windows', () => {
         reset_required: true,
       })
     })
+    await user.click(screen.getByText('Emulator login profile (advanced)'))
+    fireEvent.change(screen.getByLabelText('Emulator login password'), {
+      target: { value: 'emulator-secret' },
+    })
+    await user.click(screen.getByRole('button', { name: 'Create login profile' }))
+    await waitFor(() => expect(calls('create-login-profile').length).toBe(1))
+    fireEvent.change(screen.getByLabelText('Emulator login password'), {
+      target: { value: 'emulator-secret-2' },
+    })
+    await user.click(screen.getByRole('button', { name: 'Update login profile' }))
+    await waitFor(() => expect(calls('update-login-profile').length).toBe(1))
+    await user.click(screen.getByRole('button', { name: 'Delete login profile' }))
+    await waitFor(() => expect(calls('delete-login-profile').length).toBe(1))
+    expect(calls('get-login-profile').length).toBeGreaterThanOrEqual(1)
 
     await user.click(screen.getByRole('tab', { name: 'Service credentials' }))
     await user.click(await screen.findByRole('button', { name: 'Deactivate' }))

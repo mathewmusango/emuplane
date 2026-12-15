@@ -867,49 +867,44 @@ def test_pod_annotations_reach_the_pod_template():
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
-def test_the_mail_password_can_come_from_its_own_secret():
-    """`global.mail.passwordSecret` moves only EP_MAIL_PASSWORD out of the chart's Secret."""
-    generated = _umbrella()
-    secret = next(
-        document
-        for document in generated
-        if document["kind"] == "Secret" and document["metadata"]["name"] == "emuplane-secrets"
+def test_mail_password_is_its_own_secret():
+    """Inline `global.mail.password` creates `<release>-smtp-password`; `passwordSecret` mounts yours."""
+    inline = _umbrella(
+        "--set",
+        "global.mail.host=smtp.example.com",
+        "--set-string",
+        "global.mail.password=secret",
     )
-    assert "EP_MAIL_PASSWORD" in secret["stringData"]
+    secrets = [document for document in inline if document["kind"] == "Secret"]
+    assert [secret["metadata"]["name"] for secret in secrets] == ["emuplane-smtp-password"]
+    assert secrets[0]["stringData"] == {"password": "secret"}
     for name in ("emuplane-web", "emuplane-gateway"):
-        pod = _deployment(generated, name)["spec"]["template"]["spec"]
-        container = pod["containers"][0]
-        assert all(
-            item["name"] != "EP_MAIL_PASSWORD"
-            for item in (container.get("env") or [])
-        ), name
-        env = {item["name"]: item.get("value") for item in container["env"]}
+        pod = _deployment(inline, name)["spec"]["template"]["spec"]
+        env = {item["name"]: item.get("value") for item in pod["containers"][0]["env"]}
         assert env["EP_MAIL_PASSWORD_FILE"] == (
-            "/var/run/secrets/emuplane/shared/EP_MAIL_PASSWORD"
+            "/var/run/secrets/emuplane/mail-password/password"
         ), name
+        assert "EP_MAIL_PASSWORD" not in env, name
         assert {
-            "name": "shared-secrets",
-            "secret": {"secretName": "emuplane-secrets"},
+            "name": "mail-password",
+            "secret": {
+                "secretName": "emuplane-smtp-password",
+                "items": [{"key": "password", "path": "password"}],
+            },
         } in pod["volumes"], name
 
     external = _umbrella(
         "--set",
-        "global.mail.passwordSecret=smtp-credentials",
+        "global.mail.passwordSecret=emuplane-smtp-password",
         "--set",
         "global.mail.passwordKey=smtp-password",
         "--set",
         "global.mail.password=leak",
     )
-    secret = next(
-        document
-        for document in external
-        if document["kind"] == "Secret" and document["metadata"]["name"] == "emuplane-secrets"
-    )
-    assert "EP_MAIL_PASSWORD" not in secret["stringData"]
-    assert "leak" not in str(secret)
+    assert not [document for document in external if document["kind"] == "Secret"]
+    assert "leak" not in str(external)
     for name in ("emuplane-web", "emuplane-gateway"):
-        deployment = _deployment(external, name)
-        pod = deployment["spec"]["template"]["spec"]
+        pod = _deployment(external, name)["spec"]["template"]["spec"]
         env = {item["name"]: item.get("value") for item in pod["containers"][0]["env"]}
         assert env["EP_MAIL_PASSWORD_FILE"] == (
             "/var/run/secrets/emuplane/mail-password/password"
@@ -917,7 +912,7 @@ def test_the_mail_password_can_come_from_its_own_secret():
         assert {
             "name": "mail-password",
             "secret": {
-                "secretName": "smtp-credentials",
+                "secretName": "emuplane-smtp-password",
                 "items": [{"key": "smtp-password", "path": "password"}],
             },
         } in pod["volumes"], name
@@ -925,24 +920,23 @@ def test_the_mail_password_can_come_from_its_own_secret():
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
 def test_the_whole_mail_config_can_come_from_an_existing_secret():
-    """`global.mail.existingSecret` moves every EP_MAIL_* key into a Secret you own."""
+    """`global.mail.existingSecret` mounts a Secret you own and leaves EP_MAIL_* off the chart."""
     documents = _umbrella(
         "--set",
-        "global.mail.existingSecret=smtp-all",
+        "global.mail.existingSecret=emuplane-smtp",
         "--set",
         "global.mail.host=smtp.example.com",
+        "--set",
+        "global.mail.password=leak",
     )
-    secret = next(
-        document
-        for document in documents
-        if document["kind"] == "Secret" and document["metadata"]["name"] == "emuplane-secrets"
-    )
-    # Only the token *paths* land here; no token value and no mail key does.
-    assert not any(key.startswith("EP_MAIL_") for key in (secret.get("stringData") or {}))
+    assert not [document for document in documents if document["kind"] == "Secret"]
+    assert "leak" not in str(documents)
+    config = next(document for document in documents if document["kind"] == "ConfigMap")
+    assert not any(key.startswith("EP_MAIL_") for key in config["data"])
     for name in ("emuplane-web", "emuplane-gateway"):
-        container = _deployment(documents, name)["spec"]["template"]["spec"]["containers"][0]
         pod = _deployment(documents, name)["spec"]["template"]["spec"]
-        assert {"name": "mail", "secret": {"secretName": "smtp-all"}} in pod["volumes"], name
+        container = pod["containers"][0]
+        assert {"name": "mail", "secret": {"secretName": "emuplane-smtp"}} in pod["volumes"], name
         env = {item["name"]: item.get("value") for item in container["env"]}
         assert env["EP_MAIL_PASSWORD_FILE"] == (
             "/var/run/secrets/emuplane/mail/EP_MAIL_PASSWORD"
@@ -953,7 +947,7 @@ def test_the_whole_mail_config_can_come_from_an_existing_secret():
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
-def test_a_token_never_lands_in_the_shared_objects():
+def test_a_token_never_lands_in_the_config():
     """Only its path does: each token lives in its own Secret, mounted by its workload."""
     config = next(
         document
@@ -968,13 +962,7 @@ def test_a_token_never_lands_in_the_shared_objects():
         "--set", "global.tokens.api.secretKey=value",
         "--set", "global.tokens.control.secretName=control-token",
     )
-    secret = next(
-        document
-        for document in named
-        if document["kind"] == "Secret" and document["metadata"]["name"] == "emuplane-secrets"
-    )
-    assert "EP_API_TOKEN" not in secret["stringData"]
-    assert "EP_CONTROL_TOKEN" not in secret["stringData"]
+    assert not [document for document in named if document["kind"] == "Secret"]
     web = _deployment(named, "emuplane-web")["spec"]["template"]["spec"]
     env = {item["name"]: item.get("value") for item in web["containers"][0]["env"]}
     assert env["EP_API_TOKEN_FILE"] == "/var/run/secrets/emuplane/api/value"
@@ -1471,14 +1459,13 @@ def test_bootstrap_renders_the_escape_hatches():
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
-def test_the_umbrella_mounts_one_shared_config():
-    """One ConfigMap and one Secret for the whole release, mounted by every workload."""
+def test_the_umbrella_mounts_one_config_map():
+    """One ConfigMap for the whole release, mounted by every workload; no chart Secret by default."""
     documents = _umbrella()
     names = {(document["kind"], document["metadata"]["name"]) for document in documents}
     assert ("ConfigMap", "emuplane-config") in names
-    assert ("Secret", "emuplane-secrets") in names
     assert len([document for document in documents if document["kind"] == "ConfigMap"]) == 1
-    assert len([document for document in documents if document["kind"] == "Secret"]) == 1
+    assert not [document for document in documents if document["kind"] == "Secret"]
 
     job = next(document for document in documents if document["kind"] == "Job")
     job_refs = job["spec"]["template"]["spec"]["containers"][-1]["envFrom"]
@@ -1487,10 +1474,7 @@ def test_the_umbrella_mounts_one_shared_config():
         pod = _deployment(documents, name)["spec"]["template"]["spec"]
         refs = pod["containers"][-1]["envFrom"]
         assert {"configMapRef": {"name": "emuplane-config"}} in refs, name
-        assert {
-            "name": "shared-secrets",
-            "secret": {"secretName": "emuplane-secrets"},
-        } in pod["volumes"], name
+        assert not any(volume["name"] == "shared-secrets" for volume in pod.get("volumes", [])), name
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
@@ -1650,18 +1634,16 @@ def test_the_umbrella_derives_its_addresses_and_has_one_config_pair():
     ][-1]["envFrom"]
     web = _deployment(generated, "emuplane-web")
     assert _env(web)["EP_CLIENT_URL"] == "http://emuplane-gateway:4571"
-    # Empty names render <release>-config / <release>-secrets (release `e`).
+    # Empty names render <release>-config (release `e`); the chart owns no shared Secret.
     assert [d["metadata"]["name"] for d in generated if d["kind"] == "ConfigMap"] == ["e-config"]
-    assert [d["metadata"]["name"] for d in generated if d["kind"] == "Secret"] == ["e-secrets"]
+    assert not [d for d in generated if d["kind"] == "Secret"]
 
-    # `global.configMap.name`/`global.secret.name` rename the pair for the whole release.
+    # `global.configMap.name` renames it for the whole release.
     named = render(
         "--set",
         "global.backend.host=ministack:4566",
         "--set",
         "global.configMap.name=shared",
-        "--set",
-        "global.secret.name=shared-secret",
     )
     configs = {d["metadata"]["name"] for d in named if d["kind"] == "ConfigMap"}
     assert configs == {"shared"}
@@ -1669,16 +1651,13 @@ def test_the_umbrella_derives_its_addresses_and_has_one_config_pair():
         pod = _deployment(named, name)["spec"]["template"]["spec"]
         refs = pod["containers"][-1]["envFrom"]
         assert {"configMapRef": {"name": "shared"}} in refs, name
-        assert {
-            "name": "shared-secrets",
-            "secret": {"secretName": "shared-secret"},
-        } in pod["volumes"], name
+        assert not any(volume["name"] == "shared-secrets" for volume in pod.get("volumes", [])), name
     job = next(document for document in named if document["kind"] == "Job")
     assert {"configMapRef": {"name": "shared"}} in job["spec"]["template"]["spec"]["containers"][-1][
         "envFrom"
     ]
 
-    # `create: false` mounts an existing pair instead of rendering it.
+    # `create: false` mounts a ConfigMap you already created instead of rendering it.
     existing = render(
         "--set",
         "global.backend.host=ministack:4566",
@@ -1686,19 +1665,12 @@ def test_the_umbrella_derives_its_addresses_and_has_one_config_pair():
         "global.configMap.name=shared",
         "--set",
         "global.configMap.create=false",
-        "--set",
-        "global.secret.name=shared-secret",
-        "--set",
-        "global.secret.create=false",
     )
     assert not [d for d in existing if d["kind"] == "ConfigMap"]
     assert not [d for d in existing if d["kind"] == "Secret"]
     pod = _deployment(existing, "emuplane-web")["spec"]["template"]["spec"]
     assert {"configMapRef": {"name": "shared"}} in pod["containers"][-1]["envFrom"]
-    assert {
-        "name": "shared-secrets",
-        "secret": {"secretName": "shared-secret"},
-    } in pod["volumes"]
+    assert not any(volume["name"] == "shared-secrets" for volume in pod.get("volumes", []))
 
     # `global.backend.ssl.enabled` makes the URL https, and `global.backend.ssl.verify` turns verification on.
     secure = render("--set", "global.backend.host=ministack:4566", "--set", "global.backend.ssl.enabled=true")
@@ -1792,9 +1764,13 @@ def test_a_pod_security_change_renames_the_jobs():
 
     default = job_names()
     assert len(default) == 2
-    changed = job_names("--set", "bootstrap.podSecurityContext.runAsUser=20002")
-    assert len(changed) == 2
-    assert set(default) & set(changed) == set()
+    for setting in (
+        "bootstrap.podSecurityContext.runAsUser=20002",
+        "global.appArmorProfile=Unconfined",
+    ):
+        changed = job_names("--set", setting)
+        assert len(changed) == 2
+        assert set(default) & set(changed) == set(), setting
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")

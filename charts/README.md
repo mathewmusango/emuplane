@@ -103,11 +103,12 @@ deployment usually sets:
 | `global.backend.ssl.enabled` / `global.backend.ssl.verify` | `false` / `false` | emuplane |
 | `global.commonLabels` / `global.podLabels` | `{}` / `{}` | emuplane |
 | `global.configMap.name` / `.create` | `""` → `<release>-config` / `true` | emuplane |
-| `global.secret.name` / `.create` | `""` → `<release>-secrets` / `true` | emuplane |
 | `global.appArmorProfile` | `""` (the field is omitted) | all |
 | `global.timezone` | `UTC` | emuplane |
 | `global.store.account` / `global.store.region` | `111111111111` / `us-east-1` | emuplane |
 | `global.mail.host` | `""` (mail off) | emuplane |
+| `global.mail.password` | `""`; an inline password creates `<release>-smtp-password` | emuplane |
+| `global.mail.passwordSecret` / `existingSecret` | `""`; your own Secret, e.g. `<release>-smtp-password` / `<release>-smtp` | emuplane |
 | `global.networkPolicy.enabled` | `false` | emuplane |
 | `ministack.auth.enabled` | `true` | ministack |
 | `exposure.type` | `none` (`none`, `loadBalancer`, `gateway`, `ingress`; ClusterIP by default) | emuplane, ministack |

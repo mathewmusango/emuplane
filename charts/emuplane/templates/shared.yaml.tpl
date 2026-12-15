@@ -1,5 +1,5 @@
+{{- $mail := .Values.global.mail | default dict }}
 {{- $mailSecret := include "emuplane.mailSecretName" . }}
-{{- $pwSecret := include "emuplane.mailPasswordSecret" . }}
 {{- if dig "configMap" "create" true (.Values.global | default dict) }}
 apiVersion: v1
 kind: ConfigMap
@@ -34,22 +34,18 @@ data:
   EP_MAIL_FROM: {{ .Values.global.mail.from | quote }}
 {{- end }}
 {{- end }}
-{{- if dig "secret" "create" true (.Values.global | default dict) }}
+{{- if and (not $mailSecret) (not (dig "passwordSecret" "" $mail)) (dig "password" "" $mail) }}
 ---
 apiVersion: v1
 kind: Secret
 metadata:
-  name: {{ include "emuplane.secretName" . }}
+  name: {{ include "emuplane.mailPasswordSecret" . }}
   labels:
     app.kubernetes.io/name: emuplane
     app.kubernetes.io/component: config
     app.kubernetes.io/part-of: emuplane
     {{- include "emuplane.commonLabels" $ | nindent 4 }}
 type: Opaque
-{{- if and (not $mailSecret) (not $pwSecret) }}
 stringData:
-  EP_MAIL_PASSWORD: {{ .Values.global.mail.password | quote }}
-{{- else }}
-stringData: {}
-{{- end }}
+  {{ include "emuplane.mailPasswordKey" . }}: {{ dig "password" "" $mail | quote }}
 {{- end }}
