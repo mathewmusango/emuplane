@@ -62,7 +62,7 @@ const lambda = (posts) => {
           Configuration: state.functions[0],
           Code: {
             RepositoryType: 'S3',
-            Location: `http://127.0.0.1:4566/2015-03-31/functions/${state.functions[0].FunctionName}/code`,
+            Location: `http://127.0.0.1:4566/_ministack/lambda-code/111111111111/us-east-1/${state.functions[0].FunctionName}?X-Amz-Signature=local`,
           },
         })
       case 'list-layers':
@@ -149,7 +149,10 @@ describe('the Lambda console', () => {
     expect(screen.getByText('4 executions')).toBeTruthy()
     expect(screen.getByText(/code-signing-config:csc-1/)).toBeTruthy()
     expect(screen.getByText('S3')).toBeTruthy()
-    expect(screen.getByText('Open code location')).toBeTruthy()
+    expect(
+      screen.getByText('/_ministack/lambda-code/111111111111/us-east-1/metrics-writer'),
+    ).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Open code location' })).toBeNull()
     await userEvent.click(screen.getByRole('tab', { name: 'Tags' }))
     expect(await screen.findByText('team')).toBeTruthy()
   })
@@ -185,6 +188,29 @@ describe('the Lambda console', () => {
     )
     await userEvent.click(screen.getByRole('tab', { name: 'Versions' }))
     expect(await screen.findByText('2')).toBeTruthy()
+  })
+
+  it('copies the function ARN from the Functions list and the function page', async () => {
+    const copied = []
+    installFetch({ '/api/exec': lambda([]) })
+    renderAt(<App />, ['/lambda/home?region=us-east-1'])
+    await screen.findByRole('button', { name: 'metrics-writer' })
+    const user = userEvent.setup()
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: (value) => (copied.push(value), Promise.resolve()) },
+    })
+
+    fireEvent.click(screen.getAllByRole('radio')[0])
+    await user.click(screen.getByRole('button', { name: 'Actions' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Copy ARN' }))
+    await waitFor(() => expect(copied).toContain(FUNCTION.FunctionArn))
+    expect(await screen.findByText('Function ARN copied.')).toBeTruthy()
+
+    await user.click(screen.getByRole('button', { name: 'metrics-writer' }))
+    await screen.findByText('General configuration')
+    await user.click(screen.getByRole('button', { name: 'Copy ARN' }))
+    await waitFor(() => expect(copied.length).toBeGreaterThanOrEqual(2))
   })
 
   it('deletes the selected function from the list after its name is typed', async () => {

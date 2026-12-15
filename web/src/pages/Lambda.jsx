@@ -13,7 +13,6 @@ import Flashbar from '@cloudscape-design/components/flashbar'
 import FormField from '@cloudscape-design/components/form-field'
 import Header from '@cloudscape-design/components/header'
 import Input from '@cloudscape-design/components/input'
-import Link from '@cloudscape-design/components/link'
 import Modal from '@cloudscape-design/components/modal'
 import SpaceBetween from '@cloudscape-design/components/space-between'
 import StatusIndicator from '@cloudscape-design/components/status-indicator'
@@ -21,12 +20,22 @@ import Table from '@cloudscape-design/components/table'
 import Tabs from '@cloudscape-design/components/tabs'
 import Textarea from '@cloudscape-design/components/textarea'
 import { api } from '../api'
+import { copyText } from '../clipboard'
 import ConsoleTable from '../components/ConsoleTable'
 import { Shell } from '../components/Shell'
 import { useSession } from '../context'
 
 // A refusal from the emulator is a result on these pages: read `ok` rather than catching the status.
 const run = (payload) => api.exec(payload, { keepErrors: true })
+
+function codePath(location) {
+  if (!location) return ''
+  try {
+    return new URL(location).pathname
+  } catch {
+    return location
+  }
+}
 
 function payloadOf(answer) {
   try {
@@ -125,6 +134,18 @@ export function LambdaFunctions() {
     navigate(`/lambda/home?region=${region}`, { replace: true, state: null })
   }, [location.state, navigate, addFlash, region])
 
+  const copyArn = async () => {
+    const row = selected[0]
+    if (!row) return
+    const arn = row.FunctionArn || `arn:aws:lambda:${region}:${account}:function:${row.FunctionName}`
+    try {
+      await copyText(arn)
+      addFlash('success', 'Function ARN copied.')
+    } catch (err) {
+      addFlash('error', `Could not copy the ARN: ${err.message}`)
+    }
+  }
+
   const remove = async () => {
     if (!deleting) return
     setBusy(true)
@@ -163,8 +184,15 @@ export function LambdaFunctions() {
                 <Button iconName="refresh" ariaLabel="Refresh" onClick={load} />
                 <ButtonDropdown
                   disabled={selected.length !== 1}
-                  items={[{ id: 'delete', text: 'Delete function' }]}
+                  items={[
+                    { id: 'copy', text: 'Copy ARN' },
+                    { id: 'delete', text: 'Delete function' },
+                  ]}
                   onItemClick={({ detail }) => {
+                    if (detail.id === 'copy') {
+                      copyArn()
+                      return
+                    }
                     if (detail.id !== 'delete') return
                     setConfirmName('')
                     setDeleting(selected[0])
@@ -445,6 +473,17 @@ export function LambdaFunction() {
     }
   }
 
+  const copyFunctionArn = async () => {
+    const value =
+      config.FunctionArn || `arn:aws:lambda:${region}:${account}:function:${name}`
+    try {
+      await copyText(value)
+      addFlash('success', 'Function ARN copied.')
+    } catch (err) {
+      addFlash('error', `Could not copy the ARN: ${err.message}`)
+    }
+  }
+
   const invoke = async () => {
     setBusy(true)
     try {
@@ -475,6 +514,7 @@ export function LambdaFunction() {
             actions={
               <SpaceBetween direction="horizontal" size="xs">
                 <Button iconName="refresh" ariaLabel="Refresh" onClick={load} />
+                <Button onClick={copyFunctionArn}>Copy ARN</Button>
                 <ButtonDropdown
                   items={[{ id: 'delete', text: 'Delete function' }]}
                   onItemClick={({ detail }) => {
@@ -795,13 +835,7 @@ function ConfigurationTab({
           </Box>
           <Box>
             <Box variant="awsui-key-label">Code location</Box>
-            {code?.Location ? (
-              <Link href={code.Location} external>
-                Open code location
-              </Link>
-            ) : (
-              '\u2014'
-            )}
+            <span className="mono">{codePath(code?.Location) || '\u2014'}</span>
           </Box>
           <Box>
             <Box variant="awsui-key-label">Function ARN</Box>
@@ -1424,6 +1458,18 @@ export function LambdaLayers() {
     load()
   }, [load])
 
+  const copyLayerArn = async (layer) => {
+    const arn =
+      layer.LatestMatchingVersion?.LayerVersionArn ||
+      `arn:aws:lambda:${region}:${account}:layer:${layer.LayerName}`
+    try {
+      await copyText(arn)
+      addFlash('success', `Layer ARN copied.`)
+    } catch (err) {
+      addFlash('error', `Could not copy the ARN: ${err.message}`)
+    }
+  }
+
   const publish = async (values) => {
     setBusy(true)
     try {
@@ -1504,6 +1550,16 @@ export function LambdaLayers() {
                 id: 'runtimes',
                 header: 'Runtimes',
                 cell: (item) => (item.LatestMatchingVersion?.CompatibleRuntimes || []).join(', ') || '\u2014',
+              },
+              {
+                id: 'actions',
+                header: '',
+                width: 110,
+                cell: (item) => (
+                  <Button variant="inline-link" onClick={() => copyLayerArn(item)}>
+                    Copy ARN
+                  </Button>
+                ),
               },
             ]}
             empty={<Box textAlign="center">No layers in this account.</Box>}

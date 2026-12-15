@@ -130,6 +130,30 @@ describe('DynamoDB tables', () => {
     expect(await screen.findByRole('heading', { name: 'Create table' })).toBeTruthy()
   })
 
+  it('copies the table ARN from the list and the table page', async () => {
+    const copied = []
+    const posts = []
+    install(posts)
+    renderAt(<App />, ['/dynamodb/home?region=us-east-1'])
+    await screen.findByText('metrics')
+    const user = userEvent.setup()
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: (value) => (copied.push(value), Promise.resolve()) },
+    })
+
+    fireEvent.click(screen.getAllByRole('radio')[0])
+    await user.click(screen.getByRole('button', { name: 'Actions' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Copy ARN' }))
+    await waitFor(() => expect(copied).toContain(TABLE.TableArn))
+    expect(await screen.findByText('Table ARN copied.')).toBeTruthy()
+
+    await user.click(screen.getByRole('button', { name: 'metrics' }))
+    await screen.findByText('General information')
+    await user.click(screen.getByRole('button', { name: 'Copy ARN' }))
+    await waitFor(() => expect(copied.length).toBeGreaterThanOrEqual(2))
+  })
+
   it('deletes the selected table after its name is typed', async () => {
     const posts = []
     install(posts)

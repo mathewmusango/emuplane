@@ -27,6 +27,7 @@ import Toggle from '@cloudscape-design/components/toggle'
 import { useCollection } from '@cloudscape-design/collection-hooks'
 
 import { api } from '../api'
+import { copyText } from '../clipboard'
 import ConsoleTable from '../components/ConsoleTable'
 import { Shell } from '../components/Shell'
 import { useSession } from '../context'
@@ -157,6 +158,7 @@ export function DynamoDBTables() {
           const table = answerBody(seen).Table || {}
           return {
             ...row,
+            arn: table.TableArn || '',
             billing: table.BillingModeSummary?.BillingMode || 'PROVISIONED',
             indexes:
               (table.GlobalSecondaryIndexes || []).length +
@@ -179,6 +181,19 @@ export function DynamoDBTables() {
   useEffect(() => {
     load()
   }, [load])
+
+  const copyArn = async () => {
+    const row = selected[0]
+    if (!row) return
+    const arn =
+      row.arn || `arn:aws:dynamodb:${row.region || region}:${account}:table/${row.name}`
+    try {
+      await copyText(arn)
+      addFlash('success', 'Table ARN copied.')
+    } catch (err) {
+      addFlash('error', `Could not copy the ARN: ${err.message}`)
+    }
+  }
 
   const remove = async () => {
     if (!deleting) return
@@ -311,8 +326,15 @@ export function DynamoDBTables() {
                 actions={
                   <ButtonDropdown
                     disabled={selected.length !== 1}
-                    items={[{ id: 'delete', text: 'Delete table' }]}
+                    items={[
+                      { id: 'copy', text: 'Copy ARN' },
+                      { id: 'delete', text: 'Delete table' },
+                    ]}
                     onItemClick={({ detail }) => {
+                      if (detail.id === 'copy') {
+                        copyArn()
+                        return
+                      }
                       if (detail.id !== 'delete') return
                       setConfirmName('')
                       setDeleting(selected[0])
@@ -580,6 +602,16 @@ export function DynamoDBTable() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  const copyTableArn = async () => {
+    const arn = table?.TableArn || `arn:aws:dynamodb:${region}:${account}:table/${name}`
+    try {
+      await copyText(arn)
+      addFlash('success', 'Table ARN copied.')
+    } catch (err) {
+      addFlash('error', `Could not copy the ARN: ${err.message}`)
+    }
+  }
+
   const header = (
     <Header
       variant="h1"
@@ -587,6 +619,7 @@ export function DynamoDBTable() {
       actions={
         <SpaceBetween direction="horizontal" size="xs">
           <Button iconName="refresh" ariaLabel="Refresh" onClick={load} />
+          <Button onClick={copyTableArn}>Copy ARN</Button>
           <Button onClick={() => navigate(`/dynamodb/home?region=${region}`)}>
             Back to tables
           </Button>
