@@ -317,7 +317,6 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                         username,
                         account["alias"],
                         principal["role"],
-                        bool(payload.get("multi")),
                     ),
                     "user": username,
                     "account": account["account_id"],
@@ -385,7 +384,6 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                         pending["user"],
                         account["alias"],
                         principal["role"],
-                        bool(pending.get("multi")),
                     ),
                     "user": pending["user"],
                     "account": account["account_id"],
@@ -456,8 +454,6 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
             "alias": account["alias"],
             "role": principal["role"],
         }
-        if pending.get("multi"):
-            answer["token"] = session
         self._json(
             200,
             answer,

@@ -1771,7 +1771,6 @@ def mint_password_reset(
     username: str,
     alias: str = "",
     role: str = "iam",
-    multi: bool = False,
 ) -> str:
     token = secrets.token_urlsafe(24)
     PASSWORD_RESET_PENDING[token] = {
@@ -1779,7 +1778,6 @@ def mint_password_reset(
         "account": account_id,
         "alias": alias,
         "role": role,
-        "multi": bool(multi),
         "expires": time.time() + PASSWORD_RESET_PENDING_SECONDS,
     }
     return token

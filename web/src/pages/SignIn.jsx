@@ -303,19 +303,14 @@ export default function SignIn() {
     }
     setBusy(true)
     try {
-      const result = await api.resetPassword({
-        token: resetToken,
-        password: newPassword,
-        multi: multiWanted,
-      })
-      if (multiWanted && result.token) {
-        rememberIdentity({
-          token: result.token,
-          user: result.user,
-          alias: result.alias,
-          account: result.account,
-          role: result.role,
-        })
+      await api.resetPassword({ token: resetToken, password: newPassword })
+      if (multiWanted) {
+        try {
+          const current = await api.remember()
+          if (current?.token) rememberIdentity(current)
+        } catch {
+          // The password is already changed; skipping the switcher entry is harmless.
+        }
       }
       setNewPassword('')
       setConfirmPassword('')

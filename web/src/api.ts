@@ -125,7 +125,7 @@ export const api = {
     request<SignInResult>('/api/auth/switch', { method: 'POST', body: { token } }),
   verifyMfa: (payload: { code: string; token: string }) =>
     request<SignInResult>('/api/auth/mfa', { method: 'POST', body: payload }),
-  resetPassword: (payload: { token: string; password: string; multi?: boolean }) =>
+  resetPassword: (payload: { token: string; password: string }) =>
     request<SignInResult>('/api/auth/reset-password', {
       method: 'POST',
       body: payload,
