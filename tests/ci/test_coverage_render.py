@@ -62,7 +62,7 @@ def test_the_published_sts_page_reads_as_out_of_scope():
 
 
 def test_the_journey_counts_gui_and_cli_as_handled(monkeypatch):
-    """Green when every operation is covered by GUI or CLI, yellow on partial work, red on none."""
+    """GUI and CLI have their own status; not_console is CLI, not console work."""
     monkeypatch.setattr(
         engine,
         "upstream_operations",
@@ -71,19 +71,38 @@ def test_the_journey_counts_gui_and_cli_as_handled(monkeypatch):
     base = {"service": "STS", "title": "STS coverage", "page": "p.md"}
     complete = {
         **base,
-        "gui": {"ListThings": "Page › Things"},
-        "action_operations": {"get-thing": ["GetThing"]},
+        "gui": {"ListThings": "Page › Things", "GetThing": "Page › Get"},
+        "action_operations": {"get-thing": ["GetThing"], "list-things": ["ListThings"]},
         "not_console": {"DeleteThing": "not a console action"},
     }
-    assert engine.journey(complete)["key"] == "complete"
-    assert engine.journey(complete)["gui"] == 1
-    assert engine.journey(complete)["cli"] == 2
+    state = engine.journey(complete)
+    assert state["gui"]["key"] == "complete"
+    assert state["cli"]["key"] == "complete"
 
     partial = {**base, "gui": {"ListThings": "Page › Things"}}
     state = engine.journey(partial)
-    assert (state["key"], state["pending"]) == ("progress", 2)
+    assert (state["gui"]["key"], state["gui"]["covered"]) == ("progress", 1)
+    assert (state["cli"]["key"], state["cli"]["covered"]) == ("progress", 1)
 
-    assert engine.journey(base)["key"] == "none"
+    assert engine.journey(base)["gui"]["key"] == "none"
+
+
+def test_gui_cannot_be_green_while_cli_is_yellow(monkeypatch):
+    """Every GUI action is a CLI operation, so a green GUI implies a green CLI."""
+    monkeypatch.setattr(
+        engine,
+        "upstream_operations",
+        lambda service: ["ListThings", "GetThing"],
+    )
+    spec = {
+        "service": "STS",
+        "title": "STS coverage",
+        "page": "p.md",
+        "gui": {"ListThings": "Page › Things", "GetThing": "Page › Get"},
+    }
+    state = engine.journey(spec)
+    assert state["gui"]["key"] == "complete"
+    assert state["cli"]["key"] == "complete"
 
 
 def test_the_map_counts_every_group_it_lists():

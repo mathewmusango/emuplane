@@ -15,7 +15,7 @@ title: AWS Config coverage
 - Operations that are not console actions: **0**
 - GET operations (Get/List/Head/Describe) shown in the console: **0** of **8**
 - Operations with no emuplane test: **0**
-- **Coverage journey**: 🔴 Not started · 0 GUI · 0 CLI · 14 pending
+- **Coverage journey**: GUI 🔴 Not started (0/14) · CLI 🔴 Not started (0/14)
 
 - Group: **Core** · operations: **14** · Console actions: **0**
 
