@@ -131,6 +131,10 @@ export default function SignIn() {
   const [remember, setRemember] = useState(() => Boolean(readRemembered()))
   const [code, setCode] = useState('')
   const [mfaToken, setMfaToken] = useState('')
+  const [resetToken, setResetToken] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [multiWanted, setMultiWanted] = useState(false)
   const [errors, setErrors] = useState({})
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -223,6 +227,7 @@ export default function SignIn() {
     try {
       // The server decides whether this principal still owes a code; the screen follows its answer.
       const multi = multiSessionEnabled()
+      setMultiWanted(multi)
       const result = await api.signIn({
         mode: userType,
         email: email.trim(),
@@ -246,6 +251,13 @@ export default function SignIn() {
         setStep('mfa')
         return
       }
+      if (result.password_reset_required) {
+        setResetToken(result.reset_token || '')
+        setNewPassword('')
+        setConfirmPassword('')
+        setStep('reset-password')
+        return
+      }
       finish()
     } catch (err) {
       setError(err.message)
@@ -263,7 +275,52 @@ export default function SignIn() {
     }
     setBusy(true)
     try {
-      await api.verifyMfa({ code: code.trim(), token: mfaToken })
+      const result = await api.verifyMfa({ code: code.trim(), token: mfaToken })
+      if (result.password_reset_required) {
+        setResetToken(result.reset_token || '')
+        setNewPassword('')
+        setConfirmPassword('')
+        setStep('reset-password')
+        return
+      }
+      finish()
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const submitNewPassword = async (event) => {
+    event.preventDefault()
+    reset()
+    if (newPassword.length < 8) {
+      setErrors({ newPassword: 'Password must be at least 8 characters.' })
+      return
+    }
+    if (newPassword !== confirmPassword) {
+      setErrors({ confirmPassword: 'The passwords do not match.' })
+      return
+    }
+    setBusy(true)
+    try {
+      const result = await api.resetPassword({
+        token: resetToken,
+        password: newPassword,
+        multi: multiWanted,
+      })
+      if (multiWanted && result.token) {
+        rememberIdentity({
+          token: result.token,
+          user: result.user,
+          alias: result.alias,
+          account: result.account,
+          role: result.role,
+        })
+      }
+      setNewPassword('')
+      setConfirmPassword('')
+      setResetToken('')
       finish()
     } catch (err) {
       setError(err.message)
@@ -527,6 +584,51 @@ export default function SignIn() {
                   }}
                 >
                   Sign in using root user email
+                </Button>
+              </div>
+            </SpaceBetween>
+          </Form>
+        </form>
+      </Card>
+    )
+  }
+
+  if (step === 'reset-password') {
+    return (
+      <Card
+        title="Choose a new password"
+        description="This account requires a password reset before you continue."
+      >
+        <form onSubmit={submitNewPassword}>
+          <Form>
+            <SpaceBetween size="l">
+              {notice}
+              <FormField
+                label="New password"
+                errorText={errors.newPassword}
+                description="At least 8 characters."
+              >
+                <Input
+                  type="password"
+                  autoComplete="new-password"
+                  value={newPassword}
+                  onChange={({ detail }) => setNewPassword(detail.value)}
+                />
+              </FormField>
+              <FormField label="Confirm new password" errorText={errors.confirmPassword}>
+                <Input
+                  type="password"
+                  autoComplete="new-password"
+                  value={confirmPassword}
+                  onChange={({ detail }) => setConfirmPassword(detail.value)}
+                />
+              </FormField>
+              <div className="signin__actions">
+                <Button variant="primary" formAction="submit" loading={busy}>
+                  Save password and continue
+                </Button>
+                <Button formAction="none" onClick={back}>
+                  Sign in to a different account
                 </Button>
               </div>
             </SpaceBetween>

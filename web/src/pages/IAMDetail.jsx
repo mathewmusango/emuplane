@@ -1,12 +1,13 @@
 // IAM detail pages: users, groups, roles, policies, instance profiles and server certificates as routed windows.
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import Alert from '@cloudscape-design/components/alert'
 import Box from '@cloudscape-design/components/box'
 import Button from '@cloudscape-design/components/button'
 import Checkbox from '@cloudscape-design/components/checkbox'
 import ColumnLayout from '@cloudscape-design/components/column-layout'
+import CopyToClipboard from '@cloudscape-design/components/copy-to-clipboard'
 import Container from '@cloudscape-design/components/container'
 import FormField from '@cloudscape-design/components/form-field'
 import Header from '@cloudscape-design/components/header'
@@ -15,9 +16,13 @@ import Modal from '@cloudscape-design/components/modal'
 import Multiselect from '@cloudscape-design/components/multiselect'
 import Select from '@cloudscape-design/components/select'
 import SpaceBetween from '@cloudscape-design/components/space-between'
+import StatusIndicator from '@cloudscape-design/components/status-indicator'
 import Table from '@cloudscape-design/components/table'
 import Tabs from '@cloudscape-design/components/tabs'
 import Textarea from '@cloudscape-design/components/textarea'
+import qrcode from 'qrcode-generator'
+import { api } from '../api'
+import { useSession } from '../context'
 import ConsoleTable from '../components/ConsoleTable'
 import { column, documentText, members, text, values } from '../iam'
 import {
@@ -222,239 +227,81 @@ function UserAccessKeys({ iam, userName, busy, setBusy, onError }) {
   )
 }
 
-function UserMfa({ iam, userName, busy, setBusy, onError }) {
-  const [devices, setDevices] = useState([])
-  const [virtual, setVirtual] = useState([])
+function UserMfa({ userName, busy, setBusy, onError }) {
+  const { account } = useSession()
+  const [state, setState] = useState({ enabled: false, serial: '' })
   const [loading, setLoading] = useState(true)
-  const [name, setName] = useState('')
-  const [serial, setSerial] = useState('')
-  const [code1, setCode1] = useState('')
-  const [code2, setCode2] = useState('')
-  const [created, setCreated] = useState(null)
+  const [mfaOpen, setMfaOpen] = useState(false)
+  const [mfa, setMfa] = useState(null)
+  const [code, setCode] = useState('')
 
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const [mine, all] = await Promise.all([
-        iam('list-mfa-devices', { UserName: userName }),
-        iam('list-virtual-m-f-a-devices', { AssignmentStatus: 'Any' }).catch(() => null),
-      ])
-      setDevices(
-        members(mine, 'MFADevices').map((device) => ({
-          serial: text(device, 'SerialNumber'),
-          enabled: text(device, 'EnableDate'),
-        })),
-      )
-      setVirtual(
-        members(all, 'VirtualMFADevices').map((device) => ({
-          serial: text(device, 'SerialNumber'),
-          user: text(device, 'UserName'),
-        })),
-      )
+      setState(await api.userMfa(userName, account))
     } catch (err) {
       onError(err.message)
     } finally {
       setLoading(false)
     }
-  }, [iam, userName, onError])
+  }, [userName, account, onError])
 
   useEffect(() => {
     load()
   }, [load])
 
-  const run = async (operation, params, after) => {
-    setBusy(true)
-    onError('')
+  const qrSrc = useMemo(() => {
+    if (!mfa?.seed) return ''
+    const uri = `otpauth://totp/${encodeURIComponent(`Emuplane:${userName}`)}?secret=${encodeURIComponent(mfa.seed)}&issuer=Emuplane`
     try {
-      await iam(operation, params)
-      if (after) await after()
-      await load()
-    } catch (err) {
-      onError(err.message)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const createVirtual = async () => {
-    setBusy(true)
-    onError('')
-    setCreated(null)
-    try {
-      const doc = await iam('create-virtual-mfa-device', { VirtualMFADeviceName: name.trim() })
-      const device = doc?.getElementsByTagName('VirtualMFADevice')[0]
-      setCreated({
-        serial: text(device, 'SerialNumber'),
-        seed: text(device, 'Base32StringSeed'),
-      })
-      setName('')
-      await load()
-    } catch (err) {
-      onError(err.message)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const codes = () => ({
-    UserName: userName,
-    SerialNumber: serial,
-    AuthenticationCode1: code1,
-    AuthenticationCode2: code2,
-  })
-
-  return (
-    <SpaceBetween size="l">
-      {created && (
-        <Alert type="success" header={`Virtual MFA device ${created.serial} created`}>
-          {created.seed ? (
-            <>
-              Base32 seed: <span className="mono">{created.seed}</span>
-            </>
-          ) : (
-            'Add it to an authenticator to get the two codes.'
-          )}
-        </Alert>
-      )}
-      <Container header={<Header variant="h2">MFA devices for {userName}</Header>}>
-        <SpaceBetween size="m">
-          <Table
-            items={devices}
-            loading={loading}
-            loadingText="Reading MFA devices"
-            trackBy="serial"
-            ariaLabels={{ tableLabel: 'MFA devices' }}
-            columnDefinitions={[
-              { id: 'serial', header: 'Serial number', cell: (row) => <span className="mono">{row.serial}</span> },
-              { id: 'enabled', header: 'Enabled', cell: (row) => row.enabled || '—' },
-              {
-                id: 'actions',
-                header: 'Actions',
-                cell: (row) => (
-                  <Button
-                    variant="inline-link"
-                    disabled={busy}
-                    onClick={() =>
-                      run('deactivate-m-f-a-device', { UserName: userName, SerialNumber: row.serial })
-                    }
-                  >
-                    Deactivate
-                  </Button>
-                ),
-              },
-            ]}
-            empty={<Box textAlign="center">No MFA devices assigned.</Box>}
-          />
-        </SpaceBetween>
-      </Container>
-      <Container header={<Header variant="h2">Enable or resync a device</Header>}>
-        <SpaceBetween size="m">
-          <FormField label="Serial number">
-            <Input value={serial} onChange={({ detail }) => setSerial(detail.value)} placeholder="arn:aws:iam::111111111111:mfa/device" />
-          </FormField>
-          <SpaceBetween direction="horizontal" size="s">
-            <FormField label="Code 1">
-              <Input value={code1} onChange={({ detail }) => setCode1(detail.value)} placeholder="123456" />
-            </FormField>
-            <FormField label="Code 2">
-              <Input value={code2} onChange={({ detail }) => setCode2(detail.value)} placeholder="654321" />
-            </FormField>
-          </SpaceBetween>
-          <SpaceBetween direction="horizontal" size="xs">
-            <Button
-              variant="primary"
-              disabled={!serial || !code1 || !code2 || busy}
-              loading={busy}
-              onClick={() => run('enable-mfa-device', codes())}
-            >
-              Enable device
-            </Button>
-            <Button
-              disabled={!serial || !code1 || !code2 || busy}
-              onClick={() => run('resync-m-f-a-device', codes())}
-            >
-              Resync device
-            </Button>
-          </SpaceBetween>
-        </SpaceBetween>
-      </Container>
-      <Container header={<Header variant="h2" counter={`(${virtual.length})`}>Virtual MFA devices</Header>}>
-        <SpaceBetween size="m">
-          <SpaceBetween direction="horizontal" size="xs">
-            <Input value={name} onChange={({ detail }) => setName(detail.value)} placeholder="device name" />
-            <Button variant="primary" disabled={!name.trim() || busy} loading={busy} onClick={createVirtual}>
-              Create virtual device
-            </Button>
-          </SpaceBetween>
-          <Table
-            items={virtual}
-            loading={loading}
-            loadingText="Reading virtual MFA devices"
-            trackBy="serial"
-            ariaLabels={{ tableLabel: 'Virtual MFA devices' }}
-            columnDefinitions={[
-              { id: 'serial', header: 'Serial number', cell: (row) => <span className="mono">{row.serial}</span> },
-              { id: 'user', header: 'Assigned user', cell: (row) => row.user || '—' },
-              {
-                id: 'actions',
-                header: 'Actions',
-                cell: (row) => (
-                  <Button
-                    variant="inline-link"
-                    disabled={busy || Boolean(row.user)}
-                    onClick={() => run('delete-virtual-m-f-a-device', { SerialNumber: row.serial })}
-                  >
-                    Delete
-                  </Button>
-                ),
-              },
-            ]}
-            empty={<Box textAlign="center">No virtual MFA devices.</Box>}
-          />
-        </SpaceBetween>
-      </Container>
-    </SpaceBetween>
-  )
-}
-
-function UserSignInProfile({ iam, userName, busy, setBusy, onError }) {
-  const [profile, setProfile] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [password, setPassword] = useState('')
-  const [reset, setReset] = useState(false)
-  const [notice, setNotice] = useState('')
-
-  const load = useCallback(async () => {
-    setLoading(true)
-    try {
-      const doc = await iam('get-login-profile', { UserName: userName })
-      setProfile(
-        doc
-          ? {
-              created: text(doc, 'CreateDate'),
-              reset: text(doc, 'PasswordResetRequired') === 'true',
-            }
-          : null,
-      )
+      const qr = qrcode(0, 'M')
+      qr.addData(uri)
+      qr.make()
+      return qr.createDataURL(4, 8)
     } catch {
-      setProfile(null)
-    } finally {
-      setLoading(false)
+      return ''
     }
-  }, [iam, userName])
+  }, [mfa, userName])
 
-  useEffect(() => {
-    load()
-  }, [load])
-
-  const act = async (operation, params, after) => {
+  const startMfa = async () => {
     setBusy(true)
     onError('')
-    setNotice('')
     try {
-      await iam(operation, params)
-      if (after) after()
-      setPassword('')
+      setMfa(await api.startUserMfa(userName, account))
+      setCode('')
+      setMfaOpen(true)
+    } catch (err) {
+      onError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const enableMfa = async () => {
+    setBusy(true)
+    onError('')
+    try {
+      await api.enrolUserMfa(userName, {
+        account,
+        serial: mfa.serial,
+        seed: mfa.seed,
+        code,
+      })
+      setMfaOpen(false)
+      setMfa(null)
+      await load()
+    } catch (err) {
+      onError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const disableMfa = async () => {
+    setBusy(true)
+    onError('')
+    try {
+      await api.disableUserMfa(userName, account)
       await load()
     } catch (err) {
       onError(err.message)
@@ -464,68 +311,271 @@ function UserSignInProfile({ iam, userName, busy, setBusy, onError }) {
   }
 
   return (
-    <SpaceBetween size="l">
-      {notice && <Alert type="success">{notice}</Alert>}
+    <>
       <Container
         header={
-          <Header
-            variant="h2"
-            actions={
-              profile && (
-                <Button
-                  loading={busy}
-                  onClick={() =>
-                    act('delete-login-profile', { UserName: userName }, () =>
-                      setNotice('Login profile removed.'),
-                    )
-                  }
-                >
-                  Delete login profile
-                </Button>
-              )
-            }
-          >
-            Console sign-in profile
+          <Header variant="h2" description="Multi-factor authentication for this user.">
+            MFA
           </Header>
         }
       >
         <SpaceBetween size="m">
           {loading ? (
-            <Box>Reading the login profile…</Box>
-          ) : profile ? (
-            <ColumnLayout columns={2} variant="text-grid">
-              <div>
-                <Box variant="awsui-key-label">Status</Box>
-                <Box>Created</Box>
-              </div>
-              <div>
-                <Box variant="awsui-key-label">Password reset required</Box>
-                <Box>{profile.reset ? 'Yes' : 'No'}</Box>
-              </div>
-            </ColumnLayout>
+            <Box>Reading MFA state…</Box>
           ) : (
-            <Box color="text-status-inactive">No IAM login profile for this user.</Box>
+            <SpaceBetween direction="horizontal" size="m">
+              <StatusIndicator type={state.enabled ? 'success' : 'warning'}>
+                {state.enabled ? 'MFA enabled' : 'MFA disabled'}
+              </StatusIndicator>
+              {state.enabled ? (
+                <Button loading={busy} onClick={disableMfa}>
+                  Disable MFA
+                </Button>
+              ) : (
+                <Button loading={busy} onClick={startMfa}>
+                  Enable MFA
+                </Button>
+              )}
+            </SpaceBetween>
           )}
-          <FormField label="Password">
-            <Input type="password" value={password} onChange={({ detail }) => setPassword(detail.value)} />
+        </SpaceBetween>
+      </Container>
+      <Modal
+        visible={mfaOpen}
+        onDismiss={() => setMfaOpen(false)}
+        header="Enable MFA"
+        footer={
+          <Box float="right">
+            <SpaceBetween direction="horizontal" size="xs">
+              <Button variant="link" onClick={() => setMfaOpen(false)}>
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                loading={busy}
+                disabled={!/^\d{6}$/.test(code)}
+                onClick={enableMfa}
+              >
+                Enable device
+              </Button>
+            </SpaceBetween>
+          </Box>
+        }
+      >
+        <SpaceBetween size="m">
+          <Box>
+            Add <strong>{userName}</strong> to an authenticator app by scanning the QR
+            code or entering the seed by hand.
+          </Box>
+          <div>
+            <Box variant="awsui-key-label">Base32 seed</Box>
+            <CopyToClipboard
+              variant="inline"
+              textToCopy={mfa?.seed || ''}
+              textToDisplay={<span className="mono">{mfa?.seed}</span>}
+              copyButtonAriaLabel="Copy seed"
+              copySuccessText="Seed copied"
+              copyErrorText="Could not copy the seed"
+              wrapText={false}
+            />
+          </div>
+          {qrSrc && (
+            <img
+              src={qrSrc}
+              alt="QR code for the virtual MFA device"
+              width="180"
+              height="180"
+            />
+          )}
+          <FormField label="Code" description="The six-digit code from the app.">
+            <Input
+              value={code}
+              onChange={({ detail }) => setCode(detail.value)}
+              placeholder="123456"
+            />
           </FormField>
+        </SpaceBetween>
+      </Modal>
+    </>
+  )
+}
+
+function UserSignInProfile({ userName, busy, setBusy, onError }) {
+  const { account } = useSession()
+  const [profile, setProfile] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [password, setPassword] = useState('')
+  const [generate, setGenerate] = useState(false)
+  const [reset, setReset] = useState(false)
+  const [sendEmail, setSendEmail] = useState(false)
+  const [notice, setNotice] = useState('')
+  const [noticeType, setNoticeType] = useState('success')
+  const [created, setCreated] = useState('')
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    try {
+      const next = await api.signInProfile(userName, account)
+      setProfile(next)
+      setReset(Boolean(next.password_reset_required))
+    } catch (err) {
+      onError(err.message)
+      setProfile(null)
+    } finally {
+      setLoading(false)
+    }
+  }, [userName, account, onError])
+
+  useEffect(() => {
+    load()
+  }, [load])
+
+  const save = async (payload, message, keepPassword = false) => {
+    setBusy(true)
+    onError('')
+    setNotice('')
+    setCreated('')
+    try {
+      const result = await api.saveSignInProfile(userName, { account, ...payload })
+      setProfile(result)
+      setReset(Boolean(result.password_reset_required))
+      if (result.password) setCreated(result.password)
+      if (!keepPassword) setPassword('')
+      setGenerate(false)
+      setSendEmail(false)
+      const emailNote = result.emailed
+        ? ' The password was emailed to the user.'
+        : result.mail_error
+          ? ` The email could not be sent: ${result.mail_error}`
+          : ''
+      setNoticeType(result.mail_error ? 'warning' : 'success')
+      setNotice(`${message}${emailNote}`)
+    } catch (err) {
+      onError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const toggleConsole = (enabled) =>
+    save({ enabled }, enabled ? 'Console sign-in enabled.' : 'Console sign-in disabled.')
+
+  const savePassword = () => {
+    if (sendEmail && !generate && !password) {
+      onError('Set or generate a password before emailing it.')
+      return
+    }
+    const changing = generate || Boolean(password)
+    save(
+      {
+        ...(changing ? { generate, password: generate ? undefined : password } : {}),
+        reset_required: reset,
+        ...(sendEmail ? { send_email: true } : {}),
+      },
+      changing ? 'Console password updated.' : 'Sign-in settings saved.',
+    )
+  }
+
+  if (loading) return <Box>Reading console sign-in…</Box>
+  if (!profile) {
+    return <Box color="text-status-inactive">This user has no console sign-in profile.</Box>
+  }
+  const emailReady = Boolean(profile.email) && profile.mail_configured
+
+  return (
+    <SpaceBetween size="l">
+      {notice && <Alert type={noticeType}>{notice}</Alert>}
+      {created && (
+        <Alert type="success" header="Generated password">
+          <SpaceBetween size="s">
+            <Box>Copy this password now; it is not shown again.</Box>
+            <CopyToClipboard
+              variant="inline"
+              textToCopy={created}
+              textToDisplay={<span className="mono">{created}</span>}
+              copyButtonAriaLabel="Copy password"
+              copySuccessText="Password copied"
+              copyErrorText="Could not copy the password"
+              wrapText={false}
+            />
+          </SpaceBetween>
+        </Alert>
+      )}
+      <Container header={<Header variant="h2">Console sign-in</Header>}>
+        <SpaceBetween size="m">
+          <Checkbox
+            checked={profile.console_enabled}
+            disabled={busy}
+            onChange={({ detail }) => toggleConsole(detail.checked)}
+          >
+            Console sign-in enabled
+          </Checkbox>
+          <Box color="text-body-secondary" fontSize="body-s">
+            CLI access with access keys stays available whether console sign-in is on or off.
+          </Box>
+          <ColumnLayout columns={3} variant="text-grid">
+            <div>
+              <Box variant="awsui-key-label">Password reset required</Box>
+              <Box>{profile.password_reset_required ? 'Yes' : 'No'}</Box>
+            </div>
+            <div>
+              <Box variant="awsui-key-label">Email</Box>
+              <Box>{profile.email || '—'}</Box>
+            </div>
+            <div>
+              <Box variant="awsui-key-label">MFA</Box>
+              <Box>{profile.mfa_enabled ? 'Enabled' : 'Disabled'}</Box>
+            </div>
+          </ColumnLayout>
+        </SpaceBetween>
+      </Container>
+      <Container header={<Header variant="h2">Password</Header>}>
+        <SpaceBetween size="m">
+          <Checkbox
+            checked={generate}
+            onChange={({ detail }) => {
+              setGenerate(detail.checked)
+              if (detail.checked) setPassword('')
+            }}
+          >
+            Generate a password automatically
+          </Checkbox>
+          {!generate && (
+            <FormField label="New password" description="At least 8 characters.">
+              <Input
+                type="password"
+                value={password}
+                onChange={({ detail }) => setPassword(detail.value)}
+              />
+            </FormField>
+          )}
           <Checkbox checked={reset} onChange={({ detail }) => setReset(detail.checked)}>
             Require a password reset on next sign-in
           </Checkbox>
+          <Checkbox
+            checked={sendEmail}
+            disabled={!emailReady}
+            onChange={({ detail }) => setSendEmail(detail.checked)}
+          >
+            Email the new password to the user
+          </Checkbox>
+          {!emailReady && (
+            <Box color="text-body-secondary" fontSize="body-s">
+              {profile.email
+                ? 'No mail relay is configured on this server.'
+                : 'Add an email address to this user before emailing a password.'}
+            </Box>
+          )}
           <SpaceBetween direction="horizontal" size="xs">
             <Button
               variant="primary"
-              disabled={!password || busy}
               loading={busy}
-              onClick={() =>
-                act(profile ? 'update-login-profile' : 'create-login-profile', {
-                  UserName: userName,
-                  Password: password,
-                  PasswordResetRequired: reset ? 'true' : 'false',
-                })
+              disabled={
+                !generate && !password && reset === Boolean(profile.password_reset_required)
               }
+              onClick={savePassword}
             >
-              {profile ? 'Update password' : 'Create login profile'}
+              Save password
             </Button>
           </SpaceBetween>
         </SpaceBetween>
@@ -902,8 +952,8 @@ export function IAMUserDetail() {
             ),
           },
           { id: 'keys', label: 'Access keys', content: <UserAccessKeys iam={iam} userName={info.name} busy={busy} setBusy={setBusy} onError={setDetailError} /> },
-          { id: 'mfa', label: 'MFA devices', content: <UserMfa iam={iam} userName={info.name} busy={busy} setBusy={setBusy} onError={setDetailError} /> },
-          { id: 'signin', label: 'Sign-in profile', content: <UserSignInProfile iam={iam} userName={info.name} busy={busy} setBusy={setBusy} onError={setDetailError} /> },
+          { id: 'mfa', label: 'MFA', content: <UserMfa userName={info.name} busy={busy} setBusy={setBusy} onError={setDetailError} /> },
+          { id: 'signin', label: 'Sign-in profile', content: <UserSignInProfile userName={info.name} busy={busy} setBusy={setBusy} onError={setDetailError} /> },
           { id: 'ssc', label: 'Service credentials', content: <UserServiceCredentials iam={iam} userName={info.name} busy={busy} setBusy={setBusy} onError={setDetailError} /> },
           {
             id: 'tags',

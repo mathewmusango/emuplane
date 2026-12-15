@@ -18,7 +18,7 @@ import SpaceBetween from '@cloudscape-design/components/space-between'
 import StatusIndicator from '@cloudscape-design/components/status-indicator'
 import qrcode from 'qrcode-generator'
 import { api } from '../api'
-import ConsoleTable from '../components/ConsoleTable'
+
 import { useSession } from '../context'
 import { Shell } from '../components/Shell'
 import { members, parseIam, summary, text } from '../iam'
@@ -187,27 +187,32 @@ export default function IAMDashboard() {
     }
   }
 
-  const rootMfa = facts?.summary?.AccountMFAEnabled === '1'
-  const rows = []
-  if (isRoot) {
-    rows.push({
+  const selfMfa = Boolean(facts?.mfa?.enabled)
+  const rootMfa = isRoot ? selfMfa : Boolean(facts?.mfa?.root_enabled)
+  const rows = [
+    {
       type: rootMfa ? 'success' : 'warning',
       title: rootMfa ? 'Root user has MFA' : 'Root user has no MFA',
       text: 'Multi-factor authentication (MFA) for the root user improves security for this account.',
-    })
-  } else {
+      action: isRoot ? (
+        selfMfa ? (
+          <Button loading={busy} onClick={() => removeMfa()}>
+            Remove MFA
+          </Button>
+        ) : (
+          <Button onClick={startMfa} loading={busy}>
+            Add MFA
+          </Button>
+        )
+      ) : undefined,
+    },
+  ]
+  if (!isRoot) {
     rows.push({
-      type: rootMfa ? 'success' : 'warning',
-      title: rootMfa ? 'Root user has MFA' : 'Root user has no MFA',
-      text: 'The account summary reports whether an MFA device is in use for the root user.',
-    })
-    rows.push({
-      type: facts?.mfa?.enabled ? 'success' : 'warning',
-      title: facts?.mfa?.enabled
-        ? 'MFA is enabled for your user'
-        : 'Add MFA for yourself',
+      type: selfMfa ? 'success' : 'warning',
+      title: selfMfa ? 'MFA is enabled for your user' : 'Add MFA for yourself',
       text: 'Add multi-factor authentication (MFA) for yourself to improve security for this account.',
-      action: facts?.mfa?.enabled ? (
+      action: selfMfa ? (
         <Button loading={busy} onClick={() => removeMfa()}>
           Remove MFA
         </Button>
@@ -243,7 +248,6 @@ export default function IAMDashboard() {
     ['Policies', facts?.counts?.policies],
     ['Identity providers', facts?.counts?.providers],
   ]
-  const devices = facts?.mfa?.devices || []
 
   return (
     <Shell
@@ -374,63 +378,6 @@ export default function IAMDashboard() {
               </Container>
             </SpaceBetween>
           </ColumnLayout>
-
-          <Container
-            header={
-              <Header
-                variant="h2"
-                description="Virtual devices the emulator holds. Unassigned devices can be removed."
-              >
-                MFA devices
-              </Header>
-            }
-          >
-            <ConsoleTable
-              tableId="iam-mfa-devices"
-              items={devices}
-              trackBy="serial"
-              variant="embedded"
-              itemNoun="devices"
-              preferencesTitle="MFA device preferences"
-              columnDefinitions={[
-                {
-                  id: 'serial',
-                  header: 'Serial number',
-                  alwaysVisible: true,
-                  sortingValue: (device) => device.serial,
-                  cell: (device) => <span className="mono">{device.serial}</span>,
-                },
-                {
-                  id: 'user',
-                  header: 'Assigned to',
-                  sortingValue: (device) => device.user || '',
-                  cell: (device) => device.user || '—',
-                  width: 150,
-                },
-                {
-                  id: 'action',
-                  header: '',
-                  sortable: false,
-                  cell: (device) =>
-                    device.user ? (
-                      <Box color="text-body-secondary" fontSize="body-s">
-                        {device.user === me?.user ? 'This user' : 'Another user'}
-                      </Box>
-                    ) : (
-                      <Button
-                        variant="inline-link"
-                        loading={busy}
-                        onClick={() => removeMfa(device.serial)}
-                      >
-                        Remove
-                      </Button>
-                    ),
-                  width: 120,
-                },
-              ]}
-              empty={<Box color="text-body-secondary">No virtual MFA devices.</Box>}
-            />
-          </Container>
         </SpaceBetween>
       </ContentLayout>
 
@@ -544,8 +491,8 @@ export default function IAMDashboard() {
               />
             </FormField>
             <Box color="text-body-secondary" fontSize="body-s">
-              The code is checked here, and the emulator records the device. A sign-in
-              for this user then asks for a code before it finishes.
+              The code is checked here. A sign-in for this user then asks for a code
+              before it finishes.
             </Box>
           </SpaceBetween>
         </Form>

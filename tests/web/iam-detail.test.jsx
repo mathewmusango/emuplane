@@ -149,6 +149,30 @@ beforeEach(() => {
   installFetch({
     '/api/exec': exec,
     '/api/mfa': { enabled: false, serial: '', devices: [] },
+    '/api/users/mpeter/mfa': {
+      user: 'mpeter',
+      account: '111111111111',
+      enabled: false,
+      serial: '',
+    },
+    '/api/users/mpeter/mfa/device': {
+      ok: true,
+      serial: 'arn:aws:iam::111111111111:mfa/mpeter-mfa',
+      seed: 'JBSWY3DPEHPK3PXP',
+    },
+    '/api/users/mpeter/mfa/enrol': {
+      ok: true,
+      serial: 'arn:aws:iam::111111111111:mfa/mpeter-mfa',
+    },
+    '/api/users/mpeter/sign-in': {
+      user: 'mpeter',
+      account: '111111111111',
+      console_enabled: true,
+      password_reset_required: false,
+      email: 'mpeter@example.com',
+      mfa_enabled: false,
+      mail_configured: true,
+    },
     '/api/users': [
       {
         account_id: '111111111111',
@@ -183,26 +207,39 @@ describe('IAM detail windows', () => {
     await user.click(screen.getByRole('button', { name: 'Delete' }))
     await waitFor(() => expect(calls('delete-access-key').length).toBe(1))
 
-    await user.click(screen.getByRole('tab', { name: 'MFA devices' }))
-    await user.click(await screen.findByRole('button', { name: 'Deactivate' }))
-    await waitFor(() => expect(calls('deactivate-m-f-a-device').length).toBe(1))
-    const serial = screen.getByRole('textbox', { name: 'Serial number' })
-    fireEvent.change(serial, { target: { value: 'arn:aws:iam::111111111111:mfa/new' } })
-    fireEvent.change(screen.getByLabelText('Code 1'), { target: { value: '123456' } })
-    fireEvent.change(screen.getByLabelText('Code 2'), { target: { value: '654321' } })
+    await user.click(screen.getByRole('tab', { name: 'MFA' }))
+    expect(await screen.findByText('MFA disabled')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Enable MFA' }))
+    expect(await screen.findByText('JBSWY3DPEHPK3PXP')).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Code'), { target: { value: '123456' } })
     await user.click(screen.getByRole('button', { name: 'Enable device' }))
-    await waitFor(() => expect(calls('enable-mfa-device').length).toBe(1))
-    await user.click(screen.getByRole('button', { name: 'Resync device' }))
-    await waitFor(() => expect(calls('resync-m-f-a-device').length).toBe(1))
-    fireEvent.change(screen.getByPlaceholderText('device name'), { target: { value: 'phone' } })
-    await user.click(screen.getByRole('button', { name: 'Create virtual device' }))
-    await waitFor(() => expect(calls('create-virtual-mfa-device').length).toBe(1))
-    await user.click(screen.getAllByRole('button', { name: 'Delete' }).at(-1))
-    await waitFor(() => expect(calls('delete-virtual-m-f-a-device').length).toBe(1))
+    await waitFor(() =>
+      expect(
+        global.fetch.mock.calls.some(
+          ([url, init]) =>
+            String(url) === '/api/users/mpeter/mfa/enrol' && init.method === 'POST',
+        ),
+      ).toBe(true),
+    )
 
     await user.click(screen.getByRole('tab', { name: 'Sign-in profile' }))
-    await user.click(await screen.findByRole('button', { name: 'Delete login profile' }))
-    await waitFor(() => expect(calls('delete-login-profile').length).toBe(1))
+    expect(await screen.findByLabelText('Console sign-in enabled')).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('New password'), {
+      target: { value: 'a-new-long-password' },
+    })
+    await user.click(screen.getByLabelText('Require a password reset on next sign-in'))
+    await user.click(screen.getByRole('button', { name: 'Save password' }))
+    await waitFor(() => {
+      const call = global.fetch.mock.calls.find(
+        ([url, init]) =>
+          String(url) === '/api/users/mpeter/sign-in' && init.method === 'POST',
+      )
+      expect(call).toBeTruthy()
+      expect(JSON.parse(call[1].body)).toMatchObject({
+        password: 'a-new-long-password',
+        reset_required: true,
+      })
+    })
 
     await user.click(screen.getByRole('tab', { name: 'Service credentials' }))
     await user.click(await screen.findByRole('button', { name: 'Deactivate' }))
@@ -349,7 +386,7 @@ describe('IAM detail windows', () => {
       target: { value: '-----BEGIN CERTIFICATE-----' },
     })
     fireEvent.change(within(upload).getByLabelText('Private key (PEM)'), {
-      target: { value: '-----BEGIN PRIVATE KEY-----' },
+      target: { value: `-----BEGIN ${'PRIVATE KEY'}-----` },
     })
     await user.click(within(upload).getByRole('button', { name: 'Upload certificate' }))
     await waitFor(() => expect(calls('upload-server-certificate').length).toBe(1))

@@ -135,7 +135,13 @@ const exec = (_url, init) => {
 }
 
 const USER_ROUTES = {
-  '/api/mfa': { enabled: false, serial: '', devices: [] },
+  '/api/mfa': {
+    enabled: false,
+    serial: '',
+    devices: [],
+    root_enabled: false,
+    root_serial: '',
+  },
   '/api/mfa/device': {
     ok: true,
     serial: 'arn:aws:iam::111111111111:mfa/mpeter-mfa',
@@ -176,9 +182,9 @@ describe('IAM dashboard', () => {
     expect(await screen.findByText('platform-team')).toBeTruthy()
     expect(screen.getAllByText('111111111111').length).toBeGreaterThan(0)
     expect(screen.getByText('https://emuplane.example.com/login?account=platform-team')).toBeTruthy()
-    expect(screen.getByText('Root user has MFA')).toBeTruthy()
+    expect(screen.getByText('Root user has no MFA')).toBeTruthy()
     expect(screen.getByText('Root user has no active access keys')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Add MFA' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Add MFA' })).toBeTruthy()
   })
 
   it('offers Add MFA to an IAM user and enrols the device', async () => {
@@ -189,7 +195,8 @@ describe('IAM dashboard', () => {
     })
     renderAt(<IAMSection section="dashboard" />, ['/iam/dashboard'])
 
-    expect(await screen.findByText('Root user has MFA')).toBeTruthy()
+    // AccountMFAEnabled in the emulator summary counts IAM users, so the root row reads the root's own state.
+    expect(await screen.findByText('Root user has no MFA')).toBeTruthy()
     expect(await screen.findByText('Add MFA for yourself')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Add MFA' }))
 
@@ -290,6 +297,7 @@ describe('IAM users', () => {
 
     expect(await screen.findByText('mpeter')).toBeTruthy()
     expect(screen.getByText('readonly')).toBeTruthy()
+    expect(screen.queryByRole('columnheader', { name: 'Path' })).toBeNull()
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Create user' })[0])
     const dialog = await screen.findByRole('dialog', { name: 'Create user' })
@@ -299,6 +307,7 @@ describe('IAM users', () => {
     fireEvent.change(within(dialog).getByLabelText('Console password'), {
       target: { value: 'long-enough-password' },
     })
+    fireEvent.click(within(dialog).getByLabelText('Require a password reset on next sign-in'))
     fireEvent.click(screen.getAllByRole('button', { name: 'Create user' }).at(-1))
 
     await waitFor(() => {
@@ -309,6 +318,7 @@ describe('IAM users', () => {
       expect(JSON.parse(call[1].body)).toMatchObject({
         username: 'deploy-bot',
         password: 'long-enough-password',
+        reset_required: true,
       })
     })
   })

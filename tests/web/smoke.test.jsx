@@ -217,6 +217,62 @@ describe('console', () => {
     }
   })
 
+  it('asks for a new password when the account requires a reset', async () => {
+    const originalLogin = RESPONSES['/api/auth/login']
+    RESPONSES['/api/auth/login'] = {
+      ...originalLogin,
+      password_reset_required: true,
+      reset_token: 'reset-token',
+    }
+    RESPONSES['/api/auth/reset-password'] = {
+      ok: true,
+      mfa_required: false,
+      user: 'root@example.com',
+      account: '111111111111',
+      alias: 'mathewmusango',
+      role: 'root',
+    }
+    try {
+      renderAt(<App />, ['/login'])
+      expect(await screen.findByText('Access your account by user type.')).toBeTruthy()
+      fireEvent.change(screen.getByLabelText('Email address'), {
+        target: { value: 'root@example.com' },
+      })
+      fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+      await screen.findByText('Root user sign in')
+      fireEvent.change(screen.getByLabelText('Password'), {
+        target: { value: 'old-password' },
+      })
+      fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+
+      expect(await screen.findByText('Choose a new password')).toBeTruthy()
+      fireEvent.change(screen.getByLabelText('New password'), {
+        target: { value: 'new-long-password' },
+      })
+      fireEvent.change(screen.getByLabelText('Confirm new password'), {
+        target: { value: 'does-not-match' },
+      })
+      fireEvent.click(screen.getByRole('button', { name: 'Save password and continue' }))
+      expect(await screen.findByText('The passwords do not match.')).toBeTruthy()
+
+      fireEvent.change(screen.getByLabelText('Confirm new password'), {
+        target: { value: 'new-long-password' },
+      })
+      fireEvent.click(screen.getByRole('button', { name: 'Save password and continue' }))
+      expect(await screen.findByText(/Emuplane is the control plane/)).toBeTruthy()
+      expect(
+        global.fetch.mock.calls.some(
+          ([url, init]) =>
+            String(url) === '/api/auth/reset-password' &&
+            JSON.parse(init.body).token === 'reset-token',
+        ),
+      ).toBe(true)
+    } finally {
+      RESPONSES['/api/auth/login'] = originalLogin
+      delete RESPONSES['/api/auth/reset-password']
+    }
+  })
+
   it('checks the account reference before asking for IAM credentials', async () => {
     localStorage.removeItem('emuplane:signin-account')
     renderAt(<App />, ['/login'])

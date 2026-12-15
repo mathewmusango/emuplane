@@ -125,14 +125,28 @@ python3 scripts/docs/openapi.py     # openapi.json; --check fails when it is sta
 | `/api/s3/uploads` | GET |
 | `/api/s3/versions` | GET |
 
-### /api/users — 4 paths
+### /api/users — 8 paths
 
 | Path | Methods |
 | --- | --- |
 | `/api/users` | GET, POST |
 | `/api/users/([^/]+)` | DELETE |
+| `/api/users/([^/]+)/mfa` | DELETE, GET |
+| `/api/users/([^/]+)/mfa/device` | POST |
+| `/api/users/([^/]+)/mfa/enrol` | POST |
 | `/api/users/([^/]+)/password` | POST |
 | `/api/users/([^/]+)/reset-link` | POST |
+| `/api/users/([^/]+)/sign-in` | GET, POST |
+
+### /api/auth — 5 paths
+
+| Path | Methods |
+| --- | --- |
+| `/api/auth/login` | POST |
+| `/api/auth/mfa` | POST |
+| `/api/auth/remember` | POST |
+| `/api/auth/reset-password` | POST |
+| `/api/auth/switch` | POST |
 
 ### /api/accounts — 4 paths
 
@@ -142,15 +156,6 @@ python3 scripts/docs/openapi.py     # openapi.json; --check fails when it is sta
 | `/api/accounts/([0-9]{12})` | DELETE |
 | `/api/accounts/([0-9]{12})/disabled` | POST |
 | `/api/accounts/me` | GET |
-
-### /api/auth — 4 paths
-
-| Path | Methods |
-| --- | --- |
-| `/api/auth/login` | POST |
-| `/api/auth/mfa` | POST |
-| `/api/auth/remember` | POST |
-| `/api/auth/switch` | POST |
 
 ### /api/mfa — 3 paths
 
@@ -265,6 +270,6 @@ python3 scripts/docs/openapi.py     # openapi.json; --check fails when it is sta
 | --- | --- |
 | `/api/traffic` | GET |
 
-85 route/method pairs, 77 paths.
+92 route/method pairs, 82 paths.
 
 <!-- routes:end -->

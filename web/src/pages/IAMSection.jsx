@@ -762,7 +762,7 @@ export function InlinePoliciesPanel({
 
 // ---------------------------------------------------------------------- users
 
-const EMPTY_USER = { username: '', email: '', password: '' }
+const EMPTY_USER = { username: '', email: '', password: '', reset: false }
 
 function Users() {
   const { account } = useSession()
@@ -777,6 +777,7 @@ function Users() {
   const [confirm, setConfirm] = useState(null)
   const [passwordFor, setPasswordFor] = useState(null)
   const [password, setPassword] = useState('')
+  const [resetRequired, setResetRequired] = useState(false)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -836,6 +837,7 @@ function Users() {
         email: form.email.trim(),
         password: form.password,
         account,
+        reset_required: form.reset,
       })
       setCreateOpen(false)
       setForm(EMPTY_USER)
@@ -867,9 +869,10 @@ function Users() {
     setBusy(true)
     setError('')
     try {
-      await api.setUserPassword(passwordFor, password, account)
+      await api.setUserPassword(passwordFor, password, account, resetRequired)
       setPasswordFor(null)
       setPassword('')
+      setResetRequired(false)
     } catch (err) {
       setError(err.message)
     } finally {
@@ -891,7 +894,11 @@ function Users() {
           </Button>
           <Button
             disabled={!item || !item.console}
-            onClick={() => item && item.console && setPasswordFor(item.name)}
+            onClick={() => {
+              if (!item || !item.console) return
+              setResetRequired(false)
+              setPasswordFor(item.name)
+            }}
           >
             Set password
           </Button>
@@ -931,7 +938,6 @@ function Users() {
             ),
             sortingField: 'name',
           },
-          { id: 'path', header: 'Path', cell: (row) => row.path, width: 140 },
           { id: 'groups', header: 'Groups', cell: (row) => row.groups, width: 120 },
           {
             id: 'mfa',
@@ -1009,6 +1015,14 @@ function Users() {
                 }
               />
             </FormField>
+            <Checkbox
+              checked={form.reset}
+              onChange={({ detail }) =>
+                setForm((current) => ({ ...current, reset: detail.checked }))
+              }
+            >
+              Require a password reset on next sign-in
+            </Checkbox>
           </SpaceBetween>
         </Form>
       </Modal>
@@ -1069,6 +1083,12 @@ function Users() {
               onChange={({ detail }) => setPassword(detail.value)}
             />
           </FormField>
+          <Checkbox
+            checked={resetRequired}
+            onChange={({ detail }) => setResetRequired(detail.checked)}
+          >
+            Require a password reset on next sign-in
+          </Checkbox>
         </Form>
       </Modal>
 
@@ -1205,7 +1225,6 @@ function Groups() {
             ),
             sortingField: 'name',
           },
-          { id: 'path', header: 'Path', cell: (row) => row.path, width: 140 },
           { id: 'users', header: 'Users', cell: (row) => row.users, width: 100 },
           { id: 'policies', header: 'Policies', cell: (row) => row.policies, width: 110 },
           { id: 'created', header: 'Creation time', cell: (row) => row.created || '—' },

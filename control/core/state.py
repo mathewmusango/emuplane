@@ -1015,6 +1015,8 @@ class UserStore:
         password: str,
         account_id: str,
         role: str = "root",
+        console_enabled: bool = True,
+        password_reset_required: bool = False,
     ) -> None:
         with self.lock:
             self._save(
@@ -1028,6 +1030,8 @@ class UserStore:
                     "role": role,
                     "created_at": now(),
                     "last_login": None,
+                    "console_enabled": bool(console_enabled),
+                    "password_reset_required": bool(password_reset_required),
                 },
             )
 
@@ -1070,12 +1074,38 @@ class UserStore:
                 user["email"] = email
                 self._save(account_id, username, user)
 
-    def set_password(self, account_id: str, username: str, password: str) -> None:
+    def set_password(
+        self,
+        account_id: str,
+        username: str,
+        password: str,
+        reset_required: bool | None = None,
+    ) -> None:
         with self.lock:
             user = self.get(account_id, username)
             if user is not None:
                 user["password_hash"] = self._hash(password)
+                if reset_required is not None:
+                    user["password_reset_required"] = bool(reset_required)
                 self._save(account_id, username, user)
+
+    def set_login_flags(
+        self,
+        account_id: str,
+        username: str,
+        *,
+        console_enabled: bool | None = None,
+        password_reset_required: bool | None = None,
+    ) -> None:
+        with self.lock:
+            user = self.get(account_id, username)
+            if user is None:
+                return
+            if console_enabled is not None:
+                user["console_enabled"] = bool(console_enabled)
+            if password_reset_required is not None:
+                user["password_reset_required"] = bool(password_reset_required)
+            self._save(account_id, username, user)
 
     def delete(self, account_id: str, username: str) -> None:
         """Forget one principal's console record; sessions are purged by the caller."""
@@ -1341,7 +1371,15 @@ def delete_access_key(
         None,
     )
     if entry is None:
-        return "no such access key"
+        iam_user = principal.get("iam_user") or username
+        ok, body = iam_request(
+            account_id, "DeleteAccessKey", UserName=iam_user, AccessKeyId=key_id
+        )
+        if ok:
+            return ""
+        if "NoSuchEntity" in body:
+            return "no such access key"
+        return f"DeleteAccessKey failed: {body[:120]}"
     ok, body = iam_request(
         account_id, "DeleteAccessKey", UserName=username, AccessKeyId=key_id
     )
@@ -1376,6 +1414,51 @@ def public_keys(principal: dict) -> list[dict]:
         }
         for key in principal.get("access_keys") or []
     ]
+
+
+def iam_access_keys(account_id: str, iam_user: str) -> list[dict]:
+    """Keys created directly through the IAM API, not through the console route."""
+    ok, body = iam_request(account_id, "ListAccessKeys", UserName=iam_user)
+    if not ok:
+        return []
+    rows = []
+    for member in re.findall(r"<member>(.*?)</member>", body, re.S):
+        key = re.search(r"<AccessKeyId>([^<]+)</AccessKeyId>", member)
+        if not key:
+            continue
+        status = re.search(r"<Status>([^<]+)</Status>", member)
+        created = re.search(r"<CreateDate>([^<]+)</CreateDate>", member)
+        rows.append(
+            {
+                "access_key_id": key.group(1),
+                "status": status.group(1) if status else "Active",
+                "created_at": created.group(1) if created else "",
+            }
+        )
+    return rows
+
+
+def credentials_keys(account: dict, principal: dict) -> list[dict]:
+    """Every key the principal owns: console-issued plus those made in the IAM API."""
+    rows = public_keys(principal)
+    known = {row["access_key_id"] for row in rows}
+    iam_user = principal.get("iam_user") or principal.get("username") or ""
+    if not iam_user:
+        return rows
+    for key in iam_access_keys(account.get("account_id", ""), iam_user):
+        if key["access_key_id"] in known:
+            continue
+        rows.append(
+            {
+                "name": "IAM access key",
+                "access_key_id": key["access_key_id"],
+                "masked": mask(key["access_key_id"]),
+                "masked_secret": "•" * 12,
+                "created_at": key.get("created_at", ""),
+                "status": key.get("status", "Active"),
+            }
+        )
+    return rows
 
 
 def purge_iam_user(account_id: str, name: str) -> str:
@@ -1653,6 +1736,43 @@ SESSIONS_LOCK = threading.Lock()
 # A correct password that still owes a second factor: short-lived and memory-only.
 MFA_PENDING: dict[str, dict] = {}
 MFA_PENDING_SECONDS = 300
+# A verified sign-in that must choose a new password before a session is issued.
+PASSWORD_RESET_PENDING: dict[str, dict] = {}
+PASSWORD_RESET_PENDING_SECONDS = 300
+
+
+def mint_password_reset(
+    account_id: str,
+    username: str,
+    alias: str = "",
+    role: str = "iam",
+    multi: bool = False,
+) -> str:
+    token = secrets.token_urlsafe(24)
+    PASSWORD_RESET_PENDING[token] = {
+        "user": username,
+        "account": account_id,
+        "alias": alias,
+        "role": role,
+        "multi": bool(multi),
+        "expires": time.time() + PASSWORD_RESET_PENDING_SECONDS,
+    }
+    return token
+
+
+def read_password_reset(token: str) -> dict | None:
+    pending = PASSWORD_RESET_PENDING.get(token or "")
+    if pending is None or pending.get("expires", 0) <= time.time():
+        PASSWORD_RESET_PENDING.pop(token or "", None)
+        return None
+    return pending
+
+
+def consume_password_reset(token: str) -> dict | None:
+    pending = read_password_reset(token)
+    if pending is not None:
+        PASSWORD_RESET_PENDING.pop(token, None)
+    return pending
 
 
 def session_key(token: str) -> str:
@@ -1764,13 +1884,18 @@ def purge_user_sessions(account_id: str, username: str) -> None:
         save_sessions()
 
 
-def reset_password(account_id: str, username: str, password: str) -> dict | None:
+def reset_password(
+    account_id: str,
+    username: str,
+    password: str,
+    reset_required: bool | None = None,
+) -> dict | None:
     """Reset a password and end that principal's sessions.
 
     Resetting the account's root also reopens a suspended account: proving control of
     the root credential is the way back, and it cancels the scheduled deletion.
     """
-    USERS.set_password(account_id, username, password)
+    USERS.set_password(account_id, username, password, reset_required=reset_required)
     purge_user_sessions(account_id, username)
     account = ACCOUNTS.by_ref(account_id)
     if account is not None:
