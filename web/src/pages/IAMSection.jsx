@@ -1408,6 +1408,9 @@ function Roles() {
           <Button disabled={!item} onClick={() => item && setConfirm(item)}>
             Delete
           </Button>
+          <Button onClick={() => navigate('/iam/instance-profiles')}>
+            Instance profiles
+          </Button>
           <Button onClick={() => setLinkedOpen(true)}>Service-linked role</Button>
           <Button variant="primary" onClick={() => setCreateOpen(true)}>
             Create role
@@ -1942,15 +1945,31 @@ function Providers() {
         } catch (err) {
           throw new Error(`Invalid JSON: ${err.message}`)
         }
-        if (form.type.value === 'oidc') {
+        let kind = form.type.value
+        if (kind === 'custom') {
+          if (parsed.Url || parsed.url || parsed.ClientIDList || parsed.ThumbprintList) {
+            kind = 'oidc'
+          } else if (parsed.SAMLMetadataDocument || parsed.metadata || parsed.Name || parsed.name) {
+            kind = 'saml'
+          } else {
+            throw new Error(
+              'Custom provider JSON needs OIDC fields (Url) or SAML fields (SAMLMetadataDocument).',
+            )
+          }
+        }
+        if (kind === 'oidc') {
+          const url = parsed.Url || parsed.url || ''
+          if (!url) throw new Error('OIDC provider JSON needs Url.')
           await iam('create-open-id-connect-provider', {
-            Url: parsed.Url || parsed.url || '',
+            Url: url,
             ...listMembers((parsed.ClientIDList || parsed.clientIds || []).join(','), 'ClientIDList'),
             ...listMembers((parsed.ThumbprintList || parsed.thumbprints || []).join(','), 'ThumbprintList'),
           })
         } else {
+          const name = parsed.Name || parsed.name || ''
+          if (!name) throw new Error('SAML provider JSON needs Name.')
           await iam('create-saml-provider', {
-            Name: parsed.Name || parsed.name || '',
+            Name: name,
             SAMLMetadataDocument: parsed.SAMLMetadataDocument || parsed.metadata || '',
           })
         }
@@ -2075,6 +2094,7 @@ function Providers() {
             <SpaceBetween direction="horizontal" size="xs">
               <Button
                 variant={form.jsonMode ? 'normal' : 'primary'}
+                disabled={form.type.value === 'custom'}
                 onClick={() => setForm((current) => ({ ...current, jsonMode: false }))}
               >
                 Form
@@ -2085,7 +2105,7 @@ function Providers() {
                   setForm((current) => ({
                     ...current,
                     jsonMode: true,
-                    json: current.json || PROVIDER_JSON[current.type.value],
+                    json: current.json || PROVIDER_JSON[current.type.value] || '',
                   }))
                 }
               >
@@ -2095,23 +2115,29 @@ function Providers() {
             <FormField label="Provider type">
               <Select
                 selectedOption={form.type}
-                onChange={({ detail }) =>
+                onChange={({ detail }) => {
+                  const value = detail.selectedOption.value
                   setForm((current) => ({
                     ...current,
                     type: detail.selectedOption,
-                    json: PROVIDER_JSON[detail.selectedOption.value],
+                    jsonMode: value === 'custom' ? true : current.jsonMode,
+                    json:
+                      value === 'custom'
+                        ? current.json
+                        : PROVIDER_JSON[value] || current.json,
                   }))
-                }
+                }}
                 options={[
                   { label: 'OpenID Connect', value: 'oidc' },
                   { label: 'SAML', value: 'saml' },
+                  { label: 'Custom (from JSON)', value: 'custom' },
                 ]}
               />
             </FormField>
             {form.jsonMode ? (
               <FormField
                 label="Provider configuration (JSON)"
-                description="OIDC: Url, ClientIDList, ThumbprintList. SAML: Name, SAMLMetadataDocument."
+                description="OIDC: Url, ClientIDList, ThumbprintList. SAML: Name, SAMLMetadataDocument. Custom picks the type from the JSON fields."
               >
                 <Textarea
                   rows={12}

@@ -285,9 +285,21 @@ describe('IAM dashboard', () => {
     expect(await screen.findByRole('link', { name: 'IAM users' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Roles' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Credential report' })).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Instance profiles' })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Instance profiles' })).toBeNull()
     expect(screen.queryByRole('link', { name: 'API explorer' })).toBeNull()
     expect(screen.getByText('Identity and Access Management (IAM)')).toBeTruthy()
+  })
+
+  it('highlights the parent IAM menu item on a nested detail window', async () => {
+    renderAt(
+      <Routes>
+        <Route path="/iam/users/:name" element={<IAMUserDetail />} />
+      </Routes>,
+      ['/iam/users/mpeter'],
+    )
+
+    const links = await screen.findAllByRole('link', { name: 'IAM users' })
+    expect(links.some((link) => link.getAttribute('aria-current') === 'page')).toBe(true)
   })
 })
 
@@ -367,6 +379,7 @@ describe('IAM entities', () => {
     const roles = renderAt(<IAMSection section="roles" />, ['/iam/roles'])
     expect(await screen.findByText('metrics-reader')).toBeTruthy()
     expect(screen.getByText('AWS service: lambda.amazonaws.com')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Instance profiles' })).toBeTruthy()
     roles.unmount()
 
     renderAt(<IAMSection section="policies" />, ['/iam/policies'])
@@ -400,6 +413,36 @@ describe('IAM entities', () => {
           (body) =>
             body.operation === 'create-open-id-connect-provider' &&
             body.params['ClientIDList.member.2'] === 'c2',
+        ),
+      ).toBe(true),
+    )
+  })
+
+  it('picks the provider kind from JSON when Custom is selected', async () => {
+    const user = userEvent.setup()
+    renderAt(<IAMSection section="providers" />, ['/iam/providers'])
+
+    await screen.findByText('oidc.example.com')
+    await user.click(screen.getAllByRole('button', { name: 'Add provider' })[0])
+    const dialog = await screen.findByRole('dialog', { name: 'Add identity provider' })
+    await user.click(within(dialog).getByRole('button', { name: 'JSON' }))
+    await user.click(within(dialog).getByRole('button', { name: /Provider type OpenID Connect/ }))
+    await user.click(await screen.findByRole('option', { name: 'Custom (from JSON)' }))
+    fireEvent.change(within(dialog).getByRole('textbox', { name: /Provider configuration/ }), {
+      target: {
+        value: JSON.stringify({
+          Name: 'custom-saml',
+          SAMLMetadataDocument: '<EntityDescriptor/>',
+        }),
+      },
+    })
+    await user.click(within(dialog).getByRole('button', { name: 'Add provider' }))
+    await waitFor(() =>
+      expect(
+        execBodies.some(
+          (body) =>
+            body.operation === 'create-saml-provider' &&
+            body.params.Name === 'custom-saml',
         ),
       ).toBe(true),
     )

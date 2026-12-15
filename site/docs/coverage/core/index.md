@@ -34,7 +34,7 @@ observability — the ones a stack is built on before anything else is called.
 | ECS Container Credentials | 🔴 Not started | 🔴 Not started | 1 | 1 | 0 | [ecs-container-credentials-coverage](../../reference/ecs-container-credentials-coverage.md) |
 | ECS Task Metadata V4 | 🔴 Not started | 🔴 Not started | 4 | 4 | 0 | [ecs-task-metadata-coverage](../../reference/ecs-task-metadata-coverage.md) |
 | ELBv2 / ALB | 🔴 Not started | 🔴 Not started | 32 | 32 | 0 | [alb-coverage](../../reference/alb-coverage.md) |
-| IAM | 🟢 Complete | 🟢 Complete | 98 | 98 | 0 | [iam-coverage](../../reference/iam-coverage.md) |
+| IAM | 🟡 In progress | 🟢 Complete | 98 | 98 | 0 | [iam-coverage](../../reference/iam-coverage.md) |
 | Inspector2 | 🔴 Not started | 🔴 Not started | 14 | 14 | 0 | [inspector2-coverage](../../reference/inspector2-coverage.md) |
 | KMS | 🔴 Not started | 🔴 Not started | 41 | 41 | 0 | [kms-coverage](../../reference/kms-coverage.md) |
 | Lambda | 🔴 Not started | 🟢 Complete | 57 | 57 | 0 | [lambda-coverage](../../reference/lambda-coverage.md) |

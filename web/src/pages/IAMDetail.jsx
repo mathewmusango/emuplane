@@ -1931,10 +1931,10 @@ export function IAMInstanceProfiles() {
   return (
     <Page
       section="instance-profiles"
-      activeHref="/iam/instance-profiles"
+      activeHref="/iam/roles"
       title="Instance profiles"
-      description="Instance profiles carry a role to EC2 instances."
-      breadcrumbs={[{ text: 'IAM', href: '/iam/dashboard' }, { text: 'Instance profiles' }]}
+      description="A role type for EC2: instance profiles carry a role to EC2 instances."
+      breadcrumbs={[{ text: 'IAM', href: '/iam/dashboard' }, { text: 'Roles', href: '/iam/roles' }, { text: 'Instance profiles' }]}
       actions={
         <SpaceBetween direction="horizontal" size="xs">
           <Button iconName="refresh" onClick={load} loading={loading}>Refresh</Button>

@@ -12,7 +12,6 @@ import FormField from '@cloudscape-design/components/form-field'
 import Header from '@cloudscape-design/components/header'
 import Input from '@cloudscape-design/components/input'
 import Modal from '@cloudscape-design/components/modal'
-import Select from '@cloudscape-design/components/select'
 import SpaceBetween from '@cloudscape-design/components/space-between'
 import StatusIndicator from '@cloudscape-design/components/status-indicator'
 import Toggle from '@cloudscape-design/components/toggle'
@@ -21,7 +20,7 @@ import ConsoleTable from '../components/ConsoleTable'
 import { useSession } from '../context'
 import { Shell } from '../components/Shell'
 
-import { ACCOUNT_COLORS, DEFAULT_ACCOUNT_COLOR, colorName } from '../accountColor'
+import { DEFAULT_ACCOUNT_COLOR } from '../accountColor'
 
 const CONTACT_FIELDS = [
   ['full_name', 'Full name'],
@@ -64,6 +63,7 @@ export default function Account() {
 
   const [editName, setEditName] = useState(false)
   const [nameDraft, setNameDraft] = useState('')
+  const [colorDraft, setColorDraft] = useState(DEFAULT_ACCOUNT_COLOR)
   const [editContact, setEditContact] = useState(false)
   const [contactDraft, setContactDraft] = useState({})
   const [closing, setClosing] = useState(false)
@@ -78,6 +78,7 @@ export default function Account() {
         setRecord(payload)
         setNameDraft(payload.name || '')
         setContactDraft(payload.contact || {})
+        setColorDraft(payload.color || DEFAULT_ACCOUNT_COLOR)
       })
       .catch((err) => setError(err.message))
   }
@@ -154,7 +155,8 @@ export default function Account() {
     try {
       const payload = await api.updateAccount({ color })
       setRecord(payload)
-      setNotice(`Account colour set to ${colorName(payload.color)}.`)
+      setColorDraft(payload.color || DEFAULT_ACCOUNT_COLOR)
+      setNotice(`Account colour set to ${payload.color}.`)
     } catch (err) {
       setError(err.message)
     } finally {
@@ -270,7 +272,7 @@ export default function Account() {
             </ColumnLayout>
           </Container>
 
-          <ColumnLayout columns={2}>
+          <SpaceBetween size="l">
             <Container
               header={
                 <Header
@@ -382,29 +384,54 @@ export default function Account() {
               <SpaceBetween size="m">
                 <FormField
                   label="Account colour"
-                  description="Shown beside the account name in the top bar and the account menu."
+                  description="Pick any colour; it is shown beside the account name in the top bar and the account menu."
                 >
-                  <Select
-                    selectedOption={{
-                      value: record?.color || DEFAULT_ACCOUNT_COLOR,
-                      label: colorName(record?.color),
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.75rem',
+                      flexWrap: 'wrap',
                     }}
-                    onChange={({ detail }) => saveColor(detail.selectedOption.value)}
-                    options={ACCOUNT_COLORS.map(([value, label]) => ({ value, label }))}
-                    disabled={!isRoot || saving}
-                  />
+                  >
+                    <input
+                      type="color"
+                      aria-label="Account colour picker"
+                      value={colorDraft}
+                      disabled={!isRoot || saving}
+                      onChange={(event) => setColorDraft(event.target.value)}
+                      style={{
+                        width: 48,
+                        height: 32,
+                        padding: 0,
+                        border: '1px solid #8c9ab5',
+                        borderRadius: 4,
+                        background: 'none',
+                        cursor: isRoot ? 'pointer' : 'default',
+                      }}
+                    />
+                    <span className="mono">{colorDraft}</span>
+                    {isRoot && (
+                      <Button
+                        variant="primary"
+                        loading={saving}
+                        disabled={colorDraft === (record?.color || DEFAULT_ACCOUNT_COLOR)}
+                        onClick={() => saveColor(colorDraft)}
+                      >
+                        Save colour
+                      </Button>
+                    )}
+                  </div>
                 </FormField>
                 <SpaceBetween direction="horizontal" size="xs">
-                  <ColorDot color={record?.color} />
+                  <ColorDot color={colorDraft} />
                   <Box color="text-body-secondary" fontSize="body-s">
-                    {record?.color
-                      ? `${colorName(record.color)} (${record.color})`
-                      : 'No colour set.'}
+                    Shown beside the account name in the top bar.
                   </Box>
                 </SpaceBetween>
               </SpaceBetween>
             </Container>
-          </ColumnLayout>
+          </SpaceBetween>
 
           <Container
             header={

@@ -71,13 +71,13 @@ describe('account page', () => {
   })
 
   it('changes the account colour from the picker', async () => {
-    const user = userEvent.setup()
     renderAt(<Account />, ['/Account'])
 
-    await user.click(screen.getByText('Red', { exact: true }).closest('button'))
-    await user.click(await screen.findByRole('option', { name: 'Green' }))
+    const picker = await screen.findByLabelText('Account colour picker')
+    fireEvent.change(picker, { target: { value: '#67a353' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save colour' }))
 
-    expect(await screen.findByText('Green (#67a353)')).toBeTruthy()
+    expect(await screen.findByText('Account colour set to #67a353.')).toBeTruthy()
     expect(posted).toContainEqual({ color: '#67a353' })
   })
 

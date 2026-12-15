@@ -78,6 +78,32 @@ describe('identity switch', () => {
     Object.defineProperty(window, 'location', { configurable: true, value: originalLocation })
   })
 
+  it('marks the identity currently in use', () => {
+    localStorage.setItem(
+      'emuplane:identities',
+      JSON.stringify([
+        {
+          token: 'current-token',
+          user: 'mathewmusango',
+          account: '111111111111',
+          role: 'root',
+          alias: 'mathewmusango',
+        },
+        OTHER,
+      ]),
+    )
+    at('/iam/users')
+    renderAt(<TopBar {...props} />, ['/iam/users'])
+
+    openMenu()
+    const current = screen.getByRole('menuitem', { name: /mathewmusango/ })
+    const other = screen.getByRole('menuitem', { name: /musangomathew/ })
+    expect(current.className).toMatch(/is-current/)
+    expect(current.getAttribute('aria-current')).toBe('true')
+    expect(current.textContent).toMatch(/Current/)
+    expect(other.className).not.toMatch(/is-current/)
+  })
+
   it('returns to the page it was on', async () => {
     installFetch({ '/api/auth/switch': SWITCHED })
     at('/iam/users')
