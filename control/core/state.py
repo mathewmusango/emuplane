@@ -628,6 +628,31 @@ class Accounts:
             self._put(account)
             return True
 
+    def principal_color(self, account_id: str, username: str) -> str:
+        """The display colour of one identity: its own, else the root/account fallback."""
+        account = self.accounts.get(account_id) or {}
+        principal = (account.get("users") or {}).get(self._key(username)) or {}
+        if principal.get("color"):
+            return normalise_color(str(principal["color"]))
+        if principal.get("role") == "root":
+            return normalise_color(account.get("color", ""))
+        return DEFAULT_ACCOUNT_COLOR
+
+    def set_principal_color(
+        self, account_id: str, username: str, color: str
+    ) -> dict | None:
+        """Record a colour on one identity, independent of the account and other users."""
+        with self.lock:
+            account = self.accounts.get(account_id)
+            if account is None:
+                return None
+            principal = (account.get("users") or {}).get(self._key(username))
+            if principal is None:
+                return None
+            principal["color"] = normalise_color(str(color))
+            self._put(account)
+            return principal
+
     def set_name(self, account_id: str, name: str) -> dict | None:
         """Record the human-readable account name shown in the console."""
         account = self.accounts.get(account_id)

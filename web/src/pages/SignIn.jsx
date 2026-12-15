@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Eye, EyeOff, Moon, Sun } from 'lucide-react'
+import { Moon, Sun } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import Alert from '@cloudscape-design/components/alert'
 import Button from '@cloudscape-design/components/button'
@@ -12,6 +12,7 @@ import Link from '@cloudscape-design/components/link'
 import Popover from '@cloudscape-design/components/popover'
 import RadioGroup from '@cloudscape-design/components/radio-group'
 import SpaceBetween from '@cloudscape-design/components/space-between'
+import PasswordInput from '../components/PasswordInput'
 import { api } from '../api'
 import { consoleUrl } from '../consoleUrl'
 import { multiSessionEnabled, remember as rememberIdentity } from '../identityStore'
@@ -127,7 +128,6 @@ export default function SignIn() {
   const [account, setAccount] = useState(linkedAccount || readRemembered)
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
-  const [showPassword, setShowPassword] = useState(false)
   const [remember, setRemember] = useState(() => Boolean(readRemembered()))
   const [code, setCode] = useState('')
   const [mfaToken, setMfaToken] = useState('')
@@ -149,7 +149,6 @@ export default function SignIn() {
     setStep('type')
     setPassword('')
     setCode('')
-    setShowPassword(false)
   }
 
   const signUp = () => window.location.assign(consoleUrl('/signup'))
@@ -348,29 +347,11 @@ export default function SignIn() {
   const passwordField = (
     <SpaceBetween size="xs">
       <FormField label="Password" errorText={errors.password}>
-        {/* The reveal control lives inside the field so the eye lines up with the input it acts on. */}
-        <div className="signin__password">
-          <Input
-            type={showPassword ? 'text' : 'password'}
-            autoComplete="current-password"
-            value={password}
-            onChange={({ detail }) => setPassword(detail.value)}
-          />
-          <button
-            type="button"
-            className="signin__eye"
-            onClick={() => setShowPassword((shown) => !shown)}
-            aria-label={showPassword ? 'Hide password' : 'Show password'}
-            aria-pressed={showPassword}
-            title={showPassword ? 'Hide password' : 'Show password'}
-          >
-            {showPassword ? (
-              <EyeOff size={18} strokeWidth={2} aria-hidden="true" />
-            ) : (
-              <Eye size={18} strokeWidth={2} aria-hidden="true" />
-            )}
-          </button>
-        </div>
+        <PasswordInput
+          autoComplete="current-password"
+          value={password}
+          onChange={({ detail }) => setPassword(detail.value)}
+        />
       </FormField>
       <div className="signin__forgot">
         <a href={consoleUrl('/forgot')}>Forgot password?</a>
@@ -608,16 +589,14 @@ export default function SignIn() {
                 errorText={errors.newPassword}
                 description="At least 8 characters."
               >
-                <Input
-                  type="password"
+                <PasswordInput
                   autoComplete="new-password"
                   value={newPassword}
                   onChange={({ detail }) => setNewPassword(detail.value)}
                 />
               </FormField>
               <FormField label="Confirm new password" errorText={errors.confirmPassword}>
-                <Input
-                  type="password"
+                <PasswordInput
                   autoComplete="new-password"
                   value={confirmPassword}
                   onChange={({ detail }) => setConfirmPassword(detail.value)}

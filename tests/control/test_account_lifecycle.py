@@ -105,7 +105,7 @@ def test_an_invalid_colour_falls_back_to_the_default(console):
     assert view["color"] == "#d13212"
 
 
-def test_an_iam_user_cannot_edit_the_account(console):
+def test_an_iam_user_edits_the_account_and_keeps_its_own_colour(console):
     cookie = _signup(console, "life-iam@example.com", "life-iam")
     account = _session_account(console, cookie)
     status, body = api(
@@ -134,8 +134,30 @@ def test_an_iam_user_cannot_edit_the_account(console):
     assert status == 200, login
     iam = set_cookie.split(";")[0]
 
-    status, body, _ = _post(console, iam, {"name": "Hijacked"})
-    assert status == 403, body
+    status, view, _ = _get(console, iam)
+    assert status == 200, view
+    assert view["can_edit"] is True
+    status, body, _ = _post(
+        console, iam, {"name": "Shared Lab", "color": "#f2cd54"}
+    )
+    assert status == 200, body
+    assert body["name"] == "Shared Lab"
+    assert body["color"] == "#f2cd54"
+
+    status, root_view, _ = _get(console, cookie)
+    assert status == 200, root_view
+    assert root_view["name"] == "Shared Lab"
+    assert root_view["color"] == "#d13212"
+
+    status, body, _ = _post(console, cookie, {"color": "#67a353"})
+    assert status == 200, body
+    assert body["color"] == "#67a353"
+    status, iam_view, _ = _get(console, iam)
+    assert status == 200, iam_view
+    assert iam_view["color"] == "#f2cd54"
+    status, meta, _ = _call(console, "GET", "/api/meta", headers={"Cookie": iam})
+    assert status == 200, meta
+    assert meta["me"]["color"] == "#f2cd54"
 
 
 def test_closing_needs_the_account_name_and_suspends_it(console):

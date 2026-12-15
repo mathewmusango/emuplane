@@ -240,54 +240,6 @@ body.awsui-dark-mode {
   text-decoration: underline;
 }
 
-/* The reveal control sits inside the field, so it has to be positioned against
-   the input itself and the input has to leave room for it. */
-.signin__password {
-  position: relative;
-}
-
-.signin__password input {
-  padding-inline-end: 2.25rem !important;
-}
-
-.signin__eye {
-  position: absolute;
-  top: 50%;
-  inset-inline-end: 0.25rem;
-  /* Above the input's own wrapper, which Cloudscape positions as well. */
-  z-index: 2;
-  transform: translateY(-50%);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2rem;
-  height: 2rem;
-  padding: 0;
-  border: 0;
-  border-radius: 0.375rem;
-  background: transparent;
-  /* Deliberately not the faint secondary ink: this is a control, not a hint. */
-  color: var(--color-text-body-default, #0b1b3f);
-  opacity: 0.75;
-  cursor: pointer;
-}
-
-.signin__eye:hover,
-.signin__eye:focus-visible {
-  opacity: 1;
-}
-
-.signin__eye:hover,
-.signin__eye:focus-visible {
-  color: var(--color-text-body-default, #0b1b3f);
-  background: rgba(0, 0, 0, 0.05);
-}
-
-.awsui-dark-mode .signin__eye:hover,
-.awsui-dark-mode .signin__eye:focus-visible {
-  color: #e9ebed;
-  background: rgba(255, 255, 255, 0.1);
-}
 
 /* Inputs read as one calm column: same radius, slightly taller than default. */
 .signin__body input[type="text"],

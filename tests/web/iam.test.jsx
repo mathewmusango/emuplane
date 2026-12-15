@@ -316,7 +316,11 @@ describe('IAM users', () => {
     fireEvent.change(within(dialog).getByLabelText('User name'), {
       target: { value: 'deploy-bot' },
     })
-    fireEvent.change(within(dialog).getByLabelText('Console password'), {
+    const passwordInput = within(dialog).getByLabelText('Console password')
+    expect(passwordInput.type).toBe('password')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Show password' }))
+    expect(passwordInput.type).toBe('text')
+    fireEvent.change(passwordInput, {
       target: { value: 'long-enough-password' },
     })
     fireEvent.click(within(dialog).getByLabelText('Require a password reset on next sign-in'))

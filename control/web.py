@@ -922,10 +922,22 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         return ACCOUNTS.by_ref(info.get("account", "")) if info else None
 
     def _may_edit_account(self, info: dict, account: dict) -> bool:
-        """The account's own root, or the deployment's bearer token."""
-        return self._platform(info) or (
-            info.get("account") == account["account_id"] and info.get("user") == "root"
+        """Any signed-in identity in the account may edit it, as may the bearer token."""
+        return self._platform(info) or info.get("account") == account["account_id"]
+
+    def _account_view_for(self, account: dict, info: dict | None = None) -> dict:
+        """The account record with the caller's own colour and edit/close flags."""
+        info = self._caller() if info is None else info
+        view = ACCOUNTS.view(account)
+        user = info.get("user", "") if info else ""
+        if user:
+            view["color"] = ACCOUNTS.principal_color(account["account_id"], user)
+        view["can_edit"] = self._may_edit_account(info, account)
+        view["can_close"] = self._platform(info) or (
+            info.get("account") == account["account_id"]
+            and can_close_account(account["account_id"], user)
         )
+        return view
 
     def _account_view(self) -> None:
         params = parse_qs(urlsplit(self.path).query)
@@ -933,14 +945,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         account = self._signed_in_account(explicit)
         if account is None:
             return self._json(404, {"error": "unknown account"})
-        info = self._caller()
-        view = ACCOUNTS.view(account)
-        view["can_edit"] = self._may_edit_account(info, account)
-        view["can_close"] = self._platform(info) or (
-            info.get("account") == account["account_id"]
-            and can_close_account(account["account_id"], info.get("user", ""))
-        )
-        return self._json(200, view)
+        return self._json(200, self._account_view_for(account))
 
     def _account_update(self) -> None:
         info = self._caller()
@@ -950,18 +955,24 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
             return self._json(404, {"error": "unknown account"})
         if not self._may_edit_account(info, account):
             return self._json(
-                403, {"error": "only the root user of this account can edit it"}
+                403, {"error": "you can only edit your own account"}
             )
         contact = payload.get("contact")
         if contact is not None and not isinstance(contact, dict):
             return self._json(400, {"error": "contact must be an object"})
+        user = info.get("user", "") if info else ""
+        color = payload.get("color")
+        if user and color is not None:
+            if ACCOUNTS.set_principal_color(account["account_id"], user, color) is None:
+                return self._json(404, {"error": "unknown user"})
+            color = None
         account = ACCOUNTS.update(
             account["account_id"],
             name=payload.get("name"),
             contact=contact,
-            color=payload.get("color"),
+            color=color,
         )
-        return self._json(200, ACCOUNTS.view(account))
+        return self._json(200, self._account_view_for(account, info))
 
     def _account_close(self) -> None:
         info = self._caller()
@@ -996,7 +1007,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         if problem:
             return self._json(400, {"error": problem})
         purge_sessions(account["account_id"])
-        return self._json(200, ACCOUNTS.view(account))
+        return self._json(200, self._account_view_for(account, info))
 
     def _route_get(self):
         raw = urlsplit(self.path).path
@@ -1076,7 +1087,11 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                         for key in ("user", "account", "alias", "role", "expires")
                     },
                     "name": view.get("name", ""),
-                    "color": view.get("color", ""),
+                    "color": (
+                        ACCOUNTS.principal_color(account["account_id"], info.get("user", ""))
+                        if account and info.get("user")
+                        else view.get("color", "")
+                    ),
                     "status": view.get("status", ""),
                     "delete_after": view.get("delete_after"),
                     "contact": view.get("contact") or {},
@@ -1687,7 +1702,13 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                             for key in ("user", "account", "alias", "role")
                         },
                         "name": (me_account or {}).get("name") or "",
-                        "color": normalise_color((me_account or {}).get("color", "")),
+                        "color": (
+                            ACCOUNTS.principal_color(
+                                me_account["account_id"], display.get("user", "")
+                            )
+                            if me_account and info and display.get("user")
+                            else normalise_color((me_account or {}).get("color", ""))
+                        ),
                     },
                     "accounts": [
                         {

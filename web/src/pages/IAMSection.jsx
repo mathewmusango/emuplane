@@ -21,6 +21,7 @@ import Table from '@cloudscape-design/components/table'
 import Textarea from '@cloudscape-design/components/textarea'
 import { api } from '../api'
 import ConsoleTable from '../components/ConsoleTable'
+import PasswordInput from '../components/PasswordInput'
 import { useSession } from '../context'
 import { Shell } from '../components/Shell'
 import IAMDashboard from './IAMDashboard'
@@ -1007,8 +1008,7 @@ function Users() {
               label="Console password"
               description="At least 8 characters. The user signs in to this console with it."
             >
-              <Input
-                type="password"
+              <PasswordInput
                 value={form.password}
                 onChange={({ detail }) =>
                   setForm((current) => ({ ...current, password: detail.value }))
@@ -1077,9 +1077,9 @@ function Users() {
             label={`New password for ${passwordFor || ''}`}
             description="At least 8 characters; open sessions for this user are revoked."
           >
-            <Input
-              type="password"
+            <PasswordInput
               value={password}
+              autoComplete="new-password"
               onChange={({ detail }) => setPassword(detail.value)}
             />
           </FormField>

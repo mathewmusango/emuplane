@@ -24,6 +24,7 @@ import qrcode from 'qrcode-generator'
 import { api } from '../api'
 import { useSession } from '../context'
 import ConsoleTable from '../components/ConsoleTable'
+import PasswordInput from '../components/PasswordInput'
 import { column, documentText, members, text, values } from '../iam'
 import {
   AttachedPoliciesPanel,
@@ -542,9 +543,9 @@ function UserSignInProfile({ userName, busy, setBusy, onError }) {
           </Checkbox>
           {!generate && (
             <FormField label="New password" description="At least 8 characters.">
-              <Input
-                type="password"
+              <PasswordInput
                 value={password}
+                autoComplete="new-password"
                 onChange={({ detail }) => setPassword(detail.value)}
               />
             </FormField>

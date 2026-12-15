@@ -321,8 +321,7 @@ export default function TopBar({
                   <i
                     aria-hidden="true"
                     style={{ backgroundColor: accountColor || DEFAULT_ACCOUNT_COLOR }}
-                  />{' '}
-                  <span className="mono">{accountColor || DEFAULT_ACCOUNT_COLOR}</span>
+                  />
                 </strong>
               </div>
               <div className="topbar__field">

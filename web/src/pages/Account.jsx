@@ -156,7 +156,8 @@ export default function Account() {
       const payload = await api.updateAccount({ color })
       setRecord(payload)
       setColorDraft(payload.color || DEFAULT_ACCOUNT_COLOR)
-      setNotice(`Account colour set to ${payload.color}.`)
+      setNotice('Colour saved.')
+      await refresh()
     } catch (err) {
       setError(err.message)
     } finally {
@@ -205,7 +206,6 @@ export default function Account() {
     locked: name === 'us-east-1',
   }))
 
-  const isRoot = me?.role === 'root'
   const suspended = record?.status === 'suspended'
 
   return (
@@ -279,7 +279,7 @@ export default function Account() {
                   variant="h2"
                   description="Emuplane owns the name; it is not taken from the sign-up details."
                   actions={
-                    isRoot && !editName ? (
+                    record?.can_edit && !editName ? (
                       <Button onClick={() => setEditName(true)}>Edit</Button>
                     ) : undefined
                   }
@@ -370,11 +370,9 @@ export default function Account() {
                   variant="h2"
                   description="The colour shown beside the account in the console."
                   actions={
-                    isRoot ? (
-                      <Box>
-                        <ColorDot color={record?.color} />
-                      </Box>
-                    ) : undefined
+                    <Box>
+                      <ColorDot color={record?.color} />
+                    </Box>
                   }
                 >
                   Account display settings
@@ -398,7 +396,7 @@ export default function Account() {
                       type="color"
                       aria-label="Account colour picker"
                       value={colorDraft}
-                      disabled={!isRoot || saving}
+                      disabled={!record?.can_edit || saving}
                       onChange={(event) => setColorDraft(event.target.value)}
                       style={{
                         width: 48,
@@ -407,11 +405,10 @@ export default function Account() {
                         border: '1px solid #8c9ab5',
                         borderRadius: 4,
                         background: 'none',
-                        cursor: isRoot ? 'pointer' : 'default',
+                        cursor: record?.can_edit ? 'pointer' : 'default',
                       }}
                     />
-                    <span className="mono">{colorDraft}</span>
-                    {isRoot && (
+                    {record?.can_edit && (
                       <Button
                         variant="primary"
                         loading={saving}
@@ -439,7 +436,7 @@ export default function Account() {
                 variant="h2"
                 description="Editable here; the emulator's own contact block stays read-only."
                 actions={
-                  isRoot && !editContact ? (
+                  record?.can_edit && !editContact ? (
                     <Button onClick={() => setEditContact(true)}>Edit</Button>
                   ) : undefined
                 }
