@@ -229,7 +229,7 @@ with capacity mode, index count, item count and total size read from
 
 | Page | What it is |
 | --- | --- |
-| **Tables** | Every table `ListTables` answers, described for its capacity mode, indexes, item count and size. |
+| **Tables** | Every table `ListTables` answers, described for its capacity mode, indexes, item count and size. Select one and use **Actions › Delete table**, typing the table name to confirm. |
 | **Create table** | Name, partition key and an optional sort key, each with a type. |
 | **Table › Settings** | General information, read/write capacity, time to live, point-in-time recovery and the table's tags. |
 | **Table › Explore items** | Scan or query, get one item by key, and create, update, delete or batch-write items, with the columns named from the attributes each item carries. |
@@ -247,8 +247,8 @@ Lambda has a **Functions** list, a window for each function and the layer catalo
 
 | Page | What it is |
 | --- | --- |
-| **Functions** | Every function `ListFunctions` answers, with its runtime and state. |
-| **Function › Configuration** | General configuration, reserved concurrency, the function URL and the resource-based policy. |
+| **Functions** | Every function `ListFunctions` answers, with its runtime and state. Select one and use **Actions › Delete function**, typing the function name to confirm. |
+| **Function › Configuration** | General configuration, the attached code-signing configuration, reserved concurrency, the function URL and the resource-based policy. |
 | **Function › Versions** | Published versions, with a publish action. |
 | **Function › Aliases** | Named aliases pointing at a published version or `$LATEST`. |
 | **Function › Triggers** | Event source mappings from SQS, Kinesis or DynamoDB Streams. |

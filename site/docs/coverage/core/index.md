@@ -26,7 +26,7 @@ observability — the ones a stack is built on before anything else is called.
 | CloudFront | 🔴 Not started | 🔴 Not started | 93 | 93 | 0 | [cloudfront-coverage](../../reference/cloudfront-coverage.md) |
 | CloudFront KeyValueStore (data plane) | 🔴 Not started | 🔴 Not started | 6 | 6 | 0 | [cloudfront-kvs-coverage](../../reference/cloudfront-kvs-coverage.md) |
 | CloudTrail | 🔴 Not started | 🔴 Not started | 15 | 15 | 0 | [cloudtrail-coverage](../../reference/cloudtrail-coverage.md) |
-| CloudWatch Logs | 🔴 Not started | 🟢 Complete | 51 | 51 | 0 | [logs-coverage](../../reference/logs-coverage.md) |
+| CloudWatch Logs | 🟢 Complete | 🟢 Complete | 51 | 51 | 0 | [logs-coverage](../../reference/logs-coverage.md) |
 | CloudWatch Metrics | 🔴 Not started | 🔴 Not started | 20 | 20 | 0 | [cloudwatch-metrics-coverage](../../reference/cloudwatch-metrics-coverage.md) |
 | Cost & Usage Reports | 🔴 Not started | 🔴 Not started | 7 | 7 | 0 | [cost-usage-reports-coverage](../../reference/cost-usage-reports-coverage.md) |
 | DynamoDB | 🟢 Complete | 🟢 Complete | 27 | 27 | 0 | [dynamodb-coverage](../../reference/dynamodb-coverage.md) |
@@ -37,7 +37,7 @@ observability — the ones a stack is built on before anything else is called.
 | IAM | 🟢 Complete | 🟢 Complete | 98 | 98 | 0 | [iam-coverage](../../reference/iam-coverage.md) |
 | Inspector2 | 🔴 Not started | 🔴 Not started | 14 | 14 | 0 | [inspector2-coverage](../../reference/inspector2-coverage.md) |
 | KMS | 🔴 Not started | 🔴 Not started | 41 | 41 | 0 | [kms-coverage](../../reference/kms-coverage.md) |
-| Lambda | 🔴 Not started | 🟢 Complete | 57 | 57 | 0 | [lambda-coverage](../../reference/lambda-coverage.md) |
+| Lambda | 🟡 In progress | 🟢 Complete | 57 | 57 | 0 | [lambda-coverage](../../reference/lambda-coverage.md) |
 | Managed Service for Apache Flink | 🔴 Not started | 🔴 Not started | 15 | 15 | 0 | [flink-coverage](../../reference/flink-coverage.md) |
 | MSK | 🔴 Not started | 🔴 Not started | 17 | 17 | 0 | [msk-coverage](../../reference/msk-coverage.md) |
 | Resource Groups | 🔴 Not started | 🔴 Not started | 19 | 19 | 0 | [resource-groups-coverage](../../reference/resource-groups-coverage.md) |

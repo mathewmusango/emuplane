@@ -42,6 +42,7 @@ const lambda = (posts) => {
     triggers: [],
     tags: { team: 'ops' },
     concurrency: 4,
+    codeSigning: `arn:aws:lambda:us-east-1:${ACCOUNT}:code-signing-config:csc-1`,
     url: null,
     policy: null,
   }
@@ -55,6 +56,14 @@ const lambda = (posts) => {
         return answer({ Functions: state.functions })
       case 'get-configuration':
         return answer(state.functions[0])
+      case 'get-code-signing-config':
+        return answer({
+          FunctionName: state.functions[0].FunctionName,
+          CodeSigningConfigArn: state.codeSigning,
+        })
+      case 'delete-function':
+        state.functions = []
+        return answer({})
       case 'list-tags':
         return answer({ Tags: state.tags })
       case 'list-versions':
@@ -113,6 +122,7 @@ describe('the Lambda console', () => {
     await screen.findByText('General configuration')
     expect(screen.getByText('index.handler')).toBeTruthy()
     expect(screen.getByText('4 executions')).toBeTruthy()
+    expect(screen.getByText(/code-signing-config:csc-1/)).toBeTruthy()
     await userEvent.click(screen.getByRole('tab', { name: 'Tags' }))
     expect(await screen.findByText('team')).toBeTruthy()
   })
@@ -148,6 +158,29 @@ describe('the Lambda console', () => {
     )
     await userEvent.click(screen.getByRole('tab', { name: 'Versions' }))
     expect(await screen.findByText('2')).toBeTruthy()
+  })
+
+  it('deletes the function after its name is typed', async () => {
+    const posts = []
+    installFetch({ '/api/exec': lambda(posts) })
+    renderAt(<App />, ['/lambda/functions/metrics-writer?region=us-east-1'])
+    const user = userEvent.setup()
+
+    await screen.findByText('General configuration')
+    await user.click(screen.getByRole('button', { name: 'Actions' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete function' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Delete metrics-writer?' })
+    await user.type(within(dialog).getByRole('textbox'), 'metrics-writer')
+    await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
+
+    await waitFor(() =>
+      expect(posts.some((post) => post.operation === 'delete-function')).toBe(true),
+    )
+    expect(posts.find((post) => post.operation === 'delete-function').params).toEqual({
+      FunctionName: 'metrics-writer',
+    })
+    expect(await screen.findByText('Function metrics-writer deleted.')).toBeTruthy()
   })
 
   it('creates an alias from the Aliases tab', async () => {

@@ -15,6 +15,12 @@ The emulator also implements `PutResourcePolicy`, `GetResourcePolicy` and
 `DeleteResourcePolicy` from 1.5.47, which its README row does not advertise; all
 three are exercised on the wire by the same test file.
 
+The emulator also implements `GetFunctionCodeSigningConfig`, which its README
+row does not advertise: the console reads it for the Configuration tab's
+code-signing value, `get-code-signing-config` is the 31st console action, and
+`tests/control/test_lambda_console.py` covers it. The emulator has no
+runtime-management configuration operation, so the console offers none.
+
 The table is generated from the emulator's own operation list; the console column
 names the page or API explorer entry that reaches an operation, and a row under
 *Emuplane test* names the test that exercises it. A blocked operation names the
@@ -32,13 +38,14 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 - Console actions (`/api/exec`, the create page): **31**
 - Operations with an emuplane test: **57**
 - Operations blocked on a dependant: **0**
-- Operations shown in the console: **0**
+- Operations shown in the console: **28**
 - Operations that are not console actions: **27**
-- GET operations (Get/List/Head/Describe) shown in the console: **0** of **24**
+- GET operations (Get/List/Head/Describe) shown in the console: **11** of **24**
 - Operations with no emuplane test: **0**
-- **Coverage journey**: GUI 🔴 Not started (0/30) · CLI 🟢 Complete (57/57)
+- **Coverage journey**: GUI 🟡 In progress (28/30) · CLI 🟢 Complete (57/57)
 
 - Group: **Core** · operations: **57** · Console actions: **31**
+
 
 
 
@@ -49,39 +56,39 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
 | `CreateFunction` | N/A | not a console action | tests/control/test_lambda_operations.py |
-| `DeleteFunction` | delete-function | not yet | tests/control/test_lambda_operations.py |
+| `DeleteFunction` | delete-function | Lambda page › Function › Actions › Delete function | tests/control/test_lambda_operations.py |
 | `GetFunction` | get-function | not yet | tests/control/test_lambda_operations.py |
-| `GetFunctionConfiguration` | get-configuration | not yet | tests/control/test_lambda_operations.py |
-| `ListFunctions` | list-functions | not yet | tests/control/test_lambda_operations.py |
-| `Invoke` | invoke-function | not yet | tests/control/test_lambda_operations.py |
+| `GetFunctionConfiguration` | get-configuration | Lambda page › Function › Configuration | tests/control/test_lambda_operations.py |
+| `ListFunctions` | list-functions | Lambda page › Functions | tests/control/test_lambda_operations.py |
+| `Invoke` | invoke-function | Lambda page › Function › Test | tests/control/test_lambda_operations.py |
 | `UpdateFunctionCode` | N/A | not a console action | tests/control/test_lambda_operations.py |
 | `UpdateFunctionConfiguration` | N/A | not a console action | tests/control/test_lambda_operations.py |
-| `AddPermission` | add-permission | not yet | tests/control/test_lambda_operations.py |
-| `RemovePermission` | remove-permission | not yet | tests/control/test_lambda_operations.py |
-| `GetPolicy` | get-policy | not yet | tests/control/test_lambda_operations.py |
-| `ListVersionsByFunction` | list-versions | not yet | tests/control/test_lambda_operations.py |
-| `PublishVersion` | publish-version | not yet | tests/control/test_lambda_operations.py |
-| `CreateAlias` | create-alias | not yet | tests/control/test_lambda_operations.py |
+| `AddPermission` | add-permission | Lambda page › Function › Configuration › Add permission | tests/control/test_lambda_operations.py |
+| `RemovePermission` | remove-permission | Lambda page › Function › Configuration › Remove statement | tests/control/test_lambda_operations.py |
+| `GetPolicy` | get-policy | Lambda page › Function › Configuration | tests/control/test_lambda_operations.py |
+| `ListVersionsByFunction` | list-versions | Lambda page › Function › Versions | tests/control/test_lambda_operations.py |
+| `PublishVersion` | publish-version | Lambda page › Function › Versions › Publish version | tests/control/test_lambda_operations.py |
+| `CreateAlias` | create-alias | Lambda page › Function › Aliases › Create alias | tests/control/test_lambda_operations.py |
 | `GetAlias` | N/A | not a console action | tests/control/test_lambda_operations.py |
-| `UpdateAlias` | update-alias | not yet | tests/control/test_lambda_operations.py |
-| `DeleteAlias` | delete-alias | not yet | tests/control/test_lambda_operations.py |
-| `ListAliases` | list-aliases | not yet | tests/control/test_lambda_operations.py |
-| `TagResource` | tag-resource | not yet | tests/control/test_lambda_operations.py |
-| `UntagResource` | untag-resource | not yet | tests/control/test_lambda_operations.py |
-| `ListTags` | list-tags | not yet | tests/control/test_lambda_operations.py |
-| `CreateEventSourceMapping` | create-event-source-mapping | not yet | tests/control/test_lambda_operations.py |
-| `DeleteEventSourceMapping` | delete-event-source-mapping | not yet | tests/control/test_lambda_operations.py |
+| `UpdateAlias` | update-alias | Lambda page › Function › Aliases › Edit | tests/control/test_lambda_operations.py |
+| `DeleteAlias` | delete-alias | Lambda page › Function › Aliases › Delete | tests/control/test_lambda_operations.py |
+| `ListAliases` | list-aliases | Lambda page › Function › Aliases | tests/control/test_lambda_operations.py |
+| `TagResource` | tag-resource | Lambda page › Function › Tags › Add tag | tests/control/test_lambda_operations.py |
+| `UntagResource` | untag-resource | Lambda page › Function › Tags › Remove | tests/control/test_lambda_operations.py |
+| `ListTags` | list-tags | Lambda page › Function › Tags | tests/control/test_lambda_operations.py |
+| `CreateEventSourceMapping` | create-event-source-mapping | Lambda page › Function › Triggers › Add trigger | tests/control/test_lambda_operations.py |
+| `DeleteEventSourceMapping` | delete-event-source-mapping | Lambda page › Function › Triggers › Delete | tests/control/test_lambda_operations.py |
 | `GetEventSourceMapping` | N/A | not a console action | tests/control/test_lambda_operations.py |
-| `ListEventSourceMappings` | list-event-source-mappings | not yet | tests/control/test_lambda_operations.py |
+| `ListEventSourceMappings` | list-event-source-mappings | Lambda page › Function › Triggers | tests/control/test_lambda_operations.py |
 | `UpdateEventSourceMapping` | N/A | not a console action | tests/control/test_lambda_operations.py |
-| `CreateFunctionUrlConfig` | create-function-url | not yet | tests/control/test_lambda_operations.py |
-| `GetFunctionUrlConfig` | get-function-url | not yet | tests/control/test_lambda_operations.py |
-| `UpdateFunctionUrlConfig` | update-function-url | not yet | tests/control/test_lambda_operations.py |
-| `DeleteFunctionUrlConfig` | delete-function-url | not yet | tests/control/test_lambda_operations.py |
+| `CreateFunctionUrlConfig` | create-function-url | Lambda page › Function › Configuration › Create function URL | tests/control/test_lambda_operations.py |
+| `GetFunctionUrlConfig` | get-function-url | Lambda page › Function › Configuration | tests/control/test_lambda_operations.py |
+| `UpdateFunctionUrlConfig` | update-function-url | Lambda page › Function › Configuration › Edit function URL | tests/control/test_lambda_operations.py |
+| `DeleteFunctionUrlConfig` | delete-function-url | Lambda page › Function › Configuration › Delete function URL | tests/control/test_lambda_operations.py |
 | `ListFunctionUrlConfigs` | N/A | not a console action | tests/control/test_lambda_operations.py |
-| `PutFunctionConcurrency` | put-concurrency | not yet | tests/control/test_lambda_operations.py |
-| `GetFunctionConcurrency` | get-concurrency | not yet | tests/control/test_lambda_operations.py |
-| `DeleteFunctionConcurrency` | delete-concurrency | not yet | tests/control/test_lambda_operations.py |
+| `PutFunctionConcurrency` | put-concurrency | Lambda page › Function › Configuration › Set concurrency | tests/control/test_lambda_operations.py |
+| `GetFunctionConcurrency` | get-concurrency | Lambda page › Function › Configuration | tests/control/test_lambda_operations.py |
+| `DeleteFunctionConcurrency` | delete-concurrency | Lambda page › Function › Configuration › Remove concurrency | tests/control/test_lambda_operations.py |
 | `PutFunctionEventInvokeConfig` | N/A | not a console action | tests/control/test_lambda_operations.py |
 | `GetFunctionEventInvokeConfig` | N/A | not a console action | tests/control/test_lambda_operations.py |
 | `UpdateFunctionEventInvokeConfig` | N/A | not a console action | tests/control/test_lambda_operations.py |
@@ -90,9 +97,9 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 | `PublishLayerVersion` | publish-layer-version | not yet | tests/control/test_lambda_operations.py |
 | `GetLayerVersion` | N/A | not a console action | tests/control/test_lambda_operations.py |
 | `GetLayerVersionByArn` | N/A | not a console action | tests/control/test_lambda_operations.py |
-| `ListLayerVersions` | list-layer-versions | not yet | tests/control/test_lambda_operations.py |
+| `ListLayerVersions` | list-layer-versions | Lambda page › Layers › Layer versions | tests/control/test_lambda_operations.py |
 | `DeleteLayerVersion` | N/A | not a console action | tests/control/test_lambda_operations.py |
-| `ListLayers` | list-layers | not yet | tests/control/test_lambda_operations.py |
+| `ListLayers` | list-layers | Lambda page › Layers | tests/control/test_lambda_operations.py |
 | `AddLayerVersionPermission` | N/A | not a console action | tests/control/test_lambda_operations.py |
 | `RemoveLayerVersionPermission` | N/A | not a console action | tests/control/test_lambda_operations.py |
 | `GetLayerVersionPolicy` | N/A | not a console action | tests/control/test_lambda_operations.py |

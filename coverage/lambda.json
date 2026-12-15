@@ -12,7 +12,13 @@
     "function URLs, resource policy, tags, layers, event source mappings and the",
     "code-signing read. UpdateFunctionCode and UpdateFunctionConfiguration stay",
     "wire-only because a package upload is not a console form, and durable",
-    "executions are reachable over the wire and exercised by the API tests."
+    "executions are reachable over the wire and exercised by the API tests.",
+    "",
+    "The emulator also implements `GetFunctionCodeSigningConfig`, which its README",
+    "row does not advertise: the console reads it for the Configuration tab's",
+    "code-signing value, `get-code-signing-config` is the 31st console action, and",
+    "`tests/control/test_lambda_console.py` covers it. The emulator has no",
+    "runtime-management configuration operation, so the console offers none."
   ],
   "action_operations": {
     "list-functions": [
@@ -108,6 +114,36 @@
     "get-code-signing-config": [
       "GetFunctionCodeSigningConfig"
     ]
+  },
+  "gui": {
+    "ListFunctions": "Lambda page › Functions",
+    "Invoke": "Lambda page › Function › Test",
+    "DeleteFunction": "Lambda page › Function › Actions › Delete function",
+    "GetFunctionConfiguration": "Lambda page › Function › Configuration",
+    "ListVersionsByFunction": "Lambda page › Function › Versions",
+    "PublishVersion": "Lambda page › Function › Versions › Publish version",
+    "ListAliases": "Lambda page › Function › Aliases",
+    "CreateAlias": "Lambda page › Function › Aliases › Create alias",
+    "UpdateAlias": "Lambda page › Function › Aliases › Edit",
+    "DeleteAlias": "Lambda page › Function › Aliases › Delete",
+    "GetFunctionConcurrency": "Lambda page › Function › Configuration",
+    "PutFunctionConcurrency": "Lambda page › Function › Configuration › Set concurrency",
+    "DeleteFunctionConcurrency": "Lambda page › Function › Configuration › Remove concurrency",
+    "GetFunctionUrlConfig": "Lambda page › Function › Configuration",
+    "CreateFunctionUrlConfig": "Lambda page › Function › Configuration › Create function URL",
+    "UpdateFunctionUrlConfig": "Lambda page › Function › Configuration › Edit function URL",
+    "DeleteFunctionUrlConfig": "Lambda page › Function › Configuration › Delete function URL",
+    "GetPolicy": "Lambda page › Function › Configuration",
+    "AddPermission": "Lambda page › Function › Configuration › Add permission",
+    "RemovePermission": "Lambda page › Function › Configuration › Remove statement",
+    "ListTags": "Lambda page › Function › Tags",
+    "TagResource": "Lambda page › Function › Tags › Add tag",
+    "UntagResource": "Lambda page › Function › Tags › Remove",
+    "ListEventSourceMappings": "Lambda page › Function › Triggers",
+    "CreateEventSourceMapping": "Lambda page › Function › Triggers › Add trigger",
+    "DeleteEventSourceMapping": "Lambda page › Function › Triggers › Delete",
+    "ListLayers": "Lambda page › Layers",
+    "ListLayerVersions": "Lambda page › Layers › Layer versions"
   },
   "not_console": {
     "CreateFunction": "not a console action",

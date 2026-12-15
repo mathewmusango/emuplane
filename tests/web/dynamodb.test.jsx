@@ -88,6 +88,8 @@ const dynamo = (posts, { failDescribe = false } = {}) => {
         return answer({})
       case 'create-table':
         return answer({ TableDescription: { TableName: params.TableName } })
+      case 'delete-table':
+        return answer({ TableDescription: { TableName: params.TableName } })
       default:
         return answer({})
     }
@@ -126,6 +128,31 @@ describe('DynamoDB tables', () => {
     expect(await screen.findByText('metrics')).toBeTruthy()
     await userEvent.setup().click(screen.getByRole('button', { name: 'Create table' }))
     expect(await screen.findByRole('heading', { name: 'Create table' })).toBeTruthy()
+  })
+
+  it('deletes the selected table after its name is typed', async () => {
+    const posts = []
+    install(posts)
+    renderAt(<App />, ['/dynamodb/home?region=us-east-1'])
+    await screen.findByText('metrics')
+
+    fireEvent.click(screen.getAllByRole('radio')[0])
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Actions' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete table' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Delete metrics?' })
+    await user.type(within(dialog).getByRole('textbox'), 'metrics')
+    await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
+
+    await waitFor(() =>
+      expect(posts.some((post) => post.operation === 'delete-table')).toBe(true),
+    )
+    expect(posts.find((post) => post.operation === 'delete-table')).toMatchObject({
+      service: 'dynamodb',
+      params: { TableName: 'metrics' },
+    })
+    expect(await screen.findByText('Table metrics deleted.')).toBeTruthy()
   })
 
   it('creates a table and opens it', async () => {

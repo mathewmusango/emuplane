@@ -1,9 +1,10 @@
 // AWS Lambda: the function list, a function's own tabs, and the layer catalogue.
 import { useCallback, useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import Alert from '@cloudscape-design/components/alert'
 import Box from '@cloudscape-design/components/box'
 import Button from '@cloudscape-design/components/button'
+import ButtonDropdown from '@cloudscape-design/components/button-dropdown'
 import ColumnLayout from '@cloudscape-design/components/column-layout'
 import Container from '@cloudscape-design/components/container'
 import ContentLayout from '@cloudscape-design/components/content-layout'
@@ -79,7 +80,9 @@ function stateOf(value) {
 
 export function LambdaFunctions() {
   const navigate = useNavigate()
+  const location = useLocation()
   const { account, region } = useSession()
+  const [flash, addFlash] = useFlash()
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -109,6 +112,13 @@ export function LambdaFunctions() {
     load()
   }, [load])
 
+  useEffect(() => {
+    const deleted = location.state?.deleted
+    if (!deleted) return
+    addFlash('success', `Function ${deleted} deleted.`)
+    navigate(`/lambda/home?region=${region}`, { replace: true, state: null })
+  }, [location.state, navigate, addFlash, region])
+
   return (
     <Shell breadcrumbs={[{ text: 'Lambda' }, { text: 'Functions' }]}>
       <ContentLayout
@@ -128,6 +138,7 @@ export function LambdaFunctions() {
         }
       >
         <SpaceBetween size="l">
+          {flash.length > 0 && <Flashbar items={flash} />}
           {error && (
             <Alert type="error" header="Could not read this service">
               {error}
@@ -231,10 +242,13 @@ export function LambdaFunction() {
   const [url, setUrl] = useState(null)
   const [policy, setPolicy] = useState(null)
   const [concurrency, setConcurrency] = useState(null)
+  const [codeSigning, setCodeSigning] = useState(null)
   const [busy, setBusy] = useState(false)
   const [payload, setPayload] = useState('{"value": "from the console"}')
   const [invoked, setInvoked] = useState(null)
   const [modal, setModal] = useState('')
+  const [confirmName, setConfirmName] = useState('')
+  const navigate = useNavigate()
 
   const call = useCallback(
     (operation, params = {}) =>
@@ -258,7 +272,7 @@ export function LambdaFunction() {
         return
       }
       const functionArn = payloadOf(config).FunctionArn || ''
-      const [tagged, urlConfig, policyAnswer, reserved] = await Promise.all([
+      const [tagged, urlConfig, policyAnswer, reserved, signing] = await Promise.all([
         functionArn
           ? run({
               account,
@@ -289,6 +303,7 @@ export function LambdaFunction() {
           operation: 'get-concurrency',
           params: { FunctionName: name },
         }),
+        call('get-code-signing-config'),
       ])
       setConfigured(payloadOf(config))
       setTags(missing(tagged) ? {} : payloadOf(tagged).Tags || {})
@@ -300,6 +315,7 @@ export function LambdaFunction() {
       setConcurrency(
         missing(reserved) ? null : payloadOf(reserved).ReservedConcurrentExecutions ?? null,
       )
+      setCodeSigning(missing(signing) ? null : payloadOf(signing))
       setError('')
     } catch (err) {
       setError(err.message)
@@ -324,6 +340,21 @@ export function LambdaFunction() {
       addFlash('success', `${done.charAt(0).toUpperCase()}${done.slice(1)}.`)
       setModal('')
       await load()
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const remove = async () => {
+    setBusy(true)
+    try {
+      const answer = await call('delete-function')
+      const problem = reply(answer, 'delete the function')
+      if (problem) {
+        addFlash('error', problem)
+        return
+      }
+      navigate(`/lambda/home?region=${region}`, { state: { deleted: name } })
     } finally {
       setBusy(false)
     }
@@ -359,6 +390,16 @@ export function LambdaFunction() {
             actions={
               <SpaceBetween direction="horizontal" size="xs">
                 <Button iconName="refresh" ariaLabel="Refresh" onClick={load} />
+                <ButtonDropdown
+                  items={[{ id: 'delete', text: 'Delete function' }]}
+                  onItemClick={({ detail }) => {
+                    if (detail.id !== 'delete') return
+                    setConfirmName('')
+                    setModal('delete')
+                  }}
+                >
+                  Actions
+                </ButtonDropdown>
                 <Button onClick={() => setModal('invoke')}>Test</Button>
                 <Button
                   variant="primary"
@@ -388,6 +429,7 @@ export function LambdaFunction() {
                 content: (
                   <ConfigurationTab
                     config={config}
+                    codeSigning={codeSigning}
                     concurrency={concurrency}
                     url={url}
                     policy={policy}
@@ -559,12 +601,48 @@ export function LambdaFunction() {
         onClose={() => setModal('')}
         onInvoke={invoke}
       />
+      <Modal
+        visible={modal === 'delete'}
+        onDismiss={() => setModal('')}
+        header={`Delete ${name}?`}
+        footer={
+          <Box float="right">
+            <SpaceBetween direction="horizontal" size="xs">
+              <Button variant="link" onClick={() => setModal('')}>
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                loading={busy}
+                disabled={confirmName !== name}
+                onClick={remove}
+              >
+                Delete
+              </Button>
+            </SpaceBetween>
+          </Box>
+        }
+      >
+        <SpaceBetween size="m">
+          <Box>
+            Deleting a function cannot be undone. Type <code>{name}</code> to confirm.
+          </Box>
+          <FormField label="Function name">
+            <Input
+              value={confirmName}
+              onChange={({ detail }) => setConfirmName(detail.value)}
+              placeholder={name}
+            />
+          </FormField>
+        </SpaceBetween>
+      </Modal>
     </Shell>
   )
 }
 
 function ConfigurationTab({
   config,
+  codeSigning,
   concurrency,
   url,
   policy,
@@ -622,7 +700,7 @@ function ConfigurationTab({
           </Box>
           <Box>
             <Box variant="awsui-key-label">Code signing</Box>
-            {config.CodeSigningConfigArn || 'None'}
+            {codeSigning?.CodeSigningConfigArn || 'None'}
           </Box>
           <Box>
             <Box variant="awsui-key-label">Function ARN</Box>

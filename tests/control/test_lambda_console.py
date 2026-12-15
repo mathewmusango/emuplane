@@ -287,3 +287,16 @@ def test_code_signing_config_answers_the_function(s3_endpoint, console):
     config = action(console, "get-code-signing-config", FunctionName=name)
     assert config["FunctionName"] == name
     assert config["CodeSigningConfigArn"] == ""
+    status, answer = wire(
+        s3_endpoint, "GET", f"/2015-03-31/functions/{name}/code-signing-config"
+    )
+    assert status == 200, answer
+    assert answer["FunctionName"] == name
+    assert answer["CodeSigningConfigArn"] == ""
+
+
+def test_delete_function_from_the_console_removes_it_on_the_wire(s3_endpoint, console):
+    name = create_function(s3_endpoint, "ops-console-lambda-delete")
+    action(console, "delete-function", FunctionName=name)
+    status, answer = wire(s3_endpoint, "GET", f"/2015-03-31/functions/{name}")
+    assert status == 404, answer

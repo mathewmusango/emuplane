@@ -41,7 +41,7 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 | --- | --- | --- | --- |
 | `CreateFileSystem` | N/A | not yet | tests/s3/test_s3files_operations.py (create file system is read back by get and list) |
 | `GetFileSystem` | N/A | not yet | tests/s3/test_s3files_operations.py (create file system is read back by get and list) |
-| `ListFileSystems` | N/A | Files page › table, bucket page › File systems | tests/s3/test_children.py (listing parsed) |
+| `ListFileSystems` | Files page (and bucket File systems tab) | Files page › table, bucket page › File systems | tests/s3/test_children.py (listing parsed) |
 | `DeleteFileSystem` | N/A | not yet | tests/s3/test_s3files_operations.py (delete file system removes the file system it created) |
 | `CreateMountTarget` | N/A | not yet | tests/s3/test_s3files_operations.py (mount target lifecycle) |
 | `GetMountTarget` | N/A | not yet | tests/s3/test_s3files_operations.py (mount target lifecycle) |
