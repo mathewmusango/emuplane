@@ -56,7 +56,7 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
 | `CreateFunction` | N/A | not a console action | tests/control/test_lambda_operations.py |
-| `DeleteFunction` | delete-function | Lambda page › Function › Actions › Delete function | tests/control/test_lambda_operations.py |
+| `DeleteFunction` | delete-function | Lambda page › Functions › Actions › Delete function | tests/control/test_lambda_operations.py |
 | `GetFunction` | get-function | Lambda page › Function › Configuration | tests/control/test_lambda_operations.py |
 | `GetFunctionConfiguration` | get-configuration | Lambda page › Function › Configuration | tests/control/test_lambda_operations.py |
 | `ListFunctions` | list-functions | Lambda page › Functions | tests/control/test_lambda_operations.py |

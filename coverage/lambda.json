@@ -119,7 +119,7 @@
     "ListFunctions": "Lambda page › Functions",
     "GetFunction": "Lambda page › Function › Configuration",
     "Invoke": "Lambda page › Function › Test",
-    "DeleteFunction": "Lambda page › Function › Actions › Delete function",
+    "DeleteFunction": "Lambda page › Functions › Actions › Delete function",
     "GetFunctionConfiguration": "Lambda page › Function › Configuration",
     "ListVersionsByFunction": "Lambda page › Function › Versions",
     "PublishVersion": "Lambda page › Function › Versions › Publish version",

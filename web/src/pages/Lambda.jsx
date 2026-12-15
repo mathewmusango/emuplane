@@ -88,6 +88,10 @@ export function LambdaFunctions() {
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [selected, setSelected] = useState([])
+  const [deleting, setDeleting] = useState(null)
+  const [confirmName, setConfirmName] = useState('')
+  const [busy, setBusy] = useState(false)
 
   const load = useCallback(async () => {
     if (!account) return
@@ -121,6 +125,32 @@ export function LambdaFunctions() {
     navigate(`/lambda/home?region=${region}`, { replace: true, state: null })
   }, [location.state, navigate, addFlash, region])
 
+  const remove = async () => {
+    if (!deleting) return
+    setBusy(true)
+    try {
+      const answer = await run({
+        account,
+        region,
+        service: 'lambda',
+        operation: 'delete-function',
+        params: { FunctionName: deleting.FunctionName },
+      })
+      const problem = reply(answer, `delete ${deleting.FunctionName}`)
+      if (problem) {
+        addFlash('error', problem)
+        return
+      }
+      addFlash('success', `Function ${deleting.FunctionName} deleted.`)
+      setDeleting(null)
+      setConfirmName('')
+      setSelected([])
+      await load()
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (
     <Shell breadcrumbs={[{ text: 'Lambda' }, { text: 'Functions' }]}>
       <ContentLayout
@@ -131,6 +161,17 @@ export function LambdaFunctions() {
             actions={
               <SpaceBetween direction="horizontal" size="xs">
                 <Button iconName="refresh" ariaLabel="Refresh" onClick={load} />
+                <ButtonDropdown
+                  disabled={selected.length !== 1}
+                  items={[{ id: 'delete', text: 'Delete function' }]}
+                  onItemClick={({ detail }) => {
+                    if (detail.id !== 'delete') return
+                    setConfirmName('')
+                    setDeleting(selected[0])
+                  }}
+                >
+                  Actions
+                </ButtonDropdown>
                 <Button onClick={() => navigate('/lambda/layers')}>Layers</Button>
               </SpaceBetween>
             }
@@ -156,6 +197,9 @@ export function LambdaFunctions() {
             loading={loading}
             loadingText="Reading functions"
             trackBy={(item) => item.FunctionName}
+            selectionType="single"
+            selectedItems={selected}
+            onSelectionChange={({ detail }) => setSelected(detail.selectedItems)}
             columnDefinitions={[
               {
                 id: 'name',
@@ -224,6 +268,42 @@ export function LambdaFunctions() {
               </Box>
             }
           />
+          <Modal
+            visible={Boolean(deleting)}
+            onDismiss={() => setDeleting(null)}
+            header={`Delete ${deleting?.FunctionName || 'function'}?`}
+            footer={
+              <Box float="right">
+                <SpaceBetween direction="horizontal" size="xs">
+                  <Button variant="link" onClick={() => setDeleting(null)}>
+                    Cancel
+                  </Button>
+                  <Button
+                    variant="primary"
+                    loading={busy}
+                    disabled={confirmName !== deleting?.FunctionName}
+                    onClick={remove}
+                  >
+                    Delete
+                  </Button>
+                </SpaceBetween>
+              </Box>
+            }
+          >
+            <SpaceBetween size="m">
+              <Box>
+                Deleting a function cannot be undone. Type <code>{deleting?.FunctionName}</code> to
+                confirm.
+              </Box>
+              <FormField label="Function name">
+                <Input
+                  value={confirmName}
+                  onChange={({ detail }) => setConfirmName(detail.value)}
+                  placeholder={deleting?.FunctionName || ''}
+                />
+              </FormField>
+            </SpaceBetween>
+          </Modal>
         </SpaceBetween>
       </ContentLayout>
     </Shell>

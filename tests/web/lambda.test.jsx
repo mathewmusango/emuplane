@@ -187,6 +187,30 @@ describe('the Lambda console', () => {
     expect(await screen.findByText('2')).toBeTruthy()
   })
 
+  it('deletes the selected function from the list after its name is typed', async () => {
+    const posts = []
+    installFetch({ '/api/exec': lambda(posts) })
+    renderAt(<App />, ['/lambda/home?region=us-east-1'])
+    await screen.findByRole('button', { name: 'metrics-writer' })
+    const user = userEvent.setup()
+
+    fireEvent.click(screen.getAllByRole('radio')[0])
+    await user.click(screen.getByRole('button', { name: 'Actions' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete function' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Delete metrics-writer?' })
+    await user.type(within(dialog).getByRole('textbox'), 'metrics-writer')
+    await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
+
+    await waitFor(() =>
+      expect(posts.some((post) => post.operation === 'delete-function')).toBe(true),
+    )
+    expect(posts.find((post) => post.operation === 'delete-function').params).toEqual({
+      FunctionName: 'metrics-writer',
+    })
+    expect(await screen.findByText('Function metrics-writer deleted.')).toBeTruthy()
+  })
+
   it('deletes the function after its name is typed', async () => {
     const posts = []
     installFetch({ '/api/exec': lambda(posts) })
