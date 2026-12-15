@@ -4,9 +4,10 @@ title: DynamoDB coverage
 ---
 
 Every DynamoDB operation the emulator advertises, and what Emuplane does with it.
-The console lists, creates, deletes, scans and puts items; queries, batches,
-transactions, TTL, backups, tags and streaming destinations are reachable over the
-wire and are exercised by the API tests.
+The console lists, creates, describes and deletes tables, explores and edits
+items (get, put, update, delete, query, scan and batch write), and edits TTL,
+point-in-time recovery and tags; batch reads, table updates, transactions and
+Kinesis streaming destinations stay wire-only and are exercised by the API tests.
 
 The table is generated from the emulator's own operation list; the console column
 names the page or API explorer entry that reaches an operation, and a row under
