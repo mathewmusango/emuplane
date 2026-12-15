@@ -957,19 +957,6 @@
           "default": 10,
           "type": "integer"
         },
-        "secret": {
-          "properties": {
-            "create": {
-              "default": true,
-              "type": "boolean"
-            },
-            "name": {
-              "default": "",
-              "type": "string"
-            }
-          },
-          "type": "object"
-        },
         "startupWaitSeconds": {
           "default": 180,
           "type": "integer"

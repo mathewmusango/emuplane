@@ -9,7 +9,7 @@ import {
   Sun,
 } from 'lucide-react'
 import { api } from '../api'
-import { DEFAULT_ACCOUNT_COLOR, colorName } from '../accountColor'
+import { DEFAULT_ACCOUNT_COLOR } from '../accountColor'
 import { consoleUrl } from '../consoleUrl'
 import {
   landingAfter,
@@ -321,8 +321,7 @@ export default function TopBar({
                   <i
                     aria-hidden="true"
                     style={{ backgroundColor: accountColor || DEFAULT_ACCOUNT_COLOR }}
-                  />{' '}
-                  {colorName(accountColor)}
+                  />
                 </strong>
               </div>
               <div className="topbar__field">
@@ -352,12 +351,15 @@ export default function TopBar({
                   <div className="topbar__field">
                     <span>Switch identity</span>
                   </div>
-                  {identities.map((item) => (
+                  {identities.map((item) => {
+                    const current = item.account === account && item.user === me?.user
+                    return (
                     <button
                       key={`${item.account}:${item.user}`}
                       type="button"
                       role="menuitem"
-                      className="topbar__identity"
+                      className={`topbar__identity${current ? ' is-current' : ''}`}
+                      aria-current={current ? 'true' : undefined}
                       disabled={busy}
                       onClick={async () => {
                         setBusy(true)
@@ -380,10 +382,12 @@ export default function TopBar({
                     >
                       {item.user}
                       <span>
+                        {current ? 'Current · ' : ''}
                         {item.role} · {item.alias || item.account}
                       </span>
                     </button>
-                  ))}
+                    )
+                  })}
                 </>
               )}
 

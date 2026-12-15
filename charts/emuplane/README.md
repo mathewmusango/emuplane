@@ -57,9 +57,11 @@ Every value, with an example beside each empty one, is in
 [`values.yaml`](https://github.com/mathewmusango/emuplane/blob/main/charts/emuplane/values.yaml).
 The reference is [Helm values](https://mathewmusango.github.io/emuplane/docs/deployment/kubernetes-values/).
 
-To mount a ConfigMap/Secret you already manage, set `global.configMap.create: false` and
-`global.secret.create: false` with the `name` of each; the [Kubernetes guide](https://mathewmusango.github.io/emuplane/docs/deployment/kubernetes/)
-lists their keys. `global.mail.existingSecret` does the same for the mail credentials alone.
+To mount a ConfigMap you already manage, set `global.configMap.create: false` with its `name`;
+the [Kubernetes guide](https://mathewmusango.github.io/emuplane/docs/deployment/kubernetes/)
+lists its keys. An inline `global.mail.password` creates `<release>-smtp-password`;
+`global.mail.passwordSecret` mounts a password key you own, and `global.mail.existingSecret`
+mounts a full mail Secret (for example `<release>-smtp`).
 `global.tokens.api` and `global.tokens.control` are two independent credentials: each defaults
 to `mode: auto` (the Job writes `<release>-api-token` / `<release>-control-token` once), or takes
 `secretName`/`secretKey` when you would rather manage it.

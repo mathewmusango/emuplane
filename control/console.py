@@ -1754,8 +1754,14 @@ CATALOGUE: dict[str, dict] = {
                     "CreateOpenIDConnectProvider",
                     names=(
                         "Url",
-                        "ClientIDList.member.1",
-                        "ThumbprintList.member.1",
+                        *(
+                            f"ClientIDList.member.{index}"
+                            for index in range(1, 11)
+                        ),
+                        *(
+                            f"ThumbprintList.member.{index}"
+                            for index in range(1, 11)
+                        ),
                     ),
                 ),
             },

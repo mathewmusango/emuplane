@@ -631,6 +631,28 @@ export interface MfaStatus {
   enabled: boolean
   serial: string
   devices: MfaDevice[]
+  root_enabled?: boolean
+  root_serial?: string
+}
+
+export interface SignInProfile {
+  user: string
+  account: string
+  console_enabled: boolean
+  password_reset_required: boolean
+  email: string
+  mfa_enabled: boolean
+  mail_configured: boolean
+  emailed?: boolean
+  mail_error?: string
+  password?: string
+}
+
+export interface UserMfaState {
+  user?: string
+  account?: string
+  enabled: boolean
+  serial: string
 }
 
 export interface SignInResult {
@@ -644,6 +666,9 @@ export interface SignInResult {
   token?: string
   /** Present only when the password was right and a TOTP code is still owed. */
   mfa_token?: string
+  /** Present only when a verified sign-in must choose a new password before a session exists. */
+  password_reset_required?: boolean
+  reset_token?: string
 }
 
 /** One request the gateway saw: names and sizes only, never a header or query value. */

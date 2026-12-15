@@ -70,15 +70,30 @@ describe('account page', () => {
     expect(posted).toContainEqual({ name: 'Acme Lab' })
   })
 
-  it('changes the account colour from the picker', async () => {
-    const user = userEvent.setup()
+  it('changes the account colour from the picker without showing the hex value', async () => {
     renderAt(<Account />, ['/Account'])
 
-    await user.click(screen.getByText('Red', { exact: true }).closest('button'))
-    await user.click(await screen.findByRole('option', { name: 'Green' }))
+    const picker = await screen.findByLabelText('Account colour picker')
+    expect(screen.queryByText('#d13212')).toBeNull()
+    fireEvent.change(picker, { target: { value: '#67a353' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save colour' }))
 
-    expect(await screen.findByText('Green (#67a353)')).toBeTruthy()
+    expect(await screen.findByText('Colour saved.')).toBeTruthy()
+    expect(screen.queryByText('#67a353')).toBeNull()
     expect(posted).toContainEqual({ color: '#67a353' })
+  })
+
+  it('lets an IAM user edit the account and colour', async () => {
+    installFetch({
+      '/api/meta': { ...META, me: { ...META.me, role: 'iam', user: 'deploy' } },
+      '/api/account': { ...ACCOUNT, can_edit: true, can_close: false },
+    })
+    renderAt(<Account />, ['/Account'])
+
+    const picker = await screen.findByLabelText('Account colour picker')
+    expect(picker.disabled).toBe(false)
+    expect(screen.getAllByRole('button', { name: 'Edit' }).length).toBeGreaterThanOrEqual(2)
+    expect(screen.getByRole('button', { name: 'Save colour' })).toBeTruthy()
   })
 
   it('links Home to the console root, not the emulator root', async () => {

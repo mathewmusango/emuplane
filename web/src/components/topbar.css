@@ -453,6 +453,15 @@ body.awsui-dark-mode .topbar__copy code {
   font-size: 0.75rem;
 }
 
+.topbar__identity.is-current {
+  background: #e9f0ff;
+  font-weight: 700;
+}
+
+body.awsui-dark-mode .topbar__identity.is-current {
+  background: #2a3d5f;
+}
+
 body.awsui-dark-mode .topbar__box {
   background: #23324f !important;
   color: #e8eefb !important;

@@ -114,19 +114,41 @@ export function Shell({ activeHref, breadcrumbs = [], children }) {
   // On `/<service>/home` the sidebar is the service's own; S3 hangs more pages off that nav (create, bucket types, files tabs).
   const serviceHome = (() => {
     const parts = location.pathname.split('/').filter(Boolean)
-    if (parts[0] === 's3') return 's3'
-    if (parts[0] === 'iam') return 'iam'
-    if (parts[0] === 'ecr') return 'ecr'
+    if (['s3', 'iam', 'ecr', 'dynamodb', 'lambda', 'logs'].includes(parts[0])) return parts[0]
     return parts.length === 2 && (parts[1] === 'home' || parts[1] === 'create')
       ? parts[0]
       : ''
   })()
+  const resourceNavLabel = {
+    dynamodb: 'Tables',
+    lambda: 'Functions',
+    logs: 'Log groups',
+  }[serviceHome] || 'Resources'
   const serviceBase =
     serviceHome === 'iam'
       ? '/iam/dashboard'
       : serviceHome
         ? `/${serviceHome}/home`
         : ''
+  const navActiveHref = (() => {
+    if (serviceHome === 's3') {
+      if (location.pathname.startsWith('/s3/access-points')) return '/s3/access-points'
+      if (['/s3/table-buckets', '/s3/files'].includes(location.pathname)) {
+        return location.pathname
+      }
+      return activeHref || serviceBase
+    }
+    if (serviceHome === 'ecr') {
+      return location.pathname === '/ecr/registry' ? '/ecr/registry' : serviceBase
+    }
+    if (serviceHome === 'iam') {
+      if (activeHref) return activeHref
+      const section = location.pathname.split('/').filter(Boolean)[1] || 'dashboard'
+      return section === 'instance-profiles' ? '/iam/roles' : `/iam/${section}`
+    }
+    if (serviceHome) return activeHref || serviceBase
+    return activeHref || location.pathname
+  })()
 
   const serviceNav = () => {
     if (serviceHome === 's3') {
@@ -175,6 +197,7 @@ export function Shell({ activeHref, breadcrumbs = [], children }) {
             { type: 'link', text: 'IAM users', href: '/iam/users' },
             { type: 'link', text: 'IAM user groups', href: '/iam/groups' },
             { type: 'link', text: 'Identity providers', href: '/iam/providers' },
+            { type: 'link', text: 'Server certificates', href: '/iam/server-certificates' },
             { type: 'link', text: 'Account settings', href: '/iam/settings' },
           ],
         },
@@ -184,7 +207,6 @@ export function Shell({ activeHref, breadcrumbs = [], children }) {
           items: [{ type: 'link', text: 'Credential report', href: '/iam/report' }],
         },
         { type: 'divider' },
-        { type: 'link', text: 'API explorer', href: '/iam/home' },
         { type: 'link', text: 'All services', href: '/services' },
         { type: 'divider' },
         ...accountItems(),
@@ -207,7 +229,7 @@ export function Shell({ activeHref, breadcrumbs = [], children }) {
       ]
     }
     return [
-      { type: 'link', text: 'Resources', href: serviceBase },
+      { type: 'link', text: resourceNavLabel, href: serviceBase },
       { type: 'divider' },
       { type: 'link', text: 'All services', href: '/services' },
       { type: 'divider' },
@@ -261,7 +283,7 @@ export function Shell({ activeHref, breadcrumbs = [], children }) {
         account={account}
         accountName={accountRow?.name || ''}
         accountAlias={accountRow?.alias || meta?.me?.alias || ''}
-        accountColor={accountRow?.color || meta?.me?.color || ''}
+        accountColor={meta?.me?.color || accountRow?.color || ''}
         regions={meta?.regions || []}
         region={region}
         regionFixed={regionFixed}
@@ -301,23 +323,7 @@ export function Shell({ activeHref, breadcrumbs = [], children }) {
                   }
                 : undefined
             }
-            activeHref={
-              serviceHome === 's3'
-                ? location.pathname.startsWith('/s3/access-points')
-                  ? '/s3/access-points'
-                  : ['/s3/table-buckets', '/s3/files'].includes(location.pathname)
-                    ? location.pathname
-                    : serviceBase
-                : serviceHome === 'iam'
-                  ? location.pathname
-                  : serviceHome === 'ecr'
-                    ? location.pathname === '/ecr/registry'
-                      ? '/ecr/registry'
-                      : serviceBase
-                    : serviceHome
-                      ? serviceBase
-                      : activeHref || location.pathname
-            }
+            activeHref={navActiveHref}
             items={serviceHome ? serviceNav() : navItems()}
             onFollow={({ detail }) => {
               if (detail.href.startsWith('http') || detail.href === '#') return

@@ -1963,7 +1963,13 @@ describe('s3', () => {
       fireEvent.click(screen.getAllByRole('button', { name: 'Delete' })[0])
 
       const confirm = await screen.findByRole('dialog', { name: 'Delete object' })
-      fireEvent.click(within(confirm).getByRole('button', { name: 'Delete' }))
+      const confirmDelete = within(confirm).getByRole('button', { name: 'Delete' })
+      expect(confirmDelete.disabled).toBe(true)
+      fireEvent.change(within(confirm).getByLabelText('Type the object name to confirm'), {
+        target: { value: 'reports/2026.csv' },
+      })
+      expect(confirmDelete.disabled).toBe(false)
+      fireEvent.click(confirmDelete)
 
       await waitFor(() => expect(sent.length).toBe(1))
       expect(sent[0]).toMatchObject({

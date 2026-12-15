@@ -49,6 +49,15 @@ describe('the guide on a resource page', () => {
     expect(guide.coverageHref).toContain('/reference/s3-coverage/')
   })
 
+  it('links the IAM pages to the IAM guide', () => {
+    const guide = guideFor('/iam/users/mpeter')
+    expect(guide.name).toBe('IAM')
+    expect(guide.consoleHref).toContain('#iam')
+    expect(guide.extra.label).toBe('the IAM guide')
+    expect(guide.extra.href).toContain('/guides/iam')
+    expect(guide.coverageHref).toContain('/reference/iam-coverage/')
+  })
+
   it('falls back to the coverage map where a service has no page of its own', () => {
     const guide = guideFor('/dynamodb/home')
     expect(guide.name).toBe('DynamoDB')

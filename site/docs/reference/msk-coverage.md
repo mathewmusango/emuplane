@@ -15,6 +15,7 @@ title: Amazon MSK coverage
 - Operations that are not console actions: **0**
 - GET operations (Get/List/Head/Describe) shown in the console: **0** of **10**
 - Operations with no emuplane test: **0**
+- **Coverage journey**: GUI 🔴 Not started (0/17) · CLI 🔴 Not started (0/17)
 
 - Group: **Core** · operations: **17** · Console actions: **0**
 

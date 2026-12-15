@@ -32,12 +32,14 @@ import type {
   RegionResult,
   S3ChildListing,
   SettingsResult,
+  SignInProfile,
   SignInResult,
   TrafficResult,
   UpdateMeResult,
   UploadPartsResult,
   UploadsResult,
   UserAccount,
+  UserMfaState,
   VersionsResult,
 } from './types'
 import { consoleRoute, consoleUrl } from './consoleUrl'
@@ -122,7 +124,12 @@ export const api = {
   switchIdentity: (token: string) =>
     request<SignInResult>('/api/auth/switch', { method: 'POST', body: { token } }),
   verifyMfa: (payload: { code: string; token: string }) =>
-    request<{ ok: boolean }>('/api/auth/mfa', { method: 'POST', body: payload }),
+    request<SignInResult>('/api/auth/mfa', { method: 'POST', body: payload }),
+  resetPassword: (payload: { token: string; password: string }) =>
+    request<SignInResult>('/api/auth/reset-password', {
+      method: 'POST',
+      body: payload,
+    }),
   actions: () => request<ActionCatalogue>('/api/actions'),
   services: () => request<Record<string, Record<string, unknown>>>('/api/services'),
   users: () => request<UserAccount[]>('/api/users'),
@@ -157,6 +164,7 @@ export const api = {
     password: string
     email?: string
     account?: string
+    reset_required?: boolean
   }) => request<{ user: string; role: string; account: string; alias: string }>(
     '/api/users',
     { method: 'POST', body: payload },
@@ -166,10 +174,61 @@ export const api = {
       `/api/users/${encodeURIComponent(username)}?${query({ account })}`,
       { method: 'DELETE' },
     ),
-  setUserPassword: (username: string, password: string, account: string) =>
-    request<{ user: string; account: string; sessions_revoked: boolean }>(
-      `/api/users/${encodeURIComponent(username)}/password`,
-      { method: 'POST', body: { password, account } },
+  setUserPassword: (
+    username: string,
+    password: string,
+    account: string,
+    reset_required = false,
+  ) =>
+    request<{
+      user: string
+      account: string
+      sessions_revoked: boolean
+      password_reset_required?: boolean
+    }>(`/api/users/${encodeURIComponent(username)}/password`, {
+      method: 'POST',
+      body: { password, account, reset_required },
+    }),
+  signInProfile: (username: string, account: string) =>
+    request<SignInProfile>(
+      `/api/users/${encodeURIComponent(username)}/sign-in?${query({ account })}`,
+    ),
+  saveSignInProfile: (
+    username: string,
+    payload: {
+      account?: string
+      enabled?: boolean
+      password?: string
+      generate?: boolean
+      reset_required?: boolean
+      send_email?: boolean
+    },
+  ) =>
+    request<SignInProfile>(
+      `/api/users/${encodeURIComponent(username)}/sign-in`,
+      { method: 'POST', body: payload },
+    ),
+  userMfa: (username: string, account: string) =>
+    request<UserMfaState>(
+      `/api/users/${encodeURIComponent(username)}/mfa?${query({ account })}`,
+    ),
+  startUserMfa: (username: string, account: string) =>
+    request<{ ok: boolean; serial: string; seed: string }>(
+      `/api/users/${encodeURIComponent(username)}/mfa/device`,
+      { method: 'POST', body: { account } },
+    ),
+  enrolUserMfa: (
+    username: string,
+    payload: { account: string; serial: string; seed: string; code: string },
+  ) =>
+    request<{ ok: boolean; serial: string }>(
+      `/api/users/${encodeURIComponent(username)}/mfa/enrol`,
+      { method: 'POST', body: payload },
+    ),
+  disableUserMfa: (username: string, account: string) =>
+    request<{ ok: boolean; removed: string }>(
+      `/api/users/${encodeURIComponent(username)}/mfa?${query({ account })}`,
+      { method: 'DELETE' },
     ),
   nodes: () => request<NodeRow[]>('/api/nodes'),
   browse: (account: string, region: string, service: string) =>

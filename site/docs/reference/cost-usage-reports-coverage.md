@@ -15,6 +15,7 @@ title: Cost & Usage Reports coverage
 - Operations that are not console actions: **0**
 - GET operations (Get/List/Head/Describe) shown in the console: **0** of **2**
 - Operations with no emuplane test: **0**
+- **Coverage journey**: GUI 🔴 Not started (0/7) · CLI 🔴 Not started (0/7)
 
 - Group: **Core** · operations: **7** · Console actions: **0**
 

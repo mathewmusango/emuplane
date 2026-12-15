@@ -15,6 +15,7 @@ title: ECS Task Metadata V4 coverage
 - Operations that are not console actions: **0**
 - GET operations (Get/List/Head/Describe) shown in the console: **0** of **0**
 - Operations with no emuplane test: **0**
+- **Coverage journey**: GUI 🔴 Not started (0/4) · CLI 🔴 Not started (0/4)
 
 - Group: **Core** · operations: **4** · Console actions: **0**
 

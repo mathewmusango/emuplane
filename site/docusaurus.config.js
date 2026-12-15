@@ -106,6 +106,7 @@ const config = {
             { label: 'The console', to: '/docs/getting-started/console' },
             { label: 'Architecture', to: '/docs/concepts/architecture' },
             { label: 'S3', to: '/docs/guides/s3' },
+            { label: 'IAM', to: '/docs/next/guides/iam' },
           ],
         },
         {
@@ -158,7 +159,6 @@ const config = {
           ],
         },
       ],
-      copyright: `Emuplane documentation. Built with Docusaurus.`,
     },
     prism: {
       theme: require('prism-react-renderer').themes.github,

@@ -200,6 +200,20 @@
         }
       }
     },
+    "/api/auth/reset-password": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "operationId": "post_api_auth_reset-password",
+        "summary": "POST /api/auth/reset-password",
+        "responses": {
+          "200": {
+            "description": "What the route read or wrote."
+          }
+        }
+      }
+    },
     "/api/auth/switch": {
       "post": {
         "tags": [
@@ -1224,6 +1238,100 @@
         ]
       }
     },
+    "/api/users/{user}/mfa": {
+      "delete": {
+        "tags": [
+          "users"
+        ],
+        "operationId": "delete_api_users_user_mfa",
+        "summary": "DELETE /api/users/{user}/mfa",
+        "responses": {
+          "200": {
+            "description": "What the route read or wrote."
+          }
+        },
+        "parameters": [
+          {
+            "name": "user",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "get": {
+        "tags": [
+          "users"
+        ],
+        "operationId": "get_api_users_user_mfa",
+        "summary": "GET /api/users/{user}/mfa",
+        "responses": {
+          "200": {
+            "description": "What the route read or wrote."
+          }
+        },
+        "parameters": [
+          {
+            "name": "user",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/users/{user}/mfa/device": {
+      "post": {
+        "tags": [
+          "users"
+        ],
+        "operationId": "post_api_users_user_mfa_device",
+        "summary": "POST /api/users/{user}/mfa/device",
+        "responses": {
+          "200": {
+            "description": "What the route read or wrote."
+          }
+        },
+        "parameters": [
+          {
+            "name": "user",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/users/{user}/mfa/enrol": {
+      "post": {
+        "tags": [
+          "users"
+        ],
+        "operationId": "post_api_users_user_mfa_enrol",
+        "summary": "POST /api/users/{user}/mfa/enrol",
+        "responses": {
+          "200": {
+            "description": "What the route read or wrote."
+          }
+        },
+        "parameters": [
+          {
+            "name": "user",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
     "/api/users/{user}/password": {
       "post": {
         "tags": [
@@ -1255,6 +1363,52 @@
         ],
         "operationId": "post_api_users_user_reset-link",
         "summary": "POST /api/users/{user}/reset-link",
+        "responses": {
+          "200": {
+            "description": "What the route read or wrote."
+          }
+        },
+        "parameters": [
+          {
+            "name": "user",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/users/{user}/sign-in": {
+      "get": {
+        "tags": [
+          "users"
+        ],
+        "operationId": "get_api_users_user_sign-in",
+        "summary": "GET /api/users/{user}/sign-in",
+        "responses": {
+          "200": {
+            "description": "What the route read or wrote."
+          }
+        },
+        "parameters": [
+          {
+            "name": "user",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "users"
+        ],
+        "operationId": "post_api_users_user_sign-in",
+        "summary": "POST /api/users/{user}/sign-in",
         "responses": {
           "200": {
             "description": "What the route read or wrote."

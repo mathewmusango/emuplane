@@ -7,6 +7,14 @@ import Resources from './pages/Resources'
 import CreateBucket from './pages/CreateBucket'
 import S3Section from './pages/S3Section'
 import IAMSection from './pages/IAMSection'
+import {
+  IAMGroupDetail,
+  IAMInstanceProfiles,
+  IAMPolicyDetail,
+  IAMRoleDetail,
+  IAMServerCertificates,
+  IAMUserDetail,
+} from './pages/IAMDetail'
 import BucketDetail from './pages/BucketDetail'
 import AccessPoints from './pages/AccessPoints'
 import CreateAccessPoint from './pages/CreateAccessPoint'
@@ -65,10 +73,16 @@ export default function App() {
         <Route path="/logs/groups/:name" element={<LogGroup />} />
         <Route path="/iam/dashboard" element={<IAMSection section="dashboard" />} />
         <Route path="/iam/users" element={<IAMSection section="users" />} />
+        <Route path="/iam/users/:name" element={<IAMUserDetail />} />
         <Route path="/iam/groups" element={<IAMSection section="groups" />} />
+        <Route path="/iam/groups/:name" element={<IAMGroupDetail />} />
         <Route path="/iam/roles" element={<IAMSection section="roles" />} />
+        <Route path="/iam/roles/:name" element={<IAMRoleDetail />} />
         <Route path="/iam/policies" element={<IAMSection section="policies" />} />
+        <Route path="/iam/policies/:name" element={<IAMPolicyDetail />} />
         <Route path="/iam/providers" element={<IAMSection section="providers" />} />
+        <Route path="/iam/instance-profiles" element={<IAMInstanceProfiles />} />
+        <Route path="/iam/server-certificates" element={<IAMServerCertificates />} />
         <Route path="/iam/settings" element={<IAMSection section="settings" />} />
         <Route path="/iam/report" element={<IAMSection section="report" />} />
         <Route path="/:service/home" element={<Resources />} />

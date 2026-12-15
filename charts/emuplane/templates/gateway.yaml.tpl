@@ -139,7 +139,9 @@ spec:
           env:
             - name: EP_CONTROL_TOKEN_FILE
               value: {{ include "emuplane.token.file" (dict "root" . "name" "control") | quote }}
-{{- include "emuplane.mailFileEnv" . | nindent 12 }}
+{{- with include "emuplane.mailFileEnv" . }}
+{{ . | nindent 12 }}
+{{- end }}
 {{- with $v.extraEnv }}
 {{ toYaml . | indent 12 }}
 {{- end }}
@@ -170,14 +172,18 @@ spec:
           volumeMounts:
             - name: tmp
               mountPath: /tmp
-{{- include "emuplane.mailVolumeMount" . | nindent 12 }}
+{{- with include "emuplane.mailVolumeMount" . }}
+{{ . | nindent 12 }}
+{{- end }}
             - name: tokens-control
               mountPath: {{ include "emuplane.token.controlMount" . }}
               readOnly: true
       volumes:
         - name: tmp
           emptyDir: {}
-{{- include "emuplane.mailVolume" . | nindent 8 }}
+{{- with include "emuplane.mailVolume" . }}
+{{ . | nindent 8 }}
+{{- end }}
         - name: tokens-control
           secret:
             secretName: {{ $controlSecret }}

@@ -14,6 +14,20 @@ import mail
 import s3extra
 import totp
 
+def _generate_password() -> str:
+    """A generated console password with every character class and no ambiguous glyphs."""
+    alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%"
+    while True:
+        value = "".join(secrets.choice(alphabet) for _ in range(20))
+        if (
+            any(ch.isupper() for ch in value)
+            and any(ch.islower() for ch in value)
+            and any(ch.isdigit() for ch in value)
+            and any(ch in "!@#$%" for ch in value)
+        ):
+            return value
+
+
 class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     # Set per request; a keep-alive connection reuses this handler instance.
@@ -264,6 +278,10 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
             return self._json(
                 403, {"error": "Root credentials for this account are disabled."}
             )
+        if record.get("console_enabled", True) is False:
+            return self._json(
+                403, {"error": "Console sign-in is disabled for this user."}
+            )
         if principal.get("mfa_enabled"):
             # The password is right; the second factor is a separate, short-lived step.
             mfa_token = secrets.token_urlsafe(24)
@@ -272,6 +290,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                 "account": account["account_id"],
                 "role": principal["role"],
                 "alias": account["alias"],
+                "multi": bool(payload.get("multi")),
                 "expires": time.time() + MFA_PENDING_SECONDS,
             }
             return self._json(
@@ -280,6 +299,25 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                     "ok": True,
                     "mfa_required": True,
                     "mfa_token": mfa_token,
+                    "user": username,
+                    "account": account["account_id"],
+                    "alias": account["alias"],
+                    "role": principal["role"],
+                },
+            )
+        if record.get("password_reset_required"):
+            return self._json(
+                200,
+                {
+                    "ok": True,
+                    "mfa_required": False,
+                    "password_reset_required": True,
+                    "reset_token": mint_password_reset(
+                        account["account_id"],
+                        username,
+                        account["alias"],
+                        principal["role"],
+                    ),
                     "user": username,
                     "account": account["account_id"],
                     "alias": account["alias"],
@@ -333,19 +371,92 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                 401, {"error": "That code is not valid. Try the next one."}
             )
         MFA_PENDING.pop(token, None)
+        record = USERS.get(account["account_id"], pending["user"]) or {}
+        if record.get("password_reset_required"):
+            return self._json(
+                200,
+                {
+                    "ok": True,
+                    "mfa_required": False,
+                    "password_reset_required": True,
+                    "reset_token": mint_password_reset(
+                        account["account_id"],
+                        pending["user"],
+                        account["alias"],
+                        principal["role"],
+                    ),
+                    "user": pending["user"],
+                    "account": account["account_id"],
+                    "alias": account["alias"],
+                    "role": principal["role"],
+                },
+            )
         session = new_session(
             pending["user"], account["account_id"], principal["role"], account["alias"]
         )
+        answer = {
+            "ok": True,
+            "mfa_required": False,
+            "user": pending["user"],
+            "account": account["account_id"],
+            "alias": account["alias"],
+            "role": principal["role"],
+        }
+        if pending.get("multi"):
+            answer["token"] = session
         self._json(
             200,
-            {
-                "ok": True,
-                "mfa_required": False,
-                "user": pending["user"],
-                "account": account["account_id"],
-                "alias": account["alias"],
-                "role": principal["role"],
-            },
+            answer,
+            cookie=(
+                f"emuplane_session={session}; Path=/; Max-Age={SESSION_SECONDS}; "
+                "HttpOnly; SameSite=Lax"
+            ),
+        )
+
+    def _auth_reset_password(self) -> None:
+        """Finish a required password reset: set the new password, then mint the session."""
+        payload = self._body()
+        token = str(payload.get("token") or payload.get("reset_token") or "").strip()
+        password = str(payload.get("password") or "")
+        pending = read_password_reset(token)
+        if pending is None:
+            return self._json(
+                400, {"error": "That password reset request expired. Sign in again."}
+            )
+        if len(password) < 8:
+            return self._json(
+                400, {"error": "The new password must be at least 8 characters."}
+            )
+        account_id = pending["account"]
+        username = pending["user"]
+        if not USERS.exists(account_id, username):
+            return self._json(404, {"error": "That account no longer exists."})
+        if USERS.matches(account_id, username, password):
+            return self._json(
+                400, {"error": "Choose a new password, not the one you just used."}
+            )
+        reset_password(account_id, username, password, reset_required=False)
+        consume_password_reset(token)
+        account = ACCOUNTS.by_ref(account_id)
+        principal = ((account or {}).get("users") or {}).get(ACCOUNTS._key(username))
+        if account is None or principal is None:
+            return self._json(
+                400, {"error": "This user has no account record; sign up again."}
+            )
+        session = new_session(
+            username, account_id, principal["role"], account["alias"]
+        )
+        answer = {
+            "ok": True,
+            "mfa_required": False,
+            "user": username,
+            "account": account_id,
+            "alias": account["alias"],
+            "role": principal["role"],
+        }
+        self._json(
+            200,
+            answer,
             cookie=(
                 f"emuplane_session={session}; Path=/; Max-Age={SESSION_SECONDS}; "
                 "HttpOnly; SameSite=Lax"
@@ -807,10 +918,22 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         return ACCOUNTS.by_ref(info.get("account", "")) if info else None
 
     def _may_edit_account(self, info: dict, account: dict) -> bool:
-        """The account's own root, or the deployment's bearer token."""
-        return self._platform(info) or (
-            info.get("account") == account["account_id"] and info.get("user") == "root"
+        """Any signed-in identity in the account may edit it, as may the bearer token."""
+        return self._platform(info) or info.get("account") == account["account_id"]
+
+    def _account_view_for(self, account: dict, info: dict | None = None) -> dict:
+        """The account record with the caller's own colour and edit/close flags."""
+        info = self._caller() if info is None else info
+        view = ACCOUNTS.view(account)
+        user = info.get("user", "") if info else ""
+        if user:
+            view["color"] = ACCOUNTS.principal_color(account["account_id"], user)
+        view["can_edit"] = self._may_edit_account(info, account)
+        view["can_close"] = self._platform(info) or (
+            info.get("account") == account["account_id"]
+            and can_close_account(account["account_id"], user)
         )
+        return view
 
     def _account_view(self) -> None:
         params = parse_qs(urlsplit(self.path).query)
@@ -818,14 +941,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         account = self._signed_in_account(explicit)
         if account is None:
             return self._json(404, {"error": "unknown account"})
-        info = self._caller()
-        view = ACCOUNTS.view(account)
-        view["can_edit"] = self._may_edit_account(info, account)
-        view["can_close"] = self._platform(info) or (
-            info.get("account") == account["account_id"]
-            and can_close_account(account["account_id"], info.get("user", ""))
-        )
-        return self._json(200, view)
+        return self._json(200, self._account_view_for(account))
 
     def _account_update(self) -> None:
         info = self._caller()
@@ -835,18 +951,24 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
             return self._json(404, {"error": "unknown account"})
         if not self._may_edit_account(info, account):
             return self._json(
-                403, {"error": "only the root user of this account can edit it"}
+                403, {"error": "you can only edit your own account"}
             )
         contact = payload.get("contact")
         if contact is not None and not isinstance(contact, dict):
             return self._json(400, {"error": "contact must be an object"})
+        user = info.get("user", "") if info else ""
+        color = payload.get("color")
+        if user and color is not None:
+            if ACCOUNTS.set_principal_color(account["account_id"], user, color) is None:
+                return self._json(404, {"error": "unknown user"})
+            color = None
         account = ACCOUNTS.update(
             account["account_id"],
             name=payload.get("name"),
             contact=contact,
-            color=payload.get("color"),
+            color=color,
         )
-        return self._json(200, ACCOUNTS.view(account))
+        return self._json(200, self._account_view_for(account, info))
 
     def _account_close(self) -> None:
         info = self._caller()
@@ -881,7 +1003,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         if problem:
             return self._json(400, {"error": problem})
         purge_sessions(account["account_id"])
-        return self._json(200, ACCOUNTS.view(account))
+        return self._json(200, self._account_view_for(account, info))
 
     def _route_get(self):
         raw = urlsplit(self.path).path
@@ -961,7 +1083,11 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                         for key in ("user", "account", "alias", "role", "expires")
                     },
                     "name": view.get("name", ""),
-                    "color": view.get("color", ""),
+                    "color": (
+                        ACCOUNTS.principal_color(account["account_id"], info.get("user", ""))
+                        if account and info.get("user")
+                        else view.get("color", "")
+                    ),
                     "status": view.get("status", ""),
                     "delete_after": view.get("delete_after"),
                     "contact": view.get("contact") or {},
@@ -985,7 +1111,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                     "user": principal["username"],
                     "iam_user": principal.get("iam_user") or principal["username"],
                     "max_keys": MAX_ACCESS_KEYS,
-                    "keys": public_keys(principal),
+                    "keys": credentials_keys(account_obj, principal),
                 },
             )
         if path == "/api/counts":
@@ -1572,7 +1698,13 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                             for key in ("user", "account", "alias", "role")
                         },
                         "name": (me_account or {}).get("name") or "",
-                        "color": normalise_color((me_account or {}).get("color", "")),
+                        "color": (
+                            ACCOUNTS.principal_color(
+                                me_account["account_id"], display.get("user", "")
+                            )
+                            if me_account and info and display.get("user")
+                            else normalise_color((me_account or {}).get("color", ""))
+                        ),
                     },
                     "accounts": [
                         {
@@ -1624,6 +1756,14 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                     ],
                 },
             )
+        sign_in_profile = re.fullmatch(r"/api/users/([^/]+)/sign-in", path)
+        if sign_in_profile:
+            params = parse_qs(urlsplit(self.path).query)
+            hint = (params.get("account") or [""])[0].strip()
+            return self._sign_in_profile_get(unquote(sign_in_profile.group(1)), hint)
+        user_mfa = re.fullmatch(r"/api/users/([^/]+)/mfa", path)
+        if user_mfa:
+            return self._user_mfa_get(unquote(user_mfa.group(1)))
         if path == "/api/users":
             info = self._caller()
             return self._json(
@@ -1738,7 +1878,9 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         account = ACCOUNTS.by_ref(record.get("account", ""))
         was_suspended = bool((account or {}).get("status") == "suspended")
         consume_reset(token)
-        reset_password(record.get("account", ""), user["username"], password)
+        reset_password(
+            record.get("account", ""), user["username"], password, reset_required=False
+        )
         purge_user_sessions(record.get("account", ""), record.get("user", ""))
         return self._redirect("/login?reset=1" + ("&reopened=1" if was_suspended else ""))
 
@@ -1816,7 +1958,10 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                 400, {"error": "that is already the password on this account"}
             )
         was_suspended = bool((ACCOUNTS.by_ref(account_id) or {}).get("status") == "suspended")
-        reset_password(account_id, record["username"], password)
+        reset_required = bool(payload.get("reset_required", False))
+        reset_password(
+            account_id, record["username"], password, reset_required=reset_required
+        )
         return self._json(
             200,
             {
@@ -1824,8 +1969,124 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                 "account": account_id,
                 "sessions_revoked": True,
                 "reopened": was_suspended,
+                "password_reset_required": reset_required,
             },
         )
+
+    def _sign_in_profile_get(self, username: str, hint: str) -> None:
+        """The console sign-in profile of one principal: enabled state, reset flag and email."""
+        found = self._find_principal(username, hint)
+        if found is None:
+            return self._json(
+                404, {"error": "unknown user, or the name needs an account"}
+            )
+        account_id, record = found
+        if not self._can_touch(self._caller(), account_id):
+            return self._json(
+                403, {"error": "this user belongs to a different account"}
+            )
+        account = ACCOUNTS.by_ref(account_id) or {}
+        principal = ((account.get("users") or {}).get(ACCOUNTS._key(record["username"])) or {})
+        return self._json(
+            200,
+            {
+                "user": record["username"],
+                "account": account_id,
+                "console_enabled": record.get("console_enabled", True) is not False,
+                "password_reset_required": bool(record.get("password_reset_required")),
+                "email": record.get("email") or "",
+                "mfa_enabled": bool(principal.get("mfa_enabled")),
+                "mail_configured": mail.configured(),
+            },
+        )
+
+    def _sign_in_profile_update(self, username: str) -> None:
+        """Enable or disable console login, set or generate a password, and optionally email it."""
+        payload = self._body()
+        hint = str(payload.get("account") or "").strip()
+        found = self._find_principal(username, hint)
+        if found is None:
+            return self._json(
+                404, {"error": "unknown user, or the name needs an account"}
+            )
+        account_id, record = found
+        if not self._can_touch(self._caller(), account_id):
+            return self._json(
+                403, {"error": "this user belongs to a different account"}
+            )
+        enabled = payload.get("enabled") if "enabled" in payload else None
+        reset_required = (
+            payload.get("reset_required") if "reset_required" in payload else None
+        )
+        generate = bool(payload.get("generate"))
+        password = str(payload.get("password") or "")
+        send_email = bool(payload.get("send_email"))
+        if generate:
+            password = _generate_password()
+        elif password and len(password) < 8:
+            return self._json(
+                400, {"error": "the password must be at least 8 characters"}
+            )
+        email = (record.get("email") or "").strip()
+        if send_email and not password:
+            return self._json(
+                400, {"error": "set or generate a password before emailing it"}
+            )
+        if send_email and not email:
+            return self._json(
+                400, {"error": "this user has no email address"}
+            )
+        if send_email and not mail.configured():
+            return self._json(
+                400, {"error": "no mail relay is configured on this server"}
+            )
+        if password:
+            USERS.set_password(
+                account_id,
+                record["username"],
+                password,
+                reset_required=bool(reset_required) if reset_required is not None else False,
+            )
+            purge_user_sessions(account_id, record["username"])
+        elif reset_required is not None:
+            USERS.set_login_flags(
+                account_id,
+                record["username"],
+                password_reset_required=bool(reset_required),
+            )
+        if enabled is not None:
+            USERS.set_login_flags(
+                account_id, record["username"], console_enabled=bool(enabled)
+            )
+            if not enabled:
+                purge_user_sessions(account_id, record["username"])
+        updated = USERS.get(account_id, record["username"]) or {}
+        answer = {
+            "user": record["username"],
+            "account": account_id,
+            "console_enabled": updated.get("console_enabled", True) is not False,
+            "password_reset_required": bool(updated.get("password_reset_required")),
+            "email": updated.get("email") or "",
+            "emailed": False,
+        }
+        if generate:
+            answer["password"] = password
+        if send_email:
+            alias = (ACCOUNTS.by_ref(account_id) or {}).get("alias") or account_id
+            sign_in_url = f"{console_address()}/login?account={alias}"
+            body = (
+                f"Hello {record['username']},\n\n"
+                f"Your console password for account {alias} ({account_id}) has been set to:\n\n"
+                f"{password}\n\n"
+                f"Sign in at {sign_in_url}\n\n"
+                "Change it after signing in.\n"
+            )
+            try:
+                mail.send(email, "Your Emuplane console password", body)
+                answer["emailed"] = True
+            except mail.MailError as exc:
+                answer["mail_error"] = str(exc)
+        return self._json(200, answer)
 
     def _delete_user(self, username: str) -> None:
         """Delete one IAM principal: its emulator identity, keys and console record."""
@@ -1878,60 +2139,56 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
             return None, None, None
         return info, account, principal
 
+    def _mfa_start(self, account: dict, principal: dict) -> tuple[int, dict]:
+        """Mint a fresh virtual device; the root gets a control-only one."""
+        account_id = account["account_id"]
+        seed = base64.b32encode(secrets.token_bytes(20)).decode().rstrip("=")
+        if principal.get("role") == "root":
+            serial = f"arn:aws:iam::{account_id}:mfa/root"
+            return 200, {"ok": True, "serial": serial, "seed": seed}
+        name = f"{principal['username']}-mfa-{secrets.token_hex(3)}"
+        ok, body = iam_request(
+            account_id, "CreateVirtualMFADevice", VirtualMFADeviceName=name
+        )
+        if not ok:
+            return 502, {"error": f"CreateVirtualMFADevice failed: {body[:120]}"}
+        found = re.search(r"<SerialNumber>([^<]+)</SerialNumber>", body)
+        if not found:
+            return 502, {"error": "the emulator returned no MFA serial"}
+        return 200, {"ok": True, "serial": found.group(1), "seed": seed}
+
     def _mfa_device(self) -> None:
         """Mint a fresh virtual device; a new name each time, so an old one never blocks it."""
         self._body()  # drain an empty POST body so keep-alive does not read it as a new request
         _info, account, principal = self._signed_in_principal()
         if account is None:
             return
-        if principal.get("role") == "root":
-            return self._json(
-                400, {"error": "the account root has no IAM MFA device"}
-            )
-        name = f"{principal['username']}-mfa-{secrets.token_hex(3)}"
-        ok, body = iam_request(
-            account["account_id"], "CreateVirtualMFADevice", VirtualMFADeviceName=name
-        )
-        if not ok:
-            return self._json(
-                502, {"error": f"CreateVirtualMFADevice failed: {body[:120]}"}
-            )
-        serial = re.search(r"<SerialNumber>([^<]+)</SerialNumber>", body)
-        if not serial:
-            return self._json(502, {"error": "the emulator returned no MFA serial"})
-        # A valid RFC 4648 base32 secret, which is what an authenticator expects. The
-        # emulator's own seed is a UUID, not base32, so it is not used here.
-        seed = base64.b32encode(secrets.token_bytes(20)).decode().rstrip("=")
-        return self._json(
-            200, {"ok": True, "serial": serial.group(1), "seed": seed}
-        )
+        status, body = self._mfa_start(account, principal)
+        return self._json(status, body)
 
-    def _mfa_enrol(self) -> None:
+    def _mfa_enable(
+        self, account: dict, principal: dict, serial: str, seed: str, code: str
+    ) -> tuple[int, dict]:
         """Verify a code for the pending seed, enable the device, and remember the seed."""
-        _info, account, principal = self._signed_in_principal()
-        if account is None:
-            return
-        payload = self._body()
-        serial = str(payload.get("serial") or "").strip()
-        seed = str(payload.get("seed") or "").strip()
-        code = str(payload.get("code") or "").strip()
-        if not serial or not seed:
-            return self._json(
-                400, {"error": "the device serial and its seed are required"}
-            )
         account_id = account["account_id"]
+        if not serial or not seed:
+            return 400, {"error": "the device serial and its seed are required"}
+        if principal.get("role") == "root":
+            expected = f"arn:aws:iam::{account_id}:mfa/root"
+            if serial != expected:
+                return 400, {"error": "that device is not the root MFA device"}
+            if not totp.matches(seed, code):
+                return 400, {"error": "that code did not match the device; add it again"}
+            ACCOUNTS.set_mfa(account_id, principal["username"], serial, seed)
+            return 200, {"ok": True, "serial": serial}
         _, unassigned = iam_request(
             account_id, "ListVirtualMFADevices", AssignmentStatus="Unassigned"
         )
         if serial not in unassigned:
-            return self._json(
-                400, {"error": "that device is not an unassigned device in this account"}
-            )
+            return 400, {"error": "that device is not an unassigned device in this account"}
         if not totp.matches(seed, code):
             iam_request(account_id, "DeleteVirtualMFADevice", SerialNumber=serial)
-            return self._json(
-                400, {"error": "that code did not match the device; add it again"}
-            )
+            return 400, {"error": "that code did not match the device; add it again"}
         ok, body = iam_request(
             account_id,
             "EnableMFADevice",
@@ -1942,12 +2199,60 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         )
         if not ok:
             iam_request(account_id, "DeleteVirtualMFADevice", SerialNumber=serial)
-            return self._json(502, {"error": f"EnableMFADevice failed: {body[:120]}"})
+            return 502, {"error": f"EnableMFADevice failed: {body[:120]}"}
         ACCOUNTS.set_mfa(account_id, principal["username"], serial, seed)
-        return self._json(200, {"ok": True, "serial": serial})
+        return 200, {"ok": True, "serial": serial}
+
+    def _mfa_enrol(self) -> None:
+        """Verify a code for the pending seed, enable the device, and remember the seed."""
+        _info, account, principal = self._signed_in_principal()
+        if account is None:
+            return
+        payload = self._body()
+        status, body = self._mfa_enable(
+            account,
+            principal,
+            str(payload.get("serial") or "").strip(),
+            str(payload.get("seed") or "").strip(),
+            str(payload.get("code") or "").strip(),
+        )
+        return self._json(status, body)
+
+    def _mfa_disable(
+        self, account: dict, principal: dict, serial: str
+    ) -> tuple[int, dict]:
+        """Remove the caller's device, or an unassigned one left behind."""
+        account_id = account["account_id"]
+        own = principal.get("mfa_serial") or ""
+        if not serial:
+            serial = own
+        if not serial:
+            return 404, {"error": "no MFA device to remove"}
+        if serial == own:
+            if principal.get("role") != "root":
+                iam_request(
+                    account_id,
+                    "DeactivateMFADevice",
+                    UserName=principal["username"],
+                    SerialNumber=serial,
+                )
+                iam_request(
+                    account_id, "DeleteVirtualMFADevice", SerialNumber=serial
+                )
+            ACCOUNTS.clear_mfa(account_id, principal["username"])
+            return 200, {"ok": True, "removed": serial}
+        if principal.get("role") == "root":
+            return 403, {"error": "that MFA device belongs to another user"}
+        _, unassigned = iam_request(
+            account_id, "ListVirtualMFADevices", AssignmentStatus="Unassigned"
+        )
+        if serial in unassigned:
+            iam_request(account_id, "DeleteVirtualMFADevice", SerialNumber=serial)
+            return 200, {"ok": True, "removed": serial}
+        return 403, {"error": "that MFA device belongs to another user"}
 
     def _mfa_status(self) -> None:
-        """The signed-in principal's MFA state, plus every virtual device in the account."""
+        """The signed-in principal's MFA state, plus the account root's for the dashboard."""
         _info, account, principal = self._signed_in_principal()
         if account is None:
             return
@@ -1964,12 +2269,15 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                     "enabled": bool(user),
                 }
             )
+        root = ((account.get("users") or {}).get(ACCOUNTS._key("root")) or {})
         return self._json(
             200,
             {
                 "enabled": bool(principal.get("mfa_enabled")),
                 "serial": principal.get("mfa_serial", ""),
                 "devices": devices,
+                "root_enabled": bool(root.get("mfa_enabled")),
+                "root_serial": root.get("mfa_serial", ""),
             },
         )
 
@@ -1980,31 +2288,84 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
             return
         params = parse_qs(urlsplit(self.path).query)
         serial = (params.get("serial") or [""])[0].strip()
-        own = principal.get("mfa_serial") or ""
-        if not serial:
-            serial = own
-        if not serial:
-            return self._json(404, {"error": "no MFA device to remove"})
-        account_id = account["account_id"]
-        if serial == own:
-            iam_request(
-                account_id,
-                "DeactivateMFADevice",
-                UserName=principal["username"],
-                SerialNumber=serial,
+        status, body = self._mfa_disable(account, principal, serial)
+        return self._json(status, body)
+
+    def _mfa_target(
+        self, username: str, hint: str = ""
+    ) -> tuple[dict | None, dict | None, tuple[int, dict] | None]:
+        """Resolve a named principal for the console's user-detail MFA controls."""
+        found = self._find_principal(username, hint)
+        if found is None:
+            return None, None, (
+                404,
+                {"error": "unknown user, or the name needs an account"},
             )
-            iam_request(account_id, "DeleteVirtualMFADevice", SerialNumber=serial)
-            ACCOUNTS.clear_mfa(account_id, principal["username"])
-            return self._json(200, {"ok": True, "removed": serial})
-        _, unassigned = iam_request(
-            account_id, "ListVirtualMFADevices", AssignmentStatus="Unassigned"
+        account_id, _record = found
+        if not self._can_touch(self._caller(), account_id):
+            return None, None, (
+                403,
+                {"error": "this user belongs to a different account"},
+            )
+        account = ACCOUNTS.by_ref(account_id)
+        principal = (
+            ((account or {}).get("users") or {}).get(ACCOUNTS._key(username))
+            if account
+            else None
         )
-        if serial in unassigned:
-            iam_request(account_id, "DeleteVirtualMFADevice", SerialNumber=serial)
-            return self._json(200, {"ok": True, "removed": serial})
+        if account is None or principal is None:
+            return None, None, (404, {"error": "unknown user"})
+        return account, principal, None
+
+    def _user_mfa_get(self, username: str) -> None:
+        """One named user's MFA state, for the IAM user detail window."""
+        params = parse_qs(urlsplit(self.path).query)
+        hint = (params.get("account") or [""])[0].strip()
+        account, principal, problem = self._mfa_target(username, hint)
+        if problem:
+            return self._json(problem[0], problem[1])
         return self._json(
-            403, {"error": "that MFA device belongs to another user"}
+            200,
+            {
+                "user": principal["username"],
+                "account": account["account_id"],
+                "enabled": bool(principal.get("mfa_enabled")),
+                "serial": principal.get("mfa_serial", ""),
+            },
         )
+
+    def _user_mfa_device(self, username: str) -> None:
+        payload = self._body()
+        hint = str(payload.get("account") or "").strip()
+        account, principal, problem = self._mfa_target(username, hint)
+        if problem:
+            return self._json(problem[0], problem[1])
+        status, body = self._mfa_start(account, principal)
+        return self._json(status, body)
+
+    def _user_mfa_enrol(self, username: str) -> None:
+        payload = self._body()
+        hint = str(payload.get("account") or "").strip()
+        account, principal, problem = self._mfa_target(username, hint)
+        if problem:
+            return self._json(problem[0], problem[1])
+        status, body = self._mfa_enable(
+            account,
+            principal,
+            str(payload.get("serial") or "").strip(),
+            str(payload.get("seed") or "").strip(),
+            str(payload.get("code") or "").strip(),
+        )
+        return self._json(status, body)
+
+    def _user_mfa_disable(self, username: str) -> None:
+        params = parse_qs(urlsplit(self.path).query)
+        hint = (params.get("account") or [""])[0].strip()
+        account, principal, problem = self._mfa_target(username, hint)
+        if problem:
+            return self._json(problem[0], problem[1])
+        status, body = self._mfa_disable(account, principal, "")
+        return self._json(status, body)
 
     def _update_me(self) -> None:
         """Let a signed-in principal change its own name, email and password."""
@@ -2043,7 +2404,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         if name is not None:
             ACCOUNTS.set_name(account["account_id"], str(name).strip())
         if new:
-            USERS.set_password(account["account_id"], username, new)
+            USERS.set_password(account["account_id"], username, new, reset_required=False)
         updated = ACCOUNTS.by_ref(account["account_id"]) or {}
         record = USERS.get(account["account_id"], username) or {}
         return self._json(
@@ -2072,6 +2433,8 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
             return self._auth_switch()
         if path == "/api/auth/mfa":
             return self._auth_mfa()
+        if path == "/api/auth/reset-password":
+            return self._auth_reset_password()
         if path == "/api/auth/remember":
             # Multi-session opt-in: hand this session's own token back so the browser can switch to it.
             token = self._session_token()
@@ -2129,10 +2492,20 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                 return self._json(
                     409, {"error": "that email address already belongs to a principal"}
                 )
+            reset_required = bool(
+                payload.get("reset_required") or payload.get("password_reset_required")
+            )
             principal = ACCOUNTS.add_principal(target["account_id"], username, role)
             if principal is None:
                 return self._json(409, {"error": "that username is already taken"})
-            USERS.create(username, email, password, target["account_id"], role)
+            USERS.create(
+                username,
+                email,
+                password,
+                target["account_id"],
+                role,
+                password_reset_required=reset_required,
+            )
             problem = ensure_iam_user(target, principal)
             if problem:
                 ACCOUNTS.remove_principal(target["account_id"], username)
@@ -2153,6 +2526,15 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         reset_link = re.fullmatch(r"/api/users/([^/]+)/reset-link", path)
         if reset_link:
             return self._issue_reset_link(unquote(reset_link.group(1)))
+        sign_in = re.fullmatch(r"/api/users/([^/]+)/sign-in", path)
+        if sign_in:
+            return self._sign_in_profile_update(unquote(sign_in.group(1)))
+        user_mfa_device = re.fullmatch(r"/api/users/([^/]+)/mfa/device", path)
+        if user_mfa_device:
+            return self._user_mfa_device(unquote(user_mfa_device.group(1)))
+        user_mfa_enrol = re.fullmatch(r"/api/users/([^/]+)/mfa/enrol", path)
+        if user_mfa_enrol:
+            return self._user_mfa_enrol(unquote(user_mfa_enrol.group(1)))
         if path == "/api/mfa/device":
             return self._mfa_device()
         if path == "/api/mfa/enrol":
@@ -2202,7 +2584,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                     "account": account_obj["account_id"],
                     "user": principal["username"],
                     "max_keys": MAX_ACCESS_KEYS,
-                    "keys": public_keys(principal),
+                    "keys": credentials_keys(account_obj, principal),
                     # The secret is only ever handed back when a key is created.
                     "key": key,
                     "aws_access_key_id": (key or {}).get("access_key_id"),
@@ -3371,6 +3753,9 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         path = without_console_prefix(urlsplit(self.path).path)
         if path.startswith("/api"):
             path = self._api_path(path)
+        user_mfa = re.fullmatch(r"/api/users/([^/]+)/mfa", path)
+        if user_mfa:
+            return self._user_mfa_disable(unquote(user_mfa.group(1)))
         user = re.fullmatch(r"/api/users/([^/]+)", path)
         if user:
             return self._delete_user(unquote(user.group(1)))

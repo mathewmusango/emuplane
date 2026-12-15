@@ -14,7 +14,9 @@ knows nothing about it, so the rule is Emuplane's to keep and to document.
 | What | Where | How it shows |
 | --- | --- | --- |
 | Accounts, users, sessions | control | sign-in, and the `emuplane-accounts` / `-users` / `-sessions` tables |
-| **Account name, contact, colour and closure** | control | the Account page edits Emuplane's own record; the name defaults to *MiniStack Local Account*; closing suspends now and deletes after `EP_ACCOUNT_CLOSE_DAYS`, and only the root (or an IAM user explicitly granted `account:CloseAccount`) may close |
+| **Account name, contact, colour and closure** | control | the Account page edits Emuplane's own record; the name defaults to *MiniStack Local Account*; each signed-in principal has its own display colour; closing suspends now and deletes after `EP_ACCOUNT_CLOSE_DAYS`, and only the root (or an IAM user explicitly granted `account:CloseAccount`) may close |
+| **Console sign-in profiles** | control | the IAM user window's Sign-in profile tab enables or disables console login, sets or generates a password, optionally emails it, and requires a reset on next sign-in; the emulator's own login profile stays separate |
+| **MFA for root and IAM users** | control | one TOTP device per principal, enrolled from the IAM dashboard or a user window; the emulator's virtual MFA devices remain separately manageable |
 | Access key → account | gateway | an issued `AKIA…` key resolves through IAM; a 12-digit key *is* the account |
 | Anonymous requests | gateway | `ListBuckets` with no resolvable key is `403 AccessDenied`, not the emulator's default-principal list |
 | Tenancy isolation | control API | a session cannot read or act on another account's resources |

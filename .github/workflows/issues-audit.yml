@@ -1,0 +1,31 @@
+name: "OPS: Issues audit"
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.issue.number }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    name: audit
+    if: startsWith(github.event.comment.body, '/issues') && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Audit open issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/release/audit_issues.py --repo "$GITHUB_REPOSITORY" --comment-on "${{ github.event.issue.number }}"

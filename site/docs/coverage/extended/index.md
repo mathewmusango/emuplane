@@ -7,11 +7,11 @@ between the core of a stack and the infrastructure it runs on.
 
 <!-- coverage-index:begin -->
 
-| Service | Operations | Tested | Blocked | Page |
-| --- | ---: | ---: | ---: | --- |
-| AppSync | 55 | 55 | 0 | [appsync-coverage](../../reference/appsync-coverage.md) |
-| EventBridge | 57 | 57 | 0 | [eventbridge-coverage](../../reference/eventbridge-coverage.md) |
-| Kinesis | 30 | 30 | 0 | [kinesis-coverage](../../reference/kinesis-coverage.md) |
-| SSM Parameter Store | 24 | 24 | 0 | [ssm-coverage](../../reference/ssm-coverage.md) |
+| Service | GUI | CLI | Operations | Tested | Blocked | Page |
+| --- | --- | --- | ---: | ---: | ---: | --- |
+| AppSync | 🔴 Not started | 🔴 Not started | 55 | 55 | 0 | [appsync-coverage](../../reference/appsync-coverage.md) |
+| EventBridge | 🔴 Not started | 🔴 Not started | 57 | 57 | 0 | [eventbridge-coverage](../../reference/eventbridge-coverage.md) |
+| Kinesis | 🔴 Not started | 🟢 Complete | 30 | 30 | 0 | [kinesis-coverage](../../reference/kinesis-coverage.md) |
+| SSM Parameter Store | 🔴 Not started | 🟢 Complete | 24 | 24 | 0 | [ssm-coverage](../../reference/ssm-coverage.md) |
 
 <!-- coverage-index:end -->

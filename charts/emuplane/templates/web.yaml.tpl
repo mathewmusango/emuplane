@@ -116,7 +116,9 @@ spec:
               value: {{ include "emuplane.token.file" (dict "root" . "name" "api") | quote }}
             - name: EP_CONTROL_TOKEN_FILE
               value: {{ include "emuplane.token.file" (dict "root" . "name" "control") | quote }}
-{{- include "emuplane.mailFileEnv" . | nindent 12 }}
+{{- with include "emuplane.mailFileEnv" . }}
+{{ . | nindent 12 }}
+{{- end }}
 {{- with $v.extraEnv }}
 {{ toYaml . | indent 12 }}
 {{- end }}
@@ -158,7 +160,9 @@ spec:
           volumeMounts:
             - name: tmp
               mountPath: /tmp
-{{- include "emuplane.mailVolumeMount" . | nindent 12 }}
+{{- with include "emuplane.mailVolumeMount" . }}
+{{ . | nindent 12 }}
+{{- end }}
             - name: tokens-api
               mountPath: {{ include "emuplane.token.apiMount" . }}
               readOnly: true
@@ -168,7 +172,9 @@ spec:
       volumes:
         - name: tmp
           emptyDir: {}
-{{- include "emuplane.mailVolume" . | nindent 8 }}
+{{- with include "emuplane.mailVolume" . }}
+{{ . | nindent 8 }}
+{{- end }}
         - name: tokens-api
           secret:
             secretName: {{ $apiSecret }}

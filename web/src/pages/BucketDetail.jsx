@@ -9,6 +9,7 @@ import ColumnLayout from '@cloudscape-design/components/column-layout'
 import Container from '@cloudscape-design/components/container'
 import ContentLayout from '@cloudscape-design/components/content-layout'
 import FileUpload from '@cloudscape-design/components/file-upload'
+import FormField from '@cloudscape-design/components/form-field'
 import Header from '@cloudscape-design/components/header'
 import Input from '@cloudscape-design/components/input'
 import Modal from '@cloudscape-design/components/modal'
@@ -140,6 +141,7 @@ export default function BucketDetail() {
   const [annotation, setAnnotation] = useState(null)
   const [annotationError, setAnnotationError] = useState('')
   const [deletingObject, setDeletingObject] = useState(null)
+  const [deleteObjectDraft, setDeleteObjectDraft] = useState('')
   const [copying, setCopying] = useState(null)
   const [rewriting, setRewriting] = useState(null)
   const [aclChange, setAclChange] = useState(null)
@@ -1035,10 +1037,12 @@ export default function BucketDetail() {
       })
       if (!answer.ok) throw new Error(answer.error || 'Could not delete the object.')
       setDeletingObject(null)
+      setDeleteObjectDraft('')
       await loadObjects()
     } catch (err) {
       setError(err.message)
       setDeletingObject(null)
+      setDeleteObjectDraft('')
     } finally {
       setSaving(false)
     }
@@ -1231,6 +1235,7 @@ export default function BucketDetail() {
       <Button
         onClick={() => {
           // One confirmation, then the list is the truth again.
+          setDeleteObjectDraft('')
           setDeletingObject(objectView.key)
           closeObject()
         }}
@@ -3245,25 +3250,51 @@ existing grants from applying, and turning them back on does not restore them.
         </Modal>
         <Modal
           visible={Boolean(deletingObject)}
-          onDismiss={() => setDeletingObject(null)}
+          onDismiss={() => {
+            setDeletingObject(null)
+            setDeleteObjectDraft('')
+          }}
           header="Delete object"
           footer={
             <Box float="right">
               <SpaceBetween direction="horizontal" size="xs">
-                <Button variant="link" onClick={() => setDeletingObject(null)}>
+                <Button
+                  variant="link"
+                  onClick={() => {
+                    setDeletingObject(null)
+                    setDeleteObjectDraft('')
+                  }}
+                >
                   Cancel
                 </Button>
-                <Button variant="primary" loading={saving} onClick={removeObject}>
+                <Button
+                  variant="primary"
+                  loading={saving}
+                  disabled={deleteObjectDraft !== deletingObject}
+                  onClick={removeObject}
+                >
                   Delete
                 </Button>
               </SpaceBetween>
             </Box>
           }
         >
-          <Box>
-            Delete <strong>{deletingObject}</strong> from <strong>{name}</strong>? S3 keeps no
-            undo for a plain delete.
-          </Box>
+          <SpaceBetween size="m">
+            <Box>
+              Delete <strong>{deletingObject}</strong> from <strong>{name}</strong>? S3 keeps no
+              undo for a plain delete.
+            </Box>
+            <FormField
+              label="Type the object name to confirm"
+              description="Enter the exact object key shown above."
+            >
+              <Input
+                value={deleteObjectDraft}
+                onChange={({ detail }) => setDeleteObjectDraft(detail.value)}
+                placeholder={deletingObject || ''}
+              />
+            </FormField>
+          </SpaceBetween>
         </Modal>
         <Modal
           visible={Boolean(deletingVersion)}

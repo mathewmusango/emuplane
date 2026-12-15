@@ -44,6 +44,7 @@ npm run coverage   # regenerates every service's coverage page
 - Operations that are not console actions: **1**
 - GET operations (Get/List/Head/Describe) shown in the console: **35** of **35**
 - Operations with no emuplane test: **0**
+- **Coverage journey**: GUI 🟢 Complete (83/83) · CLI 🟢 Complete (84/84)
 
 
 

@@ -15,6 +15,7 @@ title: AWS AppConfig coverage
 - Operations that are not console actions: **0**
 - GET operations (Get/List/Head/Describe) shown in the console: **0** of **14**
 - Operations with no emuplane test: **0**
+- **Coverage journey**: GUI 🔴 Not started (0/33) · CLI 🔴 Not started (0/33)
 
 - Group: **Infrastructure** · operations: **33** · Console actions: **0**
 

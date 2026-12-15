@@ -172,28 +172,26 @@ starts an empty store, and deleting the namespace or the PVC does the same. Copy
 `/var/lib/ministack/state` (and `s3`, when objects matter) out of the old PVC first, or
 expect to sign up again.
 
-## Bring your own ConfigMap, Secret and mail credentials
+## Bring your own ConfigMap and mail credentials
 
-The control chart generates `<release>-config` and `<release>-secrets` from the values and
-mounts them in every workload. These switches replace them with resources you manage. The
-emulator chart generates neither; its settings live in values and `extraEnv`.
+The control chart generates `<release>-config` from the values and mounts it in every
+workload. The emulator chart generates no ConfigMap; its settings live in values and
+`extraEnv`. Mail credentials are separate: an inline password becomes
+`<release>-smtp-password`, or you can name a Secret you own.
 
 ### emuplane (control)
 
-#### Use a shared pair you already created
+#### Use a ConfigMap you already created
 
 ```yaml
 global:
   configMap:
     name: emuplane-config
     create: false
-  secret:
-    name: emuplane-secrets
-    create: false
 ```
 
-With `create: false` the chart mounts the named resources and renders no pair of its own, so
-a GitOps pipeline or an external secrets operator can own them. The ConfigMap carries the
+With `create: false` the chart mounts the named ConfigMap and renders none of its own, so
+a GitOps pipeline or an external secrets operator can own it. The ConfigMap carries the
 non-secret settings, keyed by their environment names:
 
 | Key | Example |
@@ -212,9 +210,9 @@ non-secret settings, keyed by their environment names:
 | `TZ` | `UTC` |
 
 The console overrides `EP_STORE_URL` and `EP_BACKEND_URL` to empty and sets `EP_CLIENT_URL`
-to the gateway, so its own reads go through the gateway even when this pair is yours.
+to the gateway, so its own reads go through the gateway even when this ConfigMap is yours.
 
-The ConfigMap carries the relay settings, and only the password is in the Secret:
+The ConfigMap carries the relay settings unless a full mail Secret is used:
 
 | Key | Example |
 | --- | --- |
@@ -222,31 +220,38 @@ The ConfigMap carries the relay settings, and only the password is in the Secret
 | `EP_MAIL_PORT` | `587` |
 | `EP_MAIL_SECURITY` | `starttls` |
 | `EP_MAIL_USER` | `notices` |
-| `EP_MAIL_PASSWORD` (Secret) | the relay password |
 | `EP_MAIL_FROM` | `emuplane@example.com` |
 
-Each workload mounts the Secret and reads the password through `EP_MAIL_PASSWORD_FILE`, so no
-secret is injected as an environment value.
-
 `global.backend.host` and the other values still shape the workloads the chart renders; the
-pair only replaces the generated configuration.
+ConfigMap only replaces the generated configuration.
 
-#### Take the mail credentials from their own Secret
+#### Mail credentials and their Secrets
 
-`global.mail.existingSecret` mounts a Secret you own as files and leaves every `EP_MAIL_*`
-key out of the shared objects:
+Mail has three modes, in priority order:
+
+- `global.mail.existingSecret` mounts a Secret you own holding every `EP_MAIL_*` key, e.g.
+  `<release>-smtp`, and leaves every mail key out of the ConfigMap.
+- `global.mail.passwordSecret` mounts one key (`passwordKey`, default `password`) from a
+  Secret you own, e.g. `<release>-smtp-password`, and keeps the other settings in the
+  ConfigMap.
+- An inline `global.mail.password` creates `<release>-smtp-password` with the password and
+  mounts it the same way.
+
+With `existingSecret`, the keys are the file names in the mount and the pods read them
+through `EP_MAIL_HOST_FILE`, `EP_MAIL_PORT_FILE` and the rest, so the values never enter the
+environment:
 
 ```yaml
 global:
   mail:
-    existingSecret: smtp-credentials
+    existingSecret: emuplane-smtp
 ```
 
 ```yaml
 apiVersion: v1
 kind: Secret
 metadata:
-  name: smtp-credentials
+  name: emuplane-smtp
 stringData:
   EP_MAIL_HOST: smtp.example.com
   EP_MAIL_PORT: "587"
@@ -256,21 +261,15 @@ stringData:
   EP_MAIL_FROM: emuplane@example.com
 ```
 
-The keys are the file names in the mount, and the pods read them through `EP_MAIL_HOST_FILE`,
-`EP_MAIL_PORT_FILE` and the rest, so the values never enter the environment.
-
-#### Keep only the password in a Secret
-
-When the rest of the relay settings are not secret, name a Secret and key holding the
-password; the chart mounts that key as a file, points `EP_MAIL_PASSWORD_FILE` at it, and keeps
-the other keys in the ConfigMap:
+With `passwordSecret`, the chart mounts that key as a file, points `EP_MAIL_PASSWORD_FILE` at
+it, and keeps the other settings in the ConfigMap:
 
 ```yaml
 global:
   mail:
     host: smtp.example.com
     user: notices
-    passwordSecret: smtp-credentials
+    passwordSecret: emuplane-smtp-password
     passwordKey: password
 ```
 
@@ -312,7 +311,7 @@ named Secrets and `create` on Secrets in the namespace (`create` cannot be scope
 
 **`mode: manual`.** Setting `secretName` mounts a Secret you manage, read at `secretKey`
 (default `token`). Supplying a Secret selects manual even if `mode` still says `auto`. A token
-value is never written into the chart's shared Secret or ConfigMap — only the file path is. In a
+value is never written into the chart's ConfigMap — only the file path is. In a
 split install both processes must read the same `control` Secret: two different values make each
 verify the other's signature as `SignatureDoesNotMatch`.
 

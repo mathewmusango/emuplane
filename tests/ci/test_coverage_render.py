@@ -61,6 +61,50 @@ def test_the_published_sts_page_reads_as_out_of_scope():
     assert "Operations that are not console actions: **5**" in page
 
 
+def test_the_journey_counts_gui_and_cli_as_handled(monkeypatch):
+    """GUI and CLI have their own status; not_console is CLI, not console work."""
+    monkeypatch.setattr(
+        engine,
+        "upstream_operations",
+        lambda service: ["ListThings", "GetThing", "DeleteThing"],
+    )
+    base = {"service": "STS", "title": "STS coverage", "page": "p.md"}
+    complete = {
+        **base,
+        "gui": {"ListThings": "Page › Things", "GetThing": "Page › Get"},
+        "action_operations": {"get-thing": ["GetThing"], "list-things": ["ListThings"]},
+        "not_console": {"DeleteThing": "not a console action"},
+    }
+    state = engine.journey(complete)
+    assert state["gui"]["key"] == "complete"
+    assert state["cli"]["key"] == "complete"
+
+    partial = {**base, "gui": {"ListThings": "Page › Things"}}
+    state = engine.journey(partial)
+    assert (state["gui"]["key"], state["gui"]["covered"]) == ("progress", 1)
+    assert (state["cli"]["key"], state["cli"]["covered"]) == ("progress", 1)
+
+    assert engine.journey(base)["gui"]["key"] == "none"
+
+
+def test_gui_cannot_be_green_while_cli_is_yellow(monkeypatch):
+    """Every GUI action is a CLI operation, so a green GUI implies a green CLI."""
+    monkeypatch.setattr(
+        engine,
+        "upstream_operations",
+        lambda service: ["ListThings", "GetThing"],
+    )
+    spec = {
+        "service": "STS",
+        "title": "STS coverage",
+        "page": "p.md",
+        "gui": {"ListThings": "Page › Things", "GetThing": "Page › Get"},
+    }
+    state = engine.journey(spec)
+    assert state["gui"]["key"] == "complete"
+    assert state["cli"]["key"] == "complete"
+
+
 def test_the_map_counts_every_group_it_lists():
     """One row per group on the map, and the totals above it agree with the service pages."""
     _ceiling_only()
