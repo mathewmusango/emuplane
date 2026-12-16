@@ -28,6 +28,43 @@ import { useSession } from '../context'
 // A refusal from the emulator is a result on these pages: read `ok` rather than catching the status.
 const run = (payload) => api.exec(payload, { keepErrors: true })
 
+function policyStatements(text) {
+  if (!text) return []
+  try {
+    const parsed = typeof text === 'string' ? JSON.parse(text) : text
+    if (Array.isArray(parsed?.Statement)) return parsed.Statement
+    return parsed?.Statement ? [parsed.Statement] : []
+  } catch {
+    return []
+  }
+}
+
+function policyValue(value) {
+  if (value === undefined || value === null) return '\u2014'
+  if (Array.isArray(value)) return value.join(', ')
+  if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+    return String(value)
+  }
+  return Object.entries(value)
+    .map(([key, entry]) => `${key}: ${policyValue(entry)}`)
+    .join('; ')
+}
+
+function policyCondition(condition) {
+  if (!condition || typeof condition !== 'object') return '\u2014'
+  const parts = []
+  for (const [operator, entries] of Object.entries(condition)) {
+    if (!entries || typeof entries !== 'object') {
+      parts.push(`${operator}: ${policyValue(entries)}`)
+      continue
+    }
+    for (const [key, value] of Object.entries(entries)) {
+      parts.push(`${operator} ${key}: ${policyValue(value)}`)
+    }
+  }
+  return parts.join('; ') || '\u2014'
+}
+
 function codePath(location) {
   if (!location) return ''
   try {
@@ -926,7 +963,57 @@ function ConfigurationTab({
         }
       >
         {policy?.Policy ? (
-          <pre className="result-body">{policy.Policy}</pre>
+          policyStatements(policy.Policy).length ? (
+            <Table
+              items={policyStatements(policy.Policy).map((statement, index) => ({
+                ...statement,
+                rowKey: `${statement.Sid || 'statement'}-${index}`,
+              }))}
+              trackBy={(row) => row.rowKey}
+              header={
+                <Header variant="h3" counter={`(${policyStatements(policy.Policy).length})`}>
+                  Policy statements
+                </Header>
+              }
+              columnDefinitions={[
+                {
+                  id: 'sid',
+                  header: 'Statement ID',
+                  cell: (row) => row.Sid || '\u2014',
+                  width: 220,
+                },
+                {
+                  id: 'effect',
+                  header: 'Effect',
+                  cell: (row) => row.Effect || '\u2014',
+                  width: 90,
+                },
+                {
+                  id: 'principal',
+                  header: 'Principal',
+                  cell: (row) => policyValue(row.Principal),
+                },
+                {
+                  id: 'action',
+                  header: 'Action',
+                  cell: (row) => policyValue(row.Action),
+                },
+                {
+                  id: 'resource',
+                  header: 'Resource',
+                  cell: (row) => policyValue(row.Resource),
+                },
+                {
+                  id: 'condition',
+                  header: 'Condition',
+                  cell: (row) => policyCondition(row.Condition),
+                },
+              ]}
+              empty={<Box textAlign="center">No statement.</Box>}
+            />
+          ) : (
+            <pre className="result-body">{policy.Policy}</pre>
+          )
         ) : (
           <Box color="text-body-secondary">No statement on this function.</Box>
         )}

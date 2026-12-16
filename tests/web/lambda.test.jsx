@@ -34,7 +34,7 @@ const refused = (message, status = 404) => ({
 })
 
 // One in-memory Lambda behind /api/exec, so the page's own calls decide what it shows.
-const lambda = (posts) => {
+const lambda = (posts, { policy = null } = {}) => {
   const state = {
     functions: [{ ...FUNCTION }],
     versions: [{ Version: '1', Description: 'first', CodeSize: 512 }],
@@ -45,7 +45,7 @@ const lambda = (posts) => {
     codeSigning: `arn:aws:lambda:us-east-1:${ACCOUNT}:code-signing-config:csc-1`,
     layers: [],
     url: null,
-    policy: null,
+    policy,
   }
 
   return (_url, init) => {
@@ -258,6 +258,35 @@ describe('the Lambda console', () => {
       FunctionName: 'metrics-writer',
     })
     expect(await screen.findByText('Function metrics-writer deleted.')).toBeTruthy()
+  })
+
+  it('renders the resource-based policy as statements', async () => {
+    const policy = {
+      Policy: JSON.stringify({
+        Version: '2012-10-17',
+        Id: 'default',
+        Statement: [
+          {
+            Sid: 'apigw-invoke',
+            Effect: 'Allow',
+            Principal: { Service: 'apigateway.amazonaws.com' },
+            Action: 'lambda:InvokeFunction',
+            Resource: FUNCTION.FunctionArn,
+            Condition: { ArnLike: { 'AWS:SourceArn': 'arn:aws:execute-api:us-east-1::2c8e3100/*' } },
+          },
+        ],
+      }),
+    }
+    installFetch({ '/api/exec': lambda([], { policy }) })
+    renderAt(<App />, ['/lambda/functions/metrics-writer?region=us-east-1'])
+
+    expect(await screen.findByText('Policy statements')).toBeTruthy()
+    expect(screen.getByText('apigw-invoke')).toBeTruthy()
+    expect(screen.getByText('Service: apigateway.amazonaws.com')).toBeTruthy()
+    expect(screen.getByText('lambda:InvokeFunction')).toBeTruthy()
+    expect(
+      screen.getByText('ArnLike AWS:SourceArn: arn:aws:execute-api:us-east-1::2c8e3100/*'),
+    ).toBeTruthy()
   })
 
   it('publishes a layer version from the Layers page', async () => {
