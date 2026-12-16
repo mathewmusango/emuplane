@@ -44,7 +44,7 @@ import { useSession } from '../context'
 import { api } from '../api'
 import { useThemeMode } from './themeToggle'
 import TopBar from './TopBar'
-import { useRecent } from '../prefs'
+import { useNavCollapsed, useRecent } from '../prefs'
 import { serviceLabel, serviceLongName } from '../serviceLabels'
 import { serviceHref } from '../serviceRoutes'
 import { consoleServices } from '../serviceCatalogue'
@@ -186,7 +186,7 @@ export function Shell({ activeHref, breadcrumbs = [], children }) {
   const accountRow = meta?.accounts?.find((item) => item.account_id === account)
   const { addRecent } = useRecent(account)
   const { dark, toggle: toggleTheme } = useThemeMode()
-  const [navCollapsed, setNavCollapsed] = useState(false)
+  const { collapsed: navCollapsed, setCollapsed: setNavCollapsed } = useNavCollapsed()
   const [search, setSearch] = useState('')
   const [catalogue, setCatalogue] = useState(null)
   const [servicesOpen, setServicesOpen] = useState(false)
@@ -536,9 +536,11 @@ export function Shell({ activeHref, breadcrumbs = [], children }) {
       <AppLayout
         className={`console-layout${navCollapsed ? ' console-layout--collapsed' : ''}`}
         headerSelector="#topbar"
+        contentType="table"
+        disableBodyScroll
         navigationOpen
         navigationWidth={navCollapsed ? 68 : 280}
-        onNavigationChange={() => setNavCollapsed((collapsed) => !collapsed)}
+        onNavigationChange={() => setNavCollapsed(!navCollapsed)}
         ariaLabels={{
           navigation: 'Console navigation',
           navigationClose: navCollapsed ? 'Expand navigation' : 'Collapse navigation',

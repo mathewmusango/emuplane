@@ -22,6 +22,7 @@ describe('console shell', () => {
     await user.click(screen.getByRole('button', { name: 'Collapse navigation' }))
     expect(await screen.findByRole('button', { name: 'Expand navigation' })).toBeTruthy()
     expect(within(nav).getByRole('link', { name: 'File Systems' })).toBeTruthy()
+    expect(document.querySelector('[class*="disable-body-scroll"]')).toBeTruthy()
     expect(document.querySelector('.console-layout').className).toContain(
       'console-layout--collapsed',
     )
@@ -30,6 +31,21 @@ describe('console shell', () => {
     await user.click(screen.getByRole('button', { name: 'Expand navigation' }))
     expect(screen.queryByRole('button', { name: 'Expand navigation' })).toBeNull()
     expect(document.querySelector('.console-layout').className).not.toContain(
+      'console-layout--collapsed',
+    )
+  })
+
+  it('keeps the collapsed rail after moving to another service', async () => {
+    const user = userEvent.setup()
+    const first = renderAt(<App />, ['/s3/home?region=us-east-1'])
+    await screen.findByRole('navigation', { name: 'Console navigation' })
+    await user.click(screen.getByRole('button', { name: 'Collapse navigation' }))
+    expect(localStorage.getItem('emuplane:navCollapsed')).toBe('1')
+    first.unmount()
+
+    renderAt(<App />, ['/iam/dashboard?region=us-east-1'])
+    expect(await screen.findByRole('button', { name: 'Expand navigation' })).toBeTruthy()
+    expect(document.querySelector('.console-layout').className).toContain(
       'console-layout--collapsed',
     )
   })

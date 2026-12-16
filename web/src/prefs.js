@@ -226,3 +226,19 @@ export function useTheme() {
 
   return { theme, setTheme }
 }
+
+const NAV_COLLAPSED_KEY = 'emuplane:navCollapsed'
+
+export function useNavCollapsed() {
+  const [collapsed, setCollapsedState] = useState(
+    () => localStorage.getItem(NAV_COLLAPSED_KEY) === '1',
+  )
+
+  const setCollapsed = useCallback((next) => {
+    const value = Boolean(next)
+    localStorage.setItem(NAV_COLLAPSED_KEY, value ? '1' : '0')
+    setCollapsedState(value)
+  }, [])
+
+  return { collapsed, setCollapsed }
+}

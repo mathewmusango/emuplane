@@ -5,7 +5,6 @@ import Alert from '@cloudscape-design/components/alert'
 import Badge from '@cloudscape-design/components/badge'
 import Box from '@cloudscape-design/components/box'
 import Button from '@cloudscape-design/components/button'
-import ColumnLayout from '@cloudscape-design/components/column-layout'
 import Container from '@cloudscape-design/components/container'
 import ContentLayout from '@cloudscape-design/components/content-layout'
 import CopyToClipboard from '@cloudscape-design/components/copy-to-clipboard'
@@ -269,8 +268,8 @@ export default function IAMDashboard() {
       >
         <SpaceBetween size="l">
           {error && <Alert type="error">{error}</Alert>}
-          <ColumnLayout columns={3}>
-            <div style={{ gridColumn: 'span 2' }}>
+          <div className="iam-dashboard">
+            <div className="iam-dashboard__main">
               <SpaceBetween size="l">
                 <Container
                   header={
@@ -309,20 +308,21 @@ export default function IAMDashboard() {
                 </Container>
 
                 <Container header={<Header variant="h2">IAM resources</Header>}>
-                  <ColumnLayout columns={5} variant="text-grid">
+                  <div className="iam-dashboard__counts">
                     {counts.map(([label, value]) => (
                       <div key={label}>
                         <Box variant="awsui-key-label">{label}</Box>
                         <Box fontSize="display-l">{value ?? '—'}</Box>
                       </div>
                     ))}
-                  </ColumnLayout>
+                  </div>
                 </Container>
               </SpaceBetween>
             </div>
 
-            <SpaceBetween size="l">
-              <Container header={<Header variant="h2">AWS account</Header>}>
+            <div className="iam-dashboard__side">
+              <SpaceBetween size="l">
+                <Container header={<Header variant="h2">AWS account</Header>}>
                 <SpaceBetween size="m">
                   <div>
                     <Box variant="awsui-key-label">Account ID</Box>
@@ -376,8 +376,9 @@ export default function IAMDashboard() {
                   </div>
                 </SpaceBetween>
               </Container>
-            </SpaceBetween>
-          </ColumnLayout>
+              </SpaceBetween>
+            </div>
+          </div>
         </SpaceBetween>
       </ContentLayout>
 
