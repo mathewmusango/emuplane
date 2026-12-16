@@ -12,6 +12,7 @@ import { api } from '../api'
 import { DEFAULT_ACCOUNT_COLOR } from '../accountColor'
 import { consoleUrl } from '../consoleUrl'
 import { useIconSize } from '../prefs'
+import DocumentationSwitch from './DocumentationSwitch'
 import {
   landingAfter,
   noteFallback,
@@ -350,6 +351,12 @@ export default function TopBar({
                       {option[0].toUpperCase() + option.slice(1)}
                     </button>
                   ))}
+                </div>
+              </div>
+              <div className="topbar__field">
+                <span>Service documentation</span>
+                <div className="topbar__switch">
+                  <DocumentationSwitch />
                 </div>
               </div>
 

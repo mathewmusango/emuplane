@@ -245,248 +245,248 @@ export default function Account() {
             </Alert>
           )}
 
-          <Container header={<Header variant="h2">Session</Header>}>
-            <ColumnLayout columns={3} variant="text-grid">
-              <div>
-                <Box variant="awsui-key-label">Signed in as</Box>
-                <Box>{me?.user || '—'}</Box>
-              </div>
-              <div>
-                <Box variant="awsui-key-label">Account</Box>
-                <CopyToClipboard
-                  variant="inline"
-                  textToCopy={account || ''}
-                  copyButtonAriaLabel="Copy account ID"
-                  copySuccessText="Account ID copied"
-                  copyErrorText="Could not copy the account ID"
-                  wrapText={false}
-                />
-              </div>
-              <div>
-                <Box variant="awsui-key-label">Role</Box>
-                <Box>{me?.role || '—'}</Box>
-              </div>
-            </ColumnLayout>
-          </Container>
-
-          <SpaceBetween size="l">
+          <div className="account-grid">
+            <SpaceBetween size="l">
+              <Container
+                header={
+                  <Header
+                    variant="h2"
+                    description="Emuplane owns the name; it is not taken from the sign-up details."
+                    actions={
+                      record?.can_edit && !editName ? (
+                        <Button onClick={() => setEditName(true)}>Edit</Button>
+                      ) : undefined
+                    }
+                  >
+                    Account details
+                  </Header>
+                }
+              >
+                <SpaceBetween size="m">
+                  <ColumnLayout columns={2} variant="text-grid">
+                    <div>
+                      <Box variant="awsui-key-label">Name</Box>
+                      {editName ? (
+                        <SpaceBetween direction="horizontal" size="xs">
+                          <Input
+                            value={nameDraft}
+                            onChange={({ detail }) => setNameDraft(detail.value)}
+                            ariaLabel="Account name"
+                          />
+                          <Button
+                            variant="primary"
+                            loading={saving}
+                            onClick={saveName}
+                            disabled={!nameDraft.trim()}
+                          >
+                            Save
+                          </Button>
+                          <Button
+                            onClick={() => {
+                              setNameDraft(record?.name || '')
+                              setEditName(false)
+                            }}
+                          >
+                            Cancel
+                          </Button>
+                        </SpaceBetween>
+                      ) : (
+                        <Box>{record?.name || '—'}</Box>
+                      )}
+                    </div>
+                    <div>
+                      <Box variant="awsui-key-label">Account ID</Box>
+                      <CopyToClipboard
+                        variant="inline"
+                        textToCopy={record?.account_id || account || ''}
+                        copyButtonAriaLabel="Copy account ID"
+                        copySuccessText="Account ID copied"
+                        copyErrorText="Could not copy the account ID"
+                        wrapText={false}
+                      />
+                    </div>
+                    <div>
+                      <Box variant="awsui-key-label">ARN</Box>
+                      <CopyToClipboard
+                        variant="inline"
+                        textToCopy={
+                          record?.account_id
+                            ? `arn:aws:account::${record.account_id}:account`
+                            : ''
+                        }
+                        copyButtonAriaLabel="Copy account ARN"
+                        copySuccessText="Account ARN copied"
+                        copyErrorText="Could not copy the account ARN"
+                        wrapText={false}
+                      />
+                    </div>
+                    <div>
+                      <Box variant="awsui-key-label">Created</Box>
+                      <Box>{record?.created_at || '—'}</Box>
+                    </div>
+                    <div>
+                      <Box variant="awsui-key-label">State</Box>
+                      <StatusIndicator type={suspended ? 'stopped' : 'success'}>
+                        {suspended ? 'Suspended' : 'Active'}
+                      </StatusIndicator>
+                    </div>
+                    <div>
+                      <Box variant="awsui-key-label">Alias</Box>
+                      <Box>{record?.alias || '—'}</Box>
+                    </div>
+                  </ColumnLayout>
+                </SpaceBetween>
+              </Container>
             <Container
               header={
                 <Header
                   variant="h2"
-                  description="Emuplane owns the name; it is not taken from the sign-up details."
+                  description="Editable here; the emulator's own contact block stays read-only."
                   actions={
-                    record?.can_edit && !editName ? (
-                      <Button onClick={() => setEditName(true)}>Edit</Button>
+                    record?.can_edit && !editContact ? (
+                      <Button onClick={() => setEditContact(true)}>Edit</Button>
                     ) : undefined
                   }
                 >
-                  Account details
+                  Contact information
                 </Header>
               }
             >
-              <SpaceBetween size="m">
-                <ColumnLayout columns={2} variant="text-grid">
-                  <div>
-                    <Box variant="awsui-key-label">Name</Box>
-                    {editName ? (
-                      <SpaceBetween direction="horizontal" size="xs">
-                        <Input
-                          value={nameDraft}
-                          onChange={({ detail }) => setNameDraft(detail.value)}
-                          ariaLabel="Account name"
-                        />
+              <ColumnLayout columns={2} variant="text-grid">
+                {CONTACT_FIELDS.map(([key, label]) => (
+                  <div key={key}>
+                    <Box variant="awsui-key-label">{label}</Box>
+                    <Box>{record?.contact?.[key] || '—'}</Box>
+                  </div>
+                ))}
+              </ColumnLayout>
+            </Container>
+            </SpaceBetween>
+            <SpaceBetween size="l">
+            <Container header={<Header variant="h2">Session</Header>}>
+              <ColumnLayout columns={3} variant="text-grid">
+                <div>
+                  <Box variant="awsui-key-label">Signed in as</Box>
+                  <Box>{me?.user || '—'}</Box>
+                </div>
+                <div>
+                  <Box variant="awsui-key-label">Account</Box>
+                  <CopyToClipboard
+                    variant="inline"
+                    textToCopy={account || ''}
+                    copyButtonAriaLabel="Copy account ID"
+                    copySuccessText="Account ID copied"
+                    copyErrorText="Could not copy the account ID"
+                    wrapText={false}
+                  />
+                </div>
+                <div>
+                  <Box variant="awsui-key-label">Role</Box>
+                  <Box>{me?.role || '—'}</Box>
+                </div>
+              </ColumnLayout>
+            </Container>
+
+              <Container
+                header={
+                  <Header
+                    variant="h2"
+                    description="The colour shown beside the account in the console."
+                    actions={
+                      <Box>
+                        <ColorDot color={record?.color} />
+                      </Box>
+                    }
+                  >
+                    Account display settings
+                  </Header>
+                }
+              >
+                <SpaceBetween size="m">
+                  <FormField
+                    label="Account colour"
+                    description="Pick any colour; it is shown beside the account name in the top bar and the account menu."
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.75rem',
+                        flexWrap: 'wrap',
+                      }}
+                    >
+                      <input
+                        type="color"
+                        aria-label="Account colour picker"
+                        value={colorDraft}
+                        disabled={!record?.can_edit || saving}
+                        onChange={(event) => setColorDraft(event.target.value)}
+                        style={{
+                          width: 48,
+                          height: 32,
+                          padding: 0,
+                          border: '1px solid #8c9ab5',
+                          borderRadius: 4,
+                          background: 'none',
+                          cursor: record?.can_edit ? 'pointer' : 'default',
+                        }}
+                      />
+                      {record?.can_edit && (
                         <Button
                           variant="primary"
                           loading={saving}
-                          onClick={saveName}
-                          disabled={!nameDraft.trim()}
+                          disabled={colorDraft === (record?.color || DEFAULT_ACCOUNT_COLOR)}
+                          onClick={() => saveColor(colorDraft)}
                         >
-                          Save
+                          Save colour
                         </Button>
-                        <Button
-                          onClick={() => {
-                            setNameDraft(record?.name || '')
-                            setEditName(false)
-                          }}
-                        >
-                          Cancel
-                        </Button>
-                      </SpaceBetween>
-                    ) : (
-                      <Box>{record?.name || '—'}</Box>
-                    )}
-                  </div>
-                  <div>
-                    <Box variant="awsui-key-label">Account ID</Box>
-                    <CopyToClipboard
-                      variant="inline"
-                      textToCopy={record?.account_id || account || ''}
-                      copyButtonAriaLabel="Copy account ID"
-                      copySuccessText="Account ID copied"
-                      copyErrorText="Could not copy the account ID"
-                      wrapText={false}
-                    />
-                  </div>
-                  <div>
-                    <Box variant="awsui-key-label">ARN</Box>
-                    <CopyToClipboard
-                      variant="inline"
-                      textToCopy={
-                        record?.account_id
-                          ? `arn:aws:account::${record.account_id}:account`
-                          : ''
-                      }
-                      copyButtonAriaLabel="Copy account ARN"
-                      copySuccessText="Account ARN copied"
-                      copyErrorText="Could not copy the account ARN"
-                      wrapText={false}
-                    />
-                  </div>
-                  <div>
-                    <Box variant="awsui-key-label">Created</Box>
-                    <Box>{record?.created_at || '—'}</Box>
-                  </div>
-                  <div>
-                    <Box variant="awsui-key-label">State</Box>
-                    <StatusIndicator type={suspended ? 'stopped' : 'success'}>
-                      {suspended ? 'Suspended' : 'Active'}
-                    </StatusIndicator>
-                  </div>
-                  <div>
-                    <Box variant="awsui-key-label">Alias</Box>
-                    <Box>{record?.alias || '—'}</Box>
-                  </div>
-                </ColumnLayout>
-              </SpaceBetween>
-            </Container>
-
-            <Container
-              header={
-                <Header
-                  variant="h2"
-                  description="The colour shown beside the account in the console."
-                  actions={
-                    <Box>
-                      <ColorDot color={record?.color} />
+                      )}
+                    </div>
+                  </FormField>
+                  <SpaceBetween direction="horizontal" size="xs">
+                    <ColorDot color={colorDraft} />
+                    <Box color="text-body-secondary" fontSize="body-s">
+                      Shown beside the account name in the top bar.
                     </Box>
-                  }
-                >
-                  Account display settings
-                </Header>
-              }
-            >
-              <SpaceBetween size="m">
-                <FormField
-                  label="Account colour"
-                  description="Pick any colour; it is shown beside the account name in the top bar and the account menu."
-                >
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '0.75rem',
-                      flexWrap: 'wrap',
-                    }}
-                  >
-                    <input
-                      type="color"
-                      aria-label="Account colour picker"
-                      value={colorDraft}
-                      disabled={!record?.can_edit || saving}
-                      onChange={(event) => setColorDraft(event.target.value)}
-                      style={{
-                        width: 48,
-                        height: 32,
-                        padding: 0,
-                        border: '1px solid #8c9ab5',
-                        borderRadius: 4,
-                        background: 'none',
-                        cursor: record?.can_edit ? 'pointer' : 'default',
-                      }}
-                    />
-                    {record?.can_edit && (
-                      <Button
-                        variant="primary"
-                        loading={saving}
-                        disabled={colorDraft === (record?.color || DEFAULT_ACCOUNT_COLOR)}
-                        onClick={() => saveColor(colorDraft)}
-                      >
-                        Save colour
-                      </Button>
-                    )}
-                  </div>
-                </FormField>
-                <SpaceBetween direction="horizontal" size="xs">
-                  <ColorDot color={colorDraft} />
-                  <Box color="text-body-secondary" fontSize="body-s">
-                    Shown beside the account name in the top bar.
-                  </Box>
+                  </SpaceBetween>
                 </SpaceBetween>
-              </SpaceBetween>
+              </Container>
+            <Container header={<Header variant="h2">AWS Regions</Header>}>
+              <ColumnLayout columns={2} variant="text-grid">
+                <div>
+                  <Box variant="awsui-key-label">Regions the emulator knows</Box>
+                  <Box>{meta?.all_regions?.length ?? '—'}</Box>
+                </div>
+                <div>
+                  <Box variant="awsui-key-label">{homeRegion}</Box>
+                  <Box>
+                    {enabledRegions.includes(homeRegion) ? 'Enabled' : 'Disabled'}
+                  </Box>
+                </div>
+              </ColumnLayout>
             </Container>
-          </SpaceBetween>
-
-          <Container
-            header={
-              <Header
-                variant="h2"
-                description="Editable here; the emulator's own contact block stays read-only."
-                actions={
-                  record?.can_edit && !editContact ? (
-                    <Button onClick={() => setEditContact(true)}>Edit</Button>
-                  ) : undefined
+            {meta?.platform_admin && (
+              <Container
+                header={
+                  <Header
+                    variant="h2"
+                    description="Global admins can turn self-service sign-up on or off. The first account created always becomes a global admin."
+                  >
+                    Sign-up
+                  </Header>
                 }
               >
-                Contact information
-              </Header>
-            }
-          >
-            <ColumnLayout columns={2} variant="text-grid">
-              {CONTACT_FIELDS.map(([key, label]) => (
-                <div key={key}>
-                  <Box variant="awsui-key-label">{label}</Box>
-                  <Box>{record?.contact?.[key] || '—'}</Box>
-                </div>
-              ))}
-            </ColumnLayout>
-          </Container>
-
-          <Container header={<Header variant="h2">AWS Regions</Header>}>
-            <ColumnLayout columns={2} variant="text-grid">
-              <div>
-                <Box variant="awsui-key-label">Regions the emulator knows</Box>
-                <Box>{meta?.all_regions?.length ?? '—'}</Box>
-              </div>
-              <div>
-                <Box variant="awsui-key-label">{homeRegion}</Box>
-                <Box>
-                  {enabledRegions.includes(homeRegion) ? 'Enabled' : 'Disabled'}
-                </Box>
-              </div>
-            </ColumnLayout>
-          </Container>
-
-          {meta?.platform_admin && (
-            <Container
-              header={
-                <Header
-                  variant="h2"
-                  description="Global admins can turn self-service sign-up on or off. The first account created always becomes a global admin."
+                <Toggle
+                  checked={Boolean(settings?.signup_enabled)}
+                  disabled={savingSignup || settings === null}
+                  onChange={({ detail }) => toggleSignup(detail.checked)}
                 >
-                  Sign-up
-                </Header>
-              }
-            >
-              <Toggle
-                checked={Boolean(settings?.signup_enabled)}
-                disabled={savingSignup || settings === null}
-                onChange={({ detail }) => toggleSignup(detail.checked)}
-              >
-                {settings?.signup_enabled ? 'Enabled' : 'Disabled'}
-              </Toggle>
-            </Container>
-          )}
+                  {settings?.signup_enabled ? 'Enabled' : 'Disabled'}
+                </Toggle>
+              </Container>
+            )}
+            </SpaceBetween>
+          </div>
 
           <ExpandableSection
             headerText={`Supported regions (${regionRows.filter((row) => row.enabled).length} enabled)`}

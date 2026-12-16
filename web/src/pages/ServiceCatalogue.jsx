@@ -11,6 +11,7 @@ import TextFilter from '@cloudscape-design/components/text-filter'
 import { useCollection } from '@cloudscape-design/collection-hooks'
 import { LayoutGrid } from 'lucide-react'
 import { Shell } from '../components/Shell'
+import DocumentationSwitch from '../components/DocumentationSwitch'
 import { docUrl } from '../docs'
 import { consoleUrl } from '../consoleUrl'
 import { serviceHref } from '../serviceRoutes'
@@ -203,6 +204,7 @@ export default function ServiceCatalogue() {
         header={
           <Header
             variant="h1"
+            actions={<DocumentationSwitch compact />}
             description={
               <span>
                 <Box variant="span" display="block">

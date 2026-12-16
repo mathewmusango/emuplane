@@ -48,4 +48,17 @@ describe('account menu', () => {
     await user.click(screen.getByRole('button', { name: 'Medium' }))
     expect(document.documentElement.dataset.iconSize).toBe('medium')
   })
+
+  it('offers a service documentation switch in the account menu', async () => {
+    localStorage.removeItem('emuplane:documentation:global')
+    const user = userEvent.setup()
+    render(<TopBar {...props} />)
+    await user.click(screen.getByRole('button', { name: /123456789012/ }))
+    const toggle = screen.getByRole('switch', { name: 'Service documentation' })
+    expect(toggle.getAttribute('aria-checked')).toBe('true')
+    await user.click(toggle)
+    expect(localStorage.getItem('emuplane:documentation:global')).toBe('off')
+    expect(toggle.getAttribute('aria-checked')).toBe('false')
+    localStorage.clear()
+  })
 })

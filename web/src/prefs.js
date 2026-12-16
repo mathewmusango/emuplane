@@ -188,6 +188,7 @@ export function useTablePreferences(table, defaults, scope) {
 
 const DOC_PREFIX = 'emuplane:documentation'
 const DOC_EVENT = 'emuplane:documentation-changed'
+const DOC_GLOBAL_KEY = 'emuplane:documentation:global'
 
 // The documentation panel at the top of a resource's pages, kept per service: hiding S3's guide
 // leaves ECR's alone. Dismissing the panel and the toggle in Resource preferences share this value.
@@ -209,6 +210,25 @@ export function useResourceDocumentation(service) {
     },
     [key],
   )
+
+  return { shown, setShown }
+}
+
+export function useGlobalDocumentation() {
+  const [shown, setShownState] = useState(
+    () => localStorage.getItem(DOC_GLOBAL_KEY) !== 'off',
+  )
+
+  useEffect(() => {
+    const sync = () => setShownState(localStorage.getItem(DOC_GLOBAL_KEY) !== 'off')
+    window.addEventListener(DOC_EVENT, sync)
+    return () => window.removeEventListener(DOC_EVENT, sync)
+  }, [])
+
+  const setShown = useCallback((next) => {
+    localStorage.setItem(DOC_GLOBAL_KEY, next ? 'on' : 'off')
+    window.dispatchEvent(new Event(DOC_EVENT))
+  }, [])
 
   return { shown, setShown }
 }

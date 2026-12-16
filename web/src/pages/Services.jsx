@@ -7,6 +7,7 @@ import Container from '@cloudscape-design/components/container'
 import ContentLayout from '@cloudscape-design/components/content-layout'
 import Header from '@cloudscape-design/components/header'
 import Link from '@cloudscape-design/components/link'
+import SpaceBetween from '@cloudscape-design/components/space-between'
 import {
   BarChart3,
   Box as BoxIcon,
@@ -34,6 +35,7 @@ import { serviceHref } from '../serviceRoutes'
 import { ServiceIcon } from '../serviceIcons'
 import { groupByCategory, consoleServices } from '../serviceCatalogue'
 import { Shell, loadCatalogue } from '../components/Shell'
+import DocumentationSwitch from '../components/DocumentationSwitch'
 import './services.css'
 
 // All services: one card, three flowing columns, one block per category with a plain alphabetical run of links.
@@ -85,12 +87,15 @@ export default function Services() {
           <Header
             variant="h1"
             actions={
-              <Button
-                iconName="grid-view"
-                onClick={() => navigate('/services/catalogue')}
-              >
-                Service catalogue
-              </Button>
+              <SpaceBetween direction="horizontal" size="xs">
+                <DocumentationSwitch compact />
+                <Button
+                  iconName="grid-view"
+                  onClick={() => navigate('/services/catalogue')}
+                >
+                  Service catalogue
+                </Button>
+              </SpaceBetween>
             }
           >
             All services

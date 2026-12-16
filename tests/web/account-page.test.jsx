@@ -56,6 +56,7 @@ describe('account page', () => {
     expect(screen.getByText('1 Localhost Lane')).toBeTruthy()
     expect(screen.getByText('+10000000000')).toBeTruthy()
     expect(screen.getByText('Active')).toBeTruthy()
+    expect(document.querySelector('.account-grid')).toBeTruthy()
   })
 
   it('edits the name and sends only that field', async () => {
