@@ -101,6 +101,10 @@ def _rest(service, method, path):
 
 
 def _lambda_invoke(params, account, region, call, rest):
+    headers = None
+    invocation = str(params.get("InvocationType") or "").strip()
+    if invocation:
+        headers = {"X-Amz-Invocation-Type": invocation}
     status, text = rest(
         "lambda",
         account,
@@ -108,6 +112,7 @@ def _lambda_invoke(params, account, region, call, rest):
         "POST",
         "/2015-03-31/functions/" + params["FunctionName"] + "/invocations",
         params.get("Payload") or "{}",
+        headers,
     )
     return 200 <= status < 300, status, text
 
@@ -920,7 +925,10 @@ def _lambda_alias(params):
 
 
 def _lambda_url(params):
-    return {"AuthType": str(params.get("AuthType") or "NONE").upper()}
+    body = {"AuthType": str(params.get("AuthType") or "NONE").upper()}
+    if str(params.get("InvokeMode", "")).strip():
+        body["InvokeMode"] = str(params["InvokeMode"]).strip().upper()
+    return body
 
 
 def _lambda_permission(params):
@@ -969,6 +977,12 @@ def _lambda_esm(params):
     batch = _int_param("BatchSize", params)
     if batch is not None:
         body["BatchSize"] = batch
+    window = _int_param("MaximumBatchingWindowInSeconds", params)
+    if window is not None:
+        body["MaximumBatchingWindowInSeconds"] = window
+    enabled = _lambda_bool(params, "Enabled")
+    if enabled is not None:
+        body["Enabled"] = enabled
     return body
 
 
@@ -988,7 +1002,294 @@ def _lambda_layer(params):
     ]
     if runtimes:
         body["CompatibleRuntimes"] = runtimes
+    architectures = [
+        item.strip()
+        for item in str(params.get("CompatibleArchitectures", "")).split(",")
+        if item.strip()
+    ]
+    if architectures:
+        body["CompatibleArchitectures"] = architectures
+    if str(params.get("LicenseInfo", "")).strip():
+        body["LicenseInfo"] = params["LicenseInfo"]
     return body
+
+
+def _lambda_present(params, name):
+    return str(params.get(name, "")).strip() != ""
+
+
+def _lambda_bool(params, name):
+    text = str(params.get(name, "")).strip().lower()
+    if text in ("true", "1", "yes", "on"):
+        return True
+    if text in ("false", "0", "no", "off"):
+        return False
+    return None
+
+
+def _lambda_list(value):
+    return [item.strip() for item in str(value or "").split(",") if item.strip()]
+
+
+def _lambda_query(params, names):
+    sent = {}
+    for name in names:
+        if _lambda_present(params, name):
+            sent[name] = str(params[name]).strip()
+    return urlencode(sent) if sent else ""
+
+
+def _lambda_qualifier_query(params):
+    return _lambda_query(params, ("Qualifier",))
+
+
+def _lambda_revision_query(params):
+    return _lambda_query(params, ("RevisionId",))
+
+
+def _lambda_reverse_query(params, extra=()):
+    return _lambda_query(params, (*extra, "Marker", "MaxItems", "ReverseOrder"))
+
+
+def _lambda_create(params):
+    body = {"FunctionName": str(params["FunctionName"]).strip()}
+    if _lambda_present(params, "Role"):
+        body["Role"] = str(params["Role"]).strip()
+    code = {}
+    if _lambda_present(params, "ZipFile"):
+        code["ZipFile"] = str(params["ZipFile"]).strip()
+    elif _lambda_present(params, "ImageUri"):
+        code["ImageUri"] = str(params["ImageUri"]).strip()
+        body["PackageType"] = "Image"
+    else:
+        raise ValueError("ZipFile or ImageUri is required")
+    body["Code"] = code
+    for name in ("Runtime", "Handler", "Description"):
+        if _lambda_present(params, name):
+            body[name] = str(params[name]).strip()
+    for name in ("MemorySize", "Timeout"):
+        value = _int_param(name, params)
+        if value is not None:
+            body[name] = value
+    if _lambda_present(params, "Architectures"):
+        body["Architectures"] = _lambda_list(params["Architectures"])
+    if "Environment" in params:
+        body["Environment"] = {"Variables": _tag_pairs(params.get("Environment"))}
+    if _lambda_bool(params, "Publish"):
+        body["Publish"] = True
+    if _lambda_bool(params, "Durable"):
+        body["DurableConfig"] = {
+            "Enabled": True,
+            "ExecutionTimeout": _int_param("ExecutionTimeout", params) or 900,
+        }
+    return body
+
+
+def _lambda_update_code(params):
+    body = {}
+    if _lambda_present(params, "ZipFile"):
+        body["ZipFile"] = str(params["ZipFile"]).strip()
+    elif _lambda_present(params, "ImageUri"):
+        body["ImageUri"] = str(params["ImageUri"]).strip()
+    else:
+        raise ValueError("ZipFile or ImageUri is required")
+    if _lambda_present(params, "Architectures"):
+        body["Architectures"] = _lambda_list(params["Architectures"])
+    publish = _lambda_bool(params, "Publish")
+    if publish is not None:
+        body["Publish"] = publish
+    return body
+
+
+def _lambda_update_configuration(params):
+    body = {}
+    if "Description" in params:
+        body["Description"] = str(params.get("Description") or "")
+    for name in ("Runtime", "Handler", "Role"):
+        if _lambda_present(params, name):
+            body[name] = str(params[name]).strip()
+    for name in ("MemorySize", "Timeout"):
+        value = _int_param(name, params)
+        if value is not None:
+            body[name] = value
+    if _lambda_present(params, "EphemeralStorageSize"):
+        body["EphemeralStorage"] = {"Size": _int_param("EphemeralStorageSize", params)}
+    if "Environment" in params:
+        body["Environment"] = {"Variables": _tag_pairs(params.get("Environment"))}
+    if _lambda_present(params, "TracingMode"):
+        body["TracingConfig"] = {"Mode": str(params["TracingMode"]).strip()}
+    logging = {}
+    if _lambda_present(params, "LogFormat"):
+        logging["LogFormat"] = str(params["LogFormat"]).strip()
+    if _lambda_present(params, "LogGroup"):
+        logging["LogGroup"] = str(params["LogGroup"]).strip()
+    if logging:
+        body["LoggingConfig"] = logging
+    if "SubnetIds" in params or "SecurityGroupIds" in params:
+        body["VpcConfig"] = {
+            "SubnetIds": _lambda_list(params.get("SubnetIds")),
+            "SecurityGroupIds": _lambda_list(params.get("SecurityGroupIds")),
+        }
+    if "Layers" in params:
+        body["Layers"] = _lambda_list(params.get("Layers"))
+    if _lambda_present(params, "FileSystemConfigs"):
+        body["FileSystemConfigs"] = json.loads(str(params["FileSystemConfigs"]))
+    if "Durable" in params:
+        body["DurableConfig"] = {
+            "Enabled": bool(_lambda_bool(params, "Durable")),
+            "ExecutionTimeout": _int_param("ExecutionTimeout", params) or 900,
+        }
+    if not body:
+        raise ValueError("no configuration fields to update")
+    return body
+
+
+def _lambda_esm_update(params):
+    body = {}
+    for name in (
+        "BatchSize",
+        "MaximumBatchingWindowInSeconds",
+        "MaximumRetryAttempts",
+        "MaximumRecordAgeInSeconds",
+        "ParallelizationFactor",
+    ):
+        value = _int_param(name, params)
+        if value is not None:
+            body[name] = value
+    enabled = _lambda_bool(params, "Enabled")
+    if enabled is not None:
+        body["Enabled"] = enabled
+    if _lambda_present(params, "FilterCriteria"):
+        body["FilterCriteria"] = json.loads(str(params["FilterCriteria"]))
+    if not body:
+        raise ValueError("at least one event source setting is required")
+    return body
+
+
+def _lambda_event_invoke(params):
+    body = {}
+    for name in ("MaximumRetryAttempts", "MaximumEventAgeInSeconds"):
+        value = _int_param(name, params)
+        if value is not None:
+            body[name] = value
+    destinations = {}
+    for name, key in (
+        ("OnSuccessDestination", "OnSuccess"),
+        ("OnFailureDestination", "OnFailure"),
+    ):
+        if _lambda_present(params, name):
+            destinations[key] = {"Destination": str(params[name]).strip()}
+    if destinations:
+        body["DestinationConfig"] = destinations
+    if not body:
+        raise ValueError("at least one event invoke config setting is required")
+    return body
+
+
+def _lambda_layer_permission(params):
+    body = {
+        "StatementId": params["StatementId"],
+        "Action": str(params.get("Action") or "lambda:GetLayerVersion"),
+        "Principal": str(params.get("Principal") or "*"),
+    }
+    if _lambda_present(params, "OrganizationId"):
+        body["OrganizationId"] = str(params["OrganizationId"]).strip()
+    return body
+
+
+def _lambda_layer_by_arn_query(params):
+    return urlencode({"find": "LayerVersion", "Arn": str(params["Arn"]).strip()})
+
+
+def _lambda_resource_policy(params):
+    if not _lambda_present(params, "Policy"):
+        raise ValueError("Policy is required")
+    body = {"Policy": str(params["Policy"])}
+    if _lambda_present(params, "RevisionId"):
+        body["RevisionId"] = str(params["RevisionId"]).strip()
+    return body
+
+
+def _lambda_code_signing(params):
+    if not _lambda_present(params, "CodeSigningConfigArn"):
+        raise ValueError("CodeSigningConfigArn is required")
+    return {"CodeSigningConfigArn": str(params["CodeSigningConfigArn"]).strip()}
+
+
+def _lambda_recursion(params):
+    value = str(params.get("RecursiveLoop") or "").strip()
+    if value not in ("Allow", "Terminate"):
+        raise ValueError("RecursiveLoop must be Allow or Terminate")
+    return {"RecursiveLoop": value}
+
+
+def _lambda_provisioned(params):
+    value = _int_param("ProvisionedConcurrentExecutions", params)
+    if value is None:
+        raise ValueError("ProvisionedConcurrentExecutions is required")
+    return {"ProvisionedConcurrentExecutions": value}
+
+
+def _lambda_durable_state_query(params):
+    return _lambda_query(params, ("CheckpointToken", "Marker", "MaxItems"))
+
+
+def _lambda_durable_history_query(params):
+    return _lambda_reverse_query(params, ("IncludeExecutionData",))
+
+
+def _lambda_durable_list_query(params):
+    query = _lambda_query(
+        params,
+        ("Qualifier", "Status", "DurableExecutionName", "StartedAfter", "StartedBefore"),
+    )
+    extra = _lambda_query(params, ("ReverseOrder", "Marker", "MaxItems"))
+    return "&".join(part for part in (query, extra) if part)
+
+
+def _lambda_checkpoint(params):
+    text = str(params.get("Updates") or "[]").strip() or "[]"
+    updates = json.loads(text)
+    if not isinstance(updates, list):
+        raise ValueError("Updates must be a JSON array")
+    return {"CheckpointToken": params["CheckpointToken"], "Updates": updates}
+
+
+def _lambda_durable_stop(params):
+    body = {}
+    for name in ("ErrorType", "ErrorMessage"):
+        if _lambda_present(params, name):
+            body[name] = str(params[name]).strip()
+    return body
+
+
+def _lambda_durable_callback_failure(params):
+    body = {}
+    for name in ("ErrorType", "ErrorMessage", "ErrorData"):
+        if _lambda_present(params, name):
+            body[name] = str(params[name]).strip()
+    return body
+
+
+def _lambda_callback_success(params, account, region, call, rest):
+    target = "/2025-12-01/durable-execution-callbacks/{CallbackId}/succeed".format(**params)
+    body = str(params.get("Result") or "")
+    status, text = rest("lambda", account, region, "POST", target, body)
+    return 200 <= status < 300, status, text
+
+
+def _lambda_streaming_invoke(params, account, region, call, rest):
+    target = (
+        "/2015-03-31/functions/"
+        + str(params["FunctionName"])
+        + "/response-streaming-invocations"
+    )
+    status, text = rest(
+        "lambda", account, region, "POST", target, str(params.get("Payload") or "{}")
+    )
+    return 200 <= status < 300, status, text
+
+
 def _put_item(params):
     return {"TableName": params["TableName"], "Item": _attributes(_document(params, "ItemJson"))}
 
@@ -3183,6 +3484,7 @@ CATALOGUE: dict[str, dict] = {
                 "params": [
                     field("FunctionName", "Function name", True),
                     field("Payload", "Payload (JSON)", False, kind="textarea", default="{}"),
+                    field("InvocationType", "Invocation type", False, default="RequestResponse"),
                 ],
                 "run": _lambda_invoke,
             },
@@ -3191,8 +3493,15 @@ CATALOGUE: dict[str, dict] = {
                 "label": "Delete function",
                 "cli": "aws lambda delete-function --function-name <name>",
                 "destructive": True,
-                "params": [field("FunctionName", "Function name", True)],
-                "run": _rest("lambda", "DELETE", "/2015-03-31/functions/{FunctionName}"),
+                "params": [
+                    field("FunctionName", "Function name", True),
+                    field("Qualifier", "Qualifier"),
+                ],
+                "run": _lambda_rest(
+                    "DELETE",
+                    "/2015-03-31/functions/{FunctionName}",
+                    query=_lambda_qualifier_query,
+                ),
             },
             {
                 "id": "list-versions",
@@ -3316,6 +3625,7 @@ CATALOGUE: dict[str, dict] = {
                 "params": [
                     field("FunctionName", "Function name", True),
                     field("AuthType", "Auth type", False, default="NONE"),
+                    field("InvokeMode", "Invoke mode", False, default="BUFFERED"),
                 ],
                 "run": _lambda_rest(
                     "POST", "/2021-10-31/functions/{FunctionName}/url", build=_lambda_url
@@ -3328,6 +3638,7 @@ CATALOGUE: dict[str, dict] = {
                 "params": [
                     field("FunctionName", "Function name", True),
                     field("AuthType", "Auth type", False, default="AWS_IAM"),
+                    field("InvokeMode", "Invoke mode", False, default="BUFFERED"),
                 ],
                 "run": _lambda_rest(
                     "PUT", "/2021-10-31/functions/{FunctionName}/url", build=_lambda_url
@@ -3485,6 +3796,555 @@ CATALOGUE: dict[str, dict] = {
                 "run": _lambda_rest(
                     "GET", "/2015-03-31/functions/{FunctionName}/code-signing-config"
                 ),
+            },
+            {
+                "id": "create-function",
+                "label": "Create function",
+                "cli": "aws lambda create-function --function-name <name> --runtime <runtime> --role <arn> --handler <handler> --zip-file fileb://code.zip",
+                "params": [
+                    field("FunctionName", "Function name", True),
+                    field("Role", "Execution role ARN", True),
+                    field("Runtime", "Runtime", False, placeholder="python3.12"),
+                    field("Handler", "Handler", False, placeholder="index.handler"),
+                    field("ZipFile", "Code zip (base64)", False, kind="textarea"),
+                    field("ImageUri", "Container image URI", False),
+                    field("Description", "Description"),
+                    field("MemorySize", "Memory (MB)", False, kind="number"),
+                    field("Timeout", "Timeout (seconds)", False, kind="number"),
+                    field("Architectures", "Architectures (comma-separated)"),
+                    field("Environment", "Environment variables", False, placeholder="KEY=value, OTHER=value"),
+                    field("Durable", "Durable execution", False, kind="checkbox"),
+                    field("ExecutionTimeout", "Durable execution timeout", False, kind="number"),
+                ],
+                "run": _lambda_rest("POST", "/2015-03-31/functions", build=_lambda_create),
+            },
+            {
+                "id": "update-function-code",
+                "label": "Update function code",
+                "cli": "aws lambda update-function-code --function-name <name> --zip-file fileb://code.zip",
+                "params": [
+                    field("FunctionName", "Function name", True),
+                    field("ZipFile", "Code zip (base64)", False, kind="textarea"),
+                    field("ImageUri", "Container image URI", False),
+                    field("Architectures", "Architectures (comma-separated)"),
+                    field("Publish", "Publish a version", False, kind="checkbox"),
+                ],
+                "run": _lambda_rest(
+                    "PUT", "/2015-03-31/functions/{FunctionName}/code", build=_lambda_update_code
+                ),
+            },
+            {
+                "id": "update-function-configuration",
+                "label": "Update function configuration",
+                "cli": "aws lambda update-function-configuration --function-name <name>",
+                "params": [
+                    field("FunctionName", "Function name", True),
+                    field("Description", "Description"),
+                    field("Runtime", "Runtime"),
+                    field("Handler", "Handler"),
+                    field("Role", "Execution role ARN"),
+                    field("MemorySize", "Memory (MB)", False, kind="number"),
+                    field("Timeout", "Timeout (seconds)", False, kind="number"),
+                    field("EphemeralStorageSize", "Ephemeral storage (MB)", False, kind="number"),
+                    field("Environment", "Environment variables", False, placeholder="KEY=value, OTHER=value"),
+                    field("TracingMode", "X-Ray tracing mode", False, placeholder="PassThrough or Active"),
+                    field("LogFormat", "Log format", False, placeholder="Text or JSON"),
+                    field("LogGroup", "Log group"),
+                    field("SubnetIds", "Subnet IDs (comma-separated)"),
+                    field("SecurityGroupIds", "Security group IDs (comma-separated)"),
+                    field("Layers", "Layer ARNs (comma-separated)"),
+                    field("Durable", "Durable execution", False, kind="checkbox"),
+                    field("ExecutionTimeout", "Durable execution timeout", False, kind="number"),
+                ],
+                "run": _lambda_rest(
+                    "PUT",
+                    "/2015-03-31/functions/{FunctionName}/configuration",
+                    build=_lambda_update_configuration,
+                ),
+            },
+            {
+                "id": "get-alias",
+                "label": "Get alias",
+                "cli": "aws lambda get-alias --function-name <name> --name <alias>",
+                "params": [
+                    field("FunctionName", "Function name", True),
+                    field("Name", "Alias name", True),
+                ],
+                "run": _lambda_rest("GET", "/2015-03-31/functions/{FunctionName}/aliases/{Name}"),
+            },
+            {
+                "id": "get-event-source-mapping",
+                "label": "Get event source mapping",
+                "cli": "aws lambda get-event-source-mapping --uuid <uuid>",
+                "params": [field("UUID", "Mapping UUID", True)],
+                "run": _lambda_rest("GET", "/2015-03-31/event-source-mappings/{UUID}"),
+            },
+            {
+                "id": "update-event-source-mapping",
+                "label": "Update event source mapping",
+                "cli": "aws lambda update-event-source-mapping --uuid <uuid>",
+                "params": [
+                    field("UUID", "Mapping UUID", True),
+                    field("BatchSize", "Batch size", False, kind="number"),
+                    field("MaximumBatchingWindowInSeconds", "Batching window (seconds)", False, kind="number"),
+                    field("Enabled", "Enabled", False, kind="checkbox"),
+                    field("MaximumRetryAttempts", "Maximum retry attempts", False, kind="number"),
+                    field("MaximumRecordAgeInSeconds", "Maximum record age (seconds)", False, kind="number"),
+                    field("ParallelizationFactor", "Parallelization factor", False, kind="number"),
+                    field("FilterCriteria", "Filter criteria (JSON)", False, kind="textarea"),
+                ],
+                "run": _lambda_rest(
+                    "PUT", "/2015-03-31/event-source-mappings/{UUID}", build=_lambda_esm_update
+                ),
+            },
+            {
+                "id": "list-function-urls",
+                "label": "List function URL configs",
+                "cli": "aws lambda list-function-url-configs --function-name <name>",
+                "params": [field("FunctionName", "Function name", True)],
+                "run": _lambda_rest("GET", "/2015-03-31/functions/{FunctionName}/urls"),
+            },
+            {
+                "id": "put-event-invoke-config",
+                "label": "Put event invoke config",
+                "cli": "aws lambda put-function-event-invoke-config --function-name <name>",
+                "params": [
+                    field("FunctionName", "Function name", True),
+                    field("Qualifier", "Qualifier", False, default="$LATEST"),
+                    field("MaximumRetryAttempts", "Maximum retry attempts", False, kind="number"),
+                    field("MaximumEventAgeInSeconds", "Maximum event age (seconds)", False, kind="number"),
+                    field("OnSuccessDestination", "On success destination ARN"),
+                    field("OnFailureDestination", "On failure destination ARN"),
+                ],
+                "run": _lambda_rest(
+                    "PUT",
+                    "/2019-09-25/functions/{FunctionName}/event-invoke-config",
+                    build=_lambda_event_invoke,
+                    query=_lambda_qualifier_query,
+                ),
+            },
+            {
+                "id": "get-event-invoke-config",
+                "label": "Get event invoke config",
+                "cli": "aws lambda get-function-event-invoke-config --function-name <name>",
+                "params": [
+                    field("FunctionName", "Function name", True),
+                    field("Qualifier", "Qualifier"),
+                ],
+                "run": _lambda_rest(
+                    "GET",
+                    "/2019-09-25/functions/{FunctionName}/event-invoke-config",
+                    query=_lambda_qualifier_query,
+                ),
+            },
+            {
+                "id": "update-event-invoke-config",
+                "label": "Update event invoke config",
+                "cli": "aws lambda update-function-event-invoke-config --function-name <name>",
+                "params": [
+                    field("FunctionName", "Function name", True),
+                    field("Qualifier", "Qualifier"),
+                    field("MaximumRetryAttempts", "Maximum retry attempts", False, kind="number"),
+                    field("MaximumEventAgeInSeconds", "Maximum event age (seconds)", False, kind="number"),
+                    field("OnSuccessDestination", "On success destination ARN"),
+                    field("OnFailureDestination", "On failure destination ARN"),
+                ],
+                "run": _lambda_rest(
+                    "POST",
+                    "/2019-09-25/functions/{FunctionName}/event-invoke-config",
+                    build=_lambda_event_invoke,
+                    query=_lambda_qualifier_query,
+                ),
+            },
+            {
+                "id": "delete-event-invoke-config",
+                "label": "Delete event invoke config",
+                "cli": "aws lambda delete-function-event-invoke-config --function-name <name>",
+                "destructive": True,
+                "params": [
+                    field("FunctionName", "Function name", True),
+                    field("Qualifier", "Qualifier"),
+                ],
+                "run": _lambda_rest(
+                    "DELETE",
+                    "/2019-09-25/functions/{FunctionName}/event-invoke-config",
+                    query=_lambda_qualifier_query,
+                ),
+            },
+            {
+                "id": "list-event-invoke-configs",
+                "label": "List event invoke configs",
+                "cli": "aws lambda list-function-event-invoke-configs --function-name <name>",
+                "params": [
+                    field("FunctionName", "Function name", True),
+                    field("Marker", "Marker"),
+                    field("MaxItems", "Max items", False, kind="number"),
+                ],
+                "run": _lambda_rest(
+                    "GET",
+                    "/2019-09-25/functions/{FunctionName}/event-invoke-config/list",
+                    query=lambda p: _lambda_query(p, ("Marker", "MaxItems")),
+                ),
+            },
+            {
+                "id": "get-layer-version",
+                "label": "Get layer version",
+                "cli": "aws lambda get-layer-version --layer-name <name> --version-number <n>",
+                "params": [
+                    field("LayerName", "Layer name", True),
+                    field("VersionNumber", "Version number", True),
+                ],
+                "run": _lambda_rest(
+                    "GET", "/2015-03-31/layers/{LayerName}/versions/{VersionNumber}"
+                ),
+            },
+            {
+                "id": "get-layer-version-by-arn",
+                "label": "Get layer version by ARN",
+                "cli": "aws lambda get-layer-version-by-arn --arn <layer-version-arn>",
+                "params": [field("Arn", "Layer version ARN", True)],
+                "run": _lambda_rest(
+                    "GET", "/2015-03-31/layers", query=_lambda_layer_by_arn_query
+                ),
+            },
+            {
+                "id": "delete-layer-version",
+                "label": "Delete layer version",
+                "cli": "aws lambda delete-layer-version --layer-name <name> --version-number <n>",
+                "destructive": True,
+                "params": [
+                    field("LayerName", "Layer name", True),
+                    field("VersionNumber", "Version number", True),
+                ],
+                "run": _lambda_rest(
+                    "DELETE", "/2015-03-31/layers/{LayerName}/versions/{VersionNumber}"
+                ),
+            },
+            {
+                "id": "add-layer-version-permission",
+                "label": "Add layer version permission",
+                "cli": "aws lambda add-layer-version-permission --layer-name <name> --version-number <n> --statement-id <id> --action lambda:GetLayerVersion --principal <p>",
+                "params": [
+                    field("LayerName", "Layer name", True),
+                    field("VersionNumber", "Version number", True),
+                    field("StatementId", "Statement ID", True),
+                    field("Action", "Action", False, default="lambda:GetLayerVersion"),
+                    field("Principal", "Principal", True, default="*"),
+                    field("OrganizationId", "Organization ID"),
+                    field("RevisionId", "Revision ID"),
+                ],
+                "run": _lambda_rest(
+                    "POST",
+                    "/2015-03-31/layers/{LayerName}/versions/{VersionNumber}/policy",
+                    build=_lambda_layer_permission,
+                    query=_lambda_revision_query,
+                ),
+            },
+            {
+                "id": "remove-layer-version-permission",
+                "label": "Remove layer version permission",
+                "cli": "aws lambda remove-layer-version-permission --layer-name <name> --version-number <n> --statement-id <id>",
+                "destructive": True,
+                "params": [
+                    field("LayerName", "Layer name", True),
+                    field("VersionNumber", "Version number", True),
+                    field("StatementId", "Statement ID", True),
+                    field("RevisionId", "Revision ID"),
+                ],
+                "run": _lambda_rest(
+                    "DELETE",
+                    "/2015-03-31/layers/{LayerName}/versions/{VersionNumber}/policy/{StatementId}",
+                    query=_lambda_revision_query,
+                ),
+            },
+            {
+                "id": "get-layer-version-policy",
+                "label": "Get layer version policy",
+                "cli": "aws lambda get-layer-version-policy --layer-name <name> --version-number <n>",
+                "params": [
+                    field("LayerName", "Layer name", True),
+                    field("VersionNumber", "Version number", True),
+                ],
+                "run": _lambda_rest(
+                    "GET",
+                    "/2015-03-31/layers/{LayerName}/versions/{VersionNumber}/policy",
+                ),
+            },
+            {
+                "id": "checkpoint-durable-execution",
+                "label": "Checkpoint durable execution",
+                "cli": "aws lambda checkpoint-durable-execution --durable-execution-arn <arn> --checkpoint-token <token>",
+                "params": [
+                    field("DurableExecutionArn", "Durable execution ARN", True),
+                    field("CheckpointToken", "Checkpoint token", True),
+                    field("Updates", "Operation updates (JSON array)", False, kind="textarea", default="[]"),
+                ],
+                "run": _lambda_rest(
+                    "POST",
+                    "/2025-12-01/durable-executions/{DurableExecutionArn}/checkpoint",
+                    build=_lambda_checkpoint,
+                ),
+            },
+            {
+                "id": "get-durable-execution",
+                "label": "Get durable execution",
+                "cli": "aws lambda get-durable-execution --durable-execution-arn <arn>",
+                "params": [field("DurableExecutionArn", "Durable execution ARN", True)],
+                "run": _lambda_rest(
+                    "GET", "/2025-12-01/durable-executions/{DurableExecutionArn}"
+                ),
+            },
+            {
+                "id": "get-durable-execution-state",
+                "label": "Get durable execution state",
+                "cli": "aws lambda get-durable-execution-state --durable-execution-arn <arn> --checkpoint-token <token>",
+                "params": [
+                    field("DurableExecutionArn", "Durable execution ARN", True),
+                    field("CheckpointToken", "Checkpoint token", True),
+                    field("Marker", "Marker"),
+                    field("MaxItems", "Max items", False, kind="number"),
+                ],
+                "run": _lambda_rest(
+                    "GET",
+                    "/2025-12-01/durable-executions/{DurableExecutionArn}/state",
+                    query=_lambda_durable_state_query,
+                ),
+            },
+            {
+                "id": "get-durable-execution-history",
+                "label": "Get durable execution history",
+                "cli": "aws lambda get-durable-execution-history --durable-execution-arn <arn>",
+                "params": [
+                    field("DurableExecutionArn", "Durable execution ARN", True),
+                    field("IncludeExecutionData", "Include execution data", False, kind="checkbox"),
+                    field("Marker", "Marker"),
+                    field("MaxItems", "Max items", False, kind="number"),
+                    field("ReverseOrder", "Reverse order", False, kind="checkbox"),
+                ],
+                "run": _lambda_rest(
+                    "GET",
+                    "/2025-12-01/durable-executions/{DurableExecutionArn}/history",
+                    query=_lambda_durable_history_query,
+                ),
+            },
+            {
+                "id": "list-durable-executions",
+                "label": "List durable executions",
+                "cli": "aws lambda list-durable-executions-by-function --function-name <name>",
+                "params": [
+                    field("FunctionName", "Function name", True),
+                    field("Qualifier", "Qualifier", False, default="$LATEST"),
+                    field("Status", "Status"),
+                    field("DurableExecutionName", "Durable execution name"),
+                    field("StartedAfter", "Started after"),
+                    field("StartedBefore", "Started before"),
+                    field("ReverseOrder", "Reverse order", False, kind="checkbox"),
+                    field("Marker", "Marker"),
+                    field("MaxItems", "Max items", False, kind="number"),
+                ],
+                "run": _lambda_rest(
+                    "GET",
+                    "/2025-12-01/functions/{FunctionName}/durable-executions",
+                    query=_lambda_durable_list_query,
+                ),
+            },
+            {
+                "id": "stop-durable-execution",
+                "label": "Stop durable execution",
+                "cli": "aws lambda stop-durable-execution --durable-execution-arn <arn>",
+                "destructive": True,
+                "params": [
+                    field("DurableExecutionArn", "Durable execution ARN", True),
+                    field("ErrorType", "Error type"),
+                    field("ErrorMessage", "Error message"),
+                ],
+                "run": _lambda_rest(
+                    "POST",
+                    "/2025-12-01/durable-executions/{DurableExecutionArn}/stop",
+                    build=_lambda_durable_stop,
+                ),
+            },
+            {
+                "id": "send-durable-callback-success",
+                "label": "Send durable callback success",
+                "cli": "aws lambda send-durable-execution-callback-success --callback-id <id>",
+                "params": [
+                    field("CallbackId", "Callback ID", True),
+                    field("Result", "Result", False, kind="textarea"),
+                ],
+                "run": _lambda_callback_success,
+            },
+            {
+                "id": "send-durable-callback-failure",
+                "label": "Send durable callback failure",
+                "cli": "aws lambda send-durable-execution-callback-failure --callback-id <id>",
+                "params": [
+                    field("CallbackId", "Callback ID", True),
+                    field("ErrorType", "Error type"),
+                    field("ErrorMessage", "Error message"),
+                    field("ErrorData", "Error data"),
+                ],
+                "run": _lambda_rest(
+                    "POST",
+                    "/2025-12-01/durable-execution-callbacks/{CallbackId}/fail",
+                    build=_lambda_durable_callback_failure,
+                ),
+            },
+            {
+                "id": "send-durable-callback-heartbeat",
+                "label": "Send durable callback heartbeat",
+                "cli": "aws lambda send-durable-execution-callback-heartbeat --callback-id <id>",
+                "params": [field("CallbackId", "Callback ID", True)],
+                "run": _lambda_rest(
+                    "POST",
+                    "/2025-12-01/durable-execution-callbacks/{CallbackId}/heartbeat",
+                ),
+            },
+            {
+                "id": "get-account-settings",
+                "label": "Get account settings",
+                "cli": "aws lambda get-account-settings",
+                "params": [],
+                "run": _rest("lambda", "GET", "/2016-08-19/account-settings"),
+            },
+            {
+                "id": "get-resource-policy",
+                "label": "Get resource policy",
+                "cli": "aws lambda get-resource-policy --resource-arn <arn>",
+                "params": [field("ResourceArn", "Resource ARN", True)],
+                "run": _rest("lambda", "GET", "/2026-07-09/resource-policy/{ResourceArn}"),
+            },
+            {
+                "id": "put-resource-policy",
+                "label": "Put resource policy",
+                "cli": "aws lambda put-resource-policy --resource-arn <arn> --policy <json>",
+                "params": [
+                    field("ResourceArn", "Resource ARN", True),
+                    field("Policy", "Policy document (JSON)", True, kind="textarea"),
+                    field("RevisionId", "Revision ID"),
+                ],
+                "run": _lambda_rest(
+                    "PUT",
+                    "/2026-07-09/resource-policy/{ResourceArn}",
+                    build=_lambda_resource_policy,
+                ),
+            },
+            {
+                "id": "delete-resource-policy",
+                "label": "Delete resource policy",
+                "cli": "aws lambda delete-resource-policy --resource-arn <arn>",
+                "destructive": True,
+                "params": [
+                    field("ResourceArn", "Resource ARN", True),
+                    field("RevisionId", "Revision ID"),
+                ],
+                "run": _lambda_rest(
+                    "DELETE",
+                    "/2026-07-09/resource-policy/{ResourceArn}",
+                    query=_lambda_revision_query,
+                ),
+            },
+            {
+                "id": "put-code-signing-config",
+                "label": "Attach code signing config",
+                "cli": "aws lambda put-function-code-signing-config --function-name <name> --code-signing-config-arn <arn>",
+                "params": [
+                    field("FunctionName", "Function name", True),
+                    field("CodeSigningConfigArn", "Code signing config ARN", True),
+                ],
+                "run": _lambda_rest(
+                    "PUT",
+                    "/2020-06-30/functions/{FunctionName}/code-signing-config",
+                    build=_lambda_code_signing,
+                ),
+            },
+            {
+                "id": "delete-code-signing-config",
+                "label": "Detach code signing config",
+                "cli": "aws lambda delete-function-code-signing-config --function-name <name>",
+                "destructive": True,
+                "params": [field("FunctionName", "Function name", True)],
+                "run": _lambda_rest(
+                    "DELETE", "/2020-06-30/functions/{FunctionName}/code-signing-config"
+                ),
+            },
+            {
+                "id": "get-recursion-config",
+                "label": "Get recursion config",
+                "cli": "aws lambda get-function-recursion-config --function-name <name>",
+                "params": [field("FunctionName", "Function name", True)],
+                "run": _lambda_rest(
+                    "GET", "/2024-08-31/functions/{FunctionName}/recursion-config"
+                ),
+            },
+            {
+                "id": "put-recursion-config",
+                "label": "Put recursion config",
+                "cli": "aws lambda put-function-recursion-config --function-name <name> --recursive-loop Terminate",
+                "params": [
+                    field("FunctionName", "Function name", True),
+                    field("RecursiveLoop", "Recursive loop", True, default="Terminate"),
+                ],
+                "run": _lambda_rest(
+                    "PUT",
+                    "/2024-08-31/functions/{FunctionName}/recursion-config",
+                    build=_lambda_recursion,
+                ),
+            },
+            {
+                "id": "get-provisioned-concurrency",
+                "label": "Get provisioned concurrency",
+                "cli": "aws lambda get-provisioned-concurrency-config --function-name <name> --qualifier <qualifier>",
+                "params": [
+                    field("FunctionName", "Function name", True),
+                    field("Qualifier", "Qualifier", False, default="$LATEST"),
+                ],
+                "run": _lambda_rest(
+                    "GET",
+                    "/2019-09-30/functions/{FunctionName}/provisioned-concurrency",
+                    query=_lambda_qualifier_query,
+                ),
+            },
+            {
+                "id": "put-provisioned-concurrency",
+                "label": "Put provisioned concurrency",
+                "cli": "aws lambda put-provisioned-concurrency-config --function-name <name> --qualifier <qualifier> --provisioned-concurrent-executions <n>",
+                "params": [
+                    field("FunctionName", "Function name", True),
+                    field("Qualifier", "Qualifier", False, default="$LATEST"),
+                    field("ProvisionedConcurrentExecutions", "Provisioned concurrency", True, kind="number"),
+                ],
+                "run": _lambda_rest(
+                    "PUT",
+                    "/2019-09-30/functions/{FunctionName}/provisioned-concurrency",
+                    build=_lambda_provisioned,
+                    query=_lambda_qualifier_query,
+                ),
+            },
+            {
+                "id": "delete-provisioned-concurrency",
+                "label": "Delete provisioned concurrency",
+                "cli": "aws lambda delete-provisioned-concurrency-config --function-name <name> --qualifier <qualifier>",
+                "destructive": True,
+                "params": [
+                    field("FunctionName", "Function name", True),
+                    field("Qualifier", "Qualifier", False, default="$LATEST"),
+                ],
+                "run": _lambda_rest(
+                    "DELETE",
+                    "/2019-09-30/functions/{FunctionName}/provisioned-concurrency",
+                    query=_lambda_qualifier_query,
+                ),
+            },
+            {
+                "id": "invoke-with-response-stream",
+                "label": "Invoke with response stream",
+                "cli": "aws lambda invoke-with-response-stream --function-name <name> --payload '<json>' out.json",
+                "params": [
+                    field("FunctionName", "Function name", True),
+                    field("Payload", "Payload (JSON)", False, kind="textarea", default="{}"),
+                ],
+                "run": _lambda_streaming_invoke,
             },
         ],
     },

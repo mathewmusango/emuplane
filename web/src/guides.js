@@ -45,6 +45,7 @@ const ANCHOR = {
   elasticache: '#elasticache',
   iam: '#iam',
   monitoring: '#cloudwatch-metrics',
+  lambda: '#lambda',
 }
 
 /** A service's guide, or `null` when the path is not a resource page. */

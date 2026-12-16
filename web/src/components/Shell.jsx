@@ -176,6 +176,11 @@ export function Shell({ activeHref, breadcrumbs = [], children }) {
       if (location.pathname.startsWith('/monitoring/dashboards')) return '/monitoring/dashboards'
       return '/monitoring/home'
     }
+    if (serviceHome === 'lambda') {
+      if (location.pathname.startsWith('/lambda/layers')) return '/lambda/layers'
+      if (location.pathname === '/lambda/create') return '/lambda/create'
+      return serviceBase
+    }
     if (serviceHome === 'iam') {
       if (activeHref) return activeHref
       const section = location.pathname.split('/').filter(Boolean)[1] || 'dashboard'
@@ -273,6 +278,27 @@ export function Shell({ activeHref, breadcrumbs = [], children }) {
             { type: 'link', text: 'Alarms', href: '/monitoring/alarms' },
             { type: 'link', text: 'Dashboards', href: '/monitoring/dashboards' },
           ],
+        },
+        { type: 'divider' },
+        { type: 'link', text: 'All services', href: '/services' },
+        { type: 'divider' },
+        ...accountItems(),
+      ]
+    }
+    if (serviceHome === 'lambda') {
+      return [
+        {
+          type: 'section',
+          text: 'Functions',
+          items: [
+            { type: 'link', text: 'Functions', href: serviceBase },
+            { type: 'link', text: 'Create function', href: '/lambda/create' },
+          ],
+        },
+        {
+          type: 'section',
+          text: 'Event function resources',
+          items: [{ type: 'link', text: 'Layers', href: '/lambda/layers' }],
         },
         { type: 'divider' },
         { type: 'link', text: 'All services', href: '/services' },

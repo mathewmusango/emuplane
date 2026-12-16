@@ -1012,3 +1012,106 @@ def test_delete_resource_policy_removes_the_policy_it_stored(s3_endpoint):
     status, text = call(s3_endpoint, "GET", f"/2026-07-09/resource-policy/{arn}")
     assert status == 404, text[:300]
     assert "ResourceNotFound" in text
+
+
+# --- Emulator extras beyond the advertised README row ------------------------
+
+
+def test_get_account_settings_reports_the_account_limits(s3_endpoint):
+    requires("lambda", "GetAccountSettings")
+    answer = json.loads(ok(s3_endpoint, "GET", "/2016-08-19/account-settings"))
+    assert answer["AccountLimit"]["TotalCodeSize"] > 0
+    assert "FunctionCount" in answer["AccountUsage"]
+
+
+def test_put_and_delete_function_code_signing_config(s3_endpoint):
+    requires("lambda", "PutFunctionCodeSigningConfig")
+    name = create(s3_endpoint, "ops-lambda-signing-config")
+    arn = f"arn:aws:lambda:{REGION}:{ACCOUNT}:code-signing-config:csc-ops"
+    answer = json.loads(
+        ok(
+            s3_endpoint,
+            "PUT",
+            f"/2020-06-30/functions/{name}/code-signing-config",
+            json.dumps({"CodeSigningConfigArn": arn}),
+        )
+    )
+    assert answer["CodeSigningConfigArn"] == arn
+    answer = json.loads(
+        ok(s3_endpoint, "GET", f"/2020-06-30/functions/{name}/code-signing-config")
+    )
+    assert answer["CodeSigningConfigArn"] == arn
+    ok(s3_endpoint, "DELETE", f"/2020-06-30/functions/{name}/code-signing-config")
+    answer = json.loads(
+        ok(s3_endpoint, "GET", f"/2020-06-30/functions/{name}/code-signing-config")
+    )
+    assert answer["CodeSigningConfigArn"] == ""
+
+
+def test_recursion_config_round_trips(s3_endpoint):
+    requires("lambda", "PutFunctionRecursionConfig")
+    name = create(s3_endpoint, "ops-lambda-recursion-config")
+    answer = json.loads(
+        ok(s3_endpoint, "GET", f"/2024-08-31/functions/{name}/recursion-config")
+    )
+    assert answer["RecursiveLoop"] == "Terminate"
+    ok(
+        s3_endpoint,
+        "PUT",
+        f"/2024-08-31/functions/{name}/recursion-config",
+        json.dumps({"RecursiveLoop": "Allow"}),
+    )
+    answer = json.loads(
+        ok(s3_endpoint, "GET", f"/2024-08-31/functions/{name}/recursion-config")
+    )
+    assert answer["RecursiveLoop"] == "Allow"
+
+
+def test_provisioned_concurrency_round_trips(s3_endpoint):
+    requires("lambda", "PutProvisionedConcurrencyConfig")
+    name = create(s3_endpoint, "ops-lambda-provisioned-config")
+    query = urlencode({"Qualifier": "$LATEST"})
+    answer = json.loads(
+        ok(
+            s3_endpoint,
+            "PUT",
+            f"/2019-09-30/functions/{name}/provisioned-concurrency?{query}",
+            json.dumps({"ProvisionedConcurrentExecutions": 2}),
+        )
+    )
+    assert answer["RequestedProvisionedConcurrentExecutions"] == 2
+    answer = json.loads(
+        ok(
+            s3_endpoint,
+            "GET",
+            f"/2019-09-30/functions/{name}/provisioned-concurrency?{query}",
+        )
+    )
+    assert answer["Status"] == "READY"
+    ok(
+        s3_endpoint,
+        "DELETE",
+        f"/2019-09-30/functions/{name}/provisioned-concurrency?{query}",
+    )
+    status, text = call(
+        s3_endpoint,
+        "GET",
+        f"/2019-09-30/functions/{name}/provisioned-concurrency?{query}",
+    )
+    assert status == 404, text[:300]
+
+
+def test_invoke_with_response_stream_frames_the_response(s3_endpoint):
+    requires("lambda", "InvokeWithResponseStream")
+    name = create(s3_endpoint, "ops-lambda-response-stream")
+    status, headers, body = signed.request_bytes(
+        s3_endpoint,
+        "lambda",
+        ACCOUNT,
+        REGION,
+        "POST",
+        f"/2015-03-31/functions/{name}/response-streaming-invocations",
+        json.dumps({"value": "streamed"}),
+    )
+    assert status == 200, body[:300]
+    assert b"PayloadChunk" in body or b"\x00" in body
