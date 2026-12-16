@@ -16,8 +16,9 @@
     "",
     "The emulator also implements `GetFunctionCodeSigningConfig`, which its README",
     "row does not advertise: the console reads it for the Configuration tab's",
-    "code-signing value, `get-code-signing-config` is the 31st console action, and",
-    "`tests/control/test_lambda_console.py` covers it. The emulator has no",
+    "code-signing value, `get-code-signing-config` is an extra console action, and",
+    "`tests/control/test_lambda_console.py` covers it; the row below the table names",
+    "it without inflating the advertised-operation counts. The emulator has no",
     "runtime-management configuration operation, so the console offers none."
   ],
   "action_operations": {
@@ -147,6 +148,17 @@
     "ListLayerVersions": "Lambda page › Layers › Layer versions",
     "PublishLayerVersion": "Lambda page › Layers › Publish layer version"
   },
+  "extra_actions": [
+    "get-code-signing-config"
+  ],
+  "extra_operations": [
+    {
+      "name": "GetFunctionCodeSigningConfig",
+      "action": "get-code-signing-config",
+      "gui": "Lambda page › Function › Configuration",
+      "test": "tests/control/test_lambda_console.py"
+    }
+  ],
   "not_console": {
     "CreateFunction": "not a console action",
     "UpdateFunctionCode": "not a console action",

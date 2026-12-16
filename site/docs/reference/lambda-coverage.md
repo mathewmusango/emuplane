@@ -35,7 +35,7 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 *Part of the [coverage map](../coverage/index.md).*
 
 - Operations upstream advertises: **57**
-- Console actions (`/api/exec`, the create page): **31**
+- Console actions (`/api/exec`, the create page): **30** (plus `get-code-signing-config`)
 - Operations with an emuplane test: **57**
 - Operations blocked on a dependant: **0**
 - Operations shown in the console: **30**
@@ -44,7 +44,7 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 - Operations with no emuplane test: **0**
 - **Coverage journey**: GUI 🟢 Complete (30/30) · CLI 🟢 Complete (57/57)
 
-- Group: **Core** · operations: **57** · Console actions: **31**
+- Group: **Core** · operations: **57** · Console actions: **30**
 
 
 
@@ -112,5 +112,12 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 | `SendDurableExecutionCallbackSuccess` | N/A | not a console action | tests/control/test_lambda_operations.py |
 | `SendDurableExecutionCallbackFailure` | N/A | not a console action | tests/control/test_lambda_operations.py |
 | `SendDurableExecutionCallbackHeartbeat` | N/A | not a console action | tests/control/test_lambda_operations.py |
+
+
+### Implemented beyond the advertised row
+
+| Operation | Console action | Shown in the console | Emuplane test |
+| --- | --- | --- | --- |
+| `GetFunctionCodeSigningConfig` | get-code-signing-config | Lambda page › Function › Configuration | tests/control/test_lambda_console.py |
 
 <!-- coverage:end -->
