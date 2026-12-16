@@ -23,5 +23,19 @@
     "UpdateCertificateOptions": "tests/control/test_acm_operations.py",
     "RenewCertificate": "tests/control/test_acm_operations.py",
     "ResendValidationEmail": "tests/control/test_acm_operations.py"
+  },
+  "not_console": {
+    "RequestCertificate": "not a console action (certificates are requested and managed from a client)",
+    "DescribeCertificate": "not a console action (certificates are requested and managed from a client)",
+    "ListCertificates": "not a console action (certificates are requested and managed from a client)",
+    "DeleteCertificate": "not a console action (certificates are requested and managed from a client)",
+    "GetCertificate": "not a console action (certificates are requested and managed from a client)",
+    "ImportCertificate": "not a console action (certificates are requested and managed from a client)",
+    "AddTagsToCertificate": "not a console action (certificates are requested and managed from a client)",
+    "RemoveTagsFromCertificate": "not a console action (certificates are requested and managed from a client)",
+    "ListTagsForCertificate": "not a console action (certificates are requested and managed from a client)",
+    "UpdateCertificateOptions": "not a console action (certificates are requested and managed from a client)",
+    "RenewCertificate": "not a console action (certificates are requested and managed from a client)",
+    "ResendValidationEmail": "not a console action (certificates are requested and managed from a client)"
   }
 }

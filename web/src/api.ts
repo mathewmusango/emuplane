@@ -219,7 +219,7 @@ export const api = {
     ),
   enrolUserMfa: (
     username: string,
-    payload: { account: string; serial: string; seed: string; code: string },
+    payload: { account: string; serial: string; seed: string; code: string; code2?: string },
   ) =>
     request<{ ok: boolean; serial: string }>(
       `/api/users/${encodeURIComponent(username)}/mfa/enrol`,

@@ -2,8 +2,30 @@ body {
   margin: 0;
 }
 
+html,
+body,
+#root {
+  max-width: 100%;
+}
+
+html,
+body {
+  overflow-x: clip;
+}
+
 .mono {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* ARNs, IDs and long keys wrap inside cells instead of painting over the next column. */
+table td,
+table th {
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .result-body {
@@ -11,6 +33,7 @@ body {
   overflow: auto;
   white-space: pre-wrap;
   word-break: break-word;
+  overflow-wrap: anywhere;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 12px;
   margin: 0;
@@ -128,6 +151,26 @@ summary {
   color: inherit;
 }
 
+/* CloudWatch dashboards render as a two-column grid of widget cards. */
+.dashboard-widgets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .dashboard-widgets {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* PartiQL-style long values wrap rather than overflowing a card. */
+pre,
+.mono {
+  overflow-wrap: anywhere;
+}
+
 /* The console's own controls (not Cloudscape's) share one visible focus ring. */
 .topbar__menu button:focus-visible,
 .topbar__suggestions button:focus-visible,
@@ -209,8 +252,8 @@ summary {
 }
 
 .home-links img {
-  width: 1.15rem;
-  height: 1.15rem;
+  width: calc(1.15rem * var(--emu-icon-scale, 1.12));
+  height: calc(1.15rem * var(--emu-icon-scale, 1.12));
   flex: 0 0 auto;
 }
 
@@ -220,7 +263,193 @@ summary {
   }
 }
 
-/* The console bar is fixed, so the layout is pushed down by exactly its height. Doing this here rather than through AppLayout's `headerSelector` keeps the offset predictable — the selector measured the bar but the page title still slid underneath it. */
+/* The console bar is fixed, so the layout is pushed down by exactly its height. AppLayout measures
+   the same element through headerSelector, so sticky panels, drawers and the breadcrumb offset stop
+   at the bar rather than sliding underneath it. */
 .console-offset {
-  padding-block-start: var(--topbar-h, 3.25rem);
+  padding-block-start: var(--topbar-h, 3.5rem);
+  max-width: 100%;
+}
+
+.console-layout {
+  min-width: 0;
+}
+
+.console-layout main {
+  min-width: 0;
+}
+
+.console-layout [class*='awsui_breadcrumbs_'] {
+  position: sticky;
+  inset-block-start: var(--topbar-h, 3.5rem);
+  z-index: 840;
+  background: var(--emu-page-bg);
+}
+
+.console-layout [class*='disable-body-scroll'] [class*='awsui_breadcrumbs_'] {
+  inset-block-start: 0;
+}
+
+.console-layout [class*='navigation-container'] {
+  background: var(--emu-surface);
+}
+
+.side-nav {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.side-nav-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.side-nav-icon svg {
+  width: calc(18px * var(--emu-icon-scale, 1.12));
+  height: calc(18px * var(--emu-icon-scale, 1.12));
+}
+
+.side-nav[class*='root--collapsed'] {
+  align-items: center;
+  padding-inline: 0.3rem;
+}
+
+.console-layout--collapsed [class*='navigation-container'] nav [class*='content-container'] {
+  padding-block-start: 2.65rem;
+}
+
+.console-layout--collapsed [class*='hide-navigation'] {
+  inset-inline-end: auto !important;
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+}
+
+.console-layout--collapsed [class*='hide-navigation'] button svg {
+  transform: rotate(180deg);
+}
+
+.page-enter {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.page-enter > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* IAM dashboard: the recommendations span the available width, with the account card beside them. */
+.iam-dashboard {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: start;
+  max-width: 1280px;
+}
+
+.iam-dashboard__counts {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 900px) {
+  .iam-dashboard {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .iam-dashboard__counts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.account-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+.account-grid > * {
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .account-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.doc-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--emu-ink);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.doc-switch__track {
+  position: relative;
+  display: inline-block;
+  width: 2.4rem;
+  height: 1.35rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--emu-ink) 18%, transparent);
+  transition: background-color 0.18s var(--emu-ease);
+}
+
+.doc-switch__thumb {
+  position: absolute;
+  top: 0.15rem;
+  left: 0.15rem;
+  width: 1.05rem;
+  height: 1.05rem;
+  border-radius: 50%;
+  background: var(--emu-surface);
+  box-shadow: 0 1px 3px rgba(11, 27, 63, 0.25);
+  transition: transform 0.18s var(--emu-ease);
+}
+
+.doc-switch.is-on .doc-switch__track {
+  background: #ff8a1f;
+}
+
+.doc-switch.is-on .doc-switch__thumb {
+  transform: translateX(1.05rem);
+}
+
+.doc-switch--compact .doc-switch__track {
+  width: 2.1rem;
+  height: 1.2rem;
+}
+
+.doc-switch--compact .doc-switch__thumb {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.doc-switch--compact.is-on .doc-switch__thumb {
+  transform: translateX(0.9rem);
+}
+
+.topbar__menu .doc-switch {
+  display: inline-flex;
+  width: auto;
+  padding: 0;
+  text-align: start;
+}
+
+.topbar__menu .doc-switch:hover {
+  background: none;
+}
+
+.doc-switch:focus-visible {
+  outline: 2px solid var(--emu-accent-text);
+  outline-offset: 2px;
 }

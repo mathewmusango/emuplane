@@ -18,6 +18,7 @@ import { api } from '../api'
 import { useSession } from '../context'
 import { regionName } from '../regionNames'
 import { Shell } from '../components/Shell'
+import { ResourceSelect, useBrowseRows, vpcOptions } from '../components/ResourcePicker'
 
 // Block Public Access, in the console's own wording.
 const PUBLIC_ACCESS = [
@@ -51,6 +52,8 @@ export default function CreateAccessPoint() {
   const [origin, setOrigin] = useState('Internet')
   const [vpcId, setVpcId] = useState('')
   const [publicAccess, setPublicAccess] = useState(allPublic(true))
+  const ec2Rows = useBrowseRows('ec2', region)
+  const vpcs = vpcOptions(ec2Rows)
   const [blockAll, setBlockAll] = useState(true)
   const [policy, setPolicy] = useState('')
   const [busy, setBusy] = useState(false)
@@ -206,16 +209,15 @@ export default function CreateAccessPoint() {
                   ]}
                 />
                 {origin === 'VPC' && (
-                  <FormField
+                  <ResourceSelect
                     label="VPC ID"
-                    description="The VPC the endpoint lives in, as `vpc-` and 8 to 17 hex digits."
-                  >
-                    <Input
-                      value={vpcId}
-                      onChange={({ detail }) => setVpcId(detail.value)}
-                      placeholder="vpc-0123456789abcdef0"
-                    />
-                  </FormField>
+                    value={vpcId}
+                    onChange={setVpcId}
+                    options={vpcs}
+                    placeholder="Choose a VPC"
+                    description="The VPC the endpoint lives in."
+                    empty="No VPCs exist in this account and Region."
+                  />
                 )}
               </SpaceBetween>
             </Container>

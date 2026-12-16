@@ -19,7 +19,7 @@ registries and the control planes that manage them.
 | CodeBuild | 🔴 Not started | 🔴 Not started | 11 | 11 | 0 | [codebuild-coverage](../../reference/codebuild-coverage.md) |
 | Cognito | 🔴 Not started | 🟡 In progress | 104 | 104 | 0 | [cognito-coverage](../../reference/cognito-coverage.md) |
 | DocumentDB | 🔴 Not started | 🔴 Not started | 15 | 15 | 0 | [documentdb-coverage](../../reference/documentdb-coverage.md) |
-| EBS | 🔴 Not started | 🔴 Not started | 17 | 17 | 0 | [ebs-coverage](../../reference/ebs-coverage.md) |
+| EBS | 🟢 Complete | 🟢 Complete | 17 | 17 | 0 | [ebs-coverage](../../reference/ebs-coverage.md) |
 | EC2 | 🔴 Not started | 🟢 Complete | 180 | 178 | 2 | [ec2-coverage](../../reference/ec2-coverage.md) |
 | ECR | 🟢 Complete | 🟢 Complete | 26 | 26 | 0 | [ecr-coverage](../../reference/ecr-coverage.md) |
 | ECS | 🔴 Not started | 🔴 Not started | 47 | 47 | 0 | [ecs-coverage](../../reference/ecs-coverage.md) |
@@ -38,10 +38,10 @@ registries and the control planes that manage them.
 | Organizations | 🔴 Not started | 🔴 Not started | 28 | 28 | 0 | [organizations-coverage](../../reference/organizations-coverage.md) |
 | RDS | 🔴 Not started | 🔴 Not started | 66 | 66 | 0 | [rds-coverage](../../reference/rds-coverage.md) |
 | RDS Data API | 🔴 Not started | 🔴 Not started | 5 | 5 | 0 | [rds-data-api-coverage](../../reference/rds-data-api-coverage.md) |
-| Route53 | 🔴 Not started | 🔴 Not started | 19 | 19 | 0 | [route53-coverage](../../reference/route53-coverage.md) |
-| S3 Files | 🟡 In progress | 🟡 In progress | 21 | 21 | 0 | [s3-files-coverage](../../reference/s3-files-coverage.md) |
-| S3 Tables | 🔴 Not started | 🔴 Not started | 39 | 39 | 0 | [s3tables-coverage](../../reference/s3tables-coverage.md) |
-| Signer | 🔴 Not started | 🔴 Not started | 9 | 9 | 0 | [signer-coverage](../../reference/signer-coverage.md) |
+| Route53 | 🟢 Complete | 🟢 Complete | 19 | 19 | 0 | [route53-coverage](../../reference/route53-coverage.md) |
+| S3 Files | 🟢 Complete | 🟢 Complete | 21 | 21 | 0 | [s3-files-coverage](../../reference/s3-files-coverage.md) |
+| S3 Tables | 🟢 Complete | 🟢 Complete | 39 | 39 | 0 | [s3tables-coverage](../../reference/s3tables-coverage.md) |
+| Signer | 🟢 Complete | 🟢 Complete | 9 | 9 | 0 | [signer-coverage](../../reference/signer-coverage.md) |
 | Transfer Family | 🔴 Not started | 🔴 Not started | 12 | 12 | 0 | [transfer-coverage](../../reference/transfer-coverage.md) |
 
 <!-- coverage-index:end -->

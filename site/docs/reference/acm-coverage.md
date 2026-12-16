@@ -23,10 +23,10 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 - Operations with an emuplane test: **12**
 - Operations blocked on a dependant: **0**
 - Operations shown in the console: **0**
-- Operations that are not console actions: **0**
+- Operations that are not console actions: **12**
 - GET operations (Get/List/Head/Describe) shown in the console: **0** of **4**
 - Operations with no emuplane test: **0**
-- **Coverage journey**: GUI 🔴 Not started (0/12) · CLI 🔴 Not started (0/12)
+- **Coverage journey**: GUI 🟢 Complete (0/0) · CLI 🟢 Complete (12/12)
 
 - Group: **Core** · operations: **12** · Console actions: **0**
 
@@ -38,17 +38,17 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `RequestCertificate` | N/A | not yet | tests/control/test_acm_operations.py |
-| `DescribeCertificate` | N/A | not yet | tests/control/test_acm_operations.py |
-| `ListCertificates` | N/A | not yet | tests/control/test_acm_operations.py |
-| `DeleteCertificate` | N/A | not yet | tests/control/test_acm_operations.py |
-| `GetCertificate` | N/A | not yet | tests/control/test_acm_operations.py |
-| `ImportCertificate` | N/A | not yet | tests/control/test_acm_operations.py |
-| `AddTagsToCertificate` | N/A | not yet | tests/control/test_acm_operations.py |
-| `RemoveTagsFromCertificate` | N/A | not yet | tests/control/test_acm_operations.py |
-| `ListTagsForCertificate` | N/A | not yet | tests/control/test_acm_operations.py |
-| `UpdateCertificateOptions` | N/A | not yet | tests/control/test_acm_operations.py |
-| `RenewCertificate` | N/A | not yet | tests/control/test_acm_operations.py |
-| `ResendValidationEmail` | N/A | not yet | tests/control/test_acm_operations.py |
+| `RequestCertificate` | N/A | not a console action (certificates are requested and managed from a client) | tests/control/test_acm_operations.py |
+| `DescribeCertificate` | N/A | not a console action (certificates are requested and managed from a client) | tests/control/test_acm_operations.py |
+| `ListCertificates` | N/A | not a console action (certificates are requested and managed from a client) | tests/control/test_acm_operations.py |
+| `DeleteCertificate` | N/A | not a console action (certificates are requested and managed from a client) | tests/control/test_acm_operations.py |
+| `GetCertificate` | N/A | not a console action (certificates are requested and managed from a client) | tests/control/test_acm_operations.py |
+| `ImportCertificate` | N/A | not a console action (certificates are requested and managed from a client) | tests/control/test_acm_operations.py |
+| `AddTagsToCertificate` | N/A | not a console action (certificates are requested and managed from a client) | tests/control/test_acm_operations.py |
+| `RemoveTagsFromCertificate` | N/A | not a console action (certificates are requested and managed from a client) | tests/control/test_acm_operations.py |
+| `ListTagsForCertificate` | N/A | not a console action (certificates are requested and managed from a client) | tests/control/test_acm_operations.py |
+| `UpdateCertificateOptions` | N/A | not a console action (certificates are requested and managed from a client) | tests/control/test_acm_operations.py |
+| `RenewCertificate` | N/A | not a console action (certificates are requested and managed from a client) | tests/control/test_acm_operations.py |
+| `ResendValidationEmail` | N/A | not a console action (certificates are requested and managed from a client) | tests/control/test_acm_operations.py |
 
 <!-- coverage:end -->

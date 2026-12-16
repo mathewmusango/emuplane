@@ -32,6 +32,17 @@ describe('the guide on a resource page', () => {
     expect(screen.queryByText('ECR documentation')).toBeNull()
     expect(localStorage.getItem('emuplane:documentation:ecr')).toBe('off')
   })
+  it('hides every guide when service documentation is disabled globally', () => {
+    localStorage.setItem('emuplane:documentation:global', 'off')
+    render(
+      <MemoryRouter initialEntries={['/ecr/home']}>
+        <Routes>
+          <Route path="/ecr/home" element={<PageGuide />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    expect(screen.queryByText('ECR documentation')).toBeNull()
+  })
 
   it('names the service and both documents', () => {
     const guide = guideFor('/ecr/home')

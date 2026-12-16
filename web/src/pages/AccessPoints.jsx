@@ -25,8 +25,8 @@ import { Shell } from '../components/Shell'
 // The Access Points page: three tabs (no directory buckets); Multi-Region creates are asynchronous, Object Lambda keeps its configuration as a document.
 const SECTIONS = {
   general: {
-    tab: 'General purpose buckets',
-    title: (count) => `Access Points for general purpose buckets (${count})`,
+    tab: 'General purpose access points',
+    title: (count) => `General purpose access points (${count})`,
     empty: (region) =>
       `You don't have any access points in the ${regionName(region)} ${region} Region`,
   },

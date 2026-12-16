@@ -138,6 +138,8 @@ Two pages carry the console's own shape rather than the emulator's:
 | **Bucket** | The console's tabs: Objects, Properties, Permissions, Management, File systems, Access Points. |
 | **Object** | Content, Tags, Annotations, Object Lock — each read on its own. |
 | **Access Points** | General purpose, Multi-Region and Object Lambda, each tab read from the region (or the one region) that serves it. |
+| **Table Buckets** | S3 Tables: create and delete table buckets, and a bucket's Overview, Namespaces and Tables with encryption, storage class, maintenance, metrics, policy and tags. |
+| **File Systems** | S3 Files: create and delete file systems, and a file system's Overview, Mount targets and Access points with its policy, synchronization configuration and tags. |
 
 <Figure
   src="/img/console/bucket-objects.png"
@@ -192,9 +194,9 @@ with a screenshot of each; [IAM coverage](../reference/iam-coverage.md) records 
 ### ECR
 
 ECR is the third purpose-built section, laid out as AWS's: a *Private registry*
-sidebar with **Repositories** and **Registry**, a searchable repositories table with
-*View push commands*, *Actions › Delete* and *Create repository*, and a create page in
-AWS's three blocks.
+sidebar with **Repositories** and **Features & Settings**, a searchable repositories
+table with *View push commands*, *Actions › Delete* and *Create repository*, and a
+create page in AWS's three blocks.
 
 <Figure
   src="/img/console/ecr-repositories.png"
@@ -207,10 +209,11 @@ AWS's three blocks.
 | **Private repositories** | Every repository `DescribeRepositories` answers, with its URI and creation time. |
 | **Create private repository** | Name, tag mutability and scan-on-push. |
 | **Repository** | Summary, Images, Lifecycle policy, Permissions, Repository tags. |
-| **Registry** | Registry id, URI and whether replication is configured. |
+| **Features & Settings** | Registry, Permissions (registry policy), Pull through cache rules and Repository creation templates. |
 
 Summary edits the two settings ECR allows; lifecycle policy builds a rule from a form
-and writes the stored JSON; tags edit one key and value at a time.
+and writes the stored JSON; tags edit one key and value at a time; an image's
+**Details** window reads its manifest.
 
 Image sizes are the control's own reading: the emulator's `imageSizeInBytes` is the
 manifest's length, so the control sums each image's config and layers.
@@ -219,9 +222,11 @@ manifest's length, so the control sums each image's config and layers.
 The registry address is the **gateway's** host with the tenant in the path,
 `<gateway host>/<account>/<region>/<repository>`, so one name and certificate serve
 every account. [The registry](../guides/registry.md) covers the address and login;
-[ECR coverage](../reference/ecr-coverage.md) records the 19 operations the console
-reaches and the seven it does not — the docker client's push, pull and layer upload,
-and `GetAuthorizationToken`, whose password the page shows as push commands.
+[ECR coverage](../reference/ecr-coverage.md) records the advertised 26 operations —
+the 19 the console reaches and the seven it does not (the docker client's push, pull
+and layer upload, and `GetAuthorizationToken`, whose password the page shows as push
+commands) — plus the twelve registry-policy, pull-through-cache and creation-template
+operations implemented beyond the emulator's advertised row.
 
 ### DynamoDB
 

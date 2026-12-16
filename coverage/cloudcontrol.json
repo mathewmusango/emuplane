@@ -22,5 +22,15 @@
     "ListResourceRequests": "tests/control/test_cloudcontrol_operations.py",
     "GetResourceRequestStatus": "tests/control/test_cloudcontrol_operations.py",
     "CancelResourceRequest": "tests/control/test_cloudcontrol_operations.py"
+  },
+  "not_console": {
+    "CreateResource": "not a console action (resource types are managed from a client)",
+    "GetResource": "not a console action (resource types are managed from a client)",
+    "UpdateResource": "not a console action (resource types are managed from a client)",
+    "DeleteResource": "not a console action (resource types are managed from a client)",
+    "ListResources": "not a console action (resource types are managed from a client)",
+    "ListResourceRequests": "not a console action (resource types are managed from a client)",
+    "GetResourceRequestStatus": "not a console action (resource types are managed from a client)",
+    "CancelResourceRequest": "not a console action (resource types are managed from a client)"
   }
 }

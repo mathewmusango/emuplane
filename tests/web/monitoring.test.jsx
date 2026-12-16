@@ -564,4 +564,39 @@ describe('the CloudWatch Metrics console', () => {
     )
     await waitFor(() => expect(screen.queryByText('ops-dashboard')).toBeNull())
   })
+
+  it('renders a dashboard body as widgets and charts', async () => {
+    const posts = []
+    install(posts)
+    const user = userEvent.setup()
+    renderAt(<App />, ['/monitoring/dashboards?region=us-east-1'])
+    await screen.findByText('ops-dashboard')
+    const row = await rowOf('ops-dashboard')
+    await user.click(within(row).getByRole('button', { name: 'Edit' }))
+    const editDialog = await screen.findByRole('dialog', { name: /Edit dashboard/ })
+    const widget = {
+      widgets: [
+        {
+          type: 'metric',
+          properties: {
+            title: 'Invocations widget',
+            metrics: [['Ops/Console', 'Invocations', 'Env', 'test']],
+          },
+        },
+      ],
+    }
+    fireEvent.change(within(editDialog).getByLabelText('Dashboard body (JSON)'), {
+      target: { value: JSON.stringify(widget) },
+    })
+    await user.click(within(editDialog).getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(posts.some((post) => post.operation === 'put-dashboard')).toBe(true))
+    const updated = await rowOf('ops-dashboard')
+    await user.click(within(updated).getByRole('button', { name: 'View' }))
+    const dialog = await screen.findByRole('dialog', { name: /Dashboard: ops-dashboard/ })
+    expect(await within(dialog).findByText('Invocations widget')).toBeTruthy()
+    await waitFor(() =>
+      expect(posts.some((post) => post.operation === 'get-metric-data')).toBe(true),
+    )
+    expect(await within(dialog).findByRole('img', { name: 'Invocations widget' })).toBeTruthy()
+  })
 })

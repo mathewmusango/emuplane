@@ -19,7 +19,7 @@ describe('generic service page', () => {
     })
     renderAt(<App />, ['/ec2/home?region=us-east-1'])
 
-    expect(await screen.findByText('logs-bucket')).toBeTruthy()
+    expect(await screen.findByText('vpc-0123456789abcdef0')).toBeTruthy()
     expect(screen.queryByRole('heading', { name: 'Actions' })).toBeNull()
     expect(screen.queryByText('Choose an action')).toBeNull()
     expect(screen.queryByText('Choose a service')).toBeNull()

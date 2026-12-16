@@ -18,6 +18,7 @@ import RadioGroup from '@cloudscape-design/components/radio-group'
 import Select from '@cloudscape-design/components/select'
 import SpaceBetween from '@cloudscape-design/components/space-between'
 import Textarea from '@cloudscape-design/components/textarea'
+import { ResourceSelect, roleOptions, useBrowseRows } from '../components/ResourcePicker'
 import { Shell } from '../components/Shell'
 import { useSession } from '../context'
 import {
@@ -55,6 +56,8 @@ export function LambdaCreate() {
   const [executionTimeout, setExecutionTimeout] = useState('900')
   const [files, setFiles] = useState([])
   const [error, setError] = useState('')
+  const iamRows = useBrowseRows('iam', region)
+  const roles = roleOptions(iamRows)
 
   const ready =
     name.trim() &&
@@ -195,12 +198,15 @@ export function LambdaCreate() {
                       />
                     </FormField>
                   )}
-                  <FormField label="Execution role ARN" constraintText="Required">
-                    <Input
-                      value={role}
-                      onChange={({ detail }) => setRole(detail.value)}
-                    />
-                  </FormField>
+                  <ResourceSelect
+                    label="Execution role ARN"
+                    value={role}
+                    onChange={setRole}
+                    options={roles}
+                    placeholder="Choose an IAM role"
+                    constraintText="Required"
+                    empty="No IAM roles exist in this account."
+                  />
                 </SpaceBetween>
               </Container>
               <Container header={<Header variant="h2">Code source</Header>}>

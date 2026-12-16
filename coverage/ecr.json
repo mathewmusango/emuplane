@@ -10,9 +10,12 @@
     "it. The service is JSON 1.1 under the `ecr` credential scope with the",
     "`AmazonEC2ContainerRegistry_V20150921` target prefix. The console has its own",
     "pages: Private repositories reads and writes repositories, a repository's tabs",
-    "carry its summary, images, lifecycle rules, permissions and tags, and Registry",
-    "reads the registry. The eight left are the docker client's own path — push, pull",
-    "and the layer upload — which no console page calls."
+    "carry its summary, images (with a manifest details window), lifecycle rules,",
+    "permissions and tags, and Features & Settings carries the registry, its policy,",
+    "the pull through cache rules and the repository creation templates. The seven",
+    "left are the docker client's own path — push, pull and the layer upload — which",
+    "no console page calls; the registry policy, pull through cache and creation",
+    "template operations are implemented beyond the emulator's advertised row."
   ],
   "action_operations": {
     "describe-repositories": [
@@ -91,8 +94,8 @@
     "UntagResource": "ECR page › Repository › Repository tags › Edit",
     "PutImageTagMutability": "ECR page › Repository › Summary › Edit",
     "PutImageScanningConfiguration": "ECR page › Repository › Summary › Edit",
-    "DescribeRegistry": "ECR page › Registry",
-    "BatchGetImage": "ECR page › Repository › Images (image size)"
+    "DescribeRegistry": "ECR page › Features & Settings › Registry",
+    "BatchGetImage": "ECR page › Repository › Images › Details"
   },
   "covered": {
     "CreateRepository": "tests/control/test_ecr_operations.py",
@@ -130,5 +133,93 @@
     "UploadLayerPart": "the docker push's second step",
     "CompleteLayerUpload": "the docker push's third step",
     "GetAuthorizationToken": "the CLI's login password; the page shows the commands instead"
-  }
+  },
+  "extra_actions": [
+    "get-registry-policy",
+    "put-registry-policy",
+    "delete-registry-policy",
+    "describe-pull-through-cache-rules",
+    "create-pull-through-cache-rule",
+    "update-pull-through-cache-rule",
+    "delete-pull-through-cache-rule",
+    "validate-pull-through-cache-rule",
+    "describe-repository-creation-templates",
+    "create-repository-creation-template",
+    "update-repository-creation-template",
+    "delete-repository-creation-template"
+  ],
+  "extra_operations": [
+    {
+      "name": "GetRegistryPolicy",
+      "action": "get-registry-policy",
+      "gui": "Features & Settings › Permissions",
+      "test": "tests/control/test_ecr_console.py"
+    },
+    {
+      "name": "PutRegistryPolicy",
+      "action": "put-registry-policy",
+      "gui": "Features & Settings › Permissions › Save policy",
+      "test": "tests/control/test_ecr_console.py"
+    },
+    {
+      "name": "DeleteRegistryPolicy",
+      "action": "delete-registry-policy",
+      "gui": "Features & Settings › Permissions › Delete policy",
+      "test": "tests/control/test_ecr_console.py"
+    },
+    {
+      "name": "DescribePullThroughCacheRules",
+      "action": "describe-pull-through-cache-rules",
+      "gui": "Features & Settings › Pull through cache",
+      "test": "tests/control/test_ecr_console.py"
+    },
+    {
+      "name": "CreatePullThroughCacheRule",
+      "action": "create-pull-through-cache-rule",
+      "gui": "Features & Settings › Pull through cache › Create rule",
+      "test": "tests/control/test_ecr_console.py"
+    },
+    {
+      "name": "UpdatePullThroughCacheRule",
+      "action": "update-pull-through-cache-rule",
+      "gui": "Features & Settings › Pull through cache › Edit",
+      "test": "tests/control/test_ecr_console.py"
+    },
+    {
+      "name": "DeletePullThroughCacheRule",
+      "action": "delete-pull-through-cache-rule",
+      "gui": "Features & Settings › Pull through cache › Delete",
+      "test": "tests/control/test_ecr_console.py"
+    },
+    {
+      "name": "ValidatePullThroughCacheRule",
+      "action": "validate-pull-through-cache-rule",
+      "gui": "Features & Settings › Pull through cache › Validate",
+      "test": "tests/control/test_ecr_console.py"
+    },
+    {
+      "name": "DescribeRepositoryCreationTemplates",
+      "action": "describe-repository-creation-templates",
+      "gui": "Features & Settings › Repository creation templates",
+      "test": "tests/control/test_ecr_console.py"
+    },
+    {
+      "name": "CreateRepositoryCreationTemplate",
+      "action": "create-repository-creation-template",
+      "gui": "Features & Settings › Repository creation templates › Create template",
+      "test": "tests/control/test_ecr_console.py"
+    },
+    {
+      "name": "UpdateRepositoryCreationTemplate",
+      "action": "update-repository-creation-template",
+      "gui": "Features & Settings › Repository creation templates › Edit",
+      "test": "tests/control/test_ecr_console.py"
+    },
+    {
+      "name": "DeleteRepositoryCreationTemplate",
+      "action": "delete-repository-creation-template",
+      "gui": "Features & Settings › Repository creation templates › Delete",
+      "test": "tests/control/test_ecr_console.py"
+    }
+  ]
 }

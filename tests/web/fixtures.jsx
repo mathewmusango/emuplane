@@ -514,13 +514,91 @@ export const RESPONSES = {
   },
 }
 
+const BROWSE_BY_SERVICE = {
+  ec2: {
+    account: '111111111111',
+    region: 'us-east-1',
+    service: 'ec2',
+    resources: [
+      {
+        name: 'vpc-0123456789abcdef0',
+        kind: 'vpc',
+        detail: { cidr: '10.0.0.0/16', default: 'false' },
+      },
+      {
+        name: 'subnet-0123456789abcdef0',
+        kind: 'subnet',
+        detail: {
+          vpc: 'vpc-0123456789abcdef0',
+          cidr: '10.0.1.0/24',
+          az: 'us-east-1a',
+        },
+      },
+      {
+        name: 'subnet-0123456789abcdef1',
+        kind: 'subnet',
+        detail: {
+          vpc: 'vpc-0123456789abcdef0',
+          cidr: '10.0.2.0/24',
+          az: 'us-east-1b',
+        },
+      },
+      {
+        name: 'default',
+        kind: 'security group',
+        detail: { id: 'sg-0123456789abcdef0' },
+      },
+    ],
+  },
+  iam: {
+    account: '111111111111',
+    region: 'us-east-1',
+    service: 'iam',
+    resources: [
+      {
+        name: 's3files',
+        kind: 'role',
+        detail: { arn: 'arn:aws:iam::111111111111:role/s3files' },
+      },
+      {
+        name: 'lambda-role',
+        kind: 'role',
+        detail: { arn: 'arn:aws:iam::111111111111:role/lambda-role' },
+      },
+    ],
+  },
+  logs: {
+    account: '111111111111',
+    region: 'us-east-1',
+    service: 'logs',
+    resources: [
+      {
+        name: '/aws/lambda/metrics-writer',
+        kind: 'log group',
+        detail: {},
+      },
+    ],
+  },
+}
+
 /** Install the fetch stub: a fixture is the answer, or a function of the request URL. */
 export const installFetch = (overrides = {}) =>
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url, init) => {
       const path = String(url).split('?')[0]
-      const answer = overrides[path] ?? RESPONSES[path] ?? {}
+      let answer = overrides[path] ?? RESPONSES[path] ?? {}
+      if (path === '/api/browse' && !overrides[path]) {
+        const service = new URL(String(url), 'http://console').searchParams.get('service') || 's3'
+        if (service !== 's3') {
+          answer = BROWSE_BY_SERVICE[service] || {
+            account: '111111111111',
+            region: 'us-east-1',
+            service,
+            resources: [],
+          }
+        }
+      }
       return {
         ok: true,
         status: 200,

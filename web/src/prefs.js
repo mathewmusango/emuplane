@@ -53,6 +53,40 @@ export function applyTheme(theme) {
   applyMode(dark ? Mode.Dark : Mode.Light)
 }
 
+const ICON_SIZE_KEY = 'emuplane:iconSize'
+const ICON_SIZE_EVENT = 'emuplane:icon-size-changed'
+export const ICON_SIZES = ['small', 'medium', 'large']
+const ICON_SCALE = { small: 0.95, medium: 1.12, large: 1.3 }
+
+export function applyIconSize(size) {
+  if (typeof document === 'undefined') return
+  const value = ICON_SIZES.includes(size) ? size : 'medium'
+  document.documentElement.dataset.iconSize = value
+  document.documentElement.style.setProperty('--emu-icon-scale', String(ICON_SCALE[value]))
+}
+
+export function useIconSize() {
+  const [size, setSizeState] = useState(
+    () => localStorage.getItem(ICON_SIZE_KEY) || 'medium',
+  )
+
+  useEffect(() => {
+    const sync = () => setSizeState(localStorage.getItem(ICON_SIZE_KEY) || 'medium')
+    window.addEventListener(ICON_SIZE_EVENT, sync)
+    return () => window.removeEventListener(ICON_SIZE_EVENT, sync)
+  }, [])
+
+  const setSize = useCallback((next) => {
+    const value = ICON_SIZES.includes(next) ? next : 'medium'
+    localStorage.setItem(ICON_SIZE_KEY, value)
+    applyIconSize(value)
+    window.dispatchEvent(new Event(ICON_SIZE_EVENT))
+    setSizeState(value)
+  }, [])
+
+  return { size, setSize }
+}
+
 const RECENT_PREFIX = 'emuplane:recent'
 const RECENT_EVENT = 'emuplane:recent-changed'
 
@@ -154,6 +188,7 @@ export function useTablePreferences(table, defaults, scope) {
 
 const DOC_PREFIX = 'emuplane:documentation'
 const DOC_EVENT = 'emuplane:documentation-changed'
+const DOC_GLOBAL_KEY = 'emuplane:documentation:global'
 
 // The documentation panel at the top of a resource's pages, kept per service: hiding S3's guide
 // leaves ECR's alone. Dismissing the panel and the toggle in Resource preferences share this value.
@@ -179,6 +214,25 @@ export function useResourceDocumentation(service) {
   return { shown, setShown }
 }
 
+export function useGlobalDocumentation() {
+  const [shown, setShownState] = useState(
+    () => localStorage.getItem(DOC_GLOBAL_KEY) !== 'off',
+  )
+
+  useEffect(() => {
+    const sync = () => setShownState(localStorage.getItem(DOC_GLOBAL_KEY) !== 'off')
+    window.addEventListener(DOC_EVENT, sync)
+    return () => window.removeEventListener(DOC_EVENT, sync)
+  }, [])
+
+  const setShown = useCallback((next) => {
+    localStorage.setItem(DOC_GLOBAL_KEY, next ? 'on' : 'off')
+    window.dispatchEvent(new Event(DOC_EVENT))
+  }, [])
+
+  return { shown, setShown }
+}
+
 export function useTheme() {
   const [theme, setThemeState] = useState(
     () => localStorage.getItem('emuplane:theme') || 'system',
@@ -191,4 +245,20 @@ export function useTheme() {
   }, [])
 
   return { theme, setTheme }
+}
+
+const NAV_COLLAPSED_KEY = 'emuplane:navCollapsed'
+
+export function useNavCollapsed() {
+  const [collapsed, setCollapsedState] = useState(
+    () => localStorage.getItem(NAV_COLLAPSED_KEY) === '1',
+  )
+
+  const setCollapsed = useCallback((next) => {
+    const value = Boolean(next)
+    localStorage.setItem(NAV_COLLAPSED_KEY, value ? '1' : '0')
+    setCollapsedState(value)
+  }, [])
+
+  return { collapsed, setCollapsed }
 }

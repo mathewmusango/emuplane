@@ -3056,6 +3056,34 @@ def _browse_region(service: str, account: str, region: str) -> list[dict]:
             re.S,
         ):
             rows.append({"name": name, "kind": "instance", "detail": {"state": state}})
+        _, vpcs = aws_call(account, region, "ec2", action="DescribeVpcs")
+        for vpc_id, cidr, default in re.findall(
+            r"<vpcId>([^<]+)</vpcId>.*?<cidrBlock>([^<]*)</cidrBlock>"
+            r".*?<isDefault>([^<]*)</isDefault>",
+            vpcs,
+            re.S,
+        ):
+            rows.append(
+                {
+                    "name": vpc_id,
+                    "kind": "vpc",
+                    "detail": {"cidr": cidr, "default": default},
+                }
+            )
+        _, subnets = aws_call(account, region, "ec2", action="DescribeSubnets")
+        for subnet_id, vpc_id, cidr, az in re.findall(
+            r"<subnetId>([^<]+)</subnetId>.*?<vpcId>([^<]+)</vpcId>"
+            r".*?<cidrBlock>([^<]*)</cidrBlock>.*?<availabilityZone>([^<]*)</availabilityZone>",
+            subnets,
+            re.S,
+        ):
+            rows.append(
+                {
+                    "name": subnet_id,
+                    "kind": "subnet",
+                    "detail": {"vpc": vpc_id, "cidr": cidr, "az": az},
+                }
+            )
         _, groups = aws_call(account, region, "ec2", action="DescribeSecurityGroups")
         for group_id, group_name in re.findall(
             r"<groupId>([^<]+)</groupId>\s*<groupName>([^<]+)</groupName>", groups

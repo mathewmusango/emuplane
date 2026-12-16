@@ -28,5 +28,22 @@
     "AddTags": "tests/control/test_cloudtrail_operations.py",
     "ListTags": "tests/control/test_cloudtrail_operations.py",
     "RemoveTags": "tests/control/test_cloudtrail_operations.py"
+  },
+  "not_console": {
+    "LookupEvents": "not a console action (trails are managed from a client)",
+    "CreateTrail": "not a console action (trails are managed from a client)",
+    "DeleteTrail": "not a console action (trails are managed from a client)",
+    "GetTrail": "not a console action (trails are managed from a client)",
+    "DescribeTrails": "not a console action (trails are managed from a client)",
+    "ListTrails": "not a console action (trails are managed from a client)",
+    "UpdateTrail": "not a console action (trails are managed from a client)",
+    "GetTrailStatus": "not a console action (trails are managed from a client)",
+    "StartLogging": "not a console action (trails are managed from a client)",
+    "StopLogging": "not a console action (trails are managed from a client)",
+    "PutEventSelectors": "not a console action (trails are managed from a client)",
+    "GetEventSelectors": "not a console action (trails are managed from a client)",
+    "AddTags": "not a console action (trails are managed from a client)",
+    "ListTags": "not a console action (trails are managed from a client)",
+    "RemoveTags": "not a console action (trails are managed from a client)"
   }
 }

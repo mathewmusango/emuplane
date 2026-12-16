@@ -656,6 +656,17 @@ const openWith = async (user, name) => {
   await user.click(button)
 }
 
+const pickMany = async (user, container, placeholder, options) => {
+  const trigger = within(container)
+    .getAllByRole('button')
+    .find((button) => button.textContent.trim() === placeholder)
+  await user.click(trigger)
+  for (const option of options) {
+    await user.click(await screen.findByRole('option', { name: option }))
+  }
+  await user.click(trigger)
+}
+
 describe('the ElastiCache XML helper', () => {
   it('parses a result and its repeated list wrappers', () => {
     const answer = {
@@ -755,7 +766,10 @@ describe('ElastiCache caches', () => {
     await user.type(screen.getByRole('textbox', { name: 'Name' }), 'cache-one')
     await user.click(screen.getByRole('radio', { name: 'Create a new subnet group' }))
     await user.type(screen.getByRole('textbox', { name: 'Subnet group name' }), 'new-subnets')
-    await user.type(screen.getByRole('textbox', { name: 'Subnet IDs' }), 'subnet-1, subnet-2')
+    await pickMany(user, document.body, 'Choose subnets', [
+      /subnet-0123456789abcdef0/,
+      /subnet-0123456789abcdef1/,
+    ])
     await user.click(screen.getByRole('button', { name: 'Create' }))
     await waitFor(() => expect(posts.some((post) => post.operation === 'create-cache-cluster')).toBe(true))
     const ops = posts.map((post) => post.operation)
@@ -1001,12 +1015,15 @@ describe('ElastiCache subnet groups', () => {
       })
     fill('Name', 'new-subnets')
     fill('Description', 'New subnets')
-    fill('Subnet IDs', 'subnet-1, subnet-2')
+    await pickMany(user, createModal, 'Choose subnets', [
+      /subnet-0123456789abcdef0/,
+      /subnet-0123456789abcdef1/,
+    ])
     await user.click(within(createModal).getByRole('button', { name: 'Create subnet group' }))
     await waitFor(() => expect(posts.some((post) => post.operation === 'create-subnet-group')).toBe(true))
     expect(posts.find((post) => post.operation === 'create-subnet-group').params).toMatchObject({
       CacheSubnetGroupName: 'new-subnets',
-      SubnetIds: 'subnet-1, subnet-2',
+      SubnetIds: 'subnet-0123456789abcdef0, subnet-0123456789abcdef1',
     })
     expect(await screen.findByText('new-subnets')).toBeTruthy()
 

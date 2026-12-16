@@ -43,8 +43,8 @@ highlighted while you are inside it.
 | --- | --- | --- |
 | **Permissions** | groups, permissions boundary, attached policies, inline policies | add/remove group membership from a checked list, set/remove the boundary, attach/detach policies, save/delete inline policies |
 | **Access keys** | access keys and their last-used summary | create, activate/deactivate, delete |
-| **MFA** | Emuplane MFA state and the emulator's virtual MFA devices | enable/disable MFA with a QR code, list devices, resync a device |
-| **Sign-in profile** | Emuplane console sign-in settings and the emulator login profile | enable/disable console sign-in, set or generate a password, email it, require a reset, manage the emulator login profile |
+| **MFA** | Emuplane MFA state | enable/disable MFA with a QR code and a two-code check |
+| **Sign-in profile** | Emuplane console sign-in settings | enable/disable console sign-in, set or generate a password, email it, require a reset |
 | **Service credentials** | service-specific credentials | create, activate/deactivate, reset, delete |
 | **Tags** | the user's tags | add and remove one key and value at a time |
 
@@ -54,25 +54,22 @@ from the emulator is shown in the alert rather than hidden.
 
 ### Sign-in profile
 
-![An IAM user's Sign-in profile tab: enable or disable console sign-in, set or generate a password, email it, require a reset, and manage the emulator login profile in the advanced section](/img/console/iam-user-signin.png)
+![An IAM user's Sign-in profile tab: enable or disable console sign-in, set or generate a password, email it, and require a reset](/img/console/iam-user-signin.png)
 
 The console sign-in profile is Emuplane's own record: it turns console login on or
 off, keeps CLI access keys working either way, takes a manual password or generates
 one, can email the password when a relay is configured, and can require a password
-reset on the next sign-in.
-
-The **Emulator login profile (advanced)** section drives the emulator's own
-`GetLoginProfile`, `CreateLoginProfile`, `UpdateLoginProfile` and
-`DeleteLoginProfile` operations, so both layers stay reachable without mixing them.
+reset on the next sign-in. The emulator's own login-profile operations stay on the
+wire; the console keeps the two layers from mixing.
 
 ### MFA
 
-![An IAM user's MFA tab: enable or disable Emuplane MFA, with the advanced virtual MFA device list and resync form](/img/console/iam-user-mfa.png)
+![An IAM user's MFA tab: enable or disable Emuplane MFA with the two authentication codes](/img/console/iam-user-mfa.png)
 
 MFA is Emuplane's TOTP check with one device per principal: **Enable MFA** shows a
-QR code and base32 seed, and **Disable MFA** removes the device. The advanced
-section lists the emulator's virtual MFA devices and submits a resync with the two
-six-digit codes.
+QR code and base32 seed, takes the two consecutive six-digit authentication codes,
+and **Disable MFA** removes the device. The emulator's virtual MFA device list and
+resync operations stay on the wire rather than in the console.
 
 ## IAM user groups
 

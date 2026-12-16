@@ -106,6 +106,22 @@ def test_a_browse_row_carries_the_bucket_own_region(console):
     assert regions["api-west-row-bucket"] == "us-west-2"
 
 
+def test_the_ec2_browse_lists_network_resources(console):
+    status, body = api(
+        console,
+        "GET",
+        f"/api/browse?account={ACCOUNT}&region=us-east-1&service=ec2",
+    )
+    assert status == 200, body
+    kinds = {row["kind"] for row in body["resources"]}
+    assert {"vpc", "subnet", "security group"} <= kinds
+    vpc = next(row for row in body["resources"] if row["kind"] == "vpc")
+    assert vpc["name"].startswith("vpc-")
+    assert vpc["detail"].get("cidr")
+    subnet = next(row for row in body["resources"] if row["kind"] == "subnet")
+    assert subnet["detail"].get("vpc") == vpc["name"]
+
+
 def test_the_child_listings_answer(console):
     for section in ("table-buckets", "file-systems"):
         status, body = api(

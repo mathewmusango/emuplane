@@ -18,7 +18,9 @@ import CopyToClipboard from '@cloudscape-design/components/copy-to-clipboard'
 import Link from '@cloudscape-design/components/link'
 import Modal from '@cloudscape-design/components/modal'
 import RadioGroup from '@cloudscape-design/components/radio-group'
+import Select from '@cloudscape-design/components/select'
 import SpaceBetween from '@cloudscape-design/components/space-between'
+import Table from '@cloudscape-design/components/table'
 import Tabs from '@cloudscape-design/components/tabs'
 import Textarea from '@cloudscape-design/components/textarea'
 import { api } from '../api'
@@ -351,6 +353,7 @@ function ImagesTab({ name, uri, registry }) {
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
   const [pushing, setPushing] = useState(false)
+  const [manifest, setManifest] = useState(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -374,6 +377,33 @@ function ImagesTab({ name, uri, registry }) {
   useEffect(() => {
     load()
   }, [load])
+
+  const showManifest = async () => {
+    if (!selected.length) return
+    setBusy(true)
+    try {
+      const image = selected[0]
+      const answer = await run({
+        account,
+        region,
+        service: 'ecr',
+        operation: 'batch-get-image',
+        params: { repositoryName: name, imageIds: image.imageDigest },
+      })
+      if (answer.ok) {
+        const body = payloadOf(answer)
+        const found = (body.images || [])[0]
+        setManifest({
+          image,
+          manifest: found?.imageManifest || JSON.stringify(body, null, 2),
+        })
+      } else {
+        addFlash('error', `Could not read the image: ${answer.error || `HTTP ${answer.status}`}.`)
+      }
+    } finally {
+      setBusy(false)
+    }
+  }
 
   const remove = async () => {
     setBusy(true)
@@ -428,6 +458,7 @@ function ImagesTab({ name, uri, registry }) {
             actions={
               <SpaceBetween direction="horizontal" size="xs">
                 <Button iconName="refresh" ariaLabel="Refresh" onClick={load} />
+                <Button disabled={!selected.length} loading={busy} onClick={showManifest}>Details</Button>
                 <Button disabled={!selected.length} onClick={() => setConfirming(true)}>Delete</Button>
                 <Button disabled={!selected.length} onClick={() => navigator.clipboard?.writeText(uri)}>Copy URI</Button>
                 <Button variant="primary" onClick={() => setPushing(true)}>View push commands</Button>
@@ -463,6 +494,25 @@ function ImagesTab({ name, uri, registry }) {
       </Modal>
       {pushing && (
         <PushCommands registry={registry} region={region} name={name} onClose={() => setPushing(false)} />
+      )}
+      {manifest && (
+        <Modal
+          visible
+          onDismiss={() => setManifest(null)}
+          header="Image details"
+          size="large"
+          footer={<Box float="right"><Button onClick={() => setManifest(null)}>Close</Button></Box>}
+        >
+          <SpaceBetween size="m">
+            <ColumnLayout columns={2} variant="text-grid">
+              <Box><Box variant="awsui-key-label">Digest</Box><span className="mono">{manifest.image.imageDigest}</span></Box>
+              <Box><Box variant="awsui-key-label">Tags</Box>{(manifest.image.imageTags || []).join(', ') || 'Untagged'}</Box>
+              <Box><Box variant="awsui-key-label">Type</Box>{manifestType(manifest.image.imageManifestMediaType)}</Box>
+              <Box><Box variant="awsui-key-label">Size</Box>{megabytes(manifest.image.imageSizeInBytes)}</Box>
+            </ColumnLayout>
+            <pre className="result-body">{manifest.manifest}</pre>
+          </SpaceBetween>
+        </Modal>
       )}
     </SpaceBetween>
   )
@@ -1493,7 +1543,7 @@ export function ECRRepository() {
   )
 }
 
-export function ECRRegistry() {
+function RegistryOverview() {
   const { account, region, meta } = useSession()
   const [registry, setRegistry] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -1522,24 +1572,462 @@ export function ECRRegistry() {
   }, [load])
 
   const rules = registry?.replicationConfiguration?.rules || []
+  return (
+    <SpaceBetween size="l">
+      {error && <Alert type="error" header="Could not read the registry">{error}</Alert>}
+      <Container header={<Header variant="h2" actions={<Button iconName="refresh" ariaLabel="Refresh" onClick={load} />}>Registry</Header>}>
+        {loading ? (
+          <Box color="text-body-secondary">Reading…</Box>
+        ) : (
+          <ColumnLayout columns={3} variant="text-grid">
+            <Box><Box variant="awsui-key-label">Registry ID</Box><span className="mono">{registry?.registryId || '\u2014'}</span></Box>
+            <Box><Box variant="awsui-key-label">URI</Box><span className="mono">{registryFor(meta, account, region)}</span></Box>
+            <Box><Box variant="awsui-key-label">Replication</Box>{rules.length ? `${rules.length} rule(s)` : 'Not configured'}</Box>
+          </ColumnLayout>
+        )}
+      </Container>
+    </SpaceBetween>
+  )
+}
+
+function RegistryPolicyPanel() {
+  const { account, region } = useSession()
+  const [text, setText] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [busy, setBusy] = useState(false)
+  const [notice, setNotice] = useState('')
+  const [error, setError] = useState('')
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    const answer = await run({ account, region, service: 'ecr', operation: 'get-registry-policy', params: {} })
+    if (answer.ok) {
+      setText(payloadOf(answer).policyText || '')
+      setNotice('')
+    } else {
+      setText('')
+      setNotice(answer.error || 'No registry policy is set.')
+    }
+    setError('')
+    setLoading(false)
+  }, [account, region])
+
+  useEffect(() => {
+    load()
+  }, [load])
+
+  const save = async () => {
+    setBusy(true)
+    setError('')
+    try {
+      const answer = await run({ account, region, service: 'ecr', operation: 'put-registry-policy', params: { policyText: text } })
+      if (answer.ok) {
+        await load()
+        setNotice('Registry policy saved.')
+      } else {
+        setError(answer.error || `HTTP ${answer.status}`)
+      }
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const remove = async () => {
+    setBusy(true)
+    try {
+      const answer = await run({ account, region, service: 'ecr', operation: 'delete-registry-policy', params: {} })
+      if (answer.ok) {
+        await load()
+        setNotice('Registry policy deleted.')
+      } else {
+        setError(answer.error || `HTTP ${answer.status}`)
+      }
+    } finally {
+      setBusy(false)
+    }
+  }
 
   return (
-    <Shell activeHref="/ecr/registry" breadcrumbs={[{ text: 'Amazon ECR', href: `/ecr/home?region=${region}` }, { text: 'Private registry', href: `/ecr/home?region=${region}` }, { text: 'Registry' }]}>
-      <ContentLayout header={<Header variant="h1" description="The registry this account pushes to.">Registry</Header>}>
-        <SpaceBetween size="l">
-          {error && <Alert type="error" header="Could not read the registry">{error}</Alert>}
-          <Container header={<Header variant="h2" actions={<Button iconName="refresh" ariaLabel="Refresh" onClick={load} />}>Registry</Header>}>
-            {loading ? (
-              <Box color="text-body-secondary">Reading…</Box>
-            ) : (
-              <SpaceBetween size="m">
-                <Box><strong>Registry ID</strong> <span className="mono">{registry?.registryId || '\u2014'}</span></Box>
-                <Box><strong>URI</strong> <span className="mono">{registryFor(meta, account, region)}</span></Box>
-                <Box><strong>Replication</strong> {rules.length ? `${rules.length} rule(s)` : 'Not configured'}</Box>
-              </SpaceBetween>
-            )}
-          </Container>
+    <Container
+      header={
+        <Header
+          variant="h2"
+          description="A registry policy controls cross-account access to the private registry."
+          actions={<Button iconName="refresh" ariaLabel="Refresh registry policy" onClick={load} />}
+        >
+          Registry permissions
+        </Header>
+      }
+    >
+      <SpaceBetween size="m">
+        {notice && <Alert type="info">{notice}</Alert>}
+        {error && <Alert type="error">{error}</Alert>}
+        {loading ? (
+          <Box color="text-body-secondary">Reading the registry policy…</Box>
+        ) : (
+          <>
+            <FormField label="Registry policy">
+              <Textarea value={text} onChange={({ detail }) => setText(detail.value)} rows={10} placeholder='{"Version": "2012-10-17", "Statement": []}' />
+            </FormField>
+            <SpaceBetween direction="horizontal" size="xs">
+              <Button variant="primary" loading={busy} disabled={!text.trim()} onClick={save}>Save policy</Button>
+              <Button loading={busy} disabled={!text.trim()} onClick={remove}>Delete policy</Button>
+            </SpaceBetween>
+          </>
+        )}
+      </SpaceBetween>
+    </Container>
+  )
+}
+
+function PullThroughCachePanel() {
+  const { account, region } = useSession()
+  const [rows, setRows] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [editing, setEditing] = useState(null)
+  const [prefix, setPrefix] = useState('')
+  const [url, setUrl] = useState('')
+  const [credentialArn, setCredentialArn] = useState('')
+  const [roleArn, setRoleArn] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    const answer = await run({ account, region, service: 'ecr', operation: 'describe-pull-through-cache-rules', params: {} })
+    if (answer.ok) setRows(payloadOf(answer).pullThroughCacheRules || [])
+    else setError(answer.error || `HTTP ${answer.status}`)
+    setLoading(false)
+  }, [account, region])
+
+  useEffect(() => {
+    load()
+  }, [load])
+
+  const openCreate = () => {
+    setEditing({ create: true })
+    setPrefix('')
+    setUrl('')
+    setCredentialArn('')
+    setRoleArn('')
+    setError('')
+    setNotice('')
+  }
+
+  const openUpdate = (row) => {
+    setEditing({ create: false, prefix: row.ecrRepositoryPrefix })
+    setPrefix(row.ecrRepositoryPrefix || '')
+    setUrl(row.upstreamRegistryUrl || '')
+    setCredentialArn(row.credentialArn || '')
+    setRoleArn(row.customRoleArn || '')
+    setError('')
+    setNotice('')
+  }
+
+  const save = async () => {
+    setBusy(true)
+    setError('')
+    try {
+      const operation = editing.create ? 'create-pull-through-cache-rule' : 'update-pull-through-cache-rule'
+      const params = editing.create
+        ? { ecrRepositoryPrefix: prefix.trim(), upstreamRegistryUrl: url.trim(), credentialArn: credentialArn.trim(), customRoleArn: roleArn.trim() }
+        : { ecrRepositoryPrefix: prefix.trim(), credentialArn: credentialArn.trim(), customRoleArn: roleArn.trim() }
+      const answer = await run({ account, region, service: 'ecr', operation, params })
+      if (answer.ok) {
+        setNotice(editing.create ? 'Pull through cache rule created.' : 'Pull through cache rule updated.')
+        setEditing(null)
+        await load()
+      } else {
+        setError(answer.error || `HTTP ${answer.status}`)
+      }
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const remove = async (row) => {
+    setBusy(true)
+    const answer = await run({ account, region, service: 'ecr', operation: 'delete-pull-through-cache-rule', params: { ecrRepositoryPrefix: row.ecrRepositoryPrefix } })
+    if (answer.ok) {
+      setNotice(`Rule ${row.ecrRepositoryPrefix} deleted.`)
+      await load()
+    } else setError(answer.error || `HTTP ${answer.status}`)
+    setBusy(false)
+  }
+
+  const validate = async (row) => {
+    setBusy(true)
+    const answer = await run({ account, region, service: 'ecr', operation: 'validate-pull-through-cache-rule', params: { ecrRepositoryPrefix: row.ecrRepositoryPrefix } })
+    if (answer.ok) {
+      const body = payloadOf(answer)
+      setNotice(body.isValid ? `Rule ${row.ecrRepositoryPrefix} is valid.` : `Rule ${row.ecrRepositoryPrefix} is not valid: ${body.failure || body.failureReason || 'unknown reason'}`)
+    } else setError(answer.error || `HTTP ${answer.status}`)
+    setBusy(false)
+  }
+
+  return (
+    <SpaceBetween size="l">
+      {error && <Alert type="error">{error}</Alert>}
+      {notice && <Alert type="success">{notice}</Alert>}
+      <Container
+        header={
+          <Header
+            variant="h2"
+            actions={<SpaceBetween direction="horizontal" size="xs">
+              <Button iconName="refresh" ariaLabel="Refresh pull through cache rules" onClick={load} />
+              <Button variant="primary" onClick={openCreate}>Create rule</Button>
+            </SpaceBetween>}
+          >
+            Pull through cache rules
+          </Header>
+        }
+      >
+        <Table
+          items={rows}
+          loading={loading}
+          loadingText="Reading pull through cache rules"
+          trackBy={(row) => row.ecrRepositoryPrefix}
+          columnDefinitions={[
+            { id: 'prefix', header: 'Repository prefix', cell: (row) => row.ecrRepositoryPrefix },
+            { id: 'url', header: 'Upstream registry URL', cell: (row) => <span className="mono">{row.upstreamRegistryUrl}</span> },
+            { id: 'registry', header: 'Upstream registry', cell: (row) => row.upstreamRegistry || '\u2014' },
+            { id: 'created', header: 'Created at', cell: (row) => stamp(row.createdAt) },
+            {
+              id: 'actions',
+              header: '',
+              cell: (row) => (
+                <SpaceBetween direction="horizontal" size="xs">
+                  <Button variant="inline-link" loading={busy} onClick={() => validate(row)}>Validate</Button>
+                  <Button variant="inline-link" onClick={() => openUpdate(row)}>Edit</Button>
+                  <Button variant="inline-link" loading={busy} onClick={() => remove(row)}>Delete</Button>
+                </SpaceBetween>
+              ),
+            },
+          ]}
+          empty={<Box textAlign="center">No pull through cache rules.</Box>}
+        />
+      </Container>
+      <Modal
+        visible={Boolean(editing)}
+        onDismiss={() => setEditing(null)}
+        header={editing?.create ? 'Create pull through cache rule' : 'Update pull through cache rule'}
+        footer={
+          <Box float="right">
+            <SpaceBetween direction="horizontal" size="xs">
+              <Button variant="link" onClick={() => setEditing(null)}>Cancel</Button>
+              <Button variant="primary" loading={busy} disabled={!prefix.trim() || (editing?.create && !url.trim())} onClick={save}>
+                {editing?.create ? 'Create rule' : 'Update rule'}
+              </Button>
+            </SpaceBetween>
+          </Box>
+        }
+      >
+        <SpaceBetween size="m">
+          {error && <Alert type="error">{error}</Alert>}
+          <FormField label="Repository prefix" constraintText="Required">
+            <Input value={prefix} onChange={({ detail }) => setPrefix(detail.value)} disabled={!editing?.create} />
+          </FormField>
+          {editing?.create && (
+            <FormField label="Upstream registry URL" constraintText="Required">
+              <Input value={url} onChange={({ detail }) => setUrl(detail.value)} placeholder="registry-1.docker.io" />
+            </FormField>
+          )}
+          <FormField label="Credential ARN">
+            <Input value={credentialArn} onChange={({ detail }) => setCredentialArn(detail.value)} />
+          </FormField>
+          <FormField label="Custom role ARN">
+            <Input value={roleArn} onChange={({ detail }) => setRoleArn(detail.value)} />
+          </FormField>
         </SpaceBetween>
+      </Modal>
+    </SpaceBetween>
+  )
+}
+
+function RepositoryCreationTemplatesPanel() {
+  const { account, region } = useSession()
+  const [rows, setRows] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [editing, setEditing] = useState(null)
+  const [prefix, setPrefix] = useState('')
+  const [appliedFor, setAppliedFor] = useState('REPLICATION')
+  const [description, setDescription] = useState('')
+  const [mutability, setMutability] = useState('MUTABLE')
+  const [encryptionType, setEncryptionType] = useState('AES256')
+  const [busy, setBusy] = useState(false)
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    const answer = await run({ account, region, service: 'ecr', operation: 'describe-repository-creation-templates', params: {} })
+    if (answer.ok) setRows(payloadOf(answer).repositoryCreationTemplates || [])
+    else setError(answer.error || `HTTP ${answer.status}`)
+    setLoading(false)
+  }, [account, region])
+
+  useEffect(() => {
+    load()
+  }, [load])
+
+  const openCreate = () => {
+    setEditing({ create: true })
+    setPrefix('')
+    setAppliedFor('REPLICATION')
+    setDescription('')
+    setMutability('MUTABLE')
+    setEncryptionType('AES256')
+    setError('')
+    setNotice('')
+  }
+
+  const openUpdate = (row) => {
+    setEditing({ create: false })
+    setPrefix(row.prefix || '')
+    setAppliedFor((row.appliedFor || ['REPLICATION']).join(','))
+    setDescription(row.description || '')
+    setMutability(row.imageTagMutability || 'MUTABLE')
+    setEncryptionType(row.encryptionConfiguration?.encryptionType || 'AES256')
+    setError('')
+    setNotice('')
+  }
+
+  const save = async () => {
+    setBusy(true)
+    setError('')
+    try {
+      const operation = editing.create ? 'create-repository-creation-template' : 'update-repository-creation-template'
+      const answer = await run({
+        account,
+        region,
+        service: 'ecr',
+        operation,
+        params: { prefix: prefix.trim(), appliedFor: appliedFor.trim(), description: description.trim(), imageTagMutability: mutability, encryptionType },
+      })
+      if (answer.ok) {
+        setNotice(editing.create ? 'Repository creation template created.' : 'Repository creation template updated.')
+        setEditing(null)
+        await load()
+      } else setError(answer.error || `HTTP ${answer.status}`)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const remove = async (row) => {
+    setBusy(true)
+    const answer = await run({ account, region, service: 'ecr', operation: 'delete-repository-creation-template', params: { prefix: row.prefix } })
+    if (answer.ok) {
+      setNotice(`Template ${row.prefix} deleted.`)
+      await load()
+    } else setError(answer.error || `HTTP ${answer.status}`)
+    setBusy(false)
+  }
+
+  return (
+    <SpaceBetween size="l">
+      {error && <Alert type="error">{error}</Alert>}
+      {notice && <Alert type="success">{notice}</Alert>}
+      <Container
+        header={
+          <Header
+            variant="h2"
+            actions={<SpaceBetween direction="horizontal" size="xs">
+              <Button iconName="refresh" ariaLabel="Refresh repository creation templates" onClick={load} />
+              <Button variant="primary" onClick={openCreate}>Create template</Button>
+            </SpaceBetween>}
+          >
+            Repository creation templates
+          </Header>
+        }
+      >
+        <Table
+          items={rows}
+          loading={loading}
+          loadingText="Reading repository creation templates"
+          trackBy={(row) => row.prefix}
+          columnDefinitions={[
+            { id: 'prefix', header: 'Prefix', cell: (row) => row.prefix },
+            { id: 'applied', header: 'Applied for', cell: (row) => (row.appliedFor || []).join(', ') },
+            { id: 'desc', header: 'Description', cell: (row) => row.description || '\u2014' },
+            { id: 'mutability', header: 'Tag mutability', cell: (row) => row.imageTagMutability || 'MUTABLE' },
+            {
+              id: 'actions',
+              header: '',
+              cell: (row) => (
+                <SpaceBetween direction="horizontal" size="xs">
+                  <Button variant="inline-link" onClick={() => openUpdate(row)}>Edit</Button>
+                  <Button variant="inline-link" loading={busy} onClick={() => remove(row)}>Delete</Button>
+                </SpaceBetween>
+              ),
+            },
+          ]}
+          empty={<Box textAlign="center">No repository creation templates.</Box>}
+        />
+      </Container>
+      <Modal
+        visible={Boolean(editing)}
+        onDismiss={() => setEditing(null)}
+        header={editing?.create ? 'Create repository creation template' : 'Update repository creation template'}
+        footer={
+          <Box float="right">
+            <SpaceBetween direction="horizontal" size="xs">
+              <Button variant="link" onClick={() => setEditing(null)}>Cancel</Button>
+              <Button variant="primary" loading={busy} disabled={!prefix.trim() || !appliedFor.trim()} onClick={save}>
+                {editing?.create ? 'Create template' : 'Save changes'}
+              </Button>
+            </SpaceBetween>
+          </Box>
+        }
+      >
+        <SpaceBetween size="m">
+          {error && <Alert type="error">{error}</Alert>}
+          <FormField label="Prefix" constraintText="Required">
+            <Input value={prefix} onChange={({ detail }) => setPrefix(detail.value)} disabled={!editing?.create} placeholder="team/" />
+          </FormField>
+          <FormField label="Applied for" constraintText="Comma-separated">
+            <Input value={appliedFor} onChange={({ detail }) => setAppliedFor(detail.value)} placeholder="REPLICATION,PULL_THROUGH_CACHE,CREATE_ON_PUSH" />
+          </FormField>
+          <FormField label="Description">
+            <Input value={description} onChange={({ detail }) => setDescription(detail.value)} />
+          </FormField>
+          <FormField label="Image tag mutability">
+            <Select
+              selectedOption={{ label: mutability, value: mutability }}
+              onChange={({ detail }) => setMutability(detail.selectedOption.value)}
+              options={['MUTABLE', 'IMMUTABLE', 'MUTABLE_WITH_EXCLUSION', 'IMMUTABLE_WITH_EXCLUSION'].map((value) => ({ label: value, value }))}
+            />
+          </FormField>
+          <FormField label="Encryption type">
+            <Select
+              selectedOption={{ label: encryptionType, value: encryptionType }}
+              onChange={({ detail }) => setEncryptionType(detail.selectedOption.value)}
+              options={['AES256', 'KMS', 'KMS_DSSE'].map((value) => ({ label: value, value }))}
+            />
+          </FormField>
+        </SpaceBetween>
+      </Modal>
+    </SpaceBetween>
+  )
+}
+
+export function ECRRegistry() {
+  const { region } = useSession()
+  const [tab, setTab] = useState('overview')
+  return (
+    <Shell activeHref="/ecr/registry" breadcrumbs={[{ text: 'Amazon ECR', href: `/ecr/home?region=${region}` }, { text: 'Private registry', href: `/ecr/home?region=${region}` }, { text: 'Features & Settings' }]}>
+      <ContentLayout header={<Header variant="h1" description="Registry settings and the features this private registry supports.">Features & Settings</Header>}>
+        <Tabs
+          activeTabId={tab}
+          onChange={({ detail }) => setTab(detail.activeTabId)}
+          tabs={[
+            { id: 'overview', label: 'Registry', content: tab === 'overview' ? <RegistryOverview /> : null },
+            { id: 'permissions', label: 'Permissions', content: tab === 'permissions' ? <RegistryPolicyPanel /> : null },
+            { id: 'ptc', label: 'Pull through cache', content: tab === 'ptc' ? <PullThroughCachePanel /> : null },
+            { id: 'rct', label: 'Repository creation templates', content: tab === 'rct' ? <RepositoryCreationTemplatesPanel /> : null },
+          ]}
+        />
       </ContentLayout>
     </Shell>
   )

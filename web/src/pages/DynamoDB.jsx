@@ -260,6 +260,26 @@ function useTables(account, region) {
   return { rows, loading, error, reload: load }
 }
 
+function useBucketNames(account) {
+  const [names, setNames] = useState([])
+  useEffect(() => {
+    if (!account) return undefined
+    let live = true
+    api
+      .browse(account, 'all', 's3')
+      .then((payload) => {
+        if (live) setNames((payload.resources || []).map((row) => row.name).filter(Boolean))
+      })
+      .catch(() => {
+        if (live) setNames([])
+      })
+    return () => {
+      live = false
+    }
+  }, [account])
+  return names
+}
+
 function useTable(account, region, name) {
   const [state, setState] = useState({
     table: null,
@@ -2633,6 +2653,8 @@ function TableBackups({ table, exec, addFlash }) {
   const [target, setTarget] = useState('')
   const [deleting, setDeleting] = useState(null)
   const [pitrTarget, setPitrTarget] = useState('')
+  const [useLatest, setUseLatest] = useState(true)
+  const [restoreTime, setRestoreTime] = useState('')
 
   const load = useCallback(async () => {
     const answer = await exec('list-backups')
@@ -2708,14 +2730,17 @@ function TableBackups({ table, exec, addFlash }) {
   const restorePointInTime = async () => {
     setBusy(true)
     try {
-      const answer = await exec('restore-table-to-point-in-time', {
+      const params = {
         SourceTableName: table.TableName,
         TargetTableName: pitrTarget.trim(),
-        UseLatestRestorableTime: true,
-      })
+        UseLatestRestorableTime: useLatest,
+      }
+      if (!useLatest && restoreTime.trim()) params.RestoreDateTime = restoreTime.trim()
+      const answer = await exec('restore-table-to-point-in-time', params)
       if (answer.ok) {
         addFlash('success', `Restore started for ${pitrTarget.trim()}.`)
         setPitrTarget('')
+        setRestoreTime('')
       } else {
         addFlash('error', failed(answer, 'restore the table to a point in time'))
       }
@@ -2799,17 +2824,35 @@ function TableBackups({ table, exec, addFlash }) {
       <Container header={<Header variant="h2">Restore to a point in time</Header>}>
         <SpaceBetween size="m">
           <Box color="text-body-secondary">
-            Restores the table to its latest restorable time. Point-in-time recovery must be enabled.
+            Restores this table to its latest restorable time or a chosen time. Point-in-time recovery must be enabled.
           </Box>
-          <FormField label="Point-in-time target table name">
-            <Input value={pitrTarget} onChange={({ detail }) => setPitrTarget(detail.value)} />
+          <FormField label="Point-in-time target table name" constraintText="Required">
+            <Input
+              value={pitrTarget}
+              onChange={({ detail }) => setPitrTarget(detail.value)}
+              placeholder="restored-table"
+            />
           </FormField>
+          <FormField label="Use latest restorable time">
+            <Toggle checked={useLatest} onChange={({ detail }) => setUseLatest(detail.checked)}>
+              Restore to the latest restorable time
+            </Toggle>
+          </FormField>
+          {!useLatest && (
+            <FormField label="Restore date and time" constraintText="Required">
+              <Input
+                value={restoreTime}
+                onChange={({ detail }) => setRestoreTime(detail.value)}
+                placeholder="2026-01-01T00:00:00Z"
+              />
+            </FormField>
+          )}
           <Button
             loading={busy}
-            disabled={!pitrTarget.trim()}
+            disabled={!pitrTarget.trim() || (!useLatest && !restoreTime.trim())}
             onClick={restorePointInTime}
           >
-            Restore to latest restorable time
+            Restore to point in time
           </Button>
         </SpaceBetween>
       </Container>
@@ -2880,7 +2923,8 @@ function TableBackups({ table, exec, addFlash }) {
 
 function ExportsAndStreams({ table, account, region, exec, addFlash, reload }) {
   const [exports, setExports] = useState([])
-  const [bucket, setBucket] = useState('')
+  const bucketNames = useBucketNames(account)
+  const [bucketChoice, setBucketChoice] = useState(null)
   const [prefix, setPrefix] = useState('')
   const [format, setFormat] = useState({ label: 'DynamoDB JSON', value: 'DYNAMODB_JSON' })
   const [exportDetails, setExportDetails] = useState(null)
@@ -2911,13 +2955,13 @@ function ExportsAndStreams({ table, account, region, exec, addFlash, reload }) {
     setBusy(true)
     try {
       const answer = await exec('export-table-to-point-in-time', {
-        S3Bucket: bucket.trim(),
+        S3Bucket: bucketChoice?.value || '',
         S3Prefix: prefix.trim(),
         ExportFormat: format.value,
       })
       if (answer.ok) {
         addFlash('success', 'Export started.')
-        setBucket('')
+        setBucketChoice(null)
         setPrefix('')
         await load()
       } else {
@@ -2987,10 +3031,21 @@ function ExportsAndStreams({ table, account, region, exec, addFlash, reload }) {
         <SpaceBetween size="m">
           <ColumnLayout columns={3}>
             <FormField label="S3 bucket" constraintText="Required">
-              <Input value={bucket} onChange={({ detail }) => setBucket(detail.value)} />
+              <Select
+                selectedOption={bucketChoice}
+                onChange={({ detail }) => setBucketChoice(detail.selectedOption)}
+                options={bucketNames.map((name) => ({ label: name, value: name }))}
+                placeholder="Choose a bucket (e.g. my-export-bucket)"
+                filteringType="auto"
+                empty="No S3 buckets in this account"
+              />
             </FormField>
             <FormField label="S3 prefix">
-              <Input value={prefix} onChange={({ detail }) => setPrefix(detail.value)} />
+              <Input
+                value={prefix}
+                onChange={({ detail }) => setPrefix(detail.value)}
+                placeholder="exports/2026/"
+              />
             </FormField>
             <FormField label="Export format">
               <Select
@@ -3006,7 +3061,7 @@ function ExportsAndStreams({ table, account, region, exec, addFlash, reload }) {
           <Button
             variant="primary"
             loading={busy}
-            disabled={!bucket.trim()}
+            disabled={!bucketChoice?.value}
             onClick={exportTable}
           >
             Export to S3
@@ -4183,70 +4238,77 @@ export function DynamoDBPartiQL() {
       >
         <SpaceBetween size="l">
           {flash.length > 0 && <Flashbar items={flash} />}
-          <ColumnLayout columns={2}>
-            <Container header={<Header variant="h2" counter={`(${rows.length})`}>Tables</Header>}>
-              {rows.length ? (
-                <SpaceBetween size="xs">
-                  {rows.map((row) => (
-                    <Button
-                      key={row.name}
-                      variant="inline-link"
-                      onClick={() => setStatement(`SELECT * FROM "${row.name}"`)}
-                    >
-                      {row.name}
-                    </Button>
-                  ))}
-                </SpaceBetween>
-              ) : (
-                <Box color="text-body-secondary">No tables yet.</Box>
-              )}
-            </Container>
-            <Container
-              header={
-                <Header
-                  variant="h2"
-                  actions={
-                    <SpaceBetween direction="horizontal" size="xs">
-                      <Button onClick={() => setBatchOpen(true)}>Run batch</Button>
-                      <Button onClick={() => setTransactionOpen(true)}>Run transaction</Button>
+          <div className="partiql-layout">
+            <div className="partiql-panel">
+              <Container fitHeight header={<Header variant="h2" counter={`(${rows.length})`}>Tables</Header>}>
+                <div className="partiql-tables">
+                  {rows.length ? (
+                    <SpaceBetween size="xs">
+                      {rows.map((row) => (
+                        <Button
+                          key={row.name}
+                          variant="inline-link"
+                          onClick={() => setStatement(`SELECT * FROM "${row.name}"`)}
+                        >
+                          {row.name}
+                        </Button>
+                      ))}
                     </SpaceBetween>
-                  }
-                >
-                  Query
-                </Header>
-              }
-            >
-              <SpaceBetween size="m">
-                <FormField label="PartiQL query" constraintText="Required">
-                  <Textarea
-                    value={statement}
-                    onChange={({ detail }) => setStatement(detail.value)}
-                    rows={8}
-                    placeholder='SELECT * FROM "metrics"'
-                  />
-                </FormField>
-                <SpaceBetween direction="horizontal" size="xs">
-                  <Button
-                    variant="primary"
-                    loading={busy}
-                    disabled={!statement.trim()}
-                    onClick={runStatement}
+                  ) : (
+                    <Box color="text-body-secondary">No tables yet.</Box>
+                  )}
+                </div>
+              </Container>
+            </div>
+            <div className="partiql-panel">
+              <Container
+                fitHeight
+                header={
+                  <Header
+                    variant="h2"
+                    actions={
+                      <SpaceBetween direction="horizontal" size="xs">
+                        <Button onClick={() => setBatchOpen(true)}>Run batch</Button>
+                        <Button onClick={() => setTransactionOpen(true)}>Run transaction</Button>
+                      </SpaceBetween>
+                    }
                   >
-                    Run
-                  </Button>
-                  <Button
-                    onClick={() => {
-                      setStatement('')
-                      setResult(null)
-                      setResultItems([])
-                    }}
-                  >
-                    Clear
-                  </Button>
+                    Query
+                  </Header>
+                }
+              >
+                <SpaceBetween size="m">
+                  <FormField label="PartiQL query" constraintText="Required">
+                    <Textarea
+                      value={statement}
+                      onChange={({ detail }) => setStatement(detail.value)}
+                      rows={8}
+                      placeholder='SELECT * FROM "metrics"'
+                    />
+                  </FormField>
+                  <SpaceBetween direction="horizontal" size="xs">
+                    <Button
+                      variant="primary"
+                      loading={busy}
+                      disabled={!statement.trim()}
+                      onClick={runStatement}
+                    >
+                      Run
+                    </Button>
+                    <Button
+                      onClick={() => {
+                        setStatement('')
+                        setResult(null)
+                        setResultItems([])
+                      }}
+                    >
+                      Clear
+                    </Button>
+                  </SpaceBetween>
                 </SpaceBetween>
-              </SpaceBetween>
-            </Container>
-          </ColumnLayout>
+              </Container>
+            </div>
+          </div>
 
           <Container header={<Header variant="h2">Results</Header>}>
             <SpaceBetween size="m">
@@ -4324,19 +4386,20 @@ export function DynamoDBPartiQL() {
 
 export function DynamoDBBackups() {
   const { account, region } = useSession()
+  const { rows: tables } = useTables(account, region)
   const [flash, addFlash] = useFlash()
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [creating, setCreating] = useState(false)
-  const [tableName, setTableName] = useState('')
+  const [tableChoice, setTableChoice] = useState(null)
   const [backupName, setBackupName] = useState('')
   const [restoring, setRestoring] = useState(null)
   const [target, setTarget] = useState('')
   const [deleting, setDeleting] = useState(null)
   const [details, setDetails] = useState(null)
   const [pitrOpen, setPitrOpen] = useState(false)
-  const [sourceTable, setSourceTable] = useState('')
+  const [sourceChoice, setSourceChoice] = useState(null)
   const [pitrTarget, setPitrTarget] = useState('')
   const [useLatest, setUseLatest] = useState(true)
   const [restoreTime, setRestoreTime] = useState('')
@@ -4367,13 +4430,13 @@ export function DynamoDBBackups() {
     setBusy(true)
     try {
       const answer = await runDynamo(account, region, 'create-backup', {
-        TableName: tableName.trim(),
+        TableName: tableChoice?.value || '',
         BackupName: backupName.trim(),
       })
       if (answer.ok) {
         addFlash('success', `Backup ${backupName.trim()} created.`)
         setCreating(false)
-        setTableName('')
+        setTableChoice(null)
         setBackupName('')
         await load()
       } else {
@@ -4438,7 +4501,7 @@ export function DynamoDBBackups() {
     setBusy(true)
     try {
       const params = {
-        SourceTableName: sourceTable.trim(),
+        SourceTableName: sourceChoice?.value || '',
         TargetTableName: pitrTarget.trim(),
         UseLatestRestorableTime: useLatest,
       }
@@ -4447,7 +4510,7 @@ export function DynamoDBBackups() {
       if (answer.ok) {
         addFlash('success', `Restore started for ${pitrTarget.trim()}.`)
         setPitrOpen(false)
-        setSourceTable('')
+        setSourceChoice(null)
         setPitrTarget('')
       } else {
         addFlash('error', failed(answer, 'restore the table to a point in time'))
@@ -4537,7 +4600,7 @@ export function DynamoDBBackups() {
                 <Button
                   variant="primary"
                   loading={busy}
-                  disabled={!tableName.trim() || !backupName.trim()}
+                  disabled={!tableChoice?.value || !backupName.trim()}
                   onClick={create}
                 >
                   Create backup
@@ -4548,7 +4611,14 @@ export function DynamoDBBackups() {
         >
           <SpaceBetween size="m">
             <FormField label="Table name" constraintText="Required">
-              <Input value={tableName} onChange={({ detail }) => setTableName(detail.value)} />
+              <Select
+                selectedOption={tableChoice}
+                onChange={({ detail }) => setTableChoice(detail.selectedOption)}
+                options={tables.map((row) => ({ label: row.name, value: row.name }))}
+                placeholder="Choose a table"
+                filteringType="auto"
+                empty="No tables in this account and Region"
+              />
             </FormField>
             <FormField label="Backup name" constraintText="Required">
               <Input value={backupName} onChange={({ detail }) => setBackupName(detail.value)} />
@@ -4632,7 +4702,7 @@ export function DynamoDBBackups() {
                 <Button
                   variant="primary"
                   loading={busy}
-                  disabled={!sourceTable.trim() || !pitrTarget.trim()}
+                  disabled={!sourceChoice?.value || !pitrTarget.trim()}
                   onClick={restorePointInTime}
                 >
                   Restore to point in time
@@ -4643,7 +4713,14 @@ export function DynamoDBBackups() {
         >
           <SpaceBetween size="m">
             <FormField label="Source table name" constraintText="Required">
-              <Input value={sourceTable} onChange={({ detail }) => setSourceTable(detail.value)} />
+              <Select
+                selectedOption={sourceChoice}
+                onChange={({ detail }) => setSourceChoice(detail.selectedOption)}
+                options={tables.map((row) => ({ label: row.name, value: row.name }))}
+                placeholder="Choose a table"
+                filteringType="auto"
+                empty="No tables in this account and Region"
+              />
             </FormField>
             <FormField label="Target table name" constraintText="Required">
               <Input value={pitrTarget} onChange={({ detail }) => setPitrTarget(detail.value)} />
@@ -4671,13 +4748,15 @@ export function DynamoDBBackups() {
 
 export function DynamoDBExports() {
   const { account, region } = useSession()
+  const { rows: tables } = useTables(account, region)
+  const bucketNames = useBucketNames(account)
   const [flash, addFlash] = useFlash()
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [creating, setCreating] = useState(false)
-  const [tableName, setTableName] = useState('')
-  const [bucket, setBucket] = useState('')
+  const [tableChoice, setTableChoice] = useState(null)
+  const [bucketChoice, setBucketChoice] = useState(null)
   const [prefix, setPrefix] = useState('')
   const [format, setFormat] = useState({ label: 'DynamoDB JSON', value: 'DYNAMODB_JSON' })
   const [details, setDetails] = useState(null)
@@ -4717,16 +4796,16 @@ export function DynamoDBExports() {
     setBusy(true)
     try {
       const answer = await runDynamo(account, region, 'export-table-to-point-in-time', {
-        TableName: tableName.trim(),
-        S3Bucket: bucket.trim(),
+        TableName: tableChoice?.value || '',
+        S3Bucket: bucketChoice?.value || '',
         S3Prefix: prefix.trim(),
         ExportFormat: format.value,
       })
       if (answer.ok) {
         addFlash('success', 'Export started.')
         setCreating(false)
-        setTableName('')
-        setBucket('')
+        setTableChoice(null)
+        setBucketChoice(null)
         setPrefix('')
         await load()
       } else {
@@ -4821,7 +4900,7 @@ export function DynamoDBExports() {
                 <Button
                   variant="primary"
                   loading={busy}
-                  disabled={!tableName.trim() || !bucket.trim()}
+                  disabled={!tableChoice?.value || !bucketChoice?.value}
                   onClick={create}
                 >
                   Export to S3
@@ -4832,13 +4911,31 @@ export function DynamoDBExports() {
         >
           <SpaceBetween size="m">
             <FormField label="Table name" constraintText="Required">
-              <Input value={tableName} onChange={({ detail }) => setTableName(detail.value)} />
+              <Select
+                selectedOption={tableChoice}
+                onChange={({ detail }) => setTableChoice(detail.selectedOption)}
+                options={tables.map((row) => ({ label: row.name, value: row.name }))}
+                placeholder="Choose a table"
+                filteringType="auto"
+                empty="No tables in this account and Region"
+              />
             </FormField>
             <FormField label="S3 bucket" constraintText="Required">
-              <Input value={bucket} onChange={({ detail }) => setBucket(detail.value)} />
+              <Select
+                selectedOption={bucketChoice}
+                onChange={({ detail }) => setBucketChoice(detail.selectedOption)}
+                options={bucketNames.map((name) => ({ label: name, value: name }))}
+                placeholder="Choose a bucket (e.g. my-export-bucket)"
+                filteringType="auto"
+                empty="No S3 buckets in this account"
+              />
             </FormField>
             <FormField label="S3 prefix">
-              <Input value={prefix} onChange={({ detail }) => setPrefix(detail.value)} />
+              <Input
+                value={prefix}
+                onChange={({ detail }) => setPrefix(detail.value)}
+                placeholder="exports/2026/"
+              />
             </FormField>
             <FormField label="Export format">
               <Select
@@ -4874,6 +4971,8 @@ export function DynamoDBExports() {
 
 export function DynamoDBImports() {
   const { account, region } = useSession()
+  const { rows: tables } = useTables(account, region)
+  const bucketNames = useBucketNames(account)
   const [flash, addFlash] = useFlash()
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(true)
@@ -4883,7 +4982,8 @@ export function DynamoDBImports() {
   const [partitionKey, setPartitionKey] = useState('id')
   const [partitionType, setPartitionType] = useState(KEY_TYPES[0])
   const [sortKey, setSortKey] = useState('')
-  const [bucket, setBucket] = useState('')
+  const [sortType, setSortType] = useState(KEY_TYPES[0])
+  const [bucketChoice, setBucketChoice] = useState(null)
   const [prefix, setPrefix] = useState('')
   const [format, setFormat] = useState({ label: 'DynamoDB JSON', value: 'DYNAMODB_JSON' })
   const [details, setDetails] = useState(null)
@@ -4917,7 +5017,8 @@ export function DynamoDBImports() {
         PartitionKey: partitionKey.trim(),
         PartitionKeyType: partitionType.value,
         SortKey: sortKey.trim(),
-        S3Bucket: bucket.trim(),
+        ...(sortKey.trim() ? { SortKeyType: sortType.value } : {}),
+        S3Bucket: bucketChoice?.value || '',
         S3KeyPrefix: prefix.trim(),
         InputFormat: format.value,
       })
@@ -4925,7 +5026,7 @@ export function DynamoDBImports() {
         addFlash('success', 'Import started.')
         setCreating(false)
         setTableName('')
-        setBucket('')
+        setBucketChoice(null)
         setPrefix('')
         await load()
       } else {
@@ -5016,7 +5117,7 @@ export function DynamoDBImports() {
                 <Button
                   variant="primary"
                   loading={busy}
-                  disabled={!tableName.trim() || !partitionKey.trim() || !bucket.trim()}
+                  disabled={!tableName.trim() || !partitionKey.trim() || !bucketChoice?.value}
                   onClick={create}
                 >
                   Import from S3
@@ -5027,7 +5128,11 @@ export function DynamoDBImports() {
         >
           <SpaceBetween size="m">
             <FormField label="Table name" constraintText="Required">
-              <Input value={tableName} onChange={({ detail }) => setTableName(detail.value)} />
+              <Input
+                value={tableName}
+                onChange={({ detail }) => setTableName(detail.value)}
+                placeholder="metrics-copy"
+              />
             </FormField>
             <ColumnLayout columns={2}>
               <FormField label="Partition key" constraintText="Required">
@@ -5041,14 +5146,34 @@ export function DynamoDBImports() {
                 />
               </FormField>
             </ColumnLayout>
-            <FormField label="Sort key">
-              <Input value={sortKey} onChange={({ detail }) => setSortKey(detail.value)} />
-            </FormField>
+            <ColumnLayout columns={2}>
+              <FormField label="Sort key">
+                <Input value={sortKey} onChange={({ detail }) => setSortKey(detail.value)} />
+              </FormField>
+              <FormField label="Sort key type">
+                <Select
+                  selectedOption={sortType}
+                  onChange={({ detail }) => setSortType(detail.selectedOption)}
+                  options={KEY_TYPES}
+                />
+              </FormField>
+            </ColumnLayout>
             <FormField label="S3 bucket" constraintText="Required">
-              <Input value={bucket} onChange={({ detail }) => setBucket(detail.value)} />
+              <Select
+                selectedOption={bucketChoice}
+                onChange={({ detail }) => setBucketChoice(detail.selectedOption)}
+                options={bucketNames.map((name) => ({ label: name, value: name }))}
+                placeholder="Choose a bucket (e.g. my-import-bucket)"
+                filteringType="auto"
+                empty="No S3 buckets in this account"
+              />
             </FormField>
             <FormField label="S3 key prefix">
-              <Input value={prefix} onChange={({ detail }) => setPrefix(detail.value)} />
+              <Input
+                value={prefix}
+                onChange={({ detail }) => setPrefix(detail.value)}
+                placeholder="logs/2026/"
+              />
             </FormField>
             <FormField label="Input format">
               <Select

@@ -39,11 +39,28 @@ def test_it_lists_every_service_the_emulator_advertises():
 
 def test_the_badges_count_the_surfaces_the_audit_named():
     services = manifest()["services"]
-    assert sum(entry["catalogue"] for entry in services) == 16
+    assert sum(entry["catalogue"] for entry in services) == 18
     assert sum(entry["browse"] for entry in services) == 15
     assert sum(bool(entry["icon"]) for entry in services) == 99
     assert sum(bool(entry["tests"]) for entry in services) == 85
     assert sum(bool(entry["coverage"]) for entry in services) == 87
+
+
+def test_the_dependency_services_are_cli_complete():
+    services = {entry["name"]: entry for entry in manifest()["services"]}
+    for name in (
+        "ACM",
+        "Cloud Control API",
+        "CloudTrail",
+        "EBS",
+        "KMS",
+        "Route53",
+        "Signer",
+    ):
+        entry = services[name]
+        assert entry["cli"] == "complete", name
+        assert entry["gui"] == "complete", name
+        assert entry["tests"], name
 
 
 def test_account_is_catalogued_and_has_a_mark():

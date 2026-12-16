@@ -11,6 +11,8 @@ import {
 import { api } from '../api'
 import { DEFAULT_ACCOUNT_COLOR } from '../accountColor'
 import { consoleUrl } from '../consoleUrl'
+import { useIconSize } from '../prefs'
+import DocumentationSwitch from './DocumentationSwitch'
 import {
   landingAfter,
   noteFallback,
@@ -80,6 +82,7 @@ export default function TopBar({
   const [search, setSearch] = useState('')
   const [accountOpen, setAccountOpen] = useState(false)
   const [regionOpen, setRegionOpen] = useState(false)
+  const { size: iconSize, setSize: setIconSize } = useIconSize()
   // Read once on arrival: Home explains itself when a switch could not restore the page.
   const [notice] = useState(() => takeFallbackNote())
 
@@ -334,6 +337,28 @@ export default function TopBar({
                   <strong>{me?.user || '—'}</strong>
                 </div>
               )}
+              <div className="topbar__field">
+                <span>Icon size</span>
+                <div className="topbar__sizes" role="group" aria-label="Icon size">
+                  {['small', 'medium', 'large'].map((option) => (
+                    <button
+                      key={option}
+                      type="button"
+                      className={option === iconSize ? 'is-current' : ''}
+                      aria-pressed={option === iconSize}
+                      onClick={() => setIconSize(option)}
+                    >
+                      {option[0].toUpperCase() + option.slice(1)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="topbar__field">
+                <span>Service documentation</span>
+                <div className="topbar__switch">
+                  <DocumentationSwitch />
+                </div>
+              </div>
 
               <hr />
               <button type="button" role="menuitem" onClick={() => onNavigate('/Account')}>

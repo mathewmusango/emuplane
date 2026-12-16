@@ -7,7 +7,7 @@ example that mattered (#632).
 
 | Surface | Module | Runs in CI |
 | --- | --- | --- |
-| AWS SDK (botocore) | `test_sdk_s3.py`, `test_sdk_lambda_logs.py`, `test_sdk_dynamodb_cloudformation.py`, `test_sdk_dynamodb_lifecycle.py`, `test_sdk_dynamodb_operations.py`, `test_sdk_kms_ec2.py`, `test_sdk_iam_apigateway.py`, `test_sdk_cloudfront_headers.py`, `test_sdk_service_matrix.py` | yes |
+| AWS SDK (botocore) | `test_sdk_s3.py`, `test_sdk_lambda_logs.py`, `test_sdk_dynamodb_cloudformation.py`, `test_sdk_dynamodb_lifecycle.py`, `test_sdk_dynamodb_operations.py`, `test_sdk_kms_ec2.py`, `test_sdk_kms_operations.py`, `test_sdk_acm_operations.py`, `test_sdk_cloudcontrol_operations.py`, `test_sdk_cloudtrail_operations.py`, `test_sdk_ebs_operations.py`, `test_sdk_route53_operations.py`, `test_sdk_signer_operations.py`, `test_sdk_iam_apigateway.py`, `test_sdk_cloudfront_headers.py`, `test_sdk_service_matrix.py` | yes |
 | Client request shapes | `test_client_shapes.py` | yes |
 | AWS CLI | `test_aws_cli.py` | when `aws` is installed |
 | Terraform | `test_terraform_apply.py` (bucket + tags, DynamoDB SSE/TTL) | lab only (gated) |
@@ -16,6 +16,9 @@ The client modules follow the paths a Terraform module drives, not just our own 
 KMS `DescribeKey` for the managed DynamoDB key, EC2 `DescribeAvailabilityZones`, the
 DynamoDB SSE/TTL/GSI lifecycle and its ACTIVE waiter, an IAM role with an AWS-managed
 policy attached, an API Gateway v2 HTTP API, and a CloudFront response-headers policy.
+The dependency services carry their full advertised operation set through botocore
+(KMS, ACM, Cloud Control API, CloudTrail, EBS, Route 53 and Signer), and the CLI module
+runs a lifecycle for each of them as well as S3, ECR and the S3 children.
 A service the provider touches has a client-shaped test, so an endpoint rule or response
 shape that breaks a tool fails here first.
 

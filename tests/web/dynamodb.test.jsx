@@ -404,6 +404,14 @@ const dialogWith = (name) =>
     .getAllByRole('dialog')
     .find((dialog) => within(dialog).queryByRole('button', { name }))
 
+const pick = async (user, container, placeholder, option) => {
+  const trigger = within(container)
+    .getAllByRole('button')
+    .find((button) => button.textContent.trim() === placeholder)
+  await user.click(trigger)
+  await user.click(await screen.findByRole('option', { name: option }))
+}
+
 beforeEach(() => {
   localStorage.clear()
 })
@@ -849,9 +857,26 @@ describe('a DynamoDB table', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Point-in-time target table name' }), {
       target: { value: 'pitr-restored' },
     })
-    await user.click(screen.getByRole('button', { name: 'Restore to latest restorable time' }))
+    await user.click(screen.getByRole('button', { name: 'Restore to point in time' }))
     await waitFor(() =>
       expect(posts.some((post) => post.operation === 'restore-table-to-point-in-time')).toBe(true),
+    )
+    fireEvent.click(screen.getByRole('switch', { name: /restorable time/i }))
+    fireEvent.change(screen.getByRole('textbox', { name: 'Point-in-time target table name' }), {
+      target: { value: 'pitr-at-time' },
+    })
+    fireEvent.change(screen.getByRole('textbox', { name: 'Restore date and time' }), {
+      target: { value: '2026-01-01T00:00:00Z' },
+    })
+    await user.click(screen.getByRole('button', { name: 'Restore to point in time' }))
+    await waitFor(() =>
+      expect(
+        posts.some(
+          (post) =>
+            post.operation === 'restore-table-to-point-in-time' &&
+            post.params.RestoreDateTime === '2026-01-01T00:00:00Z',
+        ),
+      ).toBe(true),
     )
   })
 
@@ -860,9 +885,7 @@ describe('a DynamoDB table', () => {
     openTable(posts)
     const user = userEvent.setup()
     await user.click(await screen.findByRole('tab', { name: 'Exports and streams' }))
-    fireEvent.change(await screen.findByRole('textbox', { name: 'S3 bucket' }), {
-      target: { value: 'export-bucket' },
-    })
+    await pick(user, document.body, 'Choose a bucket (e.g. my-export-bucket)', 'logs-bucket')
     fireEvent.change(screen.getByRole('textbox', { name: 'S3 prefix' }), {
       target: { value: 'exports/' },
     })
@@ -943,7 +966,7 @@ describe('the DynamoDB service pages', () => {
     renderAt(<App />, ['/dynamodb/backups?region=us-east-1'])
     await user.click(await screen.findByRole('button', { name: 'Create backup' }))
     const dialog = await screen.findByRole('dialog', { name: 'Create backup' })
-    await user.type(within(dialog).getByRole('textbox', { name: 'Table name' }), 'metrics')
+    await pick(user, dialog, 'Choose a table', 'metrics')
     await user.type(within(dialog).getByRole('textbox', { name: 'Backup name' }), 'nightly')
     await user.click(within(dialog).getByRole('button', { name: 'Create backup' }))
     await waitFor(() => expect(posts.some((post) => post.operation === 'create-backup')).toBe(true))
@@ -963,7 +986,7 @@ describe('the DynamoDB service pages', () => {
 
     await user.click(screen.getByRole('button', { name: 'Restore to point in time' }))
     const pitrDialog = await screen.findByRole('dialog', { name: 'Restore to point in time' })
-    await user.type(within(pitrDialog).getByRole('textbox', { name: 'Source table name' }), 'metrics')
+    await pick(user, pitrDialog, 'Choose a table', 'metrics')
     await user.type(within(pitrDialog).getByRole('textbox', { name: 'Target table name' }), 'pitr')
     await user.click(within(pitrDialog).getByRole('button', { name: 'Restore to point in time' }))
     await waitFor(() => expect(posts.some((post) => post.operation === 'restore-table-to-point-in-time')).toBe(true))
@@ -976,11 +999,11 @@ describe('the DynamoDB service pages', () => {
     renderAt(<App />, ['/dynamodb/exports?region=us-east-1'])
     await user.click(await screen.findByRole('button', { name: 'Export to S3' }))
     const dialog = await screen.findByRole('dialog', { name: 'Export to S3' })
-    await user.type(within(dialog).getByRole('textbox', { name: 'Table name' }), 'metrics')
-    await user.type(within(dialog).getByRole('textbox', { name: 'S3 bucket' }), 'exports-bucket')
+    await pick(user, dialog, 'Choose a table', 'metrics')
+    await pick(user, dialog, 'Choose a bucket (e.g. my-export-bucket)', 'logs-bucket')
     await user.click(within(dialog).getByRole('button', { name: 'Export to S3' }))
     await waitFor(() => expect(posts.some((post) => post.operation === 'export-table-to-point-in-time')).toBe(true))
-    expect(await screen.findByText('exports-bucket')).toBeTruthy()
+    expect(await screen.findByText('logs-bucket')).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'View details' }))
     expect(await screen.findByRole('dialog', { name: 'Export details' })).toBeTruthy()
   })
@@ -993,7 +1016,7 @@ describe('the DynamoDB service pages', () => {
     await user.click(await screen.findByRole('button', { name: 'Import from S3' }))
     const dialog = await screen.findByRole('dialog', { name: 'Import from S3' })
     await user.type(within(dialog).getByRole('textbox', { name: 'Table name' }), 'imported-table')
-    await user.type(within(dialog).getByRole('textbox', { name: 'S3 bucket' }), 'import-bucket')
+    await pick(user, dialog, 'Choose a bucket (e.g. my-import-bucket)', 'logs-bucket')
     await user.click(within(dialog).getByRole('button', { name: 'Import from S3' }))
     await waitFor(() => expect(posts.some((post) => post.operation === 'import-table')).toBe(true))
     expect(await screen.findByText('imported-table')).toBeTruthy()

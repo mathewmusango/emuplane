@@ -2351,7 +2351,7 @@ describe('s3', () => {
     renderAt(<App />, ['/s3/access-points?region=us-east-1'])
 
     expect(
-      await screen.findByText('Access Points for general purpose buckets (1)'),
+      await screen.findByText('General purpose access points (1)'),
     ).toBeTruthy()
     expect(screen.getByText('reports-point')).toBeTruthy()
     // Data source type and id, the alias, and the network origin.
@@ -2366,7 +2366,7 @@ describe('s3', () => {
     renderAt(<AccessPoints />, ['/s3/access-points?region=us-east-1'])
     await screen.findByText('reports-point')
 
-    for (const tab of ['General purpose buckets', 'Multi-Region', 'Object Lambda']) {
+    for (const tab of ['General purpose access points', 'Multi-Region', 'Object Lambda']) {
       expect(screen.getByRole('tab', { name: tab })).toBeTruthy()
     }
     // Directory buckets have no backend here, so they are not a tab at all.

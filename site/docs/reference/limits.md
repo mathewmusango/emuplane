@@ -228,12 +228,19 @@ emulator, and where each of those rules lives.
   stops at a six-digit code before the session is minted. **One device per
   principal**: enrolling again replaces the stored secret rather than adding a
   second. Root MFA and IAM-user MFA are administered from the IAM dashboard and the
-  user window's MFA tab; the emulator's virtual MFA devices are separate and sit in
-  the MFA tab's advanced section. A pending challenge lives in memory only, so a
+  user window's MFA tab, which asks for two consecutive codes when enrolling. The
+  emulator's virtual MFA devices and login profile are separate operations left to
+  the wire and CLI. A pending challenge lives in memory only, so a
   control restart mid-sign-in asks for the password again. A lost authenticator has
   no recovery code — remove the device from a signed-in session, or clear
   `mfa_enabled`, `mfa_serial` and `mfa_secret` from the account row with the
   deployment's own tools.
+
+- **The emulator's login profile and virtual MFA devices are CLI-only.** Emuplane's
+  console sign-in profile and MFA are the console's controls; the emulator's
+  `GetLoginProfile`/`CreateLoginProfile`/`UpdateLoginProfile`/`DeleteLoginProfile`
+  operations and its virtual MFA devices remain reachable over the wire and AWS CLI
+  but have no console section.
 
 - **Root MFA lives in the control store.** The emulator has no root IAM user to
   attach a device to, so the root's device and secret are kept on the account record
