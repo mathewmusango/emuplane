@@ -186,6 +186,11 @@ export function Shell({ activeHref, breadcrumbs = [], children }) {
       const section = location.pathname.split('/').filter(Boolean)[1] || 'dashboard'
       return section === 'instance-profiles' ? '/iam/roles' : `/iam/${section}`
     }
+    if (serviceHome === 'dynamodb') {
+      if (activeHref) return activeHref
+      if (location.pathname.startsWith('/dynamodb/tables')) return '/dynamodb/tables'
+      return location.pathname
+    }
     if (serviceHome) return activeHref || serviceBase
     return activeHref || location.pathname
   })()
@@ -300,6 +305,23 @@ export function Shell({ activeHref, breadcrumbs = [], children }) {
           text: 'Event function resources',
           items: [{ type: 'link', text: 'Layers', href: '/lambda/layers' }],
         },
+        { type: 'divider' },
+        { type: 'link', text: 'All services', href: '/services' },
+        { type: 'divider' },
+        ...accountItems(),
+      ]
+    }
+    if (serviceHome === 'dynamodb') {
+      return [
+        { type: 'link', text: 'Dashboard', href: '/dynamodb/home' },
+        { type: 'link', text: 'Tables', href: '/dynamodb/tables' },
+        { type: 'link', text: 'Explore items', href: '/dynamodb/explore' },
+        { type: 'link', text: 'PartiQL editor', href: '/dynamodb/partiql' },
+        { type: 'link', text: 'Backups', href: '/dynamodb/backups' },
+        { type: 'link', text: 'Exports to S3', href: '/dynamodb/exports' },
+        { type: 'link', text: 'Imports from S3', href: '/dynamodb/imports' },
+        { type: 'link', text: 'Integrations', href: '/dynamodb/integrations' },
+        { type: 'link', text: 'Settings', href: '/dynamodb/settings' },
         { type: 'divider' },
         { type: 'link', text: 'All services', href: '/services' },
         { type: 'divider' },

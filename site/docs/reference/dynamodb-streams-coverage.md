@@ -6,8 +6,9 @@ title: DynamoDB Streams coverage
 Every DynamoDB Streams operation the emulator advertises, and what Emuplane does
 with it. The service reads the records the main DynamoDB service emits on every
 write that changes an item. It signs with the `dynamodb` credential scope and is
-told apart by the `DynamoDBStreams_20120810` target prefix. There is no console page
-and none is planned: streams are read over the wire, so every row reads *not a
+told apart by the `DynamoDBStreams_20120810` target prefix. A table's Exports and
+streams tab enables or disables a stream through UpdateTable, but reading records
+has no console page: streams are read over the wire, so every row reads *not a
 console action* rather than a gap.
 
 A table gets one synthetic shard and no shard splitting. Iterator tokens are

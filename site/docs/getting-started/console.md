@@ -116,7 +116,7 @@ the menu opens the generic resource list.
 | **S3** | Buckets, bucket tabs and objects, access points | [S3](../guides/s3.md) | [S3 coverage](../reference/s3-coverage.md) |
 | **IAM** | Dashboard and every identity list | [IAM](../guides/iam.md) | [IAM coverage](../reference/iam-coverage.md) |
 | **ECR** | Private repositories, create, repository tabs and registry | [The registry](../guides/registry.md) | [ECR coverage](../reference/ecr-coverage.md) |
-| **DynamoDB** | Tables, create, settings, items and indexes | — | [DynamoDB coverage](../reference/dynamodb-coverage.md) |
+| **DynamoDB** | Dashboard, tables, create, table tabs, Explore items, PartiQL, backups, exports, imports, settings and integrations | — | [DynamoDB coverage](../reference/dynamodb-coverage.md) |
 | **Lambda** | Dashboard, Create function, function tabs, layers and layer versions | — | [Lambda coverage](../reference/lambda-coverage.md) |
 | **CloudWatch Logs** | Log groups, streams and events | — | [CloudWatch Logs coverage](../reference/logs-coverage.md) |
 | **CloudWatch Metrics** | Metrics, alarms, composite alarms and dashboards | — | [CloudWatch Metrics coverage](../reference/cloudwatch-metrics-coverage.md) |
@@ -225,24 +225,39 @@ and `GetAuthorizationToken`, whose password the page shows as push commands.
 
 ### DynamoDB
 
-DynamoDB is the fourth purpose-built section, laid out as AWS's: a **Tables** list
-with capacity mode, index count, item count and total size read from
-`DescribeTable`; a create form; and a table page whose header carries
-**Explore table items**.
+DynamoDB is the fourth purpose-built section, laid out as AWS's: a **Dashboard**
+with the regional summary, alarms, favourite tables and a caches/integrations card;
+a **Tables** list with capacity mode, index count, item count, total size, deletion
+protection and table class read from `DescribeTable`; a full create-table flow; and a
+table page whose tabs carry its settings, indexes, items, monitoring, global tables,
+backups, exports and streams and permissions.
 
 | Page | What it is |
 | --- | --- |
-| **Tables** | Every table `ListTables` answers, described for its capacity mode, indexes, item count and size. Select one and use **Actions › Delete table**, typing the table name to confirm. |
-| **Create table** | Name, partition key and an optional sort key, each with a type. |
-| **Table › Settings** | General information, read/write capacity, time to live, point-in-time recovery and the table's tags. |
-| **Table › Explore items** | Scan or query, get one item by key, and create, update, delete or batch-write items, with the columns named from the attributes each item carries. |
-| **Table › Indexes** | Global and local secondary indexes with status, keys, projection, size and item count. |
+| **Dashboard** | Regional summary, CloudWatch alarms, favourite tables and the integration entry points. |
+| **Tables** | Every table `ListTables` answers, filtered and sortable. Select one and use **Actions** for details, Copy ARN or Delete table (typing the table name to confirm). |
+| **Create table** | Table name, partition and sort keys, default or customised settings: table class, capacity mode, max and warm throughput, secondary and vector indexes, encryption, deletion protection, streams, resource-based policy and tags. |
+| **Table › Overview** | General information, capacity and warm throughput, Edit table (capacity, throughput, class, encryption, deletion protection and streams), time to live, point-in-time recovery and tags. |
+| **Table › Indexes** | Global and local secondary indexes with create and delete for GSIs, and vector indexes with create and delete. |
+| **Table › Explore items** | Scan, query or vector search; table or index selector, projection, filter expression, limit and next-page cursor; get, create, update and delete items plus batch get/write and transaction reads and writes. |
+| **Table › Monitor** | CloudWatch Metrics (`list-metrics`, `get-metric-data`, `get-metric-statistics`, `describe-alarms`) with honest empty states, and Contributor Insights enable/disable and listing. |
+| **Table › Global tables** | Replicas with add and delete through `UpdateTable` replica updates. |
+| **Table › Backups** | Create, describe, list, delete and restore a backup, and restore to a point in time. |
+| **Table › Exports and streams** | Export to S3 with details, enable or disable the DynamoDB stream, and the Kinesis streaming destinations (enable, update precision, disable). |
+| **Table › Permissions** | Read, save and delete the resource-based policy. |
+| **Explore items** | The same item explorer as a top-level page with a table picker. |
+| **PartiQL editor** | Run PartiQL statements, batches and transactions against a chosen table. |
+| **Backups** | Every backup in the account, with create, describe, restore, delete and point-in-time restore. |
+| **Exports to S3** | Every export job, with export creation and details. |
+| **Imports from S3** | Every import job, with import creation and details. |
+| **Settings** | Service endpoints, account limits and Contributor Insights summaries. |
+| **Integrations** | The ElastiCache integration view (reads the cache clusters when the control plane offers them) and an honest note that DAX and zero-ETL integrations are not offered. |
 
 Item forms take a flat JSON object: strings, numbers and booleans become `S`, `N` and
-`BOOL`, and a query matches the key attributes it names.
-[DynamoDB coverage](../reference/dynamodb-coverage.md) records the 18 operations the
-console reaches and the nine it does not — the Kinesis streaming destinations,
-`UpdateTable`, `DescribeEndpoints`, and the batch-read and transaction calls.
+`BOOL`. Batch and transaction forms take DynamoDB's typed JSON, and the PartiQL editor
+accepts parameters in the same typed form.
+[DynamoDB coverage](../reference/dynamodb-coverage.md) records all 27 advertised
+operations the console reaches plus the 23 emulator handlers beyond that row.
 
 ### Lambda
 
