@@ -27,7 +27,7 @@ observability — the ones a stack is built on before anything else is called.
 | CloudFront KeyValueStore (data plane) | 🔴 Not started | 🔴 Not started | 6 | 6 | 0 | [cloudfront-kvs-coverage](../../reference/cloudfront-kvs-coverage.md) |
 | CloudTrail | 🔴 Not started | 🔴 Not started | 15 | 15 | 0 | [cloudtrail-coverage](../../reference/cloudtrail-coverage.md) |
 | CloudWatch Logs | 🟢 Complete | 🟢 Complete | 51 | 51 | 0 | [logs-coverage](../../reference/logs-coverage.md) |
-| CloudWatch Metrics | 🔴 Not started | 🔴 Not started | 20 | 20 | 0 | [cloudwatch-metrics-coverage](../../reference/cloudwatch-metrics-coverage.md) |
+| CloudWatch Metrics | 🟢 Complete | 🟢 Complete | 20 | 20 | 0 | [cloudwatch-metrics-coverage](../../reference/cloudwatch-metrics-coverage.md) |
 | Cost & Usage Reports | 🔴 Not started | 🔴 Not started | 7 | 7 | 0 | [cost-usage-reports-coverage](../../reference/cost-usage-reports-coverage.md) |
 | DynamoDB | 🟢 Complete | 🟢 Complete | 27 | 27 | 0 | [dynamodb-coverage](../../reference/dynamodb-coverage.md) |
 | DynamoDB Streams | 🟢 Complete | 🟢 Complete | 4 | 4 | 0 | [dynamodb-streams-coverage](../../reference/dynamodb-streams-coverage.md) |

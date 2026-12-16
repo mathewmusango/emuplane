@@ -18,7 +18,7 @@ instead of showing an empty table.
 | Part | What it does |
 | --- | --- |
 | **Region menu** (top bar) | Sets the region every page acts in, and follows into the URL, so a page you can see is a page you can bookmark. |
-| **Navigation** | Services down the side, and only those with a page behind them: S3 and its sub-pages, IAM's, ECR's, Lambda's and CloudWatch Logs' own console sections, and the resource list every other service opens. A name with nothing behind it is not offered. The request inspector has no entry; its page is `/console/traffic`. |
+| **Navigation** | Services down the side, and only those with a page behind them: S3 and its sub-pages, IAM's, ECR's, Lambda's, CloudWatch Logs' and CloudWatch Metrics' own console sections, and the resource list every other service opens. A name with nothing behind it is not offered. The request inspector has no entry; its page is `/console/traffic`. |
 | **Account menu** | The signed-in account's ID, name and alias, links to Account, Organization (the About page) and Security credentials, multi-session switching, and Sign out. |
 
 ## The menu is a short list, not an inventory
@@ -31,10 +31,10 @@ page which redirects straight back to All services is worse than no name at all,
 the services Emuplane has not built for are reachable over the wire only. The
 [coverage pages](../reference/index.md) record what each of them answers.
 
-That leaves fifteen entries. Each opens a **resource list** the console reads —
+That leaves sixteen entries. Each opens a **resource list** the console reads —
 buckets, instances, queues, functions, users, repositories, log groups, and so on,
 one *kind* per row. Actions belong to the service that has been built for: S3, IAM,
-ECR, DynamoDB, Lambda and CloudWatch Logs carry their own, and every other page
+ECR, DynamoDB, Lambda, CloudWatch Logs and CloudWatch Metrics carry their own, and every other page
 stays read-only until its own actions land. S3 Tables and S3 Files are children of S3
 with pages of their own. A function opens on its configuration, versions, aliases,
 triggers, tags and a test event; a log group opens on its streams and a bounded
@@ -50,8 +50,8 @@ test before asking for one.
 
 <Figure
   src="/img/services-menu.png"
-  alt="All services: the fifteen entries, each with an official mark"
-  caption="Fifteen entries, grouped by kind. Each one has an official mark and a page behind it; a service the emulator answers but Emuplane has not built for is not offered here."
+  alt="All services: the sixteen entries, each with an official mark"
+  caption="Sixteen entries, grouped by kind. Each one has an official mark and a page behind it; a service the emulator answers but Emuplane has not built for is not offered here."
 />
 
 ```mermaid
@@ -107,7 +107,7 @@ in the list.
 
 ## Built-out service pages
 
-Six services have purpose-built pages and actions of their own; every other entry in
+Seven services have purpose-built pages and actions of their own; every other entry in
 the menu opens the generic resource list.
 
 | Service | Pages | Guide | Coverage |
@@ -118,6 +118,7 @@ the menu opens the generic resource list.
 | **DynamoDB** | Tables, create, settings, items and indexes | — | [DynamoDB coverage](../reference/dynamodb-coverage.md) |
 | **Lambda** | Functions, function tabs and layers | — | [Lambda coverage](../reference/lambda-coverage.md) |
 | **CloudWatch Logs** | Log groups, streams and events | — | [CloudWatch Logs coverage](../reference/logs-coverage.md) |
+| **CloudWatch Metrics** | Metrics, alarms, composite alarms and dashboards | — | [CloudWatch Metrics coverage](../reference/cloudwatch-metrics-coverage.md) |
 
 ### S3
 
@@ -270,6 +271,20 @@ CloudWatch Logs lists log groups and opens each on its streams and events.
 
 [CloudWatch Logs coverage](../reference/logs-coverage.md) records the advertised
 operations and which of them the console reaches.
+
+### CloudWatch Metrics
+
+CloudWatch Metrics has a metrics explorer, an alarms section for metric and
+composite alarms, and dashboards.
+
+| Page | What it is |
+| --- | --- |
+| **Metrics** | Discover metrics with `ListMetrics`, query a series with `GetMetricData` or `GetMetricStatistics`, find alarms for a metric, and publish a datum with `PutMetricData`. |
+| **Alarms** | Metric and composite alarms with create, history, set state, enable or disable actions, tags and delete. |
+| **Dashboards** | List, view, create, edit and delete dashboards; the body is JSON. |
+
+[CloudWatch Metrics coverage](../reference/cloudwatch-metrics-coverage.md) records
+the advertised operations and which of them the console reaches.
 
 ## Where the console is deliberately plain
 
