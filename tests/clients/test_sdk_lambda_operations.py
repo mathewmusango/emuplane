@@ -4,13 +4,30 @@ from __future__ import annotations
 
 import io
 import json
+import os
+import re
 import uuid
 import zipfile
+from pathlib import Path
 
 import botocore.exceptions
 import pytest
 
 ROLE_NAME = "ops-sdk-lambda-operations"
+ROOT = Path(__file__).resolve().parent.parent.parent
+EMULATOR = Path(os.environ.get("EP_EMULATOR_SRC") or ROOT.parent / "ministack-src")
+
+
+def supports(service, operation):
+    project = EMULATOR / "pyproject.toml"
+    if not project.is_file():
+        return False
+    found = re.search(r'^version = "([^"]+)"', project.read_text(encoding="utf-8"), re.MULTILINE)
+    if not found:
+        return False
+    from compatibility import load
+
+    return load().supports(service, operation, found.group(1))
 HANDLER = """
 def handler(event, context):
     return {"echo": event.get("value", "")}
@@ -228,24 +245,25 @@ def test_the_sdk_covers_versions_aliases_and_policies(sdk):
     assert "sdk-invoke" in client.get_policy(FunctionName=name)["Policy"]
     client.remove_permission(FunctionName=name, StatementId="sdk-invoke")
 
-    policy = json.dumps(
-        {
-            "Version": "2012-10-17",
-            "Statement": [
-                {
-                    "Effect": "Allow",
-                    "Principal": {"Service": "sns.amazonaws.com"},
-                    "Action": "lambda:InvokeFunction",
-                    "Resource": arn,
-                }
-            ],
-        }
-    )
-    put = client.put_resource_policy(ResourceArn=arn, Policy=policy)
-    assert put["RevisionId"]
-    got = client.get_resource_policy(ResourceArn=arn)
-    assert got["RevisionId"] == put["RevisionId"]
-    client.delete_resource_policy(ResourceArn=arn)
+    if supports("lambda", "PutResourcePolicy"):
+        policy = json.dumps(
+            {
+                "Version": "2012-10-17",
+                "Statement": [
+                    {
+                        "Effect": "Allow",
+                        "Principal": {"Service": "sns.amazonaws.com"},
+                        "Action": "lambda:InvokeFunction",
+                        "Resource": arn,
+                    }
+                ],
+            }
+        )
+        put = client.put_resource_policy(ResourceArn=arn, Policy=policy)
+        assert put["RevisionId"]
+        got = client.get_resource_policy(ResourceArn=arn)
+        assert got["RevisionId"] == put["RevisionId"]
+        client.delete_resource_policy(ResourceArn=arn)
 
     doomed = unique("ops-sdk-lambda-delete")
     create_function(client, role, doomed)
@@ -300,20 +318,21 @@ def test_the_sdk_covers_event_sources_and_urls(sdk):
     )["AuthType"] == "AWS_IAM"
     client.delete_function_url_config(FunctionName=name)
 
-    client.put_function_event_invoke_config(
-        FunctionName=name,
-        MaximumRetryAttempts=2,
-        MaximumEventAgeInSeconds=120,
-    )
-    configured = client.get_function_event_invoke_config(FunctionName=name)
-    assert configured["MaximumRetryAttempts"] == 2
-    client.update_function_event_invoke_config(
-        FunctionName=name, MaximumRetryAttempts=1
-    )
-    assert client.list_function_event_invoke_configs(FunctionName=name)[
-        "FunctionEventInvokeConfigs"
-    ]
-    client.delete_function_event_invoke_config(FunctionName=name)
+    if supports("lambda", "UpdateFunctionEventInvokeConfig"):
+        client.put_function_event_invoke_config(
+            FunctionName=name,
+            MaximumRetryAttempts=2,
+            MaximumEventAgeInSeconds=120,
+        )
+        configured = client.get_function_event_invoke_config(FunctionName=name)
+        assert configured["MaximumRetryAttempts"] == 2
+        client.update_function_event_invoke_config(
+            FunctionName=name, MaximumRetryAttempts=1
+        )
+        assert client.list_function_event_invoke_configs(FunctionName=name)[
+            "FunctionEventInvokeConfigs"
+        ]
+        client.delete_function_event_invoke_config(FunctionName=name)
 
 
 def test_the_sdk_covers_layers_and_permissions(sdk):

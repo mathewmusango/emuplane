@@ -13,7 +13,7 @@ import zipfile
 from urllib.parse import urlencode
 
 import signed
-from conftest import ACCOUNT, api, at_least
+from conftest import ACCOUNT, api, at_least, requires
 
 REGION = "us-east-1"
 ROLE_NAME = "ops-lambda-console"
@@ -468,6 +468,7 @@ def test_list_function_urls_answers_the_url_created_from_the_console(s3_endpoint
 
 
 def test_event_invoke_config_round_trip_from_the_console(s3_endpoint, console):
+    requires("lambda", "UpdateFunctionEventInvokeConfig")
     name = create_function(s3_endpoint, "ops-console-lambda-invoke-config")
     action(
         console,
@@ -572,6 +573,7 @@ def test_account_settings_and_extras_from_the_console(s3_endpoint, console):
 
 
 def test_resource_policy_round_trip_from_the_console(s3_endpoint, console):
+    requires("lambda", "PutResourcePolicy")
     name = create_function(s3_endpoint, "ops-console-lambda-resource-policy")
     arn = function_arn(name)
     document = json.dumps(
