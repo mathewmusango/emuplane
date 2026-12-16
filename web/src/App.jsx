@@ -24,7 +24,19 @@ import { LambdaCreate } from './pages/LambdaCreate'
 import { LambdaFunction } from './pages/LambdaFunction'
 import { LogGroups, LogGroup } from './pages/Logs'
 import { MonitoringAlarms, MonitoringDashboards, MonitoringMetrics } from './pages/Monitoring'
-import { DynamoDBCreate, DynamoDBTable, DynamoDBTables } from './pages/DynamoDB'
+import {
+  DynamoDBBackups,
+  DynamoDBCreate,
+  DynamoDBDashboard,
+  DynamoDBExplore,
+  DynamoDBExports,
+  DynamoDBImports,
+  DynamoDBIntegrations,
+  DynamoDBPartiQL,
+  DynamoDBSettings,
+  DynamoDBTable,
+  DynamoDBTables,
+} from './pages/DynamoDB'
 import {
   ElastiCacheCache,
   ElastiCacheCaches,
@@ -80,9 +92,17 @@ export default function App() {
         <Route path="/ecr/registry" element={<ECRRegistry />} />
         <Route path="/ecr/repositories/:name" element={<ECRRepository />} />
         {/* DynamoDB has its own pages: tables, Create table, and one table's tabs. */}
-        <Route path="/dynamodb/home" element={<DynamoDBTables />} />
+        <Route path="/dynamodb/home" element={<DynamoDBDashboard />} />
+        <Route path="/dynamodb/tables" element={<DynamoDBTables />} />
         <Route path="/dynamodb/create" element={<DynamoDBCreate />} />
         <Route path="/dynamodb/tables/:name" element={<DynamoDBTable />} />
+        <Route path="/dynamodb/explore" element={<DynamoDBExplore />} />
+        <Route path="/dynamodb/partiql" element={<DynamoDBPartiQL />} />
+        <Route path="/dynamodb/backups" element={<DynamoDBBackups />} />
+        <Route path="/dynamodb/exports" element={<DynamoDBExports />} />
+        <Route path="/dynamodb/imports" element={<DynamoDBImports />} />
+        <Route path="/dynamodb/integrations" element={<DynamoDBIntegrations />} />
+        <Route path="/dynamodb/settings" element={<DynamoDBSettings />} />
         {/* Lambda's function list, Create function, one function's tabs and the layer catalogue. */}
         <Route path="/lambda/home" element={<LambdaFunctions />} />
         <Route path="/lambda/create" element={<LambdaCreate />} />

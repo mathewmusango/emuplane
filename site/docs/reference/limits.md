@@ -309,15 +309,36 @@ emulator, and where each of those rules lives.
 ## The DynamoDB console
 
 - Item forms take a **flat JSON object**: strings, numbers and booleans become `S`,
-  `N` and `BOOL`. Sets, maps, lists and binary values are written over the wire only.
-- A query matches the key attributes named in the form with equality; a sort-key
-  condition, a filter expression and an index selection are not offered.
+  `N` and `BOOL`. Sets, maps, lists and binary values are written over the wire only;
+  batch-get keys and transaction items use DynamoDB's typed JSON.
+- Explore items offers a table or index selector, a projection expression, a filter
+  expression with attribute values/names JSON, a limit and the next-page cursor. The
+  form's Query key inputs match the key attributes with equality; a sort-key condition
+  or a full key-condition expression is available through the console action's
+  optional expression fields, not the form.
 - An update writes with `SET` only — an attribute left out of the form is not removed —
   and there is no `REMOVE`, `ADD` or `DELETE` clause.
-- `BatchGetItem`, the transaction calls, `UpdateTable`, `DescribeEndpoints` and the
-  four Kinesis streaming-destination operations have no page.
-- A scan is one page of up to 1000 items and the page shows no continuation cursor;
-  the form's `Limit` is passed through as it is.
+- **Unsupported AWS DynamoDB surfaces are not drawn:** DAX clusters, zero-ETL
+  integrations (OpenSearch, Redshift, S3), bulk put items, reserved capacity, CloudTrail
+  data events, auto-scaling activities, TTL preview and backup copy have no emulator
+  operations, so the console omits them rather than showing dead controls.
+- **Monitor reads CloudWatch Metrics through `/api/exec`** (`list-metrics`,
+  `get-metric-data`, `get-metric-statistics` and `describe-alarms`). When the monitoring
+  catalogue is unavailable or publishes no metrics, the tab shows an honest empty state
+  and still drives the DynamoDB Contributor Insights controls.
+- **The ElastiCache integration view reads the cache clusters** when the control plane
+  offers ElastiCache actions; the emulator has no DynamoDB cache-integration operation
+  (`DescribeServiceIntegration`/`UpdateServiceIntegration`), so there is no attach or
+  detach control and the page says so.
+- **Imports and exports are local emulation.** Export writes a manifest description and
+  import reads DYNAMODB_JSON or CSV from the emulator's S3 store; ION imports fail with
+  the emulator's message, and the importer runs in the background, so a freshly listed
+  import shows `IN_PROGRESS` before it becomes `COMPLETED` or `FAILED`.
+- **A restore and a GSI or vector-index build are brief transitions.** The emulator
+  reports `CREATING`/`UPDATING` for a few seconds; the page reads the state it answers
+  rather than holding the request open.
+- **A scan is one page.** The page offers *Retrieve next page* while the emulator returns
+  a `LastEvaluatedKey`; the form's `Limit` is passed through as it is.
 
 ## The ElastiCache console
 

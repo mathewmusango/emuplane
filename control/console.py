@@ -1719,6 +1719,620 @@ def _ec_transform(*, lists=(), tags=False, tag_keys=False, parameters=False,
     return run
 
 
+# --- DynamoDB console builders: every operation the emulator implements. ---
+
+DDB_TYPED = {"S", "N", "B", "BOOL", "NULL", "SS", "NS", "BS", "L", "M"}
+
+
+def _ddb_bool(value, default=False):
+    if isinstance(value, bool):
+        return value
+    if value is None:
+        return default
+    text = str(value).strip().lower()
+    if not text:
+        return default
+    return text in ("true", "1", "yes", "on")
+
+
+def _ddb_int(params, name, default=None):
+    raw = params.get(name)
+    if raw is None or str(raw).strip() == "":
+        return default
+    return int(raw)
+
+
+def _ddb_json_param(params, name, default=None):
+    raw = params.get(name)
+    if raw is None:
+        return default
+    if isinstance(raw, (dict, list)):
+        return raw
+    text = str(raw).strip()
+    if not text:
+        return default
+    return json.loads(text)
+
+
+def _ddb_dict_param(params, name, default=None):
+    value = _ddb_json_param(params, name, default if default is not None else {})
+    if value is None:
+        return {}
+    if not isinstance(value, dict):
+        raise ValueError(f"{name} must be a JSON object")
+    return value
+
+
+def _ddb_list_param(params, name, default=None):
+    value = _ddb_json_param(params, name, default if default is not None else [])
+    if value is None:
+        return []
+    if not isinstance(value, list):
+        raise ValueError(f"{name} must be a JSON array")
+    return value
+
+
+def _ddb_typed_map(raw):
+    if isinstance(raw, dict) and raw and all(
+        isinstance(value, dict) and value and set(value) <= DDB_TYPED
+        for value in raw.values()
+    ):
+        return raw
+    if not isinstance(raw, dict):
+        raise ValueError("each key and item must be a JSON object")
+    return _attributes(raw)
+
+
+def _ddb_tag_list(value):
+    if value is None:
+        return []
+    if isinstance(value, str):
+        value = json.loads(value) if value.strip() else {}
+    if isinstance(value, dict):
+        return [{"Key": str(key), "Value": str(item)} for key, item in value.items()]
+    if isinstance(value, list):
+        return value
+    raise ValueError("TagsJson must be a JSON object or array")
+
+
+def _ddb_resource_arn(params, account, region):
+    arn = str(params.get("ResourceArn") or params.get("TableArn") or "").strip()
+    if arn:
+        return arn
+    name = str(params.get("TableName") or "").strip()
+    if not name:
+        raise ValueError("TableName or ResourceArn is required")
+    return f"arn:aws:dynamodb:{region}:{account}:table/{name}"
+
+
+def _ddb_policy_text(params):
+    raw = params.get("Policy")
+    if raw is None or str(raw).strip() == "":
+        raw = params.get("PolicyJson")
+    if isinstance(raw, (dict, list)):
+        return json.dumps(raw)
+    text = str(raw or "").strip()
+    if not text:
+        raise ValueError("Policy is required")
+    return text
+
+
+def _ddb_key_defs(params):
+    partition = str(params.get("PartitionKey") or "pk").strip()
+    ptype = str(params.get("PartitionKeyType") or "S").upper()
+    sort = str(params.get("SortKey") or "").strip()
+    stype = str(params.get("SortKeyType") or "S").upper()
+    definitions = [{"AttributeName": partition, "AttributeType": ptype}]
+    schema = [{"AttributeName": partition, "KeyType": "HASH"}]
+    if sort:
+        definitions.append({"AttributeName": sort, "AttributeType": stype})
+        schema.append({"AttributeName": sort, "KeyType": "RANGE"})
+    known = {entry["AttributeName"] for entry in definitions}
+    for extra in _ddb_list_param(params, "AttributeDefinitionsJson"):
+        if not isinstance(extra, dict) or not extra.get("AttributeName"):
+            raise ValueError(
+                "AttributeDefinitionsJson entries need AttributeName and AttributeType"
+            )
+        if extra["AttributeName"] not in known:
+            definitions.append(extra)
+            known.add(extra["AttributeName"])
+    return definitions, schema
+
+
+def _ddb_sse_spec(params):
+    sse_type = str(params.get("SSEType") or "").strip().upper()
+    key_id = str(params.get("KMSMasterKeyId") or params.get("SSEKmsKeyId") or "").strip()
+    if "SSEEnabled" in params or sse_type or key_id:
+        enabled = _ddb_bool(params.get("SSEEnabled"), True) if "SSEEnabled" in params else True
+        spec = {"Enabled": enabled}
+        if sse_type and sse_type not in ("AWS_OWNED", "NONE"):
+            spec["SSEType"] = sse_type
+        if key_id:
+            spec["KMSMasterKeyId"] = key_id
+        return spec
+    return None
+
+
+def _ddb_stream_spec(params):
+    if "StreamEnabled" in params or str(params.get("StreamViewType") or "").strip():
+        enabled = _ddb_bool(
+            params.get("StreamEnabled"),
+            bool(str(params.get("StreamViewType") or "").strip()),
+        )
+        spec = {"StreamEnabled": enabled}
+        if str(params.get("StreamViewType") or "").strip():
+            spec["StreamViewType"] = str(params["StreamViewType"]).strip().upper()
+        return spec
+    return None
+
+
+def _ddb_throughput_limits(params):
+    body = {}
+    on_demand = {}
+    read_units = _ddb_int(params, "OnDemandMaxRead")
+    write_units = _ddb_int(params, "OnDemandMaxWrite")
+    if read_units is not None:
+        on_demand["MaxReadRequestUnits"] = read_units
+    if write_units is not None:
+        on_demand["MaxWriteRequestUnits"] = write_units
+    if on_demand:
+        body["OnDemandThroughput"] = on_demand
+    warm = {}
+    warm_read = _ddb_int(params, "WarmReadUnitsPerSecond")
+    warm_write = _ddb_int(params, "WarmWriteUnitsPerSecond")
+    if warm_read is not None:
+        warm["ReadUnitsPerSecond"] = warm_read
+    if warm_write is not None:
+        warm["WriteUnitsPerSecond"] = warm_write
+    if warm:
+        body["WarmThroughput"] = warm
+    return body
+
+
+def _ddb_create_body(params):
+    if str(params.get("CreateJson") or "").strip():
+        body = dict(_ddb_dict_param(params, "CreateJson"))
+        if str(params.get("TableName") or "").strip():
+            body["TableName"] = params["TableName"]
+        return body
+    if not str(params.get("TableName") or "").strip():
+        raise ValueError("TableName is required")
+    definitions, schema = _ddb_key_defs(params)
+    billing = str(params.get("BillingMode") or "PAY_PER_REQUEST").strip().upper()
+    body = {
+        "TableName": str(params["TableName"]).strip(),
+        "AttributeDefinitions": definitions,
+        "KeySchema": schema,
+        "BillingMode": billing,
+    }
+    if billing == "PROVISIONED":
+        body["ProvisionedThroughput"] = {
+            "ReadCapacityUnits": _ddb_int(params, "ReadCapacityUnits", 5),
+            "WriteCapacityUnits": _ddb_int(params, "WriteCapacityUnits", 5),
+        }
+    if str(params.get("TableClass") or "").strip():
+        body["TableClass"] = str(params["TableClass"]).strip()
+    if "DeletionProtectionEnabled" in params or "DeletionProtection" in params:
+        raw = (
+            params["DeletionProtectionEnabled"]
+            if "DeletionProtectionEnabled" in params
+            else params["DeletionProtection"]
+        )
+        body["DeletionProtectionEnabled"] = _ddb_bool(raw)
+    sse = _ddb_sse_spec(params)
+    if sse is not None:
+        body["SSESpecification"] = sse
+    stream = _ddb_stream_spec(params)
+    if stream is not None:
+        body["StreamSpecification"] = stream
+    body.update(_ddb_throughput_limits(params))
+    for field_name, param_name in (
+        ("GlobalSecondaryIndexes", "GlobalSecondaryIndexesJson"),
+        ("LocalSecondaryIndexes", "LocalSecondaryIndexesJson"),
+        ("VectorIndexes", "VectorIndexesJson"),
+    ):
+        entries = _ddb_list_param(params, param_name)
+        if entries:
+            body[field_name] = entries
+    tags = _ddb_tag_list(params.get("TagsJson"))
+    if tags:
+        body["Tags"] = tags
+    policy = params.get("ResourcePolicy")
+    if str(policy or "").strip():
+        body["ResourcePolicy"] = policy if isinstance(policy, str) else json.dumps(policy)
+    return body
+
+
+def _create_table(params):
+    return _ddb_create_body(params)
+
+
+def _update_table(params):
+    if str(params.get("UpdateJson") or "").strip():
+        body = dict(_ddb_dict_param(params, "UpdateJson"))
+        if str(params.get("TableName") or "").strip():
+            body["TableName"] = params["TableName"]
+        return body
+    if not str(params.get("TableName") or "").strip():
+        raise ValueError("TableName is required")
+    body = {"TableName": str(params["TableName"]).strip()}
+    billing = str(params.get("BillingMode") or "").strip().upper()
+    if billing:
+        body["BillingMode"] = billing
+    read_units = _ddb_int(params, "ReadCapacityUnits")
+    write_units = _ddb_int(params, "WriteCapacityUnits")
+    if read_units is not None or write_units is not None:
+        if billing == "PAY_PER_REQUEST":
+            raise ValueError("ProvisionedThroughput cannot be set with PAY_PER_REQUEST")
+        body["ProvisionedThroughput"] = {
+            "ReadCapacityUnits": read_units if read_units is not None else 5,
+            "WriteCapacityUnits": write_units if write_units is not None else 5,
+        }
+    if str(params.get("TableClass") or "").strip():
+        body["TableClass"] = str(params["TableClass"]).strip()
+    if "DeletionProtectionEnabled" in params or "DeletionProtection" in params:
+        raw = (
+            params["DeletionProtectionEnabled"]
+            if "DeletionProtectionEnabled" in params
+            else params["DeletionProtection"]
+        )
+        body["DeletionProtectionEnabled"] = _ddb_bool(raw)
+    sse = _ddb_sse_spec(params)
+    if sse is not None:
+        body["SSESpecification"] = sse
+    stream = _ddb_stream_spec(params)
+    if stream is not None:
+        body["StreamSpecification"] = stream
+    body.update(_ddb_throughput_limits(params))
+    for field_name, param_name in (
+        ("AttributeDefinitions", "AttributeDefinitionsJson"),
+        ("GlobalSecondaryIndexUpdates", "GlobalSecondaryIndexUpdatesJson"),
+        ("VectorIndexUpdates", "VectorIndexUpdatesJson"),
+        ("ReplicaUpdates", "ReplicaUpdatesJson"),
+    ):
+        entries = _ddb_list_param(params, param_name)
+        if entries:
+            body[field_name] = entries
+    return body
+
+
+def _batch_get(params):
+    if str(params.get("RequestItemsJson") or "").strip():
+        return {"RequestItems": _ddb_dict_param(params, "RequestItemsJson")}
+    name = str(params.get("TableName") or "").strip()
+    if not name:
+        raise ValueError("TableName is required")
+    raw_keys = _ddb_json_param(params, "KeysJson", None)
+    if raw_keys is None:
+        raise ValueError("KeysJson is required")
+    if not isinstance(raw_keys, list):
+        raise ValueError("KeysJson must be a JSON array")
+    entry = {"Keys": [_ddb_typed_map(key) for key in raw_keys]}
+    if str(params.get("ProjectionExpression") or "").strip():
+        entry["ProjectionExpression"] = params["ProjectionExpression"]
+    if str(params.get("ExpressionAttributeNamesJson") or "").strip():
+        entry["ExpressionAttributeNames"] = _ddb_dict_param(
+            params, "ExpressionAttributeNamesJson"
+        )
+    if str(params.get("ExpressionAttributeValuesJson") or "").strip():
+        entry["ExpressionAttributeValues"] = _ddb_dict_param(
+            params, "ExpressionAttributeValuesJson"
+        )
+    body = {"RequestItems": {name: entry}}
+    if str(params.get("ReturnConsumedCapacity") or "").strip():
+        body["ReturnConsumedCapacity"] = params["ReturnConsumedCapacity"]
+    return body
+
+
+def _transact_write(params):
+    items = _ddb_list_param(params, "TransactItemsJson")
+    if not items:
+        raise ValueError("TransactItemsJson needs at least one item")
+    body = {"TransactItems": items}
+    if str(params.get("ClientRequestToken") or "").strip():
+        body["ClientRequestToken"] = params["ClientRequestToken"]
+    if str(params.get("ReturnConsumedCapacity") or "").strip():
+        body["ReturnConsumedCapacity"] = params["ReturnConsumedCapacity"]
+    return body
+
+
+def _transact_get(params):
+    items = _ddb_list_param(params, "TransactItemsJson")
+    if not items:
+        raise ValueError("TransactItemsJson needs at least one item")
+    body = {"TransactItems": items}
+    if str(params.get("ReturnConsumedCapacity") or "").strip():
+        body["ReturnConsumedCapacity"] = params["ReturnConsumedCapacity"]
+    return body
+
+
+def _kinesis_destination(params, update=False):
+    table = str(params.get("TableName") or "").strip()
+    stream = str(params.get("StreamArn") or "").strip()
+    if not table:
+        raise ValueError("TableName is required")
+    if not stream:
+        raise ValueError("StreamArn is required")
+    body = {"TableName": table, "StreamArn": stream}
+    precision = str(params.get("Precision") or "").strip().upper()
+    if precision:
+        key = "UpdateKinesisStreamingConfiguration" if update else "EnableKinesisStreamingConfiguration"
+        body[key] = {"ApproximateCreationDateTimePrecision": precision}
+    return body
+
+
+def _contributor_insights_update(params):
+    table = str(params.get("TableName") or "").strip()
+    action = str(params.get("Action") or "").strip().upper()
+    if not table:
+        raise ValueError("TableName is required")
+    if action not in ("ENABLE", "DISABLE"):
+        raise ValueError("Action must be ENABLE or DISABLE")
+    body = {"TableName": table, "ContributorInsightsAction": action}
+    for name in ("IndexName", "ContributorInsightsMode"):
+        if str(params.get(name) or "").strip():
+            body[name] = str(params[name]).strip()
+    return body
+
+
+def _contributor_insights_describe(params):
+    table = str(params.get("TableName") or "").strip()
+    if not table:
+        raise ValueError("TableName is required")
+    body = {"TableName": table}
+    if str(params.get("IndexName") or "").strip():
+        body["IndexName"] = str(params["IndexName"]).strip()
+    return body
+
+
+def _contributor_insights_list(params):
+    body = {}
+    if str(params.get("TableName") or "").strip():
+        body["TableName"] = str(params["TableName"]).strip()
+    max_results = _ddb_int(params, "MaxResults")
+    if max_results is not None:
+        body["MaxResults"] = max_results
+    if str(params.get("NextToken") or "").strip():
+        body["NextToken"] = params["NextToken"]
+    return body
+
+
+def _resource_policy_put(params, account, region):
+    body = {
+        "ResourceArn": _ddb_resource_arn(params, account, region),
+        "Policy": _ddb_policy_text(params),
+    }
+    if str(params.get("ExpectedRevisionId") or "").strip():
+        body["ExpectedRevisionId"] = params["ExpectedRevisionId"]
+    return body
+
+
+def _resource_policy_read(params, account, region):
+    body = {"ResourceArn": _ddb_resource_arn(params, account, region)}
+    if str(params.get("ExpectedRevisionId") or "").strip():
+        body["ExpectedRevisionId"] = params["ExpectedRevisionId"]
+    return body
+
+
+def _resource_policy_get(params, account, region):
+    return {"ResourceArn": _ddb_resource_arn(params, account, region)}
+
+
+def _resource_policy_delete(params, account, region):
+    body = {"ResourceArn": _ddb_resource_arn(params, account, region)}
+    if str(params.get("ExpectedRevisionId") or "").strip():
+        body["ExpectedRevisionId"] = params["ExpectedRevisionId"]
+    return body
+
+
+def _export_create(params, account, region):
+    table_arn = _ddb_resource_arn(params, account, region)
+    bucket = str(params.get("S3Bucket") or "").strip()
+    if not bucket:
+        raise ValueError("S3Bucket is required")
+    body = {
+        "TableArn": table_arn,
+        "S3Bucket": bucket,
+        "ExportFormat": str(params.get("ExportFormat") or "DYNAMODB_JSON").strip().upper(),
+    }
+    for source, target in (
+        ("S3Prefix", "S3Prefix"),
+        ("S3BucketOwner", "S3BucketOwner"),
+        ("S3SseAlgorithm", "S3SseAlgorithm"),
+        ("S3SseKmsKeyId", "S3SseKmsKeyId"),
+        ("ExportTime", "ExportTime"),
+        ("ClientToken", "ClientToken"),
+    ):
+        value = params.get(source)
+        if value is not None and str(value).strip() != "":
+            body[target] = value
+    if str(params.get("ExportType") or "").strip():
+        body["ExportType"] = str(params["ExportType"]).strip().upper()
+    return body
+
+
+def _export_list(params, account, region):
+    body = {}
+    if str(params.get("TableName") or "").strip() or str(params.get("TableArn") or "").strip():
+        body["TableArn"] = _ddb_resource_arn(params, account, region)
+    max_results = _ddb_int(params, "MaxResults")
+    if max_results is not None:
+        body["MaxResults"] = max_results
+    if str(params.get("NextToken") or "").strip():
+        body["NextToken"] = params["NextToken"]
+    return body
+
+
+def _import_table_body(params):
+    bucket = str(params.get("S3Bucket") or "").strip()
+    if not bucket:
+        raise ValueError("S3Bucket is required")
+    source = {"S3Bucket": bucket}
+    for name in ("S3KeyPrefix", "S3BucketOwner"):
+        if str(params.get(name) or "").strip():
+            source[name] = str(params[name]).strip()
+    if str(params.get("TableCreationParametersJson") or "").strip():
+        table_params = _ddb_dict_param(params, "TableCreationParametersJson")
+    else:
+        table_params = _ddb_create_body(params)
+    body = {
+        "S3BucketSource": source,
+        "InputFormat": str(params.get("InputFormat") or "DYNAMODB_JSON").strip().upper(),
+        "TableCreationParameters": table_params,
+    }
+    if str(params.get("InputCompressionType") or "").strip():
+        body["InputCompressionType"] = str(params["InputCompressionType"]).strip().upper()
+    if str(params.get("InputFormatOptionsJson") or "").strip():
+        body["InputFormatOptions"] = _ddb_dict_param(params, "InputFormatOptionsJson")
+    if str(params.get("ClientToken") or "").strip():
+        body["ClientToken"] = params["ClientToken"]
+    return body
+
+
+def _import_list(params, account, region):
+    body = {}
+    if str(params.get("TableName") or "").strip() or str(params.get("TableArn") or "").strip():
+        body["TableArn"] = _ddb_resource_arn(params, account, region)
+    page_size = _ddb_int(params, "PageSize")
+    if page_size is not None:
+        body["PageSize"] = page_size
+    if str(params.get("NextToken") or "").strip():
+        body["NextToken"] = params["NextToken"]
+    return body
+
+
+def _backup_list(params):
+    body = {}
+    if str(params.get("TableName") or "").strip():
+        body["TableName"] = str(params["TableName"]).strip()
+    limit = _ddb_int(params, "Limit")
+    if limit is not None:
+        body["Limit"] = limit
+    if str(params.get("ExclusiveStartBackupArn") or "").strip():
+        body["ExclusiveStartBackupArn"] = params["ExclusiveStartBackupArn"]
+    return body
+
+
+def _restore_backup(params):
+    target = str(params.get("TargetTableName") or "").strip()
+    arn = str(params.get("BackupArn") or "").strip()
+    if not target:
+        raise ValueError("TargetTableName is required")
+    if not arn:
+        raise ValueError("BackupArn is required")
+    body = {"TargetTableName": target, "BackupArn": arn}
+    if str(params.get("BillingModeOverride") or "").strip():
+        body["BillingModeOverride"] = str(params["BillingModeOverride"]).strip().upper()
+    for field_name, param_name in (
+        ("GlobalSecondaryIndexOverride", "GlobalSecondaryIndexOverrideJson"),
+        ("LocalSecondaryIndexOverride", "LocalSecondaryIndexOverrideJson"),
+        ("VectorIndexOverride", "VectorIndexOverrideJson"),
+    ):
+        if str(params.get(param_name) or "").strip():
+            body[field_name] = _ddb_list_param(params, param_name)
+    return body
+
+
+def _restore_pitr(params):
+    target = str(params.get("TargetTableName") or "").strip()
+    if not target:
+        raise ValueError("TargetTableName is required")
+    body = {"TargetTableName": target}
+    if str(params.get("SourceTableName") or "").strip():
+        body["SourceTableName"] = str(params["SourceTableName"]).strip()
+    elif str(params.get("SourceTableArn") or "").strip():
+        body["SourceTableArn"] = str(params["SourceTableArn"]).strip()
+    else:
+        raise ValueError("SourceTableName or SourceTableArn is required")
+    if "UseLatestRestorableTime" in params:
+        body["UseLatestRestorableTime"] = _ddb_bool(params.get("UseLatestRestorableTime"))
+    if params.get("RestoreDateTime") is not None and str(params.get("RestoreDateTime")).strip():
+        body["RestoreDateTime"] = params["RestoreDateTime"]
+    if str(params.get("BillingModeOverride") or "").strip():
+        body["BillingModeOverride"] = str(params["BillingModeOverride"]).strip().upper()
+    return body
+
+
+def _partiql_statement(params):
+    statement = str(params.get("Statement") or "").strip()
+    if not statement:
+        raise ValueError("Statement is required")
+    body = {"Statement": statement}
+    raw_params = _ddb_json_param(params, "ParametersJson", None)
+    if raw_params is not None:
+        if not isinstance(raw_params, list):
+            raise ValueError("ParametersJson must be a JSON array")
+        converted = []
+        for entry in raw_params:
+            if isinstance(entry, dict) and entry and set(entry) <= DDB_TYPED:
+                converted.append(entry)
+            else:
+                converted.append(_typed(entry))
+        body["Parameters"] = converted
+    limit = _ddb_int(params, "Limit")
+    if limit is not None:
+        body["Limit"] = limit
+    if "ConsistentRead" in params:
+        body["ConsistentRead"] = _ddb_bool(params.get("ConsistentRead"))
+    if str(params.get("NextToken") or "").strip():
+        body["NextToken"] = params["NextToken"]
+    if str(params.get("ReturnConsumedCapacity") or "").strip():
+        body["ReturnConsumedCapacity"] = params["ReturnConsumedCapacity"]
+    if str(params.get("ReturnValuesOnConditionCheckFailure") or "").strip():
+        body["ReturnValuesOnConditionCheckFailure"] = params[
+            "ReturnValuesOnConditionCheckFailure"
+        ]
+    return body
+
+
+def _partiql_batch(params):
+    raw = _ddb_list_param(params, "StatementsJson")
+    if not raw:
+        raise ValueError("StatementsJson needs at least one statement")
+    statements = []
+    for entry in raw:
+        if isinstance(entry, str):
+            statements.append({"Statement": entry})
+        elif isinstance(entry, dict):
+            statements.append(entry)
+        else:
+            raise ValueError("each statement must be an object or a string")
+    body = {"Statements": statements}
+    if str(params.get("ReturnConsumedCapacity") or "").strip():
+        body["ReturnConsumedCapacity"] = params["ReturnConsumedCapacity"]
+    return body
+
+
+def _partiql_transaction(params):
+    raw = _ddb_list_param(params, "TransactStatementsJson")
+    if not raw:
+        raise ValueError("TransactStatementsJson needs at least one statement")
+    statements = []
+    for entry in raw:
+        if isinstance(entry, str):
+            statements.append({"Statement": entry})
+        elif isinstance(entry, dict):
+            statements.append(entry)
+        else:
+            raise ValueError("each statement must be an object or a string")
+    body = {"TransactStatements": statements}
+    if str(params.get("ClientRequestToken") or "").strip():
+        body["ClientRequestToken"] = params["ClientRequestToken"]
+    if str(params.get("ReturnConsumedCapacity") or "").strip():
+        body["ReturnConsumedCapacity"] = params["ReturnConsumedCapacity"]
+    return body
+
+
+def _ddb_call(target, build):
+    def run(params, account, region, call, s3):
+        status, text = call(
+            account, region, "dynamodb", target=target, body=build(params, account, region)
+        )
+        return 200 <= status < 300, status, text
+
+    return run
+
+
 def _ec_query(action, names=(), **kwargs):
     return _query(
         "elasticache",
@@ -1728,6 +2342,114 @@ def _ec_query(action, names=(), **kwargs):
         **kwargs,
     )
 
+
+def _ddb_filters(body, params):
+    for key, param in (
+        ("ExpressionAttributeNames", "ExpressionAttributeNamesJson"),
+        ("ExpressionAttributeValues", "ExpressionAttributeValuesJson"),
+    ):
+        if str(params.get(param) or "").strip():
+            body[key] = _ddb_dict_param(params, param)
+    if str(params.get("ProjectionExpression") or "").strip():
+        body["ProjectionExpression"] = params["ProjectionExpression"]
+    if str(params.get("FilterExpression") or "").strip():
+        body["FilterExpression"] = params["FilterExpression"]
+    if str(params.get("Select") or "").strip():
+        body["Select"] = str(params["Select"]).strip().upper()
+    if "ConsistentRead" in params:
+        body["ConsistentRead"] = _ddb_bool(params.get("ConsistentRead"))
+    return body
+
+
+def _ddb_read_start(body, params):
+    if str(params.get("IndexName") or "").strip():
+        body["IndexName"] = str(params["IndexName"]).strip()
+    limit = _ddb_int(params, "Limit")
+    if limit is not None:
+        body["Limit"] = limit
+    if str(params.get("ExclusiveStartKeyJson") or "").strip():
+        body["ExclusiveStartKey"] = _ddb_typed_map(
+            _ddb_dict_param(params, "ExclusiveStartKeyJson")
+        )
+    return _ddb_filters(body, params)
+
+
+def _ddb_query(params):
+    name = str(params.get("TableName") or "").strip()
+    if not name:
+        raise ValueError("TableName is required")
+    body = {"TableName": name}
+    if str(params.get("KeyConditionExpression") or "").strip():
+        body["KeyConditionExpression"] = params["KeyConditionExpression"]
+    else:
+        attributes = _document(params, "KeyJson")
+        if not attributes:
+            raise ValueError("KeyJson needs at least one attribute")
+        names = {f"#k{index}": key for index, key in enumerate(attributes)}
+        values = {
+            f":k{index}": _typed(value) for index, value in enumerate(attributes.values())
+        }
+        body["KeyConditionExpression"] = " AND ".join(
+            f"{key_name} = {value_name}"
+            for key_name, value_name in zip(names, values)
+        )
+        body["ExpressionAttributeNames"] = names
+        body["ExpressionAttributeValues"] = values
+    _ddb_read_start(body, params)
+    if "ScanIndexForward" in params:
+        body["ScanIndexForward"] = _ddb_bool(params.get("ScanIndexForward"), True)
+    return body
+
+
+def _scan(params):
+    name = str(params.get("TableName") or "").strip()
+    if not name:
+        raise ValueError("TableName is required")
+    body = {"TableName": name}
+    return _ddb_read_start(body, params)
+
+
+def _search_vectors(params):
+    table = str(params.get("TableName") or "").strip()
+    index = str(params.get("IndexName") or "").strip()
+    if not table:
+        raise ValueError("TableName is required")
+    if not index:
+        raise ValueError("IndexName is required")
+    raw = _ddb_json_param(params, "SearchVectorJson", None)
+    if raw is None:
+        raw = _ddb_json_param(params, "SearchVector", None)
+    if not isinstance(raw, list) or not raw:
+        raise ValueError("SearchVectorJson must be a non-empty JSON array")
+    vector = []
+    for entry in raw:
+        if isinstance(entry, dict) and entry.get("N") is not None:
+            vector.append({"N": str(entry["N"])})
+        elif isinstance(entry, (int, float)) and not isinstance(entry, bool):
+            vector.append({"N": str(entry)})
+        else:
+            raise ValueError("SearchVectorJson entries must be numbers or {N: ...} objects")
+    body = {
+        "TableName": table,
+        "IndexName": index,
+        "TopK": _ddb_int(params, "TopK", 10),
+        "SearchVector": vector,
+    }
+    if str(params.get("SearchConditionExpression") or "").strip():
+        body["SearchConditionExpression"] = params["SearchConditionExpression"]
+    if str(params.get("ExpressionAttributeNamesJson") or "").strip():
+        body["ExpressionAttributeNames"] = _ddb_dict_param(
+            params, "ExpressionAttributeNamesJson"
+        )
+    if str(params.get("ExpressionAttributeValuesJson") or "").strip():
+        body["ExpressionAttributeValues"] = _ddb_dict_param(
+            params, "ExpressionAttributeValuesJson"
+        )
+    if str(params.get("ProjectionExpression") or "").strip():
+        body["ProjectionExpression"] = params["ProjectionExpression"]
+    if str(params.get("ReturnConsumedCapacity") or "").strip():
+        body["ReturnConsumedCapacity"] = params["ReturnConsumedCapacity"]
+    return body
 
 
 CATALOGUE: dict[str, dict] = {
@@ -1955,7 +2677,7 @@ CATALOGUE: dict[str, dict] = {
         ],
     },
     "dynamodb": {
-        "description": "Tables and items.",
+        "description": "Tables, items, backups, exports, imports and streams.",
         "operations": [
             {
                 "id": "list-tables",
@@ -1974,6 +2696,25 @@ CATALOGUE: dict[str, dict] = {
                     field("PartitionKeyType", "Partition key type", False, default="S"),
                     field("SortKey", "Sort key (optional)"),
                     field("SortKeyType", "Sort key type", False, default="S"),
+                    field("AttributeDefinitionsJson", "Attribute definitions (JSON array)", False, kind="textarea"),
+                    field("BillingMode", "Billing mode", False, default="PAY_PER_REQUEST"),
+                    field("ReadCapacityUnits", "Read capacity units", False, kind="number"),
+                    field("WriteCapacityUnits", "Write capacity units", False, kind="number"),
+                    field("TableClass", "Table class"),
+                    field("DeletionProtection", "Deletion protection", False, kind="boolean"),
+                    field("SSEType", "SSE type"),
+                    field("KMSMasterKeyId", "KMS master key ID"),
+                    field("StreamEnabled", "Stream enabled", False, kind="boolean"),
+                    field("StreamViewType", "Stream view type"),
+                    field("OnDemandMaxRead", "On-demand max read units", False, kind="number"),
+                    field("OnDemandMaxWrite", "On-demand max write units", False, kind="number"),
+                    field("WarmReadUnitsPerSecond", "Warm read units per second", False, kind="number"),
+                    field("WarmWriteUnitsPerSecond", "Warm write units per second", False, kind="number"),
+                    field("GlobalSecondaryIndexesJson", "Global secondary indexes (JSON array)", False, kind="textarea"),
+                    field("LocalSecondaryIndexesJson", "Local secondary indexes (JSON array)", False, kind="textarea"),
+                    field("VectorIndexesJson", "Vector indexes (JSON array)", False, kind="textarea"),
+                    field("ResourcePolicy", "Resource-based policy (JSON)", False, kind="textarea"),
+                    field("TagsJson", "Tags (JSON object)", False, kind="textarea"),
                 ],
                 "run": _json(
                     "dynamodb", "DynamoDB_20120810.CreateTable", build=_create_table
@@ -1988,6 +2729,36 @@ CATALOGUE: dict[str, dict] = {
                     "dynamodb",
                     "DynamoDB_20120810.DescribeTable",
                     names=("TableName",),
+                ),
+            },
+            {
+                "id": "update-table",
+                "label": "Update table",
+                "cli": "aws dynamodb update-table --table-name <name> …",
+                "params": [
+                    field("TableName", "Table name", True),
+                    field("UpdateJson", "Update request (JSON object)", False, kind="textarea"),
+                    field("BillingMode", "Billing mode"),
+                    field("ReadCapacityUnits", "Read capacity units", False, kind="number"),
+                    field("WriteCapacityUnits", "Write capacity units", False, kind="number"),
+                    field("TableClass", "Table class"),
+                    field("DeletionProtection", "Deletion protection", False, kind="boolean"),
+                    field("SSEEnabled", "SSE enabled", False, kind="boolean"),
+                    field("SSEType", "SSE type"),
+                    field("KMSMasterKeyId", "KMS master key ID"),
+                    field("StreamEnabled", "Stream enabled", False, kind="boolean"),
+                    field("StreamViewType", "Stream view type"),
+                    field("OnDemandMaxRead", "On-demand max read units", False, kind="number"),
+                    field("OnDemandMaxWrite", "On-demand max write units", False, kind="number"),
+                    field("WarmReadUnitsPerSecond", "Warm read units per second", False, kind="number"),
+                    field("WarmWriteUnitsPerSecond", "Warm write units per second", False, kind="number"),
+                    field("AttributeDefinitionsJson", "Attribute definitions (JSON array)", False, kind="textarea"),
+                    field("GlobalSecondaryIndexUpdatesJson", "GSI updates (JSON array)", False, kind="textarea"),
+                    field("VectorIndexUpdatesJson", "Vector index updates (JSON array)", False, kind="textarea"),
+                    field("ReplicaUpdatesJson", "Replica updates (JSON array)", False, kind="textarea"),
+                ],
+                "run": _json(
+                    "dynamodb", "DynamoDB_20120810.UpdateTable", build=_update_table
                 ),
             },
             {
@@ -2006,7 +2777,13 @@ CATALOGUE: dict[str, dict] = {
                 "cli": "aws dynamodb scan --table-name <name>",
                 "params": [
                     field("TableName", "Table name", True),
+                    field("IndexName", "Index name"),
                     field("Limit", "Limit", False, kind="number"),
+                    field("FilterExpression", "Filter expression"),
+                    field("ProjectionExpression", "Projection expression"),
+                    field("ExpressionAttributeNamesJson", "Expression attribute names (JSON)", False, kind="textarea"),
+                    field("ExpressionAttributeValuesJson", "Expression attribute values (JSON)", False, kind="textarea"),
+                    field("ExclusiveStartKeyJson", "Exclusive start key (JSON)", False, kind="textarea"),
                 ],
                 "run": _json("dynamodb", "DynamoDB_20120810.Scan", build=_scan),
             },
@@ -2019,11 +2796,18 @@ CATALOGUE: dict[str, dict] = {
                     field(
                         "KeyJson",
                         "Key (JSON object)",
-                        True,
+                        False,
                         kind="textarea",
                         placeholder='{"pk": "one"}',
                     ),
+                    field("KeyConditionExpression", "Key condition expression"),
+                    field("IndexName", "Index name"),
                     field("Limit", "Limit", False, kind="number"),
+                    field("FilterExpression", "Filter expression"),
+                    field("ProjectionExpression", "Projection expression"),
+                    field("ExpressionAttributeNamesJson", "Expression attribute names (JSON)", False, kind="textarea"),
+                    field("ExpressionAttributeValuesJson", "Expression attribute values (JSON)", False, kind="textarea"),
+                    field("ExclusiveStartKeyJson", "Exclusive start key (JSON)", False, kind="textarea"),
                 ],
                 "run": _json("dynamodb", "DynamoDB_20120810.Query", build=_ddb_query),
             },
@@ -2129,6 +2913,41 @@ CATALOGUE: dict[str, dict] = {
                 ),
             },
             {
+                "id": "batch-get-item",
+                "label": "Batch get items",
+                "cli": "aws dynamodb batch-get-item --request-items '{…}'",
+                "params": [
+                    field("TableName", "Table name", True),
+                    field("KeysJson", "Keys (JSON array)", True, kind="textarea", placeholder='[{"pk": "one"}]'),
+                    field("ProjectionExpression", "Projection expression"),
+                    field("ReturnConsumedCapacity", "Return consumed capacity"),
+                ],
+                "run": _json("dynamodb", "DynamoDB_20120810.BatchGetItem", build=_batch_get),
+            },
+            {
+                "id": "transact-write-items",
+                "label": "Transaction write",
+                "cli": "aws dynamodb transact-write-items --transact-items '[…]'",
+                "params": [
+                    field("TransactItemsJson", "Transact items (JSON array)", True, kind="textarea"),
+                    field("ClientRequestToken", "Client request token"),
+                ],
+                "run": _json(
+                    "dynamodb", "DynamoDB_20120810.TransactWriteItems", build=_transact_write
+                ),
+            },
+            {
+                "id": "transact-get-items",
+                "label": "Transaction get",
+                "cli": "aws dynamodb transact-get-items --transact-items '[…]'",
+                "params": [
+                    field("TransactItemsJson", "Transact items (JSON array)", True, kind="textarea"),
+                ],
+                "run": _json(
+                    "dynamodb", "DynamoDB_20120810.TransactGetItems", build=_transact_get
+                ),
+            },
+            {
                 "id": "describe-ttl",
                 "label": "Describe TTL",
                 "cli": "aws dynamodb describe-time-to-live --table-name <name>",
@@ -2178,6 +2997,13 @@ CATALOGUE: dict[str, dict] = {
                 ),
             },
             {
+                "id": "describe-endpoints",
+                "label": "Describe endpoints",
+                "cli": "aws dynamodb describe-endpoints",
+                "params": [],
+                "run": _json("dynamodb", "DynamoDB_20120810.DescribeEndpoints"),
+            },
+            {
                 "id": "list-tags",
                 "label": "List tags",
                 "cli": "aws dynamodb list-tags-of-resource --resource-arn <arn>",
@@ -2212,6 +3038,362 @@ CATALOGUE: dict[str, dict] = {
                     field("TagKeys", "Tag keys (comma separated)", True),
                 ],
                 "run": _tagged("DynamoDB_20120810.UntagResource", _untag_resource),
+            },
+            {
+                "id": "enable-kinesis-streaming",
+                "label": "Enable Kinesis streaming destination",
+                "cli": "aws dynamodb enable-kinesis-streaming-destination --table-name <name> --stream-arn <arn>",
+                "params": [
+                    field("TableName", "Table name", True),
+                    field("StreamArn", "Kinesis stream ARN", True),
+                    field("Precision", "Precision"),
+                ],
+                "run": _json(
+                    "dynamodb",
+                    "DynamoDB_20120810.EnableKinesisStreamingDestination",
+                    build=lambda params: _kinesis_destination(params),
+                ),
+            },
+            {
+                "id": "disable-kinesis-streaming",
+                "label": "Disable Kinesis streaming destination",
+                "cli": "aws dynamodb disable-kinesis-streaming-destination --table-name <name> --stream-arn <arn>",
+                "params": [
+                    field("TableName", "Table name", True),
+                    field("StreamArn", "Kinesis stream ARN", True),
+                ],
+                "run": _json(
+                    "dynamodb",
+                    "DynamoDB_20120810.DisableKinesisStreamingDestination",
+                    build=lambda params: _kinesis_destination(params),
+                ),
+            },
+            {
+                "id": "describe-kinesis-streaming",
+                "label": "Describe Kinesis streaming destinations",
+                "cli": "aws dynamodb describe-kinesis-streaming-destination --table-name <name>",
+                "params": [field("TableName", "Table name", True)],
+                "run": _json(
+                    "dynamodb",
+                    "DynamoDB_20120810.DescribeKinesisStreamingDestination",
+                    names=("TableName",),
+                ),
+            },
+            {
+                "id": "update-kinesis-streaming",
+                "label": "Update Kinesis streaming destination",
+                "cli": "aws dynamodb update-kinesis-streaming-destination --table-name <name> --stream-arn <arn>",
+                "params": [
+                    field("TableName", "Table name", True),
+                    field("StreamArn", "Kinesis stream ARN", True),
+                    field("Precision", "Precision"),
+                ],
+                "run": _json(
+                    "dynamodb",
+                    "DynamoDB_20120810.UpdateKinesisStreamingDestination",
+                    build=lambda params: _kinesis_destination(params, update=True),
+                ),
+            },
+            {
+                "id": "execute-statement",
+                "label": "Run PartiQL statement",
+                "cli": "aws dynamodb execute-statement --statement '<PartiQL>'",
+                "params": [
+                    field("Statement", "Statement", True, kind="textarea"),
+                    field("ParametersJson", "Parameters (JSON array)", False, kind="textarea"),
+                    field("Limit", "Limit", False, kind="number"),
+                    field("NextToken", "Next token"),
+                    field("ConsistentRead", "Consistent read", False, kind="boolean"),
+                    field("ReturnConsumedCapacity", "Return consumed capacity"),
+                ],
+                "run": _json(
+                    "dynamodb",
+                    "DynamoDB_20120810.ExecuteStatement",
+                    build=_partiql_statement,
+                ),
+            },
+            {
+                "id": "batch-execute-statement",
+                "label": "Run PartiQL batch",
+                "cli": "aws dynamodb batch-execute-statement --statements '[…]'",
+                "params": [
+                    field("StatementsJson", "Statements (JSON array)", True, kind="textarea"),
+                    field("ReturnConsumedCapacity", "Return consumed capacity"),
+                ],
+                "run": _json(
+                    "dynamodb",
+                    "DynamoDB_20120810.BatchExecuteStatement",
+                    build=_partiql_batch,
+                ),
+            },
+            {
+                "id": "execute-transaction",
+                "label": "Run PartiQL transaction",
+                "cli": "aws dynamodb execute-transaction --transact-statements '[…]'",
+                "params": [
+                    field("TransactStatementsJson", "Transact statements (JSON array)", True, kind="textarea"),
+                    field("ClientRequestToken", "Client request token"),
+                    field("ReturnConsumedCapacity", "Return consumed capacity"),
+                ],
+                "run": _json(
+                    "dynamodb",
+                    "DynamoDB_20120810.ExecuteTransaction",
+                    build=_partiql_transaction,
+                ),
+            },
+            {
+                "id": "update-contributor-insights",
+                "label": "Update Contributor Insights",
+                "cli": "aws dynamodb update-contributor-insights --table-name <name> --contributor-insights-action ENABLE",
+                "params": [
+                    field("TableName", "Table name", True),
+                    field("Action", "Action (ENABLE or DISABLE)", True),
+                    field("IndexName", "Index name"),
+                    field("ContributorInsightsMode", "Contributor Insights mode"),
+                ],
+                "run": _json(
+                    "dynamodb",
+                    "DynamoDB_20120810.UpdateContributorInsights",
+                    build=_contributor_insights_update,
+                ),
+            },
+            {
+                "id": "describe-contributor-insights",
+                "label": "Describe Contributor Insights",
+                "cli": "aws dynamodb describe-contributor-insights --table-name <name>",
+                "params": [
+                    field("TableName", "Table name", True),
+                    field("IndexName", "Index name"),
+                ],
+                "run": _json(
+                    "dynamodb",
+                    "DynamoDB_20120810.DescribeContributorInsights",
+                    build=_contributor_insights_describe,
+                ),
+            },
+            {
+                "id": "list-contributor-insights",
+                "label": "List Contributor Insights",
+                "cli": "aws dynamodb list-contributor-insights",
+                "params": [
+                    field("TableName", "Table name"),
+                    field("MaxResults", "Max results", False, kind="number"),
+                    field("NextToken", "Next token"),
+                ],
+                "run": _json(
+                    "dynamodb",
+                    "DynamoDB_20120810.ListContributorInsights",
+                    build=_contributor_insights_list,
+                ),
+            },
+            {
+                "id": "put-resource-policy",
+                "label": "Put resource-based policy",
+                "cli": "aws dynamodb put-resource-policy --resource-arn <arn> --policy '<json>'",
+                "params": [
+                    field("TableName", "Table name", True),
+                    field("Policy", "Policy (JSON)", True, kind="textarea"),
+                    field("ExpectedRevisionId", "Expected revision ID"),
+                ],
+                "run": _ddb_call(
+                    "DynamoDB_20120810.PutResourcePolicy", _resource_policy_put
+                ),
+            },
+            {
+                "id": "get-resource-policy",
+                "label": "Get resource-based policy",
+                "cli": "aws dynamodb get-resource-policy --resource-arn <arn>",
+                "params": [field("TableName", "Table name", True)],
+                "run": _ddb_call(
+                    "DynamoDB_20120810.GetResourcePolicy", _resource_policy_get
+                ),
+            },
+            {
+                "id": "delete-resource-policy",
+                "label": "Delete resource-based policy",
+                "cli": "aws dynamodb delete-resource-policy --resource-arn <arn>",
+                "destructive": True,
+                "params": [
+                    field("TableName", "Table name", True),
+                    field("ExpectedRevisionId", "Expected revision ID"),
+                ],
+                "run": _ddb_call(
+                    "DynamoDB_20120810.DeleteResourcePolicy", _resource_policy_delete
+                ),
+            },
+            {
+                "id": "export-table-to-point-in-time",
+                "label": "Export table to S3",
+                "cli": "aws dynamodb export-table-to-point-in-time --table-arn <arn> --s3-bucket <bucket>",
+                "params": [
+                    field("TableName", "Table name", True),
+                    field("S3Bucket", "S3 bucket", True),
+                    field("S3Prefix", "S3 prefix"),
+                    field("ExportFormat", "Export format", False, default="DYNAMODB_JSON"),
+                    field("ExportType", "Export type"),
+                    field("S3SseAlgorithm", "S3 SSE algorithm"),
+                    field("S3SseKmsKeyId", "S3 SSE KMS key ID"),
+                    field("ExportTime", "Export time"),
+                ],
+                "run": _ddb_call(
+                    "DynamoDB_20120810.ExportTableToPointInTime", _export_create
+                ),
+            },
+            {
+                "id": "describe-export",
+                "label": "Describe export",
+                "cli": "aws dynamodb describe-export --export-arn <arn>",
+                "params": [field("ExportArn", "Export ARN", True)],
+                "run": _json(
+                    "dynamodb",
+                    "DynamoDB_20120810.DescribeExport",
+                    names=("ExportArn",),
+                ),
+            },
+            {
+                "id": "list-exports",
+                "label": "List exports",
+                "cli": "aws dynamodb list-exports",
+                "params": [
+                    field("TableName", "Table name"),
+                    field("MaxResults", "Max results", False, kind="number"),
+                    field("NextToken", "Next token"),
+                ],
+                "run": _ddb_call("DynamoDB_20120810.ListExports", _export_list),
+            },
+            {
+                "id": "import-table",
+                "label": "Import table from S3",
+                "cli": "aws dynamodb import-table --s3-bucket-source '{…}' --input-format DYNAMODB_JSON --table-creation-parameters '{…}'",
+                "params": [
+                    field("TableName", "Table name", True),
+                    field("PartitionKey", "Partition key", False, default="pk"),
+                    field("PartitionKeyType", "Partition key type", False, default="S"),
+                    field("SortKey", "Sort key (optional)"),
+                    field("SortKeyType", "Sort key type", False, default="S"),
+                    field("S3Bucket", "S3 bucket", True),
+                    field("S3KeyPrefix", "S3 key prefix"),
+                    field("InputFormat", "Input format", False, default="DYNAMODB_JSON"),
+                    field("InputCompressionType", "Compression type"),
+                    field("InputFormatOptionsJson", "Input format options (JSON)", False, kind="textarea"),
+                    field("TableCreationParametersJson", "Table creation parameters (JSON)", False, kind="textarea"),
+                ],
+                "run": _json(
+                    "dynamodb", "DynamoDB_20120810.ImportTable", build=_import_table_body
+                ),
+            },
+            {
+                "id": "describe-import",
+                "label": "Describe import",
+                "cli": "aws dynamodb describe-import --import-arn <arn>",
+                "params": [field("ImportArn", "Import ARN", True)],
+                "run": _json(
+                    "dynamodb",
+                    "DynamoDB_20120810.DescribeImport",
+                    names=("ImportArn",),
+                ),
+            },
+            {
+                "id": "list-imports",
+                "label": "List imports",
+                "cli": "aws dynamodb list-imports",
+                "params": [
+                    field("TableName", "Table name"),
+                    field("PageSize", "Page size", False, kind="number"),
+                    field("NextToken", "Next token"),
+                ],
+                "run": _ddb_call("DynamoDB_20120810.ListImports", _import_list),
+            },
+            {
+                "id": "create-backup",
+                "label": "Create backup",
+                "cli": "aws dynamodb create-backup --table-name <name> --backup-name <name>",
+                "params": [
+                    field("TableName", "Table name", True),
+                    field("BackupName", "Backup name", True),
+                ],
+                "run": _json("dynamodb", "DynamoDB_20120810.CreateBackup", names=("TableName", "BackupName")),
+            },
+            {
+                "id": "describe-backup",
+                "label": "Describe backup",
+                "cli": "aws dynamodb describe-backup --backup-arn <arn>",
+                "params": [field("BackupArn", "Backup ARN", True)],
+                "run": _json("dynamodb", "DynamoDB_20120810.DescribeBackup", names=("BackupArn",)),
+            },
+            {
+                "id": "delete-backup",
+                "label": "Delete backup",
+                "cli": "aws dynamodb delete-backup --backup-arn <arn>",
+                "destructive": True,
+                "params": [field("BackupArn", "Backup ARN", True)],
+                "run": _json("dynamodb", "DynamoDB_20120810.DeleteBackup", names=("BackupArn",)),
+            },
+            {
+                "id": "list-backups",
+                "label": "List backups",
+                "cli": "aws dynamodb list-backups",
+                "params": [
+                    field("TableName", "Table name"),
+                    field("Limit", "Limit", False, kind="number"),
+                    field("ExclusiveStartBackupArn", "Exclusive start backup ARN"),
+                ],
+                "run": _json("dynamodb", "DynamoDB_20120810.ListBackups", build=_backup_list),
+            },
+            {
+                "id": "restore-table-from-backup",
+                "label": "Restore table from backup",
+                "cli": "aws dynamodb restore-table-from-backup --target-table-name <name> --backup-arn <arn>",
+                "params": [
+                    field("TargetTableName", "Target table name", True),
+                    field("BackupArn", "Backup ARN", True),
+                    field("BillingModeOverride", "Billing mode override"),
+                ],
+                "run": _json(
+                    "dynamodb",
+                    "DynamoDB_20120810.RestoreTableFromBackup",
+                    build=_restore_backup,
+                ),
+            },
+            {
+                "id": "restore-table-to-point-in-time",
+                "label": "Restore table to a point in time",
+                "cli": "aws dynamodb restore-table-to-point-in-time --source-table-name <name> --target-table-name <name> --use-latest-restorable-time",
+                "params": [
+                    field("SourceTableName", "Source table name", True),
+                    field("TargetTableName", "Target table name", True),
+                    field("UseLatestRestorableTime", "Use latest restorable time", False, kind="boolean"),
+                    field("RestoreDateTime", "Restore date and time"),
+                    field("BillingModeOverride", "Billing mode override"),
+                ],
+                "run": _json(
+                    "dynamodb",
+                    "DynamoDB_20120810.RestoreTableToPointInTime",
+                    build=_restore_pitr,
+                ),
+            },
+            {
+                "id": "describe-limits",
+                "label": "Describe account limits",
+                "cli": "aws dynamodb describe-limits",
+                "params": [],
+                "run": _json("dynamodb", "DynamoDB_20120810.DescribeLimits"),
+            },
+            {
+                "id": "search-vectors",
+                "label": "Search vectors",
+                "cli": "aws dynamodb search-vectors --table-name <name> --index-name <name> --search-vector '[…]' --top-k 10",
+                "params": [
+                    field("TableName", "Table name", True),
+                    field("IndexName", "Vector index name", True),
+                    field("SearchVectorJson", "Search vector (JSON array)", True, kind="textarea"),
+                    field("TopK", "Top K", False, kind="number", default="10"),
+                    field("SearchConditionExpression", "Search condition expression"),
+                    field("ProjectionExpression", "Projection expression"),
+                    field("ExpressionAttributeNamesJson", "Expression attribute names (JSON)", False, kind="textarea"),
+                    field("ExpressionAttributeValuesJson", "Expression attribute values (JSON)", False, kind="textarea"),
+                ],
+                "run": _json("dynamodb", "DynamoDB_20120810.SearchVectors", build=_search_vectors),
             },
         ],
     },

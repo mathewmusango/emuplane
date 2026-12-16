@@ -7,7 +7,7 @@ example that mattered (#632).
 
 | Surface | Module | Runs in CI |
 | --- | --- | --- |
-| AWS SDK (botocore) | `test_sdk_s3.py`, `test_sdk_lambda_logs.py`, `test_sdk_dynamodb_cloudformation.py`, `test_sdk_dynamodb_lifecycle.py`, `test_sdk_kms_ec2.py`, `test_sdk_iam_apigateway.py`, `test_sdk_cloudfront_headers.py`, `test_sdk_service_matrix.py` | yes |
+| AWS SDK (botocore) | `test_sdk_s3.py`, `test_sdk_lambda_logs.py`, `test_sdk_dynamodb_cloudformation.py`, `test_sdk_dynamodb_lifecycle.py`, `test_sdk_dynamodb_operations.py`, `test_sdk_kms_ec2.py`, `test_sdk_iam_apigateway.py`, `test_sdk_cloudfront_headers.py`, `test_sdk_service_matrix.py` | yes |
 | Client request shapes | `test_client_shapes.py` | yes |
 | AWS CLI | `test_aws_cli.py` | when `aws` is installed |
 | Terraform | `test_terraform_apply.py` (bucket + tags, DynamoDB SSE/TTL) | lab only (gated) |
