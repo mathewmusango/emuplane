@@ -1447,6 +1447,134 @@ function AlarmFormModal({ visible, kind, busy, onClose, onSave }) {
   )
 }
 
+function dashboardQueries(widget) {
+  const metrics = widget?.properties?.metrics
+  if (!Array.isArray(metrics)) return []
+  return metrics
+    .map((metric, index) => {
+      if (!Array.isArray(metric) || metric.length < 2) return null
+      const [namespace, metricName, ...rest] = metric
+      const dimensions = []
+      let stat = 'Average'
+      let period = 60
+      for (let i = 0; i < rest.length; i += 1) {
+        const part = rest[i]
+        if (part && typeof part === 'object') {
+          if (part.stat) stat = part.stat
+          if (part.period) period = Number(part.period) || 60
+          continue
+        }
+        const value = rest[i + 1]
+        if (typeof value === 'string') {
+          dimensions.push({ Name: String(part), Value: value })
+          i += 1
+        }
+      }
+      return {
+        Id: `m${index}`,
+        MetricStat: {
+          Metric: {
+            Namespace: namespace,
+            MetricName: metricName,
+            ...(dimensions.length ? { Dimensions: dimensions } : {}),
+          },
+          Period: period,
+          Stat: stat,
+        },
+        ReturnData: true,
+      }
+    })
+    .filter(Boolean)
+}
+
+function DashboardWidget({ widget, account, region, index }) {
+  const title = widget?.properties?.title || widget?.type || `Widget ${index + 1}`
+  const queries = useMemo(() => dashboardQueries(widget), [widget])
+  const [series, setSeries] = useState([])
+  const [problem, setProblem] = useState('')
+
+  useEffect(() => {
+    if (!queries.length) return undefined
+    let live = true
+    const end = Math.floor(Date.now() / 1000)
+    const start = end - 24 * 60 * 60
+    run({
+      account,
+      region,
+      service: 'monitoring',
+      operation: 'get-metric-data',
+      params: {
+        QueriesJson: JSON.stringify(queries),
+        StartTime: String(start),
+        EndTime: String(end),
+      },
+    }).then((answer) => {
+      if (!live) return
+      const issue = reply(answer, 'read the dashboard widget')
+      if (issue) {
+        setProblem(issue)
+        setSeries([])
+        return
+      }
+      setProblem('')
+      setSeries(
+        (payloadOf(answer).MetricDataResults || []).map((result) => ({
+          id: result.Id,
+          label: result.Label || result.Id,
+          timestamps: result.Timestamps || [],
+          values: result.Values || [],
+        })),
+      )
+    })
+    return () => {
+      live = false
+    }
+  }, [account, region, queries])
+
+  const text = widget?.properties?.markdown || widget?.properties?.text
+  return (
+    <Container header={<Header variant="h2">{title}</Header>}>
+      {widget?.type === 'text' && text ? (
+        <Box>{text}</Box>
+      ) : queries.length ? (
+        <SpaceBetween size="s">
+          {problem && <Alert type="error">{problem}</Alert>}
+          <MetricChart series={series} title={title} />
+        </SpaceBetween>
+      ) : (
+        <pre className="result-body">{JSON.stringify(widget, null, 2)}</pre>
+      )}
+    </Container>
+  )
+}
+
+function DashboardView({ body, account, region }) {
+  const parsed = useMemo(() => {
+    try {
+      return JSON.parse(body || '{}')
+    } catch {
+      return null
+    }
+  }, [body])
+  const widgets = Array.isArray(parsed?.widgets) ? parsed.widgets : []
+  if (!widgets.length) {
+    return <pre style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{body || '\u2014'}</pre>
+  }
+  return (
+    <div className="dashboard-widgets">
+      {widgets.map((widget, index) => (
+        <DashboardWidget
+          key={`${widget?.properties?.title || widget?.type || 'widget'}-${index}`}
+          widget={widget}
+          account={account}
+          region={region}
+          index={index}
+        />
+      ))}
+    </div>
+  )
+}
+
 export function DashboardsPanel({
   title = 'Dashboards',
   description = 'CloudWatch dashboards in this account and region. The emulator stores the body as JSON.',
@@ -1706,8 +1834,11 @@ export function DashboardsPanel({
         <SpaceBetween size="m">
           <Box variant="awsui-key-label">Dashboard ARN</Box>
           <span className="mono">{detail?.DashboardArn || '\u2014'}</span>
-          <Box variant="awsui-key-label">Dashboard body</Box>
-          <pre style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{detail?.DashboardBody || '\u2014'}</pre>
+          <DashboardView
+            body={detail?.DashboardBody}
+            account={account}
+            region={region}
+          />
         </SpaceBetween>
       </Modal>
 

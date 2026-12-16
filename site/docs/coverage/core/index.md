@@ -9,7 +9,7 @@ observability — the ones a stack is built on before anything else is called.
 
 | Service | GUI | CLI | Operations | Tested | Blocked | Page |
 | --- | --- | --- | ---: | ---: | ---: | --- |
-| ACM | 🔴 Not started | 🔴 Not started | 12 | 12 | 0 | [acm-coverage](../../reference/acm-coverage.md) |
+| ACM | 🟢 Complete | 🟢 Complete | 12 | 12 | 0 | [acm-coverage](../../reference/acm-coverage.md) |
 | Amazon Location (trackers) | 🔴 Not started | 🔴 Not started | 9 | 9 | 0 | [location-coverage](../../reference/location-coverage.md) |
 | AmazonMQ | 🔴 Not started | 🔴 Not started | 16 | 16 | 0 | [amazonmq-coverage](../../reference/amazonmq-coverage.md) |
 | API Gateway v1 | 🔴 Not started | 🔴 Not started | 87 | 87 | 0 | [apigateway-v1-coverage](../../reference/apigateway-v1-coverage.md) |
@@ -22,10 +22,10 @@ observability — the ones a stack is built on before anything else is called.
 | Bedrock Agent Runtime | 🔴 Not started | 🔴 Not started | 27 | 27 | 0 | [bedrock-agent-runtime-coverage](../../reference/bedrock-agent-runtime-coverage.md) |
 | Bedrock AgentCore | 🔴 Not started | 🔴 Not started | 35 | 35 | 0 | [bedrock-agentcore-coverage](../../reference/bedrock-agentcore-coverage.md) |
 | Bedrock Runtime | 🔴 Not started | 🔴 Not started | 8 | 8 | 0 | [bedrock-runtime-coverage](../../reference/bedrock-runtime-coverage.md) |
-| Cloud Control API | 🔴 Not started | 🔴 Not started | 8 | 8 | 0 | [cloud-control-coverage](../../reference/cloud-control-coverage.md) |
+| Cloud Control API | 🟢 Complete | 🟢 Complete | 8 | 8 | 0 | [cloud-control-coverage](../../reference/cloud-control-coverage.md) |
 | CloudFront | 🔴 Not started | 🔴 Not started | 93 | 93 | 0 | [cloudfront-coverage](../../reference/cloudfront-coverage.md) |
 | CloudFront KeyValueStore (data plane) | 🔴 Not started | 🔴 Not started | 6 | 6 | 0 | [cloudfront-kvs-coverage](../../reference/cloudfront-kvs-coverage.md) |
-| CloudTrail | 🔴 Not started | 🔴 Not started | 15 | 15 | 0 | [cloudtrail-coverage](../../reference/cloudtrail-coverage.md) |
+| CloudTrail | 🟢 Complete | 🟢 Complete | 15 | 15 | 0 | [cloudtrail-coverage](../../reference/cloudtrail-coverage.md) |
 | CloudWatch Logs | 🟢 Complete | 🟢 Complete | 51 | 51 | 0 | [logs-coverage](../../reference/logs-coverage.md) |
 | CloudWatch Metrics | 🟢 Complete | 🟢 Complete | 20 | 20 | 0 | [cloudwatch-metrics-coverage](../../reference/cloudwatch-metrics-coverage.md) |
 | Cost & Usage Reports | 🔴 Not started | 🔴 Not started | 7 | 7 | 0 | [cost-usage-reports-coverage](../../reference/cost-usage-reports-coverage.md) |
@@ -36,7 +36,7 @@ observability — the ones a stack is built on before anything else is called.
 | ELBv2 / ALB | 🔴 Not started | 🔴 Not started | 32 | 32 | 0 | [alb-coverage](../../reference/alb-coverage.md) |
 | IAM | 🟢 Complete | 🟢 Complete | 98 | 98 | 0 | [iam-coverage](../../reference/iam-coverage.md) |
 | Inspector2 | 🔴 Not started | 🔴 Not started | 14 | 14 | 0 | [inspector2-coverage](../../reference/inspector2-coverage.md) |
-| KMS | 🔴 Not started | 🔴 Not started | 41 | 41 | 0 | [kms-coverage](../../reference/kms-coverage.md) |
+| KMS | 🟢 Complete | 🟢 Complete | 41 | 41 | 0 | [kms-coverage](../../reference/kms-coverage.md) |
 | Lambda | 🟢 Complete | 🟢 Complete | 57 | 57 | 0 | [lambda-coverage](../../reference/lambda-coverage.md) |
 | Managed Service for Apache Flink | 🔴 Not started | 🔴 Not started | 15 | 15 | 0 | [flink-coverage](../../reference/flink-coverage.md) |
 | MSK | 🔴 Not started | 🔴 Not started | 17 | 17 | 0 | [msk-coverage](../../reference/msk-coverage.md) |

@@ -49,6 +49,25 @@ const refused = (message, status = 404, type = 'ResourceNotFoundException') => (
   error: message,
 })
 
+const pick = async (user, container, placeholder, option) => {
+  const trigger = within(container)
+    .getAllByRole('button')
+    .find((button) => button.textContent.trim() === placeholder)
+  await user.click(trigger)
+  await user.click(await screen.findByRole('option', { name: option }))
+}
+
+const pickMany = async (user, container, placeholder, options) => {
+  const trigger = within(container)
+    .getAllByRole('button')
+    .find((button) => button.textContent.trim() === placeholder)
+  await user.click(trigger)
+  for (const option of options) {
+    await user.click(await screen.findByRole('option', { name: option }))
+  }
+  await user.click(trigger)
+}
+
 function uploadFile(file) {
   const input = document.querySelector('input[type="file"]')
   Object.defineProperty(input, 'files', { value: [file], configurable: true })
@@ -1016,17 +1035,22 @@ describe('the Configuration tab', () => {
     expect(screen.getByText("No VPC configuration. This function isn't connected to a VPC.")).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Edit' }))
     const vpcDialog = await screen.findByRole('dialog', { name: 'Edit VPC' })
-    await user.type(within(vpcDialog).getByRole('textbox', { name: 'Subnet IDs' }), 'subnet-1, subnet-2')
-    await user.type(
-      within(vpcDialog).getByRole('textbox', { name: 'Security group IDs' }),
-      'sg-1',
-    )
+    await pick(user, vpcDialog, 'Choose a VPC', /vpc-0123456789abcdef0/)
+    await pickMany(user, vpcDialog, 'Choose subnets', [
+      /subnet-0123456789abcdef0/,
+      /subnet-0123456789abcdef1/,
+    ])
+    await pickMany(user, vpcDialog, 'Choose security groups', [/sg-0123456789abcdef0/])
     await user.click(within(vpcDialog).getByRole('button', { name: 'Save' }))
     await waitFor(() =>
       expect(
         posts
           .filter((post) => post.operation === 'update-function-configuration')
-          .some((post) => post.params.SubnetIds === 'subnet-1, subnet-2'),
+          .some(
+            (post) =>
+              post.params.SubnetIds ===
+              'subnet-0123456789abcdef0, subnet-0123456789abcdef1',
+          ),
       ).toBe(true),
     )
 

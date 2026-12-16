@@ -30,5 +30,24 @@
     "CopySnapshot": "tests/control/test_ebs_operations.py",
     "ModifySnapshotAttribute": "tests/control/test_ebs_operations.py",
     "DescribeSnapshotAttribute": "tests/control/test_ebs_operations.py"
+  },
+  "not_console": {
+    "CreateVolume": "not a console action (volumes are managed from a client)",
+    "DeleteVolume": "not a console action (volumes are managed from a client)",
+    "DescribeVolumes": "not a console action (volumes are managed from a client)",
+    "DescribeVolumeStatus": "not a console action (volumes are managed from a client)",
+    "AttachVolume": "not a console action (volumes are managed from a client)",
+    "DetachVolume": "not a console action (volumes are managed from a client)",
+    "ModifyVolume": "not a console action (volumes are managed from a client)",
+    "DescribeVolumesModifications": "not a console action (volumes are managed from a client)",
+    "EnableVolumeIO": "not a console action (volumes are managed from a client)",
+    "ModifyVolumeAttribute": "not a console action (volumes are managed from a client)",
+    "DescribeVolumeAttribute": "not a console action (volumes are managed from a client)",
+    "CreateSnapshot": "not a console action (volumes are managed from a client)",
+    "DeleteSnapshot": "not a console action (volumes are managed from a client)",
+    "DescribeSnapshots": "not a console action (volumes are managed from a client)",
+    "CopySnapshot": "not a console action (volumes are managed from a client)",
+    "ModifySnapshotAttribute": "not a console action (volumes are managed from a client)",
+    "DescribeSnapshotAttribute": "not a console action (volumes are managed from a client)"
   }
 }

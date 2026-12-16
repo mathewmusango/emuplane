@@ -2,30 +2,32 @@
    identity beneath), which is what sets the height — so the height is a token
    the page offset can read too. */
 :root {
-  --topbar-h: 3.25rem;
+  --topbar-h: 3.5rem;
+  --emu-icon-scale: 1.12;
 }
 
 .topbar {
   position: fixed;
   inset-block-start: 0;
   inset-inline: 0;
-  z-index: 950;
+  z-index: 1000;
   display: flex;
   align-items: center;
   gap: 0.25rem;
-  height: var(--topbar-h, 3.25rem);
-  padding: 0 0.5rem;
+  height: var(--topbar-h, 3.5rem);
+  padding: 0 0.65rem;
   background: #ffffff;
   border-block-end: 1px solid #d7e0f5;
+  box-sizing: border-box;
 }
 
 .topbar__logo {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.5rem;
-  height: 2.25rem;
-  margin-inline: 0.25rem 0.4rem;
+  width: 2.75rem;
+  height: 2.5rem;
+  margin-inline: 0.1rem 0.35rem;
   padding: 0;
   border: 0;
   background: none;
@@ -33,8 +35,8 @@
 }
 
 .topbar__logo img {
-  width: 1.75rem;
-  height: 1.75rem;
+  width: calc(1.75rem * var(--emu-icon-scale, 1.12));
+  height: calc(1.75rem * var(--emu-icon-scale, 1.12));
   display: block;
 }
 
@@ -42,14 +44,19 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2rem;
-  height: 2rem;
+  width: 2.25rem;
+  height: 2.25rem;
   padding: 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: 10px;
   background: none;
   color: #0b1b3f;
   cursor: pointer;
+}
+
+.topbar__icon svg {
+  width: calc(20px * var(--emu-icon-scale, 1.12));
+  height: calc(20px * var(--emu-icon-scale, 1.12));
 }
 
 .topbar__icon:hover,
@@ -60,16 +67,22 @@
 .topbar__search {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.45rem;
   flex: 1 1 auto;
   max-width: 26rem;
   margin-inline-start: 0.5rem;
-  padding: 0 0.55rem;
-  height: 1.85rem;
+  padding: 0 0.65rem;
+  height: 2.05rem;
   border: 1px solid #c9d3e6;
-  border-radius: 6px;
+  border-radius: 999px;
   background: #ffffff;
   color: #5a6b8c;
+}
+
+.topbar__search svg {
+  width: calc(18px * var(--emu-icon-scale, 1.12));
+  height: calc(18px * var(--emu-icon-scale, 1.12));
+  flex: 0 0 auto;
 }
 
 .topbar__search:focus-within {
@@ -105,16 +118,23 @@
 .topbar__text {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
-  height: 2rem;
-  padding: 0 0.5rem;
+  gap: 0.3rem;
+  height: 2.25rem;
+  padding: 0 0.6rem;
   border: 0;
-  border-radius: 4px;
+  border-radius: 10px;
   background: none;
   color: #0b1b3f;
   font: inherit;
-  font-size: 0.83rem;
+  font-size: 0.85rem;
   cursor: pointer;
+}
+
+.topbar__text svg,
+.topbar__chip svg {
+  width: calc(15px * var(--emu-icon-scale, 1.12));
+  height: calc(15px * var(--emu-icon-scale, 1.12));
+  flex: 0 0 auto;
 }
 
 .topbar__text:hover {
@@ -148,17 +168,17 @@
 .topbar__chip {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
-  height: 1.75rem;
-  padding: 0 0.5rem;
+  gap: 0.3rem;
+  height: 1.95rem;
+  padding: 0 0.65rem;
   border: 0;
-  border-radius: 4px;
+  border-radius: 999px;
   background: #ff8a1f;
   color: #0b1b3f;
   font: inherit;
   /* Small enough that the account and its 12-digit ID fit on one line beside
      the search field, without the chip shouting across the bar. */
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 700;
   letter-spacing: 0.01em;
   white-space: nowrap;
@@ -185,17 +205,19 @@ body.awsui-dark-mode .topbar__chip-label {
 
 .topbar__menu {
   position: absolute;
-  inset-block-start: calc(100% + 0.35rem);
+  inset-block-start: calc(100% + 0.4rem);
   inset-inline-end: 0;
-  z-index: 960;
+  z-index: 1050;
   min-width: 16rem;
+  max-height: calc(100vh - var(--topbar-h, 3.5rem) - 1rem);
+  overflow-y: auto;
   margin: 0;
   padding: 0.4rem 0;
   list-style: none;
   background: #ffffff;
   border: 1px solid #d7e0f5;
-  border-radius: 8px;
-  box-shadow: 0 14px 30px rgba(11, 27, 63, 0.18);
+  border-radius: 14px;
+  box-shadow: 0 18px 44px rgba(11, 27, 63, 0.2);
 }
 
 .topbar__menu--account {
@@ -264,6 +286,29 @@ body.awsui-dark-mode .topbar__chip-label {
   font-weight: 600;
 }
 
+.topbar__sizes {
+  display: flex;
+  gap: 0.35rem;
+  margin-top: 0.15rem;
+}
+
+.topbar__menu .topbar__sizes button {
+  flex: 1 1 0;
+  width: auto;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--emu-border-strong);
+  border-radius: 8px;
+  font-size: 0.78rem;
+  text-align: center;
+}
+
+.topbar__menu .topbar__sizes button.is-current {
+  border-color: var(--emu-accent-text);
+  background: color-mix(in srgb, var(--emu-accent-text) 12%, transparent);
+  color: var(--emu-accent-text);
+  font-weight: 700;
+}
+
 .topbar__copy {
   display: flex;
   align-items: center;
@@ -314,9 +359,9 @@ body.awsui-dark-mode .topbar__chip-label {
 
 .topbar__suggestions {
   position: absolute;
-  inset-block-start: calc(100% + 0.3rem);
+  inset-block-start: calc(100% + 0.35rem);
   inset-inline-start: 8.5rem;
-  z-index: 960;
+  z-index: 1050;
   min-width: 16rem;
   margin: 0;
   padding: 0.3rem 0;

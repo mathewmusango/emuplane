@@ -2,8 +2,20 @@ body {
   margin: 0;
 }
 
+html,
+body,
+#root {
+  max-width: 100%;
+}
+
+html,
+body {
+  overflow-x: clip;
+}
+
 .mono {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  white-space: normal;
   overflow-wrap: anywhere;
   word-break: break-word;
 }
@@ -11,6 +23,7 @@ body {
 /* ARNs, IDs and long keys wrap inside cells instead of painting over the next column. */
 table td,
 table th {
+  white-space: normal !important;
   overflow-wrap: anywhere;
   word-break: break-word;
 }
@@ -138,6 +151,26 @@ summary {
   color: inherit;
 }
 
+/* CloudWatch dashboards render as a two-column grid of widget cards. */
+.dashboard-widgets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .dashboard-widgets {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* PartiQL-style long values wrap rather than overflowing a card. */
+pre,
+.mono {
+  overflow-wrap: anywhere;
+}
+
 /* The console's own controls (not Cloudscape's) share one visible focus ring. */
 .topbar__menu button:focus-visible,
 .topbar__suggestions button:focus-visible,
@@ -219,8 +252,8 @@ summary {
 }
 
 .home-links img {
-  width: 1.15rem;
-  height: 1.15rem;
+  width: calc(1.15rem * var(--emu-icon-scale, 1.12));
+  height: calc(1.15rem * var(--emu-icon-scale, 1.12));
   flex: 0 0 auto;
 }
 
@@ -230,7 +263,74 @@ summary {
   }
 }
 
-/* The console bar is fixed, so the layout is pushed down by exactly its height. Doing this here rather than through AppLayout's `headerSelector` keeps the offset predictable — the selector measured the bar but the page title still slid underneath it. */
+/* The console bar is fixed, so the layout is pushed down by exactly its height. AppLayout measures
+   the same element through headerSelector, so sticky panels, drawers and the breadcrumb offset stop
+   at the bar rather than sliding underneath it. */
 .console-offset {
-  padding-block-start: var(--topbar-h, 3.25rem);
+  padding-block-start: var(--topbar-h, 3.5rem);
+  max-width: 100%;
+}
+
+.console-layout {
+  min-width: 0;
+}
+
+.console-layout main {
+  min-width: 0;
+}
+
+.console-layout [class*='awsui_breadcrumbs_'] {
+  position: sticky;
+  inset-block-start: var(--topbar-h, 3.5rem);
+  z-index: 840;
+  background: var(--emu-page-bg);
+}
+
+.console-layout [class*='navigation-container'] {
+  background: var(--emu-surface);
+}
+
+.side-nav {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.side-nav-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.side-nav-icon svg {
+  width: calc(18px * var(--emu-icon-scale, 1.12));
+  height: calc(18px * var(--emu-icon-scale, 1.12));
+}
+
+.side-nav[class*='root--collapsed'] {
+  align-items: center;
+  padding-inline: 0.3rem;
+}
+
+.console-layout--collapsed [class*='navigation-container'] nav [class*='content-container'] {
+  padding-block-start: 2.65rem;
+}
+
+.console-layout--collapsed [class*='hide-navigation'] {
+  inset-inline-end: auto !important;
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+}
+
+.console-layout--collapsed [class*='hide-navigation'] button svg {
+  transform: rotate(180deg);
+}
+
+.page-enter {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.page-enter > * {
+  min-width: 0;
+  max-width: 100%;
 }

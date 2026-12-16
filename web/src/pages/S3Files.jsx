@@ -11,6 +11,7 @@ import Flashbar from '@cloudscape-design/components/flashbar'
 import FormField from '@cloudscape-design/components/form-field'
 import Header from '@cloudscape-design/components/header'
 import Input from '@cloudscape-design/components/input'
+import Link from '@cloudscape-design/components/link'
 import Modal from '@cloudscape-design/components/modal'
 import SpaceBetween from '@cloudscape-design/components/space-between'
 import Table from '@cloudscape-design/components/table'
@@ -19,6 +20,13 @@ import Textarea from '@cloudscape-design/components/textarea'
 import { api } from '../api'
 import { Shell } from '../components/Shell'
 import { useSession } from '../context'
+import {
+  ResourceMultiSelect,
+  ResourceSelect,
+  securityGroupOptions,
+  subnetOptions,
+  useBrowseRows,
+} from '../components/ResourcePicker'
 
 const payloadOf = (answer) => {
   try {
@@ -72,6 +80,9 @@ export function S3FileSystemDetail() {
   const [selectedMount, setSelectedMount] = useState(null)
   const [selectedPoint, setSelectedPoint] = useState(null)
   const [rowDetails, setRowDetails] = useState(null)
+  const ec2Rows = useBrowseRows('ec2', region)
+  const subnets = subnetOptions(ec2Rows)
+  const groups = securityGroupOptions(ec2Rows)
 
   const exec = useCallback(
     (operation, params = {}) =>
@@ -477,8 +488,43 @@ export function S3FileSystemDetail() {
                       loadingText="Reading access points"
                       trackBy="accessPointId"
                       columnDefinitions={[
-                        { id: 'id', header: 'Access point ID', cell: (row) => <span className="mono">{row.accessPointId}</span> },
-                        { id: 'name', header: 'Name', cell: (row) => row.name || '\u2014' },
+                        {
+                          id: 'id',
+                          header: 'Access point ID',
+                          cell: (row) => (
+                            <Link
+                              href={`/s3/files/${encodeURIComponent(id)}/access-points/${encodeURIComponent(row.accessPointId)}?region=${region}`}
+                              onFollow={(event) => {
+                                event.preventDefault()
+                                navigate(
+                                  `/s3/files/${encodeURIComponent(id)}/access-points/${encodeURIComponent(row.accessPointId)}?region=${region}`,
+                                )
+                              }}
+                            >
+                              {row.accessPointId}
+                            </Link>
+                          ),
+                        },
+                        {
+                          id: 'name',
+                          header: 'Name',
+                          cell: (row) =>
+                            row.name ? (
+                              <Link
+                                href={`/s3/files/${encodeURIComponent(id)}/access-points/${encodeURIComponent(row.accessPointId)}?region=${region}`}
+                                onFollow={(event) => {
+                                  event.preventDefault()
+                                  navigate(
+                                    `/s3/files/${encodeURIComponent(id)}/access-points/${encodeURIComponent(row.accessPointId)}?region=${region}`,
+                                  )
+                                }}
+                              >
+                                {row.name}
+                              </Link>
+                            ) : (
+                              '\u2014'
+                            ),
+                        },
                         { id: 'arn', header: 'Access point ARN', cell: (row) => <span className="mono">{row.accessPointArn}</span> },
                         { id: 'status', header: 'Status', cell: (row) => row.status },
                         {
@@ -528,13 +574,25 @@ export function S3FileSystemDetail() {
       >
         <SpaceBetween size="m">
           {!selectedMount && (
-            <FormField label="Subnet ID" constraintText="Required">
-              <Input value={form.subnetId || ''} onChange={({ detail }) => setForm((current) => ({ ...current, subnetId: detail.value }))} placeholder="subnet-0123456789abcdef0" />
-            </FormField>
+            <ResourceSelect
+              label="Subnet ID"
+              value={form.subnetId || ''}
+              onChange={(value) => setForm((current) => ({ ...current, subnetId: value }))}
+              options={subnets}
+              placeholder="Choose a subnet"
+              constraintText="Required"
+              empty="No subnets exist in this account and Region."
+            />
           )}
-          <FormField label="Security groups" description="Comma-separated security group IDs.">
-            <Input value={form.securityGroups || ''} onChange={({ detail }) => setForm((current) => ({ ...current, securityGroups: detail.value }))} placeholder="sg-0123456789abcdef0" />
-          </FormField>
+          <ResourceMultiSelect
+            label="Security groups"
+            value={form.securityGroups || ''}
+            onChange={(value) => setForm((current) => ({ ...current, securityGroups: value }))}
+            options={groups}
+            placeholder="Choose security groups"
+            description="Choose the security groups that can reach the mount target."
+            empty="No security groups exist in this account and Region."
+          />
         </SpaceBetween>
       </Modal>
 
@@ -634,6 +692,99 @@ export function S3FileSystemDetail() {
           <Input value={form.tags || ''} onChange={({ detail }) => setForm((current) => ({ ...current, tags: detail.value }))} placeholder="env=lab, owner=platform" />
         </FormField>
       </Modal>
+    </Shell>
+  )
+}
+
+export function S3FileAccessPointDetail() {
+  const { id = '', accessPointId = '' } = useParams()
+  const navigate = useNavigate()
+  const { account, region } = useSession()
+  const [point, setPoint] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (!account) return undefined
+    let live = true
+    setLoading(true)
+    api
+      .exec(
+        {
+          account,
+          region,
+          service: 's3files',
+          operation: 'get-access-point',
+          params: { accessPointId },
+        },
+        { keepErrors: true },
+      )
+      .then((answer) => {
+        if (!live) return
+        if (answer.ok) {
+          setPoint(payloadOf(answer))
+          setError('')
+        } else {
+          setPoint(null)
+          setError(answer.error || 'The emulator could not read this access point.')
+        }
+      })
+      .finally(() => {
+        if (live) setLoading(false)
+      })
+    return () => {
+      live = false
+    }
+  }, [account, region, accessPointId])
+
+  return (
+    <Shell
+      breadcrumbs={[
+        { text: 'Amazon S3', href: '/s3/home' },
+        { text: 'File Systems', href: `/s3/files?region=${region}` },
+        { text: id, href: `/s3/files/${encodeURIComponent(id)}?region=${region}` },
+        { text: point?.name || accessPointId },
+      ]}
+    >
+      <ContentLayout
+        header={
+          <Header
+            variant="h1"
+            description={<span className="mono">{point?.accessPointArn || accessPointId}</span>}
+            actions={
+              <Button onClick={() => navigate(`/s3/files/${encodeURIComponent(id)}?region=${region}`)}>
+                Back to file system
+              </Button>
+            }
+          >
+            {point?.name || accessPointId}
+          </Header>
+        }
+      >
+        <SpaceBetween size="l">
+          {error && (
+            <Alert type="error" header="Could not read this access point">
+              {error}
+            </Alert>
+          )}
+          {loading ? (
+            <Container>Reading the access point…</Container>
+          ) : (
+            point && (
+              <Container header={<Header variant="h2">Access point details</Header>}>
+                <ColumnLayout columns={3} variant="text-grid">
+                  <Box><Box variant="awsui-key-label">Access point ID</Box><span className="mono">{point.accessPointId || accessPointId}</span></Box>
+                  <Box><Box variant="awsui-key-label">File system</Box><span className="mono">{point.fileSystemId || id}</span></Box>
+                  <Box><Box variant="awsui-key-label">Status</Box>{point.status || '\u2014'}</Box>
+                  <Box><Box variant="awsui-key-label">Name</Box>{point.name || '\u2014'}</Box>
+                  <Box><Box variant="awsui-key-label">ARN</Box><span className="mono">{point.accessPointArn || '\u2014'}</span></Box>
+                  <Box><Box variant="awsui-key-label">Created</Box>{stamp(point.creationTime)}</Box>
+                </ColumnLayout>
+              </Container>
+            )
+          )}
+        </SpaceBetween>
+      </ContentLayout>
     </Shell>
   )
 }

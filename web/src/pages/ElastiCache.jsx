@@ -26,6 +26,14 @@ import Toggle from '@cloudscape-design/components/toggle'
 import { api } from '../api'
 import { copyText } from '../clipboard'
 import ConsoleTable from '../components/ConsoleTable'
+import {
+  ResourceMultiSelect,
+  ResourceSelect,
+  securityGroupOptions,
+  subnetOptions,
+  useBrowseRows,
+  vpcOptions,
+} from '../components/ResourcePicker'
 import { Shell } from '../components/Shell'
 import { useSession } from '../context'
 import { asList, execResult, namedList } from './elasticacheXml'
@@ -615,6 +623,10 @@ export function ElastiCacheCreate() {
   const [ecpuMinimum, setEcpuMinimum] = useState('')
   const [ecpuMaximum, setEcpuMaximum] = useState('')
   const [tags, setTags] = useState([])
+  const ec2Rows = useBrowseRows('ec2', region)
+  const vpcs = vpcOptions(ec2Rows)
+  const subnets = subnetOptions(ec2Rows, vpcId)
+  const securityGroupChoices = securityGroupOptions(ec2Rows)
 
   useEffect(() => {
     if (!account) return undefined
@@ -1071,23 +1083,24 @@ export function ElastiCacheCreate() {
                   </FormField>
                   {deployment === 'serverless' ? (
                     <SpaceBetween size="m">
-                      <FormField label="VPC ID">
-                        <Input
-                          value={vpcId}
-                          onChange={({ detail }) => setVpcId(detail.value)}
-                          placeholder="vpc-…"
-                        />
-                      </FormField>
-                      <FormField
+                      <ResourceSelect
+                        label="VPC ID"
+                        value={vpcId}
+                        onChange={setVpcId}
+                        options={vpcs}
+                        placeholder="Choose a VPC"
+                        description="Filters the subnets to one VPC; leave it empty to see every subnet."
+                        empty="No VPCs exist in this account and Region."
+                      />
+                      <ResourceMultiSelect
                         label="Subnet IDs"
-                        constraintText="Comma separated subnets in one VPC; they must exist in EC2."
-                      >
-                        <Input
-                          value={serverlessSubnets}
-                          onChange={({ detail }) => setServerlessSubnets(detail.value)}
-                          placeholder="subnet-1, subnet-2"
-                        />
-                      </FormField>
+                        value={serverlessSubnets}
+                        onChange={setServerlessSubnets}
+                        options={subnets}
+                        placeholder="Choose subnets"
+                        constraintText="Choose subnets in one VPC; they must exist in EC2."
+                        empty="No subnets exist in this account and Region."
+                      />
                     </SpaceBetween>
                   ) : (
                     <SpaceBetween size="m">
@@ -1127,34 +1140,36 @@ export function ElastiCacheCreate() {
                               placeholder="Description"
                             />
                           </FormField>
-                          <FormField label="VPC ID">
-                            <Input
-                              value={vpcId}
-                              onChange={({ detail }) => setVpcId(detail.value)}
-                              placeholder="vpc-…"
-                            />
-                          </FormField>
-                          <FormField
+                          <ResourceSelect
+                            label="VPC ID"
+                            value={vpcId}
+                            onChange={setVpcId}
+                            options={vpcs}
+                            placeholder="Choose a VPC"
+                            description="Filters the subnets to one VPC; leave it empty to see every subnet."
+                            empty="No VPCs exist in this account and Region."
+                          />
+                          <ResourceMultiSelect
                             label="Subnet IDs"
-                            constraintText="Comma separated subnets in one VPC; they must exist in EC2."
-                          >
-                            <Input
-                              value={newSubnetIds}
-                              onChange={({ detail }) => setNewSubnetIds(detail.value)}
-                              placeholder="subnet-1, subnet-2"
-                            />
-                          </FormField>
+                            value={newSubnetIds}
+                            onChange={setNewSubnetIds}
+                            options={subnets}
+                            placeholder="Choose subnets"
+                            constraintText="Choose subnets in one VPC; they must exist in EC2."
+                            empty="No subnets exist in this account and Region."
+                          />
                         </SpaceBetween>
                       )}
                     </SpaceBetween>
                   )}
-                  <FormField label="Security group IDs">
-                    <Input
-                      value={securityGroups}
-                      onChange={({ detail }) => setSecurityGroups(detail.value)}
-                      placeholder="sg-1, sg-2"
-                    />
-                  </FormField>
+                  <ResourceMultiSelect
+                    label="Security group IDs"
+                    value={securityGroups}
+                    onChange={setSecurityGroups}
+                    options={securityGroupChoices}
+                    placeholder="Choose security groups"
+                    empty="No security groups exist in this account and Region."
+                  />
                 </SpaceBetween>
               </Container>
 
@@ -1310,6 +1325,8 @@ export function ElastiCacheCache() {
   const [flash, addFlash] = useFlash()
   const [cluster, setCluster] = useState(null)
   const [tags, setTags] = useState([])
+  const ec2Rows = useBrowseRows('ec2', region)
+  const securityGroupChoices = securityGroupOptions(ec2Rows)
   const [snapshots, setSnapshots] = useState([])
   const [error, setError] = useState('')
   const [tab, setTab] = useState('details')
@@ -1728,14 +1745,16 @@ export function ElastiCacheCache() {
                     }
                   />
                 </FormField>
-                <FormField label="Security group IDs">
-                  <Input
-                    value={form.SecurityGroupIds}
-                    onChange={({ detail }) =>
-                      setForm((current) => ({ ...current, SecurityGroupIds: detail.value }))
-                    }
-                  />
-                </FormField>
+                <ResourceMultiSelect
+                  label="Security group IDs"
+                  value={form.SecurityGroupIds || ''}
+                  onChange={(value) =>
+                    setForm((current) => ({ ...current, SecurityGroupIds: value }))
+                  }
+                  options={securityGroupChoices}
+                  placeholder="Choose security groups"
+                  empty="No security groups exist in this account and Region."
+                />
                 <FormField label="Maintenance window">
                   <Input
                     value={form.PreferredMaintenanceWindow}
@@ -1820,6 +1839,8 @@ export function ElastiCacheReplicationGroups() {
   const navigate = useNavigate()
   const { account, region } = useSession()
   const [flash, addFlash] = useFlash()
+  const ec2Rows = useBrowseRows('ec2', region)
+  const securityGroupChoices = securityGroupOptions(ec2Rows)
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -2140,14 +2161,16 @@ export function ElastiCacheReplicationGroups() {
                     }
                   />
                 </FormField>
-                <FormField label="Security group IDs">
-                  <Input
-                    value={form.SecurityGroupIds}
-                    onChange={({ detail }) =>
-                      setForm((current) => ({ ...current, SecurityGroupIds: detail.value }))
-                    }
-                  />
-                </FormField>
+                <ResourceMultiSelect
+                  label="Security group IDs"
+                  value={form.SecurityGroupIds || ''}
+                  onChange={(value) =>
+                    setForm((current) => ({ ...current, SecurityGroupIds: value }))
+                  }
+                  options={securityGroupChoices}
+                  placeholder="Choose security groups"
+                  empty="No security groups exist in this account and Region."
+                />
               </ColumnLayout>
               <FormField label="Tags">
                 <Input
@@ -2182,6 +2205,8 @@ export function ElastiCacheReplicationGroup() {
   const [flash, addFlash] = useFlash()
   const [group, setGroup] = useState(null)
   const [tags, setTags] = useState([])
+  const ec2Rows = useBrowseRows('ec2', region)
+  const securityGroupChoices = securityGroupOptions(ec2Rows)
   const [error, setError] = useState('')
   const [tab, setTab] = useState('details')
   const [busy, setBusy] = useState(false)
@@ -2545,14 +2570,16 @@ export function ElastiCacheReplicationGroup() {
                     }
                   />
                 </FormField>
-                <FormField label="Security group IDs">
-                  <Input
-                    value={form.SecurityGroupIds || ''}
-                    onChange={({ detail }) =>
-                      setForm((current) => ({ ...current, SecurityGroupIds: detail.value }))
-                    }
-                  />
-                </FormField>
+                <ResourceMultiSelect
+                  label="Security group IDs"
+                  value={form.SecurityGroupIds || ''}
+                  onChange={(value) =>
+                    setForm((current) => ({ ...current, SecurityGroupIds: value }))
+                  }
+                  options={securityGroupChoices}
+                  placeholder="Choose security groups"
+                  empty="No security groups exist in this account and Region."
+                />
                 <FormField label="Snapshot retention limit">
                   <Input
                     type="number"
@@ -2822,6 +2849,8 @@ export function ElastiCacheServerlessCache() {
   const [flash, addFlash] = useFlash()
   const [cache, setCache] = useState(null)
   const [tags, setTags] = useState([])
+  const ec2Rows = useBrowseRows('ec2', region)
+  const securityGroupChoices = securityGroupOptions(ec2Rows)
   const [error, setError] = useState('')
   const [tab, setTab] = useState('details')
   const [busy, setBusy] = useState(false)
@@ -3108,14 +3137,16 @@ export function ElastiCacheServerlessCache() {
                     placeholder="true or false"
                   />
                 </FormField>
-                <FormField label="Security group IDs">
-                  <Input
-                    value={form.SecurityGroupIds || ''}
-                    onChange={({ detail }) =>
-                      setForm((current) => ({ ...current, SecurityGroupIds: detail.value }))
-                    }
-                  />
-                </FormField>
+                <ResourceMultiSelect
+                  label="Security group IDs"
+                  value={form.SecurityGroupIds || ''}
+                  onChange={(value) =>
+                    setForm((current) => ({ ...current, SecurityGroupIds: value }))
+                  }
+                  options={securityGroupChoices}
+                  placeholder="Choose security groups"
+                  empty="No security groups exist in this account and Region."
+                />
                 <FormField label="Snapshot retention limit">
                   <Input
                     type="number"
@@ -3214,6 +3245,8 @@ export function ElastiCacheServerlessCache() {
 export function ElastiCacheSubnetGroups() {
   const { account, region } = useSession()
   const [flash, addFlash] = useFlash()
+  const ec2Rows = useBrowseRows('ec2', region)
+  const subnetChoices = subnetOptions(ec2Rows)
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -3464,18 +3497,17 @@ export function ElastiCacheSubnetGroups() {
                   }
                 />
               </FormField>
-              <FormField
+              <ResourceMultiSelect
                 label="Subnet IDs"
-                constraintText="Comma separated; subnets must exist in EC2 and share a VPC."
-              >
-                <Input
-                  value={form.SubnetIds}
-                  onChange={({ detail }) =>
-                    setForm((current) => ({ ...current, SubnetIds: detail.value }))
-                  }
-                  placeholder="subnet-1, subnet-2"
-                />
-              </FormField>
+                value={form.SubnetIds}
+                onChange={(value) =>
+                  setForm((current) => ({ ...current, SubnetIds: value }))
+                }
+                options={subnetChoices}
+                placeholder="Choose subnets"
+                constraintText="Choose subnets in one VPC; they must exist in EC2."
+                empty="No subnets exist in this account and Region."
+              />
               <FormField label="Tags">
                 <Input
                   value={form.Tags}
@@ -3516,14 +3548,17 @@ export function ElastiCacheSubnetGroups() {
                   }
                 />
               </FormField>
-              <FormField label="Subnet IDs">
-                <Input
-                  value={form.SubnetIds}
-                  onChange={({ detail }) =>
-                    setForm((current) => ({ ...current, SubnetIds: detail.value }))
-                  }
-                />
-              </FormField>
+              <ResourceMultiSelect
+                label="Subnet IDs"
+                value={form.SubnetIds}
+                onChange={(value) =>
+                  setForm((current) => ({ ...current, SubnetIds: value }))
+                }
+                options={subnetChoices}
+                placeholder="Choose subnets"
+                constraintText="Choose subnets in one VPC; they must exist in EC2."
+                empty="No subnets exist in this account and Region."
+              />
             </SpaceBetween>
           </Modal>
           <DeleteModal

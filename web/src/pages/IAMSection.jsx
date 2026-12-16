@@ -915,6 +915,7 @@ function Users() {
       <ErrorAlert error={error} />
       <ConsoleTable
         tableId="iam-users"
+        paginated
         items={rows}
         loading={loading}
         loadingText="Reading IAM users"
@@ -1201,6 +1202,7 @@ function Groups() {
       <ErrorAlert error={error} />
       <ConsoleTable
         tableId="iam-groups"
+        paginated
         items={rows}
         loading={loading}
         loadingText="Reading IAM user groups"
@@ -1421,6 +1423,7 @@ function Roles() {
       <ErrorAlert error={error} />
       <ConsoleTable
         tableId="iam-roles"
+        paginated
         items={rows}
         loading={loading}
         loadingText="Reading IAM roles"
@@ -1697,6 +1700,7 @@ function Policies() {
       <ErrorAlert error={error} />
       <ConsoleTable
         tableId="iam-policies"
+        paginated
         items={rows}
         loading={loading}
         loadingText="Reading IAM policies"
@@ -2039,6 +2043,7 @@ function Providers() {
       <ErrorAlert error={error} />
       <ConsoleTable
         tableId="iam-providers"
+        paginated
         items={rows}
         loading={loading}
         loadingText="Reading identity providers"

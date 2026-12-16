@@ -2,6 +2,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import TopBar from '../../web/src/components/TopBar'
 
 const props = {
@@ -32,5 +33,19 @@ describe('account menu', () => {
     // Both pointed at the About page, which says nothing about quotas or billing.
     expect(screen.queryByRole('menuitem', { name: 'Service quotas' })).toBeNull()
     expect(screen.queryByRole('menuitem', { name: 'Billing and Cost Management' })).toBeNull()
+  })
+
+  it('offers an icon size and applies it to the document', async () => {
+    const user = userEvent.setup()
+    render(<TopBar {...props} />)
+    await user.click(screen.getByRole('button', { name: /123456789012/ }))
+    await user.click(screen.getByRole('button', { name: 'Large' }))
+
+    expect(localStorage.getItem('emuplane:iconSize')).toBe('large')
+    expect(document.documentElement.dataset.iconSize).toBe('large')
+    expect(document.documentElement.style.getPropertyValue('--emu-icon-scale')).toBe('1.3')
+
+    await user.click(screen.getByRole('button', { name: 'Medium' }))
+    expect(document.documentElement.dataset.iconSize).toBe('medium')
   })
 })

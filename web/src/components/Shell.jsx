@@ -1,5 +1,41 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import {
+  Activity,
+  Archive,
+  BarChart3,
+  Bell,
+  Box as BoxIcon,
+  Database,
+  Download,
+  FileBadge,
+  FileText,
+  Files,
+  Folder,
+  GitBranch,
+  House,
+  Info,
+  KeyRound,
+  LayoutDashboard,
+  LayoutGrid,
+  Layers,
+  Network,
+  Package,
+  Plug,
+  Plus,
+  ScrollText,
+  Search,
+  Settings,
+  Share2,
+  Shield,
+  SlidersHorizontal,
+  Table2,
+  Terminal,
+  Upload,
+  User,
+  Users,
+  Zap,
+} from 'lucide-react'
 import AppLayout from '@cloudscape-design/components/app-layout'
 import PageGuide from './PageGuide'
 import BreadcrumbGroup from '@cloudscape-design/components/breadcrumb-group'
@@ -28,6 +64,71 @@ const navItems = () => [
   { type: 'divider' },
   ...accountItems(),
 ]
+
+const NAV_ICONS = {
+  [consoleUrl('/')]: House,
+  '/services': LayoutGrid,
+  '/Account': User,
+  '/about': Info,
+  '/s3/home': Folder,
+  '/s3/table-buckets': Table2,
+  '/s3/files': Files,
+  '/s3/access-points': Share2,
+  '/iam/dashboard': LayoutDashboard,
+  '/iam/roles': Shield,
+  '/iam/policies': ScrollText,
+  '/iam/users': User,
+  '/iam/groups': Users,
+  '/iam/providers': KeyRound,
+  '/iam/server-certificates': FileBadge,
+  '/iam/settings': Settings,
+  '/iam/report': FileText,
+  '/ecr/home': Package,
+  '/ecr/registry': Settings,
+  '/monitoring/home': BarChart3,
+  '/monitoring/alarms': Bell,
+  '/monitoring/dashboards': LayoutDashboard,
+  '/lambda/home': Zap,
+  '/lambda/create': Plus,
+  '/lambda/layers': Layers,
+  '/dynamodb/home': LayoutDashboard,
+  '/dynamodb/tables': Table2,
+  '/dynamodb/explore': Search,
+  '/dynamodb/partiql': Terminal,
+  '/dynamodb/backups': Archive,
+  '/dynamodb/exports': Upload,
+  '/dynamodb/imports': Download,
+  '/dynamodb/integrations': Plug,
+  '/dynamodb/settings': Settings,
+  '/elasticache/home': Database,
+  '/elasticache/serverless': Database,
+  '/elasticache/replication-groups': GitBranch,
+  '/elasticache/snapshots': Archive,
+  '/elasticache/subnet-groups': Network,
+  '/elasticache/parameter-groups': SlidersHorizontal,
+  '/elasticache/users': User,
+  '/elasticache/user-groups': Users,
+  '/elasticache/events': Activity,
+  '/logs/home': ScrollText,
+  '/logs/groups': ScrollText,
+}
+
+const navIcon = (href) => {
+  const Icon = NAV_ICONS[href] || BoxIcon
+  return (
+    <span className="side-nav-icon">
+      <Icon size={18} strokeWidth={1.8} aria-hidden="true" />
+    </span>
+  )
+}
+
+// SideNavigation needs an icon on every link to keep it visible in the collapsed rail.
+const decorateNav = (items) =>
+  items.map((item) => {
+    if (item.type === 'link') return item.icon ? item : { ...item, icon: navIcon(item.href) }
+    if (item.items) return { ...item, items: decorateNav(item.items) }
+    return item
+  })
 
 // One cached catalogue shared by the shell search and every page.
 let cataloguePromise = null
@@ -85,7 +186,7 @@ export function Shell({ activeHref, breadcrumbs = [], children }) {
   const accountRow = meta?.accounts?.find((item) => item.account_id === account)
   const { addRecent } = useRecent(account)
   const { dark, toggle: toggleTheme } = useThemeMode()
-  const [navOpen, setNavOpen] = useState(true)
+  const [navCollapsed, setNavCollapsed] = useState(false)
   const [search, setSearch] = useState('')
   const [catalogue, setCatalogue] = useState(null)
   const [servicesOpen, setServicesOpen] = useState(false)
@@ -93,6 +194,10 @@ export function Shell({ activeHref, breadcrumbs = [], children }) {
   useEffect(() => {
     loadCatalogue().then(setCatalogue).catch(() => setCatalogue(null))
   }, [])
+
+  useEffect(() => {
+    setServicesOpen(false)
+  }, [location.pathname])
 
   // Every service page counts as a visit: a direct link, a Back press and the service menu all
   // pass through the shell, so the list no longer depends on which page happened to record it.
@@ -345,8 +450,24 @@ export function Shell({ activeHref, breadcrumbs = [], children }) {
   }
 
   // A page that shows one resource fixes the region: the resource belongs to exactly one.
-  const REGION_FIXED = [/^\/ecr\/repositories\/[^/]+$/, /^\/s3\/buckets\/[^/]+$/]
-  const regionFixed = REGION_FIXED.some((pattern) => pattern.test(location.pathname))
+  const REGION_FIXED = [
+    /^\/ecr\/repositories\/[^/]+$/,
+    /^\/s3\/buckets\/[^/]+$/,
+    /^\/s3\/table-buckets\/[^/]+$/,
+    /^\/s3\/files\/[^/]+/,
+    /^\/dynamodb\/tables\/[^/]+$/,
+    /^\/lambda\/functions\/[^/]+$/,
+    /^\/lambda\/layers\/[^/]+/,
+    /^\/logs\/groups\/[^/]+$/,
+    /^\/elasticache\/caches\/[^/]+$/,
+    /^\/elasticache\/replication-groups\/[^/]+$/,
+    /^\/elasticache\/serverless\/[^/]+$/,
+    /^\/elasticache\/parameter-groups\/[^/]+$/,
+  ]
+  const exploreTable = new URLSearchParams(location.search).get('table')
+  const regionFixed =
+    (location.pathname === '/dynamodb/explore' && Boolean(exploreTable)) ||
+    REGION_FIXED.some((pattern) => pattern.test(location.pathname))
 
   // Every resource page names its region in the address bar, so a link carries it; only a bare
   // first visit is rewritten, and a page that corrects the region (a bucket's own) wins after.
@@ -390,8 +511,14 @@ export function Shell({ activeHref, breadcrumbs = [], children }) {
         serviceNames={serviceNames}
         servicesOpen={servicesOpen}
         onToggleServices={() => setServicesOpen((open) => !open)}
-        onPickService={(name) => go(serviceHref(name))}
-        onNavigate={go}
+        onPickService={(name) => {
+          setServicesOpen(false)
+          go(serviceHref(name))
+        }}
+        onNavigate={(href) => {
+          setServicesOpen(false)
+          go(href)
+        }}
         dark={dark}
         onToggleTheme={toggleTheme}
       />
@@ -407,10 +534,20 @@ export function Shell({ activeHref, breadcrumbs = [], children }) {
 
       <div className="console-offset">
       <AppLayout
-        navigationOpen={navOpen}
-        onNavigationChange={({ detail }) => setNavOpen(detail.open)}
+        className={`console-layout${navCollapsed ? ' console-layout--collapsed' : ''}`}
+        headerSelector="#topbar"
+        navigationOpen
+        navigationWidth={navCollapsed ? 68 : 280}
+        onNavigationChange={() => setNavCollapsed((collapsed) => !collapsed)}
+        ariaLabels={{
+          navigation: 'Console navigation',
+          navigationClose: navCollapsed ? 'Expand navigation' : 'Collapse navigation',
+          navigationToggle: 'Expand navigation',
+        }}
         navigation={
           <SideNavigation
+            className="side-nav"
+            collapsed={navCollapsed}
             header={
               serviceHome
                 ? {
@@ -423,7 +560,7 @@ export function Shell({ activeHref, breadcrumbs = [], children }) {
                 : undefined
             }
             activeHref={navActiveHref}
-            items={serviceHome ? serviceNav() : navItems()}
+            items={decorateNav(serviceHome ? serviceNav() : navItems())}
             onFollow={({ detail }) => {
               if (detail.href.startsWith('http') || detail.href === '#') return
               go(detail.href)

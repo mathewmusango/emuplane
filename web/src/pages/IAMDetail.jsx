@@ -2007,6 +2007,7 @@ export function IAMInstanceProfiles() {
       <ErrorAlert error={error} />
       <ConsoleTable
         tableId="iam-instance-profiles"
+        paginated
         items={rows}
         loading={loading}
         loadingText="Reading instance profiles"
@@ -2271,6 +2272,7 @@ export function IAMServerCertificates() {
       <ErrorAlert error={error} />
       <ConsoleTable
         tableId="iam-server-certificates"
+        paginated
         items={rows}
         loading={loading}
         loadingText="Reading server certificates"

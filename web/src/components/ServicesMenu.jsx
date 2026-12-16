@@ -3,16 +3,17 @@ import { Star } from 'lucide-react'
 import { serviceLabel } from '../serviceLabels'
 import { describeService, groupByCategory } from '../serviceCatalogue'
 import { useFavorites, useRecent } from '../prefs'
+import { ServiceIcon } from '../serviceIcons'
 import './services-menu.css'
 
 // The services menu: a category rail on the left, the services on the right, alphabetical inside each pane.
 
 export default function ServicesMenu({ names, account, onClose, onPick }) {
-  const [pane, setPane] = useState('recent')
   const panel = useRef(null)
 
   const { favorites, toggleFavorite, isFavorite } = useFavorites(account)
   const { recent, addRecent } = useRecent(account)
+  const [pane, setPane] = useState(() => (recent.length ? 'recent' : 'all'))
   const grouped = useMemo(() => groupByCategory(names), [names])
   const categories = grouped.map((group) => group.category)
 
@@ -57,6 +58,7 @@ export default function ServicesMenu({ names, account, onClose, onPick }) {
       <div
         className="services-menu"
         role="dialog"
+        aria-modal="true"
         aria-label="Services"
         ref={panel}
       >
@@ -136,8 +138,11 @@ export default function ServicesMenu({ names, account, onClose, onPick }) {
                     className="services-menu__item"
                     onClick={() => choose(name)}
                   >
-                    <span className="services-menu__name">{serviceLabel(name)}</span>
-                    <span className="services-menu__desc">{describeService(name)}</span>
+                    <ServiceIcon name={name} size={18} className="services-menu__icon" />
+                    <span className="services-menu__text">
+                      <span className="services-menu__name">{serviceLabel(name)}</span>
+                      <span className="services-menu__desc">{describeService(name)}</span>
+                    </span>
                   </button>
                 </li>
               ))}

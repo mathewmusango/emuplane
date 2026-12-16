@@ -92,6 +92,11 @@ describe('the CloudWatch Logs console', () => {
     renderAt(<App />, ['/logs/groups/%2Faws%2Flambda%2Fmetrics-writer?region=us-east-1'])
 
     await screen.findByText(STREAM.logStreamName)
+    expect(
+      await screen.findByText(
+        /arn:aws:logs:us-east-1:111111111111:log-group:\/aws\/lambda\/metrics-writer:log-stream:/,
+      ),
+    ).toBeTruthy()
     fireEvent.click(screen.getAllByRole('radio')[0])
     await userEvent.click(screen.getByRole('button', { name: 'Read events' }))
 
@@ -99,7 +104,8 @@ describe('the CloudWatch Logs console', () => {
     expect(screen.getByText('INFO fine')).toBeTruthy()
     const read = posts.find((post) => post.operation === 'get-events')
     expect(read.params.logStreamName).toBe(STREAM.logStreamName)
-    expect(Number(read.params.endTime) - Number(read.params.startTime)).toBe(60 * 60 * 1000)
+    // The console reads all retained events by default so an old stream still shows its logs.
+    expect(read.params.startTime).toBe('0')
   })
 
   it('filters the window with a pattern', async () => {

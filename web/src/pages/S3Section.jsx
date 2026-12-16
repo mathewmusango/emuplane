@@ -17,6 +17,7 @@ import { api } from '../api'
 import ConsoleTable from '../components/ConsoleTable'
 import { useSession } from '../context'
 import { Shell } from '../components/Shell'
+import { ResourceSelect, roleOptions, useBrowseRows } from '../components/ResourcePicker'
 
 // The S3 console's other tabs, only the ones this emulator backs: S3 Tables and S3 Files are separate APIs; directory and vector buckets have no backend.
 const SECTIONS = {
@@ -139,6 +140,8 @@ export default function S3Section({ section }) {
   const [buckets, setBuckets] = useState([])
   const [roleArn, setRoleArn] = useState('')
   const [busy, setBusy] = useState(false)
+  const iamRows = useBrowseRows('iam', region)
+  const roles = roleOptions(iamRows)
 
   const load = useCallback(async () => {
     if (!account) return
@@ -333,13 +336,15 @@ export default function S3Section({ section }) {
                   empty="No S3 buckets in this account"
                 />
               </FormField>
-              <FormField label="Role ARN" constraintText="Required">
-                <Input
-                  value={roleArn}
-                  onChange={({ detail: change }) => setRoleArn(change.value)}
-                  placeholder={`arn:aws:iam::${account}:role/s3files`}
-                />
-              </FormField>
+              <ResourceSelect
+                label="Role ARN"
+                value={roleArn}
+                onChange={setRoleArn}
+                options={roles}
+                placeholder="Choose an IAM role"
+                constraintText="Required"
+                empty="No IAM roles exist in this account."
+              />
             </>
           )}
         </SpaceBetween>

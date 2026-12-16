@@ -161,6 +161,14 @@ beforeEach(() => localStorage.clear())
 // A closed Cloudscape Modal stays in the DOM, so a page action and its modal footer can share a name.
 const pageButton = (name) => screen.getAllByRole('button', { name })[0]
 
+const pick = async (user, container, placeholder, option) => {
+  const trigger = within(container)
+    .getAllByRole('button')
+    .find((button) => button.textContent.trim() === placeholder)
+  await user.click(trigger)
+  await user.click(await screen.findByRole('option', { name: option }))
+}
+
 describe('S3 Tables', () => {
   it('creates a table bucket from the list', async () => {
     const posts = install()
@@ -246,10 +254,7 @@ describe('S3 Files', () => {
       .find((button) => button.textContent.trim() === 'Choose a bucket (e.g. logs-bucket)')
     await user.click(trigger)
     await user.click(await screen.findByRole('option', { name: 'logs-bucket' }))
-    await user.type(
-      within(dialog).getByRole('textbox', { name: 'Role ARN' }),
-      `arn:aws:iam::${ACCOUNT}:role/s3files`,
-    )
+    await pick(user, dialog, 'Choose an IAM role', /s3files/)
     await user.click(within(dialog).getByRole('button', { name: 'Create file system' }))
     await waitFor(() =>
       expect(
@@ -281,10 +286,7 @@ describe('S3 Files', () => {
     await user.click(screen.getByRole('tab', { name: 'Mount targets' }))
     await user.click(pageButton('Create mount target'))
     const mountDialog = await screen.findByRole('dialog', { name: 'Create mount target' })
-    await user.type(
-      within(mountDialog).getByRole('textbox', { name: 'Subnet ID' }),
-      'subnet-0123456789abcdef0',
-    )
+    await pick(user, mountDialog, 'Choose a subnet', /subnet-0123456789abcdef0/)
     await user.click(within(mountDialog).getByRole('button', { name: 'Create mount target' }))
     await waitFor(() =>
       expect(posts.some((post) => post.operation === 'create-mount-target')).toBe(true),
@@ -310,6 +312,10 @@ describe('S3 Files', () => {
     await user.click(
       within(screen.getByText('fsap-1').closest('tr')).getByRole('button', { name: 'Details' }),
     )
-    expect(await screen.findByText('Access point fsap-1')).toBeTruthy()
+    const pointDetails = await screen.findByRole('dialog', { name: 'Access point fsap-1' })
+    expect(within(pointDetails).getByText('Access point fsap-1')).toBeTruthy()
+    await user.click(within(pointDetails).getByRole('button', { name: 'Close' }))
+    await user.click(screen.getByRole('link', { name: 'fsap-1' }))
+    expect(await screen.findByText('Access point details')).toBeTruthy()
   })
 })

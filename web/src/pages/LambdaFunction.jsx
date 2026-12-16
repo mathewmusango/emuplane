@@ -24,6 +24,15 @@ import Tabs from '@cloudscape-design/components/tabs'
 import Textarea from '@cloudscape-design/components/textarea'
 import { copyText } from '../clipboard'
 import { MetricChart, RANGES } from '../components/Monitoring'
+import {
+  ResourceMultiSelect,
+  ResourceSelect,
+  logGroupOptions,
+  securityGroupOptions,
+  subnetOptions,
+  useBrowseRows,
+  vpcOptions,
+} from '../components/ResourcePicker'
 import { Shell } from '../components/Shell'
 import { useSession } from '../context'
 import {
@@ -3073,10 +3082,14 @@ function TextConfigModal({ visible, busy, title, label, initial, description, on
 }
 
 function VpcModal({ visible, busy, config, onClose, onSave }) {
+  const { region } = useSession()
+  const [vpc, setVpc] = useState('')
   const [subnets, setSubnets] = useState('')
   const [groups, setGroups] = useState('')
+  const ec2Rows = useBrowseRows('ec2', region)
   useEffect(() => {
     if (visible) {
+      setVpc(config.VpcConfig?.VpcId || '')
       setSubnets((config.VpcConfig?.SubnetIds || []).join(', '))
       setGroups((config.VpcConfig?.SecurityGroupIds || []).join(', '))
     }
@@ -3102,21 +3115,43 @@ function VpcModal({ visible, busy, config, onClose, onSave }) {
       }
     >
       <SpaceBetween size="m">
-        <FormField label="Subnet IDs" description="Comma-separated subnet ids.">
-          <Input value={subnets} onChange={({ detail }) => setSubnets(detail.value)} />
-        </FormField>
-        <FormField label="Security group IDs" description="Comma-separated security group ids.">
-          <Input value={groups} onChange={({ detail }) => setGroups(detail.value)} />
-        </FormField>
+        <ResourceSelect
+          label="VPC ID"
+          value={vpc}
+          onChange={setVpc}
+          options={vpcOptions(ec2Rows)}
+          placeholder="Choose a VPC"
+          description="Filters the subnets to this VPC. The function joins the VPC through its subnets."
+          empty="No VPCs exist in this account and Region."
+        />
+        <ResourceMultiSelect
+          label="Subnet IDs"
+          value={subnets}
+          onChange={setSubnets}
+          options={subnetOptions(ec2Rows, vpc)}
+          placeholder="Choose subnets"
+          constraintText="Choose at least one subnet."
+          empty="No subnets exist in this account and Region."
+        />
+        <ResourceMultiSelect
+          label="Security group IDs"
+          value={groups}
+          onChange={setGroups}
+          options={securityGroupOptions(ec2Rows)}
+          placeholder="Choose security groups"
+          empty="No security groups exist in this account and Region."
+        />
       </SpaceBetween>
     </Modal>
   )
 }
 
 function MonitoringConfigModal({ visible, busy, config, onClose, onSave }) {
+  const { region } = useSession()
   const [logGroup, setLogGroup] = useState('')
   const [logFormat, setLogFormat] = useState('Text')
   const [tracing, setTracing] = useState('PassThrough')
+  const logRows = useBrowseRows('logs', region)
   useEffect(() => {
     if (visible) {
       setLogGroup(config.LoggingConfig?.LogGroup || '')
@@ -3151,9 +3186,15 @@ function MonitoringConfigModal({ visible, busy, config, onClose, onSave }) {
       }
     >
       <SpaceBetween size="m">
-        <FormField label="Log group">
-          <Input value={logGroup} onChange={({ detail }) => setLogGroup(detail.value)} />
-        </FormField>
+        <ResourceSelect
+          label="Log group"
+          value={logGroup}
+          onChange={setLogGroup}
+          options={logGroupOptions(logRows)}
+          placeholder="Choose a log group"
+          description="The CloudWatch Logs group the function writes to."
+          empty="No log groups exist in this account and Region."
+        />
         <FormField label="Log format" description="Text or JSON.">
           <Input value={logFormat} onChange={({ detail }) => setLogFormat(detail.value.toUpperCase())} />
         </FormField>

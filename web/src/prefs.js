@@ -53,6 +53,40 @@ export function applyTheme(theme) {
   applyMode(dark ? Mode.Dark : Mode.Light)
 }
 
+const ICON_SIZE_KEY = 'emuplane:iconSize'
+const ICON_SIZE_EVENT = 'emuplane:icon-size-changed'
+export const ICON_SIZES = ['small', 'medium', 'large']
+const ICON_SCALE = { small: 0.95, medium: 1.12, large: 1.3 }
+
+export function applyIconSize(size) {
+  if (typeof document === 'undefined') return
+  const value = ICON_SIZES.includes(size) ? size : 'medium'
+  document.documentElement.dataset.iconSize = value
+  document.documentElement.style.setProperty('--emu-icon-scale', String(ICON_SCALE[value]))
+}
+
+export function useIconSize() {
+  const [size, setSizeState] = useState(
+    () => localStorage.getItem(ICON_SIZE_KEY) || 'medium',
+  )
+
+  useEffect(() => {
+    const sync = () => setSizeState(localStorage.getItem(ICON_SIZE_KEY) || 'medium')
+    window.addEventListener(ICON_SIZE_EVENT, sync)
+    return () => window.removeEventListener(ICON_SIZE_EVENT, sync)
+  }, [])
+
+  const setSize = useCallback((next) => {
+    const value = ICON_SIZES.includes(next) ? next : 'medium'
+    localStorage.setItem(ICON_SIZE_KEY, value)
+    applyIconSize(value)
+    window.dispatchEvent(new Event(ICON_SIZE_EVENT))
+    setSizeState(value)
+  }, [])
+
+  return { size, setSize }
+}
+
 const RECENT_PREFIX = 'emuplane:recent'
 const RECENT_EVENT = 'emuplane:recent-changed'
 

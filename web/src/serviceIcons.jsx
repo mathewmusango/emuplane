@@ -152,8 +152,16 @@ const ICONS = {
 
 export function ServiceIcon({ name, size = 18, className }) {
   const src = ICONS[name]
+  const scaled = `calc(${size}px * var(--emu-icon-scale, 1.12))`
   if (!src) {
-    return <BoxIcon size={size} className={className} aria-hidden="true" />
+    return (
+      <BoxIcon
+        size={size}
+        className={className}
+        style={{ width: scaled, height: scaled }}
+        aria-hidden="true"
+      />
+    )
   }
   return (
     <img
@@ -162,7 +170,7 @@ export function ServiceIcon({ name, size = 18, className }) {
       width={size}
       height={size}
       className={className}
-      style={{ display: 'inline-block', flexShrink: 0 }}
+      style={{ display: 'inline-block', flexShrink: 0, width: scaled, height: scaled }}
       aria-hidden="true"
     />
   )

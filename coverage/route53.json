@@ -54,5 +54,26 @@
     "UpdateHealthCheck": "tests/control/test_route53_operations.py",
     "ChangeTagsForResource": "tests/control/test_route53_operations.py",
     "ListTagsForResource": "tests/control/test_route53_operations.py"
+  },
+  "not_console": {
+    "CreateHostedZone": "not a console action (zones and records are managed from a client)",
+    "GetHostedZone": "not a console action (zones and records are managed from a client)",
+    "DeleteHostedZone": "not a console action (zones and records are managed from a client)",
+    "ListHostedZones": "not a console action (zones and records are managed from a client)",
+    "ListHostedZonesByName": "not a console action (zones and records are managed from a client)",
+    "UpdateHostedZoneComment": "not a console action (zones and records are managed from a client)",
+    "AssociateVPCWithHostedZone": "not a console action (zones and records are managed from a client)",
+    "DisassociateVPCFromHostedZone": "not a console action (zones and records are managed from a client)",
+    "ListHostedZonesByVPC": "not a console action (zones and records are managed from a client)",
+    "ChangeResourceRecordSets": "not a console action (zones and records are managed from a client)",
+    "ListResourceRecordSets": "not a console action (zones and records are managed from a client)",
+    "GetChange": "not a console action (zones and records are managed from a client)",
+    "CreateHealthCheck": "not a console action (zones and records are managed from a client)",
+    "GetHealthCheck": "not a console action (zones and records are managed from a client)",
+    "DeleteHealthCheck": "not a console action (zones and records are managed from a client)",
+    "ListHealthChecks": "not a console action (zones and records are managed from a client)",
+    "UpdateHealthCheck": "not a console action (zones and records are managed from a client)",
+    "ChangeTagsForResource": "not a console action (zones and records are managed from a client)",
+    "ListTagsForResource": "not a console action (zones and records are managed from a client)"
   }
 }

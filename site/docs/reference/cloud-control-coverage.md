@@ -12,10 +12,10 @@ title: Cloud Control API coverage
 - Operations with an emuplane test: **8**
 - Operations blocked on a dependant: **0**
 - Operations shown in the console: **0**
-- Operations that are not console actions: **0**
+- Operations that are not console actions: **8**
 - GET operations (Get/List/Head/Describe) shown in the console: **0** of **4**
 - Operations with no emuplane test: **0**
-- **Coverage journey**: GUI 🔴 Not started (0/8) · CLI 🔴 Not started (0/8)
+- **Coverage journey**: GUI 🟢 Complete (0/0) · CLI 🟢 Complete (8/8)
 
 - Group: **Core** · operations: **8** · Console actions: **0**
 
@@ -27,13 +27,13 @@ title: Cloud Control API coverage
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `CreateResource` | N/A | not yet | tests/control/test_cloudcontrol_operations.py |
-| `GetResource` | N/A | not yet | tests/control/test_cloudcontrol_operations.py |
-| `UpdateResource` | N/A | not yet | tests/control/test_cloudcontrol_operations.py |
-| `DeleteResource` | N/A | not yet | tests/control/test_cloudcontrol_operations.py |
-| `ListResources` | N/A | not yet | tests/control/test_cloudcontrol_operations.py |
-| `ListResourceRequests` | N/A | not yet | tests/control/test_cloudcontrol_operations.py |
-| `GetResourceRequestStatus` | N/A | not yet | tests/control/test_cloudcontrol_operations.py |
-| `CancelResourceRequest` | N/A | not yet | tests/control/test_cloudcontrol_operations.py |
+| `CreateResource` | N/A | not a console action (resource types are managed from a client) | tests/control/test_cloudcontrol_operations.py |
+| `GetResource` | N/A | not a console action (resource types are managed from a client) | tests/control/test_cloudcontrol_operations.py |
+| `UpdateResource` | N/A | not a console action (resource types are managed from a client) | tests/control/test_cloudcontrol_operations.py |
+| `DeleteResource` | N/A | not a console action (resource types are managed from a client) | tests/control/test_cloudcontrol_operations.py |
+| `ListResources` | N/A | not a console action (resource types are managed from a client) | tests/control/test_cloudcontrol_operations.py |
+| `ListResourceRequests` | N/A | not a console action (resource types are managed from a client) | tests/control/test_cloudcontrol_operations.py |
+| `GetResourceRequestStatus` | N/A | not a console action (resource types are managed from a client) | tests/control/test_cloudcontrol_operations.py |
+| `CancelResourceRequest` | N/A | not a console action (resource types are managed from a client) | tests/control/test_cloudcontrol_operations.py |
 
 <!-- coverage:end -->

@@ -106,6 +106,7 @@ def s3_endpoint(emulator):
         "wafv2": "waf",
         "cur": "cur",
         "cloudcontrol": "cloudcontrol",
+        "cloudcontrolapi": "cloudcontrol",
         "config": "config",
         "budgets": "budgets",
         "firehose": "firehose",

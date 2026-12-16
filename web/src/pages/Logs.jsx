@@ -29,7 +29,10 @@ const RANGES = [
   { label: 'Last hour', value: '60' },
   { label: 'Last 24 hours', value: '1440' },
   { label: 'Last 7 days', value: '10080' },
+  { label: 'Last 30 days', value: '43200' },
+  { label: 'All retained', value: '0' },
 ]
+const ALL_RETAINED = RANGES[RANGES.length - 1]
 
 function payloadOf(answer) {
   try {
@@ -321,7 +324,7 @@ export function LogGroup() {
   const [group, setGroup] = useState(null)
   const [streams, setStreams] = useState([])
   const [stream, setStream] = useState('')
-  const [range, setRange] = useState(RANGES[1])
+  const [range, setRange] = useState(ALL_RETAINED)
   const [limit, setLimit] = useState('100')
   const [pattern, setPattern] = useState('')
   const [events, setEvents] = useState([])
@@ -348,9 +351,14 @@ export function LogGroup() {
         (entry) => entry.logGroupName === name,
       )
       setGroup(found || null)
-      setStreams(payloadOf(listed).logStreams || [])
+      const foundStreams = payloadOf(listed).logStreams || []
+      setStreams(foundStreams)
       setError(reply(listed, 'read the streams') || '')
-      setStream((current) => current || '')
+      setStream((current) =>
+        current && foundStreams.some((entry) => entry.logStreamName === current)
+          ? current
+          : foundStreams[0]?.logStreamName || '',
+      )
     } catch (err) {
       setError(err.message)
     } finally {
@@ -375,6 +383,22 @@ export function LogGroup() {
     }
   }
 
+  const groupArn = (
+    group?.arn ||
+    group?.logGroupArn ||
+    `arn:aws:logs:${region}:${account}:log-group:${name}`
+  ).replace(/:\*$/, '')
+  const streamArn = stream ? `${groupArn}:log-stream:${stream}` : ''
+
+  const copyStreamArn = async () => {
+    try {
+      await copyText(streamArn)
+      addFlash('success', 'Log stream ARN copied.')
+    } catch (err) {
+      addFlash('error', `Could not copy the ARN: ${err.message}`)
+    }
+  }
+
   const read = useCallback(async () => {
     if (!stream) {
       setEvents([])
@@ -384,7 +408,7 @@ export function LogGroup() {
     setEventsLoading(true)
     try {
       const end = Date.now()
-      const start = end - Number(range.value) * 60 * 1000
+      const start = range.value === '0' ? 0 : end - Number(range.value) * 60 * 1000
       const answer = await run({
         account,
         region,
@@ -405,6 +429,12 @@ export function LogGroup() {
       setEventsLoading(false)
     }
   }, [account, region, name, stream, range, limit, pattern])
+
+  useEffect(() => {
+    if (stream) read()
+    // Selecting a stream reads its logs; the Refresh button re-reads with the current filters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stream])
 
   return (
     <Shell
@@ -449,17 +479,22 @@ export function LogGroup() {
               }
               trackBy={(entry) => entry.logStreamName}
               columnDefinitions={[
-                { id: 'name', header: 'Log stream', cell: (entry) => entry.logStreamName },
                 {
-                  id: 'first',
-                  header: 'First event',
-                  cell: (entry) => stamp(entry.firstEventTimestamp),
-                  width: 220,
+                  id: 'name',
+                  header: 'Log stream',
+                  cell: (entry) => (
+                    <Button
+                      variant="inline-link"
+                      onClick={() => setStream(entry.logStreamName)}
+                    >
+                      {entry.logStreamName}
+                    </Button>
+                  ),
                 },
                 {
                   id: 'last',
-                  header: 'Last event',
-                  cell: (entry) => stamp(entry.lastEventTimestamp),
+                  header: 'Last event time',
+                  cell: (entry) => stamp(entry.lastEventTimestamp || entry.firstEventTimestamp),
                   width: 220,
                 },
                 {
@@ -478,15 +513,20 @@ export function LogGroup() {
               <Header
                 variant="h2"
                 actions={
-                  <Button
-                    iconName="refresh"
-                    ariaLabel="Read events"
-                    loading={eventsLoading}
-                    disabled={!stream}
-                    onClick={read}
-                  >
-                    Refresh
-                  </Button>
+                  <SpaceBetween direction="horizontal" size="xs">
+                    {stream && (
+                      <Button onClick={copyStreamArn}>Copy stream ARN</Button>
+                    )}
+                    <Button
+                      iconName="refresh"
+                      ariaLabel="Read events"
+                      loading={eventsLoading}
+                      disabled={!stream}
+                      onClick={read}
+                    >
+                      Refresh
+                    </Button>
+                  </SpaceBetween>
                 }
               >
                 Events
@@ -494,6 +534,12 @@ export function LogGroup() {
             }
           >
             <SpaceBetween size="m">
+              {stream && (
+                <Box>
+                  <Box variant="awsui-key-label">Log stream ARN</Box>
+                  <span className="mono">{streamArn}</span>
+                </Box>
+              )}
               <ColumnLayout columns={3}>
                 <FormField label="Time range">
                   <Select
