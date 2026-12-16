@@ -114,7 +114,7 @@ export function Shell({ activeHref, breadcrumbs = [], children }) {
   // On `/<service>/home` the sidebar is the service's own; S3 hangs more pages off that nav (create, bucket types, files tabs).
   const serviceHome = (() => {
     const parts = location.pathname.split('/').filter(Boolean)
-    if (['s3', 'iam', 'ecr', 'dynamodb', 'lambda', 'logs', 'monitoring'].includes(parts[0])) return parts[0]
+    if (['s3', 'iam', 'ecr', 'dynamodb', 'lambda', 'logs', 'monitoring', 'elasticache'].includes(parts[0])) return parts[0]
     return parts.length === 2 && (parts[1] === 'home' || parts[1] === 'create')
       ? parts[0]
       : ''
@@ -123,6 +123,7 @@ export function Shell({ activeHref, breadcrumbs = [], children }) {
     dynamodb: 'Tables',
     lambda: 'Functions',
     logs: 'Log groups',
+    elasticache: 'Caches',
   }[serviceHome] || 'Resources'
   const serviceBase =
     serviceHome === 'iam'
@@ -137,6 +138,35 @@ export function Shell({ activeHref, breadcrumbs = [], children }) {
         return location.pathname
       }
       return activeHref || serviceBase
+    }
+    if (serviceHome === 'elasticache') {
+      return [
+        {
+          type: 'section',
+          text: 'Caches',
+          items: [
+            { type: 'link', text: 'Caches', href: '/elasticache/home' },
+            { type: 'link', text: 'Serverless caches', href: '/elasticache/serverless' },
+            { type: 'link', text: 'Replication groups', href: '/elasticache/replication-groups' },
+          ],
+        },
+        {
+          type: 'section',
+          text: 'Snapshots and management',
+          items: [
+            { type: 'link', text: 'Snapshots', href: '/elasticache/snapshots' },
+            { type: 'link', text: 'Subnet groups', href: '/elasticache/subnet-groups' },
+            { type: 'link', text: 'Parameter groups', href: '/elasticache/parameter-groups' },
+            { type: 'link', text: 'Users', href: '/elasticache/users' },
+            { type: 'link', text: 'User groups', href: '/elasticache/user-groups' },
+            { type: 'link', text: 'Events', href: '/elasticache/events' },
+          ],
+        },
+        { type: 'divider' },
+        { type: 'link', text: 'All services', href: '/services' },
+        { type: 'divider' },
+        ...accountItems(),
+      ]
     }
     if (serviceHome === 'ecr') {
       return location.pathname === '/ecr/registry' ? '/ecr/registry' : serviceBase

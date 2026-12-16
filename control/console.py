@@ -1249,6 +1249,186 @@ def _pass_state(params):
     )
 
 
+ELASTICACHE_VERSION = "2015-02-02"
+_EC_USAGE_FIELDS = {
+    "DataStorageMaximum": "CacheUsageLimits.DataStorage.Maximum",
+    "DataStorageMinimum": "CacheUsageLimits.DataStorage.Minimum",
+    "DataStorageUnit": "CacheUsageLimits.DataStorage.Unit",
+    "ECPUPerSecondMaximum": "CacheUsageLimits.ECPUPerSecond.Maximum",
+    "ECPUPerSecondMinimum": "CacheUsageLimits.ECPUPerSecond.Minimum",
+}
+
+
+def _ec_csv(value):
+    if isinstance(value, (list, tuple)):
+        return [str(item).strip() for item in value if str(item).strip()]
+    return [item.strip() for item in str(value or "").split(",") if item.strip()]
+
+
+def _ec_numbered(name, values):
+    return {f"{name}.member.{index}": value for index, value in enumerate(values, 1)}
+
+
+def _ec_tag_fields(text):
+    """Tags as numbered Query members from key=value pairs, a JSON object or a tag list."""
+    if isinstance(text, dict):
+        pairs = [(str(key), str(value)) for key, value in text.items()]
+    elif isinstance(text, list):
+        pairs = [
+            (str(item.get("Key", "")), str(item.get("Value", "")))
+            for item in text
+            if isinstance(item, dict)
+        ]
+    else:
+        raw = str(text or "").strip()
+        if raw.startswith(("{", "[")):
+            return _ec_tag_fields(json.loads(raw))
+        pairs = []
+        for part in re.split(r"[,\n]", raw):
+            key, sep, value = part.partition("=")
+            if sep and key.strip():
+                pairs.append((key.strip(), value.strip()))
+    out = {}
+    for index, (key, value) in enumerate(((k, v) for k, v in pairs if k), 1):
+        out[f"Tags.member.{index}.Key"] = key
+        out[f"Tags.member.{index}.Value"] = value
+    return out
+
+
+def _ec_parameter_fields(text):
+    """ParameterNameValues.ParameterNameValue.N.* from name=value pairs or JSON."""
+    if isinstance(text, dict):
+        items = [(str(key), str(value)) for key, value in text.items()]
+    elif isinstance(text, list):
+        items = []
+        for entry in text:
+            if isinstance(entry, dict):
+                name = entry.get("ParameterName") or entry.get("name")
+                value = entry.get("ParameterValue", entry.get("value", ""))
+                if name:
+                    items.append((str(name), str(value)))
+    else:
+        raw = str(text or "").strip()
+        if raw.startswith(("{", "[")):
+            return _ec_parameter_fields(json.loads(raw))
+        items = []
+        for part in re.split(r"[,\n]", raw):
+            name, sep, value = part.partition("=")
+            if sep and name.strip():
+                items.append((name.strip(), value.strip()))
+    out = {}
+    for index, (name, value) in enumerate(items, 1):
+        base = f"ParameterNameValues.ParameterNameValue.{index}"
+        out[f"{base}.ParameterName"] = name
+        out[f"{base}.ParameterValue"] = value
+    return out
+
+
+def _ec_node_group_fields(text):
+    """NodeGroupConfiguration.member.N.* from a JSON list of node group configurations."""
+    raw = text
+    if isinstance(raw, str):
+        raw = raw.strip()
+        if not raw:
+            return {}
+        raw = json.loads(raw)
+    if not isinstance(raw, list):
+        raise ValueError("NodeGroupConfiguration must be a JSON array")
+    out = {}
+    for index, config in enumerate(raw, 1):
+        if not isinstance(config, dict):
+            continue
+        base = f"NodeGroupConfiguration.member.{index}"
+        for key in ("NodeGroupId", "Slots", "ReplicaCount", "PrimaryAvailabilityZone"):
+            value = config.get(key)
+            if value not in (None, ""):
+                out[f"{base}.{key}"] = str(value)
+        zones = config.get("ReplicaAvailabilityZones") or []
+        if isinstance(zones, str):
+            zones = _ec_csv(zones)
+        for zone_index, zone in enumerate(zones, 1):
+            out[f"{base}.ReplicaAvailabilityZones.member.{zone_index}"] = str(zone)
+    return out
+
+
+def _ec_usage_fields(params):
+    out = {}
+    for field_name, target in _EC_USAGE_FIELDS.items():
+        value = str(params.get(field_name, "")).strip()
+        if value:
+            out[target] = value
+    return out
+
+
+def _ec_auth_fields(params):
+    out = {}
+    mode = str(params.get("AuthenticationMode") or "").strip().lower()
+    passwords = [
+        item.strip()
+        for item in re.split(r"[,\n]", str(params.get("Passwords") or ""))
+        if item.strip()
+    ]
+    if mode in ("iam", "password", "no-password-required"):
+        out["AuthenticationMode.Type"] = mode
+    elif str(params.get("NoPasswordRequired") or "").strip().lower() == "true":
+        out["AuthenticationMode.Type"] = "no-password-required"
+    elif passwords:
+        out["AuthenticationMode.Type"] = "password"
+    for index, password in enumerate(passwords, 1):
+        out[f"AuthenticationMode.Passwords.member.{index}"] = password
+    return out
+
+
+def _ec_transform(*, lists=(), tags=False, tag_keys=False, parameters=False,
+                  node_groups=False, usage=False, auth=False):
+    """Numbered Query-API fields from the console's flat form fields."""
+    dropped = set(lists)
+    if tags:
+        dropped.add("Tags")
+    if tag_keys:
+        dropped.add("TagKeys")
+    if parameters:
+        dropped.add("ParameterNameValues")
+    if node_groups:
+        dropped.add("NodeGroupConfiguration")
+    if usage:
+        dropped.update(_EC_USAGE_FIELDS)
+    if auth:
+        dropped.update(("AuthenticationMode", "Passwords"))
+
+    def run(params):
+        out = {key: value for key, value in params.items() if key not in dropped}
+        for name in lists:
+            if name in params:
+                out.update(_ec_numbered(name, _ec_csv(params[name])))
+        if tags and "Tags" in params:
+            out.update(_ec_tag_fields(params["Tags"]))
+        if tag_keys and "TagKeys" in params:
+            out.update(_ec_numbered("TagKeys", _ec_csv(params["TagKeys"])))
+        if parameters and "ParameterNameValues" in params:
+            out.update(_ec_parameter_fields(params["ParameterNameValues"]))
+        if node_groups and "NodeGroupConfiguration" in params:
+            out.update(_ec_node_group_fields(params["NodeGroupConfiguration"]))
+        if usage:
+            out.update(_ec_usage_fields(params))
+        if auth:
+            out.update(_ec_auth_fields(params))
+        return out
+
+    return run
+
+
+def _ec_query(action, names=(), **kwargs):
+    return _query(
+        "elasticache",
+        action,
+        version=ELASTICACHE_VERSION,
+        names=names,
+        **kwargs,
+    )
+
+
+
 CATALOGUE: dict[str, dict] = {
     "account": {
         "description": "The account the console is signed in to.",
@@ -4113,6 +4293,738 @@ CATALOGUE: dict[str, dict] = {
                 "params": [],
                 "run": _json(
                     "ecr", "AmazonEC2ContainerRegistry_V20150921.DescribeRegistry"
+                ),
+            },
+        ],
+    },
+    "elasticache": {
+        "description": "In-memory caches: clusters, replication groups, serverless caches and their supporting groups, users and snapshots.",
+        "operations": [
+            {
+                "id": "describe-cache-clusters",
+                "label": "Describe cache clusters",
+                "cli": "aws elasticache describe-cache-clusters",
+                "params": [
+                    field("CacheClusterId", "Cache cluster ID"),
+                    field("MaxRecords", "Max records", False, kind="number"),
+                    field("Marker", "Marker"),
+                ],
+                "run": _ec_query(
+                    "DescribeCacheClusters",
+                    names=("CacheClusterId", "MaxRecords", "Marker"),
+                ),
+            },
+            {
+                "id": "create-cache-cluster",
+                "label": "Create cache cluster",
+                "cli": "aws elasticache create-cache-cluster --cache-cluster-id <id> --engine <engine>",
+                "params": [
+                    field("CacheClusterId", "Cache cluster ID", True),
+                    field("Engine", "Engine", False, default="redis"),
+                    field("EngineVersion", "Engine version"),
+                    field("CacheNodeType", "Node type", False, default="cache.t3.micro"),
+                    field("NumCacheNodes", "Number of nodes", False, kind="number", default="1"),
+                    field("CacheSubnetGroupName", "Subnet group"),
+                    field("CacheParameterGroupName", "Parameter group"),
+                    field("SecurityGroupIds", "Security group IDs (comma separated)"),
+                    field("PreferredAvailabilityZone", "Availability Zone"),
+                    field("PreferredMaintenanceWindow", "Maintenance window"),
+                    field("AutoMinorVersionUpgrade", "Auto minor version upgrade", False, kind="boolean", default="true"),
+                    field("SnapshotRetentionLimit", "Snapshot retention limit", False, kind="number"),
+                    field("SnapshotWindow", "Snapshot window"),
+                    field("AuthToken", "Auth token", False, kind="password"),
+                    field("TransitEncryptionEnabled", "Transit encryption", False, kind="boolean"),
+                    field("NetworkType", "Network type", False, default="ipv4"),
+                    field("IpDiscovery", "IP discovery"),
+                    field("Tags", "Tags", False, placeholder="team=ops, env=dev"),
+                ],
+                "run": _ec_query(
+                    "CreateCacheCluster",
+                    names=(
+                        "CacheClusterId", "Engine", "EngineVersion", "CacheNodeType",
+                        "NumCacheNodes", "CacheSubnetGroupName", "CacheParameterGroupName",
+                        "SecurityGroupIds", "PreferredAvailabilityZone",
+                        "PreferredMaintenanceWindow", "AutoMinorVersionUpgrade",
+                        "SnapshotRetentionLimit", "SnapshotWindow", "AuthToken",
+                        "TransitEncryptionEnabled", "NetworkType", "IpDiscovery", "Tags",
+                    ),
+                    transform=_ec_transform(lists=("SecurityGroupIds",), tags=True),
+                ),
+            },
+            {
+                "id": "modify-cache-cluster",
+                "label": "Modify cache cluster",
+                "cli": "aws elasticache modify-cache-cluster --cache-cluster-id <id>",
+                "params": [
+                    field("CacheClusterId", "Cache cluster ID", True),
+                    field("CacheNodeType", "Node type"),
+                    field("EngineVersion", "Engine version"),
+                    field("NumCacheNodes", "Number of nodes", False, kind="number"),
+                    field("CacheParameterGroupName", "Parameter group"),
+                    field("SecurityGroupIds", "Security group IDs (comma separated)"),
+                    field("PreferredMaintenanceWindow", "Maintenance window"),
+                    field("SnapshotRetentionLimit", "Snapshot retention limit", False, kind="number"),
+                    field("SnapshotWindow", "Snapshot window"),
+                    field("AutoMinorVersionUpgrade", "Auto minor version upgrade", False, kind="boolean"),
+                    field("NotificationTopicArn", "Notification topic ARN"),
+                    field("NotificationTopicStatus", "Notification topic status"),
+                    field("TransitEncryptionEnabled", "Transit encryption", False, kind="boolean"),
+                    field("IpDiscovery", "IP discovery"),
+                ],
+                "run": _ec_query(
+                    "ModifyCacheCluster",
+                    names=(
+                        "CacheClusterId", "CacheNodeType", "EngineVersion",
+                        "NumCacheNodes", "CacheParameterGroupName", "SecurityGroupIds",
+                        "PreferredMaintenanceWindow", "SnapshotRetentionLimit",
+                        "SnapshotWindow", "AutoMinorVersionUpgrade",
+                        "NotificationTopicArn", "NotificationTopicStatus",
+                        "TransitEncryptionEnabled", "IpDiscovery",
+                    ),
+                    transform=_ec_transform(lists=("SecurityGroupIds",)),
+                ),
+            },
+            {
+                "id": "reboot-cache-cluster",
+                "label": "Reboot cache cluster",
+                "cli": "aws elasticache reboot-cache-cluster --cache-cluster-id <id>",
+                "params": [field("CacheClusterId", "Cache cluster ID", True)],
+                "run": _ec_query("RebootCacheCluster", names=("CacheClusterId",)),
+            },
+            {
+                "id": "delete-cache-cluster",
+                "label": "Delete cache cluster",
+                "cli": "aws elasticache delete-cache-cluster --cache-cluster-id <id>",
+                "destructive": True,
+                "params": [field("CacheClusterId", "Cache cluster ID", True)],
+                "run": _ec_query("DeleteCacheCluster", names=("CacheClusterId",)),
+            },
+            {
+                "id": "describe-replication-groups",
+                "label": "Describe replication groups",
+                "cli": "aws elasticache describe-replication-groups",
+                "params": [
+                    field("ReplicationGroupId", "Replication group ID"),
+                    field("MaxRecords", "Max records", False, kind="number"),
+                    field("Marker", "Marker"),
+                ],
+                "run": _ec_query(
+                    "DescribeReplicationGroups",
+                    names=("ReplicationGroupId", "MaxRecords", "Marker"),
+                ),
+            },
+            {
+                "id": "create-replication-group",
+                "label": "Create replication group",
+                "cli": "aws elasticache create-replication-group --replication-group-id <id> --replication-group-description <text>",
+                "params": [
+                    field("ReplicationGroupId", "Replication group ID", True),
+                    field("ReplicationGroupDescription", "Description", True),
+                    field("Engine", "Engine", False, default="redis"),
+                    field("EngineVersion", "Engine version"),
+                    field("CacheNodeType", "Node type", False, default="cache.t3.micro"),
+                    field("NumNodeGroups", "Number of shards", False, kind="number"),
+                    field("ReplicasPerNodeGroup", "Replicas per shard", False, kind="number"),
+                    field("NumCacheClusters", "Number of cache clusters", False, kind="number"),
+                    field("NodeGroupConfiguration", "Node group configuration (JSON array)", False, kind="textarea"),
+                    field("ClusterMode", "Cluster mode", False, placeholder="enabled or disabled"),
+                    field("AutomaticFailoverEnabled", "Automatic failover", False, kind="boolean"),
+                    field("MultiAZEnabled", "Multi-AZ", False, kind="boolean"),
+                    field("CacheSubnetGroupName", "Subnet group"),
+                    field("CacheParameterGroupName", "Parameter group"),
+                    field("SecurityGroupIds", "Security group IDs (comma separated)"),
+                    field("UserGroupIds", "User group IDs (comma separated)"),
+                    field("PreferredMaintenanceWindow", "Maintenance window"),
+                    field("AutoMinorVersionUpgrade", "Auto minor version upgrade", False, kind="boolean", default="true"),
+                    field("SnapshotRetentionLimit", "Snapshot retention limit", False, kind="number"),
+                    field("SnapshotWindow", "Snapshot window"),
+                    field("AuthToken", "Auth token", False, kind="password"),
+                    field("TransitEncryptionEnabled", "Transit encryption", False, kind="boolean"),
+                    field("TransitEncryptionMode", "Transit encryption mode"),
+                    field("AtRestEncryptionEnabled", "At-rest encryption", False, kind="boolean"),
+                    field("KmsKeyId", "KMS key ID"),
+                    field("NetworkType", "Network type", False, default="ipv4"),
+                    field("IpDiscovery", "IP discovery"),
+                    field("DataTieringEnabled", "Data tiering", False, kind="boolean"),
+                    field("Durability", "Durability"),
+                    field("Tags", "Tags", False, placeholder="team=ops, env=dev"),
+                ],
+                "run": _ec_query(
+                    "CreateReplicationGroup",
+                    names=(
+                        "ReplicationGroupId", "ReplicationGroupDescription", "Engine",
+                        "EngineVersion", "CacheNodeType", "NumNodeGroups",
+                        "ReplicasPerNodeGroup", "NumCacheClusters",
+                        "NodeGroupConfiguration", "ClusterMode",
+                        "AutomaticFailoverEnabled", "MultiAZEnabled",
+                        "CacheSubnetGroupName", "CacheParameterGroupName",
+                        "SecurityGroupIds", "UserGroupIds",
+                        "PreferredMaintenanceWindow", "AutoMinorVersionUpgrade",
+                        "SnapshotRetentionLimit", "SnapshotWindow", "AuthToken",
+                        "TransitEncryptionEnabled", "TransitEncryptionMode",
+                        "AtRestEncryptionEnabled", "KmsKeyId", "NetworkType",
+                        "IpDiscovery", "DataTieringEnabled", "Durability", "Tags",
+                    ),
+                    transform=_ec_transform(
+                        lists=("SecurityGroupIds", "UserGroupIds"),
+                        tags=True,
+                        node_groups=True,
+                    ),
+                ),
+            },
+            {
+                "id": "modify-replication-group",
+                "label": "Modify replication group",
+                "cli": "aws elasticache modify-replication-group --replication-group-id <id>",
+                "params": [
+                    field("ReplicationGroupId", "Replication group ID", True),
+                    field("ReplicationGroupDescription", "Description"),
+                    field("CacheNodeType", "Node type"),
+                    field("EngineVersion", "Engine version"),
+                    field("CacheParameterGroupName", "Parameter group"),
+                    field("SecurityGroupIds", "Security group IDs (comma separated)"),
+                    field("PreferredMaintenanceWindow", "Maintenance window"),
+                    field("AutoMinorVersionUpgrade", "Auto minor version upgrade", False, kind="boolean"),
+                    field("SnapshotRetentionLimit", "Snapshot retention limit", False, kind="number"),
+                    field("SnapshotWindow", "Snapshot window"),
+                    field("AutomaticFailoverEnabled", "Automatic failover", False, kind="boolean"),
+                    field("MultiAZEnabled", "Multi-AZ", False, kind="boolean"),
+                    field("AuthToken", "Auth token", False, kind="password"),
+                    field("AuthTokenUpdateStrategy", "Auth token update strategy"),
+                    field("ClusterMode", "Cluster mode"),
+                    field("TransitEncryptionEnabled", "Transit encryption", False, kind="boolean"),
+                    field("TransitEncryptionMode", "Transit encryption mode"),
+                    field("UserGroupIdsToAdd", "User groups to add (comma separated)"),
+                    field("UserGroupIdsToRemove", "User groups to remove (comma separated)"),
+                    field("NotificationTopicArn", "Notification topic ARN"),
+                    field("NotificationTopicStatus", "Notification topic status"),
+                    field("IpDiscovery", "IP discovery"),
+                ],
+                "run": _ec_query(
+                    "ModifyReplicationGroup",
+                    names=(
+                        "ReplicationGroupId", "ReplicationGroupDescription",
+                        "CacheNodeType", "EngineVersion", "CacheParameterGroupName",
+                        "SecurityGroupIds", "PreferredMaintenanceWindow",
+                        "AutoMinorVersionUpgrade", "SnapshotRetentionLimit",
+                        "SnapshotWindow", "AutomaticFailoverEnabled",
+                        "MultiAZEnabled", "AuthToken", "AuthTokenUpdateStrategy",
+                        "ClusterMode", "TransitEncryptionEnabled",
+                        "TransitEncryptionMode", "UserGroupIdsToAdd",
+                        "UserGroupIdsToRemove", "NotificationTopicArn",
+                        "NotificationTopicStatus", "IpDiscovery",
+                    ),
+                    transform=_ec_transform(
+                        lists=("SecurityGroupIds", "UserGroupIdsToAdd", "UserGroupIdsToRemove")
+                    ),
+                ),
+            },
+            {
+                "id": "increase-replica-count",
+                "label": "Increase replica count",
+                "cli": "aws elasticache increase-replica-count --replication-group-id <id> --new-replica-count <n>",
+                "params": [
+                    field("ReplicationGroupId", "Replication group ID", True),
+                    field("NewReplicaCount", "New replica count", True, kind="number"),
+                    field("ApplyImmediately", "Apply immediately", False, kind="boolean"),
+                ],
+                "run": _ec_query(
+                    "IncreaseReplicaCount",
+                    names=("ReplicationGroupId", "NewReplicaCount", "ApplyImmediately"),
+                ),
+            },
+            {
+                "id": "decrease-replica-count",
+                "label": "Decrease replica count",
+                "cli": "aws elasticache decrease-replica-count --replication-group-id <id> --new-replica-count <n>",
+                "params": [
+                    field("ReplicationGroupId", "Replication group ID", True),
+                    field("NewReplicaCount", "New replica count", True, kind="number"),
+                    field("ApplyImmediately", "Apply immediately", False, kind="boolean"),
+                ],
+                "run": _ec_query(
+                    "DecreaseReplicaCount",
+                    names=("ReplicationGroupId", "NewReplicaCount", "ApplyImmediately"),
+                ),
+            },
+            {
+                "id": "delete-replication-group",
+                "label": "Delete replication group",
+                "cli": "aws elasticache delete-replication-group --replication-group-id <id>",
+                "destructive": True,
+                "params": [field("ReplicationGroupId", "Replication group ID", True)],
+                "run": _ec_query("DeleteReplicationGroup", names=("ReplicationGroupId",)),
+            },
+            {
+                "id": "describe-subnet-groups",
+                "label": "Describe subnet groups",
+                "cli": "aws elasticache describe-cache-subnet-groups",
+                "params": [
+                    field("CacheSubnetGroupName", "Subnet group name"),
+                    field("MaxRecords", "Max records", False, kind="number"),
+                    field("Marker", "Marker"),
+                ],
+                "run": _ec_query(
+                    "DescribeCacheSubnetGroups",
+                    names=("CacheSubnetGroupName", "MaxRecords", "Marker"),
+                ),
+            },
+            {
+                "id": "create-subnet-group",
+                "label": "Create subnet group",
+                "cli": "aws elasticache create-cache-subnet-group --cache-subnet-group-name <name> --cache-subnet-group-description <text> --subnet-ids <ids>",
+                "params": [
+                    field("CacheSubnetGroupName", "Subnet group name", True),
+                    field("CacheSubnetGroupDescription", "Description", True),
+                    field("SubnetIds", "Subnet IDs (comma separated)", True),
+                    field("Tags", "Tags", False, placeholder="team=ops, env=dev"),
+                ],
+                "run": _ec_query(
+                    "CreateCacheSubnetGroup",
+                    names=("CacheSubnetGroupName", "CacheSubnetGroupDescription", "SubnetIds", "Tags"),
+                    transform=_ec_transform(lists=("SubnetIds",), tags=True),
+                ),
+            },
+            {
+                "id": "modify-subnet-group",
+                "label": "Modify subnet group",
+                "cli": "aws elasticache modify-cache-subnet-group --cache-subnet-group-name <name>",
+                "params": [
+                    field("CacheSubnetGroupName", "Subnet group name", True),
+                    field("CacheSubnetGroupDescription", "Description"),
+                    field("SubnetIds", "Subnet IDs (comma separated)"),
+                ],
+                "run": _ec_query(
+                    "ModifyCacheSubnetGroup",
+                    names=("CacheSubnetGroupName", "CacheSubnetGroupDescription", "SubnetIds"),
+                    transform=_ec_transform(lists=("SubnetIds",)),
+                ),
+            },
+            {
+                "id": "delete-subnet-group",
+                "label": "Delete subnet group",
+                "cli": "aws elasticache delete-cache-subnet-group --cache-subnet-group-name <name>",
+                "destructive": True,
+                "params": [field("CacheSubnetGroupName", "Subnet group name", True)],
+                "run": _ec_query("DeleteCacheSubnetGroup", names=("CacheSubnetGroupName",)),
+            },
+            {
+                "id": "describe-parameter-groups",
+                "label": "Describe parameter groups",
+                "cli": "aws elasticache describe-cache-parameter-groups",
+                "params": [
+                    field("CacheParameterGroupName", "Parameter group name"),
+                    field("MaxRecords", "Max records", False, kind="number"),
+                    field("Marker", "Marker"),
+                ],
+                "run": _ec_query(
+                    "DescribeCacheParameterGroups",
+                    names=("CacheParameterGroupName", "MaxRecords", "Marker"),
+                ),
+            },
+            {
+                "id": "describe-parameters",
+                "label": "Describe parameters",
+                "cli": "aws elasticache describe-cache-parameters --cache-parameter-group-name <name>",
+                "params": [
+                    field("CacheParameterGroupName", "Parameter group name", True),
+                    field("Source", "Source"),
+                    field("MaxRecords", "Max records", False, kind="number"),
+                    field("Marker", "Marker"),
+                ],
+                "run": _ec_query(
+                    "DescribeCacheParameters",
+                    names=("CacheParameterGroupName", "Source", "MaxRecords", "Marker"),
+                ),
+            },
+            {
+                "id": "create-parameter-group",
+                "label": "Create parameter group",
+                "cli": "aws elasticache create-cache-parameter-group --cache-parameter-group-name <name> --cache-parameter-group-family <family> --description <text>",
+                "params": [
+                    field("CacheParameterGroupName", "Parameter group name", True),
+                    field("CacheParameterGroupFamily", "Parameter group family", True, placeholder="redis7"),
+                    field("Description", "Description", True),
+                    field("Tags", "Tags", False, placeholder="team=ops, env=dev"),
+                ],
+                "run": _ec_query(
+                    "CreateCacheParameterGroup",
+                    names=("CacheParameterGroupName", "CacheParameterGroupFamily", "Description", "Tags"),
+                    transform=_ec_transform(tags=True),
+                ),
+            },
+            {
+                "id": "modify-parameter-group",
+                "label": "Modify parameter group",
+                "cli": "aws elasticache modify-cache-parameter-group --cache-parameter-group-name <name> --parameter-name-values ParameterNameValue=[...]",
+                "params": [
+                    field("CacheParameterGroupName", "Parameter group name", True),
+                    field("ParameterNameValues", "Parameters (name=value pairs)", True, placeholder="maxmemory-policy=allkeys-lru"),
+                ],
+                "run": _ec_query(
+                    "ModifyCacheParameterGroup",
+                    names=("CacheParameterGroupName", "ParameterNameValues"),
+                    transform=_ec_transform(parameters=True),
+                ),
+            },
+            {
+                "id": "reset-parameter-group",
+                "label": "Reset parameter group",
+                "cli": "aws elasticache reset-cache-parameter-group --cache-parameter-group-name <name> --reset-all-parameters",
+                "params": [
+                    field("CacheParameterGroupName", "Parameter group name", True),
+                    field("ResetAllParameters", "Reset all parameters", False, kind="boolean", default="true"),
+                    field("ParameterNameValues", "Parameters to reset (name=value pairs)"),
+                ],
+                "run": _ec_query(
+                    "ResetCacheParameterGroup",
+                    names=("CacheParameterGroupName", "ResetAllParameters", "ParameterNameValues"),
+                    transform=_ec_transform(parameters=True),
+                ),
+            },
+            {
+                "id": "delete-parameter-group",
+                "label": "Delete parameter group",
+                "cli": "aws elasticache delete-cache-parameter-group --cache-parameter-group-name <name>",
+                "destructive": True,
+                "params": [field("CacheParameterGroupName", "Parameter group name", True)],
+                "run": _ec_query("DeleteCacheParameterGroup", names=("CacheParameterGroupName",)),
+            },
+            {
+                "id": "describe-engine-versions",
+                "label": "Describe engine versions",
+                "cli": "aws elasticache describe-cache-engine-versions --engine <engine>",
+                "params": [
+                    field("Engine", "Engine", False, default="redis"),
+                    field("EngineVersion", "Engine version"),
+                    field("CacheParameterGroupFamily", "Parameter group family"),
+                    field("DefaultOnly", "Default only", False, kind="boolean"),
+                    field("MaxRecords", "Max records", False, kind="number"),
+                    field("Marker", "Marker"),
+                ],
+                "run": _ec_query(
+                    "DescribeCacheEngineVersions",
+                    names=(
+                        "Engine", "EngineVersion", "CacheParameterGroupFamily",
+                        "DefaultOnly", "MaxRecords", "Marker",
+                    ),
+                ),
+            },
+            {
+                "id": "describe-users",
+                "label": "Describe users",
+                "cli": "aws elasticache describe-users",
+                "params": [
+                    field("UserId", "User ID"),
+                    field("Engine", "Engine"),
+                    field("MaxRecords", "Max records", False, kind="number"),
+                    field("Marker", "Marker"),
+                ],
+                "run": _ec_query(
+                    "DescribeUsers",
+                    names=("UserId", "Engine", "MaxRecords", "Marker"),
+                ),
+            },
+            {
+                "id": "create-user",
+                "label": "Create user",
+                "cli": "aws elasticache create-user --user-id <id> --user-name <name> --engine <engine> --access-string <rules>",
+                "params": [
+                    field("UserId", "User ID", True),
+                    field("UserName", "User name"),
+                    field("Engine", "Engine", False, default="redis"),
+                    field("AccessString", "Access string", False, default="on ~* +@all"),
+                    field("AuthenticationMode", "Authentication mode", False, placeholder="password, iam or no-password-required"),
+                    field("Passwords", "Passwords (comma separated)", False),
+                    field("NoPasswordRequired", "No password required", False, kind="boolean"),
+                    field("Tags", "Tags", False, placeholder="team=ops, env=dev"),
+                ],
+                "run": _ec_query(
+                    "CreateUser",
+                    names=(
+                        "UserId", "UserName", "Engine", "AccessString",
+                        "AuthenticationMode", "Passwords", "NoPasswordRequired", "Tags",
+                    ),
+                    transform=_ec_transform(tags=True, auth=True),
+                ),
+            },
+            {
+                "id": "modify-user",
+                "label": "Modify user",
+                "cli": "aws elasticache modify-user --user-id <id>",
+                "params": [
+                    field("UserId", "User ID", True),
+                    field("Engine", "Engine"),
+                    field("AccessString", "Access string"),
+                    field("AppendAccessString", "Append to access string"),
+                    field("AuthenticationMode", "Authentication mode", False, placeholder="password, iam or no-password-required"),
+                    field("Passwords", "Passwords (comma separated)", False),
+                    field("NoPasswordRequired", "No password required", False, kind="boolean"),
+                ],
+                "run": _ec_query(
+                    "ModifyUser",
+                    names=(
+                        "UserId", "Engine", "AccessString", "AppendAccessString",
+                        "AuthenticationMode", "Passwords", "NoPasswordRequired",
+                    ),
+                    transform=_ec_transform(auth=True),
+                ),
+            },
+            {
+                "id": "delete-user",
+                "label": "Delete user",
+                "cli": "aws elasticache delete-user --user-id <id>",
+                "destructive": True,
+                "params": [field("UserId", "User ID", True)],
+                "run": _ec_query("DeleteUser", names=("UserId",)),
+            },
+            {
+                "id": "describe-user-groups",
+                "label": "Describe user groups",
+                "cli": "aws elasticache describe-user-groups",
+                "params": [
+                    field("UserGroupId", "User group ID"),
+                    field("MaxRecords", "Max records", False, kind="number"),
+                    field("Marker", "Marker"),
+                ],
+                "run": _ec_query(
+                    "DescribeUserGroups",
+                    names=("UserGroupId", "MaxRecords", "Marker"),
+                ),
+            },
+            {
+                "id": "create-user-group",
+                "label": "Create user group",
+                "cli": "aws elasticache create-user-group --user-group-id <id> --engine <engine> --user-ids <ids>",
+                "params": [
+                    field("UserGroupId", "User group ID", True),
+                    field("Engine", "Engine", False, default="redis"),
+                    field("UserIds", "User IDs (comma separated)", False, placeholder="default"),
+                    field("Tags", "Tags", False, placeholder="team=ops, env=dev"),
+                ],
+                "run": _ec_query(
+                    "CreateUserGroup",
+                    names=("UserGroupId", "Engine", "UserIds", "Tags"),
+                    transform=_ec_transform(lists=("UserIds",), tags=True),
+                ),
+            },
+            {
+                "id": "modify-user-group",
+                "label": "Modify user group",
+                "cli": "aws elasticache modify-user-group --user-group-id <id>",
+                "params": [
+                    field("UserGroupId", "User group ID", True),
+                    field("Engine", "Engine"),
+                    field("UserIdsToAdd", "User IDs to add (comma separated)"),
+                    field("UserIdsToRemove", "User IDs to remove (comma separated)"),
+                ],
+                "run": _ec_query(
+                    "ModifyUserGroup",
+                    names=("UserGroupId", "Engine", "UserIdsToAdd", "UserIdsToRemove"),
+                    transform=_ec_transform(lists=("UserIdsToAdd", "UserIdsToRemove")),
+                ),
+            },
+            {
+                "id": "delete-user-group",
+                "label": "Delete user group",
+                "cli": "aws elasticache delete-user-group --user-group-id <id>",
+                "destructive": True,
+                "params": [field("UserGroupId", "User group ID", True)],
+                "run": _ec_query("DeleteUserGroup", names=("UserGroupId",)),
+            },
+            {
+                "id": "list-tags",
+                "label": "List tags",
+                "cli": "aws elasticache list-tags-for-resource --resource-name <arn>",
+                "params": [field("ResourceName", "Resource ARN", True)],
+                "run": _ec_query("ListTagsForResource", names=("ResourceName",)),
+            },
+            {
+                "id": "add-tags",
+                "label": "Add tags",
+                "cli": "aws elasticache add-tags-to-resource --resource-name <arn> --tags Key=…,Value=…",
+                "params": [
+                    field("ResourceName", "Resource ARN", True),
+                    field("Tags", "Tags", True, placeholder="team=ops, env=dev"),
+                ],
+                "run": _ec_query(
+                    "AddTagsToResource",
+                    names=("ResourceName", "Tags"),
+                    transform=_ec_transform(tags=True),
+                ),
+            },
+            {
+                "id": "remove-tags",
+                "label": "Remove tags",
+                "cli": "aws elasticache remove-tags-from-resource --resource-name <arn> --tag-keys <keys>",
+                "destructive": True,
+                "params": [
+                    field("ResourceName", "Resource ARN", True),
+                    field("TagKeys", "Tag keys (comma separated)", True),
+                ],
+                "run": _ec_query(
+                    "RemoveTagsFromResource",
+                    names=("ResourceName", "TagKeys"),
+                    transform=_ec_transform(tag_keys=True),
+                ),
+            },
+            {
+                "id": "describe-snapshots",
+                "label": "Describe snapshots",
+                "cli": "aws elasticache describe-snapshots",
+                "params": [
+                    field("SnapshotName", "Snapshot name"),
+                    field("CacheClusterId", "Cache cluster ID"),
+                    field("ReplicationGroupId", "Replication group ID"),
+                    field("SnapshotSource", "Snapshot source"),
+                    field("MaxRecords", "Max records", False, kind="number"),
+                    field("Marker", "Marker"),
+                    field("ShowNodeGroupConfig", "Show node group config", False, kind="boolean"),
+                ],
+                "run": _ec_query(
+                    "DescribeSnapshots",
+                    names=(
+                        "SnapshotName", "CacheClusterId", "ReplicationGroupId",
+                        "SnapshotSource", "MaxRecords", "Marker", "ShowNodeGroupConfig",
+                    ),
+                ),
+            },
+            {
+                "id": "create-snapshot",
+                "label": "Create snapshot",
+                "cli": "aws elasticache create-snapshot --snapshot-name <name> --cache-cluster-id <id>",
+                "params": [
+                    field("SnapshotName", "Snapshot name", True),
+                    field("CacheClusterId", "Cache cluster ID"),
+                    field("ReplicationGroupId", "Replication group ID"),
+                    field("KmsKeyId", "KMS key ID"),
+                    field("Tags", "Tags", False, placeholder="team=ops, env=dev"),
+                ],
+                "run": _ec_query(
+                    "CreateSnapshot",
+                    names=("SnapshotName", "CacheClusterId", "ReplicationGroupId", "KmsKeyId", "Tags"),
+                    transform=_ec_transform(tags=True),
+                ),
+            },
+            {
+                "id": "delete-snapshot",
+                "label": "Delete snapshot",
+                "cli": "aws elasticache delete-snapshot --snapshot-name <name>",
+                "destructive": True,
+                "params": [field("SnapshotName", "Snapshot name", True)],
+                "run": _ec_query("DeleteSnapshot", names=("SnapshotName",)),
+            },
+            {
+                "id": "describe-serverless-caches",
+                "label": "Describe serverless caches",
+                "cli": "aws elasticache describe-serverless-caches",
+                "params": [
+                    field("ServerlessCacheName", "Serverless cache name"),
+                    field("MaxResults", "Max results", False, kind="number"),
+                    field("NextToken", "Next token"),
+                ],
+                "run": _ec_query(
+                    "DescribeServerlessCaches",
+                    names=("ServerlessCacheName", "MaxResults", "NextToken"),
+                ),
+            },
+            {
+                "id": "create-serverless-cache",
+                "label": "Create serverless cache",
+                "cli": "aws elasticache create-serverless-cache --serverless-cache-name <name> --engine <engine>",
+                "params": [
+                    field("ServerlessCacheName", "Serverless cache name", True),
+                    field("Description", "Description"),
+                    field("Engine", "Engine", True, placeholder="valkey or redis"),
+                    field("MajorEngineVersion", "Major engine version"),
+                    field("UserGroupId", "User group ID"),
+                    field("SubnetIds", "Subnet IDs (comma separated)"),
+                    field("SecurityGroupIds", "Security group IDs (comma separated)"),
+                    field("SnapshotRetentionLimit", "Snapshot retention limit", False, kind="number"),
+                    field("DailySnapshotTime", "Daily snapshot time"),
+                    field("KmsKeyId", "KMS key ID"),
+                    field("NetworkType", "Network type", False, default="ipv4"),
+                    field("ConnectionType", "Connection type", False, default="vpc"),
+                    field("DataStorageMaximum", "Data storage maximum", False, kind="number"),
+                    field("DataStorageMinimum", "Data storage minimum", False, kind="number"),
+                    field("DataStorageUnit", "Data storage unit", False, placeholder="GB"),
+                    field("ECPUPerSecondMaximum", "ECPU per second maximum", False, kind="number"),
+                    field("ECPUPerSecondMinimum", "ECPU per second minimum", False, kind="number"),
+                    field("Tags", "Tags", False, placeholder="team=ops, env=dev"),
+                ],
+                "run": _ec_query(
+                    "CreateServerlessCache",
+                    names=(
+                        "ServerlessCacheName", "Description", "Engine",
+                        "MajorEngineVersion", "UserGroupId", "SubnetIds",
+                        "SecurityGroupIds", "SnapshotRetentionLimit",
+                        "DailySnapshotTime", "KmsKeyId", "NetworkType",
+                        "ConnectionType", "DataStorageMaximum",
+                        "DataStorageMinimum", "DataStorageUnit",
+                        "ECPUPerSecondMaximum", "ECPUPerSecondMinimum", "Tags",
+                    ),
+                    transform=_ec_transform(
+                        lists=("SubnetIds", "SecurityGroupIds"),
+                        tags=True,
+                        usage=True,
+                    ),
+                ),
+            },
+            {
+                "id": "modify-serverless-cache",
+                "label": "Modify serverless cache",
+                "cli": "aws elasticache modify-serverless-cache --serverless-cache-name <name>",
+                "params": [
+                    field("ServerlessCacheName", "Serverless cache name", True),
+                    field("Description", "Description"),
+                    field("UserGroupId", "User group ID"),
+                    field("RemoveUserGroup", "Remove user group", False, kind="boolean"),
+                    field("SecurityGroupIds", "Security group IDs (comma separated)"),
+                    field("SnapshotRetentionLimit", "Snapshot retention limit", False, kind="number"),
+                    field("DailySnapshotTime", "Daily snapshot time"),
+                    field("Engine", "Engine"),
+                    field("MajorEngineVersion", "Major engine version"),
+                    field("DataStorageMaximum", "Data storage maximum", False, kind="number"),
+                    field("DataStorageMinimum", "Data storage minimum", False, kind="number"),
+                    field("DataStorageUnit", "Data storage unit", False, placeholder="GB"),
+                    field("ECPUPerSecondMaximum", "ECPU per second maximum", False, kind="number"),
+                    field("ECPUPerSecondMinimum", "ECPU per second minimum", False, kind="number"),
+                ],
+                "run": _ec_query(
+                    "ModifyServerlessCache",
+                    names=(
+                        "ServerlessCacheName", "Description", "UserGroupId",
+                        "RemoveUserGroup", "SecurityGroupIds",
+                        "SnapshotRetentionLimit", "DailySnapshotTime",
+                        "Engine", "MajorEngineVersion",
+                        "DataStorageMaximum", "DataStorageMinimum",
+                        "DataStorageUnit", "ECPUPerSecondMaximum",
+                        "ECPUPerSecondMinimum",
+                    ),
+                    transform=_ec_transform(lists=("SecurityGroupIds",), usage=True),
+                ),
+            },
+            {
+                "id": "delete-serverless-cache",
+                "label": "Delete serverless cache",
+                "cli": "aws elasticache delete-serverless-cache --serverless-cache-name <name>",
+                "destructive": True,
+                "params": [field("ServerlessCacheName", "Serverless cache name", True)],
+                "run": _ec_query("DeleteServerlessCache", names=("ServerlessCacheName",)),
+            },
+            {
+                "id": "describe-events",
+                "label": "Describe events",
+                "cli": "aws elasticache describe-events",
+                "params": [
+                    field("SourceIdentifier", "Source identifier"),
+                    field("SourceType", "Source type"),
+                    field("MaxRecords", "Max records", False, kind="number"),
+                    field("Marker", "Marker"),
+                ],
+                "run": _ec_query(
+                    "DescribeEvents",
+                    names=("SourceIdentifier", "SourceType", "MaxRecords", "Marker"),
                 ),
             },
         ],

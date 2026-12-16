@@ -18,7 +18,7 @@ instead of showing an empty table.
 | Part | What it does |
 | --- | --- |
 | **Region menu** (top bar) | Sets the region every page acts in, and follows into the URL, so a page you can see is a page you can bookmark. |
-| **Navigation** | Services down the side, and only those with a page behind them: S3 and its sub-pages, IAM's, ECR's, Lambda's, CloudWatch Logs' and CloudWatch Metrics' own console sections, and the resource list every other service opens. A name with nothing behind it is not offered. The request inspector has no entry; its page is `/console/traffic`. |
+| **Navigation** | Services down the side, and only those with a page behind them: S3 and its sub-pages, IAM's, ECR's, DynamoDB's, Lambda's, CloudWatch Logs', CloudWatch Metrics' and ElastiCache's own console sections, and the resource list every other service opens. A name with nothing behind it is not offered. The request inspector has no entry; its page is `/console/traffic`. |
 | **Account menu** | The signed-in account's ID, name and alias, links to Account, Organization (the About page) and Security credentials, multi-session switching, and Sign out. |
 
 ## The menu is a short list, not an inventory
@@ -34,8 +34,9 @@ the services Emuplane has not built for are reachable over the wire only. The
 That leaves sixteen entries. Each opens a **resource list** the console reads —
 buckets, instances, queues, functions, users, repositories, log groups, and so on,
 one *kind* per row. Actions belong to the service that has been built for: S3, IAM,
-ECR, DynamoDB, Lambda, CloudWatch Logs and CloudWatch Metrics carry their own, and every other page
-stays read-only until its own actions land. S3 Tables and S3 Files are children of S3
+ECR, DynamoDB, Lambda, CloudWatch Logs, CloudWatch Metrics and ElastiCache carry their own,
+and every other page stays read-only until its own actions land. S3 Tables and S3 Files are
+children of S3
 with pages of their own. A function opens on its configuration, versions, aliases,
 triggers, tags and a test event; a log group opens on its streams and a bounded
 window of events.
@@ -107,7 +108,7 @@ in the list.
 
 ## Built-out service pages
 
-Seven services have purpose-built pages and actions of their own; every other entry in
+Eight services have purpose-built pages and actions of their own; every other entry in
 the menu opens the generic resource list.
 
 | Service | Pages | Guide | Coverage |
@@ -119,6 +120,7 @@ the menu opens the generic resource list.
 | **Lambda** | Functions, function tabs and layers | — | [Lambda coverage](../reference/lambda-coverage.md) |
 | **CloudWatch Logs** | Log groups, streams and events | — | [CloudWatch Logs coverage](../reference/logs-coverage.md) |
 | **CloudWatch Metrics** | Metrics, alarms, composite alarms and dashboards | — | [CloudWatch Metrics coverage](../reference/cloudwatch-metrics-coverage.md) |
+| **ElastiCache** | Caches, Create cache wizard, replication groups, serverless caches, snapshots, subnet and parameter groups, users, user groups, events | — | [ElastiCache coverage](../reference/elasticache-coverage.md) |
 
 ### S3
 
@@ -286,6 +288,29 @@ composite alarms, and dashboards.
 [CloudWatch Metrics coverage](../reference/cloudwatch-metrics-coverage.md) records
 the advertised operations and which of them the console reaches.
 
+### ElastiCache
+
+ElastiCache has a **Caches** list, a **Create cache** wizard, replication groups,
+serverless caches and the supporting groups, users, snapshots and events. The
+create wizard chooses Valkey, Redis OSS or Memcached, serverless or a node-based
+cluster, and Easy create or a cluster cache; it also creates a subnet group inline.
+Restore from backup, DynamoDB caching, detailed monitoring and serverless snapshots
+are disabled or omitted where the emulator cannot back them.
+
+| Page | What it is |
+| --- | --- |
+| **Caches** | Every cache cluster `DescribeCacheClusters` answers, with reboot, delete and ARN copy. |
+| **Create cache** | Engine and deployment option, name, engine version, node type, shards, replicas, subnet group, security, backup and usage limits, tags. |
+| **Cache › Details / Tags / Snapshots** | Configuration, modify, reboot, delete, resource tags and snapshots created from the cluster. |
+| **Replication groups** | Replication groups with create, modify, increase/decrease replica count, tags and delete. |
+| **Serverless caches** | Serverless caches with modify, tags and delete. |
+| **Subnet groups** | Create, modify and delete subnet groups using subnet IDs that exist in EC2. |
+| **Parameter groups** | Create, modify or reset parameters, view `DescribeCacheParameters` and tags, delete. |
+| **Users and user groups** | ACL users and groups with authentication-mode and membership changes. |
+| **Snapshots and Events** | Snapshot create/delete and `DescribeEvents` with a source filter. |
+
+[ElastiCache coverage](../reference/elasticache-coverage.md) records all 41 advertised
+operations and which of them the console reaches.
 ## Where the console is deliberately plain
 
 A page never invents a control the backend cannot carry. Directory buckets,

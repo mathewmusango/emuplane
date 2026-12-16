@@ -48,7 +48,7 @@
     {"name": "ECS Task Metadata V4", "group": "Core", "api": null, "catalogue": false, "browse": false, "icon": "ecs", "tests": "tests/control/test_ecs_task_metadata_operations.py", "coverage": "reference/ecs-task-metadata-coverage"},
     {"name": "EFS", "group": "Infrastructure", "api": null, "catalogue": false, "browse": false, "icon": null, "tests": "tests/control/test_efs_operations.py", "coverage": "reference/efs-coverage"},
     {"name": "EKS", "group": "Infrastructure", "api": null, "catalogue": false, "browse": false, "icon": "eks", "tests": "tests/control/test_eks_operations.py", "coverage": "reference/eks-coverage"},
-    {"name": "ElastiCache", "group": "Infrastructure", "api": null, "catalogue": false, "browse": false, "icon": "elasticache", "tests": "tests/control/test_elasticache_operations.py", "coverage": "reference/elasticache-coverage"},
+    {"name": "ElastiCache", "group": "Infrastructure", "api": "elasticache", "catalogue": true, "browse": true, "icon": "elasticache", "tests": "tests/control/test_elasticache_operations.py", "coverage": "reference/elasticache-coverage"},
     {"name": "ELBv2 / ALB", "group": "Extended", "api": null, "catalogue": false, "browse": false, "icon": "elasticloadbalancing", "tests": "tests/control/test_alb_operations.py", "coverage": "reference/alb-coverage"},
     {"name": "EMR", "group": "Infrastructure", "api": null, "catalogue": false, "browse": false, "icon": null, "tests": "tests/control/test_emr_operations.py", "coverage": "reference/emr-coverage"},
     {"name": "EventBridge", "group": "Extended", "api": null, "catalogue": false, "browse": false, "icon": "events", "tests": "tests/control/test_eventbridge_operations.py", "coverage": "reference/eventbridge-coverage"},

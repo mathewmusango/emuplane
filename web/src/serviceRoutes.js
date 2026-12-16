@@ -10,6 +10,7 @@ export const SERVICE_ROUTES = {
   lambda: '/lambda/home',
   logs: '/logs/home',
   monitoring: '/monitoring/home',
+  elasticache: '/elasticache/home',
 }
 
 export function serviceHref(name) {

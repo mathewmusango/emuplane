@@ -52,7 +52,7 @@ describe('service catalogue', () => {
     renderAt(<ServiceCatalogue />, ['/services/catalogue'])
 
     expect(
-      screen.getByText(/15 with console actions · 14 browsable · 48 with a mark · 85 tested · 87 with a coverage page/),
+      screen.getByText(/16 with console actions · 15 browsable · 48 with a mark · 85 tested · 87 with a coverage page/),
     ).toBeTruthy()
   })
 
