@@ -9,10 +9,12 @@
     "Every DynamoDB Streams operation the emulator advertises, and what Emuplane does",
     "with it. The service reads the records the main DynamoDB service emits on every write",
     "that changes an item; it signs with the `dynamodb` credential scope and is told apart",
-    "by the `DynamoDBStreams_20120810` target prefix. There is no console page and none is",
-    "planned: streams are read over the wire, so every row reads not a console action.",
-    "A table gets one synthetic shard and no shard splitting. Iterator tokens are opaque",
-    "and expire after 15 minutes, and a disabled stream stays readable for 24 hours."
+    "by the `DynamoDBStreams_20120810` target prefix. The table's Exports and streams tab",
+    "enables or disables the stream on a table through UpdateTable, but reading records",
+    "has no console page: streams are read over the wire, so every row reads not a console",
+    "action rather than a gap. A table gets one synthetic shard and no shard splitting.",
+    "Iterator tokens are opaque and expire after 15 minutes, and a disabled stream stays",
+    "readable for 24 hours."
   ],
   "covered": {
     "ListStreams": "tests/control/test_dynamodb_streams_operations.py",

@@ -64,6 +64,13 @@ describe('the guide on a resource page', () => {
     expect(guide.coverageHref).toContain('/reference/dynamodb-coverage/')
   })
 
+  it('links the CloudWatch Metrics pages to their guide and coverage page', () => {
+    const guide = guideFor('/monitoring/home')
+    expect(guide.name).toBe('CloudWatch Metrics')
+    expect(guide.consoleHref).toContain('#cloudwatch-metrics')
+    expect(guide.coverageHref).toContain('/reference/cloudwatch-metrics-coverage/')
+  })
+
   it('answers nothing outside a resource page', () => {
     expect(guideFor('/')).toBe(null)
     expect(guideFor('/about')).toBe(null)

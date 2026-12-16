@@ -114,7 +114,7 @@ export function Shell({ activeHref, breadcrumbs = [], children }) {
   // On `/<service>/home` the sidebar is the service's own; S3 hangs more pages off that nav (create, bucket types, files tabs).
   const serviceHome = (() => {
     const parts = location.pathname.split('/').filter(Boolean)
-    if (['s3', 'iam', 'ecr', 'dynamodb', 'lambda', 'logs'].includes(parts[0])) return parts[0]
+    if (['s3', 'iam', 'ecr', 'dynamodb', 'lambda', 'logs', 'monitoring', 'elasticache'].includes(parts[0])) return parts[0]
     return parts.length === 2 && (parts[1] === 'home' || parts[1] === 'create')
       ? parts[0]
       : ''
@@ -123,6 +123,7 @@ export function Shell({ activeHref, breadcrumbs = [], children }) {
     dynamodb: 'Tables',
     lambda: 'Functions',
     logs: 'Log groups',
+    elasticache: 'Caches',
   }[serviceHome] || 'Resources'
   const serviceBase =
     serviceHome === 'iam'
@@ -138,13 +139,57 @@ export function Shell({ activeHref, breadcrumbs = [], children }) {
       }
       return activeHref || serviceBase
     }
+    if (serviceHome === 'elasticache') {
+      return [
+        {
+          type: 'section',
+          text: 'Caches',
+          items: [
+            { type: 'link', text: 'Caches', href: '/elasticache/home' },
+            { type: 'link', text: 'Serverless caches', href: '/elasticache/serverless' },
+            { type: 'link', text: 'Replication groups', href: '/elasticache/replication-groups' },
+          ],
+        },
+        {
+          type: 'section',
+          text: 'Snapshots and management',
+          items: [
+            { type: 'link', text: 'Snapshots', href: '/elasticache/snapshots' },
+            { type: 'link', text: 'Subnet groups', href: '/elasticache/subnet-groups' },
+            { type: 'link', text: 'Parameter groups', href: '/elasticache/parameter-groups' },
+            { type: 'link', text: 'Users', href: '/elasticache/users' },
+            { type: 'link', text: 'User groups', href: '/elasticache/user-groups' },
+            { type: 'link', text: 'Events', href: '/elasticache/events' },
+          ],
+        },
+        { type: 'divider' },
+        { type: 'link', text: 'All services', href: '/services' },
+        { type: 'divider' },
+        ...accountItems(),
+      ]
+    }
     if (serviceHome === 'ecr') {
       return location.pathname === '/ecr/registry' ? '/ecr/registry' : serviceBase
+    }
+    if (serviceHome === 'monitoring') {
+      if (location.pathname.startsWith('/monitoring/alarms')) return '/monitoring/alarms'
+      if (location.pathname.startsWith('/monitoring/dashboards')) return '/monitoring/dashboards'
+      return '/monitoring/home'
+    }
+    if (serviceHome === 'lambda') {
+      if (location.pathname.startsWith('/lambda/layers')) return '/lambda/layers'
+      if (location.pathname === '/lambda/create') return '/lambda/create'
+      return serviceBase
     }
     if (serviceHome === 'iam') {
       if (activeHref) return activeHref
       const section = location.pathname.split('/').filter(Boolean)[1] || 'dashboard'
       return section === 'instance-profiles' ? '/iam/roles' : `/iam/${section}`
+    }
+    if (serviceHome === 'dynamodb') {
+      if (activeHref) return activeHref
+      if (location.pathname.startsWith('/dynamodb/tables')) return '/dynamodb/tables'
+      return location.pathname
     }
     if (serviceHome) return activeHref || serviceBase
     return activeHref || location.pathname
@@ -222,6 +267,61 @@ export function Shell({ activeHref, breadcrumbs = [], children }) {
             { type: 'link', text: 'Registry', href: '/ecr/registry' },
           ],
         },
+        { type: 'divider' },
+        { type: 'link', text: 'All services', href: '/services' },
+        { type: 'divider' },
+        ...accountItems(),
+      ]
+    }
+    if (serviceHome === 'monitoring') {
+      return [
+        {
+          type: 'section',
+          text: 'Metrics',
+          items: [
+            { type: 'link', text: 'Metrics', href: '/monitoring/home' },
+            { type: 'link', text: 'Alarms', href: '/monitoring/alarms' },
+            { type: 'link', text: 'Dashboards', href: '/monitoring/dashboards' },
+          ],
+        },
+        { type: 'divider' },
+        { type: 'link', text: 'All services', href: '/services' },
+        { type: 'divider' },
+        ...accountItems(),
+      ]
+    }
+    if (serviceHome === 'lambda') {
+      return [
+        {
+          type: 'section',
+          text: 'Functions',
+          items: [
+            { type: 'link', text: 'Functions', href: serviceBase },
+            { type: 'link', text: 'Create function', href: '/lambda/create' },
+          ],
+        },
+        {
+          type: 'section',
+          text: 'Event function resources',
+          items: [{ type: 'link', text: 'Layers', href: '/lambda/layers' }],
+        },
+        { type: 'divider' },
+        { type: 'link', text: 'All services', href: '/services' },
+        { type: 'divider' },
+        ...accountItems(),
+      ]
+    }
+    if (serviceHome === 'dynamodb') {
+      return [
+        { type: 'link', text: 'Dashboard', href: '/dynamodb/home' },
+        { type: 'link', text: 'Tables', href: '/dynamodb/tables' },
+        { type: 'link', text: 'Explore items', href: '/dynamodb/explore' },
+        { type: 'link', text: 'PartiQL editor', href: '/dynamodb/partiql' },
+        { type: 'link', text: 'Backups', href: '/dynamodb/backups' },
+        { type: 'link', text: 'Exports to S3', href: '/dynamodb/exports' },
+        { type: 'link', text: 'Imports from S3', href: '/dynamodb/imports' },
+        { type: 'link', text: 'Integrations', href: '/dynamodb/integrations' },
+        { type: 'link', text: 'Settings', href: '/dynamodb/settings' },
         { type: 'divider' },
         { type: 'link', text: 'All services', href: '/services' },
         { type: 'divider' },

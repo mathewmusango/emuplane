@@ -4,14 +4,16 @@
   "page": "site/docs/reference/cloudwatch-metrics-coverage.md",
   "ledger": "CLOUDWATCH-METRICS.md",
   "group": "Core",
-  "console_service": "",
+  "console_service": "monitoring",
   "intro": [
     "Every CloudWatch Metrics operation the emulator advertises, and what Emuplane",
     "does with it. The service is signed with the `monitoring` credential scope and",
-    "answers the JSON, CBOR and Query protocols; there is no console action. Metrics,",
-    "alarms, composite alarms and dashboards are records held in memory, and an alarm",
-    "is evaluated against the data points already published to its metric. Tags apply",
-    "to an alarm's ARN, so an alarm has to exist before it can be tagged."
+    "answers the JSON, CBOR and Query protocols. The console discovers and queries",
+    "metrics, publishes data points, lists and creates metric and composite alarms,",
+    "sets state, toggles actions, reads history and tags, and manages dashboards.",
+    "Metrics, alarms, composite alarms and dashboards are records held in memory, and",
+    "an alarm is evaluated against the data points already published to its metric.",
+    "Tags apply to an alarm's ARN, so an alarm has to exist before it can be tagged."
   ],
   "covered": {
     "PutMetricData": "tests/control/test_cloudwatch_metrics_operations.py",
@@ -34,5 +36,89 @@
     "GetDashboard": "tests/control/test_cloudwatch_metrics_operations.py",
     "DeleteDashboards": "tests/control/test_cloudwatch_metrics_operations.py",
     "ListDashboards": "tests/control/test_cloudwatch_metrics_operations.py"
+  },
+  "action_operations": {
+    "put-metric-data": [
+      "PutMetricData"
+    ],
+    "get-metric-statistics": [
+      "GetMetricStatistics"
+    ],
+    "get-metric-data": [
+      "GetMetricData"
+    ],
+    "list-metrics": [
+      "ListMetrics"
+    ],
+    "put-metric-alarm": [
+      "PutMetricAlarm"
+    ],
+    "put-composite-alarm": [
+      "PutCompositeAlarm"
+    ],
+    "describe-alarms": [
+      "DescribeAlarms"
+    ],
+    "describe-alarms-for-metric": [
+      "DescribeAlarmsForMetric"
+    ],
+    "describe-alarm-history": [
+      "DescribeAlarmHistory"
+    ],
+    "delete-alarms": [
+      "DeleteAlarms"
+    ],
+    "set-alarm-state": [
+      "SetAlarmState"
+    ],
+    "enable-alarm-actions": [
+      "EnableAlarmActions"
+    ],
+    "disable-alarm-actions": [
+      "DisableAlarmActions"
+    ],
+    "tag-resource": [
+      "TagResource"
+    ],
+    "untag-resource": [
+      "UntagResource"
+    ],
+    "list-tags-for-resource": [
+      "ListTagsForResource"
+    ],
+    "put-dashboard": [
+      "PutDashboard"
+    ],
+    "get-dashboard": [
+      "GetDashboard"
+    ],
+    "delete-dashboards": [
+      "DeleteDashboards"
+    ],
+    "list-dashboards": [
+      "ListDashboards"
+    ]
+  },
+  "gui": {
+    "PutMetricData": "CloudWatch Metrics page \u203a Metrics \u203a Publish metric",
+    "GetMetricStatistics": "CloudWatch Metrics page \u203a Metrics \u203a Get metric statistics",
+    "GetMetricData": "CloudWatch Metrics page \u203a Metrics \u203a Get metric data",
+    "ListMetrics": "CloudWatch Metrics page \u203a Metrics",
+    "PutMetricAlarm": "CloudWatch Metrics page \u203a Alarms \u203a Create alarm",
+    "PutCompositeAlarm": "CloudWatch Metrics page \u203a Alarms \u203a Create composite alarm",
+    "DescribeAlarms": "CloudWatch Metrics page \u203a Alarms",
+    "DescribeAlarmsForMetric": "CloudWatch Metrics page \u203a Metrics \u203a Alarms for metric",
+    "DescribeAlarmHistory": "CloudWatch Metrics page \u203a Alarms \u203a History",
+    "DeleteAlarms": "CloudWatch Metrics page \u203a Alarms \u203a Delete",
+    "SetAlarmState": "CloudWatch Metrics page \u203a Alarms \u203a Set state",
+    "EnableAlarmActions": "CloudWatch Metrics page \u203a Alarms \u203a Enable actions",
+    "DisableAlarmActions": "CloudWatch Metrics page \u203a Alarms \u203a Disable actions",
+    "TagResource": "CloudWatch Metrics page \u203a Alarms \u203a Tags \u203a Add tag",
+    "UntagResource": "CloudWatch Metrics page \u203a Alarms \u203a Tags \u203a Remove",
+    "ListTagsForResource": "CloudWatch Metrics page \u203a Alarms \u203a Tags",
+    "PutDashboard": "CloudWatch Metrics page \u203a Dashboards \u203a Create dashboard",
+    "GetDashboard": "CloudWatch Metrics page \u203a Dashboards \u203a View",
+    "DeleteDashboards": "CloudWatch Metrics page \u203a Dashboards \u203a Delete",
+    "ListDashboards": "CloudWatch Metrics page \u203a Dashboards"
   }
 }

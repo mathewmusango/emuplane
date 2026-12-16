@@ -7,31 +7,19 @@
   "console_service": "dynamodb",
   "intro": [
     "Every DynamoDB operation the emulator advertises, and what Emuplane does with it.",
-    "The console lists, creates, describes and deletes tables, explores and edits",
-    "items (get, put, update, delete, query, scan and batch write), and edits TTL,",
-    "point-in-time recovery and tags; batch reads, table updates, transactions and",
-    "Kinesis streaming destinations stay wire-only and are exercised by the API tests."
+    "The console has its own pages shaped like AWS's: a dashboard, tables with a full create",
+    "table flow, table tabs for settings, indexes, metrics, global tables, backups, exports and",
+    "streams and permissions, Explore items (scan, query, vector search, projection, filters,",
+    "pagination and item writes), a PartiQL editor, top-level backups, exports and imports,",
+    "settings and the ElastiCache integration view. Every advertised operation is a console",
+    "action and also reachable over the wire; the emulator implements more operations than",
+    "its README row advertises, and those are listed below the table without inflating the",
+    "advertised count.",
+    "",
+    "DAX, zero-ETL integrations, bulk put, reserved capacity, CloudTrail data events,",
+    "auto-scaling activities, TTL preview and backup copy have no emulator operations, so the",
+    "console does not draw them; `limits.md` records each gap."
   ],
-  "gui": {
-    "ListTables": "DynamoDB page › Tables",
-    "CreateTable": "DynamoDB page › Create table",
-    "DescribeTable": "DynamoDB page › Table › Settings",
-    "DeleteTable": "DynamoDB page › Tables › Delete table",
-    "Scan": "DynamoDB page › Table › Explore items › Scan",
-    "Query": "DynamoDB page › Table › Explore items › Query",
-    "GetItem": "DynamoDB page › Table › Explore items › Get item",
-    "PutItem": "DynamoDB page › Table › Explore items › Put item",
-    "UpdateItem": "DynamoDB page › Table › Explore items › Update item",
-    "DeleteItem": "DynamoDB page › Table › Explore items › Delete",
-    "BatchWriteItem": "DynamoDB page › Table › Explore items › Batch write",
-    "DescribeTimeToLive": "DynamoDB page › Table › Settings",
-    "UpdateTimeToLive": "DynamoDB page › Table › Settings › Save TTL",
-    "DescribeContinuousBackups": "DynamoDB page › Table › Settings",
-    "UpdateContinuousBackups": "DynamoDB page › Table › Settings › Save recovery",
-    "ListTagsOfResource": "DynamoDB page › Table › Settings",
-    "TagResource": "DynamoDB page › Table › Settings › Add tag",
-    "UntagResource": "DynamoDB page › Table › Settings › Remove"
-  },
   "action_operations": {
     "list-tables": [
       "ListTables"
@@ -41,6 +29,9 @@
     ],
     "describe-table": [
       "DescribeTable"
+    ],
+    "update-table": [
+      "UpdateTable"
     ],
     "delete-table": [
       "DeleteTable"
@@ -66,6 +57,15 @@
     "batch-write-item": [
       "BatchWriteItem"
     ],
+    "batch-get-item": [
+      "BatchGetItem"
+    ],
+    "transact-write-items": [
+      "TransactWriteItems"
+    ],
+    "transact-get-items": [
+      "TransactGetItems"
+    ],
     "describe-ttl": [
       "DescribeTimeToLive"
     ],
@@ -78,6 +78,9 @@
     "update-pitr": [
       "UpdateContinuousBackups"
     ],
+    "describe-endpoints": [
+      "DescribeEndpoints"
+    ],
     "list-tags": [
       "ListTagsOfResource"
     ],
@@ -86,46 +89,311 @@
     ],
     "untag-resource": [
       "UntagResource"
+    ],
+    "enable-kinesis-streaming": [
+      "EnableKinesisStreamingDestination"
+    ],
+    "disable-kinesis-streaming": [
+      "DisableKinesisStreamingDestination"
+    ],
+    "describe-kinesis-streaming": [
+      "DescribeKinesisStreamingDestination"
+    ],
+    "update-kinesis-streaming": [
+      "UpdateKinesisStreamingDestination"
+    ],
+    "execute-statement": [
+      "ExecuteStatement"
+    ],
+    "batch-execute-statement": [
+      "BatchExecuteStatement"
+    ],
+    "execute-transaction": [
+      "ExecuteTransaction"
+    ],
+    "update-contributor-insights": [
+      "UpdateContributorInsights"
+    ],
+    "describe-contributor-insights": [
+      "DescribeContributorInsights"
+    ],
+    "list-contributor-insights": [
+      "ListContributorInsights"
+    ],
+    "put-resource-policy": [
+      "PutResourcePolicy"
+    ],
+    "get-resource-policy": [
+      "GetResourcePolicy"
+    ],
+    "delete-resource-policy": [
+      "DeleteResourcePolicy"
+    ],
+    "export-table-to-point-in-time": [
+      "ExportTableToPointInTime"
+    ],
+    "describe-export": [
+      "DescribeExport"
+    ],
+    "list-exports": [
+      "ListExports"
+    ],
+    "import-table": [
+      "ImportTable"
+    ],
+    "describe-import": [
+      "DescribeImport"
+    ],
+    "list-imports": [
+      "ListImports"
+    ],
+    "create-backup": [
+      "CreateBackup"
+    ],
+    "describe-backup": [
+      "DescribeBackup"
+    ],
+    "delete-backup": [
+      "DeleteBackup"
+    ],
+    "list-backups": [
+      "ListBackups"
+    ],
+    "restore-table-from-backup": [
+      "RestoreTableFromBackup"
+    ],
+    "restore-table-to-point-in-time": [
+      "RestoreTableToPointInTime"
+    ],
+    "describe-limits": [
+      "DescribeLimits"
+    ],
+    "search-vectors": [
+      "SearchVectors"
     ]
   },
-  "not_console": {
-    "UpdateTable": "not a console action",
-    "BatchGetItem": "not a console action",
-    "TransactWriteItems": "not a console action",
-    "TransactGetItems": "not a console action",
-    "DescribeEndpoints": "not a console action",
-    "EnableKinesisStreamingDestination": "not a console action",
-    "DisableKinesisStreamingDestination": "not a console action",
-    "DescribeKinesisStreamingDestination": "not a console action",
-    "UpdateKinesisStreamingDestination": "not a console action"
+  "gui": {
+    "ListTables": "DynamoDB page › Tables",
+    "CreateTable": "DynamoDB page › Create table",
+    "UpdateTable": "DynamoDB page › Table › Overview › Edit table; Indexes; Global tables; Exports and streams",
+    "DeleteTable": "DynamoDB page › Tables › Actions › Delete table",
+    "DescribeTable": "DynamoDB page › Table › Overview",
+    "PutItem": "DynamoDB page › Table › Explore items › Create item",
+    "GetItem": "DynamoDB page › Table › Explore items › Get item",
+    "DeleteItem": "DynamoDB page › Table › Explore items › Delete",
+    "UpdateItem": "DynamoDB page › Table › Explore items › Update item",
+    "Query": "DynamoDB page › Table › Explore items › Query",
+    "Scan": "DynamoDB page › Table › Explore items › Scan",
+    "BatchWriteItem": "DynamoDB page › Table › Explore items › Batch write",
+    "BatchGetItem": "DynamoDB page › Table › Explore items › Batch get",
+    "TransactWriteItems": "DynamoDB page › Table › Explore items › Transact write",
+    "TransactGetItems": "DynamoDB page › Table › Explore items › Transact get",
+    "DescribeTimeToLive": "DynamoDB page › Table › Overview",
+    "UpdateTimeToLive": "DynamoDB page › Table › Overview › Save TTL",
+    "DescribeContinuousBackups": "DynamoDB page › Table › Overview",
+    "UpdateContinuousBackups": "DynamoDB page › Table › Overview › Save recovery",
+    "DescribeEndpoints": "DynamoDB page › Settings",
+    "TagResource": "DynamoDB page › Table › Overview › Manage tags",
+    "UntagResource": "DynamoDB page › Table › Overview › Remove",
+    "ListTagsOfResource": "DynamoDB page › Table › Overview",
+    "EnableKinesisStreamingDestination": "DynamoDB page › Table › Exports and streams › Enable destination",
+    "DisableKinesisStreamingDestination": "DynamoDB page › Table › Exports and streams › Disable destination",
+    "DescribeKinesisStreamingDestination": "DynamoDB page › Table › Exports and streams",
+    "UpdateKinesisStreamingDestination": "DynamoDB page › Table › Exports and streams › Update destination"
   },
   "covered": {
     "CreateTable": "tests/control/test_dynamodb_console.py",
+    "UpdateTable": "tests/control/test_dynamodb_console.py",
     "DescribeTable": "tests/control/test_dynamodb_console.py",
     "DeleteTable": "tests/control/test_dynamodb_console.py",
-    "ListTables": "tests/control/test_dynamodb_operations.py",
+    "ListTables": "tests/control/test_dynamodb_console.py",
     "PutItem": "tests/control/test_dynamodb_console.py",
     "GetItem": "tests/control/test_dynamodb_console.py",
     "DeleteItem": "tests/control/test_dynamodb_console.py",
     "UpdateItem": "tests/control/test_dynamodb_console.py",
     "Query": "tests/control/test_dynamodb_console.py",
-    "Scan": "tests/control/test_dynamodb_operations.py",
+    "Scan": "tests/control/test_dynamodb_console.py",
     "BatchWriteItem": "tests/control/test_dynamodb_console.py",
-    "BatchGetItem": "tests/control/test_dynamodb_operations.py",
-    "TransactWriteItems": "tests/control/test_dynamodb_operations.py",
-    "TransactGetItems": "tests/control/test_dynamodb_operations.py",
-    "UpdateTable": "tests/control/test_dynamodb_operations.py",
+    "BatchGetItem": "tests/control/test_dynamodb_console.py",
+    "TransactWriteItems": "tests/control/test_dynamodb_console.py",
+    "TransactGetItems": "tests/control/test_dynamodb_console.py",
     "DescribeTimeToLive": "tests/control/test_dynamodb_console.py",
     "UpdateTimeToLive": "tests/control/test_dynamodb_console.py",
     "DescribeContinuousBackups": "tests/control/test_dynamodb_console.py",
     "UpdateContinuousBackups": "tests/control/test_dynamodb_console.py",
-    "DescribeEndpoints": "tests/control/test_dynamodb_operations.py",
+    "DescribeEndpoints": "tests/control/test_dynamodb_console.py",
     "TagResource": "tests/control/test_dynamodb_console.py",
     "UntagResource": "tests/control/test_dynamodb_console.py",
     "ListTagsOfResource": "tests/control/test_dynamodb_console.py",
-    "EnableKinesisStreamingDestination": "tests/control/test_dynamodb_operations.py",
-    "DisableKinesisStreamingDestination": "tests/control/test_dynamodb_operations.py",
-    "DescribeKinesisStreamingDestination": "tests/control/test_dynamodb_operations.py",
-    "UpdateKinesisStreamingDestination": "tests/control/test_dynamodb_operations.py"
-  }
+    "EnableKinesisStreamingDestination": "tests/control/test_dynamodb_console.py",
+    "DisableKinesisStreamingDestination": "tests/control/test_dynamodb_console.py",
+    "DescribeKinesisStreamingDestination": "tests/control/test_dynamodb_console.py",
+    "UpdateKinesisStreamingDestination": "tests/control/test_dynamodb_console.py"
+  },
+  "extra_actions": [
+    "execute-statement",
+    "batch-execute-statement",
+    "execute-transaction",
+    "update-contributor-insights",
+    "describe-contributor-insights",
+    "list-contributor-insights",
+    "put-resource-policy",
+    "get-resource-policy",
+    "delete-resource-policy",
+    "export-table-to-point-in-time",
+    "describe-export",
+    "list-exports",
+    "import-table",
+    "describe-import",
+    "list-imports",
+    "create-backup",
+    "describe-backup",
+    "delete-backup",
+    "list-backups",
+    "restore-table-from-backup",
+    "restore-table-to-point-in-time",
+    "describe-limits",
+    "search-vectors"
+  ],
+  "extra_operations": [
+    {
+      "name": "ExecuteStatement",
+      "action": "execute-statement",
+      "gui": "DynamoDB page › PartiQL editor › Run",
+      "test": "tests/control/test_dynamodb_console.py; tests/clients/test_sdk_dynamodb_operations.py"
+    },
+    {
+      "name": "BatchExecuteStatement",
+      "action": "batch-execute-statement",
+      "gui": "DynamoDB page › PartiQL editor › Run batch",
+      "test": "tests/control/test_dynamodb_console.py; tests/clients/test_sdk_dynamodb_operations.py"
+    },
+    {
+      "name": "ExecuteTransaction",
+      "action": "execute-transaction",
+      "gui": "DynamoDB page › PartiQL editor › Run transaction",
+      "test": "tests/control/test_dynamodb_console.py; tests/clients/test_sdk_dynamodb_operations.py"
+    },
+    {
+      "name": "UpdateContributorInsights",
+      "action": "update-contributor-insights",
+      "gui": "DynamoDB page › Table › Monitor › Enable Contributor Insights",
+      "test": "tests/control/test_dynamodb_console.py; tests/clients/test_sdk_dynamodb_operations.py"
+    },
+    {
+      "name": "DescribeContributorInsights",
+      "action": "describe-contributor-insights",
+      "gui": "DynamoDB page › Table › Monitor",
+      "test": "tests/control/test_dynamodb_console.py; tests/clients/test_sdk_dynamodb_operations.py"
+    },
+    {
+      "name": "ListContributorInsights",
+      "action": "list-contributor-insights",
+      "gui": "DynamoDB page › Table › Monitor; Settings",
+      "test": "tests/control/test_dynamodb_console.py; tests/clients/test_sdk_dynamodb_operations.py"
+    },
+    {
+      "name": "PutResourcePolicy",
+      "action": "put-resource-policy",
+      "gui": "DynamoDB page › Table › Permissions › Save policy",
+      "test": "tests/control/test_dynamodb_console.py; tests/clients/test_sdk_dynamodb_operations.py"
+    },
+    {
+      "name": "GetResourcePolicy",
+      "action": "get-resource-policy",
+      "gui": "DynamoDB page › Table › Permissions",
+      "test": "tests/control/test_dynamodb_console.py; tests/clients/test_sdk_dynamodb_operations.py"
+    },
+    {
+      "name": "DeleteResourcePolicy",
+      "action": "delete-resource-policy",
+      "gui": "DynamoDB page › Table › Permissions › Delete policy",
+      "test": "tests/control/test_dynamodb_console.py; tests/clients/test_sdk_dynamodb_operations.py"
+    },
+    {
+      "name": "ExportTableToPointInTime",
+      "action": "export-table-to-point-in-time",
+      "gui": "DynamoDB page › Exports to S3 › Export to S3; Table › Exports and streams",
+      "test": "tests/control/test_dynamodb_console.py; tests/clients/test_sdk_dynamodb_operations.py"
+    },
+    {
+      "name": "DescribeExport",
+      "action": "describe-export",
+      "gui": "DynamoDB page › Exports to S3 › View details",
+      "test": "tests/control/test_dynamodb_console.py; tests/clients/test_sdk_dynamodb_operations.py"
+    },
+    {
+      "name": "ListExports",
+      "action": "list-exports",
+      "gui": "DynamoDB page › Exports to S3",
+      "test": "tests/control/test_dynamodb_console.py; tests/clients/test_sdk_dynamodb_operations.py"
+    },
+    {
+      "name": "ImportTable",
+      "action": "import-table",
+      "gui": "DynamoDB page › Imports from S3 › Import from S3",
+      "test": "tests/control/test_dynamodb_console.py; tests/clients/test_sdk_dynamodb_operations.py"
+    },
+    {
+      "name": "DescribeImport",
+      "action": "describe-import",
+      "gui": "DynamoDB page › Imports from S3 › View details",
+      "test": "tests/control/test_dynamodb_console.py; tests/clients/test_sdk_dynamodb_operations.py"
+    },
+    {
+      "name": "ListImports",
+      "action": "list-imports",
+      "gui": "DynamoDB page › Imports from S3",
+      "test": "tests/control/test_dynamodb_console.py; tests/clients/test_sdk_dynamodb_operations.py"
+    },
+    {
+      "name": "CreateBackup",
+      "action": "create-backup",
+      "gui": "DynamoDB page › Backups › Create backup; Table › Backups",
+      "test": "tests/control/test_dynamodb_console.py; tests/clients/test_sdk_dynamodb_operations.py"
+    },
+    {
+      "name": "DescribeBackup",
+      "action": "describe-backup",
+      "gui": "DynamoDB page › Backups › Details",
+      "test": "tests/control/test_dynamodb_console.py; tests/clients/test_sdk_dynamodb_operations.py"
+    },
+    {
+      "name": "DeleteBackup",
+      "action": "delete-backup",
+      "gui": "DynamoDB page › Backups › Delete",
+      "test": "tests/control/test_dynamodb_console.py; tests/clients/test_sdk_dynamodb_operations.py"
+    },
+    {
+      "name": "ListBackups",
+      "action": "list-backups",
+      "gui": "DynamoDB page › Backups",
+      "test": "tests/control/test_dynamodb_console.py; tests/clients/test_sdk_dynamodb_operations.py"
+    },
+    {
+      "name": "RestoreTableFromBackup",
+      "action": "restore-table-from-backup",
+      "gui": "DynamoDB page › Backups › Restore",
+      "test": "tests/control/test_dynamodb_console.py; tests/clients/test_sdk_dynamodb_operations.py"
+    },
+    {
+      "name": "RestoreTableToPointInTime",
+      "action": "restore-table-to-point-in-time",
+      "gui": "DynamoDB page › Backups › Restore to point in time; Table › Backups",
+      "test": "tests/control/test_dynamodb_console.py; tests/clients/test_sdk_dynamodb_operations.py"
+    },
+    {
+      "name": "DescribeLimits",
+      "action": "describe-limits",
+      "gui": "DynamoDB page › Settings",
+      "test": "tests/control/test_dynamodb_console.py; tests/clients/test_sdk_dynamodb_operations.py"
+    },
+    {
+      "name": "SearchVectors",
+      "action": "search-vectors",
+      "gui": "DynamoDB page › Table › Explore items › Vector search",
+      "test": "tests/control/test_dynamodb_console.py; tests/clients/test_sdk_dynamodb_operations.py"
+    }
+  ],
+  "not_console": {}
 }

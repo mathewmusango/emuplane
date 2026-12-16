@@ -2667,8 +2667,9 @@ AUTH_REVEAL_SCRIPT = """
 
 
 BROWSE_SERVICES = [
-    "iam", "s3", "dynamodb", "sqs", "sns", "lambda", "logs",
+    "iam", "s3", "dynamodb", "sqs", "sns", "lambda", "logs", "monitoring",
     "secretsmanager", "ssm", "kinesis", "stepfunctions", "ecr", "ec2",
+    "elasticache",
 ]
 
 
@@ -2813,7 +2814,9 @@ def is_console_route(path: str) -> bool:
     parts = [part for part in path.split("/") if part]
     if not parts:
         return False
-    if parts[0] in ("s3", "iam", "ecr", "dynamodb", "lambda", "logs"):
+    if parts[0] in (
+        "s3", "iam", "ecr", "dynamodb", "lambda", "logs", "monitoring", "elasticache"
+    ):
         return True
     return len(parts) == 2 and parts[1] in ("home", "create")
 
@@ -3107,6 +3110,52 @@ def _browse_region(service: str, account: str, region: str) -> list[dict]:
             for repo in repositories
         ]
 
+    if service == "elasticache":
+        version = "2015-02-02"
+        rows: list[dict] = []
+        _, body = aws_call(
+            account, region, "elasticache",
+            action="DescribeCacheClusters", version=version,
+        )
+        for block in re.findall(r"<CacheCluster>(.*?)</CacheCluster>", body, re.S):
+            rows.append({
+                "name": xml_value(block, "CacheClusterId"),
+                "kind": "cache cluster",
+                "detail": {
+                    "engine": xml_value(block, "Engine"),
+                    "version": xml_value(block, "EngineVersion"),
+                    "status": xml_value(block, "CacheClusterStatus"),
+                },
+            })
+        _, body = aws_call(
+            account, region, "elasticache",
+            action="DescribeReplicationGroups", version=version,
+        )
+        for block in re.findall(r"<ReplicationGroup>(.*?)</ReplicationGroup>", body, re.S):
+            rows.append({
+                "name": xml_value(block, "ReplicationGroupId"),
+                "kind": "replication group",
+                "detail": {
+                    "engine": xml_value(block, "Engine"),
+                    "status": xml_value(block, "Status"),
+                },
+            })
+        _, body = aws_call(
+            account, region, "elasticache",
+            action="DescribeServerlessCaches", version=version,
+        )
+        for block in xml_members(body, "ServerlessCaches"):
+            rows.append({
+                "name": xml_value(block, "ServerlessCacheName"),
+                "kind": "serverless cache",
+                "detail": {
+                    "engine": xml_value(block, "Engine"),
+                    "version": xml_value(block, "FullEngineVersion"),
+                    "status": xml_value(block, "Status"),
+                },
+            })
+        return rows
+
     if service == "sqs":
         _, body = aws_call(
             account, region, "sqs", action="ListQueues", version="2012-11-05"
@@ -3166,6 +3215,51 @@ def _browse_region(service: str, account: str, region: str) -> list[dict]:
             }
             for group in groups
         ]
+
+    if service == "monitoring":
+        rows = []
+        _, body = aws_call(
+            account, region, "monitoring",
+            target="GraniteServiceVersion20100801.DescribeAlarms",
+            body={"AlarmTypes": ["MetricAlarm", "CompositeAlarm"]},
+        )
+        described = json.loads(body) if body.startswith("{") else {}
+        for alarm in described.get("MetricAlarms", []):
+            rows.append(
+                {
+                    "name": alarm.get("AlarmName", ""),
+                    "kind": "alarm",
+                    "detail": {
+                        "state": alarm.get("StateValue", ""),
+                        "metric": alarm.get("MetricName", ""),
+                    },
+                }
+            )
+        for alarm in described.get("CompositeAlarms", []):
+            rows.append(
+                {
+                    "name": alarm.get("AlarmName", ""),
+                    "kind": "composite alarm",
+                    "detail": {
+                        "state": alarm.get("StateValue", ""),
+                        "rule": alarm.get("AlarmRule", ""),
+                    },
+                }
+            )
+        _, body = aws_call(
+            account, region, "monitoring",
+            target="GraniteServiceVersion20100801.ListDashboards", body={},
+        )
+        listed = json.loads(body) if body.startswith("{") else {}
+        for dashboard in listed.get("DashboardEntries", []):
+            rows.append(
+                {
+                    "name": dashboard.get("DashboardName", ""),
+                    "kind": "dashboard",
+                    "detail": {"modified": dashboard.get("LastModified", "")},
+                }
+            )
+        return rows
 
     if service == "secretsmanager":
         _, body = aws_call(

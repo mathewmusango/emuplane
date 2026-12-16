@@ -66,16 +66,16 @@ emulator, and where each of those rules lives.
 ## The console menu
 
 - **Only a service with an official mark and a page behind it is offered.** The
-  emulator answers far more than the fifteen entries in the menu; a name that
+  emulator answers far more than the sixteen entries in the menu; a name that
   opened a bare table, or redirected straight back to *All services*, promised a
   page that does not exist. Everything else is reachable over the wire only, and
   the [coverage pages](/docs/reference/) record what each service answers. A menu
   entry is a page plus a mark, never a line in a list.
 
 - **A generic service page is read-only.** Its table is the page; an action belongs
-  to a page built for the service (S3, IAM, ECR, DynamoDB, Lambda and CloudWatch
-  Logs today), and the catalogue entries for the other services are reachable
-  through `/api/exec` only.
+  to a page built for the service (S3, IAM, ECR, DynamoDB, Lambda, CloudWatch Logs,
+  CloudWatch Metrics and ElastiCache today), and the catalogue entries for the other
+  services are reachable through `/api/exec` only.
 
 - **The ECR page covers private repositories and their images.** Repositories,
   images, the repository policy, the lifecycle policy, tags, tag mutability, scan on
@@ -84,21 +84,53 @@ emulator, and where each of those rules lives.
 
 ## The Lambda console
 
-- **A function's code is deployed, not edited, from the console.**
-  `UpdateFunctionCode` and `UpdateFunctionConfiguration` stay wire-only; the page
-  reads the configuration and manages the lifecycle around it — versions, aliases,
-  concurrency, function URL, resource policy, tags, triggers and layers.
+- **Code is replaced from a zip or image, not edited in a browser editor.** The
+  Code tab reads the deployed package and offers **Update code** with a zip upload
+  (sent as base64 to `UpdateFunctionCode`) or an image URI for container functions;
+  the rich source editor and the Deploy/Test toolbar from AWS's console have no
+  emulator counterpart.
 
 - **Publishing a layer takes a zip file.** The page reads the chosen file as base64
   and posts `PublishLayerVersion`; the emulator validates that the archive is a
   readable zip, so the form offers a file picker, a description and compatible
   runtimes rather than a code editor.
 
-- **Code signing is read, not configured.** The emulator answers
-  `GetFunctionCodeSigningConfig` without advertising it in its README row, so the
-  Configuration tab shows the attached ARN and no code-signing configuration
-  lifecycle. Runtime-management configuration is not implemented by the emulator,
-  so the console offers none.
+- **Code signing attaches an existing configuration ARN, not a code-signing
+  configuration lifecycle.** The emulator answers
+  `GetFunctionCodeSigningConfig`, `PutFunctionCodeSigningConfig` and
+  `DeleteFunctionCodeSigningConfig` on a function, but it implements no
+  `CreateCodeSigningConfig`/`ListCodeSigningConfigs`, so the Configuration tab
+  edits the attached ARN and detaches it; there is no configuration catalogue.
+  Runtime-management configuration is not implemented by the emulator, so the
+  console offers none.
+
+- **The Monitor tab's CloudWatch metrics depend on the monitoring service.** It
+  calls `/api/exec` with service `monitoring` (`list-metrics` and
+  `get-metric-data`) and shows an empty state plus a note when the service does
+  not answer; it never invents a chart. CloudWatch Logs is linked from the tab,
+  while the X-Ray service map, Lambda Insights and Application Signals are not
+  modelled by the emulator and stay empty. CloudTrail data events are not covered.
+
+- **RDS database connections, file systems and state machines are honest empty
+  states.** The emulator does not model RDS Proxy database connections, does not
+  mount EFS or S3 files (it only round-trips `FileSystemConfigs`), and has no
+  Lambda-to-Step-Functions orchestration view, so those Configuration sections
+  explain the gap instead of offering create flows.
+
+- **Throttle is absent from the menu.** AWS's function header has a Throttle
+  action; the emulator has no throttle API, so the page offers no control that
+  cannot run.
+
+- **Durable executions are operated from the Monitor tab.** `ListDurableExecutionsByFunction`,
+  `GetDurableExecution`, `GetDurableExecutionState`, `GetDurableExecutionHistory`,
+  `CheckpointDurableExecution`, `StopDurableExecution` and the three callbacks are
+  exposed. The AWS API does not list the current checkpoint token on a read, so
+  the state and checkpoint forms take the token the invocation or checkpoint
+  returned; the console cannot recover it on the operator's behalf.
+
+- **A response-stream invoke shows the emulator's framed stream.** `InvokeWithResponseStream`
+  returns the response as a single `PayloadChunk` followed by `InvokeComplete`; the
+  Test tab displays that text rather than streaming chunks progressively.
 
 ## The CloudWatch Logs console
 
@@ -109,6 +141,36 @@ emulator, and where each of those rules lives.
 
 - **A stream is created by its writer.** The group page lists the streams that exist;
   `CreateLogStream` is not a console action, so a reader never invents one.
+
+## The CloudWatch Metrics console
+
+- **Metric math expressions are not offered.** The emulator answers a
+  `GetMetricData` query that carries `Expression` with an `InternalError` and an
+  `Unsupported` message, so the console builds metric-stat queries only.
+
+- **Metrics, alarms, composite alarms and dashboards are held in memory** by the
+  emulator. They survive as long as the emulator process (or its persistence
+  snapshot), and an alarm is evaluated only against the data points already
+  published to its metric.
+
+- **A publish form sends one datum.** `PutMetricData` accepts a batch of metric data
+  in the catalogue's JSON field, but the console's publish modal publishes a single
+  metric name, value, unit, optional dimensions and timestamp; batch publishes stay
+  over the wire.
+
+- **Tags apply to an alarm's ARN.** `TagResource`, `UntagResource` and
+  `ListTagsForResource` are offered on the alarm's Tags dialog; there is no tag
+  surface for a dashboard or a metric.
+
+- **A dashboard body is JSON, not a widget editor.** `PutDashboard` stores the body
+  and returns no validation messages, so the console reads, edits and displays the
+  JSON text rather than drawing a drag-and-drop widget builder.
+
+- **Alarm actions are stored and SNS actions fire; other action types are not
+  executed.** The emulator records the ARN lists the console sends, dispatches SNS
+  topic notifications for state transitions, and stores other action types without
+  running them. The console offers no alarm-action editor on composite alarms beyond
+  the create form.
 
 ## The account page
 
@@ -247,15 +309,58 @@ emulator, and where each of those rules lives.
 ## The DynamoDB console
 
 - Item forms take a **flat JSON object**: strings, numbers and booleans become `S`,
-  `N` and `BOOL`. Sets, maps, lists and binary values are written over the wire only.
-- A query matches the key attributes named in the form with equality; a sort-key
-  condition, a filter expression and an index selection are not offered.
+  `N` and `BOOL`. Sets, maps, lists and binary values are written over the wire only;
+  batch-get keys and transaction items use DynamoDB's typed JSON.
+- Explore items offers a table or index selector, a projection expression, a filter
+  expression with attribute values/names JSON, a limit and the next-page cursor. The
+  form's Query key inputs match the key attributes with equality; a sort-key condition
+  or a full key-condition expression is available through the console action's
+  optional expression fields, not the form.
 - An update writes with `SET` only — an attribute left out of the form is not removed —
   and there is no `REMOVE`, `ADD` or `DELETE` clause.
-- `BatchGetItem`, the transaction calls, `UpdateTable`, `DescribeEndpoints` and the
-  four Kinesis streaming-destination operations have no page.
-- A scan is one page of up to 1000 items and the page shows no continuation cursor;
-  the form's `Limit` is passed through as it is.
+- **Unsupported AWS DynamoDB surfaces are not drawn:** DAX clusters, zero-ETL
+  integrations (OpenSearch, Redshift, S3), bulk put items, reserved capacity, CloudTrail
+  data events, auto-scaling activities, TTL preview and backup copy have no emulator
+  operations, so the console omits them rather than showing dead controls.
+- **Monitor reads CloudWatch Metrics through `/api/exec`** (`list-metrics`,
+  `get-metric-data`, `get-metric-statistics` and `describe-alarms`). When the monitoring
+  catalogue is unavailable or publishes no metrics, the tab shows an honest empty state
+  and still drives the DynamoDB Contributor Insights controls.
+- **The ElastiCache integration view reads the cache clusters** when the control plane
+  offers ElastiCache actions; the emulator has no DynamoDB cache-integration operation
+  (`DescribeServiceIntegration`/`UpdateServiceIntegration`), so there is no attach or
+  detach control and the page says so.
+- **Imports and exports are local emulation.** Export writes a manifest description and
+  import reads DYNAMODB_JSON or CSV from the emulator's S3 store; ION imports fail with
+  the emulator's message, and the importer runs in the background, so a freshly listed
+  import shows `IN_PROGRESS` before it becomes `COMPLETED` or `FAILED`.
+- **A restore and a GSI or vector-index build are brief transitions.** The emulator
+  reports `CREATING`/`UPDATING` for a few seconds; the page reads the state it answers
+  rather than holding the request open.
+- **A scan is one page.** The page offers *Retrieve next page* while the emulator returns
+  a `LastEvaluatedKey`; the form's `Limit` is passed through as it is.
+
+## The ElastiCache console
+
+- **Restore from backup is disabled.** The emulator cannot restore a cache cluster,
+  replication group or serverless cache from a snapshot, so the Create cache wizard
+  offers *New cache* only and shows *Restore from backup* disabled. A serverless
+  `CreateServerlessCache` with `SnapshotArnsToRestore` is refused, and a serverless
+  delete with `FinalSnapshotName` is refused; the console omits both.
+- **Serverless snapshots are not implemented.** There are no serverless snapshot
+  operations in the emulator and the wizard does not offer to create or restore one.
+- **DynamoDB caching is omitted.** The emulator has no DynamoDB caching integration
+  fields or behaviour, so the console does not show the integration toggle.
+- **Detailed monitoring is disabled.** The emulator exposes no monitoring
+  configuration on a cache, so the wizard shows standard monitoring only.
+- **Connectivity uses existing EC2 subnets by ID.** The console has no VPC or subnet
+  browser for ElastiCache: the form takes comma-separated subnet IDs that must exist
+  in EC2 and share one VPC, because the emulator resolves them against EC2 when the
+  subnet group is created.
+- **The default parameter group and the built-in `default` user are protected.**
+  Deleting a default parameter group or the built-in user is refused by the emulator
+  and the refusal is shown in the console; Redis user groups still need the `default`
+  user as a member.
 
 ## MFA delete
 

@@ -10,10 +10,12 @@ const COVERAGE = {
   dynamodb: 'dynamodb-coverage',
   ec2: 'ec2-coverage',
   ecr: 'ecr-coverage',
+  elasticache: 'elasticache-coverage',
   iam: 'iam-coverage',
   kinesis: 'kinesis-coverage',
   lambda: 'lambda-coverage',
   logs: 'logs-coverage',
+  monitoring: 'cloudwatch-metrics-coverage',
   s3: 's3-coverage',
   s3files: 's3-files-coverage',
   secretsmanager: 'secretsmanager-coverage',
@@ -40,7 +42,10 @@ const EXTRA_LABEL = {
 // The console guide is one page per area; ECR has its own section there.
 const ANCHOR = {
   ecr: '#ecr',
+  elasticache: '#elasticache',
   iam: '#iam',
+  monitoring: '#cloudwatch-metrics',
+  lambda: '#lambda',
 }
 
 /** A service's guide, or `null` when the path is not a resource page. */

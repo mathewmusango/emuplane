@@ -19,9 +19,40 @@ import BucketDetail from './pages/BucketDetail'
 import AccessPoints from './pages/AccessPoints'
 import CreateAccessPoint from './pages/CreateAccessPoint'
 import { ECRCreate, ECRRegistry, ECRRepository, ECRRepositories } from './pages/ECR'
-import { LambdaFunctions, LambdaFunction, LambdaLayers } from './pages/Lambda'
+import { LambdaFunctions, LambdaLayers, LambdaLayer } from './pages/Lambda'
+import { LambdaCreate } from './pages/LambdaCreate'
+import { LambdaFunction } from './pages/LambdaFunction'
 import { LogGroups, LogGroup } from './pages/Logs'
-import { DynamoDBCreate, DynamoDBTable, DynamoDBTables } from './pages/DynamoDB'
+import { MonitoringAlarms, MonitoringDashboards, MonitoringMetrics } from './pages/Monitoring'
+import {
+  DynamoDBBackups,
+  DynamoDBCreate,
+  DynamoDBDashboard,
+  DynamoDBExplore,
+  DynamoDBExports,
+  DynamoDBImports,
+  DynamoDBIntegrations,
+  DynamoDBPartiQL,
+  DynamoDBSettings,
+  DynamoDBTable,
+  DynamoDBTables,
+} from './pages/DynamoDB'
+import {
+  ElastiCacheCache,
+  ElastiCacheCaches,
+  ElastiCacheCreate,
+  ElastiCacheEvents,
+  ElastiCacheParameterGroup,
+  ElastiCacheParameterGroups,
+  ElastiCacheReplicationGroup,
+  ElastiCacheReplicationGroups,
+  ElastiCacheServerless,
+  ElastiCacheServerlessCache,
+  ElastiCacheSnapshots,
+  ElastiCacheSubnetGroups,
+  ElastiCacheUserGroups,
+  ElastiCacheUsers,
+} from './pages/ElastiCache'
 import Account from './pages/Account'
 import SecurityCredentials from './pages/SecurityCredentials'
 import About from './pages/About'
@@ -61,16 +92,46 @@ export default function App() {
         <Route path="/ecr/registry" element={<ECRRegistry />} />
         <Route path="/ecr/repositories/:name" element={<ECRRepository />} />
         {/* DynamoDB has its own pages: tables, Create table, and one table's tabs. */}
-        <Route path="/dynamodb/home" element={<DynamoDBTables />} />
+        <Route path="/dynamodb/home" element={<DynamoDBDashboard />} />
+        <Route path="/dynamodb/tables" element={<DynamoDBTables />} />
         <Route path="/dynamodb/create" element={<DynamoDBCreate />} />
         <Route path="/dynamodb/tables/:name" element={<DynamoDBTable />} />
-        {/* Lambda's function list, one function's tabs and the layer catalogue. */}
+        <Route path="/dynamodb/explore" element={<DynamoDBExplore />} />
+        <Route path="/dynamodb/partiql" element={<DynamoDBPartiQL />} />
+        <Route path="/dynamodb/backups" element={<DynamoDBBackups />} />
+        <Route path="/dynamodb/exports" element={<DynamoDBExports />} />
+        <Route path="/dynamodb/imports" element={<DynamoDBImports />} />
+        <Route path="/dynamodb/integrations" element={<DynamoDBIntegrations />} />
+        <Route path="/dynamodb/settings" element={<DynamoDBSettings />} />
+        {/* Lambda's function list, Create function, one function's tabs and the layer catalogue. */}
         <Route path="/lambda/home" element={<LambdaFunctions />} />
+        <Route path="/lambda/create" element={<LambdaCreate />} />
         <Route path="/lambda/functions/:name" element={<LambdaFunction />} />
         <Route path="/lambda/layers" element={<LambdaLayers />} />
+        <Route path="/lambda/layers/:name" element={<LambdaLayer />} />
+        <Route path="/lambda/layers/:name/versions/:version" element={<LambdaLayer />} />
+        {/* ElastiCache: caches, the Create cache wizard, replication groups and supporting pages. */}
+        <Route path="/elasticache/home" element={<ElastiCacheCaches />} />
+        <Route path="/elasticache/create" element={<ElastiCacheCreate />} />
+        <Route path="/elasticache/caches/:name" element={<ElastiCacheCache />} />
+        <Route path="/elasticache/replication-groups" element={<ElastiCacheReplicationGroups />} />
+        <Route path="/elasticache/replication-groups/:name" element={<ElastiCacheReplicationGroup />} />
+        <Route path="/elasticache/serverless" element={<ElastiCacheServerless />} />
+        <Route path="/elasticache/serverless/:name" element={<ElastiCacheServerlessCache />} />
+        <Route path="/elasticache/snapshots" element={<ElastiCacheSnapshots />} />
+        <Route path="/elasticache/subnet-groups" element={<ElastiCacheSubnetGroups />} />
+        <Route path="/elasticache/parameter-groups" element={<ElastiCacheParameterGroups />} />
+        <Route path="/elasticache/parameter-groups/:name" element={<ElastiCacheParameterGroup />} />
+        <Route path="/elasticache/users" element={<ElastiCacheUsers />} />
+        <Route path="/elasticache/user-groups" element={<ElastiCacheUserGroups />} />
+        <Route path="/elasticache/events" element={<ElastiCacheEvents />} />
         {/* CloudWatch Logs: the groups, and one group's streams and events. */}
         <Route path="/logs/home" element={<LogGroups />} />
         <Route path="/logs/groups/:name" element={<LogGroup />} />
+        {/* CloudWatch Metrics: metrics, alarms (metric and composite) and dashboards. */}
+        <Route path="/monitoring/home" element={<MonitoringMetrics />} />
+        <Route path="/monitoring/alarms" element={<MonitoringAlarms />} />
+        <Route path="/monitoring/dashboards" element={<MonitoringDashboards />} />
         <Route path="/iam/dashboard" element={<IAMSection section="dashboard" />} />
         <Route path="/iam/users" element={<IAMSection section="users" />} />
         <Route path="/iam/users/:name" element={<IAMUserDetail />} />

@@ -18,7 +18,7 @@ instead of showing an empty table.
 | Part | What it does |
 | --- | --- |
 | **Region menu** (top bar) | Sets the region every page acts in, and follows into the URL, so a page you can see is a page you can bookmark. |
-| **Navigation** | Services down the side, and only those with a page behind them: S3 and its sub-pages, IAM's, ECR's, Lambda's and CloudWatch Logs' own console sections, and the resource list every other service opens. A name with nothing behind it is not offered. The request inspector has no entry; its page is `/console/traffic`. |
+| **Navigation** | Services down the side, and only those with a page behind them: S3 and its sub-pages, IAM's, ECR's, DynamoDB's, Lambda's, CloudWatch Logs', CloudWatch Metrics' and ElastiCache's own console sections, and the resource list every other service opens. A name with nothing behind it is not offered. The request inspector has no entry; its page is `/console/traffic`. |
 | **Account menu** | The signed-in account's ID, name and alias, links to Account, Organization (the About page) and Security credentials, multi-session switching, and Sign out. |
 
 ## The menu is a short list, not an inventory
@@ -31,11 +31,12 @@ page which redirects straight back to All services is worse than no name at all,
 the services Emuplane has not built for are reachable over the wire only. The
 [coverage pages](../reference/index.md) record what each of them answers.
 
-That leaves fifteen entries. Each opens a **resource list** the console reads —
+That leaves sixteen entries. Each opens a **resource list** the console reads —
 buckets, instances, queues, functions, users, repositories, log groups, and so on,
 one *kind* per row. Actions belong to the service that has been built for: S3, IAM,
-ECR, DynamoDB, Lambda and CloudWatch Logs carry their own, and every other page
-stays read-only until its own actions land. S3 Tables and S3 Files are children of S3
+ECR, DynamoDB, Lambda, CloudWatch Logs, CloudWatch Metrics and ElastiCache carry their own,
+and every other page stays read-only until its own actions land. S3 Tables and S3 Files are
+children of S3
 with pages of their own. A function opens on its configuration, versions, aliases,
 triggers, tags and a test event; a log group opens on its streams and a bounded
 window of events.
@@ -50,8 +51,8 @@ test before asking for one.
 
 <Figure
   src="/img/services-menu.png"
-  alt="All services: the fifteen entries, each with an official mark"
-  caption="Fifteen entries, grouped by kind. Each one has an official mark and a page behind it; a service the emulator answers but Emuplane has not built for is not offered here."
+  alt="All services: the sixteen entries, each with an official mark"
+  caption="Sixteen entries, grouped by kind. Each one has an official mark and a page behind it; a service the emulator answers but Emuplane has not built for is not offered here."
 />
 
 ```mermaid
@@ -107,7 +108,7 @@ in the list.
 
 ## Built-out service pages
 
-Six services have purpose-built pages and actions of their own; every other entry in
+Eight services have purpose-built pages and actions of their own; every other entry in
 the menu opens the generic resource list.
 
 | Service | Pages | Guide | Coverage |
@@ -115,9 +116,11 @@ the menu opens the generic resource list.
 | **S3** | Buckets, bucket tabs and objects, access points | [S3](../guides/s3.md) | [S3 coverage](../reference/s3-coverage.md) |
 | **IAM** | Dashboard and every identity list | [IAM](../guides/iam.md) | [IAM coverage](../reference/iam-coverage.md) |
 | **ECR** | Private repositories, create, repository tabs and registry | [The registry](../guides/registry.md) | [ECR coverage](../reference/ecr-coverage.md) |
-| **DynamoDB** | Tables, create, settings, items and indexes | — | [DynamoDB coverage](../reference/dynamodb-coverage.md) |
-| **Lambda** | Functions, function tabs and layers | — | [Lambda coverage](../reference/lambda-coverage.md) |
+| **DynamoDB** | Dashboard, tables, create, table tabs, Explore items, PartiQL, backups, exports, imports, settings and integrations | — | [DynamoDB coverage](../reference/dynamodb-coverage.md) |
+| **Lambda** | Dashboard, Create function, function tabs, layers and layer versions | — | [Lambda coverage](../reference/lambda-coverage.md) |
 | **CloudWatch Logs** | Log groups, streams and events | — | [CloudWatch Logs coverage](../reference/logs-coverage.md) |
+| **CloudWatch Metrics** | Metrics, alarms, composite alarms and dashboards | — | [CloudWatch Metrics coverage](../reference/cloudwatch-metrics-coverage.md) |
+| **ElastiCache** | Caches, Create cache wizard, replication groups, serverless caches, snapshots, subnet and parameter groups, users, user groups, events | — | [ElastiCache coverage](../reference/elasticache-coverage.md) |
 
 ### S3
 
@@ -222,42 +225,67 @@ and `GetAuthorizationToken`, whose password the page shows as push commands.
 
 ### DynamoDB
 
-DynamoDB is the fourth purpose-built section, laid out as AWS's: a **Tables** list
-with capacity mode, index count, item count and total size read from
-`DescribeTable`; a create form; and a table page whose header carries
-**Explore table items**.
+DynamoDB is the fourth purpose-built section, laid out as AWS's: a **Dashboard**
+with the regional summary, alarms, favourite tables and a caches/integrations card;
+a **Tables** list with capacity mode, index count, item count, total size, deletion
+protection and table class read from `DescribeTable`; a full create-table flow; and a
+table page whose tabs carry its settings, indexes, items, monitoring, global tables,
+backups, exports and streams and permissions.
 
 | Page | What it is |
 | --- | --- |
-| **Tables** | Every table `ListTables` answers, described for its capacity mode, indexes, item count and size. Select one and use **Actions › Delete table**, typing the table name to confirm. |
-| **Create table** | Name, partition key and an optional sort key, each with a type. |
-| **Table › Settings** | General information, read/write capacity, time to live, point-in-time recovery and the table's tags. |
-| **Table › Explore items** | Scan or query, get one item by key, and create, update, delete or batch-write items, with the columns named from the attributes each item carries. |
-| **Table › Indexes** | Global and local secondary indexes with status, keys, projection, size and item count. |
+| **Dashboard** | Regional summary, CloudWatch alarms, favourite tables and the integration entry points. |
+| **Tables** | Every table `ListTables` answers, filtered and sortable. Select one and use **Actions** for details, Copy ARN or Delete table (typing the table name to confirm). |
+| **Create table** | Table name, partition and sort keys, default or customised settings: table class, capacity mode, max and warm throughput, secondary and vector indexes, encryption, deletion protection, streams, resource-based policy and tags. |
+| **Table › Overview** | General information, capacity and warm throughput, Edit table (capacity, throughput, class, encryption, deletion protection and streams), time to live, point-in-time recovery and tags. |
+| **Table › Indexes** | Global and local secondary indexes with create and delete for GSIs, and vector indexes with create and delete. |
+| **Table › Explore items** | Scan, query or vector search; table or index selector, projection, filter expression, limit and next-page cursor; get, create, update and delete items plus batch get/write and transaction reads and writes. |
+| **Table › Monitor** | CloudWatch Metrics (`list-metrics`, `get-metric-data`, `get-metric-statistics`, `describe-alarms`) with honest empty states, and Contributor Insights enable/disable and listing. |
+| **Table › Global tables** | Replicas with add and delete through `UpdateTable` replica updates. |
+| **Table › Backups** | Create, describe, list, delete and restore a backup, and restore to a point in time. |
+| **Table › Exports and streams** | Export to S3 with details, enable or disable the DynamoDB stream, and the Kinesis streaming destinations (enable, update precision, disable). |
+| **Table › Permissions** | Read, save and delete the resource-based policy. |
+| **Explore items** | The same item explorer as a top-level page with a table picker. |
+| **PartiQL editor** | Run PartiQL statements, batches and transactions against a chosen table. |
+| **Backups** | Every backup in the account, with create, describe, restore, delete and point-in-time restore. |
+| **Exports to S3** | Every export job, with export creation and details. |
+| **Imports from S3** | Every import job, with import creation and details. |
+| **Settings** | Service endpoints, account limits and Contributor Insights summaries. |
+| **Integrations** | The ElastiCache integration view (reads the cache clusters when the control plane offers them) and an honest note that DAX and zero-ETL integrations are not offered. |
 
 Item forms take a flat JSON object: strings, numbers and booleans become `S`, `N` and
-`BOOL`, and a query matches the key attributes it names.
-[DynamoDB coverage](../reference/dynamodb-coverage.md) records the 18 operations the
-console reaches and the nine it does not — the Kinesis streaming destinations,
-`UpdateTable`, `DescribeEndpoints`, and the batch-read and transaction calls.
+`BOOL`. Batch and transaction forms take DynamoDB's typed JSON, and the PartiQL editor
+accepts parameters in the same typed form.
+[DynamoDB coverage](../reference/dynamodb-coverage.md) records all 27 advertised
+operations the console reaches plus the 23 emulator handlers beyond that row.
 
 ### Lambda
 
-Lambda has a **Functions** list, a window for each function and the layer catalogue.
+Lambda is laid out as AWS's console: a **Functions** dashboard with account
+resources, a **Create function** page, one window per function with the AWS tabs,
+and the layer catalogue with per-version detail.
 
 | Page | What it is |
 | --- | --- |
-| **Functions** | Every function `ListFunctions` answers, with its runtime and state. Select one and use **Actions › Delete function**, typing the function name to confirm. |
-| **Function › Configuration** | General configuration, the code repository and location, the attached code-signing configuration, reserved concurrency, the function URL and the resource-based policy. |
-| **Function › Versions** | Published versions, with a publish action. |
-| **Function › Aliases** | Named aliases pointing at a published version or `$LATEST`. |
-| **Function › Triggers** | Event source mappings from SQS, Kinesis or DynamoDB Streams. |
-| **Function › Tags** | Add and remove resource tags. |
-| **Function › Test** | Invoke the function with an event JSON payload and read the response. |
-| **Layers** | The layer catalogue and each layer's versions, with a zip-upload form to publish a layer version. |
+| **Functions** | The function list with description, package type, runtime and state, plus **Resources for the region** from `GetAccountSettings`. Search, select a row and use **Actions** (View details, Test, Copy ARN, Delete function), or **Create function**. |
+| **Create function** | Author from scratch with a runtime, architecture, handler and zip upload, or a container image URI. Advanced settings cover description, memory, timeout, environment and durable execution. |
+| **Function › Code** | Code properties (package size, SHA-256, storage mode, S3 or image location), **Update code** with a zip or image and optional publish, runtime settings edit, and the attached layers with an edit form. |
+| **Function › Test** | Event name, saved events, JSON payload, invocation type (synchronous, asynchronous or response stream via `InvokeWithResponseStream`), and the response. |
+| **Function › Monitor** | CloudWatch metrics through the monitoring service when it answers (graceful empty state otherwise), CloudWatch Logs link, placeholders for the unmodelled X-Ray service map, and a **Durable executions** panel with list, view, history, state, checkpoint, stop and the three callbacks. |
+| **Function › Configuration** | The AWS sub-navigation: General configuration, Triggers, Permissions, Destinations, Function URL, Environment variables, Tags, VPC, RDS databases, Monitoring and operations tools, Concurrency and recursion detection, Asynchronous invocation, Code signing, File systems and State machines. |
+| **Function › Aliases** | Create, edit (reading `GetAlias`) and delete aliases; the edit form can move an alias between versions. |
+| **Function › Versions** | Publish new versions and delete a published version (`DeleteFunction` with `Qualifier`); aliases pointing at a version are shown against it. |
+| **Layers** | The layer catalogue, **Publish layer version** with a zip upload, and **Find a layer version by ARN** (`GetLayerVersionByArn`). |
+| **Layer** | One layer's versions, each version's details, permissions (list, add and remove) and delete. |
 
-[Lambda coverage](../reference/lambda-coverage.md) records the advertised operations
-and which of them the console reaches.
+Every advertised Lambda operation has a console action and a page path; the
+emulator's extra operations (account settings, resource-policy CRUD, code-signing
+attach/detach, recursion config, provisioned concurrency and response-stream
+invocation) are exposed too. The places the emulator has no backing for — RDS
+database connections, file systems, state machines, X-Ray segments — render
+honest empty states rather than forms that cannot work.
+[Lambda coverage](../reference/lambda-coverage.md) records the advertised operations,
+the extra operations and the GUI and CLI journey statuses.
 
 ### CloudWatch Logs
 
@@ -271,6 +299,43 @@ CloudWatch Logs lists log groups and opens each on its streams and events.
 [CloudWatch Logs coverage](../reference/logs-coverage.md) records the advertised
 operations and which of them the console reaches.
 
+### CloudWatch Metrics
+
+CloudWatch Metrics has a metrics explorer, an alarms section for metric and
+composite alarms, and dashboards.
+
+| Page | What it is |
+| --- | --- |
+| **Metrics** | Discover metrics with `ListMetrics`, query a series with `GetMetricData` or `GetMetricStatistics`, find alarms for a metric, and publish a datum with `PutMetricData`. |
+| **Alarms** | Metric and composite alarms with create, history, set state, enable or disable actions, tags and delete. |
+| **Dashboards** | List, view, create, edit and delete dashboards; the body is JSON. |
+
+[CloudWatch Metrics coverage](../reference/cloudwatch-metrics-coverage.md) records
+the advertised operations and which of them the console reaches.
+
+### ElastiCache
+
+ElastiCache has a **Caches** list, a **Create cache** wizard, replication groups,
+serverless caches and the supporting groups, users, snapshots and events. The
+create wizard chooses Valkey, Redis OSS or Memcached, serverless or a node-based
+cluster, and Easy create or a cluster cache; it also creates a subnet group inline.
+Restore from backup, DynamoDB caching, detailed monitoring and serverless snapshots
+are disabled or omitted where the emulator cannot back them.
+
+| Page | What it is |
+| --- | --- |
+| **Caches** | Every cache cluster `DescribeCacheClusters` answers, with reboot, delete and ARN copy. |
+| **Create cache** | Engine and deployment option, name, engine version, node type, shards, replicas, subnet group, security, backup and usage limits, tags. |
+| **Cache › Details / Tags / Snapshots** | Configuration, modify, reboot, delete, resource tags and snapshots created from the cluster. |
+| **Replication groups** | Replication groups with create, modify, increase/decrease replica count, tags and delete. |
+| **Serverless caches** | Serverless caches with modify, tags and delete. |
+| **Subnet groups** | Create, modify and delete subnet groups using subnet IDs that exist in EC2. |
+| **Parameter groups** | Create, modify or reset parameters, view `DescribeCacheParameters` and tags, delete. |
+| **Users and user groups** | ACL users and groups with authentication-mode and membership changes. |
+| **Snapshots and Events** | Snapshot create/delete and `DescribeEvents` with a source filter. |
+
+[ElastiCache coverage](../reference/elasticache-coverage.md) records all 41 advertised
+operations and which of them the console reaches.
 ## Where the console is deliberately plain
 
 A page never invents a control the backend cannot carry. Directory buckets,

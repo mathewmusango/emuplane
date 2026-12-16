@@ -7,19 +7,26 @@
   "console_service": "lambda",
   "intro": [
     "Every Lambda operation the emulator advertises, and what Emuplane does with it.",
-    "The console lists, inspects, invokes and deletes functions, and carries the",
-    "lifecycle around them: configuration, versions and aliases, concurrency,",
-    "function URLs, resource policy, tags, layers, event source mappings and the",
-    "code-signing read. UpdateFunctionCode and UpdateFunctionConfiguration stay",
-    "wire-only because a package upload is not a console form, and durable",
-    "executions are reachable over the wire and exercised by the API tests.",
+    "The console lists functions with account-level quotas, creates functions from a",
+    "zip package or a container image, edits code and configuration, invokes",
+    "synchronously, asynchronously or with a response stream, and renders the AWS",
+    "function tabs — Code, Test, Monitor, Configuration, Aliases and Versions —",
+    "with the Configuration sub-navigation from General configuration through",
+    "State machines. Triggers, permissions, destinations, function URLs,",
+    "environment variables, tags, VPC, monitoring, concurrency and recursion,",
+    "asynchronous invocation and code signing are all editable where the emulator",
+    "backs them; RDS database connections, file systems and state machines render",
+    "honest empty states and are listed under limitations. Layers have their own",
+    "catalogue, version detail, ARN lookup, permissions and delete. Durable",
+    "executions are listed and operated from the Monitor tab.",
     "",
-    "The emulator also implements `GetFunctionCodeSigningConfig`, which its README",
-    "row does not advertise: the console reads it for the Configuration tab's",
-    "code-signing value, `get-code-signing-config` is an extra console action, and",
-    "`tests/control/test_lambda_console.py` covers it; the row below the table names",
-    "it without inflating the advertised-operation counts. The emulator has no",
-    "runtime-management configuration operation, so the console offers none."
+    "All 57 advertised operations have a console action and a GUI path. The emulator",
+    "also answers operations its README row omits — account settings, the 2026-07-09",
+    "resource policy CRUD, code-signing attach and detach, recursion config,",
+    "provisioned concurrency and InvokeWithResponseStream — and each is exposed as a",
+    "console action and documented below without inflating the advertised counts.",
+    "The Monitor tab's CloudWatch metrics use the monitoring service when it answers",
+    "and show an empty state when it does not."
   ],
   "action_operations": {
     "list-functions": [
@@ -28,14 +35,14 @@
     "get-function": [
       "GetFunction"
     ],
+    "get-configuration": [
+      "GetFunctionConfiguration"
+    ],
     "invoke-function": [
       "Invoke"
     ],
     "delete-function": [
       "DeleteFunction"
-    ],
-    "get-configuration": [
-      "GetFunctionConfiguration"
     ],
     "list-versions": [
       "ListVersionsByFunction"
@@ -48,6 +55,9 @@
     ],
     "create-alias": [
       "CreateAlias"
+    ],
+    "get-alias": [
+      "GetAlias"
     ],
     "update-alias": [
       "UpdateAlias"
@@ -76,6 +86,9 @@
     "delete-function-url": [
       "DeleteFunctionUrlConfig"
     ],
+    "list-function-urls": [
+      "ListFunctionUrlConfigs"
+    ],
     "get-policy": [
       "GetPolicy"
     ],
@@ -100,6 +113,12 @@
     "create-event-source-mapping": [
       "CreateEventSourceMapping"
     ],
+    "get-event-source-mapping": [
+      "GetEventSourceMapping"
+    ],
+    "update-event-source-mapping": [
+      "UpdateEventSourceMapping"
+    ],
     "delete-event-source-mapping": [
       "DeleteEventSourceMapping"
     ],
@@ -112,139 +131,327 @@
     "publish-layer-version": [
       "PublishLayerVersion"
     ],
+    "get-layer-version": [
+      "GetLayerVersion"
+    ],
+    "get-layer-version-by-arn": [
+      "GetLayerVersionByArn"
+    ],
+    "delete-layer-version": [
+      "DeleteLayerVersion"
+    ],
+    "add-layer-version-permission": [
+      "AddLayerVersionPermission"
+    ],
+    "remove-layer-version-permission": [
+      "RemoveLayerVersionPermission"
+    ],
+    "get-layer-version-policy": [
+      "GetLayerVersionPolicy"
+    ],
+    "create-function": [
+      "CreateFunction"
+    ],
+    "update-function-code": [
+      "UpdateFunctionCode"
+    ],
+    "update-function-configuration": [
+      "UpdateFunctionConfiguration"
+    ],
+    "put-event-invoke-config": [
+      "PutFunctionEventInvokeConfig"
+    ],
+    "get-event-invoke-config": [
+      "GetFunctionEventInvokeConfig"
+    ],
+    "update-event-invoke-config": [
+      "UpdateFunctionEventInvokeConfig"
+    ],
+    "delete-event-invoke-config": [
+      "DeleteFunctionEventInvokeConfig"
+    ],
+    "list-event-invoke-configs": [
+      "ListFunctionEventInvokeConfigs"
+    ],
+    "checkpoint-durable-execution": [
+      "CheckpointDurableExecution"
+    ],
+    "get-durable-execution": [
+      "GetDurableExecution"
+    ],
+    "get-durable-execution-state": [
+      "GetDurableExecutionState"
+    ],
+    "get-durable-execution-history": [
+      "GetDurableExecutionHistory"
+    ],
+    "list-durable-executions": [
+      "ListDurableExecutionsByFunction"
+    ],
+    "stop-durable-execution": [
+      "StopDurableExecution"
+    ],
+    "send-durable-callback-success": [
+      "SendDurableExecutionCallbackSuccess"
+    ],
+    "send-durable-callback-failure": [
+      "SendDurableExecutionCallbackFailure"
+    ],
+    "send-durable-callback-heartbeat": [
+      "SendDurableExecutionCallbackHeartbeat"
+    ],
+    "get-account-settings": [
+      "GetAccountSettings"
+    ],
+    "get-resource-policy": [
+      "GetResourcePolicy"
+    ],
+    "put-resource-policy": [
+      "PutResourcePolicy"
+    ],
+    "delete-resource-policy": [
+      "DeleteResourcePolicy"
+    ],
     "get-code-signing-config": [
       "GetFunctionCodeSigningConfig"
+    ],
+    "put-code-signing-config": [
+      "PutFunctionCodeSigningConfig"
+    ],
+    "delete-code-signing-config": [
+      "DeleteFunctionCodeSigningConfig"
+    ],
+    "get-recursion-config": [
+      "GetFunctionRecursionConfig"
+    ],
+    "put-recursion-config": [
+      "PutFunctionRecursionConfig"
+    ],
+    "get-provisioned-concurrency": [
+      "GetProvisionedConcurrencyConfig"
+    ],
+    "put-provisioned-concurrency": [
+      "PutProvisionedConcurrencyConfig"
+    ],
+    "delete-provisioned-concurrency": [
+      "DeleteProvisionedConcurrencyConfig"
+    ],
+    "invoke-with-response-stream": [
+      "InvokeWithResponseStream"
     ]
   },
   "gui": {
     "ListFunctions": "Lambda page › Functions",
-    "GetFunction": "Lambda page › Function › Configuration",
-    "Invoke": "Lambda page › Function › Test",
+    "CreateFunction": "Lambda page › Create function",
     "DeleteFunction": "Lambda page › Functions › Actions › Delete function",
+    "GetFunction": "Lambda page › Function › Overview",
     "GetFunctionConfiguration": "Lambda page › Function › Configuration",
+    "Invoke": "Lambda page › Function › Test",
+    "UpdateFunctionCode": "Lambda page › Function › Code › Update code",
+    "UpdateFunctionConfiguration": "Lambda page › Function › Configuration › General configuration › Edit",
+    "AddPermission": "Lambda page › Function › Configuration › Permissions › Add permission",
+    "RemovePermission": "Lambda page › Function › Configuration › Permissions › Remove statement",
+    "GetPolicy": "Lambda page › Function › Configuration › Permissions",
     "ListVersionsByFunction": "Lambda page › Function › Versions",
-    "PublishVersion": "Lambda page › Function › Versions › Publish version",
-    "ListAliases": "Lambda page › Function › Aliases",
+    "PublishVersion": "Lambda page › Function › Versions › Publish new version",
     "CreateAlias": "Lambda page › Function › Aliases › Create alias",
-    "UpdateAlias": "Lambda page › Function › Aliases › Edit",
+    "GetAlias": "Lambda page › Function › Aliases › Edit",
+    "UpdateAlias": "Lambda page › Function › Aliases › Edit › Save",
     "DeleteAlias": "Lambda page › Function › Aliases › Delete",
-    "GetFunctionConcurrency": "Lambda page › Function › Configuration",
-    "PutFunctionConcurrency": "Lambda page › Function › Configuration › Set concurrency",
-    "DeleteFunctionConcurrency": "Lambda page › Function › Configuration › Remove concurrency",
-    "GetFunctionUrlConfig": "Lambda page › Function › Configuration",
-    "CreateFunctionUrlConfig": "Lambda page › Function › Configuration › Create function URL",
-    "UpdateFunctionUrlConfig": "Lambda page › Function › Configuration › Edit function URL",
-    "DeleteFunctionUrlConfig": "Lambda page › Function › Configuration › Delete function URL",
-    "GetPolicy": "Lambda page › Function › Configuration",
-    "AddPermission": "Lambda page › Function › Configuration › Add permission",
-    "RemovePermission": "Lambda page › Function › Configuration › Remove statement",
-    "ListTags": "Lambda page › Function › Tags",
-    "TagResource": "Lambda page › Function › Tags › Add tag",
-    "UntagResource": "Lambda page › Function › Tags › Remove",
-    "ListEventSourceMappings": "Lambda page › Function › Triggers",
-    "CreateEventSourceMapping": "Lambda page › Function › Triggers › Add trigger",
-    "DeleteEventSourceMapping": "Lambda page › Function › Triggers › Delete",
+    "ListAliases": "Lambda page › Function › Aliases",
+    "TagResource": "Lambda page › Function › Configuration › Tags › Add tag",
+    "UntagResource": "Lambda page › Function › Configuration › Tags › Remove",
+    "ListTags": "Lambda page › Function › Configuration › Tags",
+    "CreateEventSourceMapping": "Lambda page › Function › Configuration › Triggers › Add trigger",
+    "DeleteEventSourceMapping": "Lambda page › Function › Configuration › Triggers › Delete",
+    "GetEventSourceMapping": "Lambda page › Function › Configuration › Triggers › Details",
+    "ListEventSourceMappings": "Lambda page › Function › Configuration › Triggers",
+    "UpdateEventSourceMapping": "Lambda page › Function › Configuration › Triggers › Edit",
+    "CreateFunctionUrlConfig": "Lambda page › Function › Configuration › Function URL › Create function URL",
+    "GetFunctionUrlConfig": "Lambda page › Function › Configuration › Function URL",
+    "UpdateFunctionUrlConfig": "Lambda page › Function › Configuration › Function URL › Edit",
+    "DeleteFunctionUrlConfig": "Lambda page › Function › Configuration › Function URL › Delete",
+    "ListFunctionUrlConfigs": "Lambda page › Function › Configuration › Function URL › Function URL configurations",
+    "PutFunctionConcurrency": "Lambda page › Function › Configuration › Concurrency and recursion detection › Edit",
+    "GetFunctionConcurrency": "Lambda page › Function › Configuration › Concurrency and recursion detection",
+    "DeleteFunctionConcurrency": "Lambda page › Function › Configuration › Concurrency and recursion detection › Remove",
+    "PutFunctionEventInvokeConfig": "Lambda page › Function › Configuration › Destinations › Add destination",
+    "GetFunctionEventInvokeConfig": "Lambda page › Function › Configuration › Asynchronous invocation",
+    "UpdateFunctionEventInvokeConfig": "Lambda page › Function › Configuration › Asynchronous invocation › Edit",
+    "DeleteFunctionEventInvokeConfig": "Lambda page › Function › Configuration › Asynchronous invocation › Delete",
+    "ListFunctionEventInvokeConfigs": "Lambda page › Function › Configuration › Asynchronous invocation › Configurations across qualifiers",
+    "PublishLayerVersion": "Lambda page › Layers › Publish layer version",
+    "GetLayerVersion": "Lambda page › Layers › Layer › Layer version details",
+    "GetLayerVersionByArn": "Lambda page › Layers › Find a layer version by ARN",
+    "ListLayerVersions": "Lambda page › Layers › Layer",
+    "DeleteLayerVersion": "Lambda page › Layers › Layer › Delete version",
     "ListLayers": "Lambda page › Layers",
-    "ListLayerVersions": "Lambda page › Layers › Layer versions",
-    "PublishLayerVersion": "Lambda page › Layers › Publish layer version"
+    "AddLayerVersionPermission": "Lambda page › Layers › Layer › Permissions › Add permission",
+    "RemoveLayerVersionPermission": "Lambda page › Layers › Layer › Permissions › Remove",
+    "GetLayerVersionPolicy": "Lambda page › Layers › Layer › Permissions",
+    "CheckpointDurableExecution": "Lambda page › Function › Monitor › Durable executions › Checkpoint",
+    "GetDurableExecution": "Lambda page › Function › Monitor › Durable executions › View",
+    "GetDurableExecutionState": "Lambda page › Function › Monitor › Durable executions › Execution state",
+    "GetDurableExecutionHistory": "Lambda page › Function › Monitor › Durable executions › View history",
+    "ListDurableExecutionsByFunction": "Lambda page › Function › Monitor › Durable executions",
+    "StopDurableExecution": "Lambda page › Function › Monitor › Durable executions › Stop",
+    "SendDurableExecutionCallbackSuccess": "Lambda page › Function › Monitor › Durable executions › Send callback success",
+    "SendDurableExecutionCallbackFailure": "Lambda page › Function › Monitor › Durable executions › Send callback failure",
+    "SendDurableExecutionCallbackHeartbeat": "Lambda page › Function › Monitor › Durable executions › Send callback heartbeat"
   },
   "extra_actions": [
-    "get-code-signing-config"
+    "get-account-settings",
+    "get-code-signing-config",
+    "put-code-signing-config",
+    "delete-code-signing-config",
+    "get-resource-policy",
+    "put-resource-policy",
+    "delete-resource-policy",
+    "get-recursion-config",
+    "put-recursion-config",
+    "get-provisioned-concurrency",
+    "put-provisioned-concurrency",
+    "delete-provisioned-concurrency",
+    "invoke-with-response-stream"
   ],
   "extra_operations": [
     {
+      "name": "GetAccountSettings",
+      "action": "get-account-settings",
+      "gui": "Lambda page › Functions › Resources",
+      "test": "tests/control/test_lambda_console.py"
+    },
+    {
       "name": "GetFunctionCodeSigningConfig",
       "action": "get-code-signing-config",
-      "gui": "Lambda page › Function › Configuration",
+      "gui": "Lambda page › Function › Configuration › Code signing",
+      "test": "tests/control/test_lambda_console.py"
+    },
+    {
+      "name": "PutFunctionCodeSigningConfig",
+      "action": "put-code-signing-config",
+      "gui": "Lambda page › Function › Configuration › Code signing › Edit",
+      "test": "tests/control/test_lambda_console.py"
+    },
+    {
+      "name": "DeleteFunctionCodeSigningConfig",
+      "action": "delete-code-signing-config",
+      "gui": "Lambda page › Function › Configuration › Code signing › Detach",
+      "test": "tests/control/test_lambda_console.py"
+    },
+    {
+      "name": "GetResourcePolicy",
+      "action": "get-resource-policy",
+      "gui": "Lambda page › Function › Configuration › Permissions",
+      "test": "tests/control/test_lambda_console.py"
+    },
+    {
+      "name": "PutResourcePolicy",
+      "action": "put-resource-policy",
+      "gui": "Lambda page › Function › Configuration › Permissions › Edit policy",
+      "test": "tests/control/test_lambda_console.py"
+    },
+    {
+      "name": "DeleteResourcePolicy",
+      "action": "delete-resource-policy",
+      "gui": "Lambda page › Function › Configuration › Permissions › Delete policy",
+      "test": "tests/control/test_lambda_console.py"
+    },
+    {
+      "name": "GetFunctionRecursionConfig",
+      "action": "get-recursion-config",
+      "gui": "Lambda page › Function › Configuration › Concurrency and recursion detection",
+      "test": "tests/control/test_lambda_console.py"
+    },
+    {
+      "name": "PutFunctionRecursionConfig",
+      "action": "put-recursion-config",
+      "gui": "Lambda page › Function › Configuration › Concurrency and recursion detection › Edit",
+      "test": "tests/control/test_lambda_console.py"
+    },
+    {
+      "name": "GetProvisionedConcurrencyConfig",
+      "action": "get-provisioned-concurrency",
+      "gui": "Lambda page › Function › Configuration › Concurrency and recursion detection",
+      "test": "tests/control/test_lambda_console.py"
+    },
+    {
+      "name": "PutProvisionedConcurrencyConfig",
+      "action": "put-provisioned-concurrency",
+      "gui": "Lambda page › Function › Configuration › Concurrency and recursion detection › Add configuration",
+      "test": "tests/control/test_lambda_console.py"
+    },
+    {
+      "name": "DeleteProvisionedConcurrencyConfig",
+      "action": "delete-provisioned-concurrency",
+      "gui": "Lambda page › Function › Configuration › Concurrency and recursion detection › Remove",
+      "test": "tests/control/test_lambda_console.py"
+    },
+    {
+      "name": "InvokeWithResponseStream",
+      "action": "invoke-with-response-stream",
+      "gui": "Lambda page › Function › Test › Response stream",
       "test": "tests/control/test_lambda_console.py"
     }
   ],
-  "not_console": {
-    "CreateFunction": "not a console action",
-    "UpdateFunctionCode": "not a console action",
-    "UpdateFunctionConfiguration": "not a console action",
-    "GetAlias": "not a console action",
-    "GetEventSourceMapping": "not a console action",
-    "UpdateEventSourceMapping": "not a console action",
-    "ListFunctionUrlConfigs": "not a console action",
-    "PutFunctionEventInvokeConfig": "not a console action",
-    "GetFunctionEventInvokeConfig": "not a console action",
-    "DeleteFunctionEventInvokeConfig": "not a console action",
-    "GetLayerVersion": "not a console action",
-    "GetLayerVersionByArn": "not a console action",
-    "DeleteLayerVersion": "not a console action",
-    "AddLayerVersionPermission": "not a console action",
-    "RemoveLayerVersionPermission": "not a console action",
-    "GetLayerVersionPolicy": "not a console action",
-    "CheckpointDurableExecution": "not a console action",
-    "GetDurableExecution": "not a console action",
-    "GetDurableExecutionState": "not a console action",
-    "GetDurableExecutionHistory": "not a console action",
-    "ListDurableExecutionsByFunction": "not a console action",
-    "StopDurableExecution": "not a console action",
-    "SendDurableExecutionCallbackSuccess": "not a console action",
-    "SendDurableExecutionCallbackFailure": "not a console action",
-    "SendDurableExecutionCallbackHeartbeat": "not a console action",
-    "ListFunctionEventInvokeConfigs": "not a console action",
-    "UpdateFunctionEventInvokeConfig": "not a console action"
-  },
+  "not_console": {},
   "covered": {
-    "CreateFunction": "tests/control/test_lambda_operations.py",
-    "DeleteFunction": "tests/control/test_lambda_operations.py",
-    "GetFunction": "tests/control/test_lambda_operations.py",
-    "GetFunctionConfiguration": "tests/control/test_lambda_operations.py",
-    "ListFunctions": "tests/control/test_lambda_operations.py",
-    "Invoke": "tests/control/test_lambda_operations.py",
-    "UpdateFunctionCode": "tests/control/test_lambda_operations.py",
-    "UpdateFunctionConfiguration": "tests/control/test_lambda_operations.py",
-    "AddPermission": "tests/control/test_lambda_operations.py",
-    "RemovePermission": "tests/control/test_lambda_operations.py",
-    "GetPolicy": "tests/control/test_lambda_operations.py",
-    "ListVersionsByFunction": "tests/control/test_lambda_operations.py",
-    "PublishVersion": "tests/control/test_lambda_operations.py",
-    "CreateAlias": "tests/control/test_lambda_operations.py",
-    "GetAlias": "tests/control/test_lambda_operations.py",
-    "UpdateAlias": "tests/control/test_lambda_operations.py",
-    "DeleteAlias": "tests/control/test_lambda_operations.py",
-    "ListAliases": "tests/control/test_lambda_operations.py",
-    "TagResource": "tests/control/test_lambda_operations.py",
-    "UntagResource": "tests/control/test_lambda_operations.py",
-    "ListTags": "tests/control/test_lambda_operations.py",
-    "CreateEventSourceMapping": "tests/control/test_lambda_operations.py",
-    "DeleteEventSourceMapping": "tests/control/test_lambda_operations.py",
-    "GetEventSourceMapping": "tests/control/test_lambda_operations.py",
-    "ListEventSourceMappings": "tests/control/test_lambda_operations.py",
-    "UpdateEventSourceMapping": "tests/control/test_lambda_operations.py",
-    "CreateFunctionUrlConfig": "tests/control/test_lambda_operations.py",
-    "GetFunctionUrlConfig": "tests/control/test_lambda_operations.py",
-    "UpdateFunctionUrlConfig": "tests/control/test_lambda_operations.py",
-    "DeleteFunctionUrlConfig": "tests/control/test_lambda_operations.py",
-    "ListFunctionUrlConfigs": "tests/control/test_lambda_operations.py",
-    "PutFunctionConcurrency": "tests/control/test_lambda_operations.py",
-    "GetFunctionConcurrency": "tests/control/test_lambda_operations.py",
-    "DeleteFunctionConcurrency": "tests/control/test_lambda_operations.py",
-    "PutFunctionEventInvokeConfig": "tests/control/test_lambda_operations.py",
-    "GetFunctionEventInvokeConfig": "tests/control/test_lambda_operations.py",
-    "DeleteFunctionEventInvokeConfig": "tests/control/test_lambda_operations.py",
-    "PublishLayerVersion": "tests/control/test_lambda_operations.py",
-    "GetLayerVersion": "tests/control/test_lambda_operations.py",
-    "GetLayerVersionByArn": "tests/control/test_lambda_operations.py",
-    "ListLayerVersions": "tests/control/test_lambda_operations.py",
-    "DeleteLayerVersion": "tests/control/test_lambda_operations.py",
-    "ListLayers": "tests/control/test_lambda_operations.py",
-    "AddLayerVersionPermission": "tests/control/test_lambda_operations.py",
-    "RemoveLayerVersionPermission": "tests/control/test_lambda_operations.py",
-    "GetLayerVersionPolicy": "tests/control/test_lambda_operations.py",
-    "CheckpointDurableExecution": "tests/control/test_lambda_operations.py",
-    "GetDurableExecution": "tests/control/test_lambda_operations.py",
-    "GetDurableExecutionState": "tests/control/test_lambda_operations.py",
-    "GetDurableExecutionHistory": "tests/control/test_lambda_operations.py",
-    "ListDurableExecutionsByFunction": "tests/control/test_lambda_operations.py",
-    "StopDurableExecution": "tests/control/test_lambda_operations.py",
-    "SendDurableExecutionCallbackSuccess": "tests/control/test_lambda_operations.py",
-    "SendDurableExecutionCallbackFailure": "tests/control/test_lambda_operations.py",
-    "SendDurableExecutionCallbackHeartbeat": "tests/control/test_lambda_operations.py",
-    "ListFunctionEventInvokeConfigs": "tests/control/test_lambda_operations.py",
-    "UpdateFunctionEventInvokeConfig": "tests/control/test_lambda_operations.py"
+    "CreateFunction": "tests/control/test_lambda_console.py",
+    "DeleteFunction": "tests/control/test_lambda_console.py",
+    "GetFunction": "tests/control/test_lambda_console.py",
+    "GetFunctionConfiguration": "tests/control/test_lambda_console.py",
+    "ListFunctions": "tests/control/test_lambda_console.py",
+    "Invoke": "tests/control/test_lambda_console.py",
+    "UpdateFunctionCode": "tests/control/test_lambda_console.py",
+    "UpdateFunctionConfiguration": "tests/control/test_lambda_console.py",
+    "AddPermission": "tests/control/test_lambda_console.py",
+    "RemovePermission": "tests/control/test_lambda_console.py",
+    "GetPolicy": "tests/control/test_lambda_console.py",
+    "ListVersionsByFunction": "tests/control/test_lambda_console.py",
+    "PublishVersion": "tests/control/test_lambda_console.py",
+    "CreateAlias": "tests/control/test_lambda_console.py",
+    "GetAlias": "tests/control/test_lambda_console.py",
+    "UpdateAlias": "tests/control/test_lambda_console.py",
+    "DeleteAlias": "tests/control/test_lambda_console.py",
+    "ListAliases": "tests/control/test_lambda_console.py",
+    "TagResource": "tests/control/test_lambda_console.py",
+    "UntagResource": "tests/control/test_lambda_console.py",
+    "ListTags": "tests/control/test_lambda_console.py",
+    "CreateEventSourceMapping": "tests/control/test_lambda_console.py",
+    "DeleteEventSourceMapping": "tests/control/test_lambda_console.py",
+    "GetEventSourceMapping": "tests/control/test_lambda_console.py",
+    "ListEventSourceMappings": "tests/control/test_lambda_console.py",
+    "UpdateEventSourceMapping": "tests/control/test_lambda_console.py",
+    "CreateFunctionUrlConfig": "tests/control/test_lambda_console.py",
+    "GetFunctionUrlConfig": "tests/control/test_lambda_console.py",
+    "UpdateFunctionUrlConfig": "tests/control/test_lambda_console.py",
+    "DeleteFunctionUrlConfig": "tests/control/test_lambda_console.py",
+    "ListFunctionUrlConfigs": "tests/control/test_lambda_console.py",
+    "PutFunctionConcurrency": "tests/control/test_lambda_console.py",
+    "GetFunctionConcurrency": "tests/control/test_lambda_console.py",
+    "DeleteFunctionConcurrency": "tests/control/test_lambda_console.py",
+    "PutFunctionEventInvokeConfig": "tests/control/test_lambda_console.py",
+    "GetFunctionEventInvokeConfig": "tests/control/test_lambda_console.py",
+    "UpdateFunctionEventInvokeConfig": "tests/control/test_lambda_console.py",
+    "DeleteFunctionEventInvokeConfig": "tests/control/test_lambda_console.py",
+    "ListFunctionEventInvokeConfigs": "tests/control/test_lambda_console.py",
+    "PublishLayerVersion": "tests/control/test_lambda_console.py",
+    "GetLayerVersion": "tests/control/test_lambda_console.py",
+    "GetLayerVersionByArn": "tests/control/test_lambda_console.py",
+    "ListLayerVersions": "tests/control/test_lambda_console.py",
+    "DeleteLayerVersion": "tests/control/test_lambda_console.py",
+    "ListLayers": "tests/control/test_lambda_console.py",
+    "AddLayerVersionPermission": "tests/control/test_lambda_console.py",
+    "RemoveLayerVersionPermission": "tests/control/test_lambda_console.py",
+    "GetLayerVersionPolicy": "tests/control/test_lambda_console.py",
+    "CheckpointDurableExecution": "tests/control/test_lambda_console.py",
+    "GetDurableExecution": "tests/control/test_lambda_console.py",
+    "GetDurableExecutionState": "tests/control/test_lambda_console.py",
+    "GetDurableExecutionHistory": "tests/control/test_lambda_console.py",
+    "ListDurableExecutionsByFunction": "tests/control/test_lambda_console.py",
+    "StopDurableExecution": "tests/control/test_lambda_console.py",
+    "SendDurableExecutionCallbackSuccess": "tests/control/test_lambda_console.py",
+    "SendDurableExecutionCallbackFailure": "tests/control/test_lambda_console.py",
+    "SendDurableExecutionCallbackHeartbeat": "tests/control/test_lambda_console.py"
   }
 }
