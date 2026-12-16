@@ -2452,6 +2452,203 @@ def _search_vectors(params):
     return body
 
 
+def _ecr_text(params, name):
+    return str(params.get(name) or "").strip()
+
+
+def _ecr_ptc_params(params, updating=False):
+    body = {}
+    for name in (
+        "ecrRepositoryPrefix",
+        "upstreamRegistryUrl",
+        "upstreamRegistry",
+        "credentialArn",
+        "customRoleArn",
+        "upstreamRepositoryPrefix",
+    ):
+        value = _ecr_text(params, name)
+        if value:
+            body[name] = value
+    return body
+
+
+def _ecr_rct_params(params, updating=False):
+    body = {"prefix": params["prefix"]}
+    applied = [
+        part.strip().upper()
+        for part in _ecr_text(params, "appliedFor").split(",")
+        if part.strip()
+    ]
+    if applied or not updating:
+        body["appliedFor"] = applied or ["REPLICATION"]
+    for name in ("description", "repositoryPolicy", "lifecyclePolicy", "customRoleArn"):
+        value = _ecr_text(params, name)
+        if value:
+            body[name] = value
+    mutability = _ecr_text(params, "imageTagMutability").upper()
+    if mutability:
+        body["imageTagMutability"] = mutability
+    encryption = _ecr_text(params, "encryptionType").upper()
+    if encryption:
+        body["encryptionConfiguration"] = {"encryptionType": encryption}
+    return body
+
+
+def _ecr_registry_policy(params):
+    return {"policyText": params["policyText"]}
+
+
+def _rest_child(service, method, path, build=None, quote_params=(), query=(), list_query=(), ok=(200, 201, 204)):
+    """A REST/JSON child API call (S3 Tables, S3 Files): path placeholders are URL-encoded whole."""
+
+    def run(params, account, region, call, rest):
+        values = {
+            name: quote(str(params.get(name, "")), safe="") for name in quote_params
+        }
+        target = path.format(**values)
+        pieces = []
+        for name in query:
+            value = str(params.get(name) or "").strip()
+            if value:
+                pieces.append(f"{quote(name)}={quote(value)}")
+        for name in list_query:
+            for item in str(params.get(name) or "").split(","):
+                if item.strip():
+                    pieces.append(f"{quote(name)}={quote(item.strip())}")
+        if pieces:
+            target = target + ("&" if "?" in target else "?") + "&".join(pieces)
+        payload = build(params) if build else {}
+        body = json.dumps(payload) if payload else ""
+        status, text = rest(service, account, region, method, target, body)
+        return status in ok, status, text
+
+    return run
+
+
+def _s3tables_bucket_body(params):
+    body = {"name": params["name"]}
+    if _ecr_text(params, "encryptionType"):
+        body["encryptionConfiguration"] = {
+            "sseAlgorithm": _ecr_text(params, "encryptionType")
+        }
+    if _ecr_text(params, "storageClass"):
+        body["storageClassConfiguration"] = {
+            "storageClass": _ecr_text(params, "storageClass")
+        }
+    return body
+
+
+def _s3tables_namespace_body(params):
+    return {"namespace": [params["namespace"]]}
+
+
+def _s3tables_table_body(params):
+    body = {"name": params["name"], "format": _ecr_text(params, "format") or "ICEBERG"}
+    return body
+
+
+def _s3tables_encryption_body(params):
+    body = {"encryptionConfiguration": {"sseAlgorithm": params["sseAlgorithm"]}}
+    if _ecr_text(params, "kmsKeyArn"):
+        body["encryptionConfiguration"]["kmsKeyArn"] = params["kmsKeyArn"]
+    return body
+
+
+def _s3tables_storage_body(params):
+    return {"storageClassConfiguration": {"storageClass": params["storageClass"]}}
+
+
+def _s3tables_policy_body(params):
+    return {"resourcePolicy": params["resourcePolicy"]}
+
+
+def _s3tables_maintenance_body(params):
+    value = json.loads(params.get("valueJson") or "{}")
+    return {"value": value}
+
+
+def _s3tables_metadata_body(params):
+    return {
+        "versionToken": params["versionToken"],
+        "metadataLocation": params["metadataLocation"],
+    }
+
+
+def _s3tables_rename_body(params):
+    body = {"newName": params["newName"]}
+    if _ecr_text(params, "newNamespaceName"):
+        body["newNamespaceName"] = params["newNamespaceName"]
+    if _ecr_text(params, "versionToken"):
+        body["versionToken"] = params["versionToken"]
+    return body
+
+
+def _s3tables_tag_body(params):
+    return {
+        "tags": {
+            key.strip(): value.strip()
+            for key, _, value in (
+                pair.partition("=")
+                for pair in str(params.get("tags") or "").split(",")
+                if pair.strip()
+            )
+            if key.strip()
+        }
+    }
+
+
+def _s3files_file_system_body(params):
+    body = {"bucket": params["bucket"], "roleArn": params["roleArn"]}
+    for name in ("prefix", "kmsKeyId", "clientToken"):
+        value = _ecr_text(params, name)
+        if value:
+            body[name] = value
+    name = _ecr_text(params, "name")
+    if name:
+        body["tags"] = [{"key": "Name", "value": name}]
+    return body
+
+
+def _s3files_mount_body(params, updating=False):
+    body = {}
+    for name in ("fileSystemId", "subnetId", "ipv4Address", "ipv6Address"):
+        value = _ecr_text(params, name)
+        if value:
+            body[name] = value
+    groups = _ecr_text(params, "securityGroups")
+    if groups:
+        body["securityGroups"] = [part.strip() for part in groups.split(",") if part.strip()]
+    return body
+
+
+def _s3files_access_point_body(params):
+    body = {"fileSystemId": params["fileSystemId"]}
+    name = _ecr_text(params, "name")
+    if name:
+        body["tags"] = [{"key": "Name", "value": name}]
+    return body
+
+
+def _s3files_policy_body(params):
+    return {"policy": params["policy"]}
+
+
+def _s3files_sync_body(params):
+    return {
+        "expirationDataRules": json.loads(params.get("expirationDataRulesJson") or "[]"),
+        "importDataRules": json.loads(params.get("importDataRulesJson") or "[]"),
+    }
+
+
+def _s3files_tag_body(params):
+    entries = []
+    for pair in str(params.get("tags") or "").split(","):
+        key, _, value = pair.partition("=")
+        if key.strip():
+            entries.append({"key": key.strip(), "value": value.strip()})
+    return {"tags": entries}
+
+
 CATALOGUE: dict[str, dict] = {
     "account": {
         "description": "The account the console is signed in to.",
@@ -6335,6 +6532,927 @@ CATALOGUE: dict[str, dict] = {
                 "params": [],
                 "run": _json(
                     "ecr", "AmazonEC2ContainerRegistry_V20150921.DescribeRegistry"
+                ),
+            },
+            {
+                "id": "get-registry-policy",
+                "label": "Read the registry policy",
+                "cli": "aws ecr get-registry-policy",
+                "params": [],
+                "run": _json(
+                    "ecr", "AmazonEC2ContainerRegistry_V20150921.GetRegistryPolicy"
+                ),
+            },
+            {
+                "id": "put-registry-policy",
+                "label": "Write the registry policy",
+                "cli": "aws ecr put-registry-policy --policy-text <json>",
+                "params": [
+                    field("policyText", "Policy (JSON)", True, kind="textarea",
+                          placeholder='{"Version": "2012-10-17", "Statement": []}'),
+                ],
+                "run": _json(
+                    "ecr", "AmazonEC2ContainerRegistry_V20150921.PutRegistryPolicy",
+                    build=_ecr_registry_policy,
+                ),
+            },
+            {
+                "id": "delete-registry-policy",
+                "label": "Delete the registry policy",
+                "cli": "aws ecr delete-registry-policy",
+                "destructive": True,
+                "params": [],
+                "run": _json(
+                    "ecr", "AmazonEC2ContainerRegistry_V20150921.DeleteRegistryPolicy"
+                ),
+            },
+            {
+                "id": "describe-pull-through-cache-rules",
+                "label": "List pull through cache rules",
+                "cli": "aws ecr describe-pull-through-cache-rules",
+                "params": [
+                    field("ecrRepositoryPrefixes", "Repository prefixes"),
+                    field("maxResults", "Max results", False, kind="number"),
+                    field("nextToken", "Next token"),
+                ],
+                "run": _json(
+                    "ecr", "AmazonEC2ContainerRegistry_V20150921.DescribePullThroughCacheRules",
+                    build=lambda p: {
+                        **(
+                            {"ecrRepositoryPrefixes": [
+                                item.strip()
+                                for item in _ecr_text(p, "ecrRepositoryPrefixes").split(",")
+                                if item.strip()
+                            ]}
+                            if _ecr_text(p, "ecrRepositoryPrefixes")
+                            else {}
+                        ),
+                        **({"maxResults": int(p["maxResults"])} if _ecr_text(p, "maxResults") else {}),
+                        **({"nextToken": _ecr_text(p, "nextToken")} if _ecr_text(p, "nextToken") else {}),
+                    },
+                ),
+            },
+            {
+                "id": "create-pull-through-cache-rule",
+                "label": "Create pull through cache rule",
+                "cli": "aws ecr create-pull-through-cache-rule --ecr-repository-prefix <prefix> --upstream-registry-url <url>",
+                "params": [
+                    field("ecrRepositoryPrefix", "Repository prefix", True, placeholder="docker"),
+                    field("upstreamRegistryUrl", "Upstream registry URL", True, placeholder="registry-1.docker.io"),
+                    field("credentialArn", "Credential ARN (Secrets Manager)"),
+                    field("customRoleArn", "Custom role ARN"),
+                    field("upstreamRepositoryPrefix", "Upstream repository prefix"),
+                ],
+                "run": _json(
+                    "ecr", "AmazonEC2ContainerRegistry_V20150921.CreatePullThroughCacheRule",
+                    build=_ecr_ptc_params,
+                ),
+            },
+            {
+                "id": "update-pull-through-cache-rule",
+                "label": "Update pull through cache rule",
+                "cli": "aws ecr update-pull-through-cache-rule --ecr-repository-prefix <prefix> --credential-arn <arn>",
+                "params": [
+                    field("ecrRepositoryPrefix", "Repository prefix", True),
+                    field("credentialArn", "Credential ARN"),
+                    field("customRoleArn", "Custom role ARN"),
+                ],
+                "run": _json(
+                    "ecr", "AmazonEC2ContainerRegistry_V20150921.UpdatePullThroughCacheRule",
+                    build=lambda p: _ecr_ptc_params(p, updating=True),
+                ),
+            },
+            {
+                "id": "delete-pull-through-cache-rule",
+                "label": "Delete pull through cache rule",
+                "cli": "aws ecr delete-pull-through-cache-rule --ecr-repository-prefix <prefix>",
+                "destructive": True,
+                "params": [field("ecrRepositoryPrefix", "Repository prefix", True)],
+                "run": _json(
+                    "ecr", "AmazonEC2ContainerRegistry_V20150921.DeletePullThroughCacheRule",
+                    build=lambda p: {"ecrRepositoryPrefix": p["ecrRepositoryPrefix"]},
+                ),
+            },
+            {
+                "id": "validate-pull-through-cache-rule",
+                "label": "Validate pull through cache rule",
+                "cli": "aws ecr validate-pull-through-cache-rule --ecr-repository-prefix <prefix>",
+                "params": [field("ecrRepositoryPrefix", "Repository prefix", True)],
+                "run": _json(
+                    "ecr", "AmazonEC2ContainerRegistry_V20150921.ValidatePullThroughCacheRule",
+                    build=lambda p: {"ecrRepositoryPrefix": p["ecrRepositoryPrefix"]},
+                ),
+            },
+            {
+                "id": "describe-repository-creation-templates",
+                "label": "List repository creation templates",
+                "cli": "aws ecr describe-repository-creation-templates",
+                "params": [
+                    field("prefixes", "Prefixes"),
+                    field("maxResults", "Max results", False, kind="number"),
+                    field("nextToken", "Next token"),
+                ],
+                "run": _json(
+                    "ecr", "AmazonEC2ContainerRegistry_V20150921.DescribeRepositoryCreationTemplates",
+                    build=lambda p: {
+                        **({"prefixes": [
+                            item.strip()
+                            for item in _ecr_text(p, "prefixes").split(",")
+                            if item.strip()
+                        ]} if _ecr_text(p, "prefixes") else {}),
+                        **({"maxResults": int(p["maxResults"])} if _ecr_text(p, "maxResults") else {}),
+                        **({"nextToken": _ecr_text(p, "nextToken")} if _ecr_text(p, "nextToken") else {}),
+                    },
+                ),
+            },
+            {
+                "id": "create-repository-creation-template",
+                "label": "Create repository creation template",
+                "cli": "aws ecr create-repository-creation-template --prefix <prefix> --applied-for REPLICATION",
+                "params": [
+                    field("prefix", "Prefix", True, placeholder="team/"),
+                    field("appliedFor", "Applied for", False, default="REPLICATION", placeholder="REPLICATION,PULL_THROUGH_CACHE"),
+                    field("description", "Description"),
+                    field("imageTagMutability", "Tag mutability", False, placeholder="MUTABLE or IMMUTABLE"),
+                    field("encryptionType", "Encryption type", False, placeholder="AES256, KMS or KMS_DSSE"),
+                    field("repositoryPolicy", "Repository policy (JSON)", False, kind="textarea"),
+                    field("lifecyclePolicy", "Lifecycle policy (JSON)", False, kind="textarea"),
+                    field("customRoleArn", "Custom role ARN"),
+                ],
+                "run": _json(
+                    "ecr", "AmazonEC2ContainerRegistry_V20150921.CreateRepositoryCreationTemplate",
+                    build=_ecr_rct_params,
+                ),
+            },
+            {
+                "id": "update-repository-creation-template",
+                "label": "Update repository creation template",
+                "cli": "aws ecr update-repository-creation-template --prefix <prefix> --applied-for REPLICATION",
+                "params": [
+                    field("prefix", "Prefix", True),
+                    field("appliedFor", "Applied for", False, placeholder="REPLICATION,PULL_THROUGH_CACHE"),
+                    field("description", "Description"),
+                    field("imageTagMutability", "Tag mutability"),
+                    field("encryptionType", "Encryption type"),
+                    field("repositoryPolicy", "Repository policy (JSON)", False, kind="textarea"),
+                    field("lifecyclePolicy", "Lifecycle policy (JSON)", False, kind="textarea"),
+                    field("customRoleArn", "Custom role ARN"),
+                ],
+                "run": _json(
+                    "ecr", "AmazonEC2ContainerRegistry_V20150921.UpdateRepositoryCreationTemplate",
+                    build=lambda p: _ecr_rct_params(p, updating=True),
+                ),
+            },
+            {
+                "id": "delete-repository-creation-template",
+                "label": "Delete repository creation template",
+                "cli": "aws ecr delete-repository-creation-template --prefix <prefix>",
+                "destructive": True,
+                "params": [field("prefix", "Prefix", True)],
+                "run": _json(
+                    "ecr", "AmazonEC2ContainerRegistry_V20150921.DeleteRepositoryCreationTemplate",
+                    build=lambda p: {"prefix": p["prefix"]},
+                ),
+            },
+        ],
+    },
+    "s3tables": {
+        "description": "S3 Tables: table buckets, namespaces and Iceberg tables.",
+        "operations": [
+            {
+                "id": "list-table-buckets",
+                "label": "List table buckets",
+                "cli": "aws s3tables list-table-buckets",
+                "params": [],
+                "run": _rest_child("s3tables", "GET", "/buckets"),
+            },
+            {
+                "id": "create-table-bucket",
+                "label": "Create table bucket",
+                "cli": "aws s3tables create-table-bucket --name <name>",
+                "params": [
+                    field("name", "Table bucket name", True),
+                    field("encryptionType", "Encryption algorithm", False, placeholder="AES256 or aws:kms"),
+                    field("storageClass", "Storage class", False, placeholder="STANDARD or INTELLIGENT_TIERING"),
+                ],
+                "run": _rest_child("s3tables", "PUT", "/buckets", build=_s3tables_bucket_body),
+            },
+            {
+                "id": "get-table-bucket",
+                "label": "Read a table bucket",
+                "cli": "aws s3tables get-table-bucket --table-bucket-arn <arn>",
+                "params": [field("tableBucketARN", "Table bucket ARN", True)],
+                "run": _rest_child(
+                    "s3tables", "GET", "/buckets/{tableBucketARN}",
+                    quote_params=("tableBucketARN",),
+                ),
+            },
+            {
+                "id": "delete-table-bucket",
+                "label": "Delete table bucket",
+                "cli": "aws s3tables delete-table-bucket --table-bucket-arn <arn>",
+                "destructive": True,
+                "params": [field("tableBucketARN", "Table bucket ARN", True)],
+                "run": _rest_child(
+                    "s3tables", "DELETE", "/buckets/{tableBucketARN}",
+                    quote_params=("tableBucketARN",),
+                ),
+            },
+            {
+                "id": "create-namespace",
+                "label": "Create namespace",
+                "cli": "aws s3tables create-namespace --table-bucket-arn <arn> --namespace <namespace>",
+                "params": [
+                    field("tableBucketARN", "Table bucket ARN", True),
+                    field("namespace", "Namespace", True),
+                ],
+                "run": _rest_child(
+                    "s3tables", "PUT", "/namespaces/{tableBucketARN}",
+                    quote_params=("tableBucketARN",), build=_s3tables_namespace_body,
+                ),
+            },
+            {
+                "id": "list-namespaces",
+                "label": "List namespaces",
+                "cli": "aws s3tables list-namespaces --table-bucket-arn <arn>",
+                "params": [field("tableBucketARN", "Table bucket ARN", True)],
+                "run": _rest_child(
+                    "s3tables", "GET", "/namespaces/{tableBucketARN}",
+                    quote_params=("tableBucketARN",),
+                ),
+            },
+            {
+                "id": "get-namespace",
+                "label": "Read a namespace",
+                "cli": "aws s3tables get-namespace --table-bucket-arn <arn> --namespace <namespace>",
+                "params": [
+                    field("tableBucketARN", "Table bucket ARN", True),
+                    field("namespace", "Namespace", True),
+                ],
+                "run": _rest_child(
+                    "s3tables", "GET", "/namespaces/{tableBucketARN}/{namespace}",
+                    quote_params=("tableBucketARN", "namespace"),
+                ),
+            },
+            {
+                "id": "delete-namespace",
+                "label": "Delete namespace",
+                "cli": "aws s3tables delete-namespace --table-bucket-arn <arn> --namespace <namespace>",
+                "destructive": True,
+                "params": [
+                    field("tableBucketARN", "Table bucket ARN", True),
+                    field("namespace", "Namespace", True),
+                ],
+                "run": _rest_child(
+                    "s3tables", "DELETE", "/namespaces/{tableBucketARN}/{namespace}",
+                    quote_params=("tableBucketARN", "namespace"),
+                ),
+            },
+            {
+                "id": "create-table",
+                "label": "Create table",
+                "cli": "aws s3tables create-table --table-bucket-arn <arn> --namespace <ns> --name <name>",
+                "params": [
+                    field("tableBucketARN", "Table bucket ARN", True),
+                    field("namespace", "Namespace", True),
+                    field("name", "Table name", True),
+                    field("format", "Format", False, default="ICEBERG"),
+                ],
+                "run": _rest_child(
+                    "s3tables", "PUT", "/tables/{tableBucketARN}/{namespace}",
+                    quote_params=("tableBucketARN", "namespace"), build=_s3tables_table_body,
+                ),
+            },
+            {
+                "id": "list-tables",
+                "label": "List tables",
+                "cli": "aws s3tables list-tables --table-bucket-arn <arn>",
+                "params": [
+                    field("tableBucketARN", "Table bucket ARN", True),
+                    field("namespace", "Namespace"),
+                ],
+                "run": _rest_child(
+                    "s3tables", "GET", "/tables/{tableBucketARN}",
+                    quote_params=("tableBucketARN",), query=("namespace",),
+                ),
+            },
+            {
+                "id": "get-table",
+                "label": "Read a table",
+                "cli": "aws s3tables get-table --table-bucket-arn <arn> --namespace <ns> --name <name>",
+                "params": [
+                    field("tableBucketARN", "Table bucket ARN", True),
+                    field("namespace", "Namespace", True),
+                    field("name", "Table name", True),
+                ],
+                "run": _rest_child(
+                    "s3tables", "GET", "/get-table",
+                    query=("tableBucketARN", "namespace", "name"),
+                ),
+            },
+            {
+                "id": "delete-table",
+                "label": "Delete table",
+                "cli": "aws s3tables delete-table --table-bucket-arn <arn> --namespace <ns> --name <name>",
+                "destructive": True,
+                "params": [
+                    field("tableBucketARN", "Table bucket ARN", True),
+                    field("namespace", "Namespace", True),
+                    field("name", "Table name", True),
+                ],
+                "run": _rest_child(
+                    "s3tables", "DELETE", "/tables/{tableBucketARN}/{namespace}/{name}",
+                    quote_params=("tableBucketARN", "namespace", "name"),
+                ),
+            },
+            {
+                "id": "get-table-metadata-location",
+                "label": "Read metadata location",
+                "cli": "aws s3tables get-table-metadata-location --table-bucket-arn <arn> --namespace <ns> --name <name>",
+                "params": [
+                    field("tableBucketARN", "Table bucket ARN", True),
+                    field("namespace", "Namespace", True),
+                    field("name", "Table name", True),
+                ],
+                "run": _rest_child(
+                    "s3tables", "GET", "/tables/{tableBucketARN}/{namespace}/{name}/metadata-location",
+                    quote_params=("tableBucketARN", "namespace", "name"),
+                ),
+            },
+            {
+                "id": "update-table-metadata-location",
+                "label": "Update metadata location",
+                "cli": "aws s3tables update-table-metadata-location --table-bucket-arn <arn> --namespace <ns> --name <name> --version-token <token> --metadata-location <s3://...>",
+                "params": [
+                    field("tableBucketARN", "Table bucket ARN", True),
+                    field("namespace", "Namespace", True),
+                    field("name", "Table name", True),
+                    field("versionToken", "Version token", True),
+                    field("metadataLocation", "Metadata location", True),
+                ],
+                "run": _rest_child(
+                    "s3tables", "PUT", "/tables/{tableBucketARN}/{namespace}/{name}/metadata-location",
+                    quote_params=("tableBucketARN", "namespace", "name"), build=_s3tables_metadata_body,
+                ),
+            },
+            {
+                "id": "rename-table",
+                "label": "Rename table",
+                "cli": "aws s3tables rename-table --table-bucket-arn <arn> --namespace <ns> --name <name> --new-name <new>",
+                "params": [
+                    field("tableBucketARN", "Table bucket ARN", True),
+                    field("namespace", "Namespace", True),
+                    field("name", "Table name", True),
+                    field("newName", "New table name", True),
+                    field("newNamespaceName", "New namespace"),
+                    field("versionToken", "Version token"),
+                ],
+                "run": _rest_child(
+                    "s3tables", "PUT", "/tables/{tableBucketARN}/{namespace}/{name}/rename",
+                    quote_params=("tableBucketARN", "namespace", "name"), build=_s3tables_rename_body,
+                ),
+            },
+            {
+                "id": "get-table-bucket-encryption",
+                "label": "Read table bucket encryption",
+                "cli": "aws s3tables get-table-bucket-encryption --table-bucket-arn <arn>",
+                "params": [field("tableBucketARN", "Table bucket ARN", True)],
+                "run": _rest_child(
+                    "s3tables", "GET", "/buckets/{tableBucketARN}/encryption",
+                    quote_params=("tableBucketARN",),
+                ),
+            },
+            {
+                "id": "put-table-bucket-encryption",
+                "label": "Set table bucket encryption",
+                "cli": "aws s3tables put-table-bucket-encryption --table-bucket-arn <arn> --encryption-configuration sseAlgorithm=AES256",
+                "params": [
+                    field("tableBucketARN", "Table bucket ARN", True),
+                    field("sseAlgorithm", "SSE algorithm", True, placeholder="AES256 or aws:kms"),
+                    field("kmsKeyArn", "KMS key ARN"),
+                ],
+                "run": _rest_child(
+                    "s3tables", "PUT", "/buckets/{tableBucketARN}/encryption",
+                    quote_params=("tableBucketARN",), build=_s3tables_encryption_body,
+                ),
+            },
+            {
+                "id": "delete-table-bucket-encryption",
+                "label": "Reset table bucket encryption",
+                "cli": "aws s3tables delete-table-bucket-encryption --table-bucket-arn <arn>",
+                "destructive": True,
+                "params": [field("tableBucketARN", "Table bucket ARN", True)],
+                "run": _rest_child(
+                    "s3tables", "DELETE", "/buckets/{tableBucketARN}/encryption",
+                    quote_params=("tableBucketARN",),
+                ),
+            },
+            {
+                "id": "get-table-bucket-maintenance-configuration",
+                "label": "Read table bucket maintenance",
+                "cli": "aws s3tables get-table-bucket-maintenance-configuration --table-bucket-arn <arn>",
+                "params": [field("tableBucketARN", "Table bucket ARN", True)],
+                "run": _rest_child(
+                    "s3tables", "GET", "/buckets/{tableBucketARN}/maintenance",
+                    quote_params=("tableBucketARN",),
+                ),
+            },
+            {
+                "id": "put-table-bucket-maintenance-configuration",
+                "label": "Set table bucket maintenance",
+                "cli": "aws s3tables put-table-bucket-maintenance-configuration --table-bucket-arn <arn> --type <type> --value <json>",
+                "params": [
+                    field("tableBucketARN", "Table bucket ARN", True),
+                    field("kind", "Maintenance type", True, placeholder="icebergUnreferencedFileRemoval"),
+                    field("valueJson", "Value (JSON)", True, kind="textarea", placeholder='{"status": "enabled"}'),
+                ],
+                "run": _rest_child(
+                    "s3tables", "PUT", "/buckets/{tableBucketARN}/maintenance/{kind}",
+                    quote_params=("tableBucketARN", "kind"), build=_s3tables_maintenance_body,
+                ),
+            },
+            {
+                "id": "get-table-bucket-policy",
+                "label": "Read table bucket policy",
+                "cli": "aws s3tables get-table-bucket-policy --table-bucket-arn <arn>",
+                "params": [field("tableBucketARN", "Table bucket ARN", True)],
+                "run": _rest_child(
+                    "s3tables", "GET", "/buckets/{tableBucketARN}/policy",
+                    quote_params=("tableBucketARN",),
+                ),
+            },
+            {
+                "id": "put-table-bucket-policy",
+                "label": "Write table bucket policy",
+                "cli": "aws s3tables put-table-bucket-policy --table-bucket-arn <arn> --resource-policy <json>",
+                "params": [
+                    field("tableBucketARN", "Table bucket ARN", True),
+                    field("resourcePolicy", "Resource policy (JSON)", True, kind="textarea"),
+                ],
+                "run": _rest_child(
+                    "s3tables", "PUT", "/buckets/{tableBucketARN}/policy",
+                    quote_params=("tableBucketARN",), build=_s3tables_policy_body,
+                ),
+            },
+            {
+                "id": "delete-table-bucket-policy",
+                "label": "Delete table bucket policy",
+                "cli": "aws s3tables delete-table-bucket-policy --table-bucket-arn <arn>",
+                "destructive": True,
+                "params": [field("tableBucketARN", "Table bucket ARN", True)],
+                "run": _rest_child(
+                    "s3tables", "DELETE", "/buckets/{tableBucketARN}/policy",
+                    quote_params=("tableBucketARN",),
+                ),
+            },
+            {
+                "id": "get-table-bucket-storage-class",
+                "label": "Read table bucket storage class",
+                "cli": "aws s3tables get-table-bucket-storage-class --table-bucket-arn <arn>",
+                "params": [field("tableBucketARN", "Table bucket ARN", True)],
+                "run": _rest_child(
+                    "s3tables", "GET", "/buckets/{tableBucketARN}/storage-class",
+                    quote_params=("tableBucketARN",),
+                ),
+            },
+            {
+                "id": "put-table-bucket-storage-class",
+                "label": "Set table bucket storage class",
+                "cli": "aws s3tables put-table-bucket-storage-class --table-bucket-arn <arn> --storage-class-configuration storageClass=STANDARD",
+                "params": [
+                    field("tableBucketARN", "Table bucket ARN", True),
+                    field("storageClass", "Storage class", True, placeholder="STANDARD or INTELLIGENT_TIERING"),
+                ],
+                "run": _rest_child(
+                    "s3tables", "PUT", "/buckets/{tableBucketARN}/storage-class",
+                    quote_params=("tableBucketARN",), build=_s3tables_storage_body,
+                ),
+            },
+            {
+                "id": "get-table-bucket-metrics-configuration",
+                "label": "Read table bucket metrics configuration",
+                "cli": "aws s3tables get-table-bucket-metrics-configuration --table-bucket-arn <arn>",
+                "params": [field("tableBucketARN", "Table bucket ARN", True)],
+                "run": _rest_child(
+                    "s3tables", "GET", "/buckets/{tableBucketARN}/metrics",
+                    quote_params=("tableBucketARN",),
+                ),
+            },
+            {
+                "id": "put-table-bucket-metrics-configuration",
+                "label": "Enable table bucket metrics",
+                "cli": "aws s3tables put-table-bucket-metrics-configuration --table-bucket-arn <arn>",
+                "params": [field("tableBucketARN", "Table bucket ARN", True)],
+                "run": _rest_child(
+                    "s3tables", "PUT", "/buckets/{tableBucketARN}/metrics",
+                    quote_params=("tableBucketARN",),
+                ),
+            },
+            {
+                "id": "delete-table-bucket-metrics-configuration",
+                "label": "Disable table bucket metrics",
+                "cli": "aws s3tables delete-table-bucket-metrics-configuration --table-bucket-arn <arn>",
+                "destructive": True,
+                "params": [field("tableBucketARN", "Table bucket ARN", True)],
+                "run": _rest_child(
+                    "s3tables", "DELETE", "/buckets/{tableBucketARN}/metrics",
+                    quote_params=("tableBucketARN",),
+                ),
+            },
+            {
+                "id": "get-table-encryption",
+                "label": "Read table encryption",
+                "cli": "aws s3tables get-table-encryption --table-bucket-arn <arn> --namespace <ns> --name <name>",
+                "params": [
+                    field("tableBucketARN", "Table bucket ARN", True),
+                    field("namespace", "Namespace", True),
+                    field("name", "Table name", True),
+                ],
+                "run": _rest_child(
+                    "s3tables", "GET", "/tables/{tableBucketARN}/{namespace}/{name}/encryption",
+                    quote_params=("tableBucketARN", "namespace", "name"),
+                ),
+            },
+            {
+                "id": "get-table-storage-class",
+                "label": "Read table storage class",
+                "cli": "aws s3tables get-table-storage-class --table-bucket-arn <arn> --namespace <ns> --name <name>",
+                "params": [
+                    field("tableBucketARN", "Table bucket ARN", True),
+                    field("namespace", "Namespace", True),
+                    field("name", "Table name", True),
+                ],
+                "run": _rest_child(
+                    "s3tables", "GET", "/tables/{tableBucketARN}/{namespace}/{name}/storage-class",
+                    quote_params=("tableBucketARN", "namespace", "name"),
+                ),
+            },
+            {
+                "id": "get-table-maintenance-configuration",
+                "label": "Read table maintenance",
+                "cli": "aws s3tables get-table-maintenance-configuration --table-bucket-arn <arn> --namespace <ns> --name <name>",
+                "params": [
+                    field("tableBucketARN", "Table bucket ARN", True),
+                    field("namespace", "Namespace", True),
+                    field("name", "Table name", True),
+                ],
+                "run": _rest_child(
+                    "s3tables", "GET", "/tables/{tableBucketARN}/{namespace}/{name}/maintenance",
+                    quote_params=("tableBucketARN", "namespace", "name"),
+                ),
+            },
+            {
+                "id": "put-table-maintenance-configuration",
+                "label": "Set table maintenance",
+                "cli": "aws s3tables put-table-maintenance-configuration --table-bucket-arn <arn> --namespace <ns> --name <name> --type <type> --value <json>",
+                "params": [
+                    field("tableBucketARN", "Table bucket ARN", True),
+                    field("namespace", "Namespace", True),
+                    field("name", "Table name", True),
+                    field("kind", "Maintenance type", True, placeholder="icebergCompaction"),
+                    field("valueJson", "Value (JSON)", True, kind="textarea", placeholder='{"status": "enabled"}'),
+                ],
+                "run": _rest_child(
+                    "s3tables", "PUT", "/tables/{tableBucketARN}/{namespace}/{name}/maintenance/{kind}",
+                    quote_params=("tableBucketARN", "namespace", "name", "kind"),
+                    build=_s3tables_maintenance_body,
+                ),
+            },
+            {
+                "id": "get-table-maintenance-job-status",
+                "label": "Read table maintenance job status",
+                "cli": "aws s3tables get-table-maintenance-job-status --table-bucket-arn <arn> --namespace <ns> --name <name>",
+                "params": [
+                    field("tableBucketARN", "Table bucket ARN", True),
+                    field("namespace", "Namespace", True),
+                    field("name", "Table name", True),
+                ],
+                "run": _rest_child(
+                    "s3tables", "GET", "/tables/{tableBucketARN}/{namespace}/{name}/maintenance-job-status",
+                    quote_params=("tableBucketARN", "namespace", "name"),
+                ),
+            },
+            {
+                "id": "get-table-policy",
+                "label": "Read table policy",
+                "cli": "aws s3tables get-table-policy --table-bucket-arn <arn> --namespace <ns> --name <name>",
+                "params": [
+                    field("tableBucketARN", "Table bucket ARN", True),
+                    field("namespace", "Namespace", True),
+                    field("name", "Table name", True),
+                ],
+                "run": _rest_child(
+                    "s3tables", "GET", "/tables/{tableBucketARN}/{namespace}/{name}/policy",
+                    quote_params=("tableBucketARN", "namespace", "name"),
+                ),
+            },
+            {
+                "id": "put-table-policy",
+                "label": "Write table policy",
+                "cli": "aws s3tables put-table-policy --table-bucket-arn <arn> --namespace <ns> --name <name> --resource-policy <json>",
+                "params": [
+                    field("tableBucketARN", "Table bucket ARN", True),
+                    field("namespace", "Namespace", True),
+                    field("name", "Table name", True),
+                    field("resourcePolicy", "Resource policy (JSON)", True, kind="textarea"),
+                ],
+                "run": _rest_child(
+                    "s3tables", "PUT", "/tables/{tableBucketARN}/{namespace}/{name}/policy",
+                    quote_params=("tableBucketARN", "namespace", "name"), build=_s3tables_policy_body,
+                ),
+            },
+            {
+                "id": "delete-table-policy",
+                "label": "Delete table policy",
+                "cli": "aws s3tables delete-table-policy --table-bucket-arn <arn> --namespace <ns> --name <name>",
+                "destructive": True,
+                "params": [
+                    field("tableBucketARN", "Table bucket ARN", True),
+                    field("namespace", "Namespace", True),
+                    field("name", "Table name", True),
+                ],
+                "run": _rest_child(
+                    "s3tables", "DELETE", "/tables/{tableBucketARN}/{namespace}/{name}/policy",
+                    quote_params=("tableBucketARN", "namespace", "name"),
+                ),
+            },
+            {
+                "id": "tag-resource",
+                "label": "Tag resource",
+                "cli": "aws s3tables tag-resource --resource-arn <arn> --tags key=value",
+                "params": [
+                    field("resourceArn", "Resource ARN", True),
+                    field("tags", "Tags", True, placeholder="key=value, key2=value2"),
+                ],
+                "run": _rest_child(
+                    "s3tables", "POST", "/tag/{resourceArn}",
+                    quote_params=("resourceArn",), build=_s3tables_tag_body,
+                ),
+            },
+            {
+                "id": "list-tags-for-resource",
+                "label": "List tags",
+                "cli": "aws s3tables list-tags-for-resource --resource-arn <arn>",
+                "params": [field("resourceArn", "Resource ARN", True)],
+                "run": _rest_child(
+                    "s3tables", "GET", "/tag/{resourceArn}",
+                    quote_params=("resourceArn",),
+                ),
+            },
+            {
+                "id": "untag-resource",
+                "label": "Untag resource",
+                "cli": "aws s3tables untag-resource --resource-arn <arn> --tag-keys key1,key2",
+                "destructive": True,
+                "params": [
+                    field("resourceArn", "Resource ARN", True),
+                    field("tagKeys", "Tag keys", True, placeholder="key1, key2"),
+                ],
+                "run": _rest_child(
+                    "s3tables", "DELETE", "/tag/{resourceArn}",
+                    quote_params=("resourceArn",), list_query=("tagKeys",),
+                ),
+            },
+        ],
+    },
+    "s3files": {
+        "description": "S3 Files: file systems, mount targets, access points, policies and synchronization.",
+        "operations": [
+            {
+                "id": "list-file-systems",
+                "label": "List file systems",
+                "cli": "aws s3files list-file-systems",
+                "params": [field("bucket", "Bucket")],
+                "run": _rest_child("s3files", "GET", "/file-systems", query=("bucket",)),
+            },
+            {
+                "id": "create-file-system",
+                "label": "Create file system",
+                "cli": "aws s3files create-file-system --bucket <bucket> --role-arn <arn>",
+                "params": [
+                    field("bucket", "Bucket", True),
+                    field("roleArn", "Role ARN", True),
+                    field("name", "Name"),
+                    field("prefix", "Prefix"),
+                    field("kmsKeyId", "KMS key ID"),
+                ],
+                "run": _rest_child(
+                    "s3files", "PUT", "/file-systems", build=_s3files_file_system_body,
+                ),
+            },
+            {
+                "id": "get-file-system",
+                "label": "Read a file system",
+                "cli": "aws s3files get-file-system --file-system-id <id>",
+                "params": [field("fileSystemId", "File system ID", True)],
+                "run": _rest_child(
+                    "s3files", "GET", "/file-systems/{fileSystemId}",
+                    quote_params=("fileSystemId",),
+                ),
+            },
+            {
+                "id": "delete-file-system",
+                "label": "Delete file system",
+                "cli": "aws s3files delete-file-system --file-system-id <id>",
+                "destructive": True,
+                "params": [field("fileSystemId", "File system ID", True)],
+                "run": _rest_child(
+                    "s3files", "DELETE", "/file-systems/{fileSystemId}",
+                    quote_params=("fileSystemId",),
+                ),
+            },
+            {
+                "id": "create-mount-target",
+                "label": "Create mount target",
+                "cli": "aws s3files create-mount-target --file-system-id <id> --subnet-id <subnet>",
+                "params": [
+                    field("fileSystemId", "File system ID", True),
+                    field("subnetId", "Subnet ID", True),
+                    field("securityGroups", "Security groups", False, placeholder="sg-1, sg-2"),
+                    field("ipv4Address", "IPv4 address"),
+                ],
+                "run": _rest_child(
+                    "s3files", "PUT", "/mount-targets", build=_s3files_mount_body,
+                ),
+            },
+            {
+                "id": "get-mount-target",
+                "label": "Read a mount target",
+                "cli": "aws s3files get-mount-target --mount-target-id <id>",
+                "params": [field("mountTargetId", "Mount target ID", True)],
+                "run": _rest_child(
+                    "s3files", "GET", "/mount-targets/{mountTargetId}",
+                    quote_params=("mountTargetId",),
+                ),
+            },
+            {
+                "id": "list-mount-targets",
+                "label": "List mount targets",
+                "cli": "aws s3files list-mount-targets --file-system-id <id>",
+                "params": [field("fileSystemId", "File system ID")],
+                "run": _rest_child(
+                    "s3files", "GET", "/mount-targets", query=("fileSystemId",),
+                ),
+            },
+            {
+                "id": "update-mount-target",
+                "label": "Update mount target",
+                "cli": "aws s3files update-mount-target --mount-target-id <id> --security-groups sg-1",
+                "params": [
+                    field("mountTargetId", "Mount target ID", True),
+                    field("securityGroups", "Security groups", True, placeholder="sg-1, sg-2"),
+                ],
+                "run": _rest_child(
+                    "s3files", "PUT", "/mount-targets/{mountTargetId}",
+                    quote_params=("mountTargetId",), build=_s3files_mount_body,
+                ),
+            },
+            {
+                "id": "delete-mount-target",
+                "label": "Delete mount target",
+                "cli": "aws s3files delete-mount-target --mount-target-id <id>",
+                "destructive": True,
+                "params": [field("mountTargetId", "Mount target ID", True)],
+                "run": _rest_child(
+                    "s3files", "DELETE", "/mount-targets/{mountTargetId}",
+                    quote_params=("mountTargetId",),
+                ),
+            },
+            {
+                "id": "create-access-point",
+                "label": "Create access point",
+                "cli": "aws s3files create-access-point --file-system-id <id>",
+                "params": [
+                    field("fileSystemId", "File system ID", True),
+                    field("name", "Name"),
+                ],
+                "run": _rest_child(
+                    "s3files", "PUT", "/access-points", build=_s3files_access_point_body,
+                ),
+            },
+            {
+                "id": "get-access-point",
+                "label": "Read an access point",
+                "cli": "aws s3files get-access-point --access-point-id <id>",
+                "params": [field("accessPointId", "Access point ID", True)],
+                "run": _rest_child(
+                    "s3files", "GET", "/access-points/{accessPointId}",
+                    quote_params=("accessPointId",),
+                ),
+            },
+            {
+                "id": "list-access-points",
+                "label": "List access points",
+                "cli": "aws s3files list-access-points --file-system-id <id>",
+                "params": [field("fileSystemId", "File system ID", True)],
+                "run": _rest_child(
+                    "s3files", "GET", "/access-points", query=("fileSystemId",),
+                ),
+            },
+            {
+                "id": "delete-access-point",
+                "label": "Delete access point",
+                "cli": "aws s3files delete-access-point --access-point-id <id>",
+                "destructive": True,
+                "params": [field("accessPointId", "Access point ID", True)],
+                "run": _rest_child(
+                    "s3files", "DELETE", "/access-points/{accessPointId}",
+                    quote_params=("accessPointId",),
+                ),
+            },
+            {
+                "id": "get-file-system-policy",
+                "label": "Read file system policy",
+                "cli": "aws s3files get-file-system-policy --file-system-id <id>",
+                "params": [field("fileSystemId", "File system ID", True)],
+                "run": _rest_child(
+                    "s3files", "GET", "/file-systems/{fileSystemId}/policy",
+                    quote_params=("fileSystemId",),
+                ),
+            },
+            {
+                "id": "put-file-system-policy",
+                "label": "Write file system policy",
+                "cli": "aws s3files put-file-system-policy --file-system-id <id> --policy <json>",
+                "params": [
+                    field("fileSystemId", "File system ID", True),
+                    field("policy", "Policy (JSON)", True, kind="textarea"),
+                ],
+                "run": _rest_child(
+                    "s3files", "PUT", "/file-systems/{fileSystemId}/policy",
+                    quote_params=("fileSystemId",), build=_s3files_policy_body,
+                ),
+            },
+            {
+                "id": "delete-file-system-policy",
+                "label": "Delete file system policy",
+                "cli": "aws s3files delete-file-system-policy --file-system-id <id>",
+                "destructive": True,
+                "params": [field("fileSystemId", "File system ID", True)],
+                "run": _rest_child(
+                    "s3files", "DELETE", "/file-systems/{fileSystemId}/policy",
+                    quote_params=("fileSystemId",),
+                ),
+            },
+            {
+                "id": "get-synchronization-configuration",
+                "label": "Read synchronization configuration",
+                "cli": "aws s3files get-synchronization-configuration --file-system-id <id>",
+                "params": [field("fileSystemId", "File system ID", True)],
+                "run": _rest_child(
+                    "s3files", "GET", "/file-systems/{fileSystemId}/synchronization-configuration",
+                    quote_params=("fileSystemId",),
+                ),
+            },
+            {
+                "id": "put-synchronization-configuration",
+                "label": "Write synchronization configuration",
+                "cli": "aws s3files put-synchronization-configuration --file-system-id <id> --expiration-data-rules <json> --import-data-rules <json>",
+                "params": [
+                    field("fileSystemId", "File system ID", True),
+                    field("expirationDataRulesJson", "Expiration data rules (JSON)", True, kind="textarea", default="[]"),
+                    field("importDataRulesJson", "Import data rules (JSON)", True, kind="textarea", default="[]"),
+                ],
+                "run": _rest_child(
+                    "s3files", "PUT", "/file-systems/{fileSystemId}/synchronization-configuration",
+                    quote_params=("fileSystemId",), build=_s3files_sync_body,
+                ),
+            },
+            {
+                "id": "tag-resource",
+                "label": "Tag resource",
+                "cli": "aws s3files tag-resource --resource-id <id> --tags key=value",
+                "params": [
+                    field("resourceId", "Resource ID", True),
+                    field("tags", "Tags", True, placeholder="key=value, key2=value2"),
+                ],
+                "run": _rest_child(
+                    "s3files", "POST", "/resource-tags/{resourceId}",
+                    quote_params=("resourceId",), build=_s3files_tag_body,
+                ),
+            },
+            {
+                "id": "list-tags-for-resource",
+                "label": "List tags",
+                "cli": "aws s3files list-tags-for-resource --resource-id <id>",
+                "params": [field("resourceId", "Resource ID", True)],
+                "run": _rest_child(
+                    "s3files", "GET", "/resource-tags/{resourceId}",
+                    quote_params=("resourceId",),
+                ),
+            },
+            {
+                "id": "untag-resource",
+                "label": "Untag resource",
+                "cli": "aws s3files untag-resource --resource-id <id> --tag-keys key1,key2",
+                "destructive": True,
+                "params": [
+                    field("resourceId", "Resource ID", True),
+                    field("tagKeys", "Tag keys", True, placeholder="key1, key2"),
+                ],
+                "run": _rest_child(
+                    "s3files", "DELETE", "/resource-tags/{resourceId}",
+                    quote_params=("resourceId",), list_query=("tagKeys",),
                 ),
             },
         ],

@@ -3,18 +3,36 @@
   "title": "S3 Files coverage",
   "page": "site/docs/reference/s3-files-coverage.md",
   "group": "Infrastructure",
-  "console_service": "",
+  "console_service": "s3files",
   "intro": [
     "A separate API, not a bucket subresource: file systems, mount targets, access",
-    "points, policies and the synchronization configuration. The console reads one",
-    "thing from it — `ListFileSystems`, on the Files page and the bucket's *File",
-    "systems* tab — and offers no action of its own yet."
+    "points, policies and the synchronization configuration. The console has its own",
+    "pages: S3 File Systems lists and creates file systems, and a file system's",
+    "Overview, Mount targets and Access points carry its policy, synchronization",
+    "configuration, tags and both child resources."
   ],
   "gui": {
-    "ListFileSystems": "Files page › table, bucket page › File systems"
-  },
-  "pages": {
-    "ListFileSystems": "Files page (and bucket File systems tab)"
+    "ListFileSystems": "S3 page › File Systems",
+    "CreateFileSystem": "S3 page › File Systems › Create file system",
+    "GetFileSystem": "S3 page › File Systems › File system › Overview",
+    "DeleteFileSystem": "S3 page › File Systems › File system › Delete",
+    "CreateMountTarget": "S3 page › File system › Mount targets › Create mount target",
+    "GetMountTarget": "S3 page › File system › Mount targets › Details",
+    "ListMountTargets": "S3 page › File system › Mount targets",
+    "UpdateMountTarget": "S3 page › File system › Mount targets › Edit",
+    "DeleteMountTarget": "S3 page › File system › Mount targets › Delete",
+    "CreateAccessPoint": "S3 page › File system › Access points › Create access point",
+    "GetAccessPoint": "S3 page › File system › Access points › Details",
+    "ListAccessPoints": "S3 page › File system › Access points",
+    "DeleteAccessPoint": "S3 page › File system › Access points › Delete",
+    "GetFileSystemPolicy": "S3 page › File system › Overview",
+    "PutFileSystemPolicy": "S3 page › File system › Overview › Edit policy",
+    "DeleteFileSystemPolicy": "S3 page › File system › Overview › Edit policy (empty)",
+    "GetSynchronizationConfiguration": "S3 page › File system › Overview",
+    "PutSynchronizationConfiguration": "S3 page › File system › Overview › Edit synchronization",
+    "TagResource": "S3 page › File system › Overview › Add tags",
+    "ListTagsForResource": "S3 page › File system › Overview › Tags",
+    "UntagResource": "S3 page › File system › Overview › Tags › Remove"
   },
   "covered": {
     "ListFileSystems": "tests/s3/test_children.py (listing parsed)",
@@ -38,5 +56,71 @@
     "TagResource": "tests/s3/test_s3files_operations.py (tags are tagged listed and untagged)",
     "UntagResource": "tests/s3/test_s3files_operations.py (tags are tagged listed and untagged)",
     "ListTagsForResource": "tests/s3/test_s3files_operations.py (tags are tagged listed and untagged)"
-  }
+  },
+  "action_operations": {
+    "list-file-systems": [
+      "ListFileSystems"
+    ],
+    "create-file-system": [
+      "CreateFileSystem"
+    ],
+    "get-file-system": [
+      "GetFileSystem"
+    ],
+    "delete-file-system": [
+      "DeleteFileSystem"
+    ],
+    "create-mount-target": [
+      "CreateMountTarget"
+    ],
+    "get-mount-target": [
+      "GetMountTarget"
+    ],
+    "list-mount-targets": [
+      "ListMountTargets"
+    ],
+    "update-mount-target": [
+      "UpdateMountTarget"
+    ],
+    "delete-mount-target": [
+      "DeleteMountTarget"
+    ],
+    "create-access-point": [
+      "CreateAccessPoint"
+    ],
+    "get-access-point": [
+      "GetAccessPoint"
+    ],
+    "list-access-points": [
+      "ListAccessPoints"
+    ],
+    "delete-access-point": [
+      "DeleteAccessPoint"
+    ],
+    "get-file-system-policy": [
+      "GetFileSystemPolicy"
+    ],
+    "put-file-system-policy": [
+      "PutFileSystemPolicy"
+    ],
+    "delete-file-system-policy": [
+      "DeleteFileSystemPolicy"
+    ],
+    "get-synchronization-configuration": [
+      "GetSynchronizationConfiguration"
+    ],
+    "put-synchronization-configuration": [
+      "PutSynchronizationConfiguration"
+    ],
+    "tag-resource": [
+      "TagResource"
+    ],
+    "list-tags-for-resource": [
+      "ListTagsForResource"
+    ],
+    "untag-resource": [
+      "UntagResource"
+    ]
+  },
+  "not_console": {}
 }

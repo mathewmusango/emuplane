@@ -2326,9 +2326,11 @@ function Settings() {
           : null,
       )
       const box = aliasDoc?.getElementsByTagName('AccountAliases')[0]
-      setAliases(
-        box ? [...box.children].map((child) => child.textContent || '').filter(Boolean) : [],
-      )
+      const found = box
+        ? [...box.children].map((child) => child.textContent || '').filter(Boolean)
+        : []
+      setAliases(found)
+      setAlias(found[0] || '')
       setError('')
     } catch (err) {
       setError(err.message)
@@ -2377,12 +2379,15 @@ function Settings() {
     }
   }
 
-  const addAlias = async () => {
+  const saveAlias = async () => {
+    const next = alias.trim()
+    const current = aliases[0] || ''
+    if (!next || next === current) return
     setBusy(true)
     setError('')
     try {
-      await iam('create-account-alias', { AccountAlias: alias.trim() })
-      setAlias('')
+      if (current) await iam('delete-account-alias', { AccountAlias: current })
+      await iam('create-account-alias', { AccountAlias: next })
       await load()
     } catch (err) {
       setError(err.message)
@@ -2390,6 +2395,8 @@ function Settings() {
       setBusy(false)
     }
   }
+
+  const addAlias = saveAlias
 
   const removeAlias = async (name) => {
     setBusy(true)
@@ -2507,8 +2514,13 @@ function Settings() {
               placeholder="platform-team"
               ariaLabel="Account alias"
             />
-            <Button variant="primary" onClick={addAlias} loading={busy} disabled={!alias.trim()}>
-              Create alias
+            <Button
+              variant="primary"
+              onClick={addAlias}
+              loading={busy}
+              disabled={!alias.trim() || alias.trim() === (aliases[0] || '')}
+            >
+              {aliases.length ? 'Modify' : 'Create alias'}
             </Button>
           </SpaceBetween>
         </SpaceBetween>

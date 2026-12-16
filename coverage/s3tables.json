@@ -4,15 +4,19 @@
   "page": "site/docs/reference/s3tables-coverage.md",
   "ledger": "S3TABLES.md",
   "group": "Infrastructure",
-  "console_service": "",
+  "console_service": "s3tables",
   "intro": [
     "Every S3 Tables control-plane operation the emulator advertises, and what Emuplane",
     "does with it. Tables are Iceberg-format; a table bucket, its namespaces and tables",
-    "are managed over REST/JSON, signed with the `s3tables` credential scope, and there is",
-    "no console action. An unset encryption, storage class or maintenance configuration",
-    "reads back as the documented default rather than an empty answer.",
-    "The emulator also serves an Iceberg REST catalog at `/iceberg` so a Spark job can",
-    "create, load and commit tables; that is a data plane, not one of the operations below."
+    "are managed over REST/JSON, signed with the `s3tables` credential scope. The",
+    "console has its own pages: S3 Table Buckets reads and creates table buckets, and",
+    "a bucket's Overview, Namespaces and Tables carry encryption, storage class,",
+    "maintenance, metrics, policy and tags. An unset encryption, storage class or",
+    "maintenance configuration reads back as the documented default rather than an",
+    "empty answer. Updating a table's metadata location is the Iceberg REST catalog's",
+    "commit step, not a console action. The emulator also serves an Iceberg REST",
+    "catalog at `/iceberg` so a Spark job can create, load and commit tables; that is",
+    "a data plane, not one of the operations below."
   ],
   "covered": {
     "CreateTableBucket": "tests/control/test_s3tables_operations.py",
@@ -54,5 +58,167 @@
     "TagResource": "tests/control/test_s3tables_operations.py",
     "UntagResource": "tests/control/test_s3tables_operations.py",
     "ListTagsForResource": "tests/control/test_s3tables_operations.py"
+  },
+  "action_operations": {
+    "list-table-buckets": [
+      "ListTableBuckets"
+    ],
+    "create-table-bucket": [
+      "CreateTableBucket"
+    ],
+    "get-table-bucket": [
+      "GetTableBucket"
+    ],
+    "delete-table-bucket": [
+      "DeleteTableBucket"
+    ],
+    "create-namespace": [
+      "CreateNamespace"
+    ],
+    "list-namespaces": [
+      "ListNamespaces"
+    ],
+    "get-namespace": [
+      "GetNamespace"
+    ],
+    "delete-namespace": [
+      "DeleteNamespace"
+    ],
+    "create-table": [
+      "CreateTable"
+    ],
+    "list-tables": [
+      "ListTables"
+    ],
+    "get-table": [
+      "GetTable"
+    ],
+    "delete-table": [
+      "DeleteTable"
+    ],
+    "get-table-metadata-location": [
+      "GetTableMetadataLocation"
+    ],
+    "update-table-metadata-location": [
+      "UpdateTableMetadataLocation"
+    ],
+    "rename-table": [
+      "RenameTable"
+    ],
+    "get-table-bucket-encryption": [
+      "GetTableBucketEncryption"
+    ],
+    "put-table-bucket-encryption": [
+      "PutTableBucketEncryption"
+    ],
+    "delete-table-bucket-encryption": [
+      "DeleteTableBucketEncryption"
+    ],
+    "get-table-bucket-maintenance-configuration": [
+      "GetTableBucketMaintenanceConfiguration"
+    ],
+    "put-table-bucket-maintenance-configuration": [
+      "PutTableBucketMaintenanceConfiguration"
+    ],
+    "get-table-bucket-policy": [
+      "GetTableBucketPolicy"
+    ],
+    "put-table-bucket-policy": [
+      "PutTableBucketPolicy"
+    ],
+    "delete-table-bucket-policy": [
+      "DeleteTableBucketPolicy"
+    ],
+    "get-table-bucket-storage-class": [
+      "GetTableBucketStorageClass"
+    ],
+    "put-table-bucket-storage-class": [
+      "PutTableBucketStorageClass"
+    ],
+    "get-table-bucket-metrics-configuration": [
+      "GetTableBucketMetricsConfiguration"
+    ],
+    "put-table-bucket-metrics-configuration": [
+      "PutTableBucketMetricsConfiguration"
+    ],
+    "delete-table-bucket-metrics-configuration": [
+      "DeleteTableBucketMetricsConfiguration"
+    ],
+    "get-table-encryption": [
+      "GetTableEncryption"
+    ],
+    "get-table-storage-class": [
+      "GetTableStorageClass"
+    ],
+    "get-table-maintenance-configuration": [
+      "GetTableMaintenanceConfiguration"
+    ],
+    "put-table-maintenance-configuration": [
+      "PutTableMaintenanceConfiguration"
+    ],
+    "get-table-maintenance-job-status": [
+      "GetTableMaintenanceJobStatus"
+    ],
+    "get-table-policy": [
+      "GetTablePolicy"
+    ],
+    "put-table-policy": [
+      "PutTablePolicy"
+    ],
+    "delete-table-policy": [
+      "DeleteTablePolicy"
+    ],
+    "tag-resource": [
+      "TagResource"
+    ],
+    "list-tags-for-resource": [
+      "ListTagsForResource"
+    ],
+    "untag-resource": [
+      "UntagResource"
+    ]
+  },
+  "gui": {
+    "ListTableBuckets": "S3 page › Table Buckets",
+    "CreateTableBucket": "S3 page › Table Buckets › Create table bucket",
+    "GetTableBucket": "S3 page › Table Buckets › Table bucket › Overview",
+    "DeleteTableBucket": "S3 page › Table Buckets › Table bucket › Delete",
+    "CreateNamespace": "S3 page › Table bucket › Namespaces › Create namespace",
+    "ListNamespaces": "S3 page › Table bucket › Namespaces",
+    "GetNamespace": "S3 page › Table bucket › Namespaces › Details",
+    "DeleteNamespace": "S3 page › Table bucket › Namespaces › Delete",
+    "CreateTable": "S3 page › Table bucket › Namespaces › Create table",
+    "ListTables": "S3 page › Table bucket › Namespaces › Tables",
+    "GetTable": "S3 page › Table bucket › Namespaces › Tables › Details",
+    "DeleteTable": "S3 page › Table bucket › Namespaces › Tables › Delete",
+    "GetTableMetadataLocation": "S3 page › Table bucket › Namespaces › Tables › Details",
+    "RenameTable": "S3 page › Table bucket › Namespaces › Tables › Rename",
+    "GetTableBucketEncryption": "S3 page › Table bucket › Overview",
+    "PutTableBucketEncryption": "S3 page › Table bucket › Overview › Edit encryption",
+    "DeleteTableBucketEncryption": "S3 page › Table bucket › Overview › Edit encryption › Reset to default",
+    "GetTableBucketMaintenanceConfiguration": "S3 page › Table bucket › Overview",
+    "PutTableBucketMaintenanceConfiguration": "S3 page › Table bucket › Overview › Edit maintenance",
+    "GetTableBucketPolicy": "S3 page › Table bucket › Overview",
+    "PutTableBucketPolicy": "S3 page › Table bucket › Overview › Edit policy",
+    "DeleteTableBucketPolicy": "S3 page › Table bucket › Overview › Edit policy (empty)",
+    "GetTableBucketStorageClass": "S3 page › Table bucket › Overview",
+    "PutTableBucketStorageClass": "S3 page › Table bucket › Overview › Edit storage class",
+    "GetTableBucketMetricsConfiguration": "S3 page › Table bucket › Overview",
+    "PutTableBucketMetricsConfiguration": "S3 page › Table bucket › Enable metrics",
+    "DeleteTableBucketMetricsConfiguration": "S3 page › Table bucket › Disable metrics",
+    "GetTableEncryption": "S3 page › Table bucket › Namespaces › Tables › Details",
+    "GetTableStorageClass": "S3 page › Table bucket › Namespaces › Tables › Details",
+    "GetTableMaintenanceConfiguration": "S3 page › Table bucket › Namespaces › Tables › Details",
+    "PutTableMaintenanceConfiguration": "S3 page › Table bucket › Namespaces › Tables › Details › Edit maintenance",
+    "GetTableMaintenanceJobStatus": "S3 page › Table bucket › Namespaces › Tables › Details",
+    "GetTablePolicy": "S3 page › Table bucket › Namespaces › Tables › Details",
+    "PutTablePolicy": "S3 page › Table bucket › Namespaces › Tables › Details › Edit policy",
+    "DeleteTablePolicy": "S3 page › Table bucket › Namespaces › Tables › Details › Edit policy (empty)",
+    "TagResource": "S3 page › Table bucket › Overview › Edit tags",
+    "ListTagsForResource": "S3 page › Table bucket › Overview › Tags",
+    "UntagResource": "S3 page › Table bucket › Overview › Tags › Remove"
+  },
+  "not_console": {
+    "UpdateTableMetadataLocation": "the Iceberg REST catalog's commit step; the console reads the metadata location"
   }
 }

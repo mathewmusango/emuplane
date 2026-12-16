@@ -9,7 +9,7 @@ import Checkbox from '@cloudscape-design/components/checkbox'
 import ColumnLayout from '@cloudscape-design/components/column-layout'
 import CopyToClipboard from '@cloudscape-design/components/copy-to-clipboard'
 import Container from '@cloudscape-design/components/container'
-import ExpandableSection from '@cloudscape-design/components/expandable-section'
+
 import FormField from '@cloudscape-design/components/form-field'
 import Header from '@cloudscape-design/components/header'
 import Input from '@cloudscape-design/components/input'
@@ -229,19 +229,14 @@ function UserAccessKeys({ iam, userName, busy, setBusy, onError }) {
   )
 }
 
-function UserMfa({ iam, userName, busy, setBusy, onError }) {
+function UserMfa({ userName, busy, setBusy, onError }) {
   const { account } = useSession()
   const [state, setState] = useState({ enabled: false, serial: '' })
   const [loading, setLoading] = useState(true)
   const [mfaOpen, setMfaOpen] = useState(false)
   const [mfa, setMfa] = useState(null)
-  const [code, setCode] = useState('')
-  const [devices, setDevices] = useState([])
-  const [devicesLoading, setDevicesLoading] = useState(true)
-  const [serialChoice, setSerialChoice] = useState(null)
   const [code1, setCode1] = useState('')
   const [code2, setCode2] = useState('')
-  const [resyncNotice, setResyncNotice] = useState('')
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -254,56 +249,9 @@ function UserMfa({ iam, userName, busy, setBusy, onError }) {
     }
   }, [userName, account, onError])
 
-  const loadDevices = useCallback(async () => {
-    setDevicesLoading(true)
-    try {
-      const doc = await iam('list-virtual-m-f-a-devices', { AssignmentStatus: 'Any' })
-      setDevices(
-        members(doc, 'VirtualMFADevices')
-          .map((device) => ({
-            serial: text(device, 'SerialNumber'),
-            assigned: text(device, 'UserName'),
-          }))
-          .filter((device) => device.serial),
-      )
-    } catch (err) {
-      onError(err.message)
-    } finally {
-      setDevicesLoading(false)
-    }
-  }, [iam, onError])
-
   useEffect(() => {
     load()
-    loadDevices()
-  }, [load, loadDevices])
-
-  const resyncDevice = async () => {
-    if (!serialChoice?.value) {
-      onError('Select a virtual MFA device to resync.')
-      return
-    }
-    setBusy(true)
-    onError('')
-    setResyncNotice('')
-    try {
-      await iam('resync-m-f-a-device', {
-        UserName: userName,
-        SerialNumber: serialChoice.value,
-        AuthenticationCode1: code1.trim(),
-        AuthenticationCode2: code2.trim(),
-      })
-      setResyncNotice(`Resynced ${serialChoice.value}.`)
-      setSerialChoice(null)
-      setCode1('')
-      setCode2('')
-      await loadDevices()
-    } catch (err) {
-      onError(err.message)
-    } finally {
-      setBusy(false)
-    }
-  }
+  }, [load])
 
   const qrSrc = useMemo(() => {
     if (!mfa?.seed) return ''
@@ -323,7 +271,8 @@ function UserMfa({ iam, userName, busy, setBusy, onError }) {
     onError('')
     try {
       setMfa(await api.startUserMfa(userName, account))
-      setCode('')
+      setCode1('')
+      setCode2('')
       setMfaOpen(true)
     } catch (err) {
       onError(err.message)
@@ -340,7 +289,8 @@ function UserMfa({ iam, userName, busy, setBusy, onError }) {
         account,
         serial: mfa.serial,
         seed: mfa.seed,
-        code,
+        code: code1.trim(),
+        code2: code2.trim(),
       })
       setMfaOpen(false)
       setMfa(null)
@@ -395,65 +345,6 @@ function UserMfa({ iam, userName, busy, setBusy, onError }) {
           )}
         </SpaceBetween>
       </Container>
-      <ExpandableSection
-        variant="container"
-        headerText="Virtual MFA devices (advanced)"
-        headerDescription="List virtual MFA devices and resync an assigned device."
-      >
-        <SpaceBetween size="m">
-          {resyncNotice && <Alert type="success">{resyncNotice}</Alert>}
-          <Table
-            items={devices}
-            loading={devicesLoading}
-            loadingText="Reading virtual MFA devices"
-            trackBy="serial"
-            ariaLabels={{ tableLabel: 'Virtual MFA devices' }}
-            columnDefinitions={[
-              { id: 'serial', header: 'Serial number', cell: (row) => <span className="mono">{row.serial}</span> },
-              { id: 'assigned', header: 'Assigned user', cell: (row) => row.assigned || 'Unassigned' },
-            ]}
-            empty={<Box textAlign="center">No virtual MFA devices.</Box>}
-          />
-          <FormField label="Serial number" description="The virtual MFA device to resync.">
-            <Select
-              selectedOption={serialChoice}
-              placeholder="Select a virtual MFA device"
-              options={devices.map((device) => ({
-                label: device.assigned ? `${device.serial} (${device.assigned})` : device.serial,
-                value: device.serial,
-              }))}
-              onChange={({ detail }) => setSerialChoice(detail.selectedOption)}
-            />
-          </FormField>
-          <FormField label="Authentication code 1">
-            <Input
-              value={code1}
-              onChange={({ detail }) => setCode1(detail.value)}
-              placeholder="123456"
-            />
-          </FormField>
-          <FormField label="Authentication code 2">
-            <Input
-              value={code2}
-              onChange={({ detail }) => setCode2(detail.value)}
-              placeholder="654321"
-            />
-          </FormField>
-          <SpaceBetween direction="horizontal" size="xs">
-            <Button
-              variant="primary"
-              loading={busy}
-              disabled={!serialChoice || !code1.trim() || !code2.trim()}
-              onClick={resyncDevice}
-            >
-              Resync MFA device
-            </Button>
-            <Button variant="link" loading={devicesLoading} onClick={loadDevices}>
-              Refresh devices
-            </Button>
-          </SpaceBetween>
-        </SpaceBetween>
-      </ExpandableSection>
       <Modal
         visible={mfaOpen}
         onDismiss={() => setMfaOpen(false)}
@@ -467,7 +358,7 @@ function UserMfa({ iam, userName, busy, setBusy, onError }) {
               <Button
                 variant="primary"
                 loading={busy}
-                disabled={!/^\d{6}$/.test(code)}
+                disabled={!/^\d{6}$/.test(code1.trim()) || !/^\d{6}$/.test(code2.trim())}
                 onClick={enableMfa}
               >
                 Enable device
@@ -501,11 +392,24 @@ function UserMfa({ iam, userName, busy, setBusy, onError }) {
               height="180"
             />
           )}
-          <FormField label="Code" description="The six-digit code from the app.">
+          <FormField
+            label="Authentication code 1"
+            description="The first six-digit code from the app."
+          >
             <Input
-              value={code}
-              onChange={({ detail }) => setCode(detail.value)}
+              value={code1}
+              onChange={({ detail }) => setCode1(detail.value)}
               placeholder="123456"
+            />
+          </FormField>
+          <FormField
+            label="Authentication code 2"
+            description="The next six-digit code after the first."
+          >
+            <Input
+              value={code2}
+              onChange={({ detail }) => setCode2(detail.value)}
+              placeholder="654321"
             />
           </FormField>
         </SpaceBetween>
@@ -514,7 +418,7 @@ function UserMfa({ iam, userName, busy, setBusy, onError }) {
   )
 }
 
-function UserSignInProfile({ iam, userName, busy, setBusy, onError }) {
+function UserSignInProfile({ userName, busy, setBusy, onError }) {
   const { account } = useSession()
   const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -525,12 +429,6 @@ function UserSignInProfile({ iam, userName, busy, setBusy, onError }) {
   const [notice, setNotice] = useState('')
   const [noticeType, setNoticeType] = useState('success')
   const [created, setCreated] = useState('')
-  const [emulator, setEmulator] = useState(null)
-  const [emulatorLoading, setEmulatorLoading] = useState(true)
-  const [emulatorPassword, setEmulatorPassword] = useState('')
-  const [emulatorReset, setEmulatorReset] = useState(false)
-  const [emulatorNotice, setEmulatorNotice] = useState('')
-  const [emulatorError, setEmulatorError] = useState('')
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -546,88 +444,9 @@ function UserSignInProfile({ iam, userName, busy, setBusy, onError }) {
     }
   }, [userName, account, onError])
 
-  const loadEmulator = useCallback(async () => {
-    setEmulatorLoading(true)
-    setEmulatorError('')
-    try {
-      const doc = await iam('get-login-profile', { UserName: userName })
-      const entry = doc?.getElementsByTagName('LoginProfile')[0]
-      if (!entry) {
-        setEmulator(null)
-        return
-      }
-      const resetRequired = text(entry, 'PasswordResetRequired') === 'true'
-      setEmulator({
-        userName: text(entry, 'UserName') || userName,
-        createDate: text(entry, 'CreateDate'),
-        reset: resetRequired,
-      })
-      setEmulatorReset(resetRequired)
-    } catch (err) {
-      setEmulator(null)
-      setEmulatorError(err.message)
-    } finally {
-      setEmulatorLoading(false)
-    }
-  }, [iam, userName])
-
   useEffect(() => {
     load()
-    loadEmulator()
-  }, [load, loadEmulator])
-
-  const runEmulator = async (operation, params, message) => {
-    setBusy(true)
-    onError('')
-    setEmulatorNotice('')
-    setEmulatorError('')
-    try {
-      await iam(operation, params)
-      setEmulatorNotice(message)
-      setEmulatorPassword('')
-      await loadEmulator()
-    } catch (err) {
-      setEmulatorError(err.message)
-      onError(err.message)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const createEmulatorProfile = () => {
-    if (!emulatorPassword) {
-      onError('Enter a password for the emulator login profile.')
-      return
-    }
-    runEmulator(
-      'create-login-profile',
-      {
-        UserName: userName,
-        Password: emulatorPassword,
-        PasswordResetRequired: emulatorReset ? 'true' : 'false',
-      },
-      'Emulator login profile created.',
-    )
-  }
-
-  const updateEmulatorProfile = () => {
-    if (!emulatorPassword) {
-      onError('Enter a password for the emulator login profile.')
-      return
-    }
-    runEmulator(
-      'update-login-profile',
-      {
-        UserName: userName,
-        Password: emulatorPassword,
-        PasswordResetRequired: emulatorReset ? 'true' : 'false',
-      },
-      'Emulator login profile updated.',
-    )
-  }
-
-  const deleteEmulatorProfile = () =>
-    runEmulator('delete-login-profile', { UserName: userName }, 'Emulator login profile deleted.')
+  }, [load])
 
   const save = async (payload, message, keepPassword = false) => {
     setBusy(true)
@@ -779,75 +598,6 @@ function UserSignInProfile({ iam, userName, busy, setBusy, onError }) {
           </SpaceBetween>
         </SpaceBetween>
       </Container>
-      <ExpandableSection
-        variant="container"
-        headerText="Emulator login profile (advanced)"
-        headerDescription="Read, create, update or delete the emulator's own login profile."
-      >
-        <SpaceBetween size="m">
-          {emulatorError && <Alert type="error">{emulatorError}</Alert>}
-          {emulatorNotice && <Alert type="success">{emulatorNotice}</Alert>}
-          {emulatorLoading ? (
-            <Box>Reading emulator login profile…</Box>
-          ) : emulator ? (
-            <ColumnLayout columns={3} variant="text-grid">
-              <div>
-                <Box variant="awsui-key-label">User name</Box>
-                <Box>{emulator.userName}</Box>
-              </div>
-              <div>
-                <Box variant="awsui-key-label">Created</Box>
-                <Box>{emulator.createDate || '—'}</Box>
-              </div>
-              <div>
-                <Box variant="awsui-key-label">Password reset required</Box>
-                <Box>{emulator.reset ? 'Yes' : 'No'}</Box>
-              </div>
-            </ColumnLayout>
-          ) : (
-            <Box color="text-status-inactive">This user has no emulator login profile.</Box>
-          )}
-          <FormField
-            label="Emulator login password"
-            description="Used to create or update the emulator login profile."
-          >
-            <PasswordInput
-              value={emulatorPassword}
-              autoComplete="new-password"
-              onChange={({ detail }) => setEmulatorPassword(detail.value)}
-            />
-          </FormField>
-          <Checkbox
-            checked={emulatorReset}
-            onChange={({ detail }) => setEmulatorReset(detail.checked)}
-          >
-            Require a password reset on next emulator sign-in
-          </Checkbox>
-          <SpaceBetween direction="horizontal" size="xs">
-            <Button
-              variant="primary"
-              loading={busy}
-              disabled={!emulatorPassword}
-              onClick={createEmulatorProfile}
-            >
-              Create login profile
-            </Button>
-            <Button
-              loading={busy}
-              disabled={!emulatorPassword || !emulator}
-              onClick={updateEmulatorProfile}
-            >
-              Update login profile
-            </Button>
-            <Button loading={busy} disabled={!emulator} onClick={deleteEmulatorProfile}>
-              Delete login profile
-            </Button>
-            <Button variant="link" loading={emulatorLoading} onClick={loadEmulator}>
-              Refresh login profile
-            </Button>
-          </SpaceBetween>
-        </SpaceBetween>
-      </ExpandableSection>
     </SpaceBetween>
   )
 }
@@ -1231,8 +981,8 @@ export function IAMUserDetail() {
             ),
           },
           { id: 'keys', label: 'Access keys', content: <UserAccessKeys iam={iam} userName={info.name} busy={busy} setBusy={setBusy} onError={setDetailError} /> },
-          { id: 'mfa', label: 'MFA', content: <UserMfa iam={iam} userName={info.name} busy={busy} setBusy={setBusy} onError={setDetailError} /> },
-          { id: 'signin', label: 'Sign-in profile', content: <UserSignInProfile iam={iam} userName={info.name} busy={busy} setBusy={setBusy} onError={setDetailError} /> },
+          { id: 'mfa', label: 'MFA', content: <UserMfa userName={info.name} busy={busy} setBusy={setBusy} onError={setDetailError} /> },
+          { id: 'signin', label: 'Sign-in profile', content: <UserSignInProfile userName={info.name} busy={busy} setBusy={setBusy} onError={setDetailError} /> },
           { id: 'ssc', label: 'Service credentials', content: <UserServiceCredentials iam={iam} userName={info.name} busy={busy} setBusy={setBusy} onError={setDetailError} /> },
           {
             id: 'tags',

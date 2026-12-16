@@ -2167,18 +2167,27 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         return self._json(status, body)
 
     def _mfa_enable(
-        self, account: dict, principal: dict, serial: str, seed: str, code: str
+        self,
+        account: dict,
+        principal: dict,
+        serial: str,
+        seed: str,
+        code: str,
+        code2: str = "",
     ) -> tuple[int, dict]:
-        """Verify a code for the pending seed, enable the device, and remember the seed."""
+        """Verify the code pair for the pending seed, enable the device, and remember the seed."""
         account_id = account["account_id"]
         if not serial or not seed:
             return 400, {"error": "the device serial and its seed are required"}
+        second = code2.strip() or code.strip()
         if principal.get("role") == "root":
             expected = f"arn:aws:iam::{account_id}:mfa/root"
             if serial != expected:
                 return 400, {"error": "that device is not the root MFA device"}
             if not totp.matches(seed, code):
                 return 400, {"error": "that code did not match the device; add it again"}
+            if second != code.strip() and not totp.matches(seed, second):
+                return 400, {"error": "the second code did not match the device; add it again"}
             ACCOUNTS.set_mfa(account_id, principal["username"], serial, seed)
             return 200, {"ok": True, "serial": serial}
         _, unassigned = iam_request(
@@ -2186,7 +2195,9 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         )
         if serial not in unassigned:
             return 400, {"error": "that device is not an unassigned device in this account"}
-        if not totp.matches(seed, code):
+        if not totp.matches(seed, code) or (
+            second != code.strip() and not totp.matches(seed, second)
+        ):
             iam_request(account_id, "DeleteVirtualMFADevice", SerialNumber=serial)
             return 400, {"error": "that code did not match the device; add it again"}
         ok, body = iam_request(
@@ -2195,7 +2206,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
             UserName=principal["username"],
             SerialNumber=serial,
             AuthenticationCode1=code,
-            AuthenticationCode2=code,
+            AuthenticationCode2=second,
         )
         if not ok:
             iam_request(account_id, "DeleteVirtualMFADevice", SerialNumber=serial)
@@ -2204,7 +2215,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         return 200, {"ok": True, "serial": serial}
 
     def _mfa_enrol(self) -> None:
-        """Verify a code for the pending seed, enable the device, and remember the seed."""
+        """Verify a code pair for the pending seed, enable the device, and remember the seed."""
         _info, account, principal = self._signed_in_principal()
         if account is None:
             return
@@ -2215,6 +2226,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
             str(payload.get("serial") or "").strip(),
             str(payload.get("seed") or "").strip(),
             str(payload.get("code") or "").strip(),
+            str(payload.get("code2") or "").strip(),
         )
         return self._json(status, body)
 
@@ -2355,6 +2367,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
             str(payload.get("serial") or "").strip(),
             str(payload.get("seed") or "").strip(),
             str(payload.get("code") or "").strip(),
+            str(payload.get("code2") or "").strip(),
         )
         return self._json(status, body)
 

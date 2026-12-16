@@ -23,6 +23,7 @@ import Table from '@cloudscape-design/components/table'
 import Tabs from '@cloudscape-design/components/tabs'
 import Textarea from '@cloudscape-design/components/textarea'
 import { copyText } from '../clipboard'
+import { MetricChart, RANGES } from '../components/Monitoring'
 import { Shell } from '../components/Shell'
 import { useSession } from '../context'
 import {
@@ -1115,64 +1116,92 @@ function TestTab({
   )
 }
 
+const LAMBDA_METRICS = [
+  { id: 'invocations', title: 'Invocations', metric: 'Invocations', stat: 'Sum', unit: 'Count' },
+  { id: 'duration', title: 'Duration', metric: 'Duration', stat: 'Average', unit: 'Milliseconds' },
+  { id: 'errors', title: 'Error count and success rate', metric: 'Errors', stat: 'Sum', unit: 'Count' },
+  { id: 'throttles', title: 'Throttles', metric: 'Throttles', stat: 'Sum', unit: 'Count' },
+  { id: 'concurrency', title: 'Total concurrent executions', metric: 'ConcurrentExecutions', stat: 'Maximum', unit: 'Count' },
+  { id: 'recursive', title: 'Recursive invocations', metric: 'RecursiveInvocationsDropped', stat: 'Sum', unit: 'Count' },
+]
+
 function MonitorTab({ account, region, name, config, addFlash }) {
   const [metrics, setMetrics] = useState(null)
   const [metricsError, setMetricsError] = useState('')
   const [metricData, setMetricData] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [range, setRange] = useState(RANGES[1])
+
+  const load = useCallback(async () => {
+    if (!account) return
+    setLoading(true)
+    try {
+      const end = Math.floor(Date.now() / 1000) + 1
+      const start = end - (Number(range.value) || 60) * 60
+      const queries = LAMBDA_METRICS.map((entry) => ({
+        Id: entry.id,
+        Label: entry.metric,
+        MetricStat: {
+          Metric: {
+            Namespace: 'AWS/Lambda',
+            MetricName: entry.metric,
+            Dimensions: [{ Name: 'FunctionName', Value: name }],
+          },
+          Period: 60,
+          Stat: entry.stat,
+        },
+      }))
+      const [listed, data] = await Promise.all([
+        run({
+          account,
+          region,
+          service: 'monitoring',
+          operation: 'list-metrics',
+          params: { Namespace: 'AWS/Lambda', Dimensions: `FunctionName=${name}` },
+        }),
+        run({
+          account,
+          region,
+          service: 'monitoring',
+          operation: 'get-metric-data',
+          params: {
+            QueriesJson: JSON.stringify(queries),
+            StartTime: String(start),
+            EndTime: String(end),
+          },
+        }),
+      ])
+      setMetrics(listed.ok ? payloadOf(listed) : null)
+      setMetricData(data.ok ? payloadOf(data) : null)
+      setMetricsError(
+        listed.ok && data.ok
+          ? ''
+          : reply(listed, 'read CloudWatch metrics') || reply(data, 'read CloudWatch metric data') || '',
+      )
+    } catch (err) {
+      setMetricsError(err.message)
+    } finally {
+      setLoading(false)
+    }
+  }, [account, region, name, range, config])
 
   useEffect(() => {
-    let live = true
-    ;(async () => {
-      if (!account) return
-      setLoading(true)
-      try {
-        const [listed, data] = await Promise.all([
-          run({
-            account,
-            region,
-            service: 'monitoring',
-            operation: 'list-metrics',
-            params: { Namespace: 'AWS/Lambda' },
-          }),
-          run({
-            account,
-            region,
-            service: 'monitoring',
-            operation: 'get-metric-data',
-            params: { Namespace: 'AWS/Lambda', MetricName: 'Invocations' },
-          }),
-        ])
-        if (!live) return
-        setMetrics(listed.ok ? payloadOf(listed) : null)
-        setMetricData(data.ok ? payloadOf(data) : null)
-        setMetricsError(
-          listed.ok && data.ok
-            ? ''
-            : reply(listed, 'read CloudWatch metrics') || reply(data, 'read CloudWatch metric data') || '',
-        )
-      } catch (err) {
-        if (live) setMetricsError(err.message)
-      } finally {
-        if (live) setLoading(false)
-      }
-    })()
-    return () => {
-      live = false
-    }
-  }, [account, region, name])
+    load()
+  }, [load])
 
   const results = metricData?.MetricDataResults || metricData?.metricDataResults || []
-  const datapoints = results.flatMap((entry) => entry.Values || entry.values || [])
   const available = metrics?.Metrics || metrics?.metrics || []
-  const cards = [
-    ['Invocations', 'Count', datapoints.length ? datapoints[datapoints.length - 1] : null],
-    ['Duration', 'Milliseconds', null],
-    ['Error count and success rate', 'Count', null],
-    ['Throttles', 'Count', null],
-    ['Total concurrent executions', 'Count', config.ConcurrentExecutions ?? null],
-    ['Recursive invocations', 'Count', null],
-  ]
+  const cards = LAMBDA_METRICS.map((entry) => {
+    const found = results.find((result) => result.Id === entry.id || result.id === entry.id)
+    const values = found?.Values || found?.values || []
+    const timestamps = found?.Timestamps || found?.timestamps || []
+    return {
+      ...entry,
+      timestamps,
+      values,
+      latest: values.length ? values[values.length - 1] : null,
+    }
+  })
 
   return (
     <SpaceBetween size="l">
@@ -1183,6 +1212,13 @@ function MonitorTab({ account, region, name, config, addFlash }) {
             description="Runtime metrics and logs for this function."
             actions={
               <SpaceBetween direction="horizontal" size="s">
+                <Select
+                  selectedOption={range}
+                  options={RANGES}
+                  onChange={({ detail }) => setRange(detail.selectedOption)}
+                  ariaLabel="Dashboard time range"
+                />
+                <Button iconName="refresh" ariaLabel="Refresh metrics" loading={loading} onClick={load} />
                 <Button
                   onClick={() => window.location.assign(`/logs/home?region=${region}`)}
                 >
@@ -1204,21 +1240,33 @@ function MonitorTab({ account, region, name, config, addFlash }) {
           <Box color="text-body-secondary" fontSize="body-s">
             {loading
               ? 'Reading CloudWatch metrics.'
-              : `${available.length} AWS/Lambda metric${available.length === 1 ? '' : 's'} match this namespace.`}
+              : `${available.length} AWS/Lambda metric${available.length === 1 ? '' : 's'} match this function.`}
           </Box>
           <ColumnLayout columns={3}>
-            {cards.map(([title, unit, value]) => (
-              <Box key={title} border={{ color: 'border-divider-default' }}>
-                <Box variant="h3">{title}</Box>
+            {cards.map((card) => (
+              <Box key={card.id} border={{ color: 'border-divider-default' }}>
+                <Box variant="h3">{card.title}</Box>
                 <Box color="text-body-secondary" fontSize="body-s">
-                  {unit}
+                  {card.unit}
                 </Box>
-                {value === null || value === undefined ? (
+                {card.latest === null || card.latest === undefined ? (
                   <Box color="text-body-secondary">
                     No data available. Try adjusting the dashboard time range.
                   </Box>
                 ) : (
-                  <Box variant="h2">{value}</Box>
+                  <>
+                    <Box variant="h2">{card.latest}</Box>
+                    <MetricChart
+                      title={card.title}
+                      series={[
+                        {
+                          label: `${card.metric} (${card.stat})`,
+                          timestamps: card.timestamps,
+                          values: card.values,
+                        },
+                      ]}
+                    />
+                  </>
                 )}
               </Box>
             ))}

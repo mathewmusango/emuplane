@@ -134,9 +134,8 @@ export function Shell({ activeHref, breadcrumbs = [], children }) {
   const navActiveHref = (() => {
     if (serviceHome === 's3') {
       if (location.pathname.startsWith('/s3/access-points')) return '/s3/access-points'
-      if (['/s3/table-buckets', '/s3/files'].includes(location.pathname)) {
-        return location.pathname
-      }
+      if (location.pathname.startsWith('/s3/table-buckets')) return '/s3/table-buckets'
+      if (location.pathname.startsWith('/s3/files')) return '/s3/files'
       return activeHref || serviceBase
     }
     if (serviceHome === 'elasticache') {
@@ -264,7 +263,7 @@ export function Shell({ activeHref, breadcrumbs = [], children }) {
           text: 'Private registry',
           items: [
             { type: 'link', text: 'Repositories', href: serviceBase },
-            { type: 'link', text: 'Registry', href: '/ecr/registry' },
+            { type: 'link', text: 'Features & Settings', href: '/ecr/registry' },
           ],
         },
         { type: 'divider' },

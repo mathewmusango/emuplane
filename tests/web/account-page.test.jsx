@@ -1,4 +1,4 @@
-// The account page is filed under Billing and Cost Management, as it is in AWS.
+// The account page is Home > Account.
 // The name, contact block and colour are Emuplane's; the emulator's stub is not the source.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -41,11 +41,11 @@ beforeEach(() => {
 describe('account page', () => {
   afterEach(() => vi.unstubAllEnvs())
 
-  it('is Billing and Cost Management > Account, not Settings', async () => {
+  it('is Home > Account, not Billing and Cost Management or Settings', async () => {
     renderAt(<Account />, ['/Account'])
 
     expect(await screen.findByRole('heading', { name: 'Account', level: 1 })).toBeTruthy()
-    expect(screen.getAllByText('Billing and Cost Management').length).toBeGreaterThan(0)
+    expect(screen.queryByText('Billing and Cost Management')).toBeNull()
     expect(screen.queryByRole('heading', { name: 'Settings', level: 1 })).toBeNull()
   })
 

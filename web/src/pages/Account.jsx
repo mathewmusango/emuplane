@@ -211,10 +211,7 @@ export default function Account() {
   return (
     <Shell
       activeHref="/Account"
-      breadcrumbs={[
-        { text: 'Billing and Cost Management', href: '/Account' },
-        { text: 'Account', href: '/Account' },
-      ]}
+      breadcrumbs={[{ text: 'Account', href: '/Account' }]}
     >
       <ContentLayout
         header={

@@ -6,6 +6,8 @@ import ServiceCatalogue from './pages/ServiceCatalogue'
 import Resources from './pages/Resources'
 import CreateBucket from './pages/CreateBucket'
 import S3Section from './pages/S3Section'
+import { S3TableBucketDetail } from './pages/S3Tables'
+import { S3FileSystemDetail } from './pages/S3Files'
 import IAMSection from './pages/IAMSection'
 import {
   IAMGroupDetail,
@@ -80,7 +82,9 @@ export default function App() {
         <Route path="/s3/create" element={<CreateBucket />} />
         {/* S3 Tables and S3 Files are children of S3, so their pages hang off the S3 nav; directory and vector buckets are not pages. */}
         <Route path="/s3/table-buckets" element={<S3Section section="table-buckets" />} />
+        <Route path="/s3/table-buckets/:name" element={<S3TableBucketDetail />} />
         <Route path="/s3/files" element={<S3Section section="files" />} />
+        <Route path="/s3/files/:id" element={<S3FileSystemDetail />} />
         {/* One bucket is its own page, with the tabs this instance backs. */}
         <Route path="/s3/buckets/:name" element={<BucketDetail />} />
         {/* Access points are S3 Control, so their pages hang off S3's nav; directory buckets have no backend here. */}

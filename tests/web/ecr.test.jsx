@@ -40,7 +40,7 @@ const IMAGE = {
 
 // One fetch picture per test: what /api/browse answers, and a small in-memory ECR behind /api/exec.
 const ecrFetch = ({ repositories = [REPO], images = [IMAGE], posts = [], imageSizes = 1050112 } = {}) => {
-  const state = { policy: null, lifecycle: null, tags: [], images: [...images] }
+  const state = { policy: null, lifecycle: null, tags: [], images: [...images], registryPolicy: null, rules: [], templates: [] }
   const refused = (type, message) => ({
     ok: false,
     status: 400,
@@ -106,6 +106,64 @@ const ecrFetch = ({ repositories = [REPO], images = [IMAGE], posts = [], imageSi
           return { ok: true, status: 200, body: '{}' }
         case 'describe-registry':
           return { ok: true, status: 200, body: JSON.stringify({ registryId: ACCOUNT, replicationConfiguration: { rules: [] } }) }
+        case 'batch-get-image':
+          return { ok: true, status: 200, body: JSON.stringify({ images: [{ imageManifest: '{"schemaVersion":2}' }] }) }
+        case 'get-registry-policy':
+          return state.registryPolicy
+            ? { ok: true, status: 200, body: JSON.stringify({ policyText: state.registryPolicy }) }
+            : refused('RegistryPolicyNotFoundException', 'The registry policy does not exist.')
+        case 'put-registry-policy':
+          state.registryPolicy = params.policyText
+          return { ok: true, status: 200, body: JSON.stringify({ policyText: state.registryPolicy }) }
+        case 'delete-registry-policy':
+          state.registryPolicy = null
+          return { ok: true, status: 200, body: '{}' }
+        case 'describe-pull-through-cache-rules':
+          return { ok: true, status: 200, body: JSON.stringify({ pullThroughCacheRules: state.rules }) }
+        case 'create-pull-through-cache-rule':
+          state.rules = [
+            ...state.rules,
+            {
+              ecrRepositoryPrefix: params.ecrRepositoryPrefix,
+              upstreamRegistryUrl: params.upstreamRegistryUrl,
+              upstreamRegistry: 'quay',
+              createdAt: 1797441203,
+            },
+          ]
+          return { ok: true, status: 200, body: JSON.stringify({ ecrRepositoryPrefix: params.ecrRepositoryPrefix }) }
+        case 'update-pull-through-cache-rule':
+          state.rules = state.rules.map((rule) =>
+            rule.ecrRepositoryPrefix === params.ecrRepositoryPrefix
+              ? { ...rule, customRoleArn: params.customRoleArn }
+              : rule,
+          )
+          return { ok: true, status: 200, body: '{}' }
+        case 'delete-pull-through-cache-rule':
+          state.rules = state.rules.filter((rule) => rule.ecrRepositoryPrefix !== params.ecrRepositoryPrefix)
+          return { ok: true, status: 200, body: '{}' }
+        case 'validate-pull-through-cache-rule':
+          return { ok: true, status: 200, body: JSON.stringify({ ecrRepositoryPrefix: params.ecrRepositoryPrefix, isValid: true }) }
+        case 'describe-repository-creation-templates':
+          return { ok: true, status: 200, body: JSON.stringify({ repositoryCreationTemplates: state.templates }) }
+        case 'create-repository-creation-template':
+          state.templates = [
+            ...state.templates,
+            {
+              prefix: params.prefix,
+              appliedFor: String(params.appliedFor || '').split(',').filter(Boolean),
+              description: params.description,
+              imageTagMutability: 'MUTABLE',
+            },
+          ]
+          return { ok: true, status: 200, body: JSON.stringify({ repositoryCreationTemplate: state.templates.at(-1) }) }
+        case 'update-repository-creation-template':
+          state.templates = state.templates.map((template) =>
+            template.prefix === params.prefix ? { ...template, ...params } : template,
+          )
+          return { ok: true, status: 200, body: JSON.stringify({ repositoryCreationTemplate: state.templates.at(-1) }) }
+        case 'delete-repository-creation-template':
+          state.templates = state.templates.filter((template) => template.prefix !== params.prefix)
+          return { ok: true, status: 200, body: '{}' }
         default:
           return { ok: true, status: 200, body: '{}' }
       }
@@ -521,5 +579,90 @@ describe('ecr', () => {
     renderAt(<App />, ['/ecr/registry'])
     expect(await screen.findByText(ACCOUNT)).toBeTruthy()
     expect(screen.getByText('Not configured')).toBeTruthy()
+  })
+
+  it('shows an image manifest from the Details window', async () => {
+    const posts = ecrFetch()
+    const user = userEvent.setup()
+    renderAt(<App />, ['/ecr/repositories/team%2Fapi'])
+    await user.click(await screen.findByRole('tab', { name: 'Images' }))
+    expect(await screen.findByText('v1')).toBeTruthy()
+    await user.click(screen.getAllByRole('radio')[0])
+    await user.click(screen.getByRole('button', { name: 'Details' }))
+    expect(await screen.findByText('Image details')).toBeTruthy()
+    expect(screen.getByText('{"schemaVersion":2}')).toBeTruthy()
+    expect(posts.find((post) => post.operation === 'batch-get-image')).toMatchObject({
+      params: { repositoryName: 'team/api', imageIds: IMAGE.imageDigest },
+    })
+  })
+
+  it('offers Features & Settings tabs and writes the registry policy', async () => {
+    const posts = ecrFetch()
+    const user = userEvent.setup()
+    renderAt(<App />, ['/ecr/registry'])
+    const tabs = await screen.findAllByRole('tab')
+    expect(tabs.map((tab) => tab.textContent.trim())).toEqual([
+      'Registry',
+      'Permissions',
+      'Pull through cache',
+      'Repository creation templates',
+    ])
+    await user.click(screen.getByRole('tab', { name: 'Permissions' }))
+    const editor = await screen.findByRole('textbox', { name: /Registry policy/ })
+    fireEvent.change(editor, {
+      target: { value: '{"Version":"2012-10-17","Statement":[]}' },
+    })
+    await user.click(screen.getByRole('button', { name: 'Save policy' }))
+    await waitFor(() =>
+      expect(
+        posts.some(
+          (post) =>
+            post.operation === 'put-registry-policy' &&
+            post.params.policyText === '{"Version":"2012-10-17","Statement":[]}',
+        ),
+      ).toBe(true),
+    )
+    expect(await screen.findByText('Registry policy saved.')).toBeTruthy()
+  })
+
+  it('creates and validates a pull through cache rule', async () => {
+    const posts = ecrFetch()
+    const user = userEvent.setup()
+    renderAt(<App />, ['/ecr/registry'])
+    await user.click(await screen.findByRole('tab', { name: 'Pull through cache' }))
+    await user.click(await screen.findByRole('button', { name: 'Create rule' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Create pull through cache rule' })
+    await user.type(within(dialog).getByRole('textbox', { name: /Repository prefix/ }), 'dockerhub')
+    await user.type(within(dialog).getByRole('textbox', { name: /Upstream registry URL/ }), 'registry-1.docker.io')
+    await user.click(within(dialog).getByRole('button', { name: 'Create rule' }))
+    await waitFor(() =>
+      expect(posts.some((post) => post.operation === 'create-pull-through-cache-rule')).toBe(true),
+    )
+    expect(await screen.findByText('dockerhub')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Validate' }))
+    await waitFor(() =>
+      expect(posts.some((post) => post.operation === 'validate-pull-through-cache-rule')).toBe(true),
+    )
+  })
+
+  it('creates and edits a repository creation template', async () => {
+    const posts = ecrFetch()
+    const user = userEvent.setup()
+    renderAt(<App />, ['/ecr/registry'])
+    await user.click(await screen.findByRole('tab', { name: 'Repository creation templates' }))
+    await user.click(await screen.findByRole('button', { name: 'Create template' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Create repository creation template' })
+    await user.type(within(dialog).getByRole('textbox', { name: /^Prefix/ }), 'team/')
+    await user.type(within(dialog).getByRole('textbox', { name: /Applied for/ }), 'REPLICATION')
+    await user.click(within(dialog).getByRole('button', { name: 'Create template' }))
+    await waitFor(() =>
+      expect(posts.some((post) => post.operation === 'create-repository-creation-template')).toBe(true),
+    )
+    expect(
+      posts.find((post) => post.operation === 'create-repository-creation-template').params.prefix,
+    ).toBe('team/')
+    expect(await screen.findByText('team/')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Edit' }))
+    expect(await screen.findByText('Update repository creation template')).toBeTruthy()
   })
 })

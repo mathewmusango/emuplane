@@ -213,34 +213,24 @@ describe('IAM detail windows', () => {
 
     await user.click(screen.getByRole('tab', { name: 'MFA' }))
     expect(await screen.findByText('MFA disabled')).toBeTruthy()
+    expect(screen.queryByText('Virtual MFA devices (advanced)')).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Enable MFA' }))
     expect(await screen.findByText('JBSWY3DPEHPK3PXP')).toBeTruthy()
-    fireEvent.change(screen.getByLabelText('Code'), { target: { value: '123456' } })
-    await user.click(screen.getByRole('button', { name: 'Enable device' }))
-    await waitFor(() =>
-      expect(
-        global.fetch.mock.calls.some(
-          ([url, init]) =>
-            String(url) === '/api/users/mpeter/mfa/enrol' && init.method === 'POST',
-        ),
-      ).toBe(true),
-    )
-    await user.click(screen.getByText('Virtual MFA devices (advanced)'))
-    const serialTrigger = (await screen.findAllByRole('button')).find(
-      (button) => button.textContent.trim() === 'Select a virtual MFA device',
-    )
-    await user.click(serialTrigger)
-    await user.click(
-      await screen.findByRole('option', { name: 'arn:aws:iam::111111111111:mfa/free' }),
-    )
     fireEvent.change(screen.getByLabelText('Authentication code 1'), {
       target: { value: '123456' },
     })
     fireEvent.change(screen.getByLabelText('Authentication code 2'), {
       target: { value: '654321' },
     })
-    await user.click(screen.getByRole('button', { name: 'Resync MFA device' }))
-    await waitFor(() => expect(calls('resync-m-f-a-device').length).toBe(1))
+    await user.click(screen.getByRole('button', { name: 'Enable device' }))
+    await waitFor(() => {
+      const call = global.fetch.mock.calls.find(
+        ([url, init]) =>
+          String(url) === '/api/users/mpeter/mfa/enrol' && init.method === 'POST',
+      )
+      expect(call).toBeTruthy()
+      expect(JSON.parse(call[1].body)).toMatchObject({ code: '123456', code2: '654321' })
+    })
 
     await user.click(screen.getByRole('tab', { name: 'Sign-in profile' }))
     expect(await screen.findByLabelText('Console sign-in enabled')).toBeTruthy()
@@ -260,20 +250,7 @@ describe('IAM detail windows', () => {
         reset_required: true,
       })
     })
-    await user.click(screen.getByText('Emulator login profile (advanced)'))
-    fireEvent.change(screen.getByLabelText('Emulator login password'), {
-      target: { value: 'emulator-secret' },
-    })
-    await user.click(screen.getByRole('button', { name: 'Create login profile' }))
-    await waitFor(() => expect(calls('create-login-profile').length).toBe(1))
-    fireEvent.change(screen.getByLabelText('Emulator login password'), {
-      target: { value: 'emulator-secret-2' },
-    })
-    await user.click(screen.getByRole('button', { name: 'Update login profile' }))
-    await waitFor(() => expect(calls('update-login-profile').length).toBe(1))
-    await user.click(screen.getByRole('button', { name: 'Delete login profile' }))
-    await waitFor(() => expect(calls('delete-login-profile').length).toBe(1))
-    expect(calls('get-login-profile').length).toBeGreaterThanOrEqual(1)
+    expect(screen.queryByText('Emulator login profile (advanced)')).toBeNull()
 
     await user.click(screen.getByRole('tab', { name: 'Service credentials' }))
     await user.click(await screen.findByRole('button', { name: 'Deactivate' }))
