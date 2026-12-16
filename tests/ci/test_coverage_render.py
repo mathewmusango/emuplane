@@ -37,6 +37,28 @@ def _ceiling_only() -> None:
         )
 
 
+def test_extra_actions_are_counted_outside_the_advertised_total(monkeypatch):
+    """An unadvertised action has its own row and does not break the operation math."""
+    monkeypatch.setattr(engine, "upstream_operations", lambda service: ["GetThing"])
+    monkeypatch.setattr(engine, "console_actions", lambda service: {"get-thing": "Get", "get-extra": "Extra"})
+    spec = {
+        "service": "STS",
+        "title": "STS coverage",
+        "page": "p.md",
+        "gui": {"GetThing": "Page › Things"},
+        "action_operations": {"get-thing": ["GetThing"], "get-extra": ["GetExtra"]},
+        "extra_actions": ["get-extra"],
+        "extra_operations": [
+            {"name": "GetExtra", "action": "get-extra", "gui": "Page › Extra", "test": "tests/x.py"}
+        ],
+    }
+    text = engine.render(spec)
+    assert "Console actions (`/api/exec`, the create page): **1** (plus `get-extra`)" in text
+    assert "Implemented beyond the advertised row" in text
+    assert "| `GetExtra` | get-extra | Page › Extra | tests/x.py |" in text
+    assert engine.journey(spec)["gui"]["covered"] == 1
+
+
 def test_the_single_table_honours_not_console(monkeypatch):
     """A service with no hand-written groups renders one table, which used to ignore the map."""
     monkeypatch.setattr(

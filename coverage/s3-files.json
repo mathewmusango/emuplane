@@ -13,6 +13,9 @@
   "gui": {
     "ListFileSystems": "Files page › table, bucket page › File systems"
   },
+  "pages": {
+    "ListFileSystems": "Files page (and bucket File systems tab)"
+  },
   "covered": {
     "ListFileSystems": "tests/s3/test_children.py (listing parsed)",
     "CreateFileSystem": "tests/s3/test_s3files_operations.py (create file system is read back by get and list)",

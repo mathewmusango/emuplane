@@ -14,6 +14,7 @@ import Form from '@cloudscape-design/components/form'
 import FormField from '@cloudscape-design/components/form-field'
 import Header from '@cloudscape-design/components/header'
 import Input from '@cloudscape-design/components/input'
+import CopyToClipboard from '@cloudscape-design/components/copy-to-clipboard'
 import Link from '@cloudscape-design/components/link'
 import Modal from '@cloudscape-design/components/modal'
 import RadioGroup from '@cloudscape-design/components/radio-group'
@@ -21,6 +22,7 @@ import SpaceBetween from '@cloudscape-design/components/space-between'
 import Tabs from '@cloudscape-design/components/tabs'
 import Textarea from '@cloudscape-design/components/textarea'
 import { api } from '../api'
+import { copyText } from '../clipboard'
 import { consoleUrl } from '../consoleUrl'
 import ConsoleTable from '../components/ConsoleTable'
 import { Shell } from '../components/Shell'
@@ -232,7 +234,17 @@ function SummaryTab({ name, row, uri, onChanged }) {
         <ColumnLayout columns={3} variant="text-grid">
           <Box><Box variant="awsui-key-label">Repository name</Box>{name}</Box>
           <Box><Box variant="awsui-key-label">Created at</Box>{stamp(row?.detail?.created)}</Box>
-          <Box><Box variant="awsui-key-label">Repository ARN</Box><span className="mono">{arn}</span></Box>
+          <Box>
+            <Box variant="awsui-key-label">Repository ARN</Box>
+            <CopyToClipboard
+              variant="inline"
+              textToCopy={arn}
+              copyButtonAriaLabel="Copy ARN"
+              copySuccessText="Repository ARN copied"
+              copyErrorText="Could not copy the ARN"
+              wrapText={false}
+            />
+          </Box>
           <Box><Box variant="awsui-key-label">Repository URI</Box><span className="mono">{uri}</span></Box>
           <Box><Box variant="awsui-key-label">Tag mutability</Box>{mutabilityLabel(row?.detail?.tags)}</Box>
           <Box><Box variant="awsui-key-label">Tag mutability exclusions</Box>{'\u2014'}</Box>
@@ -1184,8 +1196,21 @@ export function ECRRepositories() {
                     <Button disabled={selected.length !== 1} onClick={() => setPushing(selected[0])}>View push commands</Button>
                     <ButtonDropdown
                       disabled={selected.length !== 1}
-                      items={[{ id: 'delete', text: 'Delete' }]}
-                      onItemClick={({ detail }) => {
+                      items={[
+                        { id: 'copy', text: 'Copy ARN' },
+                        { id: 'delete', text: 'Delete' },
+                      ]}
+                      onItemClick={async ({ detail }) => {
+                        if (detail.id === 'copy') {
+                          const uri = `arn:aws:ecr:${region}:${account}:repository/${selected[0].name}`
+                          try {
+                            await copyText(uri)
+                            addFlash('success', 'Repository ARN copied.')
+                          } catch (err) {
+                            addFlash('error', `Could not copy the ARN: ${err.message}`)
+                          }
+                          return
+                        }
                         if (detail.id !== 'delete') return
                         setDeleteImages(false)
                         setConfirmName('')

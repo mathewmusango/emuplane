@@ -41,6 +41,16 @@
       "FilterLogEvents"
     ]
   },
+  "gui": {
+    "DescribeLogGroups": "CloudWatch Logs page › Log groups",
+    "CreateLogGroup": "CloudWatch Logs page › Create log group",
+    "DeleteLogGroup": "CloudWatch Logs page › Log groups › Delete",
+    "DescribeLogStreams": "CloudWatch Logs page › Log group › Streams",
+    "PutRetentionPolicy": "CloudWatch Logs page › Log groups › Retention › Save",
+    "DeleteRetentionPolicy": "CloudWatch Logs page › Log groups › Retention › Never expire",
+    "GetLogEvents": "CloudWatch Logs page › Log group › Events",
+    "FilterLogEvents": "CloudWatch Logs page › Log group › Events › Filter pattern"
+  },
   "not_console": {
     "CreateLogStream": "not a console action",
     "DeleteLogStream": "not a console action",
