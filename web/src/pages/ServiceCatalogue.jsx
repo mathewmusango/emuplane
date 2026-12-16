@@ -30,7 +30,17 @@ const Flag = ({ on }) =>
     <Box color="text-body-secondary">—</Box>
   )
 
+const JOURNEY = {
+  complete: { icon: '🟢', label: 'Complete' },
+  progress: { icon: '🟡', label: 'In progress' },
+  none: { icon: '🔴', label: 'Not started' },
+}
+
+const JOURNEY_RANK = { none: 0, progress: 1, complete: 2 }
+
 const isFlag = (id) => ['catalogue', 'browse', 'icon', 'tests', 'coverage'].includes(id)
+
+const isJourney = (id) => ['gui', 'cli'].includes(id)
 
 const flagValue = (entry, id) =>
   id === 'tests' ? Boolean(entry.tests) : id === 'coverage' ? Boolean(entry.coverage) : Boolean(entry[id])
@@ -43,6 +53,7 @@ const compare = (left, right, id) => {
     })
   }
   if (isFlag(id)) return Number(flagValue(left, id)) - Number(flagValue(right, id))
+  if (isJourney(id)) return (JOURNEY_RANK[left[id]] ?? -1) - (JOURNEY_RANK[right[id]] ?? -1)
   return String(left[id] ?? '').localeCompare(String(right[id] ?? ''), undefined, {
     numeric: true,
     sensitivity: 'base',
@@ -82,6 +93,7 @@ export default function ServiceCatalogue() {
       icon: SERVICES.filter((entry) => entry.icon).length,
       tests: SERVICES.filter((entry) => entry.tests).length,
       coverage: SERVICES.filter((entry) => entry.coverage).length,
+      guiComplete: SERVICES.filter((entry) => entry.gui === 'complete').length,
     }),
     [],
   )
@@ -135,6 +147,22 @@ export default function ServiceCatalogue() {
       cell: (entry) => <Flag on={Boolean(entry.icon)} />,
     },
     {
+      id: 'gui',
+      header: 'GUI',
+      sortingField: 'gui',
+      width: 140,
+      cell: (entry) =>
+        entry.gui ? `${JOURNEY[entry.gui].icon} ${JOURNEY[entry.gui].label}` : '—',
+    },
+    {
+      id: 'cli',
+      header: 'CLI',
+      sortingField: 'cli',
+      width: 140,
+      cell: (entry) =>
+        entry.cli ? `${JOURNEY[entry.cli].icon} ${JOURNEY[entry.cli].label}` : '—',
+    },
+    {
       id: 'tests',
       header: 'Tests',
       sortingField: 'tests',
@@ -185,7 +213,7 @@ export default function ServiceCatalogue() {
                 <Box variant="span" display="block" color="text-body-secondary">
                   {totals.services} services · {totals.catalogue} with console actions ·{' '}
                   {totals.browse} browsable · {totals.icon} with a mark · {totals.tests} tested ·{' '}
-                  {totals.coverage} with a coverage page.
+                  {totals.coverage} with a coverage page · {totals.guiComplete} GUI complete.
                 </Box>
                 <Box
                   variant="span"
@@ -196,7 +224,7 @@ export default function ServiceCatalogue() {
                   Catalogue is the action operations behind /api/exec; Browse is the generic
                   resource list; Icon is an official mark in serviceIcons.jsx (some services share
                   one); Tests is a dedicated test module (Stack Operations and StackSets share
-                  CloudFormation's); Coverage links to the generated page on the documentation site.
+                  CloudFormation's); Coverage links to the generated page on the documentation site; GUI and CLI show each service's coverage journey.
                 </Box>
               </span>
             }

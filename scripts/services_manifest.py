@@ -31,7 +31,24 @@ ROW = re.compile(r"^\|\s*\*\*(.+?)\*\*\s*\|\s*(.*?)\s*\|")
 
 # Upstream display names that do not normalise to their icon key.
 ICON_ALIASES = {
+    "Amazon Location (trackers)": "location",
+    "AmazonMQ": "mq",
     "API Gateway v1": "apigateway",
+    "AWS Budgets": "budgets",
+    "Bedrock Agent": "bedrock",
+    "Bedrock Agent Runtime": "bedrock",
+    "Bedrock Runtime": "bedrock",
+    "Cloud Control API": "cloudcontrol",
+    "Cloud Map": "servicediscovery",
+    "Cost & Usage Reports": "cur",
+    "EFS": "elasticfilesystem",
+    "EMR": "elasticmapreduce",
+    "IoT Core": "iot",
+    "IoT Jobs": "iot-jobs-data",
+    "Managed Service for Apache Flink": "kinesisanalyticsv2",
+    "OpenSearch Serverless": "opensearch",
+    "OpenSearch Service": "opensearch",
+    "Transfer Family": "transfer",
     "API Gateway v2": "apigateway",
     "AWS Config": "config",
     "Aurora DSQL": "dsql",
@@ -53,6 +70,25 @@ ICON_ALIASES = {
     "Step Functions": "stepfunctions",
     "WAF (Classic + Regional)": "waf",
     "WAF v2": "wafv2",
+    "Async Status": "cloudformation",
+    "Change Sets": "cloudformation",
+    "Client Request Tokens": "cloudformation",
+    "Conditions": "cloudformation",
+    "Drift Detection": "cloudformation",
+    "Exports": "cloudformation",
+    "Intrinsic Functions": "cloudformation",
+    "Parameters": "cloudformation",
+    "Pseudo-Parameters": "cloudformation",
+    "Quotas": "cloudformation",
+    "Rollback": "cloudformation",
+    "Rules": "cloudformation",
+    "Stack Deletion": "cloudformation",
+    "Stack Operations": "cloudformation",
+    "Stack Tags": "cloudformation",
+    "StackSets": "cloudformation",
+    "Template Formats": "cloudformation",
+    "Templates": "cloudformation",
+    "Transforms": "cloudformation",
 }
 
 # Coverage slugs whose test module is named differently, or lives outside tests/control.
@@ -153,7 +189,11 @@ def parse_readme(text: str) -> dict[str, dict[str, object]]:
             for item in re.sub(r"`", "", row.group(2)).split(",")
             if item.strip()
         ]
-        services[name] = {"group": group or "Other", "operations": len(operations)}
+        services[name] = {
+            "group": group or "Other",
+            "operations": len(operations),
+            "operation_names": operations,
+        }
     return services
 
 
@@ -179,6 +219,25 @@ def emulator_version(checkout: Path) -> str:
     if not found:
         raise SystemExit(f"{project} has no version")
     return found.group(1)
+
+
+def journey_states(spec: dict, operations: list[str]) -> tuple[str, str]:
+    """The GUI and CLI journey state, matching the coverage map's definitions."""
+    gui = spec.get("gui") or {}
+    not_console = spec.get("not_console") or {}
+    cli = set(gui) | set(not_console)
+    for names in (spec.get("action_operations") or {}).values():
+        cli.update(names)
+    expected_gui = [op for op in operations if op not in not_console]
+    shown_gui = [op for op in expected_gui if op in gui]
+    covered_cli = [op for op in operations if op in cli]
+
+    def state(total: int, done: int) -> str:
+        if total == 0 or done >= total:
+            return "complete"
+        return "progress" if done else "none"
+
+    return state(len(expected_gui), len(shown_gui)), state(len(operations), len(covered_cli))
 
 
 def build(readme: str, checkout: Path) -> dict:
@@ -212,6 +271,16 @@ def build(readme: str, checkout: Path) -> dict:
         icon = ICON_ALIASES.get(name) or icon_by_name.get(normalise(name))
         if icon and icon not in icons:
             raise SystemExit(f"{name}: icon {icon!r} is not in serviceIcons.jsx")
+        gui_state = cli_state = None
+        if page:
+            coverage_spec = json.loads(
+                (ROOT / "coverage" / f"{page['slug']}.json").read_text(encoding="utf-8")
+            )
+            excluded = set(coverage_spec.get("exclude") or [])
+            operation_names = coverage_spec.get("operations") or [
+                op for op in upstream[name]["operation_names"] if op not in excluded
+            ]
+            gui_state, cli_state = journey_states(coverage_spec, operation_names)
         rows.append(
             {
                 "name": name,
@@ -222,6 +291,8 @@ def build(readme: str, checkout: Path) -> dict:
                 "icon": icon,
                 "tests": test_module(page["slug"] if page else None),
                 "coverage": page["page"] if page else None,
+                "gui": gui_state,
+                "cli": cli_state,
             }
         )
 

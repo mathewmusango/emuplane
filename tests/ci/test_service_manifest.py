@@ -41,15 +41,15 @@ def test_the_badges_count_the_surfaces_the_audit_named():
     services = manifest()["services"]
     assert sum(entry["catalogue"] for entry in services) == 14
     assert sum(entry["browse"] for entry in services) == 13
-    assert sum(bool(entry["icon"]) for entry in services) == 48
+    assert sum(bool(entry["icon"]) for entry in services) == 99
     assert sum(bool(entry["tests"]) for entry in services) == 85
     assert sum(bool(entry["coverage"]) for entry in services) == 87
 
 
-def test_account_is_catalogued_but_has_no_mark_so_the_menu_leaves_it_out():
+def test_account_is_catalogued_and_has_a_mark():
     account = next(entry for entry in manifest()["services"] if entry["name"] == "Account")
     assert account["catalogue"] is True
-    assert account["icon"] is None
+    assert account["icon"] == "account"
 
 
 def test_every_coverage_link_is_a_page_the_site_ships():

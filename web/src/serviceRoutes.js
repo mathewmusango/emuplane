@@ -9,6 +9,7 @@ export const SERVICE_ROUTES = {
   dynamodb: '/dynamodb/home',
   lambda: '/lambda/home',
   logs: '/logs/home',
+  account: '/Account',
 }
 
 export function serviceHref(name) {

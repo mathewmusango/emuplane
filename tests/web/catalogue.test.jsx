@@ -30,7 +30,7 @@ describe('service catalogue', () => {
     await filterTo('Async Status')
 
     const row = (await screen.findByText('Async Status')).closest('tr')
-    expect(within(row).getAllByText('—')).toHaveLength(5)
+    expect(within(row).getAllByText('—')).toHaveLength(6)
     expect(within(row).queryByRole('link')).toBeNull()
   })
 
@@ -52,7 +52,7 @@ describe('service catalogue', () => {
     renderAt(<ServiceCatalogue />, ['/services/catalogue'])
 
     expect(
-      screen.getByText(/14 with console actions · 13 browsable · 48 with a mark · 85 tested · 87 with a coverage page/),
+      screen.getByText(/14 with console actions · 13 browsable · 99 with a mark · 85 tested · 87 with a coverage page/),
     ).toBeTruthy()
   })
 
