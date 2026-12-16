@@ -66,7 +66,7 @@ emulator, and where each of those rules lives.
 ## The console menu
 
 - **Only a service with an official mark and a page behind it is offered.** The
-  emulator answers far more than the sixteen entries in the menu; a name that
+  emulator answers far more than the eighteen entries in the menu; a name that
   opened a bare table, or redirected straight back to *All services*, promised a
   page that does not exist. Everything else is reachable over the wire only, and
   the [coverage pages](/docs/reference/) record what each service answers. A menu
