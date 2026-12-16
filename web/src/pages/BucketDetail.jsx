@@ -5,6 +5,7 @@ import Box from '@cloudscape-design/components/box'
 import Button from '@cloudscape-design/components/button'
 import ButtonDropdown from '@cloudscape-design/components/button-dropdown'
 import Checkbox from '@cloudscape-design/components/checkbox'
+import CopyToClipboard from '@cloudscape-design/components/copy-to-clipboard'
 import ColumnLayout from '@cloudscape-design/components/column-layout'
 import Container from '@cloudscape-design/components/container'
 import ContentLayout from '@cloudscape-design/components/content-layout'
@@ -1381,6 +1382,7 @@ export default function BucketDetail() {
                 disabled={!single}
                 items={[
                   { id: 'details', text: 'Object details' },
+                  { id: 'copy-arn', text: 'Copy ARN' },
                   { id: 'copy', text: 'Copy' },
                   { id: 'move', text: 'Move' },
                   { id: 'storage-class', text: 'Edit storage class' },
@@ -1390,6 +1392,10 @@ export default function BucketDetail() {
                 onItemClick={({ detail }) => {
                   if (detail.id === 'details') {
                     navigate(viewLink(single.key))
+                    return
+                  }
+                  if (detail.id === 'copy-arn') {
+                    copyText(`arn:aws:s3:::${name}/${single.key}`, 'Object ARN')
                     return
                   }
                   if (detail.id === 'copy' || detail.id === 'move') {
@@ -1744,7 +1750,14 @@ export default function BucketDetail() {
           </Box>
           <Box>
             <Box variant="awsui-key-label">Amazon Resource Name (ARN)</Box>
-            <span className="mono">{`arn:aws:s3:::${name}`}</span>
+            <CopyToClipboard
+              variant="inline"
+              textToCopy={`arn:aws:s3:::${name}`}
+              copyButtonAriaLabel="Copy ARN"
+              copySuccessText="Bucket ARN copied"
+              copyErrorText="Could not copy the ARN"
+              wrapText={false}
+            />
           </Box>
           <Box>
             <Box variant="awsui-key-label">Creation date</Box>

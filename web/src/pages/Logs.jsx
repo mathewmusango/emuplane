@@ -16,6 +16,7 @@ import Select from '@cloudscape-design/components/select'
 import SpaceBetween from '@cloudscape-design/components/space-between'
 import Table from '@cloudscape-design/components/table'
 import { api } from '../api'
+import { copyText } from '../clipboard'
 import ConsoleTable from '../components/ConsoleTable'
 import { Shell } from '../components/Shell'
 import { useSession } from '../context'
@@ -125,6 +126,19 @@ export function LogGroups() {
     load()
   }, [load])
 
+  const copyGroupArn = async (group) => {
+    const arn =
+      group.arn ||
+      group.logGroupArn ||
+      `arn:aws:logs:${region}:${account}:log-group:${group.logGroupName}`
+    try {
+      await copyText(arn)
+      addFlash('success', 'Log group ARN copied.')
+    } catch (err) {
+      addFlash('error', `Could not copy the ARN: ${err.message}`)
+    }
+  }
+
   const act = async (operation, params, done) => {
     setBusy(true)
     try {
@@ -225,6 +239,12 @@ export function LogGroups() {
                   <SpaceBetween direction="horizontal" size="xs">
                     <Button
                       variant="inline-link"
+                      onClick={() => copyGroupArn(item)}
+                    >
+                      Copy ARN
+                    </Button>
+                    <Button
+                      variant="inline-link"
                       onClick={() => setModal({ kind: 'retention', group: item })}
                     >
                       Retention
@@ -237,7 +257,7 @@ export function LogGroups() {
                     </Button>
                   </SpaceBetween>
                 ),
-                width: 170,
+                width: 250,
               },
             ]}
             header={<Header counter={`(${rows.length})`}>Log groups</Header>}
@@ -342,6 +362,19 @@ export function LogGroup() {
     load()
   }, [load])
 
+  const copyGroupArn = async () => {
+    const arn =
+      group?.arn ||
+      group?.logGroupArn ||
+      `arn:aws:logs:${region}:${account}:log-group:${name}`
+    try {
+      await copyText(arn)
+      addFlash('success', 'Log group ARN copied.')
+    } catch (err) {
+      addFlash('error', `Could not copy the ARN: ${err.message}`)
+    }
+  }
+
   const read = useCallback(async () => {
     if (!stream) {
       setEvents([])
@@ -386,7 +419,12 @@ export function LogGroup() {
           <Header
             variant="h1"
             description={group ? `Retention: ${retention(group.retentionInDays)}` : 'A log group.'}
-            actions={<Button iconName="refresh" ariaLabel="Refresh" onClick={load} />}
+            actions={
+              <SpaceBetween direction="horizontal" size="xs">
+                <Button iconName="refresh" ariaLabel="Refresh" onClick={load} />
+                <Button onClick={copyGroupArn}>Copy ARN</Button>
+              </SpaceBetween>
+            }
           >
             {name}
           </Header>

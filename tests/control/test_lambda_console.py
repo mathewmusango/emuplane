@@ -126,6 +126,16 @@ def test_get_configuration_names_the_runtime(s3_endpoint, console):
     assert config["Handler"] == "index.handler"
 
 
+def test_get_function_returns_configuration_and_code(s3_endpoint, console):
+    name = create_function(s3_endpoint, "ops-console-lambda-fetch")
+    found = action(console, "get-function", FunctionName=name)
+    assert found["Configuration"]["Runtime"] == "python3.12"
+    assert found["Code"]["RepositoryType"] == "S3"
+    status, answer = wire(s3_endpoint, "GET", f"/2015-03-31/functions/{name}")
+    assert status == 200, answer
+    assert answer["Configuration"]["FunctionName"] == name
+
+
 def test_invoke_returns_the_handler_result(s3_endpoint, console):
     create_function(s3_endpoint, "ops-console-lambda-invoke")
     payload = exec_action(
@@ -287,3 +297,16 @@ def test_code_signing_config_answers_the_function(s3_endpoint, console):
     config = action(console, "get-code-signing-config", FunctionName=name)
     assert config["FunctionName"] == name
     assert config["CodeSigningConfigArn"] == ""
+    status, answer = wire(
+        s3_endpoint, "GET", f"/2015-03-31/functions/{name}/code-signing-config"
+    )
+    assert status == 200, answer
+    assert answer["FunctionName"] == name
+    assert answer["CodeSigningConfigArn"] == ""
+
+
+def test_delete_function_from_the_console_removes_it_on_the_wire(s3_endpoint, console):
+    name = create_function(s3_endpoint, "ops-console-lambda-delete")
+    action(console, "delete-function", FunctionName=name)
+    status, answer = wire(s3_endpoint, "GET", f"/2015-03-31/functions/{name}")
+    assert status == 404, answer

@@ -1095,7 +1095,18 @@ export function IAMUserDetail() {
           <div><Box variant="awsui-key-label">Created</Box><Box>{info.created || '—'}</Box></div>
           <div><Box variant="awsui-key-label">User ID</Box><Box className="mono">{info.userId || '—'}</Box></div>
         </ColumnLayout>
-        {info.arn && <Box variant="small" color="text-status-inactive">{info.arn}</Box>}
+        {info.arn && (
+          <Box variant="small" color="text-status-inactive">
+            <CopyToClipboard
+              variant="inline"
+              textToCopy={info.arn}
+              copyButtonAriaLabel="Copy ARN"
+              copySuccessText="ARN copied"
+              copyErrorText="Could not copy the ARN"
+              wrapText={false}
+            />
+          </Box>
+        )}
       </Container>
       <Tabs
         tabs={[
@@ -1356,7 +1367,18 @@ export function IAMGroupDetail() {
           <div><Box variant="awsui-key-label">Created</Box><Box>{info.created || '—'}</Box></div>
           <div><Box variant="awsui-key-label">Group ID</Box><Box className="mono">{info.groupId || '—'}</Box></div>
         </ColumnLayout>
-        {info.arn && <Box variant="small" color="text-status-inactive">{info.arn}</Box>}
+        {info.arn && (
+          <Box variant="small" color="text-status-inactive">
+            <CopyToClipboard
+              variant="inline"
+              textToCopy={info.arn}
+              copyButtonAriaLabel="Copy ARN"
+              copySuccessText="ARN copied"
+              copyErrorText="Could not copy the ARN"
+              wrapText={false}
+            />
+          </Box>
+        )}
       </Container>
       <Tabs
         tabs={[
@@ -1580,7 +1602,18 @@ export function IAMRoleDetail() {
           <div><Box variant="awsui-key-label">Created</Box><Box>{info.created || '—'}</Box></div>
           <div><Box variant="awsui-key-label">Max session</Box><Box>{info.max}s</Box></div>
         </ColumnLayout>
-        {info.arn && <Box variant="small" color="text-status-inactive">{info.arn}</Box>}
+        {info.arn && (
+          <Box variant="small" color="text-status-inactive">
+            <CopyToClipboard
+              variant="inline"
+              textToCopy={info.arn}
+              copyButtonAriaLabel="Copy ARN"
+              copySuccessText="ARN copied"
+              copyErrorText="Could not copy the ARN"
+              wrapText={false}
+            />
+          </Box>
+        )}
       </Container>
       <Tabs
         tabs={[
@@ -1925,7 +1958,18 @@ export function IAMPolicyDetail() {
           <div><Box variant="awsui-key-label">Default version</Box><Box>{info.defaultVersion || '—'}</Box></div>
           <div><Box variant="awsui-key-label">Attachments</Box><Box>{info.attachments}</Box></div>
         </ColumnLayout>
-        {info.arn && <Box variant="small" color="text-status-inactive">{info.arn}</Box>}
+        {info.arn && (
+          <Box variant="small" color="text-status-inactive">
+            <CopyToClipboard
+              variant="inline"
+              textToCopy={info.arn}
+              copyButtonAriaLabel="Copy ARN"
+              copySuccessText="ARN copied"
+              copyErrorText="Could not copy the ARN"
+              wrapText={false}
+            />
+          </Box>
+        )}
       </Container>
       <Tabs
         tabs={[
@@ -2281,7 +2325,17 @@ export function IAMInstanceProfiles() {
                 Delete instance profile
               </Button>
             </SpaceBetween>
-            <Box>Path: {detail.path || '/'} · ARN: <span className="mono">{detail.arn}</span></Box>
+            <Box>
+              Path: {detail.path || '/'} · ARN:{' '}
+              <CopyToClipboard
+                variant="inline"
+                textToCopy={detail.arn || ''}
+                copyButtonAriaLabel="Copy ARN"
+                copySuccessText="ARN copied"
+                copyErrorText="Could not copy the ARN"
+                wrapText={false}
+              />
+            </Box>
             <Container header={<Header variant="h2">Roles</Header>}>
               <SpaceBetween size="m">
                 {detail.roles?.length ? (
@@ -2560,7 +2614,17 @@ export function IAMServerCertificates() {
               <FormField label="Name"><Input value={updateForm.name} onChange={({ detail: change }) => setUpdateForm((current) => ({ ...current, name: change.value }))} /></FormField>
               <FormField label="Path"><Input value={updateForm.path} onChange={({ detail: change }) => setUpdateForm((current) => ({ ...current, path: change.value }))} /></FormField>
             </SpaceBetween>
-            <Box>ARN: <span className="mono">{detail.arn}</span></Box>
+            <Box>
+              ARN:{' '}
+              <CopyToClipboard
+                variant="inline"
+                textToCopy={detail.arn || ''}
+                copyButtonAriaLabel="Copy ARN"
+                copySuccessText="ARN copied"
+                copyErrorText="Could not copy the ARN"
+                wrapText={false}
+              />
+            </Box>
             <FormField label="Certificate body"><Textarea rows={6} value={detail.body || ''} readOnly /></FormField>
             {tags.length > 0 && (
               <Container header={<Header variant="h2">Tags</Header>}>

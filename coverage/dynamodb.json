@@ -15,7 +15,7 @@
   "gui": {
     "ListTables": "DynamoDB page › Tables",
     "CreateTable": "DynamoDB page › Create table",
-    "DescribeTable": "DynamoDB page › Table › Overview",
+    "DescribeTable": "DynamoDB page › Table › Settings",
     "DeleteTable": "DynamoDB page › Tables › Delete table",
     "Scan": "DynamoDB page › Table › Explore items › Scan",
     "Query": "DynamoDB page › Table › Explore items › Query",

@@ -5,6 +5,7 @@ import { useLocation, useNavigate, useParams, useSearchParams } from 'react-rout
 import Alert from '@cloudscape-design/components/alert'
 import Box from '@cloudscape-design/components/box'
 import Button from '@cloudscape-design/components/button'
+import ButtonDropdown from '@cloudscape-design/components/button-dropdown'
 import ColumnLayout from '@cloudscape-design/components/column-layout'
 import Container from '@cloudscape-design/components/container'
 import ContentLayout from '@cloudscape-design/components/content-layout'
@@ -26,6 +27,7 @@ import Toggle from '@cloudscape-design/components/toggle'
 import { useCollection } from '@cloudscape-design/collection-hooks'
 
 import { api } from '../api'
+import { copyText } from '../clipboard'
 import ConsoleTable from '../components/ConsoleTable'
 import { Shell } from '../components/Shell'
 import { useSession } from '../context'
@@ -126,9 +128,14 @@ const sizeText = (bytes) => {
 export function DynamoDBTables() {
   const navigate = useNavigate()
   const { account, region } = useSession()
+  const [flash, addFlash] = useFlash()
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [selected, setSelected] = useState([])
+  const [deleting, setDeleting] = useState(null)
+  const [confirmName, setConfirmName] = useState('')
+  const [busy, setBusy] = useState(false)
 
   const load = useCallback(async () => {
     if (!account) return
@@ -151,6 +158,7 @@ export function DynamoDBTables() {
           const table = answerBody(seen).Table || {}
           return {
             ...row,
+            arn: table.TableArn || '',
             billing: table.BillingModeSummary?.BillingMode || 'PROVISIONED',
             indexes:
               (table.GlobalSecondaryIndexes || []).length +
@@ -173,6 +181,49 @@ export function DynamoDBTables() {
   useEffect(() => {
     load()
   }, [load])
+
+  const copyArn = async () => {
+    const row = selected[0]
+    if (!row) return
+    const arn =
+      row.arn || `arn:aws:dynamodb:${row.region || region}:${account}:table/${row.name}`
+    try {
+      await copyText(arn)
+      addFlash('success', 'Table ARN copied.')
+    } catch (err) {
+      addFlash('error', `Could not copy the ARN: ${err.message}`)
+    }
+  }
+
+  const remove = async () => {
+    if (!deleting) return
+    setBusy(true)
+    try {
+      const answer = await api.exec(
+        {
+          account,
+          region: deleting.region || region,
+          service: 'dynamodb',
+          operation: 'delete-table',
+          params: { TableName: deleting.name },
+        },
+        { keepErrors: true },
+      )
+      if (answer.ok) {
+        addFlash('success', `Table ${deleting.name} deleted.`)
+        setDeleting(null)
+        setConfirmName('')
+        setSelected([])
+        await load()
+      } else {
+        addFlash('error', failed(answer, `delete ${deleting.name}`))
+      }
+    } catch (err) {
+      addFlash('error', err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
 
   return (
     <Shell
@@ -200,6 +251,7 @@ export function DynamoDBTables() {
         }
       >
         <SpaceBetween size="l">
+          {flash.length > 0 && <Flashbar items={flash} />}
           {error && (
             <Alert type="error" header="Could not read this service">
               {error}
@@ -215,6 +267,9 @@ export function DynamoDBTables() {
             loading={loading}
             loadingText="Reading tables"
             trackBy={(item) => item.name}
+            selectionType="single"
+            selectedItems={selected}
+            onSelectionChange={({ detail }) => setSelected(detail.selectedItems)}
             columnDefinitions={[
               {
                 id: 'name',
@@ -265,7 +320,33 @@ export function DynamoDBTables() {
                 width: 140,
               },
             ]}
-            header={<Header counter={`(${rows.length})`}>Tables</Header>}
+            header={
+              <Header
+                counter={`(${rows.length})`}
+                actions={
+                  <ButtonDropdown
+                    disabled={selected.length !== 1}
+                    items={[
+                      { id: 'copy', text: 'Copy ARN' },
+                      { id: 'delete', text: 'Delete table' },
+                    ]}
+                    onItemClick={({ detail }) => {
+                      if (detail.id === 'copy') {
+                        copyArn()
+                        return
+                      }
+                      if (detail.id !== 'delete') return
+                      setConfirmName('')
+                      setDeleting(selected[0])
+                    }}
+                  >
+                    Actions
+                  </ButtonDropdown>
+                }
+              >
+                Tables
+              </Header>
+            }
             empty={
               <Box textAlign="center">
                 <SpaceBetween size="s">
@@ -277,6 +358,41 @@ export function DynamoDBTables() {
               </Box>
             }
           />
+          <Modal
+            visible={Boolean(deleting)}
+            onDismiss={() => setDeleting(null)}
+            header={`Delete ${deleting?.name || 'table'}?`}
+            footer={
+              <Box float="right">
+                <SpaceBetween direction="horizontal" size="xs">
+                  <Button variant="link" onClick={() => setDeleting(null)}>
+                    Cancel
+                  </Button>
+                  <Button
+                    variant="primary"
+                    loading={busy}
+                    disabled={confirmName !== deleting?.name}
+                    onClick={remove}
+                  >
+                    Delete
+                  </Button>
+                </SpaceBetween>
+              </Box>
+            }
+          >
+            <SpaceBetween size="m">
+              <Box>
+                Deleting a table cannot be undone. Type <code>{deleting?.name}</code> to confirm.
+              </Box>
+              <FormField label="Table name">
+                <Input
+                  value={confirmName}
+                  onChange={({ detail }) => setConfirmName(detail.value)}
+                  placeholder={deleting?.name || ''}
+                />
+              </FormField>
+            </SpaceBetween>
+          </Modal>
         </SpaceBetween>
       </ContentLayout>
     </Shell>
@@ -486,6 +602,16 @@ export function DynamoDBTable() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  const copyTableArn = async () => {
+    const arn = table?.TableArn || `arn:aws:dynamodb:${region}:${account}:table/${name}`
+    try {
+      await copyText(arn)
+      addFlash('success', 'Table ARN copied.')
+    } catch (err) {
+      addFlash('error', `Could not copy the ARN: ${err.message}`)
+    }
+  }
+
   const header = (
     <Header
       variant="h1"
@@ -493,6 +619,7 @@ export function DynamoDBTable() {
       actions={
         <SpaceBetween direction="horizontal" size="xs">
           <Button iconName="refresh" ariaLabel="Refresh" onClick={load} />
+          <Button onClick={copyTableArn}>Copy ARN</Button>
           <Button onClick={() => navigate(`/dynamodb/home?region=${region}`)}>
             Back to tables
           </Button>

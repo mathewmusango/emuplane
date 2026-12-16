@@ -27,11 +27,11 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 - Console actions (`/api/exec`, the create page): **8**
 - Operations with an emuplane test: **51**
 - Operations blocked on a dependant: **0**
-- Operations shown in the console: **0**
+- Operations shown in the console: **8**
 - Operations that are not console actions: **43**
-- GET operations (Get/List/Head/Describe) shown in the console: **0** of **19**
+- GET operations (Get/List/Head/Describe) shown in the console: **3** of **19**
 - Operations with no emuplane test: **0**
-- **Coverage journey**: GUI 🔴 Not started (0/8) · CLI 🟢 Complete (51/51)
+- **Coverage journey**: GUI 🟢 Complete (8/8) · CLI 🟢 Complete (51/51)
 
 - Group: **Core** · operations: **51** · Console actions: **8**
 
@@ -43,20 +43,20 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
-| `CreateLogGroup` | create-log-group | not yet | tests/control/test_logs_operations.py |
-| `DeleteLogGroup` | delete-log-group | not yet | tests/control/test_logs_operations.py |
-| `DescribeLogGroups` | describe-log-groups | not yet | tests/control/test_logs_operations.py |
+| `CreateLogGroup` | create-log-group | CloudWatch Logs page › Create log group | tests/control/test_logs_operations.py |
+| `DeleteLogGroup` | delete-log-group | CloudWatch Logs page › Log groups › Delete | tests/control/test_logs_operations.py |
+| `DescribeLogGroups` | describe-log-groups | CloudWatch Logs page › Log groups | tests/control/test_logs_operations.py |
 | `CreateLogStream` | N/A | not a console action | tests/control/test_logs_operations.py |
 | `DeleteLogStream` | N/A | not a console action | tests/control/test_logs_operations.py |
-| `DescribeLogStreams` | describe-log-streams | not yet | tests/control/test_logs_operations.py |
+| `DescribeLogStreams` | describe-log-streams | CloudWatch Logs page › Log group › Streams | tests/control/test_logs_operations.py |
 | `PutLogEvents` | N/A | not a console action | tests/control/test_logs_operations.py |
-| `GetLogEvents` | get-events | not yet | tests/control/test_logs_operations.py |
-| `FilterLogEvents` | filter-events | not yet | tests/control/test_logs_operations.py |
+| `GetLogEvents` | get-events | CloudWatch Logs page › Log group › Events | tests/control/test_logs_operations.py |
+| `FilterLogEvents` | filter-events | CloudWatch Logs page › Log group › Events › Filter pattern | tests/control/test_logs_operations.py |
 | `GetLogRecord` | N/A | not a console action | tests/control/test_logs_operations.py |
 | `GetLogGroupFields` | N/A | not a console action | tests/control/test_logs_operations.py |
 | `StartLiveTail` | N/A | not a console action | tests/control/test_logs_operations.py |
-| `PutRetentionPolicy` | put-retention | not yet | tests/control/test_logs_operations.py |
-| `DeleteRetentionPolicy` | delete-retention | not yet | tests/control/test_logs_operations.py |
+| `PutRetentionPolicy` | put-retention | CloudWatch Logs page › Log groups › Retention › Save | tests/control/test_logs_operations.py |
+| `DeleteRetentionPolicy` | delete-retention | CloudWatch Logs page › Log groups › Retention › Never expire | tests/control/test_logs_operations.py |
 | `PutSubscriptionFilter` | N/A | not a console action | tests/control/test_logs_operations.py |
 | `DeleteSubscriptionFilter` | N/A | not a console action | tests/control/test_logs_operations.py |
 | `DescribeSubscriptionFilters` | N/A | not a console action | tests/control/test_logs_operations.py |

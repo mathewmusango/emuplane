@@ -179,16 +179,21 @@ export default function Resources() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Copy an S3 ARN the way the console does, straight from the selection.
+  // Copy the selected resource's ARN: the browse detail carries one where the
+  // service reports it, and S3 buckets derive theirs from the name.
   const copyArn = async () => {
-    const name = selected[0]?.name
-    if (!name) return
+    const row = selected[0]
+    if (!row) return
+    const arn = row.detail?.arn || (service === 's3' ? `arn:aws:s3:::${row.name}` : '')
+    if (!arn) {
+      addFlash('error', `No ARN is available for ${row.name}.`)
+      return
+    }
     try {
-      await navigator.clipboard.writeText(`arn:aws:s3:::${name}`)
-      addFlash('success', `Copied arn:aws:s3:::${name}`)
+      await navigator.clipboard.writeText(arn)
+      addFlash('success', `Copied ${arn}`)
     } catch {
-      // clipboard denied: the ARN is derivable from the name on screen
-      addFlash('error', `Could not copy. The ARN is arn:aws:s3:::${name}`)
+      addFlash('error', `Could not copy. The ARN is ${arn}`)
     }
   }
 
@@ -271,13 +276,9 @@ export default function Resources() {
               },
             ]),
       ]}
-      {...(service === 's3'
-        ? {
-            selectionType: 'single',
-            selectedItems: selected,
-            onSelectionChange: ({ detail }) => setSelected(detail.selectedItems),
-          }
-        : {})}
+      selectionType="single"
+      selectedItems={selected}
+      onSelectionChange={({ detail }) => setSelected(detail.selectedItems)}
       header={
         <Header
           counter={`(${visible.length})`}
@@ -318,7 +319,14 @@ export default function Resources() {
                   Create bucket
                 </Button>
               </SpaceBetween>
-            ) : undefined
+            ) : (
+              <SpaceBetween direction="horizontal" size="xs">
+                <Button iconName="refresh" ariaLabel="Refresh" onClick={load} />
+                <Button disabled={!selected.length} onClick={copyArn}>
+                  Copy ARN
+                </Button>
+              </SpaceBetween>
+            )
           }
         >
           {service === 's3'
