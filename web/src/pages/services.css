@@ -155,26 +155,32 @@ body.awsui-dark-mode .services-group__list a:hover {
   color: var(--emu-accent-text);
 }
 
-/* PartiQL: two equal columns that never push Results sideways; long lists scroll inside their column. */
+/* PartiQL: two equal-height columns that never push Results sideways; long table lists scroll inside their column. */
 .partiql-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 1.25rem;
-  align-items: start;
+  align-items: stretch;
 }
 
-.partiql-layout > * {
+.partiql-panel {
   min-width: 0;
+  block-size: 22rem;
+}
+
+.partiql-panel > * {
+  block-size: 100%;
 }
 
 .partiql-tables {
-  max-height: 22rem;
+  block-size: 100%;
+  max-height: 100%;
   overflow-y: auto;
   padding-right: 0.25rem;
 }
 
 .partiql-layout textarea {
-  max-height: 18rem;
+  max-height: 12rem;
   overflow: auto;
 }
 

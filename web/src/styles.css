@@ -4,6 +4,15 @@ body {
 
 .mono {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* ARNs, IDs and long keys wrap inside cells instead of painting over the next column. */
+table td,
+table th {
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .result-body {
@@ -11,6 +20,7 @@ body {
   overflow: auto;
   white-space: pre-wrap;
   word-break: break-word;
+  overflow-wrap: anywhere;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 12px;
   margin: 0;

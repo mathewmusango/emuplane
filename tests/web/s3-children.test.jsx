@@ -167,6 +167,7 @@ describe('S3 Tables', () => {
     const user = userEvent.setup()
     renderAt(<App />, ['/s3/table-buckets?region=us-east-1'])
     expect(await screen.findByText('analytics-tables')).toBeTruthy()
+    expect(screen.getAllByRole('radio').length).toBeGreaterThan(0)
 
     await user.click(pageButton('Create table bucket'))
     const dialog = await screen.findByRole('dialog', { name: 'Create table bucket' })
@@ -242,7 +243,7 @@ describe('S3 Files', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Create file system' })
     const trigger = within(dialog)
       .getAllByRole('button')
-      .find((button) => button.textContent.trim() === 'Choose a bucket')
+      .find((button) => button.textContent.trim() === 'Choose a bucket (e.g. logs-bucket)')
     await user.click(trigger)
     await user.click(await screen.findByRole('option', { name: 'logs-bucket' }))
     await user.type(

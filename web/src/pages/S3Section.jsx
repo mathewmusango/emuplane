@@ -298,11 +298,6 @@ export default function S3Section({ section }) {
                 </Box>
               }
             />
-            <Box>
-              <Button variant="link" onClick={() => navigate('/s3/home')}>
-                General purpose buckets
-              </Button>
-            </Box>
           </SpaceBetween>
         </Container>
       </ContentLayout>
@@ -333,7 +328,7 @@ export default function S3Section({ section }) {
                   selectedOption={bucketChoice}
                   onChange={({ detail: change }) => setBucketChoice(change.selectedOption)}
                   options={buckets.map((item) => ({ label: item, value: item }))}
-                  placeholder="Choose a bucket"
+                  placeholder="Choose a bucket (e.g. logs-bucket)"
                   filteringType="auto"
                   empty="No S3 buckets in this account"
                 />
