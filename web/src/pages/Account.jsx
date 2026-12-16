@@ -341,56 +341,6 @@ export default function Account() {
               header={
                 <Header
                   variant="h2"
-                  description="Editable here; the emulator's own contact block stays read-only."
-                  actions={
-                    record?.can_edit && !editContact ? (
-                      <Button onClick={() => setEditContact(true)}>Edit</Button>
-                    ) : undefined
-                  }
-                >
-                  Contact information
-                </Header>
-              }
-            >
-              <ColumnLayout columns={2} variant="text-grid">
-                {CONTACT_FIELDS.map(([key, label]) => (
-                  <div key={key}>
-                    <Box variant="awsui-key-label">{label}</Box>
-                    <Box>{record?.contact?.[key] || '—'}</Box>
-                  </div>
-                ))}
-              </ColumnLayout>
-            </Container>
-            </SpaceBetween>
-            <SpaceBetween size="l">
-            <Container header={<Header variant="h2">Session</Header>}>
-              <ColumnLayout columns={3} variant="text-grid">
-                <div>
-                  <Box variant="awsui-key-label">Signed in as</Box>
-                  <Box>{me?.user || '—'}</Box>
-                </div>
-                <div>
-                  <Box variant="awsui-key-label">Account</Box>
-                  <CopyToClipboard
-                    variant="inline"
-                    textToCopy={account || ''}
-                    copyButtonAriaLabel="Copy account ID"
-                    copySuccessText="Account ID copied"
-                    copyErrorText="Could not copy the account ID"
-                    wrapText={false}
-                  />
-                </div>
-                <div>
-                  <Box variant="awsui-key-label">Role</Box>
-                  <Box>{me?.role || '—'}</Box>
-                </div>
-              </ColumnLayout>
-            </Container>
-
-              <Container
-                header={
-                  <Header
-                    variant="h2"
                     description="The colour shown beside the account in the console."
                     actions={
                       <Box>
@@ -463,6 +413,56 @@ export default function Account() {
                     {enabledRegions.includes(homeRegion) ? 'Enabled' : 'Disabled'}
                   </Box>
                 </div>
+              </ColumnLayout>
+            </Container>
+            </SpaceBetween>
+            <SpaceBetween size="l">
+            <Container header={<Header variant="h2">Session</Header>}>
+              <ColumnLayout columns={3} variant="text-grid">
+                <div>
+                  <Box variant="awsui-key-label">Signed in as</Box>
+                  <Box>{me?.user || '—'}</Box>
+                </div>
+                <div>
+                  <Box variant="awsui-key-label">Account</Box>
+                  <CopyToClipboard
+                    variant="inline"
+                    textToCopy={account || ''}
+                    copyButtonAriaLabel="Copy account ID"
+                    copySuccessText="Account ID copied"
+                    copyErrorText="Could not copy the account ID"
+                    wrapText={false}
+                  />
+                </div>
+                <div>
+                  <Box variant="awsui-key-label">Role</Box>
+                  <Box>{me?.role || '—'}</Box>
+                </div>
+              </ColumnLayout>
+            </Container>
+
+              <Container
+                header={
+                  <Header
+                    variant="h2"
+                  description="Editable here; the emulator's own contact block stays read-only."
+                  actions={
+                    record?.can_edit && !editContact ? (
+                      <Button onClick={() => setEditContact(true)}>Edit</Button>
+                    ) : undefined
+                  }
+                >
+                  Contact information
+                </Header>
+              }
+            >
+              <ColumnLayout columns={2} variant="text-grid">
+                {CONTACT_FIELDS.map(([key, label]) => (
+                  <div key={key}>
+                    <Box variant="awsui-key-label">{label}</Box>
+                    <Box>{record?.contact?.[key] || '—'}</Box>
+                  </div>
+                ))}
               </ColumnLayout>
             </Container>
             {meta?.platform_admin && (
