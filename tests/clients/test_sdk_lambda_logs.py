@@ -9,6 +9,7 @@ import uuid
 import zipfile
 
 import botocore.exceptions
+import pytest
 
 FUNCTION = "ops-sdk-lambda-client"
 ROLE_NAME = "ops-sdk-lambda"
@@ -63,6 +64,12 @@ def test_the_lambda_client_runs_a_function_lifecycle(sdk):
     except botocore.exceptions.ClientError as error:
         assert error.response["Error"]["Code"] == "ResourceConflictException", error
 
+    found = lambda_client.get_function(FunctionName=FUNCTION)
+    assert found["Configuration"]["Runtime"] == "python3.12"
+    assert found["Code"]["RepositoryType"] == "S3"
+    signing = lambda_client.get_function_code_signing_config(FunctionName=FUNCTION)
+    assert signing["FunctionName"] == FUNCTION
+
     invoked = lambda_client.invoke(
         FunctionName=FUNCTION, Payload=json.dumps({"value": "sdk"}).encode()
     )
@@ -83,6 +90,36 @@ def test_the_lambda_client_runs_a_function_lifecycle(sdk):
     assert lambda_client.get_function_concurrency(FunctionName=FUNCTION)[
         "ReservedConcurrentExecutions"
     ] == 2
+
+
+def test_the_lambda_client_publishes_a_layer(sdk):
+    lambda_client = sdk("lambda")
+    layer = f"ops-sdk-layer-{uuid.uuid4().hex[:8]}"
+    published = lambda_client.publish_layer_version(
+        LayerName=layer,
+        Content={"ZipFile": package()},
+        CompatibleRuntimes=["python3.12"],
+    )
+    assert published["Version"] >= 1
+    versions = lambda_client.list_layer_versions(LayerName=layer)["LayerVersions"]
+    assert published["Version"] in [entry["Version"] for entry in versions]
+
+
+def test_the_lambda_client_deletes_a_function(sdk):
+    lambda_client = sdk("lambda")
+    role = ensure_role(sdk)
+    name = f"ops-sdk-lambda-delete-{uuid.uuid4().hex[:8]}"
+    lambda_client.create_function(
+        FunctionName=name,
+        Runtime="python3.12",
+        Role=role,
+        Handler="index.handler",
+        Code={"ZipFile": package()},
+    )
+    lambda_client.delete_function(FunctionName=name)
+    with pytest.raises(botocore.exceptions.ClientError) as error:
+        lambda_client.get_function(FunctionName=name)
+    assert error.value.response["Error"]["Code"] == "ResourceNotFoundException"
 
 
 def test_the_logs_client_writes_and_filters_events(sdk):

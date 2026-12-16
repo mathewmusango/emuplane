@@ -34,7 +34,7 @@ const refused = (message, status = 404) => ({
 })
 
 // One in-memory Lambda behind /api/exec, so the page's own calls decide what it shows.
-const lambda = (posts) => {
+const lambda = (posts, { policy = null } = {}) => {
   const state = {
     functions: [{ ...FUNCTION }],
     versions: [{ Version: '1', Description: 'first', CodeSize: 512 }],
@@ -42,8 +42,10 @@ const lambda = (posts) => {
     triggers: [],
     tags: { team: 'ops' },
     concurrency: 4,
+    codeSigning: `arn:aws:lambda:us-east-1:${ACCOUNT}:code-signing-config:csc-1`,
+    layers: [],
     url: null,
-    policy: null,
+    policy,
   }
 
   return (_url, init) => {
@@ -55,6 +57,38 @@ const lambda = (posts) => {
         return answer({ Functions: state.functions })
       case 'get-configuration':
         return answer(state.functions[0])
+      case 'get-function':
+        return answer({
+          Configuration: state.functions[0],
+          Code: {
+            RepositoryType: 'S3',
+            Location: `http://127.0.0.1:4566/_ministack/lambda-code/111111111111/us-east-1/${state.functions[0].FunctionName}?X-Amz-Signature=local`,
+          },
+        })
+      case 'list-layers':
+        return answer({ Layers: state.layers })
+      case 'publish-layer-version': {
+        const created = {
+          LayerName: params.LayerName,
+          LatestMatchingVersion: {
+            Version: 1,
+            CompatibleRuntimes: (params.CompatibleRuntimes || '')
+              .split(',')
+              .map((value) => value.trim())
+              .filter(Boolean),
+          },
+        }
+        state.layers = [created]
+        return answer({ Version: 1, LayerName: params.LayerName })
+      }
+      case 'get-code-signing-config':
+        return answer({
+          FunctionName: state.functions[0].FunctionName,
+          CodeSigningConfigArn: state.codeSigning,
+        })
+      case 'delete-function':
+        state.functions = []
+        return answer({})
       case 'list-tags':
         return answer({ Tags: state.tags })
       case 'list-versions':
@@ -113,6 +147,12 @@ describe('the Lambda console', () => {
     await screen.findByText('General configuration')
     expect(screen.getByText('index.handler')).toBeTruthy()
     expect(screen.getByText('4 executions')).toBeTruthy()
+    expect(screen.getByText(/code-signing-config:csc-1/)).toBeTruthy()
+    expect(screen.getByText('S3')).toBeTruthy()
+    expect(
+      screen.getByText('/_ministack/lambda-code/111111111111/us-east-1/metrics-writer'),
+    ).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Open code location' })).toBeNull()
     await userEvent.click(screen.getByRole('tab', { name: 'Tags' }))
     expect(await screen.findByText('team')).toBeTruthy()
   })
@@ -148,6 +188,135 @@ describe('the Lambda console', () => {
     )
     await userEvent.click(screen.getByRole('tab', { name: 'Versions' }))
     expect(await screen.findByText('2')).toBeTruthy()
+  })
+
+  it('copies the function ARN from the Functions list and the function page', async () => {
+    const copied = []
+    installFetch({ '/api/exec': lambda([]) })
+    renderAt(<App />, ['/lambda/home?region=us-east-1'])
+    await screen.findByRole('button', { name: 'metrics-writer' })
+    const user = userEvent.setup()
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: (value) => (copied.push(value), Promise.resolve()) },
+    })
+
+    fireEvent.click(screen.getAllByRole('radio')[0])
+    await user.click(screen.getByRole('button', { name: 'Actions' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Copy ARN' }))
+    await waitFor(() => expect(copied).toContain(FUNCTION.FunctionArn))
+    expect(await screen.findByText('Function ARN copied.')).toBeTruthy()
+
+    await user.click(screen.getByRole('button', { name: 'metrics-writer' }))
+    await screen.findByText('General configuration')
+    await user.click(screen.getByRole('button', { name: 'Copy ARN' }))
+    await waitFor(() => expect(copied.length).toBeGreaterThanOrEqual(2))
+  })
+
+  it('deletes the selected function from the list after its name is typed', async () => {
+    const posts = []
+    installFetch({ '/api/exec': lambda(posts) })
+    renderAt(<App />, ['/lambda/home?region=us-east-1'])
+    await screen.findByRole('button', { name: 'metrics-writer' })
+    const user = userEvent.setup()
+
+    fireEvent.click(screen.getAllByRole('radio')[0])
+    await user.click(screen.getByRole('button', { name: 'Actions' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete function' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Delete metrics-writer?' })
+    await user.type(within(dialog).getByRole('textbox'), 'metrics-writer')
+    await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
+
+    await waitFor(() =>
+      expect(posts.some((post) => post.operation === 'delete-function')).toBe(true),
+    )
+    expect(posts.find((post) => post.operation === 'delete-function').params).toEqual({
+      FunctionName: 'metrics-writer',
+    })
+    expect(await screen.findByText('Function metrics-writer deleted.')).toBeTruthy()
+  })
+
+  it('deletes the function after its name is typed', async () => {
+    const posts = []
+    installFetch({ '/api/exec': lambda(posts) })
+    renderAt(<App />, ['/lambda/functions/metrics-writer?region=us-east-1'])
+    const user = userEvent.setup()
+
+    await screen.findByText('General configuration')
+    await user.click(screen.getByRole('button', { name: 'Actions' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete function' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Delete metrics-writer?' })
+    await user.type(within(dialog).getByRole('textbox'), 'metrics-writer')
+    await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
+
+    await waitFor(() =>
+      expect(posts.some((post) => post.operation === 'delete-function')).toBe(true),
+    )
+    expect(posts.find((post) => post.operation === 'delete-function').params).toEqual({
+      FunctionName: 'metrics-writer',
+    })
+    expect(await screen.findByText('Function metrics-writer deleted.')).toBeTruthy()
+  })
+
+  it('renders the resource-based policy as statements', async () => {
+    const policy = {
+      Policy: JSON.stringify({
+        Version: '2012-10-17',
+        Id: 'default',
+        Statement: [
+          {
+            Sid: 'apigw-invoke',
+            Effect: 'Allow',
+            Principal: { Service: 'apigateway.amazonaws.com' },
+            Action: 'lambda:InvokeFunction',
+            Resource: FUNCTION.FunctionArn,
+            Condition: { ArnLike: { 'AWS:SourceArn': 'arn:aws:execute-api:us-east-1::2c8e3100/*' } },
+          },
+        ],
+      }),
+    }
+    installFetch({ '/api/exec': lambda([], { policy }) })
+    renderAt(<App />, ['/lambda/functions/metrics-writer?region=us-east-1'])
+
+    expect(await screen.findByText('Policy statements')).toBeTruthy()
+    expect(screen.getByText('apigw-invoke')).toBeTruthy()
+    expect(screen.getByText('Service: apigateway.amazonaws.com')).toBeTruthy()
+    expect(screen.getByText('lambda:InvokeFunction')).toBeTruthy()
+    expect(
+      screen.getByText('ArnLike AWS:SourceArn: arn:aws:execute-api:us-east-1::2c8e3100/*'),
+    ).toBeTruthy()
+  })
+
+  it('publishes a layer version from the Layers page', async () => {
+    const posts = []
+    installFetch({ '/api/exec': lambda(posts) })
+    renderAt(<App />, ['/lambda/layers?region=us-east-1'])
+    const user = userEvent.setup()
+
+    await screen.findByRole('heading', { name: 'Layers' })
+    await user.click(screen.getByRole('button', { name: 'Publish layer version' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Publish a layer version' })
+    await user.type(within(dialog).getByRole('textbox', { name: 'Layer name' }), 'shared-lib')
+    await user.type(
+      within(dialog).getByRole('textbox', { name: 'Compatible runtimes' }),
+      'python3.12',
+    )
+    const file = new File(['zip-bytes'], 'layer.zip', { type: 'application/zip' })
+    const input = document.querySelector('input[type="file"]')
+    Object.defineProperty(input, 'files', { value: [file], configurable: true })
+    fireEvent.change(input)
+    await user.click(within(dialog).getByRole('button', { name: 'Publish' }))
+
+    await waitFor(() =>
+      expect(posts.some((post) => post.operation === 'publish-layer-version')).toBe(true),
+    )
+    const sent = posts.find((post) => post.operation === 'publish-layer-version')
+    expect(sent.params.LayerName).toBe('shared-lib')
+    expect(sent.params.CompatibleRuntimes).toBe('python3.12')
+    expect(atob(sent.params.ZipFile)).toBe('zip-bytes')
+    expect(await screen.findByText('shared-lib')).toBeTruthy()
   })
 
   it('creates an alias from the Aliases tab', async () => {

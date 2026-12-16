@@ -76,7 +76,7 @@ npm run coverage   # regenerates every service's coverage page
 | `PutBucketVersioning` | Bucket page (Properties, Edit) | Bucket page › Properties › Edit | tests/s3/test_create.py, tests/control/test_api.py, tests/web/s3.test.jsx |
 | `GetBucketEncryption` | Bucket page (Properties) | Bucket page › Properties | tests/s3/test_create.py, tests/control/test_api.py |
 | `PutBucketEncryption` | Bucket page (Properties, Edit) | Bucket page › Properties › Edit | tests/s3/test_create.py, tests/s3/test_objects.py, tests/control/test_api.py, tests/web/s3.test.jsx |
-| `DeleteBucketEncryption` | N/A | Bucket page › Properties › Remove default encryption | tests/s3/test_objects.py, tests/control/test_api.py, tests/web/s3.test.jsx |
+| `DeleteBucketEncryption` | Bucket page (Properties) | Bucket page › Properties › Remove default encryption | tests/s3/test_objects.py, tests/control/test_api.py, tests/web/s3.test.jsx |
 | `GetBucketLifecycleConfiguration` | Bucket page (Configuration documents) | Bucket page › Configuration documents | tests/s3/test_objects.py (documents) |
 | `PutBucketLifecycleConfiguration` | Bucket page (Configuration documents, Edit) | Bucket page › Configuration documents › Edit | tests/s3/test_objects.py (lifecycle round trip), tests/control/test_api.py (cors), tests/web/s3.test.jsx |
 | `DeleteBucketLifecycle` | Bucket page (Configuration documents, Remove) | Bucket page › Configuration documents › Remove | tests/s3/test_objects.py (lifecycle round trip) |
@@ -106,17 +106,17 @@ npm run coverage   # regenerates every service's coverage page
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
 | `ListObjectVersions` | Bucket page (Properties) | Bucket page › Properties › Versions | tests/s3/test_objects.py, tests/control/test_api.py, tests/web/s3.test.jsx |
-| `CreateMultipartUpload` | N/A | Bucket page › Objects › Upload (files above 8 MiB, part 1 of N) | tests/s3/test_operations.py (multipart), tests/control/test_api.py (incomplete-upload listing), tests/web/s3.test.jsx (files above 8 MiB) |
-| `UploadPart` | N/A | Bucket page › Objects › Upload (each part) | tests/s3/test_operations.py (multipart) |
-| `CompleteMultipartUpload` | N/A | Bucket page › Objects › Upload (when the last part lands) | tests/s3/test_operations.py (multipart) |
-| `AbortMultipartUpload` | N/A | Bucket page › Objects › Upload › Cancel, or Incomplete multipart uploads › Abort upload | tests/s3/test_operations.py (multipart aborted), tests/control/test_api.py, tests/web/s3.test.jsx |
-| `GetObjectTagging` | N/A | Bucket page › Objects › open › Tags | tests/s3/test_operations.py (object tags) |
-| `PutObjectTagging` | N/A | Bucket page › Objects › open › Tags › Edit tags / Save | tests/s3/test_operations.py (object tags) |
-| `DeleteObjectTagging` | N/A | Bucket page › Objects › open › Tags › Remove tags | tests/s3/test_operations.py (object tags) |
-| `PutObjectAnnotation` | N/A | Bucket page › Objects › open › Annotations › Add annotation | tests/s3/test_operations.py (annotations) |
-| `GetObjectAnnotation` | N/A | Bucket page › Objects › open › Annotations › name | tests/s3/test_operations.py (annotations) |
-| `ListObjectAnnotations` | N/A | Bucket page › Objects › open › Annotations | tests/s3/test_operations.py (annotations) |
-| `DeleteObjectAnnotation` | N/A | Bucket page › Objects › open › Annotations › Remove | tests/s3/test_operations.py (annotations) |
+| `CreateMultipartUpload` | Bucket page (Objects upload) | Bucket page › Objects › Upload (files above 8 MiB, part 1 of N) | tests/s3/test_operations.py (multipart), tests/control/test_api.py (incomplete-upload listing), tests/web/s3.test.jsx (files above 8 MiB) |
+| `UploadPart` | Bucket page (Objects upload) | Bucket page › Objects › Upload (each part) | tests/s3/test_operations.py (multipart) |
+| `CompleteMultipartUpload` | Bucket page (Objects upload) | Bucket page › Objects › Upload (when the last part lands) | tests/s3/test_operations.py (multipart) |
+| `AbortMultipartUpload` | Bucket page (Objects upload, Incomplete uploads) | Bucket page › Objects › Upload › Cancel, or Incomplete multipart uploads › Abort upload | tests/s3/test_operations.py (multipart aborted), tests/control/test_api.py, tests/web/s3.test.jsx |
+| `GetObjectTagging` | Bucket page (Objects, object tags) | Bucket page › Objects › open › Tags | tests/s3/test_operations.py (object tags) |
+| `PutObjectTagging` | Bucket page (Objects, object tags) | Bucket page › Objects › open › Tags › Edit tags / Save | tests/s3/test_operations.py (object tags) |
+| `DeleteObjectTagging` | Bucket page (Objects, object tags) | Bucket page › Objects › open › Tags › Remove tags | tests/s3/test_operations.py (object tags) |
+| `PutObjectAnnotation` | Bucket page (Objects, annotations) | Bucket page › Objects › open › Annotations › Add annotation | tests/s3/test_operations.py (annotations) |
+| `GetObjectAnnotation` | Bucket page (Objects, annotations) | Bucket page › Objects › open › Annotations › name | tests/s3/test_operations.py (annotations) |
+| `ListObjectAnnotations` | Bucket page (Objects, annotations) | Bucket page › Objects › open › Annotations | tests/s3/test_operations.py (annotations) |
+| `DeleteObjectAnnotation` | Bucket page (Objects, annotations) | Bucket page › Objects › open › Annotations › Remove | tests/s3/test_operations.py (annotations) |
 
 
 ## Object Lock
@@ -126,10 +126,10 @@ npm run coverage   # regenerates every service's coverage page
 | --- | --- | --- | --- |
 | `PutObjectLockConfiguration` | Create page (Object Lock) | Create bucket page › Object Lock | tests/s3/test_create.py (at create) |
 | `GetObjectLockConfiguration` | Create page (Copy settings) | Create bucket page › Copy settings | tests/s3/test_create.py |
-| `PutObjectRetention` | N/A | Bucket page › Objects › open › Object Lock › Edit retention | tests/s3/test_operations.py (retention) |
-| `GetObjectRetention` | N/A | Bucket page › Objects › open › Object Lock | tests/s3/test_operations.py (retention) |
-| `PutObjectLegalHold` | N/A | Bucket page › Objects › open › Object Lock › Edit legal hold | tests/s3/test_operations.py (legal hold) |
-| `GetObjectLegalHold` | N/A | Bucket page › Objects › open › Object Lock | tests/s3/test_operations.py (legal hold) |
+| `PutObjectRetention` | Bucket page (Objects, Object Lock) | Bucket page › Objects › open › Object Lock › Edit retention | tests/s3/test_operations.py (retention) |
+| `GetObjectRetention` | Bucket page (Objects, Object Lock) | Bucket page › Objects › open › Object Lock | tests/s3/test_operations.py (retention) |
+| `PutObjectLegalHold` | Bucket page (Objects, Object Lock) | Bucket page › Objects › open › Object Lock › Edit legal hold | tests/s3/test_operations.py (legal hold) |
+| `GetObjectLegalHold` | Bucket page (Objects, Object Lock) | Bucket page › Objects › open › Object Lock | tests/s3/test_operations.py (legal hold) |
 
 
 ## Replication and access points
@@ -158,16 +158,16 @@ npm run coverage   # regenerates every service's coverage page
 | `DeleteMultiRegionAccessPoint` | Access Points page (Multi-Region delete) | Access Points page › Multi-Region › Delete | tests/s3/test_operations.py (MRAP deleted), tests/control/test_mrap_actions_api.py |
 | `PutMultiRegionAccessPointPolicy` | Access Points page (Multi-Region edit policy) | Access Points page › Multi-Region › Edit policy | tests/s3/test_operations.py (MRAP read + policy), tests/control/test_mrap_actions_api.py |
 | `DescribeMultiRegionAccessPointOperation` | Access Points page (Multi-Region create) | Access Points page › Multi-Region › Create (operation status) | tests/s3/test_operations.py (MRAP create + describe), tests/control/test_mrap_create_api.py |
-| `GetMultiRegionAccessPoint` | N/A | Access Points page › Multi-Region › View details | tests/s3/test_operations.py (MRAP read + policy) |
-| `GetMultiRegionAccessPointPolicy` | N/A | Access Points page › Multi-Region › View details | tests/s3/test_operations.py (MRAP read + policy) |
+| `GetMultiRegionAccessPoint` | Access Points page (Multi-Region details) | Access Points page › Multi-Region › View details | tests/s3/test_operations.py (MRAP read + policy) |
+| `GetMultiRegionAccessPointPolicy` | Access Points page (Multi-Region details) | Access Points page › Multi-Region › View details | tests/s3/test_operations.py (MRAP read + policy) |
 | `ListMultiRegionAccessPoints` | Access Points page (Multi-Region tab) | Access Points page › Multi-Region | tests/s3/test_access_points.py, tests/control/test_access_point_api.py |
-| `GetMultiRegionAccessPointRoutes` | N/A | Access Points page › Multi-Region › View details | tests/s3/test_operations.py (MRAP routes) |
+| `GetMultiRegionAccessPointRoutes` | Access Points page (Multi-Region details) | Access Points page › Multi-Region › View details | tests/s3/test_operations.py (MRAP routes) |
 | `SubmitMultiRegionAccessPointRoutes` | Access Points page (Multi-Region traffic dials) | Access Points page › Multi-Region › View details › Routes › Edit traffic dials | tests/s3/test_operations.py (MRAP routes), tests/control/test_mrap_actions_api.py |
 | `CreateAccessPointForObjectLambda` | Access Points page (Object Lambda create) | Access Points page › Object Lambda › Create | tests/s3/test_operations.py (Object Lambda create + read) |
-| `GetAccessPointForObjectLambda` | N/A | Access Points page › Object Lambda › View details | tests/s3/test_operations.py (Object Lambda create + read) |
+| `GetAccessPointForObjectLambda` | Access Points page (Object Lambda details) | Access Points page › Object Lambda › View details | tests/s3/test_operations.py (Object Lambda create + read) |
 | `ListAccessPointsForObjectLambda` | Access Points page (Object Lambda tab) | Access Points page › Object Lambda | tests/s3/test_access_points.py, tests/control/test_access_point_api.py |
 | `DeleteAccessPointForObjectLambda` | Access Points page (Object Lambda delete) | Access Points page › Object Lambda › Delete | tests/s3/test_operations.py (Object Lambda deleted) |
-| `GetAccessPointConfigurationForObjectLambda` | N/A | Access Points page › Object Lambda › View details | tests/s3/test_operations.py (Object Lambda configuration) |
+| `GetAccessPointConfigurationForObjectLambda` | Access Points page (Object Lambda details) | Access Points page › Object Lambda › View details | tests/s3/test_operations.py (Object Lambda configuration) |
 | `PutAccessPointConfigurationForObjectLambda` | Access Points page (Object Lambda configuration) | Access Points page › Object Lambda › View details › Edit configuration | tests/s3/test_operations.py (Object Lambda configuration) |
 | `PutAccessPointPolicyForObjectLambda` | Access Points page (Edit policy) | Access Points page › Object Lambda › Edit policy | tests/s3/test_operations.py (Object Lambda policy) |
 | `GetAccessPointPolicyForObjectLambda` | Access Points page (Edit policy) | Access Points page › Object Lambda › Edit policy | tests/s3/test_operations.py (Object Lambda policy) |
