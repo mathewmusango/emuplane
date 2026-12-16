@@ -114,7 +114,7 @@ export function Shell({ activeHref, breadcrumbs = [], children }) {
   // On `/<service>/home` the sidebar is the service's own; S3 hangs more pages off that nav (create, bucket types, files tabs).
   const serviceHome = (() => {
     const parts = location.pathname.split('/').filter(Boolean)
-    if (['s3', 'iam', 'ecr', 'dynamodb', 'lambda', 'logs'].includes(parts[0])) return parts[0]
+    if (['s3', 'iam', 'ecr', 'dynamodb', 'lambda', 'logs', 'monitoring'].includes(parts[0])) return parts[0]
     return parts.length === 2 && (parts[1] === 'home' || parts[1] === 'create')
       ? parts[0]
       : ''
@@ -140,6 +140,11 @@ export function Shell({ activeHref, breadcrumbs = [], children }) {
     }
     if (serviceHome === 'ecr') {
       return location.pathname === '/ecr/registry' ? '/ecr/registry' : serviceBase
+    }
+    if (serviceHome === 'monitoring') {
+      if (location.pathname.startsWith('/monitoring/alarms')) return '/monitoring/alarms'
+      if (location.pathname.startsWith('/monitoring/dashboards')) return '/monitoring/dashboards'
+      return '/monitoring/home'
     }
     if (serviceHome === 'iam') {
       if (activeHref) return activeHref
@@ -220,6 +225,23 @@ export function Shell({ activeHref, breadcrumbs = [], children }) {
           items: [
             { type: 'link', text: 'Repositories', href: serviceBase },
             { type: 'link', text: 'Registry', href: '/ecr/registry' },
+          ],
+        },
+        { type: 'divider' },
+        { type: 'link', text: 'All services', href: '/services' },
+        { type: 'divider' },
+        ...accountItems(),
+      ]
+    }
+    if (serviceHome === 'monitoring') {
+      return [
+        {
+          type: 'section',
+          text: 'Metrics',
+          items: [
+            { type: 'link', text: 'Metrics', href: '/monitoring/home' },
+            { type: 'link', text: 'Alarms', href: '/monitoring/alarms' },
+            { type: 'link', text: 'Dashboards', href: '/monitoring/dashboards' },
           ],
         },
         { type: 'divider' },

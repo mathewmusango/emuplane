@@ -66,16 +66,16 @@ emulator, and where each of those rules lives.
 ## The console menu
 
 - **Only a service with an official mark and a page behind it is offered.** The
-  emulator answers far more than the fifteen entries in the menu; a name that
+  emulator answers far more than the sixteen entries in the menu; a name that
   opened a bare table, or redirected straight back to *All services*, promised a
   page that does not exist. Everything else is reachable over the wire only, and
   the [coverage pages](/docs/reference/) record what each service answers. A menu
   entry is a page plus a mark, never a line in a list.
 
 - **A generic service page is read-only.** Its table is the page; an action belongs
-  to a page built for the service (S3, IAM, ECR, DynamoDB, Lambda and CloudWatch
-  Logs today), and the catalogue entries for the other services are reachable
-  through `/api/exec` only.
+  to a page built for the service (S3, IAM, ECR, DynamoDB, Lambda, CloudWatch Logs
+  and CloudWatch Metrics today), and the catalogue entries for the other services
+  are reachable through `/api/exec` only.
 
 - **The ECR page covers private repositories and their images.** Repositories,
   images, the repository policy, the lifecycle policy, tags, tag mutability, scan on
@@ -109,6 +109,36 @@ emulator, and where each of those rules lives.
 
 - **A stream is created by its writer.** The group page lists the streams that exist;
   `CreateLogStream` is not a console action, so a reader never invents one.
+
+## The CloudWatch Metrics console
+
+- **Metric math expressions are not offered.** The emulator answers a
+  `GetMetricData` query that carries `Expression` with an `InternalError` and an
+  `Unsupported` message, so the console builds metric-stat queries only.
+
+- **Metrics, alarms, composite alarms and dashboards are held in memory** by the
+  emulator. They survive as long as the emulator process (or its persistence
+  snapshot), and an alarm is evaluated only against the data points already
+  published to its metric.
+
+- **A publish form sends one datum.** `PutMetricData` accepts a batch of metric data
+  in the catalogue's JSON field, but the console's publish modal publishes a single
+  metric name, value, unit, optional dimensions and timestamp; batch publishes stay
+  over the wire.
+
+- **Tags apply to an alarm's ARN.** `TagResource`, `UntagResource` and
+  `ListTagsForResource` are offered on the alarm's Tags dialog; there is no tag
+  surface for a dashboard or a metric.
+
+- **A dashboard body is JSON, not a widget editor.** `PutDashboard` stores the body
+  and returns no validation messages, so the console reads, edits and displays the
+  JSON text rather than drawing a drag-and-drop widget builder.
+
+- **Alarm actions are stored and SNS actions fire; other action types are not
+  executed.** The emulator records the ARN lists the console sends, dispatches SNS
+  topic notifications for state transitions, and stores other action types without
+  running them. The console offers no alarm-action editor on composite alarms beyond
+  the create form.
 
 ## The account page
 

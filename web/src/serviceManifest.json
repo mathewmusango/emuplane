@@ -31,7 +31,7 @@
     {"name": "CloudFront KeyValueStore (data plane)", "group": "Extended", "api": null, "catalogue": false, "browse": false, "icon": "cloudfront", "tests": "tests/control/test_cloudfront_kvs_operations.py", "coverage": "reference/cloudfront-kvs-coverage"},
     {"name": "CloudTrail", "group": "Extended", "api": null, "catalogue": false, "browse": false, "icon": "cloudtrail", "tests": "tests/control/test_cloudtrail_operations.py", "coverage": "reference/cloudtrail-coverage"},
     {"name": "CloudWatch Logs", "group": "Core", "api": "logs", "catalogue": true, "browse": true, "icon": "logs", "tests": "tests/control/test_logs_operations.py", "coverage": "reference/logs-coverage"},
-    {"name": "CloudWatch Metrics", "group": "Extended", "api": null, "catalogue": false, "browse": false, "icon": "monitoring", "tests": "tests/control/test_cloudwatch_metrics_operations.py", "coverage": "reference/cloudwatch-metrics-coverage"},
+    {"name": "CloudWatch Metrics", "group": "Extended", "api": "monitoring", "catalogue": true, "browse": true, "icon": "monitoring", "tests": "tests/control/test_cloudwatch_metrics_operations.py", "coverage": "reference/cloudwatch-metrics-coverage"},
     {"name": "CodeBuild", "group": "Infrastructure", "api": null, "catalogue": false, "browse": false, "icon": null, "tests": "tests/control/test_codebuild_operations.py", "coverage": "reference/codebuild-coverage"},
     {"name": "Cognito", "group": "Infrastructure", "api": null, "catalogue": false, "browse": false, "icon": "cognito-idp", "tests": "tests/control/test_cognito_operations.py", "coverage": "reference/cognito-coverage"},
     {"name": "Conditions", "group": "CloudFormation", "api": null, "catalogue": false, "browse": false, "icon": null, "tests": null, "coverage": null},

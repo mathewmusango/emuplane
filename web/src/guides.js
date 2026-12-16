@@ -14,6 +14,7 @@ const COVERAGE = {
   kinesis: 'kinesis-coverage',
   lambda: 'lambda-coverage',
   logs: 'logs-coverage',
+  monitoring: 'cloudwatch-metrics-coverage',
   s3: 's3-coverage',
   s3files: 's3-files-coverage',
   secretsmanager: 'secretsmanager-coverage',
@@ -41,6 +42,7 @@ const EXTRA_LABEL = {
 const ANCHOR = {
   ecr: '#ecr',
   iam: '#iam',
+  monitoring: '#cloudwatch-metrics',
 }
 
 /** A service's guide, or `null` when the path is not a resource page. */

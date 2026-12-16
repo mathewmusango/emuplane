@@ -148,6 +148,372 @@ def _logs_filter(params):
     return body
 
 
+CW_TARGET = "GraniteServiceVersion20100801."
+
+
+def _cw_list(text):
+    if isinstance(text, list):
+        return [str(item).strip() for item in text if str(item).strip()]
+    return [part.strip() for part in str(text or "").split(",") if part.strip()]
+
+
+def _cw_number(value):
+    if value is None or (isinstance(value, str) and not value.strip()):
+        return None
+    if isinstance(value, (int, float)):
+        return value
+    text = str(value).strip()
+    number = float(text)
+    return int(number) if number.is_integer() and "." not in text else number
+
+
+def _cw_bool(value):
+    if isinstance(value, bool):
+        return value
+    text = str(value or "").strip().lower()
+    if text in ("true", "yes", "1", "on"):
+        return True
+    if text in ("false", "no", "0", "off"):
+        return False
+    return None
+
+
+def _cw_timestamp(value):
+    if value is None or (isinstance(value, str) and not value.strip()):
+        return None
+    if isinstance(value, (int, float)):
+        return value
+    text = str(value).strip()
+    try:
+        number = float(text)
+    except ValueError:
+        return text
+    return int(number) if number.is_integer() else number
+
+
+def _cw_dimensions(text):
+    if isinstance(text, list):
+        return text
+    if isinstance(text, dict):
+        return [{"Name": str(key), "Value": str(value)} for key, value in text.items()]
+    dimensions = []
+    for pair in str(text or "").split(","):
+        pair = pair.strip()
+        if not pair:
+            continue
+        name, separator, value = pair.partition("=")
+        if not separator:
+            name, separator, value = pair.partition(":")
+        if separator and name.strip():
+            dimensions.append({"Name": name.strip(), "Value": value.strip()})
+    return dimensions
+
+
+def _cw_tags(text):
+    if isinstance(text, list):
+        tags = []
+        for item in text:
+            if isinstance(item, dict):
+                tags.append(
+                    {"Key": str(item.get("Key", "")), "Value": str(item.get("Value", ""))}
+                )
+            else:
+                key, separator, value = str(item).partition("=")
+                if separator and key.strip():
+                    tags.append({"Key": key.strip(), "Value": value.strip()})
+        return tags
+    if isinstance(text, dict):
+        return [{"Key": str(key), "Value": str(value)} for key, value in text.items()]
+    tags = []
+    for pair in str(text or "").split(","):
+        key, separator, value = pair.partition("=")
+        if separator and key.strip():
+            tags.append({"Key": key.strip(), "Value": value.strip()})
+    return tags
+
+
+def _cw_json(value, default):
+    if value is None or (isinstance(value, str) and not value.strip()):
+        return default
+    if isinstance(value, (list, dict)):
+        return value
+    return json.loads(str(value))
+
+
+def _cw_put_metric_data(params):
+    body = {"Namespace": params.get("Namespace", "")}
+    if str(params.get("MetricDataJson", "")).strip():
+        body["MetricData"] = _cw_json(params.get("MetricDataJson"), [])
+        return body
+    datum = {}
+    for name in ("MetricName", "Unit"):
+        value = str(params.get(name, "")).strip()
+        if value:
+            datum[name] = value
+    value = _cw_number(params.get("Value"))
+    if value is not None:
+        datum["Value"] = value
+    dimensions = _cw_dimensions(params.get("Dimensions"))
+    if dimensions:
+        datum["Dimensions"] = dimensions
+    timestamp = _cw_timestamp(params.get("Timestamp"))
+    if timestamp is not None:
+        datum["Timestamp"] = timestamp
+    body["MetricData"] = [datum] if datum else []
+    return body
+
+
+def _cw_get_metric_statistics(params):
+    body = {
+        "Namespace": params.get("Namespace", ""),
+        "MetricName": params.get("MetricName", ""),
+    }
+    for name in ("StartTime", "EndTime"):
+        value = _cw_timestamp(params.get(name))
+        if value is not None:
+            body[name] = value
+    period = _cw_number(params.get("Period"))
+    if period is not None:
+        body["Period"] = period
+    for name, key in (("Statistics", "Statistics"), ("ExtendedStatistics", "ExtendedStatistics")):
+        values = _cw_list(params.get(name))
+        if values:
+            body[key] = values
+    dimensions = _cw_dimensions(params.get("Dimensions"))
+    if dimensions:
+        body["Dimensions"] = dimensions
+    return body
+
+
+def _cw_get_metric_data(params):
+    raw = params.get("QueriesJson")
+    if raw is None or (isinstance(raw, str) and not raw.strip()):
+        raw = params.get("MetricDataQueries")
+    queries = _cw_json(raw, []) if raw not in (None, "") else []
+    if not queries and params.get("MetricName"):
+        metric = {
+            "Namespace": params.get("Namespace", ""),
+            "MetricName": params.get("MetricName", ""),
+        }
+        dimensions = _cw_dimensions(params.get("Dimensions"))
+        if dimensions:
+            metric["Dimensions"] = dimensions
+        metric_stat = {
+            "Metric": metric,
+            "Period": _cw_number(params.get("Period")) or 60,
+            "Stat": str(params.get("Statistic") or params.get("Stat") or "Average"),
+        }
+        queries = [{"Id": "m1", "MetricStat": metric_stat}]
+    body = {"MetricDataQueries": queries}
+    for name in ("StartTime", "EndTime"):
+        value = _cw_timestamp(params.get(name))
+        if value is not None:
+            body[name] = value
+    for name in ("ScanBy", "MaxDatapoints", "NextToken"):
+        text = str(params.get(name, "")).strip()
+        if text:
+            body[name] = _cw_number(text) if name == "MaxDatapoints" else text
+    return body
+
+
+def _cw_list_metrics(params):
+    body = {}
+    for name in ("Namespace", "MetricName", "NextToken"):
+        text = str(params.get(name, "")).strip()
+        if text:
+            body[name] = text
+    dimensions = _cw_dimensions(params.get("Dimensions"))
+    if dimensions:
+        body["Dimensions"] = dimensions
+    recently_active = str(params.get("RecentlyActive", "")).strip().upper()
+    if recently_active == "PT3H":
+        body["RecentlyActive"] = recently_active
+    return body
+
+
+def _cw_put_metric_alarm(params):
+    body = {"AlarmName": params.get("AlarmName", "")}
+    for name in (
+        "AlarmDescription",
+        "MetricName",
+        "Namespace",
+        "Statistic",
+        "ExtendedStatistic",
+        "ComparisonOperator",
+        "TreatMissingData",
+        "Unit",
+        "EvaluateLowSampleCountPercentile",
+        "ThresholdMetricId",
+    ):
+        text = str(params.get(name, "")).strip()
+        if text:
+            body[name] = text
+    for name in ("Period", "EvaluationPeriods", "DatapointsToAlarm"):
+        value = _cw_number(params.get(name))
+        if value is not None:
+            body[name] = value
+    threshold = _cw_number(params.get("Threshold"))
+    if threshold is not None:
+        body["Threshold"] = threshold
+    dimensions = _cw_dimensions(params.get("Dimensions"))
+    if dimensions:
+        body["Dimensions"] = dimensions
+    for name in ("AlarmActions", "OKActions", "InsufficientDataActions"):
+        actions = _cw_list(params.get(name))
+        if actions:
+            body[name] = actions
+    enabled = _cw_bool(params.get("ActionsEnabled"))
+    if enabled is not None:
+        body["ActionsEnabled"] = enabled
+    tags = _cw_tags(params.get("Tags"))
+    if tags:
+        body["Tags"] = tags
+    if str(params.get("MetricsJson", "")).strip():
+        body["Metrics"] = _cw_json(params.get("MetricsJson"), [])
+    return body
+
+
+def _cw_put_composite_alarm(params):
+    body = {
+        "AlarmName": params.get("AlarmName", ""),
+        "AlarmRule": params.get("AlarmRule", ""),
+    }
+    description = str(params.get("AlarmDescription", "")).strip()
+    if description:
+        body["AlarmDescription"] = description
+    for name in ("AlarmActions", "OKActions", "InsufficientDataActions"):
+        actions = _cw_list(params.get(name))
+        if actions:
+            body[name] = actions
+    enabled = _cw_bool(params.get("ActionsEnabled"))
+    if enabled is not None:
+        body["ActionsEnabled"] = enabled
+    tags = _cw_tags(params.get("Tags"))
+    if tags:
+        body["Tags"] = tags
+    suppressor = str(params.get("ActionsSuppressor", "")).strip()
+    if suppressor:
+        body["ActionsSuppressor"] = suppressor
+    for name in ("ActionsSuppressorWaitPeriod", "ActionsSuppressorExtensionPeriod"):
+        value = _cw_number(params.get(name))
+        if value is not None:
+            body[name] = value
+    return body
+
+
+def _cw_describe_alarms(params):
+    body = {}
+    names = _cw_list(params.get("AlarmNames"))
+    if names:
+        body["AlarmNames"] = names
+    for name in ("AlarmNamePrefix", "StateValue", "NextToken"):
+        text = str(params.get(name, "")).strip()
+        if text:
+            body[name] = text
+    types = _cw_list(params.get("AlarmTypes"))
+    if types:
+        body["AlarmTypes"] = types
+    max_records = _cw_number(params.get("MaxRecords"))
+    if max_records is not None:
+        body["MaxRecords"] = max_records
+    return body
+
+
+def _cw_describe_alarms_for_metric(params):
+    body = {
+        "Namespace": params.get("Namespace", ""),
+        "MetricName": params.get("MetricName", ""),
+    }
+    for name in ("Statistic", "ExtendedStatistic", "Unit"):
+        text = str(params.get(name, "")).strip()
+        if text:
+            body[name] = text
+    period = _cw_number(params.get("Period"))
+    if period is not None:
+        body["Period"] = period
+    dimensions = _cw_dimensions(params.get("Dimensions"))
+    if dimensions:
+        body["Dimensions"] = dimensions
+    return body
+
+
+def _cw_describe_alarm_history(params):
+    body = {}
+    for name in ("AlarmName", "HistoryItemType", "ScanBy", "NextToken"):
+        text = str(params.get(name, "")).strip()
+        if text:
+            body[name] = text
+    types = _cw_list(params.get("AlarmTypes"))
+    if types:
+        body["AlarmTypes"] = types
+    for name in ("StartDate", "EndDate"):
+        value = _cw_timestamp(params.get(name))
+        if value is not None:
+            body[name] = value
+    max_records = _cw_number(params.get("MaxRecords"))
+    if max_records is not None:
+        body["MaxRecords"] = max_records
+    return body
+
+
+def _cw_alarm_names(params):
+    return {"AlarmNames": _cw_list(params.get("AlarmNames"))}
+
+
+def _cw_set_alarm_state(params):
+    body = {
+        "AlarmName": params.get("AlarmName", ""),
+        "StateValue": params.get("StateValue", ""),
+        "StateReason": params.get("StateReason", ""),
+    }
+    reason_data = str(params.get("StateReasonData", "")).strip()
+    if reason_data:
+        body["StateReasonData"] = reason_data
+    return body
+
+
+def _cw_tag_resource(params):
+    return {
+        "ResourceARN": params.get("ResourceARN", ""),
+        "Tags": _cw_tags(params.get("Tags")),
+    }
+
+
+def _cw_untag_resource(params):
+    return {
+        "ResourceARN": params.get("ResourceARN", ""),
+        "TagKeys": _cw_list(params.get("TagKeys")),
+    }
+
+
+def _cw_list_tags_for_resource(params):
+    return {"ResourceARN": params.get("ResourceARN", "")}
+
+
+def _cw_put_dashboard(params):
+    return {
+        "DashboardName": params.get("DashboardName", ""),
+        "DashboardBody": params.get("DashboardBody", ""),
+    }
+
+
+def _cw_get_dashboard(params):
+    return {"DashboardName": params.get("DashboardName", "")}
+
+
+def _cw_delete_dashboards(params):
+    return {"DashboardNames": _cw_list(params.get("DashboardNames"))}
+
+
+def _cw_list_dashboards(params):
+    body = {}
+    for name in ("DashboardNamePrefix", "NextToken"):
+        text = str(params.get(name, "")).strip()
+        if text:
+            body[name] = text
+    return body
+
+
 def _put_item(params):
     item = json.loads(params.get("ItemJson") or "{}")
     return {
@@ -3028,6 +3394,306 @@ CATALOGUE: dict[str, dict] = {
                     field("limit", "Limit", False, kind="number"),
                 ],
                 "run": _json("logs", "Logs_20140328.FilterLogEvents", build=_logs_filter),
+            },
+        ],
+    },
+    "monitoring": {
+        "description": "Metrics, alarms, composite alarms and dashboards.",
+        "operations": [
+            {
+                "id": "put-metric-data",
+                "label": "Publish metric data",
+                "cli": "aws cloudwatch put-metric-data --namespace <namespace> --metric-data file://data.json",
+                "params": [
+                    field("Namespace", "Namespace", True, placeholder="AWS/Lambda"),
+                    field("MetricName", "Metric name", True),
+                    field("Value", "Value", True, kind="number"),
+                    field("Unit", "Unit", False, placeholder="Count"),
+                    field("Dimensions", "Dimensions", False, placeholder="Name=Value, Env=ops"),
+                    field("Timestamp", "Timestamp (epoch seconds or ISO)"),
+                ],
+                "run": _json(
+                    "monitoring",
+                    CW_TARGET + "PutMetricData",
+                    build=_cw_put_metric_data,
+                ),
+            },
+            {
+                "id": "get-metric-statistics",
+                "label": "Get metric statistics",
+                "cli": "aws cloudwatch get-metric-statistics --namespace <ns> --metric-name <name> --start-time <t> --end-time <t> --period 60 --statistics Average",
+                "params": [
+                    field("Namespace", "Namespace", True),
+                    field("MetricName", "Metric name", True),
+                    field("StartTime", "Start time", False),
+                    field("EndTime", "End time", False),
+                    field("Period", "Period (seconds)", False, kind="number", default="60"),
+                    field("Statistics", "Statistics", False, placeholder="Average, Sum"),
+                    field("Dimensions", "Dimensions", False, placeholder="Name=Value"),
+                ],
+                "run": _json(
+                    "monitoring",
+                    CW_TARGET + "GetMetricStatistics",
+                    build=_cw_get_metric_statistics,
+                ),
+            },
+            {
+                "id": "get-metric-data",
+                "label": "Get metric data",
+                "cli": "aws cloudwatch get-metric-data --metric-data-queries file://queries.json --start-time <t> --end-time <t>",
+                "params": [
+                    field("QueriesJson", "Metric data queries (JSON)", True, kind="textarea"),
+                    field("StartTime", "Start time", False),
+                    field("EndTime", "End time", False),
+                    field("ScanBy", "Scan by", False),
+                ],
+                "run": _json(
+                    "monitoring", CW_TARGET + "GetMetricData", build=_cw_get_metric_data
+                ),
+            },
+            {
+                "id": "list-metrics",
+                "label": "List metrics",
+                "cli": "aws cloudwatch list-metrics --namespace <namespace>",
+                "params": [
+                    field("Namespace", "Namespace"),
+                    field("MetricName", "Metric name"),
+                    field("Dimensions", "Dimensions", False, placeholder="Name=Value"),
+                ],
+                "run": _json(
+                    "monitoring", CW_TARGET + "ListMetrics", build=_cw_list_metrics
+                ),
+            },
+            {
+                "id": "put-metric-alarm",
+                "label": "Create metric alarm",
+                "cli": "aws cloudwatch put-metric-alarm --alarm-name <name> --metric-name <name> --namespace <ns> --statistic Average --period 60 --evaluation-periods 1 --threshold 1 --comparison-operator GreaterThanThreshold",
+                "params": [
+                    field("AlarmName", "Alarm name", True),
+                    field("AlarmDescription", "Description"),
+                    field("Namespace", "Namespace", True),
+                    field("MetricName", "Metric name", True),
+                    field("Statistic", "Statistic", False, default="Average"),
+                    field("Period", "Period (seconds)", False, kind="number", default="60"),
+                    field("EvaluationPeriods", "Evaluation periods", False, kind="number", default="1"),
+                    field("Threshold", "Threshold", True, kind="number"),
+                    field("ComparisonOperator", "Comparison operator", False, default="GreaterThanThreshold"),
+                    field("Dimensions", "Dimensions", False, placeholder="Name=Value"),
+                    field("AlarmActions", "Alarm actions", False, placeholder="arn:aws:sns:..."),
+                    field("OKActions", "OK actions", False, placeholder="arn:aws:sns:..."),
+                    field("TreatMissingData", "Treat missing data", False),
+                ],
+                "run": _json(
+                    "monitoring",
+                    CW_TARGET + "PutMetricAlarm",
+                    build=_cw_put_metric_alarm,
+                ),
+            },
+            {
+                "id": "put-composite-alarm",
+                "label": "Create composite alarm",
+                "cli": "aws cloudwatch put-composite-alarm --alarm-name <name> --alarm-rule <rule>",
+                "params": [
+                    field("AlarmName", "Alarm name", True),
+                    field("AlarmRule", "Alarm rule", True, placeholder='ALARM("child")'),
+                    field("AlarmDescription", "Description"),
+                    field("AlarmActions", "Alarm actions", False, placeholder="arn:aws:sns:..."),
+                    field("OKActions", "OK actions", False, placeholder="arn:aws:sns:..."),
+                ],
+                "run": _json(
+                    "monitoring",
+                    CW_TARGET + "PutCompositeAlarm",
+                    build=_cw_put_composite_alarm,
+                ),
+            },
+            {
+                "id": "describe-alarms",
+                "label": "List alarms",
+                "cli": "aws cloudwatch describe-alarms",
+                "params": [
+                    field("AlarmNames", "Alarm names", False, placeholder="a, b"),
+                    field("AlarmNamePrefix", "Alarm name prefix"),
+                    field("StateValue", "State"),
+                    field("AlarmTypes", "Alarm types", False, placeholder="MetricAlarm, CompositeAlarm"),
+                    field("MaxRecords", "Max records", False, kind="number"),
+                ],
+                "run": _json(
+                    "monitoring", CW_TARGET + "DescribeAlarms", build=_cw_describe_alarms
+                ),
+            },
+            {
+                "id": "describe-alarms-for-metric",
+                "label": "List alarms for a metric",
+                "cli": "aws cloudwatch describe-alarms-for-metric --namespace <ns> --metric-name <name>",
+                "params": [
+                    field("Namespace", "Namespace", True),
+                    field("MetricName", "Metric name", True),
+                    field("Statistic", "Statistic"),
+                    field("Period", "Period (seconds)", False, kind="number"),
+                    field("Dimensions", "Dimensions", False, placeholder="Name=Value"),
+                ],
+                "run": _json(
+                    "monitoring",
+                    CW_TARGET + "DescribeAlarmsForMetric",
+                    build=_cw_describe_alarms_for_metric,
+                ),
+            },
+            {
+                "id": "describe-alarm-history",
+                "label": "Alarm history",
+                "cli": "aws cloudwatch describe-alarm-history --alarm-name <name>",
+                "params": [
+                    field("AlarmName", "Alarm name"),
+                    field("AlarmTypes", "Alarm types", False, placeholder="MetricAlarm, CompositeAlarm"),
+                    field("HistoryItemType", "History item type"),
+                    field("StartDate", "Start date"),
+                    field("EndDate", "End date"),
+                    field("MaxRecords", "Max records", False, kind="number"),
+                ],
+                "run": _json(
+                    "monitoring",
+                    CW_TARGET + "DescribeAlarmHistory",
+                    build=_cw_describe_alarm_history,
+                ),
+            },
+            {
+                "id": "delete-alarms",
+                "label": "Delete alarms",
+                "cli": "aws cloudwatch delete-alarms --alarm-names <name>",
+                "destructive": True,
+                "params": [
+                    field("AlarmNames", "Alarm names", True, placeholder="a, b"),
+                ],
+                "run": _json(
+                    "monitoring", CW_TARGET + "DeleteAlarms", build=_cw_alarm_names
+                ),
+            },
+            {
+                "id": "set-alarm-state",
+                "label": "Set alarm state",
+                "cli": "aws cloudwatch set-alarm-state --alarm-name <name> --state-value ALARM --state-reason <reason>",
+                "params": [
+                    field("AlarmName", "Alarm name", True),
+                    field("StateValue", "State", True, placeholder="OK, ALARM or INSUFFICIENT_DATA"),
+                    field("StateReason", "Reason", True),
+                ],
+                "run": _json(
+                    "monitoring", CW_TARGET + "SetAlarmState", build=_cw_set_alarm_state
+                ),
+            },
+            {
+                "id": "enable-alarm-actions",
+                "label": "Enable alarm actions",
+                "cli": "aws cloudwatch enable-alarm-actions --alarm-names <name>",
+                "params": [
+                    field("AlarmNames", "Alarm names", True, placeholder="a, b"),
+                ],
+                "run": _json(
+                    "monitoring", CW_TARGET + "EnableAlarmActions", build=_cw_alarm_names
+                ),
+            },
+            {
+                "id": "disable-alarm-actions",
+                "label": "Disable alarm actions",
+                "cli": "aws cloudwatch disable-alarm-actions --alarm-names <name>",
+                "params": [
+                    field("AlarmNames", "Alarm names", True, placeholder="a, b"),
+                ],
+                "run": _json(
+                    "monitoring", CW_TARGET + "DisableAlarmActions", build=_cw_alarm_names
+                ),
+            },
+            {
+                "id": "tag-resource",
+                "label": "Add tags",
+                "cli": "aws cloudwatch tag-resource --resource-arn <arn> --tags Key=value",
+                "params": [
+                    field("ResourceARN", "Resource ARN", True),
+                    field("Tags", "Tags", True, placeholder="team=ops, env=lab"),
+                ],
+                "run": _json(
+                    "monitoring", CW_TARGET + "TagResource", build=_cw_tag_resource
+                ),
+            },
+            {
+                "id": "untag-resource",
+                "label": "Remove tags",
+                "cli": "aws cloudwatch untag-resource --resource-arn <arn> --tag-keys <key>",
+                "destructive": True,
+                "params": [
+                    field("ResourceARN", "Resource ARN", True),
+                    field("TagKeys", "Tag keys (comma-separated)", True),
+                ],
+                "run": _json(
+                    "monitoring", CW_TARGET + "UntagResource", build=_cw_untag_resource
+                ),
+            },
+            {
+                "id": "list-tags-for-resource",
+                "label": "List tags",
+                "cli": "aws cloudwatch list-tags-for-resource --resource-arn <arn>",
+                "params": [
+                    field("ResourceARN", "Resource ARN", True),
+                ],
+                "run": _json(
+                    "monitoring",
+                    CW_TARGET + "ListTagsForResource",
+                    build=_cw_list_tags_for_resource,
+                ),
+            },
+            {
+                "id": "put-dashboard",
+                "label": "Create or update dashboard",
+                "cli": "aws cloudwatch put-dashboard --dashboard-name <name> --dashboard-body file://dashboard.json",
+                "params": [
+                    field("DashboardName", "Dashboard name", True),
+                    field(
+                        "DashboardBody",
+                        "Dashboard body (JSON)",
+                        True,
+                        kind="textarea",
+                        default='{"widgets": []}',
+                    ),
+                ],
+                "run": _json(
+                    "monitoring", CW_TARGET + "PutDashboard", build=_cw_put_dashboard
+                ),
+            },
+            {
+                "id": "get-dashboard",
+                "label": "Get dashboard",
+                "cli": "aws cloudwatch get-dashboard --dashboard-name <name>",
+                "params": [
+                    field("DashboardName", "Dashboard name", True),
+                ],
+                "run": _json(
+                    "monitoring", CW_TARGET + "GetDashboard", build=_cw_get_dashboard
+                ),
+            },
+            {
+                "id": "delete-dashboards",
+                "label": "Delete dashboards",
+                "cli": "aws cloudwatch delete-dashboards --dashboard-names <name>",
+                "destructive": True,
+                "params": [
+                    field("DashboardNames", "Dashboard names", True, placeholder="a, b"),
+                ],
+                "run": _json(
+                    "monitoring",
+                    CW_TARGET + "DeleteDashboards",
+                    build=_cw_delete_dashboards,
+                ),
+            },
+            {
+                "id": "list-dashboards",
+                "label": "List dashboards",
+                "cli": "aws cloudwatch list-dashboards",
+                "params": [
+                    field("DashboardNamePrefix", "Dashboard name prefix"),
+                ],
+                "run": _json(
+                    "monitoring", CW_TARGET + "ListDashboards", build=_cw_list_dashboards
+                ),
             },
         ],
     },
