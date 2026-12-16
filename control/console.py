@@ -1715,6 +1715,10 @@ def _ec_transform(*, lists=(), tags=False, tag_keys=False, parameters=False,
         if auth:
             out.update(_ec_auth_fields(params))
         return out
+
+    return run
+
+
 # --- DynamoDB console builders: every operation the emulator implements. ---
 
 DDB_TYPED = {"S", "N", "B", "BOOL", "NULL", "SS", "NS", "BS", "L", "M"}

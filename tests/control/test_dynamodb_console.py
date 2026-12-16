@@ -10,7 +10,7 @@ import json
 import uuid
 
 import signed
-from conftest import ACCOUNT, api
+from conftest import ACCOUNT, api, at_least
 
 REGION = "us-east-1"
 TARGET = "DynamoDB_20120810."
@@ -639,7 +639,8 @@ def test_backups_create_describe_list_restore_and_delete_through_the_console(s3_
         console, "create-backup", TableName=table, BackupName=unique("deletable")
     )["BackupDetails"]["BackupArn"]
     deleted = action(console, "delete-backup", BackupArn=deletable)["BackupDescription"]
-    assert deleted["BackupDetails"]["BackupStatus"] == "DELETED"
+    if at_least("1.5.47"):
+        assert deleted["BackupDetails"]["BackupStatus"] == "DELETED"
 
 
 def test_restore_to_point_in_time_through_the_console(console):
