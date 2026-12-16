@@ -310,3 +310,462 @@ def test_delete_function_from_the_console_removes_it_on_the_wire(s3_endpoint, co
     action(console, "delete-function", FunctionName=name)
     status, answer = wire(s3_endpoint, "GET", f"/2015-03-31/functions/{name}")
     assert status == 404, answer
+
+
+def queue(endpoint, name):
+    """An SQS queue for an event source mapping; a re-run reads the existing one."""
+    body = urlencode({"Action": "CreateQueue", "Version": "2012-11-05", "QueueName": name})
+    status, text = signed.request(endpoint, "sqs", ACCOUNT, REGION, "POST", "/", body, FORM)
+    assert status == 200, text[:300]
+    return f"arn:aws:sqs:{REGION}:{ACCOUNT}:{name}"
+
+
+def invoke_bytes(endpoint, name, payload):
+    return signed.request_bytes(
+        endpoint,
+        "lambda",
+        ACCOUNT,
+        REGION,
+        "POST",
+        f"/2015-03-31/functions/{name}/invocations",
+        json.dumps(payload),
+    )
+
+
+def durable_execution(endpoint, name):
+    status, headers, body = invoke_bytes(endpoint, name, {"value": "durable"})
+    assert status == 200, body[:300]
+    arn = headers.get("x-amz-durable-execution-arn")
+    token = headers.get("x-amz-durable-checkpoint-token")
+    assert arn and token, headers
+    return arn, token
+
+
+def callback(console, arn, token):
+    checkpoint = action(
+        console,
+        "checkpoint-durable-execution",
+        DurableExecutionArn=arn,
+        CheckpointToken=token,
+        Updates=json.dumps(
+            [
+                {
+                    "Id": "console-callback",
+                    "Type": "CALLBACK",
+                    "Action": "START",
+                    "Name": "wait",
+                    "CallbackOptions": {"TimeoutSeconds": 300, "HeartbeatTimeoutSeconds": 60},
+                }
+            ]
+        ),
+    )
+    for entry in checkpoint["NewExecutionState"]["Operations"]:
+        if entry["Id"] == "console-callback":
+            return entry["CallbackDetails"]["CallbackId"], checkpoint["CheckpointToken"]
+    raise AssertionError("no callback operation in the checkpoint answer")
+
+
+def test_create_function_from_the_console_is_read_back_on_the_wire(s3_endpoint, console):
+    name = "ops-console-lambda-create"
+    created = action(
+        console,
+        "create-function",
+        FunctionName=name,
+        Role=ROLE,
+        Runtime="python3.12",
+        Handler="index.handler",
+        ZipFile=package(),
+        Description="created from the console",
+        MemorySize="256",
+        Timeout="12",
+        Environment="TEAM=ops",
+    )
+    assert created["FunctionName"] == name
+    status, answer = wire(s3_endpoint, "GET", f"/2015-03-31/functions/{name}")
+    assert status == 200, answer
+    assert answer["Configuration"]["Description"] == "created from the console"
+    assert answer["Configuration"]["MemorySize"] == 256
+    assert answer["Configuration"]["Timeout"] == 12
+    assert answer["Configuration"]["Environment"]["Variables"] == {"TEAM": "ops"}
+
+
+def test_update_function_code_from_the_console_publishes_a_version(s3_endpoint, console):
+    name = "ops-console-lambda-recode"
+    create_function(s3_endpoint, name)
+    updated = action(
+        console, "update-function-code", FunctionName=name, ZipFile=package(), Publish="true"
+    )
+    assert updated["Version"] == "1"
+    status, answer = wire(s3_endpoint, "GET", f"/2015-03-31/functions/{name}/configuration")
+    assert status == 200, answer
+    assert answer["Runtime"] == "python3.12"
+
+
+def test_update_function_configuration_from_the_console_is_read_back(s3_endpoint, console):
+    name = create_function(s3_endpoint, "ops-console-lambda-reconfigure")
+    action(
+        console,
+        "update-function-configuration",
+        FunctionName=name,
+        Description="reconfigured",
+        MemorySize="512",
+        Timeout="20",
+        Environment="TEAM=ops",
+        TracingMode="Active",
+    )
+    config = action(console, "get-configuration", FunctionName=name)
+    assert config["Description"] == "reconfigured"
+    assert config["MemorySize"] == 512
+    assert config["Timeout"] == 20
+    assert config["Environment"]["Variables"] == {"TEAM": "ops"}
+    assert config["TracingConfig"]["Mode"] == "Active"
+    status, answer = wire(s3_endpoint, "GET", f"/2015-03-31/functions/{name}")
+    assert status == 200 and answer["Configuration"]["MemorySize"] == 512
+
+
+def test_get_alias_answers_the_alias_the_console_created(s3_endpoint, console):
+    name = create_function(s3_endpoint, "ops-console-lambda-get-alias")
+    action(
+        console, "create-alias", FunctionName=name, Name="live", FunctionVersion="$LATEST"
+    )
+    found = action(console, "get-alias", FunctionName=name, Name="live")
+    assert found["Name"] == "live"
+    status, answer = wire(s3_endpoint, "GET", f"/2015-03-31/functions/{name}/aliases/live")
+    assert status == 200 and answer["AliasArn"].endswith(":live")
+
+
+def test_event_source_mapping_get_and_update_from_the_console(s3_endpoint, console):
+    name = create_function(s3_endpoint, "ops-console-lambda-esm-update")
+    source = queue(s3_endpoint, "ops-console-lambda-esm-update")
+    created = action(
+        console,
+        "create-event-source-mapping",
+        FunctionName=name,
+        EventSourceArn=source,
+        BatchSize="10",
+    )
+    found = action(console, "get-event-source-mapping", UUID=created["UUID"])
+    assert found["BatchSize"] == 10
+    updated = action(
+        console,
+        "update-event-source-mapping",
+        UUID=created["UUID"],
+        BatchSize="5",
+        Enabled="false",
+    )
+    assert updated["BatchSize"] == 5
+    status, answer = wire(s3_endpoint, "GET", f"/2015-03-31/event-source-mappings/{created['UUID']}")
+    assert status == 200 and answer["BatchSize"] == 5
+
+
+def test_list_function_urls_answers_the_url_created_from_the_console(s3_endpoint, console):
+    name = create_function(s3_endpoint, "ops-console-lambda-url-list")
+    action(console, "create-function-url", FunctionName=name, AuthType="NONE")
+    listed = action(console, "list-function-urls", FunctionName=name)["FunctionUrlConfigs"]
+    assert len(listed) == 1 and listed[0]["AuthType"] == "NONE"
+    status, answer = wire(s3_endpoint, "GET", f"/2015-03-31/functions/{name}/urls")
+    assert status == 200 and len(answer["FunctionUrlConfigs"]) == 1
+
+
+def test_event_invoke_config_round_trip_from_the_console(s3_endpoint, console):
+    name = create_function(s3_endpoint, "ops-console-lambda-invoke-config")
+    action(
+        console,
+        "put-event-invoke-config",
+        FunctionName=name,
+        MaximumRetryAttempts="2",
+        MaximumEventAgeInSeconds="120",
+    )
+    got = action(console, "get-event-invoke-config", FunctionName=name)
+    assert got["MaximumRetryAttempts"] == 2
+    assert got["MaximumEventAgeInSeconds"] == 120
+    action(
+        console,
+        "update-event-invoke-config",
+        FunctionName=name,
+        MaximumRetryAttempts="1",
+    )
+    status, answer = wire(
+        s3_endpoint, "GET", f"/2019-09-25/functions/{name}/event-invoke-config"
+    )
+    assert status == 200 and answer["MaximumRetryAttempts"] == 1
+    listed = action(console, "list-event-invoke-configs", FunctionName=name)
+    assert listed["FunctionEventInvokeConfigs"]
+    action(console, "delete-event-invoke-config", FunctionName=name)
+    status, _ = wire(s3_endpoint, "GET", f"/2019-09-25/functions/{name}/event-invoke-config")
+    assert status == 404
+
+
+def test_layer_version_permission_and_delete_from_the_console(s3_endpoint, console):
+    published = action(
+        console,
+        "publish-layer-version",
+        LayerName="ops-console-lambda-layer-detail",
+        ZipFile=package(),
+        CompatibleRuntimes="python3.12",
+    )
+    version = str(published["Version"])
+    found = action(
+        console,
+        "get-layer-version",
+        LayerName="ops-console-lambda-layer-detail",
+        VersionNumber=version,
+    )
+    assert found["LayerVersionArn"] == published["LayerVersionArn"]
+    by_arn = action(console, "get-layer-version-by-arn", Arn=published["LayerVersionArn"])
+    assert by_arn["Version"] == published["Version"]
+    added = action(
+        console,
+        "add-layer-version-permission",
+        LayerName="ops-console-lambda-layer-detail",
+        VersionNumber=version,
+        StatementId="ops-public",
+        Principal="*",
+    )
+    assert json.loads(added["Statement"])["Sid"] == "ops-public"
+    policy = action(
+        console,
+        "get-layer-version-policy",
+        LayerName="ops-console-lambda-layer-detail",
+        VersionNumber=version,
+    )
+    assert json.loads(policy["Policy"])["Statement"][0]["Sid"] == "ops-public"
+    status, answer = wire(
+        s3_endpoint,
+        "GET",
+        f"/2015-03-31/layers/ops-console-lambda-layer-detail/versions/{version}/policy",
+    )
+    assert status == 200 and "ops-public" in answer["Policy"]
+    action(
+        console,
+        "remove-layer-version-permission",
+        LayerName="ops-console-lambda-layer-detail",
+        VersionNumber=version,
+        StatementId="ops-public",
+    )
+    status, _ = wire(
+        s3_endpoint,
+        "GET",
+        f"/2015-03-31/layers/ops-console-lambda-layer-detail/versions/{version}/policy",
+    )
+    assert status == 404
+    action(
+        console,
+        "delete-layer-version",
+        LayerName="ops-console-lambda-layer-detail",
+        VersionNumber=version,
+    )
+    status, _ = wire(
+        s3_endpoint,
+        "GET",
+        f"/2015-03-31/layers/ops-console-lambda-layer-detail/versions/{version}",
+    )
+    assert status == 404
+
+
+def test_account_settings_and_extras_from_the_console(s3_endpoint, console):
+    settings = action(console, "get-account-settings")
+    assert settings["AccountLimit"]["ConcurrentExecutions"] > 0
+    assert "FunctionCount" in settings["AccountUsage"]
+    status, answer = wire(s3_endpoint, "GET", "/2016-08-19/account-settings")
+    assert status == 200 and "AccountLimit" in answer
+
+
+def test_resource_policy_round_trip_from_the_console(s3_endpoint, console):
+    name = create_function(s3_endpoint, "ops-console-lambda-resource-policy")
+    arn = function_arn(name)
+    document = json.dumps(
+        {
+            "Version": "2012-10-17",
+            "Statement": [
+                {
+                    "Effect": "Allow",
+                    "Principal": {"Service": "sns.amazonaws.com"},
+                    "Action": "lambda:InvokeFunction",
+                    "Resource": arn,
+                }
+            ],
+        }
+    )
+    put = action(console, "put-resource-policy", ResourceArn=arn, Policy=document)
+    assert put["RevisionId"]
+    got = action(console, "get-resource-policy", ResourceArn=arn)
+    assert got["RevisionId"] == put["RevisionId"]
+    assert json.loads(got["Policy"])["Statement"]
+    status, answer = wire(s3_endpoint, "GET", f"/2026-07-09/resource-policy/{arn}")
+    assert status == 200 and answer["RevisionId"] == put["RevisionId"]
+    action(console, "delete-resource-policy", ResourceArn=arn)
+    status, _ = wire(s3_endpoint, "GET", f"/2026-07-09/resource-policy/{arn}")
+    assert status == 404
+
+
+def test_code_signing_attach_and_detach_from_the_console(s3_endpoint, console):
+    name = create_function(s3_endpoint, "ops-console-lambda-signing-config")
+    arn = f"arn:aws:lambda:{REGION}:{ACCOUNT}:code-signing-config:csc-console"
+    action(
+        console,
+        "put-code-signing-config",
+        FunctionName=name,
+        CodeSigningConfigArn=arn,
+    )
+    assert action(console, "get-code-signing-config", FunctionName=name)[
+        "CodeSigningConfigArn"
+    ] == arn
+    status, answer = wire(
+        s3_endpoint, "GET", f"/2015-03-31/functions/{name}/code-signing-config"
+    )
+    assert status == 200 and answer["CodeSigningConfigArn"] == arn
+    action(console, "delete-code-signing-config", FunctionName=name)
+    assert action(console, "get-code-signing-config", FunctionName=name)[
+        "CodeSigningConfigArn"
+    ] == ""
+
+
+def test_recursion_config_round_trip_from_the_console(s3_endpoint, console):
+    name = create_function(s3_endpoint, "ops-console-lambda-recursion")
+    assert action(console, "get-recursion-config", FunctionName=name)[
+        "RecursiveLoop"
+    ] == "Terminate"
+    action(console, "put-recursion-config", FunctionName=name, RecursiveLoop="Allow")
+    status, answer = wire(
+        s3_endpoint, "GET", f"/2024-08-31/functions/{name}/recursion-config"
+    )
+    assert status == 200 and answer["RecursiveLoop"] == "Allow"
+
+
+def test_provisioned_concurrency_round_trip_from_the_console(s3_endpoint, console):
+    name = create_function(s3_endpoint, "ops-console-lambda-provisioned")
+    action(
+        console,
+        "put-provisioned-concurrency",
+        FunctionName=name,
+        Qualifier="$LATEST",
+        ProvisionedConcurrentExecutions="2",
+    )
+    config = action(
+        console, "get-provisioned-concurrency", FunctionName=name, Qualifier="$LATEST"
+    )
+    assert config["RequestedProvisionedConcurrentExecutions"] == 2
+    status, answer = wire(
+        s3_endpoint,
+        "GET",
+        f"/2019-09-30/functions/{name}/provisioned-concurrency?{urlencode({'Qualifier': '$LATEST'})}",
+    )
+    assert status == 200 and answer["Status"] == "READY"
+    action(console, "delete-provisioned-concurrency", FunctionName=name, Qualifier="$LATEST")
+    status, _ = wire(
+        s3_endpoint,
+        "GET",
+        f"/2019-09-30/functions/{name}/provisioned-concurrency?{urlencode({'Qualifier': '$LATEST'})}",
+    )
+    assert status == 404
+
+
+def test_invoke_with_response_stream_from_the_console(s3_endpoint, console):
+    name = create_function(s3_endpoint, "ops-console-lambda-stream")
+    payload = exec_action(
+        console,
+        "invoke-with-response-stream",
+        FunctionName=name,
+        Payload=json.dumps({"value": "streamed"}),
+    )
+    assert payload["ok"] and payload["status"] == 200
+    assert "InvokeComplete" in payload["body"]
+
+
+def test_durable_execution_lifecycle_from_the_console(s3_endpoint, console):
+    name = "ops-console-lambda-durable"
+    created = action(
+        console,
+        "create-function",
+        FunctionName=name,
+        Role=ROLE,
+        Runtime="python3.12",
+        Handler="index.handler",
+        ZipFile=package(),
+        Durable="true",
+    )
+    assert created["DurableConfig"]
+    invoked = action(
+        console, "invoke-function", FunctionName=name, Payload=json.dumps({"value": "d"})
+    )
+    assert isinstance(invoked, dict)
+    listed = action(console, "list-durable-executions", FunctionName=name)
+    assert listed["DurableExecutions"]
+    arn = listed["DurableExecutions"][0]["DurableExecutionArn"]
+    execution = action(console, "get-durable-execution", DurableExecutionArn=arn)
+    assert execution["Status"] == "RUNNING"
+    history = action(console, "get-durable-execution-history", DurableExecutionArn=arn)
+    assert "ExecutionStarted" in [event["EventType"] for event in history["Events"]]
+    action(
+        console,
+        "stop-durable-execution",
+        DurableExecutionArn=arn,
+        ErrorType="OpsStopped",
+        ErrorMessage="stopped from the console",
+    )
+    assert action(console, "get-durable-execution", DurableExecutionArn=arn)["Status"] == "STOPPED"
+
+
+def test_durable_state_checkpoint_and_callbacks_from_the_console(s3_endpoint, console):
+    name = "ops-console-lambda-durable-callback"
+    action(
+        console,
+        "update-function-configuration",
+        FunctionName=create_function(s3_endpoint, name),
+        Durable="true",
+    )
+    arn, token = durable_execution(s3_endpoint, name)
+    state = action(
+        console,
+        "get-durable-execution-state",
+        DurableExecutionArn=arn,
+        CheckpointToken=token,
+    )
+    assert [entry["Type"] for entry in state["Operations"]] == ["EXECUTION"]
+
+    ident, _ = callback(console, arn, token)
+    succeeded = action(
+        console,
+        "send-durable-callback-success",
+        CallbackId=ident,
+        Result="done",
+    )
+    assert succeeded == {}
+    history = action(console, "get-durable-execution-history", DurableExecutionArn=arn)
+    assert "CallbackSucceeded" in [event["EventType"] for event in history["Events"]]
+
+    failed_arn, failed_token = durable_execution(s3_endpoint, name)
+    ident, _ = callback(console, failed_arn, failed_token)
+    action(
+        console,
+        "send-durable-callback-failure",
+        CallbackId=ident,
+        ErrorType="OpsFailed",
+        ErrorMessage="nope",
+    )
+    history = action(console, "get-durable-execution-history", DurableExecutionArn=failed_arn)
+    assert "CallbackFailed" in [event["EventType"] for event in history["Events"]]
+
+    beat_arn, beat_token = durable_execution(s3_endpoint, name)
+    ident, beat_token = callback(console, beat_arn, beat_token)
+    action(console, "send-durable-callback-heartbeat", CallbackId=ident)
+    state = action(
+        console,
+        "get-durable-execution-state",
+        DurableExecutionArn=beat_arn,
+        CheckpointToken=beat_token,
+    )
+    callback_entry = next(
+        entry for entry in state["Operations"] if entry.get("Id") == "console-callback"
+    )
+    assert callback_entry["Status"] == "STARTED"
+
+
+def test_lambda_page_deep_links_are_console_routes(control):
+    assert control.is_console_route("/lambda/home")
+    assert control.is_console_route("/lambda/create")
+    assert control.is_console_route("/lambda/functions/metrics-writer")
+    assert control.is_console_route("/lambda/layers")
+    assert control.is_console_route("/lambda/layers/shared-lib/versions/1")
+    assert not control.is_console_route("/api/exec")

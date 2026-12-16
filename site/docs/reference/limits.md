@@ -84,21 +84,53 @@ emulator, and where each of those rules lives.
 
 ## The Lambda console
 
-- **A function's code is deployed, not edited, from the console.**
-  `UpdateFunctionCode` and `UpdateFunctionConfiguration` stay wire-only; the page
-  reads the configuration and manages the lifecycle around it — versions, aliases,
-  concurrency, function URL, resource policy, tags, triggers and layers.
+- **Code is replaced from a zip or image, not edited in a browser editor.** The
+  Code tab reads the deployed package and offers **Update code** with a zip upload
+  (sent as base64 to `UpdateFunctionCode`) or an image URI for container functions;
+  the rich source editor and the Deploy/Test toolbar from AWS's console have no
+  emulator counterpart.
 
 - **Publishing a layer takes a zip file.** The page reads the chosen file as base64
   and posts `PublishLayerVersion`; the emulator validates that the archive is a
   readable zip, so the form offers a file picker, a description and compatible
   runtimes rather than a code editor.
 
-- **Code signing is read, not configured.** The emulator answers
-  `GetFunctionCodeSigningConfig` without advertising it in its README row, so the
-  Configuration tab shows the attached ARN and no code-signing configuration
-  lifecycle. Runtime-management configuration is not implemented by the emulator,
-  so the console offers none.
+- **Code signing attaches an existing configuration ARN, not a code-signing
+  configuration lifecycle.** The emulator answers
+  `GetFunctionCodeSigningConfig`, `PutFunctionCodeSigningConfig` and
+  `DeleteFunctionCodeSigningConfig` on a function, but it implements no
+  `CreateCodeSigningConfig`/`ListCodeSigningConfigs`, so the Configuration tab
+  edits the attached ARN and detaches it; there is no configuration catalogue.
+  Runtime-management configuration is not implemented by the emulator, so the
+  console offers none.
+
+- **The Monitor tab's CloudWatch metrics depend on the monitoring service.** It
+  calls `/api/exec` with service `monitoring` (`list-metrics` and
+  `get-metric-data`) and shows an empty state plus a note when the service does
+  not answer; it never invents a chart. CloudWatch Logs is linked from the tab,
+  while the X-Ray service map, Lambda Insights and Application Signals are not
+  modelled by the emulator and stay empty. CloudTrail data events are not covered.
+
+- **RDS database connections, file systems and state machines are honest empty
+  states.** The emulator does not model RDS Proxy database connections, does not
+  mount EFS or S3 files (it only round-trips `FileSystemConfigs`), and has no
+  Lambda-to-Step-Functions orchestration view, so those Configuration sections
+  explain the gap instead of offering create flows.
+
+- **Throttle is absent from the menu.** AWS's function header has a Throttle
+  action; the emulator has no throttle API, so the page offers no control that
+  cannot run.
+
+- **Durable executions are operated from the Monitor tab.** `ListDurableExecutionsByFunction`,
+  `GetDurableExecution`, `GetDurableExecutionState`, `GetDurableExecutionHistory`,
+  `CheckpointDurableExecution`, `StopDurableExecution` and the three callbacks are
+  exposed. The AWS API does not list the current checkpoint token on a read, so
+  the state and checkpoint forms take the token the invocation or checkpoint
+  returned; the console cannot recover it on the operator's behalf.
+
+- **A response-stream invoke shows the emulator's framed stream.** `InvokeWithResponseStream`
+  returns the response as a single `PayloadChunk` followed by `InvokeComplete`; the
+  Test tab displays that text rather than streaming chunks progressively.
 
 ## The CloudWatch Logs console
 

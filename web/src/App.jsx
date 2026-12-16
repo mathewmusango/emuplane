@@ -19,7 +19,9 @@ import BucketDetail from './pages/BucketDetail'
 import AccessPoints from './pages/AccessPoints'
 import CreateAccessPoint from './pages/CreateAccessPoint'
 import { ECRCreate, ECRRegistry, ECRRepository, ECRRepositories } from './pages/ECR'
-import { LambdaFunctions, LambdaFunction, LambdaLayers } from './pages/Lambda'
+import { LambdaFunctions, LambdaLayers, LambdaLayer } from './pages/Lambda'
+import { LambdaCreate } from './pages/LambdaCreate'
+import { LambdaFunction } from './pages/LambdaFunction'
 import { LogGroups, LogGroup } from './pages/Logs'
 import { MonitoringAlarms, MonitoringDashboards, MonitoringMetrics } from './pages/Monitoring'
 import { DynamoDBCreate, DynamoDBTable, DynamoDBTables } from './pages/DynamoDB'
@@ -81,10 +83,13 @@ export default function App() {
         <Route path="/dynamodb/home" element={<DynamoDBTables />} />
         <Route path="/dynamodb/create" element={<DynamoDBCreate />} />
         <Route path="/dynamodb/tables/:name" element={<DynamoDBTable />} />
-        {/* Lambda's function list, one function's tabs and the layer catalogue. */}
+        {/* Lambda's function list, Create function, one function's tabs and the layer catalogue. */}
         <Route path="/lambda/home" element={<LambdaFunctions />} />
+        <Route path="/lambda/create" element={<LambdaCreate />} />
         <Route path="/lambda/functions/:name" element={<LambdaFunction />} />
         <Route path="/lambda/layers" element={<LambdaLayers />} />
+        <Route path="/lambda/layers/:name" element={<LambdaLayer />} />
+        <Route path="/lambda/layers/:name/versions/:version" element={<LambdaLayer />} />
         {/* ElastiCache: caches, the Create cache wizard, replication groups and supporting pages. */}
         <Route path="/elasticache/home" element={<ElastiCacheCaches />} />
         <Route path="/elasticache/create" element={<ElastiCacheCreate />} />

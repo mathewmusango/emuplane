@@ -117,7 +117,7 @@ the menu opens the generic resource list.
 | **IAM** | Dashboard and every identity list | [IAM](../guides/iam.md) | [IAM coverage](../reference/iam-coverage.md) |
 | **ECR** | Private repositories, create, repository tabs and registry | [The registry](../guides/registry.md) | [ECR coverage](../reference/ecr-coverage.md) |
 | **DynamoDB** | Tables, create, settings, items and indexes | — | [DynamoDB coverage](../reference/dynamodb-coverage.md) |
-| **Lambda** | Functions, function tabs and layers | — | [Lambda coverage](../reference/lambda-coverage.md) |
+| **Lambda** | Dashboard, Create function, function tabs, layers and layer versions | — | [Lambda coverage](../reference/lambda-coverage.md) |
 | **CloudWatch Logs** | Log groups, streams and events | — | [CloudWatch Logs coverage](../reference/logs-coverage.md) |
 | **CloudWatch Metrics** | Metrics, alarms, composite alarms and dashboards | — | [CloudWatch Metrics coverage](../reference/cloudwatch-metrics-coverage.md) |
 | **ElastiCache** | Caches, Create cache wizard, replication groups, serverless caches, snapshots, subnet and parameter groups, users, user groups, events | — | [ElastiCache coverage](../reference/elasticache-coverage.md) |
@@ -246,21 +246,31 @@ console reaches and the nine it does not — the Kinesis streaming destinations,
 
 ### Lambda
 
-Lambda has a **Functions** list, a window for each function and the layer catalogue.
+Lambda is laid out as AWS's console: a **Functions** dashboard with account
+resources, a **Create function** page, one window per function with the AWS tabs,
+and the layer catalogue with per-version detail.
 
 | Page | What it is |
 | --- | --- |
-| **Functions** | Every function `ListFunctions` answers, with its runtime and state. Select one and use **Actions › Delete function**, typing the function name to confirm. |
-| **Function › Configuration** | General configuration, the code repository and location, the attached code-signing configuration, reserved concurrency, the function URL and the resource-based policy. |
-| **Function › Versions** | Published versions, with a publish action. |
-| **Function › Aliases** | Named aliases pointing at a published version or `$LATEST`. |
-| **Function › Triggers** | Event source mappings from SQS, Kinesis or DynamoDB Streams. |
-| **Function › Tags** | Add and remove resource tags. |
-| **Function › Test** | Invoke the function with an event JSON payload and read the response. |
-| **Layers** | The layer catalogue and each layer's versions, with a zip-upload form to publish a layer version. |
+| **Functions** | The function list with description, package type, runtime and state, plus **Resources for the region** from `GetAccountSettings`. Search, select a row and use **Actions** (View details, Test, Copy ARN, Delete function), or **Create function**. |
+| **Create function** | Author from scratch with a runtime, architecture, handler and zip upload, or a container image URI. Advanced settings cover description, memory, timeout, environment and durable execution. |
+| **Function › Code** | Code properties (package size, SHA-256, storage mode, S3 or image location), **Update code** with a zip or image and optional publish, runtime settings edit, and the attached layers with an edit form. |
+| **Function › Test** | Event name, saved events, JSON payload, invocation type (synchronous, asynchronous or response stream via `InvokeWithResponseStream`), and the response. |
+| **Function › Monitor** | CloudWatch metrics through the monitoring service when it answers (graceful empty state otherwise), CloudWatch Logs link, placeholders for the unmodelled X-Ray service map, and a **Durable executions** panel with list, view, history, state, checkpoint, stop and the three callbacks. |
+| **Function › Configuration** | The AWS sub-navigation: General configuration, Triggers, Permissions, Destinations, Function URL, Environment variables, Tags, VPC, RDS databases, Monitoring and operations tools, Concurrency and recursion detection, Asynchronous invocation, Code signing, File systems and State machines. |
+| **Function › Aliases** | Create, edit (reading `GetAlias`) and delete aliases; the edit form can move an alias between versions. |
+| **Function › Versions** | Publish new versions and delete a published version (`DeleteFunction` with `Qualifier`); aliases pointing at a version are shown against it. |
+| **Layers** | The layer catalogue, **Publish layer version** with a zip upload, and **Find a layer version by ARN** (`GetLayerVersionByArn`). |
+| **Layer** | One layer's versions, each version's details, permissions (list, add and remove) and delete. |
 
-[Lambda coverage](../reference/lambda-coverage.md) records the advertised operations
-and which of them the console reaches.
+Every advertised Lambda operation has a console action and a page path; the
+emulator's extra operations (account settings, resource-policy CRUD, code-signing
+attach/detach, recursion config, provisioned concurrency and response-stream
+invocation) are exposed too. The places the emulator has no backing for — RDS
+database connections, file systems, state machines, X-Ray segments — render
+honest empty states rather than forms that cannot work.
+[Lambda coverage](../reference/lambda-coverage.md) records the advertised operations,
+the extra operations and the GUI and CLI journey statuses.
 
 ### CloudWatch Logs
 
