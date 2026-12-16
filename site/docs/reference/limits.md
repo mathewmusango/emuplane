@@ -73,8 +73,9 @@ emulator, and where each of those rules lives.
   entry is a page plus a mark, never a line in a list.
 
 - **A generic service page is read-only.** Its table is the page; an action belongs
-  to a page built for the service (S3, IAM and ECR today), and the catalogue entries
-  for the other services are reachable through `/api/exec` only.
+  to a page built for the service (S3, IAM, ECR, DynamoDB, Lambda and CloudWatch
+  Logs today), and the catalogue entries for the other services are reachable
+  through `/api/exec` only.
 
 - **The ECR page covers private repositories and their images.** Repositories,
   images, the repository policy, the lifecycle policy, tags, tag mutability, scan on
@@ -88,9 +89,16 @@ emulator, and where each of those rules lives.
   reads the configuration and manages the lifecycle around it — versions, aliases,
   concurrency, function URL, resource policy, tags, triggers and layers.
 
-- **Publishing a layer needs a zip package.** The console action takes the archive as
-  base64 and the emulator validates it as a readable zip, so the layer catalogue lists
-  what a deployment published rather than offering an upload form.
+- **Publishing a layer takes a zip file.** The page reads the chosen file as base64
+  and posts `PublishLayerVersion`; the emulator validates that the archive is a
+  readable zip, so the form offers a file picker, a description and compatible
+  runtimes rather than a code editor.
+
+- **Code signing is read, not configured.** The emulator answers
+  `GetFunctionCodeSigningConfig` without advertising it in its README row, so the
+  Configuration tab shows the attached ARN and no code-signing configuration
+  lifecycle. Runtime-management configuration is not implemented by the emulator,
+  so the console offers none.
 
 ## The CloudWatch Logs console
 
@@ -400,7 +408,7 @@ MiniStack starts those containers through a Docker API. A pod has none, so with 
 `dind.enabled=true` puts a privileged `docker:dind` sidecar in the emulator pod; that pod
 must live in a namespace that admits `privileged`
 (`pod-security.kubernetes.io/enforce=privileged`), which is why the shipped deployment
-gives MiniStack its own `emuplane-emulator` namespace and keeps the control plane at
+gives MiniStack its own `ministack` namespace and keeps the control plane at
 `baseline`. The emulated EKS API server listens on a port MiniStack assigns at
 `CreateCluster`, so the pod needs a headless Service for another pod to reach it; a laptop
 needs `kubectl port-forward`. `dind.persistence.enabled` keeps `/var/lib/docker` across a
@@ -409,7 +417,7 @@ cluster as unproven until a `DescribeCluster` and a `kubectl get nodes` say othe
 
 With `networkPolicy.enabled`, the bundled policies are namespace-scoped and admit only
 port 4566 from the gateway, the console and the bootstrap Job. A split deployment
-(the control in `emuplane`, the emulator in `emuplane-emulator`) needs a
+(the control in `emuplane`, the emulator in `ministack`) needs a
 `namespaceSelector` on both sides, and an EKS client needs the dynamic port admitted as
 well; leave the policies off or extend them with those two rules.
 

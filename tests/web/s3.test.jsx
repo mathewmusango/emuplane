@@ -1192,6 +1192,7 @@ describe('s3', () => {
     const items = await screen.findAllByRole('menuitem')
     expect(items.map((item) => item.textContent.trim())).toEqual([
       'Object details',
+      'Copy ARN',
       'Copy',
       'Move',
       'Edit storage class',
