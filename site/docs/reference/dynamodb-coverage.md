@@ -45,7 +45,7 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 | `CreateTable` | create-table | DynamoDB page › Create table | tests/control/test_dynamodb_console.py |
 | `UpdateTable` | N/A | not a console action | tests/control/test_dynamodb_operations.py |
 | `DeleteTable` | delete-table | DynamoDB page › Tables › Delete table | tests/control/test_dynamodb_console.py |
-| `DescribeTable` | describe-table | DynamoDB page › Table › Overview | tests/control/test_dynamodb_console.py |
+| `DescribeTable` | describe-table | DynamoDB page › Table › Settings | tests/control/test_dynamodb_console.py |
 | `ListTables` | list-tables | DynamoDB page › Tables | tests/control/test_dynamodb_operations.py |
 | `PutItem` | put-item | DynamoDB page › Table › Explore items › Put item | tests/control/test_dynamodb_console.py |
 | `GetItem` | get-item | DynamoDB page › Table › Explore items › Get item | tests/control/test_dynamodb_console.py |

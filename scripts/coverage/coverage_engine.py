@@ -152,7 +152,10 @@ def render(spec: dict) -> str:
     not_console = spec.get("not_console") or {}
     pages = spec.get("pages") or {}
     action_operations = spec.get("action_operations") or {}
+    extra_actions = set(spec.get("extra_actions") or [])
     actions = console_actions(spec.get("console_service", ""))
+    advertised_actions = len([key for key in actions if key not in extra_actions])
+    extra_operations = spec.get("extra_operations") or []
     tested_count = len([o for o in operations if o in covered])
     blocked_count = len([o for o in operations if o in blocked and o not in covered])
     untested_count = len(
@@ -174,7 +177,12 @@ def render(spec: dict) -> str:
         "the script.",
         "",
         f"- Operations upstream advertises: **{len(operations)}**",
-        f"- Console actions (`/api/exec`, the create page): **{len(actions)}**",
+        f"- Console actions (`/api/exec`, the create page): **{advertised_actions}**"
+        + (
+            " (plus " + ", ".join(f"`{key}`" for key in sorted(extra_actions)) + ")"
+            if extra_actions
+            else ""
+        ),
         f"- Operations with an emuplane test: **{tested_count}**",
         f"- Operations blocked on a dependant: **{blocked_count}**",
         f"- Operations shown in the console: **{len([o for o in operations if o in gui])}**",
@@ -195,7 +203,7 @@ def render(spec: dict) -> str:
     if not groups and spec.get("group"):
         lines.append(
             f"- Group: **{spec['group']}** · operations: **{len(operations)}** · "
-            + f"Console actions: **{len(actions)}**"
+            + f"Console actions: **{advertised_actions}**"
         )
         lines.append("")
     lines += spec.get("intro") or []
@@ -228,6 +236,20 @@ def render(spec: dict) -> str:
             # "No GUI" reads as N/A here rather than a dash: the column asks whether a console
             # action exists, and a dash looks like a value that was not filled in.
             lines.append(f"| `{name}` | {action or 'N/A'} | {shown} | {test} |")
+
+    if extra_operations and groups:
+        lines += [
+            "",
+            "### Implemented beyond the advertised row",
+            "",
+            "| Operation | Console action | Shown in the console | Emuplane test |",
+            "| --- | --- | --- | --- |",
+        ]
+        for entry in extra_operations:
+            lines.append(
+                f"| `{entry['name']}` | {entry.get('action') or 'N/A'} "
+                f"| {entry.get('gui') or 'not a console action'} | {entry.get('test') or DASH} |"
+            )
 
     reads = [name for name in operations if is_read(name)]
     if reads and groups:
@@ -264,6 +286,19 @@ def render(spec: dict) -> str:
                 f"{not_console.get(name) or gui.get(name, 'not yet')} "
                 f"| {evidence(name)} |"
             )
+        if extra_operations:
+            lines += [
+                "",
+                "### Implemented beyond the advertised row",
+                "",
+                "| Operation | Console action | Shown in the console | Emuplane test |",
+                "| --- | --- | --- | --- |",
+            ]
+            for entry in extra_operations:
+                lines.append(
+                    f"| `{entry['name']}` | {entry.get('action') or 'N/A'} "
+                    f"| {entry.get('gui') or 'not a console action'} | {entry.get('test') or DASH} |"
+                )
 
     if actions:
         lines += [
@@ -295,6 +330,8 @@ def published(text: str) -> str:
             kept.append(line)
         elif not line.strip():
             kept.append("")
+        elif line.startswith("### "):
+            kept += ["", line]
         elif line.startswith("| `") or line.startswith("| Operation") or line == SEPARATOR:
             kept.append(line)
         elif line.startswith("- [x]") or line.startswith("- [ ]"):
