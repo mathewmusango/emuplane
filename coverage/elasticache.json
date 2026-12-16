@@ -4,59 +4,233 @@
   "page": "site/docs/reference/elasticache-coverage.md",
   "ledger": "ElastiCache.md",
   "group": "Infrastructure",
-  "console_service": "",
+  "console_service": "elasticache",
   "intro": [
-    "Every ElastiCache operation the emulator advertises, and what Emuplane does with",
-    "it. The control plane is the Query API (`Action=…`, XML answers) signed with the",
-    "`elasticache` credential scope, and has no console action.",
-    "With Docker the emulator starts real Redis/Valkey/Memcached containers; without",
-    "it — the usual case, and the one the tests run against — every cache, group and",
-    "user is a control-plane record whose endpoints point at the shared sidecar, so",
-    "nothing here waits on an image. Stable names carry the read, modify and tag",
-    "rows; delete actions make their own resource. A user group includes the built-in",
-    "`default` user, which Redis groups require."
+    "Every ElastiCache operation the emulator advertises, and what Emuplane does with it.",
+    "The console drives the whole Query API surface: the Caches list and the Create cache",
+    "wizard for serverless caches and node-based clusters, cache and replication group",
+    "detail views with modify, reboot, replica counts, tags and snapshots, plus serverless",
+    "caches, subnet groups, parameter groups and their parameters, users, user groups,",
+    "snapshots and events. Restore from backup, DynamoDB caching, detailed monitoring and",
+    "serverless snapshots are not supported by the emulator and are disabled or omitted",
+    "in the console.",
+    "",
+    "With Docker the emulator starts real Redis/Valkey/Memcached containers; without it \u2014",
+    "the usual case, and the one the tests run against \u2014 every cache, group and user is a",
+    "control-plane record whose endpoints point at the shared sidecar, so nothing here",
+    "waits on an image. Stable names carry the read, modify and tag rows; delete actions",
+    "make their own resource. A user group includes the built-in `default` user, which",
+    "Redis groups require, and default parameter groups cannot be deleted."
   ],
   "covered": {
-    "CreateCacheCluster": "tests/control/test_elasticache_operations.py",
-    "DeleteCacheCluster": "tests/control/test_elasticache_operations.py",
-    "DescribeCacheClusters": "tests/control/test_elasticache_operations.py",
-    "ModifyCacheCluster": "tests/control/test_elasticache_operations.py",
-    "RebootCacheCluster": "tests/control/test_elasticache_operations.py",
-    "CreateReplicationGroup": "tests/control/test_elasticache_operations.py",
-    "DeleteReplicationGroup": "tests/control/test_elasticache_operations.py",
-    "DescribeReplicationGroups": "tests/control/test_elasticache_operations.py",
-    "ModifyReplicationGroup": "tests/control/test_elasticache_operations.py",
-    "IncreaseReplicaCount": "tests/control/test_elasticache_operations.py",
-    "DecreaseReplicaCount": "tests/control/test_elasticache_operations.py",
-    "CreateCacheSubnetGroup": "tests/control/test_elasticache_operations.py",
-    "DescribeCacheSubnetGroups": "tests/control/test_elasticache_operations.py",
-    "ModifyCacheSubnetGroup": "tests/control/test_elasticache_operations.py",
-    "DeleteCacheSubnetGroup": "tests/control/test_elasticache_operations.py",
-    "CreateCacheParameterGroup": "tests/control/test_elasticache_operations.py",
-    "DescribeCacheParameterGroups": "tests/control/test_elasticache_operations.py",
-    "ModifyCacheParameterGroup": "tests/control/test_elasticache_operations.py",
-    "ResetCacheParameterGroup": "tests/control/test_elasticache_operations.py",
-    "DeleteCacheParameterGroup": "tests/control/test_elasticache_operations.py",
-    "DescribeCacheParameters": "tests/control/test_elasticache_operations.py",
-    "DescribeCacheEngineVersions": "tests/control/test_elasticache_operations.py",
-    "CreateUser": "tests/control/test_elasticache_operations.py",
-    "DescribeUsers": "tests/control/test_elasticache_operations.py",
-    "DeleteUser": "tests/control/test_elasticache_operations.py",
-    "ModifyUser": "tests/control/test_elasticache_operations.py",
-    "CreateUserGroup": "tests/control/test_elasticache_operations.py",
-    "DescribeUserGroups": "tests/control/test_elasticache_operations.py",
-    "DeleteUserGroup": "tests/control/test_elasticache_operations.py",
-    "ModifyUserGroup": "tests/control/test_elasticache_operations.py",
-    "ListTagsForResource": "tests/control/test_elasticache_operations.py",
-    "AddTagsToResource": "tests/control/test_elasticache_operations.py",
-    "RemoveTagsFromResource": "tests/control/test_elasticache_operations.py",
-    "CreateSnapshot": "tests/control/test_elasticache_operations.py",
-    "DeleteSnapshot": "tests/control/test_elasticache_operations.py",
-    "DescribeSnapshots": "tests/control/test_elasticache_operations.py",
-    "CreateServerlessCache": "tests/control/test_elasticache_operations.py",
-    "DescribeServerlessCaches": "tests/control/test_elasticache_operations.py",
-    "ModifyServerlessCache": "tests/control/test_elasticache_operations.py",
-    "DeleteServerlessCache": "tests/control/test_elasticache_operations.py",
-    "DescribeEvents": "tests/control/test_elasticache_operations.py"
+    "CreateCacheCluster": "tests/control/test_elasticache_console.py",
+    "DeleteCacheCluster": "tests/control/test_elasticache_console.py",
+    "DescribeCacheClusters": "tests/control/test_elasticache_console.py",
+    "ModifyCacheCluster": "tests/control/test_elasticache_console.py",
+    "RebootCacheCluster": "tests/control/test_elasticache_console.py",
+    "CreateReplicationGroup": "tests/control/test_elasticache_console.py",
+    "DeleteReplicationGroup": "tests/control/test_elasticache_console.py",
+    "DescribeReplicationGroups": "tests/control/test_elasticache_console.py",
+    "ModifyReplicationGroup": "tests/control/test_elasticache_console.py",
+    "IncreaseReplicaCount": "tests/control/test_elasticache_console.py",
+    "DecreaseReplicaCount": "tests/control/test_elasticache_console.py",
+    "CreateCacheSubnetGroup": "tests/control/test_elasticache_console.py",
+    "DescribeCacheSubnetGroups": "tests/control/test_elasticache_console.py",
+    "ModifyCacheSubnetGroup": "tests/control/test_elasticache_console.py",
+    "DeleteCacheSubnetGroup": "tests/control/test_elasticache_console.py",
+    "CreateCacheParameterGroup": "tests/control/test_elasticache_console.py",
+    "DescribeCacheParameterGroups": "tests/control/test_elasticache_console.py",
+    "ModifyCacheParameterGroup": "tests/control/test_elasticache_console.py",
+    "ResetCacheParameterGroup": "tests/control/test_elasticache_console.py",
+    "DeleteCacheParameterGroup": "tests/control/test_elasticache_console.py",
+    "DescribeCacheParameters": "tests/control/test_elasticache_console.py",
+    "DescribeCacheEngineVersions": "tests/control/test_elasticache_console.py",
+    "CreateUser": "tests/control/test_elasticache_console.py",
+    "DescribeUsers": "tests/control/test_elasticache_console.py",
+    "DeleteUser": "tests/control/test_elasticache_console.py",
+    "ModifyUser": "tests/control/test_elasticache_console.py",
+    "CreateUserGroup": "tests/control/test_elasticache_console.py",
+    "DescribeUserGroups": "tests/control/test_elasticache_console.py",
+    "DeleteUserGroup": "tests/control/test_elasticache_console.py",
+    "ModifyUserGroup": "tests/control/test_elasticache_console.py",
+    "ListTagsForResource": "tests/control/test_elasticache_console.py",
+    "AddTagsToResource": "tests/control/test_elasticache_console.py",
+    "RemoveTagsFromResource": "tests/control/test_elasticache_console.py",
+    "CreateSnapshot": "tests/control/test_elasticache_console.py",
+    "DeleteSnapshot": "tests/control/test_elasticache_console.py",
+    "DescribeSnapshots": "tests/control/test_elasticache_console.py",
+    "CreateServerlessCache": "tests/control/test_elasticache_console.py",
+    "DescribeServerlessCaches": "tests/control/test_elasticache_console.py",
+    "ModifyServerlessCache": "tests/control/test_elasticache_console.py",
+    "DeleteServerlessCache": "tests/control/test_elasticache_console.py",
+    "DescribeEvents": "tests/control/test_elasticache_console.py"
+  },
+  "action_operations": {
+    "describe-cache-clusters": [
+      "DescribeCacheClusters"
+    ],
+    "create-cache-cluster": [
+      "CreateCacheCluster"
+    ],
+    "modify-cache-cluster": [
+      "ModifyCacheCluster"
+    ],
+    "reboot-cache-cluster": [
+      "RebootCacheCluster"
+    ],
+    "delete-cache-cluster": [
+      "DeleteCacheCluster"
+    ],
+    "describe-replication-groups": [
+      "DescribeReplicationGroups"
+    ],
+    "create-replication-group": [
+      "CreateReplicationGroup"
+    ],
+    "modify-replication-group": [
+      "ModifyReplicationGroup"
+    ],
+    "increase-replica-count": [
+      "IncreaseReplicaCount"
+    ],
+    "decrease-replica-count": [
+      "DecreaseReplicaCount"
+    ],
+    "delete-replication-group": [
+      "DeleteReplicationGroup"
+    ],
+    "describe-subnet-groups": [
+      "DescribeCacheSubnetGroups"
+    ],
+    "create-subnet-group": [
+      "CreateCacheSubnetGroup"
+    ],
+    "modify-subnet-group": [
+      "ModifyCacheSubnetGroup"
+    ],
+    "delete-subnet-group": [
+      "DeleteCacheSubnetGroup"
+    ],
+    "describe-parameter-groups": [
+      "DescribeCacheParameterGroups"
+    ],
+    "describe-parameters": [
+      "DescribeCacheParameters"
+    ],
+    "create-parameter-group": [
+      "CreateCacheParameterGroup"
+    ],
+    "modify-parameter-group": [
+      "ModifyCacheParameterGroup"
+    ],
+    "reset-parameter-group": [
+      "ResetCacheParameterGroup"
+    ],
+    "delete-parameter-group": [
+      "DeleteCacheParameterGroup"
+    ],
+    "describe-engine-versions": [
+      "DescribeCacheEngineVersions"
+    ],
+    "describe-users": [
+      "DescribeUsers"
+    ],
+    "create-user": [
+      "CreateUser"
+    ],
+    "modify-user": [
+      "ModifyUser"
+    ],
+    "delete-user": [
+      "DeleteUser"
+    ],
+    "describe-user-groups": [
+      "DescribeUserGroups"
+    ],
+    "create-user-group": [
+      "CreateUserGroup"
+    ],
+    "modify-user-group": [
+      "ModifyUserGroup"
+    ],
+    "delete-user-group": [
+      "DeleteUserGroup"
+    ],
+    "list-tags": [
+      "ListTagsForResource"
+    ],
+    "add-tags": [
+      "AddTagsToResource"
+    ],
+    "remove-tags": [
+      "RemoveTagsFromResource"
+    ],
+    "describe-snapshots": [
+      "DescribeSnapshots"
+    ],
+    "create-snapshot": [
+      "CreateSnapshot"
+    ],
+    "delete-snapshot": [
+      "DeleteSnapshot"
+    ],
+    "describe-serverless-caches": [
+      "DescribeServerlessCaches"
+    ],
+    "create-serverless-cache": [
+      "CreateServerlessCache"
+    ],
+    "modify-serverless-cache": [
+      "ModifyServerlessCache"
+    ],
+    "delete-serverless-cache": [
+      "DeleteServerlessCache"
+    ],
+    "describe-events": [
+      "DescribeEvents"
+    ]
+  },
+  "gui": {
+    "DescribeCacheClusters": "ElastiCache page \u203a Caches",
+    "CreateCacheCluster": "ElastiCache page \u203a Create cache \u203a Node-based cluster \u203a Easy create",
+    "ModifyCacheCluster": "ElastiCache page \u203a Cache \u203a Modify",
+    "RebootCacheCluster": "ElastiCache page \u203a Cache \u203a Reboot",
+    "DeleteCacheCluster": "ElastiCache page \u203a Cache \u203a Delete",
+    "DescribeReplicationGroups": "ElastiCache page \u203a Replication groups",
+    "CreateReplicationGroup": "ElastiCache page \u203a Create cache \u203a Node-based cluster \u203a Cluster cache / Replication groups \u203a Create replication group",
+    "ModifyReplicationGroup": "ElastiCache page \u203a Replication group \u203a Modify",
+    "IncreaseReplicaCount": "ElastiCache page \u203a Replication group \u203a Increase replica count",
+    "DecreaseReplicaCount": "ElastiCache page \u203a Replication group \u203a Decrease replica count",
+    "DeleteReplicationGroup": "ElastiCache page \u203a Replication group \u203a Delete",
+    "DescribeCacheSubnetGroups": "ElastiCache page \u203a Subnet groups",
+    "CreateCacheSubnetGroup": "ElastiCache page \u203a Subnet groups \u203a Create subnet group / Create cache \u203a Connectivity",
+    "ModifyCacheSubnetGroup": "ElastiCache page \u203a Subnet groups \u203a Actions \u203a Modify",
+    "DeleteCacheSubnetGroup": "ElastiCache page \u203a Subnet groups \u203a Actions \u203a Delete",
+    "DescribeCacheParameterGroups": "ElastiCache page \u203a Parameter groups",
+    "CreateCacheParameterGroup": "ElastiCache page \u203a Parameter groups \u203a Create parameter group",
+    "DescribeCacheParameters": "ElastiCache page \u203a Parameter group \u203a Parameters",
+    "ModifyCacheParameterGroup": "ElastiCache page \u203a Parameter group \u203a Modify parameters",
+    "ResetCacheParameterGroup": "ElastiCache page \u203a Parameter group \u203a Reset all parameters",
+    "DeleteCacheParameterGroup": "ElastiCache page \u203a Parameter group \u203a Delete",
+    "DescribeCacheEngineVersions": "ElastiCache page \u203a Create cache \u203a Engine version",
+    "DescribeUsers": "ElastiCache page \u203a Users",
+    "CreateUser": "ElastiCache page \u203a Users \u203a Create user",
+    "ModifyUser": "ElastiCache page \u203a Users \u203a Actions \u203a Modify",
+    "DeleteUser": "ElastiCache page \u203a Users \u203a Actions \u203a Delete",
+    "DescribeUserGroups": "ElastiCache page \u203a User groups",
+    "CreateUserGroup": "ElastiCache page \u203a User groups \u203a Create user group",
+    "ModifyUserGroup": "ElastiCache page \u203a User groups \u203a Actions \u203a Modify",
+    "DeleteUserGroup": "ElastiCache page \u203a User groups \u203a Actions \u203a Delete",
+    "ListTagsForResource": "ElastiCache page \u203a Cache / Replication group / Serverless cache / Parameter group \u203a Tags",
+    "AddTagsToResource": "ElastiCache page \u203a Cache / Replication group / Serverless cache / Parameter group \u203a Tags \u203a Add tag",
+    "RemoveTagsFromResource": "ElastiCache page \u203a Cache / Replication group / Serverless cache / Parameter group \u203a Tags \u203a Remove",
+    "DescribeSnapshots": "ElastiCache page \u203a Snapshots",
+    "CreateSnapshot": "ElastiCache page \u203a Snapshots \u203a Create snapshot / Cache \u203a Snapshots",
+    "DeleteSnapshot": "ElastiCache page \u203a Snapshots \u203a Actions \u203a Delete snapshot",
+    "DescribeServerlessCaches": "ElastiCache page \u203a Serverless caches",
+    "CreateServerlessCache": "ElastiCache page \u203a Create cache \u203a Serverless",
+    "ModifyServerlessCache": "ElastiCache page \u203a Serverless cache \u203a Modify",
+    "DeleteServerlessCache": "ElastiCache page \u203a Serverless cache \u203a Delete",
+    "DescribeEvents": "ElastiCache page \u203a Events"
   }
 }

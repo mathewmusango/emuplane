@@ -23,6 +23,22 @@ import { LambdaFunctions, LambdaFunction, LambdaLayers } from './pages/Lambda'
 import { LogGroups, LogGroup } from './pages/Logs'
 import { MonitoringAlarms, MonitoringDashboards, MonitoringMetrics } from './pages/Monitoring'
 import { DynamoDBCreate, DynamoDBTable, DynamoDBTables } from './pages/DynamoDB'
+import {
+  ElastiCacheCache,
+  ElastiCacheCaches,
+  ElastiCacheCreate,
+  ElastiCacheEvents,
+  ElastiCacheParameterGroup,
+  ElastiCacheParameterGroups,
+  ElastiCacheReplicationGroup,
+  ElastiCacheReplicationGroups,
+  ElastiCacheServerless,
+  ElastiCacheServerlessCache,
+  ElastiCacheSnapshots,
+  ElastiCacheSubnetGroups,
+  ElastiCacheUserGroups,
+  ElastiCacheUsers,
+} from './pages/ElastiCache'
 import Account from './pages/Account'
 import SecurityCredentials from './pages/SecurityCredentials'
 import About from './pages/About'
@@ -69,6 +85,21 @@ export default function App() {
         <Route path="/lambda/home" element={<LambdaFunctions />} />
         <Route path="/lambda/functions/:name" element={<LambdaFunction />} />
         <Route path="/lambda/layers" element={<LambdaLayers />} />
+        {/* ElastiCache: caches, the Create cache wizard, replication groups and supporting pages. */}
+        <Route path="/elasticache/home" element={<ElastiCacheCaches />} />
+        <Route path="/elasticache/create" element={<ElastiCacheCreate />} />
+        <Route path="/elasticache/caches/:name" element={<ElastiCacheCache />} />
+        <Route path="/elasticache/replication-groups" element={<ElastiCacheReplicationGroups />} />
+        <Route path="/elasticache/replication-groups/:name" element={<ElastiCacheReplicationGroup />} />
+        <Route path="/elasticache/serverless" element={<ElastiCacheServerless />} />
+        <Route path="/elasticache/serverless/:name" element={<ElastiCacheServerlessCache />} />
+        <Route path="/elasticache/snapshots" element={<ElastiCacheSnapshots />} />
+        <Route path="/elasticache/subnet-groups" element={<ElastiCacheSubnetGroups />} />
+        <Route path="/elasticache/parameter-groups" element={<ElastiCacheParameterGroups />} />
+        <Route path="/elasticache/parameter-groups/:name" element={<ElastiCacheParameterGroup />} />
+        <Route path="/elasticache/users" element={<ElastiCacheUsers />} />
+        <Route path="/elasticache/user-groups" element={<ElastiCacheUserGroups />} />
+        <Route path="/elasticache/events" element={<ElastiCacheEvents />} />
         {/* CloudWatch Logs: the groups, and one group's streams and events. */}
         <Route path="/logs/home" element={<LogGroups />} />
         <Route path="/logs/groups/:name" element={<LogGroup />} />

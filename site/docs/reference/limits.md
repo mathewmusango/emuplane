@@ -73,9 +73,9 @@ emulator, and where each of those rules lives.
   entry is a page plus a mark, never a line in a list.
 
 - **A generic service page is read-only.** Its table is the page; an action belongs
-  to a page built for the service (S3, IAM, ECR, DynamoDB, Lambda, CloudWatch Logs
-  and CloudWatch Metrics today), and the catalogue entries for the other services
-  are reachable through `/api/exec` only.
+  to a page built for the service (S3, IAM, ECR, DynamoDB, Lambda, CloudWatch Logs,
+  CloudWatch Metrics and ElastiCache today), and the catalogue entries for the other
+  services are reachable through `/api/exec` only.
 
 - **The ECR page covers private repositories and their images.** Repositories,
   images, the repository policy, the lifecycle policy, tags, tag mutability, scan on
@@ -286,6 +286,28 @@ emulator, and where each of those rules lives.
   four Kinesis streaming-destination operations have no page.
 - A scan is one page of up to 1000 items and the page shows no continuation cursor;
   the form's `Limit` is passed through as it is.
+
+## The ElastiCache console
+
+- **Restore from backup is disabled.** The emulator cannot restore a cache cluster,
+  replication group or serverless cache from a snapshot, so the Create cache wizard
+  offers *New cache* only and shows *Restore from backup* disabled. A serverless
+  `CreateServerlessCache` with `SnapshotArnsToRestore` is refused, and a serverless
+  delete with `FinalSnapshotName` is refused; the console omits both.
+- **Serverless snapshots are not implemented.** There are no serverless snapshot
+  operations in the emulator and the wizard does not offer to create or restore one.
+- **DynamoDB caching is omitted.** The emulator has no DynamoDB caching integration
+  fields or behaviour, so the console does not show the integration toggle.
+- **Detailed monitoring is disabled.** The emulator exposes no monitoring
+  configuration on a cache, so the wizard shows standard monitoring only.
+- **Connectivity uses existing EC2 subnets by ID.** The console has no VPC or subnet
+  browser for ElastiCache: the form takes comma-separated subnet IDs that must exist
+  in EC2 and share one VPC, because the emulator resolves them against EC2 when the
+  subnet group is created.
+- **The default parameter group and the built-in `default` user are protected.**
+  Deleting a default parameter group or the built-in user is refused by the emulator
+  and the refusal is shown in the console; Redis user groups still need the `default`
+  user as a member.
 
 ## MFA delete
 

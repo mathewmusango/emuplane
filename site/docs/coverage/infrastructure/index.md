@@ -25,7 +25,7 @@ registries and the control planes that manage them.
 | ECS | 🔴 Not started | 🔴 Not started | 47 | 47 | 0 | [ecs-coverage](../../reference/ecs-coverage.md) |
 | EFS | 🔴 Not started | 🔴 Not started | 28 | 28 | 0 | [efs-coverage](../../reference/efs-coverage.md) |
 | EKS | 🔴 Not started | 🔴 Not started | 34 | 34 | 0 | [eks-coverage](../../reference/eks-coverage.md) |
-| ElastiCache | 🔴 Not started | 🔴 Not started | 41 | 41 | 0 | [elasticache-coverage](../../reference/elasticache-coverage.md) |
+| ElastiCache | 🟢 Complete | 🟢 Complete | 41 | 41 | 0 | [elasticache-coverage](../../reference/elasticache-coverage.md) |
 | EMR | 🔴 Not started | 🔴 Not started | 22 | 22 | 0 | [emr-coverage](../../reference/emr-coverage.md) |
 | EventBridge Scheduler | 🔴 Not started | 🔴 Not started | 12 | 12 | 0 | [eventbridge-scheduler-coverage](../../reference/eventbridge-scheduler-coverage.md) |
 | Firehose | 🔴 Not started | 🔴 Not started | 12 | 12 | 0 | [firehose-coverage](../../reference/firehose-coverage.md) |
