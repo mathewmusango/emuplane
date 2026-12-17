@@ -114,17 +114,17 @@ What a release carries, besides the notes and the image:
 | `IMAGE-DIGEST` | one line per image, `<digest>  <reference>` — pin the digest, not the tag |
 | `*.sigstore.json` | a keyless cosign bundle for each file above: signature, certificate and transparency-log proof |
 
-Each release publishes four images from the same Dockerfile:
+Each release publishes four images from the same Dockerfile, one package each:
 
-| Tag | Contents |
-| --- | --- |
-| `vX.Y.Z` (and `X.Y.Z`, `latest`) | everything: console, gateway and the first-setup job |
-| `vX.Y.Z-web` (and `X.Y.Z-web`) | the console and control API only |
-| `vX.Y.Z-gateway` (and `X.Y.Z-gateway`) | the emulator's front door only |
-| `vX.Y.Z-bootstrap` (and `X.Y.Z-bootstrap`) | the first-setup job only |
+| Image | Tag | Contents |
+| --- | --- | --- |
+| `ghcr.io/mathewmusango/emuplane` | `X.Y.Z` / `vX.Y.Z` / `latest` | everything: console, gateway and the first-setup job |
+| `ghcr.io/mathewmusango/emuplane/web` | `X.Y.Z` / `vX.Y.Z` / `latest` | the console and control API only |
+| `ghcr.io/mathewmusango/emuplane/gateway` | `X.Y.Z` / `vX.Y.Z` / `latest` | the emulator's front door only |
+| `ghcr.io/mathewmusango/emuplane/bootstrap` | `X.Y.Z` / `vX.Y.Z` / `latest` | the first-setup job only |
 
-Only the all-in-one image carries `latest`, so the floating tag never names a partial
-image. `docker-compose.yml` and `docker-compose.all.yml` pin the all-in-one, the default
+Each package carries its own `latest`, so a floating tag never names another image.
+`docker-compose.yml` and `docker-compose.all.yml` pin the all-in-one, the default
 shape on Docker and Podman; the role images are what the Helm charts run, where `--role`
 is the same switch.
 
@@ -190,7 +190,7 @@ different one.
 | Docs version | `site/versioned_docs/version-X.Y.Z` + `site/versions.json` | `npm --prefix site run version X.Y.Z`, in the release PR |
 | Compose image tags | `docker-compose.yml`, `docker-compose.all.yml` | `release-plan.yml` rewrites both, in the release PR |
 | Docs tag references | a page that names `ghcr.io/…/emuplane:X.Y.Z` outright in `site/docs` | `release-plan.yml` rewrites them **before** the freeze, in the release PR |
-| Image tags | GHCR `X.Y.Z`, `latest`, and a `-web` / `-gateway` / `-bootstrap` suffix per role | the image leaf, at the tag |
+| Image tags | GHCR `X.Y.Z`, `vX.Y.Z` and `latest` in each of the four packages | the image leaf, at the tag |
 | Image digest | the release's `IMAGE-DIGEST`, one line per image | the artifacts job, at the tag |
 | Image signature | cosign keyless, one per image digest, stored in GHCR | the artifacts job, at the tag |
 | Release signatures | one `*.sigstore.json` bundle per release file | the artifacts job, at the tag |

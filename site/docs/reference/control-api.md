@@ -5,8 +5,8 @@ title: Control API
 
 The console talks to one HTTP API on the control port. It is the same API an
 operator can use by hand, and it is how the console avoids holding any AWS
-secret: a route performs the signed call itself, as the account root, and answers
-with what it read.
+secret: a route performs the signed call itself, as the signed-in principal, and
+answers with what it read.
 
 ## Two callers, two credentials
 
@@ -37,7 +37,7 @@ rather than inventing a friendlier one.
 - **Reading the emulator** — `/api/browse`, `/api/counts`, `/api/services`,
   `/api/actions`, `/api/nodes`, `/api/refresh`: what the emulator holds, what the
   console serves, and which node answers for which region.
-- **Acting on it** — `/api/exec`: one catalogue action, run as the account root.
+- **Acting on it** — `/api/exec`: one catalogue action, run as the signed-in principal.
 - **The S3 pages** — `/api/s3/*`: buckets, objects, documents, settings, the three
   access point kinds, and the Multi-Region asynchronous operations. These do the
   work the console page claims, and nothing the page does not show.

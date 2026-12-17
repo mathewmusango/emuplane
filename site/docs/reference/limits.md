@@ -206,11 +206,12 @@ emulator, and where each of those rules lives.
   providers, Server certificates, Account settings and the Credential report — every
   one a real read.
 
-- **Every advertised IAM operation has a window or tab.** Roles, policies, groups,
-  identity providers, instance profiles, users, login profiles, permissions
+- **Every advertised IAM operation the console covers has a window or tab.** Roles,
+  policies, groups, identity providers, instance profiles, users, permission
   boundaries, service-specific credentials, server certificates, tags, policy
-  versions and the password policy are drawn as controls, not only listed; there is
-  no IAM API explorer entry in the sidebar.
+  versions and the password policy are drawn as controls, not only listed; the
+  emulator's login-profile operations stay on the wire (see below), and there is no
+  IAM API explorer entry in the sidebar.
 
 - **The generic service explorer draws one value per parameter.** On services
   without a purpose-built page, operations whose request is a list — several tags,
@@ -531,7 +532,7 @@ restart, but Docker comes back with the nested containers stopped — treat a su
 cluster as unproven until a `DescribeCluster` and a `kubectl get nodes` say otherwise.
 
 With `networkPolicy.enabled`, the bundled policies are namespace-scoped and admit only
-port 4566 from the gateway, the console and the bootstrap Job. A split deployment
+port 4566 from the gateway and the bootstrap Job. A split deployment
 (the control in `emuplane`, the emulator in `ministack`) needs a
 `namespaceSelector` on both sides, and an EKS client needs the dynamic port admitted as
 well; leave the policies off or extend them with those two rules.
