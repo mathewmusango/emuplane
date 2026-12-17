@@ -4558,19 +4558,7 @@ CATALOGUE: dict[str, dict] = {
                 ],
                 "run": _query("iam", 'DeactivateMFADevice', names=('UserName', 'SerialNumber',)),
             },
-            {
-                "id": 'resync-m-f-a-device',
-                "label": 'Resync M F A Device',
-                "cli": "aws iam resync-m-f-a-device",
-                
-                "params": [
-                    field('UserName', 'UserName', True),
-                    field('SerialNumber', 'SerialNumber', True),
-                    field('AuthenticationCode1', 'AuthenticationCode1', True),
-                    field('AuthenticationCode2', 'AuthenticationCode2', True),
-                ],
-                "run": _query("iam", 'ResyncMFADevice', names=('UserName', 'SerialNumber', 'AuthenticationCode1', 'AuthenticationCode2',)),
-            },
+
             {
                 "id": 'delete-virtual-m-f-a-device',
                 "label": 'Delete Virtual M F A Device',
@@ -4587,46 +4575,7 @@ CATALOGUE: dict[str, dict] = {
                 "params": [field('AssignmentStatus', 'AssignmentStatus', False)],
                 "run": _query("iam", 'ListVirtualMFADevices', names=('AssignmentStatus',)),
             },
-            {
-                "id": 'create-login-profile',
-                "label": 'Create Login Profile',
-                "cli": "aws iam create-login-profile",
-                
-                "params": [
-                    field('UserName', 'UserName', True),
-                    field('Password', 'Password', True),
-                    field('PasswordResetRequired', 'PasswordResetRequired', False),
-                ],
-                "run": _query("iam", 'CreateLoginProfile', names=('UserName', 'Password', 'PasswordResetRequired',)),
-            },
-            {
-                "id": 'get-login-profile',
-                "label": 'Get Login Profile',
-                "cli": "aws iam get-login-profile",
-                
-                "params": [field('UserName', 'UserName', True)],
-                "run": _query("iam", 'GetLoginProfile', names=('UserName',)),
-            },
-            {
-                "id": 'update-login-profile',
-                "label": 'Update Login Profile',
-                "cli": "aws iam update-login-profile",
-                
-                "params": [
-                    field('UserName', 'UserName', True),
-                    field('Password', 'Password', True),
-                    field('PasswordResetRequired', 'PasswordResetRequired', False),
-                ],
-                "run": _query("iam", 'UpdateLoginProfile', names=('UserName', 'Password', 'PasswordResetRequired',)),
-            },
-            {
-                "id": 'delete-login-profile',
-                "label": 'Delete Login Profile',
-                "cli": "aws iam delete-login-profile",
-                'destructive': True,
-                "params": [field('UserName', 'UserName', True)],
-                "run": _query("iam", 'DeleteLoginProfile', names=('UserName',)),
-            },
+
             {
                 "id": 'get-account-authorization-details',
                 "label": 'Get Account Authorization Details',

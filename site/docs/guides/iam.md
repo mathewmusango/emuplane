@@ -60,7 +60,7 @@ The console sign-in profile is Emuplane's own record: it turns console login on 
 off, keeps CLI access keys working either way, takes a manual password or generates
 one, can email the password when a relay is configured, and can require a password
 reset on the next sign-in. The emulator's own login-profile operations stay on the
-wire; the console keeps the two layers from mixing.
+wire and AWS CLI; the console keeps the two layers from mixing.
 
 ### MFA
 
@@ -68,8 +68,9 @@ wire; the console keeps the two layers from mixing.
 
 MFA is Emuplane's TOTP check with one device per principal: **Enable MFA** shows a
 QR code and base32 seed, takes the two consecutive six-digit authentication codes,
-and **Disable MFA** removes the device. The emulator's virtual MFA device list and
-resync operations stay on the wire rather than in the console.
+and **Disable MFA** removes the device. The controls drive the emulator's virtual
+MFA device operations for that user behind the scenes; `ResyncMFADevice` stays on
+the wire rather than in the console.
 
 ## IAM user groups
 

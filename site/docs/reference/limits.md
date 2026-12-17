@@ -229,18 +229,20 @@ emulator, and where each of those rules lives.
   principal**: enrolling again replaces the stored secret rather than adding a
   second. Root MFA and IAM-user MFA are administered from the IAM dashboard and the
   user window's MFA tab, which asks for two consecutive codes when enrolling. The
-  emulator's virtual MFA devices and login profile are separate operations left to
-  the wire and CLI. A pending challenge lives in memory only, so a
+  emulator's virtual MFA device operations run behind those console controls; its
+  login profile and `ResyncMFADevice` are left to the wire and CLI. A pending
+  challenge lives in memory only, so a
   control restart mid-sign-in asks for the password again. A lost authenticator has
   no recovery code — remove the device from a signed-in session, or clear
   `mfa_enabled`, `mfa_serial` and `mfa_secret` from the account row with the
   deployment's own tools.
 
-- **The emulator's login profile and virtual MFA devices are CLI-only.** Emuplane's
-  console sign-in profile and MFA are the console's controls; the emulator's
+- **The emulator's login profile and virtual MFA device resync are CLI-only.**
+  Emuplane's console sign-in profile and MFA are the console's controls; enabling
+  or disabling MFA creates, enables, deactivates and deletes the emulator's virtual
+  MFA device for that principal behind the scenes, while the emulator's
   `GetLoginProfile`/`CreateLoginProfile`/`UpdateLoginProfile`/`DeleteLoginProfile`
-  operations and its virtual MFA devices remain reachable over the wire and AWS CLI
-  but have no console section.
+  operations and `ResyncMFADevice` remain reachable over the wire and AWS CLI only.
 
 - **Root MFA lives in the control store.** The emulator has no root IAM user to
   attach a device to, so the root's device and secret are kept on the account record
@@ -264,8 +266,8 @@ emulator, and where each of those rules lives.
 - **Console sign-in and the emulator's login profile are separate.** The Sign-in
   profile tab's console controls (enable/disable login, password, reset flag,
   email) are Emuplane's; the emulator's own `CreateLoginProfile` / `GetLoginProfile`
-  / `UpdateLoginProfile` / `DeleteLoginProfile` operations are in that tab's advanced
-  section.
+  / `UpdateLoginProfile` / `DeleteLoginProfile` operations stay on the wire and AWS
+  CLI, with no console section.
 
 ## The S3 console
 

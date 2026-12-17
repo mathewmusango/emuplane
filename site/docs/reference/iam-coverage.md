@@ -20,16 +20,16 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 *Part of the [coverage map](../coverage/index.md).*
 
 - Operations upstream advertises: **98**
-- Console actions (`/api/exec`, the create page): **121**
+- Console actions (`/api/exec`, the create page): **116**
 - Operations with an emuplane test: **98**
 - Operations blocked on a dependant: **0**
-- Operations shown in the console: **98**
-- Operations that are not console actions: **0**
-- GET operations (Get/List/Head/Describe) shown in the console: **34** of **34**
+- Operations shown in the console: **93**
+- Operations that are not console actions: **5**
+- GET operations (Get/List/Head/Describe) shown in the console: **33** of **34**
 - Operations with no emuplane test: **0**
-- **Coverage journey**: GUI 🟢 Complete (98/98) · CLI 🟢 Complete (98/98)
+- **Coverage journey**: GUI 🟢 Complete (93/93) · CLI 🟢 Complete (98/98)
 
-- Group: **Core** · operations: **98** · Console actions: **121**
+- Group: **Core** · operations: **98** · Console actions: **116**
 
 
 
@@ -99,16 +99,16 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 | `ListSAMLProviders` | list-saml-providers | Identity providers page | tests/control/test_iam_operations.py (SAML provider round trip) |
 | `UpdateSAMLProvider` | update-s-a-m-l-provider | Identity providers page › Provider › Save metadata | tests/control/test_iam_operations.py (SAML provider round trip) |
 | `DeleteSAMLProvider` | delete-saml-provider | Identity providers page › Delete | tests/control/test_iam_operations.py (SAML provider round trip) |
-| `CreateLoginProfile` | create-login-profile | IAM users page › User › Sign-in profile › Emulator login profile › Create login profile | tests/control/test_iam_operations.py (login profile lifecycle) |
-| `GetLoginProfile` | get-login-profile | IAM users page › User › Sign-in profile › Emulator login profile | tests/control/test_iam_operations.py (login profile lifecycle) |
-| `UpdateLoginProfile` | update-login-profile | IAM users page › User › Sign-in profile › Emulator login profile › Update login profile | tests/control/test_iam_operations.py (login profile lifecycle) |
-| `DeleteLoginProfile` | delete-login-profile | IAM users page › User › Sign-in profile › Emulator login profile › Delete login profile | tests/control/test_iam_operations.py (login profile lifecycle) |
+| `CreateLoginProfile` | N/A | the emulator login profile stays on the wire and AWS CLI; the console uses its own sign-in profile | tests/control/test_iam_operations.py (login profile lifecycle) |
+| `GetLoginProfile` | N/A | the emulator login profile stays on the wire and AWS CLI; the console uses its own sign-in profile | tests/control/test_iam_operations.py (login profile lifecycle) |
+| `UpdateLoginProfile` | N/A | the emulator login profile stays on the wire and AWS CLI; the console uses its own sign-in profile | tests/control/test_iam_operations.py (login profile lifecycle) |
+| `DeleteLoginProfile` | N/A | the emulator login profile stays on the wire and AWS CLI; the console uses its own sign-in profile | tests/control/test_iam_operations.py (login profile lifecycle) |
 | `CreateVirtualMFADevice` | create-virtual-mfa-device | IAM Dashboard › Add MFA; IAM users page › User › MFA › Enable MFA | tests/control/test_iam_operations.py (virtual MFA devices) |
 | `EnableMFADevice` | enable-mfa-device | IAM Dashboard › Add MFA; IAM users page › User › MFA › Enable MFA | tests/control/test_iam_operations.py (virtual MFA devices) |
 | `DeactivateMFADevice` | deactivate-m-f-a-device | IAM Dashboard › Remove MFA; IAM users page › User › MFA › Disable MFA | tests/control/test_iam_operations.py (virtual MFA devices) |
-| `ResyncMFADevice` | resync-m-f-a-device | IAM users page › User › MFA › Virtual MFA devices › Resync MFA device | tests/control/test_iam_operations.py (virtual MFA devices) |
+| `ResyncMFADevice` | N/A | emulator virtual MFA resync stays on the wire and AWS CLI | tests/control/test_iam_operations.py (virtual MFA devices) |
 | `ListMFADevices` | list-mfa-devices | IAM users page › MFA column | tests/control/test_iam_operations.py (virtual MFA devices) |
-| `ListVirtualMFADevices` | list-virtual-m-f-a-devices | IAM users page › User › MFA › Virtual MFA devices › List | tests/control/test_iam_operations.py (virtual MFA devices) |
+| `ListVirtualMFADevices` | list-virtual-m-f-a-devices | IAM dashboard › MFA status; IAM users page › User › MFA (Emuplane MFA) | tests/control/test_iam_operations.py (virtual MFA devices) |
 | `DeleteVirtualMFADevice` | delete-virtual-m-f-a-device | IAM Dashboard › Remove MFA; IAM users page › User › MFA › Disable MFA | tests/control/test_iam_operations.py (virtual MFA devices) |
 | `GetAccountAuthorizationDetails` | get-account-authorization-details | Credential report page › Authorization details | tests/control/test_iam_operations.py (account authorization details reports every entity) |
 | `GenerateServiceLastAccessedDetails` | generate-service-last-accessed-details | Credential report page › Service last accessed › Generate report | tests/control/test_iam_operations.py (service last accessed details) |
