@@ -258,6 +258,8 @@ exposure:
   # The public host; when exposure is enabled it also becomes MINISTACK_HOST.
   host: ""
   # host: ministack.example.com
+  # Also serve `*.<host>` for account-prefixed hosts.
+  wildcard: true
   pathPrefix: ""
   # pathPrefix: /ministack
   annotations: {}

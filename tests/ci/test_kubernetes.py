@@ -626,6 +626,18 @@ def test_the_gateway_matches_the_account_prefixed_host():
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_the_wildcard_route_can_be_disabled():
+    documents = _umbrella_exposure("--set", "exposure.wildcard=false")
+    routes = {
+        document["metadata"]["name"]: document
+        for document in documents
+        if document["kind"] == "HTTPRoute"
+    }
+    for name in ("emuplane-console", "emuplane-gateway"):
+        assert routes[name]["spec"]["hostnames"] == ["emuplane.example.com"]
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
 def test_one_host_gateway_exposure_needs_a_console_prefix():
     """The console needs a prefix on the shared host, and the Gateway needs an owner."""
 

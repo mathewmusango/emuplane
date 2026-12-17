@@ -428,6 +428,8 @@ exposure:
   # The one public host: the emulator owns `/`, the console sits under `console.pathPrefix`.
   host: ""
   # host: emuplane.example.com
+  # Also route `*.<host>` for account-prefixed S3 Control and alias sign-in hosts.
+  wildcard: true
   console:
     # The console and the control API live under this prefix; everything else is the emulator's.
     pathPrefix: /console

@@ -24,7 +24,9 @@ spec:
   tls:
     - hosts:
         - {{ .Values.exposure.host | quote }}
+{{- if .Values.exposure.wildcard }}
         - {{ printf "*.%s" .Values.exposure.host | quote }}
+{{- end }}
       secretName: {{ $secretName | quote }}
 {{- end }}
   rules:
@@ -38,6 +40,7 @@ spec:
                 name: {{ printf "%s-api" .Release.Name }}
                 port:
                   number: 4566
+{{- if .Values.exposure.wildcard }}
     # S3 Control names the account as a hostname prefix; the emulator answers it there.
     - host: {{ printf "*.%s" .Values.exposure.host | quote }}
       http:
@@ -49,4 +52,5 @@ spec:
                 name: {{ printf "%s-api" .Release.Name }}
                 port:
                   number: 4566
+{{- end }}
 {{- end }}
