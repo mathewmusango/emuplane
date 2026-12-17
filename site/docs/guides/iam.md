@@ -116,6 +116,8 @@ provider's metadata document can be edited in its window.
 
 ## Server certificates, settings and the credential report
 
+![The Server certificates page: uploaded certificates with name, path, uploaded date and ARN](/img/console/iam-server-certificates.png)
+
 - **Server certificates** uploads a certificate (name, path, PEM body, private key
   and optional chain), and opens a certificate window for rename, tags and delete.
 - **Account settings** edits the emulator's password policy and account alias.
