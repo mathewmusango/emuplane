@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import {
   Activity,
@@ -179,7 +179,9 @@ const REGION_NAMES = {
   'il-central-1': 'Israel',
 }
 
-export function Shell({ activeHref, breadcrumbs = [], children }) {
+const ShellChromeContext = createContext(null)
+
+function ShellChrome({ activeHref, breadcrumbs = [], children }) {
   const navigate = useNavigate()
   const location = useLocation()
   const { meta, me, account, region, setRegion } = useSession()
@@ -589,5 +591,42 @@ export function Shell({ activeHref, breadcrumbs = [], children }) {
       />
       </div>
     </>
+  )
+}
+
+// One persistent shell for the routed pages: the chrome stays mounted while the page content changes.
+export function ShellHost({ children }) {
+  const location = useLocation()
+  const [chrome, setChrome] = useState({ activeHref: undefined, breadcrumbs: [] })
+  const update = useCallback((next) => {
+    setChrome((current) =>
+      current.activeHref === next.activeHref &&
+      JSON.stringify(current.breadcrumbs) === JSON.stringify(next.breadcrumbs)
+        ? current
+        : { activeHref: next.activeHref, breadcrumbs: next.breadcrumbs },
+    )
+  }, [])
+  if (location.pathname === '/login' || location.pathname === '/signin') {
+    return <>{children}</>
+  }
+  return (
+    <ShellChromeContext.Provider value={update}>
+      <ShellChrome activeHref={chrome.activeHref} breadcrumbs={chrome.breadcrumbs}>
+        {children}
+      </ShellChrome>
+    </ShellChromeContext.Provider>
+  )
+}
+
+export function Shell({ activeHref, breadcrumbs = [], children }) {
+  const update = useContext(ShellChromeContext)
+  useLayoutEffect(() => {
+    if (update) update({ activeHref, breadcrumbs })
+  }, [update, activeHref, breadcrumbs])
+  if (update) return <>{children}</>
+  return (
+    <ShellChrome activeHref={activeHref} breadcrumbs={breadcrumbs}>
+      {children}
+    </ShellChrome>
   )
 }
