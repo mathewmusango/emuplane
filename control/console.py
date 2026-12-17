@@ -2567,12 +2567,6 @@ def _s3tables_maintenance_body(params):
     return {"value": value}
 
 
-def _s3tables_metadata_body(params):
-    return {
-        "versionToken": params["versionToken"],
-        "metadataLocation": params["metadataLocation"],
-    }
-
 
 def _s3tables_rename_body(params):
     body = {"newName": params["newName"]}
@@ -6879,22 +6873,7 @@ CATALOGUE: dict[str, dict] = {
                     quote_params=("tableBucketARN", "namespace", "name"),
                 ),
             },
-            {
-                "id": "update-table-metadata-location",
-                "label": "Update metadata location",
-                "cli": "aws s3tables update-table-metadata-location --table-bucket-arn <arn> --namespace <ns> --name <name> --version-token <token> --metadata-location <s3://...>",
-                "params": [
-                    field("tableBucketARN", "Table bucket ARN", True),
-                    field("namespace", "Namespace", True),
-                    field("name", "Table name", True),
-                    field("versionToken", "Version token", True),
-                    field("metadataLocation", "Metadata location", True),
-                ],
-                "run": _rest_child(
-                    "s3tables", "PUT", "/tables/{tableBucketARN}/{namespace}/{name}/metadata-location",
-                    quote_params=("tableBucketARN", "namespace", "name"), build=_s3tables_metadata_body,
-                ),
-            },
+
             {
                 "id": "rename-table",
                 "label": "Rename table",

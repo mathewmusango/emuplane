@@ -84,9 +84,13 @@ so mail is off by design and the reset becomes an administrator-issued link. Set
 the relay on the [Configuration](../reference/configuration.md) page to turn
 mail on.
 
-**The sign-in screen rejects an MFA code.** MFA enrolment is not implemented:
-`POST /api/auth/mfa` answers `501`, and signing in a principal that already has
-MFA enabled is refused. See [Limits](../reference/limits.md#sign-in).
+**The sign-in screen rejects an MFA code.** The code is the six-digit TOTP from the
+enrolled authenticator, accepted within one 30-second step either side for clock
+skew. If the right code is refused, the pending sign-in has expired — it lives in
+memory for five minutes and a control restart discards it — so sign in again and
+enter the next code; if the device no longer matches, remove and re-enrol it from
+the IAM dashboard or the IAM user's MFA tab. See
+[Limits](../reference/limits.md#sign-in).
 
 **A session ends sooner than you expect.** `EP_SESSION_SECONDS` defaults to 28800
 and is extended on activity. A wrong password is answered as a wrong password

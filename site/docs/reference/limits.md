@@ -394,12 +394,13 @@ the bucket's claim. The console uses the same calls as any client.
   The console refuses anything longer, or without exactly one `@`, a local part and
   two or more non-empty labels on the domain, and answers `400` — the same answer
   for an address that does not look right and for one that is simply too long.
-- **MFA enrolment is not implemented.** The sign-in flow has the screen and the
-  API has the route, but `POST /api/auth/mfa` answers `501`, and signing in a
-  principal that already has MFA enabled is refused with the same message. The
-  contract is deliberately in place; the enrolment flow is not built. That gap is
-  also why the MFA delete guard checks for the header's presence rather than its
-  code: there is no enrolled device to check it against.
+- **Signing in with MFA asks for a six-digit code after the password.**
+  `/api/auth/mfa` verifies the TOTP code against the enrolled secret, allowing one
+  30-second step either side for clock skew. The pending sign-in lives in memory
+  for five minutes, so a control restart or an expired challenge asks for the
+  password again. Enrolment and removal are on the IAM dashboard and the IAM user's
+  MFA tab; there is no recovery code. The MFA delete guard still checks for
+  `x-amz-mfa`'s presence rather than its code (see [MFA delete](#mfa-delete)).
 - **Password reset takes an email address only.** The form needs no account type:
   an address belongs to one principal deployment-wide, so a link resolves to that
   root or IAM user unambiguously. The link is mailed to that address, so an IAM user
