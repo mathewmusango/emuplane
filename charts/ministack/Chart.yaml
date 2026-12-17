@@ -21,6 +21,9 @@ annotations:
   artifacthub.io/signKey: |
     fingerprint: F5BE68736AF1F76901FC423BEC4A266702B38AEB
     url: https://mathewmusango.github.io/emuplane/charts/signing-key.asc
+  artifacthub.io/images: |
+    - name: ministack
+      image: docker.io/ministackorg/ministack:1.5.47-full
 keywords:
   - aws
   - emulator

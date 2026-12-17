@@ -45,11 +45,13 @@ their own tables directly instead of through the gateway.
 The chart always renders the same three workloads — there is no all-in-one alternative:
 
 - `emuplane-bootstrap` — a Job, sync-wave 1; its name carries a hash of its inputs, so a new
-  release runs it again.
-- `emuplane-gateway` — the Deployment on :4571.
-- `emuplane-web` — the console on :4570, waiting for the gateway.
+  release runs it again. Image: `ghcr.io/mathewmusango/emuplane/bootstrap`.
+- `emuplane-gateway` — the Deployment on :4571. Image: `ghcr.io/mathewmusango/emuplane/gateway`.
+- `emuplane-web` — the console on :4570, waiting for the gateway. Image:
+  `ghcr.io/mathewmusango/emuplane/web`.
 
-Per-workload values live under `web:`, `gateway:` and `bootstrap:`.
+Each image is tagged with the chart's `appVersion`. Per-workload values live under `web:`,
+`gateway:` and `bootstrap:`.
 
 ## Configuration
 

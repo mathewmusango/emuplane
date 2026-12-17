@@ -1905,6 +1905,29 @@ def test_every_chart_carries_the_publisher_metadata():
             assert f"- name: {link}" in links, chart
 
 
+def test_every_chart_lists_its_images_for_artifact_hub():
+    """Artifact Hub scans the images named in the annotation, not the templated values."""
+    expected = {
+        "emuplane": {
+            "ghcr.io/mathewmusango/emuplane/web",
+            "ghcr.io/mathewmusango/emuplane/gateway",
+            "ghcr.io/mathewmusango/emuplane/bootstrap",
+        },
+        "ministack": {"docker.io/ministackorg/ministack"},
+    }
+    versions = json.loads((ROOT / "site" / "versions.json").read_text(encoding="utf-8"))
+    for directory in _charts():
+        manifest = _load(directory / "Chart.yaml")
+        listed = manifest["annotations"]["artifacthub.io/images"]
+        images = {line.split("image:", 1)[1].strip() for line in listed.splitlines() if "image:" in line}
+        assert {image.rsplit(":", 1)[0] for image in images} == expected[directory.name], directory
+        if directory.name == "emuplane":
+            assert all(image.endswith(f":{versions[0]}") for image in images), directory
+        else:
+            tag = _load(directory / "values.yaml")["ministack"]["image"]["tag"]
+            assert images == {f"docker.io/ministackorg/ministack:{tag}"}, directory
+
+
 def test_every_chart_shares_the_search_keywords():
     """One searchable set, plus each chart's own facet."""
     shared = {"aws", "emulator", "mock", "testing", "local-development", "kubernetes"}
