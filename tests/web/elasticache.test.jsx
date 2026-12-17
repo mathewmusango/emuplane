@@ -693,6 +693,8 @@ describe('ElastiCache caches', () => {
     open(posts, '/elasticache/home?region=us-east-1')
     const row = await screen.findByRole('button', { name: 'analytics' })
     expect(screen.getByText('valkey')).toBeTruthy()
+    const nav = screen.getByRole('navigation', { name: 'Console navigation' })
+    expect(within(nav).getByRole('link', { name: 'Serverless caches' })).toBeTruthy()
     fireEvent.click(row)
     await screen.findByText('General information')
     expect(screen.getByText('default.valkey8')).toBeTruthy()

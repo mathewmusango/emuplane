@@ -35,6 +35,37 @@ describe('console shell', () => {
     )
   })
 
+  it('keeps the shell mounted while the route changes', async () => {
+    const user = userEvent.setup()
+    renderAt(<App />, ['/s3/home?region=us-east-1'])
+    const nav = await screen.findByRole('navigation', { name: 'Console navigation' })
+    const chip = document.querySelector('button.topbar__chip')
+    expect(chip).toBeTruthy()
+    await user.click(within(nav).getByRole('link', { name: 'All services' }))
+    expect(await screen.findByText('Services by category')).toBeTruthy()
+    expect(document.querySelector('button.topbar__chip')).toBe(chip)
+  })
+
+  it('navigates the sidebar link itself through the router instead of a full page load', async () => {
+    const user = userEvent.setup()
+    renderAt(<App />, ['/s3/home?region=us-east-1'])
+    const nav = await screen.findByRole('navigation', { name: 'Console navigation' })
+    const link = within(nav).getByRole('link', { name: 'All services' })
+    expect(link.getAttribute('href')).toMatch(/\/services$/)
+    let prevented = null
+    const onClick = (event) => {
+      prevented = event.defaultPrevented
+    }
+    document.addEventListener('click', onClick)
+    try {
+      await user.click(link)
+    } finally {
+      document.removeEventListener('click', onClick)
+    }
+    expect(await screen.findByText('Services by category')).toBeTruthy()
+    expect(prevented).toBe(true)
+  })
+
   it('keeps the collapsed rail after moving to another service', async () => {
     const user = userEvent.setup()
     const first = renderAt(<App />, ['/s3/home?region=us-east-1'])

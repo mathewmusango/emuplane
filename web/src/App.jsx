@@ -60,6 +60,7 @@ import SecurityCredentials from './pages/SecurityCredentials'
 import About from './pages/About'
 import Traffic from './pages/Traffic'
 import SignIn from './pages/SignIn'
+import { ShellHost } from './components/Shell'
 import { useSession } from './context'
 
 /** The console's service path is `/<service>/home?region=<region>`; the old `/resources/<service>` path redirects into it. */
@@ -72,6 +73,7 @@ function ServiceRedirect() {
 export default function App() {
   return (
     <ErrorBoundary onError={({ error }) => console.error('ministack console:', error)}>
+      <ShellHost>
       <Routes>
         <Route path="/" element={<Dashboard />} />
         <Route path="/services" element={<Services />} />
@@ -163,6 +165,7 @@ export default function App() {
         <Route path="/signin" element={<SignIn />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </ShellHost>
     </ErrorBoundary>
   )
 }
