@@ -84,7 +84,9 @@ spec:
 {{- end }}
   hostnames:
     - {{ $host | quote }}
+{{- if .Values.exposure.wildcard }}
     - {{ printf "*.%s" $host | quote }}
+{{- end }}
   rules:
     # The console and the control API; the gateway owns every other path.
     - matches:
@@ -117,7 +119,9 @@ spec:
 {{- end }}
   hostnames:
     - {{ $host | quote }}
+{{- if .Values.exposure.wildcard }}
     - {{ printf "*.%s" $host | quote }}
+{{- end }}
   rules:
     - matches:
         - path:
@@ -143,7 +147,9 @@ spec:
       sectionName: http
   hostnames:
     - {{ $host | quote }}
+{{- if .Values.exposure.wildcard }}
     - {{ printf "*.%s" $host | quote }}
+{{- end }}
   rules:
     - filters:
         - type: RequestRedirect
