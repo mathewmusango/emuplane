@@ -529,6 +529,7 @@ export function AttachedPoliciesPanel({
   onChanged,
 }) {
   const [choice, setChoice] = useState(null)
+  const [policyView, setPolicyView] = useState(null)
   const attachedArns = new Set(attached.map((policy) => policy.arn))
   const options = allPolicies
     .filter((policy) => !attachedArns.has(policy.arn))
@@ -548,13 +549,43 @@ export function AttachedPoliciesPanel({
     }
   }
 
+  const openPolicy = async (policy) => {
+    setPolicyView({ ...policy, loading: true, error: '', document: '', description: '', defaultVersion: '' })
+    try {
+      const detail = await iam('get-policy', { PolicyArn: policy.arn })
+      const document = detail?.getElementsByTagName('Policy')[0] || detail
+      const defaultVersion = text(document, 'DefaultVersionId')
+      const version = defaultVersion
+        ? await iam('get-policy-version', { PolicyArn: policy.arn, VersionId: defaultVersion }).catch(() => null)
+        : null
+      const raw = documentText(text(version, 'Document'))
+      setPolicyView((current) =>
+        current && current.arn === policy.arn
+          ? {
+              ...current,
+              loading: false,
+              description: text(document, 'Description'),
+              defaultVersion,
+              document: raw ? prettyDocument(raw) : '{}',
+            }
+          : current,
+      )
+    } catch (err) {
+      setPolicyView((current) =>
+        current && current.arn === policy.arn ? { ...current, loading: false, error: err.message } : current,
+      )
+    }
+  }
+
   return (
     <Container header={<Header variant="h2" counter={`(${attached.length})`}>Attached policies</Header>}>
       <SpaceBetween size="m">
         {attached.length ? (
           attached.map((policy) => (
             <Box key={policy.arn}>
-              {policy.name}{' '}
+              <Button variant="link" disabled={busy} onClick={() => openPolicy(policy)}>
+                {policy.name}
+              </Button>{' '}
               <Box variant="small" color="text-status-inactive" display="inline">
                 {policy.arn}
               </Box>{' '}
@@ -572,6 +603,47 @@ export function AttachedPoliciesPanel({
         ) : (
           <Box color="text-status-inactive">No attached policies.</Box>
         )}
+        <Modal
+          visible={Boolean(policyView)}
+          onDismiss={() => setPolicyView(null)}
+          header={`Policy ${policyView?.name || ''}`}
+          footer={
+            <Box float="right">
+              <Button variant="link" onClick={() => setPolicyView(null)}>
+                Close
+              </Button>
+            </Box>
+          }
+        >
+          {policyView?.loading ? (
+            <Box>Reading the policy…</Box>
+          ) : policyView?.error ? (
+            <Alert type="error">{policyView.error}</Alert>
+          ) : policyView ? (
+            <SpaceBetween size="m">
+              <ColumnLayout columns={2} variant="text-grid">
+                <div>
+                  <Box variant="awsui-key-label">Name</Box>
+                  <Box>{policyView.name}</Box>
+                </div>
+                <div>
+                  <Box variant="awsui-key-label">Default version</Box>
+                  <Box>{policyView.defaultVersion || '—'}</Box>
+                </div>
+                <div>
+                  <Box variant="awsui-key-label">ARN</Box>
+                  <Box variant="small">{policyView.arn}</Box>
+                </div>
+                <div>
+                  <Box variant="awsui-key-label">Description</Box>
+                  <Box>{policyView.description || '—'}</Box>
+                </div>
+              </ColumnLayout>
+              <Box variant="h3">Policy document</Box>
+              <Textarea readOnly rows={14} value={policyView.document} />
+            </SpaceBetween>
+          ) : null}
+        </Modal>
         {options.length > 0 && (
           <SpaceBetween direction="horizontal" size="xs">
             <Select
