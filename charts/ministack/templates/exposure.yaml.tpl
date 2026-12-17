@@ -74,7 +74,9 @@ spec:
 {{- end }}
   hostnames:
     - {{ .Values.exposure.host | quote }}
+{{- if .Values.exposure.wildcard }}
     - {{ printf "*.%s" .Values.exposure.host | quote }}
+{{- end }}
   rules:
     - matches:
 {{- if .Values.exposure.pathPrefix }}
@@ -103,7 +105,9 @@ spec:
       sectionName: http
   hostnames:
     - {{ .Values.exposure.host | quote }}
+{{- if .Values.exposure.wildcard }}
     - {{ printf "*.%s" .Values.exposure.host | quote }}
+{{- end }}
   rules:
     - filters:
         - type: RequestRedirect
