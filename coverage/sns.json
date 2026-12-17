@@ -7,7 +7,8 @@
   "console_service": "sns",
   "intro": [
     "Every SNS operation the emulator advertises, and what Emuplane does with it.",
-    "The console creates, deletes and publishes topics; subscriptions, attributes,",
+    "The console page is read-only today; create, delete and publish are catalogue",
+    "actions reachable through `/api/exec`, while subscriptions, attributes,",
     "permissions, platform applications and endpoints and tags are reachable over the",
     "wire and are exercised by the API tests."
   ],

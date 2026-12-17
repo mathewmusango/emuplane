@@ -4,13 +4,14 @@ title: EC2 coverage
 ---
 
 Every EC2 operation the emulator advertises, and what Emuplane does with it.
-The console drives the instance lifecycle — describe, launch, start, stop and
-terminate — while the rest of the surface (VPCs, security groups, key pairs,
+The console page is read-only today; the instance lifecycle actions (describe,
+launch, start, stop and terminate) are catalogue entries reachable through
+`/api/exec`, while the rest of the surface (VPCs, security groups, key pairs,
 addresses, route tables and Verified Access) is reachable over the wire and is
 exercised by the API tests.
 
 The table is generated from the emulator's own operation list; the console column
-names the page or API explorer entry that reaches an operation, and a row under
+names the page or `/api/exec` action that reaches an operation, and a row under
 *Emuplane test* names the test that exercises it. A blocked operation names the
 dependant it is waiting on.
 

@@ -4,12 +4,15 @@ title: Kinesis coverage
 ---
 
 Every Kinesis operation the emulator advertises, and what Emuplane does with it.
-The console lists, creates and deletes streams; shards, records, retention,
-encryption, monitoring, consumers, tags and resource policies are reachable over
-the wire and are exercised by the API tests.
+The console page is read-only today; create, delete and list are catalogue actions
+reachable through `/api/exec`, while shards, records, retention, encryption,
+monitoring, consumers, tags and resource policies are reachable over the wire and
+are exercised by the API tests. `SubscribeToShard` answers an eventstream held
+open for up to 300 s, so its test reads the opening messages and hangs up, which
+is what a subscriber does at shutdown.
 
 The table is generated from the emulator's own operation list; the console column
-names the page or API explorer entry that reaches an operation, and a row under
+names the page or `/api/exec` action that reaches an operation, and a row under
 *Emuplane test* names the test that exercises it. A blocked operation names the
 dependant it is waiting on.
 

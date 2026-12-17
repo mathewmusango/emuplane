@@ -47,11 +47,8 @@ rather than inventing a friendlier one.
 
 ## Calling it by hand
 
-The console is one client; nothing stops you being another. The API explorer on a
-service page is the same catalogue the console drives, and the same routes answer
-the bearer token:
-
-![The API explorer: the catalogue of actions, the form for the chosen one, and the aws command it maps to](/img/console/api-explorer.png)
+The console is one client; nothing stops you being another. `/api/actions` is the
+same catalogue the console drives, and the same routes answer the bearer token:
 
 ```bash
 curl -s http://localhost:4570/api/accounts/me -H "Authorization: Bearer $EP_TOKEN"

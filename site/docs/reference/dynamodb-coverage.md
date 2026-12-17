@@ -12,7 +12,7 @@ operation is a console action, and the emulator's unadvertised handlers are list
 below the table so the counts stay honest.
 
 The table is generated from the emulator's own operation list; the console column
-names the page or API explorer entry that reaches an operation, and a row under
+names the page or `/api/exec` action that reaches an operation, and a row under
 *Emuplane test* names the test that exercises it. A blocked operation names the
 dependant it is waiting on.
 
