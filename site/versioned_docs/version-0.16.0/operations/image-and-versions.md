@@ -18,7 +18,8 @@ the leading number for the first stable API. The number is computed from issue
 labels, and that rule lives in one place:
 [Releasing and the changelog](releases.md#choosing-the-version).
 
-The git tag carries a `v` (`v0.6.1`); the image tag does not (`0.6.1`). `latest`
+The git tag carries a `v` (`v0.6.1`); each image is tagged both ways (`0.6.1` and
+`v0.6.1`) at the same digest. `latest`
 follows the newest tag, and every compose file pins the release version itself —
 the release pull request rewrites the pins, and `scripts/release/units.py --check` refuses a
 release where any of them disagrees.
