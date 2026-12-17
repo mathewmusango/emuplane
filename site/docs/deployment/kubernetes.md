@@ -172,6 +172,12 @@ starts an empty store, and deleting the namespace or the PVC does the same. Copy
 `/var/lib/ministack/state` (and `s3`, when objects matter) out of the old PVC first, or
 expect to sign up again.
 
+Whether the volume itself survives deleting the PVC is the StorageClass's `reclaimPolicy`.
+The chart's own class is `Retain`; a cluster default class such as k3s `local-path` is
+`Delete`. Set `ministack.persistence.createStorageClass: true` to create and use the chart's
+`<release>-<namespace>-retain` class, or name an existing `Retain` class with
+`ministack.persistence.storageClass`.
+
 ## Bring your own ConfigMap and mail credentials
 
 The control chart generates `<release>-config` from the values and mounts it in every
