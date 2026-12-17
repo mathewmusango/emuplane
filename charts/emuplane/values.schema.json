@@ -30,7 +30,7 @@
               "type": "string"
             },
             "tag": {
-              "default": "0.15.2",
+              "default": "0.16.0",
               "type": "string"
             }
           },
@@ -397,7 +397,7 @@
               "type": "string"
             },
             "tag": {
-              "default": "0.15.2",
+              "default": "0.16.0",
               "type": "string"
             }
           },
@@ -1074,7 +1074,7 @@
               "type": "string"
             },
             "tag": {
-              "default": "0.15.2",
+              "default": "0.16.0",
               "type": "string"
             }
           },

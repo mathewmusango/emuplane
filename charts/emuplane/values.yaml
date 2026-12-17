@@ -184,7 +184,7 @@ web:
                   protocol: TCP
   image:
     repository: ghcr.io/mathewmusango/emuplane/web
-    tag: 0.15.2
+    tag: 0.16.0
   resources:
     requests:
       cpu: 100m
@@ -304,7 +304,7 @@ gateway:
                   protocol: TCP
   image:
     repository: ghcr.io/mathewmusango/emuplane/gateway
-    tag: 0.15.2
+    tag: 0.16.0
   resources:
     requests:
       cpu: 50m
@@ -358,7 +358,7 @@ bootstrap:
   #   example.com/note: value
   image:
     repository: ghcr.io/mathewmusango/emuplane/bootstrap
-    tag: 0.15.2
+    tag: 0.16.0
     pullPolicy: IfNotPresent
   extraEnv: []
   # extraEnv:
