@@ -296,26 +296,11 @@
     "deactivate-m-f-a-device": [
       "DeactivateMFADevice"
     ],
-    "resync-m-f-a-device": [
-      "ResyncMFADevice"
-    ],
     "delete-virtual-m-f-a-device": [
       "DeleteVirtualMFADevice"
     ],
     "list-virtual-m-f-a-devices": [
       "ListVirtualMFADevices"
-    ],
-    "create-login-profile": [
-      "CreateLoginProfile"
-    ],
-    "get-login-profile": [
-      "GetLoginProfile"
-    ],
-    "update-login-profile": [
-      "UpdateLoginProfile"
-    ],
-    "delete-login-profile": [
-      "DeleteLoginProfile"
     ],
     "get-account-authorization-details": [
       "GetAccountAuthorizationDetails"
@@ -480,12 +465,7 @@
     "GetAccessKeyLastUsed": "IAM users page › User › Access keys › Last used",
     "DeactivateMFADevice": "IAM Dashboard › Remove MFA; IAM users page › User › MFA › Disable MFA",
     "DeleteVirtualMFADevice": "IAM Dashboard › Remove MFA; IAM users page › User › MFA › Disable MFA",
-    "ListVirtualMFADevices": "IAM users page › User › MFA › Virtual MFA devices › List",
-    "ResyncMFADevice": "IAM users page › User › MFA › Virtual MFA devices › Resync MFA device",
-    "CreateLoginProfile": "IAM users page › User › Sign-in profile › Emulator login profile › Create login profile",
-    "GetLoginProfile": "IAM users page › User › Sign-in profile › Emulator login profile",
-    "UpdateLoginProfile": "IAM users page › User › Sign-in profile › Emulator login profile › Update login profile",
-    "DeleteLoginProfile": "IAM users page › User › Sign-in profile › Emulator login profile › Delete login profile",
+    "ListVirtualMFADevices": "IAM dashboard › MFA status; IAM users page › User › MFA (Emuplane MFA)",
     "GetAccountAuthorizationDetails": "Credential report page › Authorization details",
     "GenerateServiceLastAccessedDetails": "Credential report page › Service last accessed › Generate report",
     "GetServiceLastAccessedDetails": "Credential report page › Service last accessed › Read report status",
@@ -609,5 +589,12 @@
     "UpdateServerCertificate": "tests/control/test_iam_operations.py (server certificates round trip)",
     "DeleteServerCertificate": "tests/control/test_iam_operations.py (server certificates round trip)",
     "ListServerCertificateTags": "tests/control/test_iam_operations.py (server certificate tags)"
+  },
+  "not_console": {
+    "CreateLoginProfile": "the emulator login profile stays on the wire and AWS CLI; the console uses its own sign-in profile",
+    "GetLoginProfile": "the emulator login profile stays on the wire and AWS CLI; the console uses its own sign-in profile",
+    "UpdateLoginProfile": "the emulator login profile stays on the wire and AWS CLI; the console uses its own sign-in profile",
+    "DeleteLoginProfile": "the emulator login profile stays on the wire and AWS CLI; the console uses its own sign-in profile",
+    "ResyncMFADevice": "emulator virtual MFA resync stays on the wire and AWS CLI"
   }
 }
