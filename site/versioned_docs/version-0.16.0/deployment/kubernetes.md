@@ -522,9 +522,10 @@ block in `values.yaml`.
   gateway; clients never reach the control or the emulator directly.
 - **Emulator TLS**: `ministack.ssl.enabled=true` sets `USE_SSL=1`, so MiniStack serves HTTPS
   (self-signed, or `MINISTACK_SSL_CERT`/`MINISTACK_SSL_KEY` from `ministack.ssl.secretName`,
-  a `kubernetes.io/tls` Secret). The control's clients do not speak HTTPS yet, so use this
-  to expose the emulator outside the cluster; in-cluster transit is already WireGuard. dind
-  listens on a unix socket, not a TCP port, so `ssl` does not apply to it.
+  a `kubernetes.io/tls` Secret). Set `global.backend.ssl.enabled=true` and
+  `global.backend.ssl.verify=true` (or `EP_BACKEND_URL=https://…` with `EP_BACKEND_TLS_VERIFY=on`)
+  to reach it over HTTPS; in-cluster transit is already WireGuard. dind listens on a unix
+  socket, not a TCP port, so `ssl` does not apply to it.
 - **At rest**: the store lives on the emulator's PVC; that is the volume to encrypt.
 
 ## Ordering

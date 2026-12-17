@@ -26,11 +26,6 @@ LABEL org.opencontainers.image.title="emuplane" \
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
-# The digest pins where the image starts, not what it ships: Alpine publishes a security fix into
-# its repository before the official image is rebuilt, so a pinned base can lag by days. Taking the
-# upgrade here closes that gap, and the scan runs on every build, so a base that moves ahead shows
-# up as a green gate rather than a silent patch.
-RUN apk upgrade --no-cache
 
 # The runtime id is fixed, so a mount, a policy or a log line can name it.
 RUN addgroup -S -g 10001 emuplane \
@@ -55,6 +50,12 @@ RUN version="${EP_VERSION:-$(sed -n '/^## \[v\?[0-9][0-9.]*\]/ { s/^## \[v\?\([0
     && cp /app/VERSION /app/core/VERSION \
     && chown 10001:10001 /app/VERSION /app/core/VERSION \
     && rm /tmp/CHANGELOG.md
+
+# The digest pins where the image starts, not what it ships: Alpine publishes a security fix into
+# its repository before the official image is rebuilt, so a pinned base can lag by days. Taking the
+# upgrade after the version layer makes it re-run on every release, while an unchanged tree keeps
+# the layer; the scan runs on every build, so a base that moves ahead shows up as a green gate.
+RUN apk upgrade --no-cache
 
 # pip is dead weight at runtime: the one pinned dependency is installed above and stays.
 # The paths glob, because a base-image bump moves the interpreter's directory with it.
