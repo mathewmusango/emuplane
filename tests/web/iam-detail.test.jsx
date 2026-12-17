@@ -284,6 +284,11 @@ describe('IAM detail windows', () => {
     await waitFor(() => expect(calls('update-assume-role-policy').length).toBe(1))
 
     await user.click(screen.getByRole('tab', { name: 'Permissions' }))
+    await user.click(await screen.findByRole('button', { name: 'read-logs' }))
+    const policyDialog = await screen.findByRole('dialog', { name: 'Policy read-logs' })
+    expect(await within(policyDialog).findByDisplayValue(/logs:DescribeLogGroups/)).toBeTruthy()
+    await user.click(within(policyDialog).getByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Policy read-logs' })).toBeNull())
     await user.click(await screen.findByRole('button', { name: 'Detach' }))
     await waitFor(() => expect(calls('detach-role-policy').length).toBe(1))
     await screen.findByRole('tab', { name: 'Permissions' })
