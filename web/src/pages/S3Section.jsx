@@ -17,6 +17,7 @@ import { api } from '../api'
 import ConsoleTable from '../components/ConsoleTable'
 import { useSession } from '../context'
 import { Shell } from '../components/Shell'
+import { consoleUrl } from '../consoleUrl'
 import { ResourceSelect, roleOptions, useBrowseRows } from '../components/ResourcePicker'
 
 // The S3 console's other tabs, only the ones this emulator backs: S3 Tables and S3 Files are separate APIs; directory and vector buckets have no backend.
@@ -35,11 +36,20 @@ const SECTIONS = {
         header: 'Name',
         alwaysVisible: true,
         sortingValue: (item) => item.name,
-        cell: (item, navigate, region) => (
-          <Link href={`/s3/table-buckets/${encodeURIComponent(item.name)}?region=${region}`}>
-            {item.name}
-          </Link>
-        ),
+        cell: (item, navigate, region) => {
+          const href = `/s3/table-buckets/${encodeURIComponent(item.name)}?region=${region}`
+          return (
+            <Link
+              href={consoleUrl(href)}
+              onFollow={(event) => {
+                event.preventDefault()
+                navigate(href)
+              }}
+            >
+              {item.name}
+            </Link>
+          )
+        },
         sortingField: 'name',
       },
       {
@@ -71,11 +81,20 @@ const SECTIONS = {
         header: 'Name',
         alwaysVisible: true,
         sortingValue: (item) => item.name || item.fileSystemId,
-        cell: (item, navigate, region) => (
-          <Link href={`/s3/files/${encodeURIComponent(item.fileSystemId)}?region=${region}`}>
-            {item.name || item.fileSystemId}
-          </Link>
-        ),
+        cell: (item, navigate, region) => {
+          const href = `/s3/files/${encodeURIComponent(item.fileSystemId)}?region=${region}`
+          return (
+            <Link
+              href={consoleUrl(href)}
+              onFollow={(event) => {
+                event.preventDefault()
+                navigate(href)
+              }}
+            >
+              {item.name || item.fileSystemId}
+            </Link>
+          )
+        },
       },
       {
         id: 'id',
