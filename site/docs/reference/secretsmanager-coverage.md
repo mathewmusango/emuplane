@@ -4,12 +4,13 @@ title: Secrets Manager coverage
 ---
 
 Every Secrets Manager operation the emulator advertises, and what Emuplane does
-with it. The console lists, creates, puts a value and deletes; updates, versions,
-restore, rotation, replication, tags and resource policies are reachable over the
-wire and are exercised by the API tests.
+with it. The console page is read-only today; list, create, put and delete are
+catalogue actions reachable through `/api/exec`, while updates, versions, restore,
+rotation, replication, tags and resource policies are reachable over the wire and
+are exercised by the API tests.
 
 The table is generated from the emulator's own operation list; the console column
-names the page or API explorer entry that reaches an operation, and a row under
+names the page or `/api/exec` action that reaches an operation, and a row under
 *Emuplane test* names the test that exercises it. A blocked operation names the
 dependant it is waiting on.
 

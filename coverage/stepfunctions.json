@@ -7,9 +7,10 @@
   "console_service": "stepfunctions",
   "intro": [
     "Every Step Functions operation the emulator advertises, and what Emuplane does",
-    "with it. The console lists, creates and deletes state machines; executions,",
-    "history, activities, callbacks, tags and `TestState` are reachable over the wire",
-    "and are exercised by the API tests."
+    "with it. The console page is read-only today; list, create and delete are catalogue",
+    "actions reachable through `/api/exec`, while executions, history, activities,",
+    "callbacks, tags and `TestState` are reachable over the wire and are exercised by",
+    "the API tests."
   ],
   "action_operations": {
     "list-state-machines": [

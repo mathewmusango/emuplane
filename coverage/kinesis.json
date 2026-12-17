@@ -7,11 +7,12 @@
   "console_service": "kinesis",
   "intro": [
     "Every Kinesis operation the emulator advertises, and what Emuplane does with it.",
-    "The console lists, creates and deletes streams; shards, records, retention,",
-    "encryption, monitoring, consumers, tags and resource policies are reachable over",
-    "the wire and are exercised by the API tests. `SubscribeToShard` answers an",
-    "eventstream held open for up to 300 s, so its test reads the opening messages and",
-    "hangs up, which is what a subscriber does at shutdown."
+    "The console page is read-only today; create, delete and list are catalogue actions",
+    "reachable through `/api/exec`, while shards, records, retention, encryption,",
+    "monitoring, consumers, tags and resource policies are reachable over the wire and",
+    "are exercised by the API tests. `SubscribeToShard` answers an eventstream held",
+    "open for up to 300 s, so its test reads the opening messages and hangs up, which",
+    "is what a subscriber does at shutdown."
   ],
   "action_operations": {
     "list-streams": [

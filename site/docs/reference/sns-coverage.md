@@ -4,12 +4,13 @@ title: SNS coverage
 ---
 
 Every SNS operation the emulator advertises, and what Emuplane does with it.
-The console creates, deletes and publishes topics; subscriptions, attributes,
+The console page is read-only today; create, delete and publish are catalogue
+actions reachable through `/api/exec`, while subscriptions, attributes,
 permissions, platform applications and endpoints and tags are reachable over the
 wire and are exercised by the API tests.
 
 The table is generated from the emulator's own operation list; the console column
-names the page or API explorer entry that reaches an operation, and a row under
+names the page or `/api/exec` action that reaches an operation, and a row under
 *Emuplane test* names the test that exercises it. A blocked operation names the
 dependant it is waiting on.
 

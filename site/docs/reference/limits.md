@@ -72,10 +72,10 @@ emulator, and where each of those rules lives.
   the [coverage pages](/docs/reference/) record what each service answers. A menu
   entry is a page plus a mark, never a line in a list.
 
-- **A generic service page is read-only.** Its table is the page; an action belongs
-  to a page built for the service (S3, IAM, ECR, DynamoDB, Lambda, CloudWatch Logs,
-  CloudWatch Metrics and ElastiCache today), and the catalogue entries for the other
-  services are reachable through `/api/exec` only.
+- **A generic service page's resource table is read-only.** Dedicated action
+  controls belong to a page built for the service (S3, IAM, ECR, DynamoDB, Lambda,
+  CloudWatch Logs, CloudWatch Metrics and ElastiCache today); the other services'
+  catalogue entries are reachable through `/api/exec` only.
 
 - **The ECR page covers private repositories and their images.** Repositories,
   images, the repository policy, the lifecycle policy, tags, tag mutability, scan on
@@ -210,14 +210,7 @@ emulator, and where each of those rules lives.
   policies, groups, identity providers, instance profiles, users, permission
   boundaries, service-specific credentials, server certificates, tags, policy
   versions and the password policy are drawn as controls, not only listed; the
-  emulator's login-profile operations stay on the wire (see below), and there is no
-  IAM API explorer entry in the sidebar.
-
-- **The generic service explorer draws one value per parameter.** On services
-  without a purpose-built page, operations whose request is a list — several tags,
-  several client IDs, several filter values — take only the first member from the
-  form. IAM's own windows send the full member lists; a multi-value request on a
-  generic page belongs to the AWS CLI or a client.
+  emulator's login-profile operations stay on the wire (see below).
 
 - **Alias sign-in URLs stop at a query parameter.** The dashboard links IAM users to
   `/login?account=<alias>`, and the form opens on the IAM step with the account filled

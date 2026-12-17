@@ -7,8 +7,9 @@
   "console_service": "ec2",
   "intro": [
     "Every EC2 operation the emulator advertises, and what Emuplane does with it.",
-    "The console drives the instance lifecycle — describe, launch, start, stop and",
-    "terminate — while the rest of the surface (VPCs, security groups, key pairs,",
+    "The console page is read-only today; the instance lifecycle actions (describe,",
+    "launch, start, stop and terminate) are catalogue entries reachable through",
+    "`/api/exec`, while the rest of the surface (VPCs, security groups, key pairs,",
     "addresses, route tables and Verified Access) is reachable over the wire and is",
     "exercised by the API tests."
   ],

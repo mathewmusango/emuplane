@@ -7,9 +7,10 @@
   "console_service": "ssm",
   "intro": [
     "Every Parameter Store operation the emulator advertises, and what Emuplane does",
-    "with it. The console describes, puts, gets and deletes parameters; hierarchy,",
-    "history, labels, tags, service settings, documents and automations are reachable",
-    "over the wire and are exercised by the API tests."
+    "with it. The console page is read-only today; describe, put, get and delete are",
+    "catalogue actions reachable through `/api/exec`, while hierarchy, history, labels,",
+    "tags, service settings, documents and automations are reachable over the wire and",
+    "are exercised by the API tests."
   ],
   "action_operations": {
     "describe-parameters": [

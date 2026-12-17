@@ -8,7 +8,7 @@ the identity layer the gateway resolves an access key against, so this page is
 about more than a UI: an identity policy decides what S3 answers a key.
 
 The table is generated from the emulator's own operation list. The console column
-names the page or API explorer entry that reaches an operation; a dash under
+names the page or `/api/exec` action that reaches an operation; a dash under
 *Emuplane test* means nothing in this repository exercises it yet.
 
 ```bash
