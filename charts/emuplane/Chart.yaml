@@ -18,6 +18,13 @@ annotations:
   artifacthub.io/signKey: |
     fingerprint: F5BE68736AF1F76901FC423BEC4A266702B38AEB
     url: https://mathewmusango.github.io/emuplane/charts/signing-key.asc
+  artifacthub.io/images: |
+    - name: web
+      image: ghcr.io/mathewmusango/emuplane/web:0.16.0
+    - name: gateway
+      image: ghcr.io/mathewmusango/emuplane/gateway:0.16.0
+    - name: bootstrap
+      image: ghcr.io/mathewmusango/emuplane/bootstrap:0.16.0
 keywords:
   - aws
   - emulator
