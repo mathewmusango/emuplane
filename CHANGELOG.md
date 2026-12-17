@@ -17,6 +17,43 @@ under `Unreleased`, and are the only part of this file written by hand.
 
 - Deployment documentation follows the served release and the runtime the reader selected ([#511](https://github.com/mathewmusango/emuplane/issues/511))
 
+## [v0.16.0] - 2026-12-17
+
+### Added
+
+- Console: the rest of the Lambda function lifecycle ([#639](https://github.com/mathewmusango/emuplane/issues/639)) ([d169beb](https://github.com/mathewmusango/emuplane/commit/d169beb7bf1253373b496b2f37ee40c5411905c9))
+- Console: DynamoDB table settings and the item paths beyond scan ([#642](https://github.com/mathewmusango/emuplane/issues/642)) ([865c077](https://github.com/mathewmusango/emuplane/commit/865c077ea4edcbfd4d6864cf68751fa8b6ae25f4))
+- Console: CloudWatch Logs groups, streams, events and a bounded tail ([#644](https://github.com/mathewmusango/emuplane/issues/644)) ([b64dec3](https://github.com/mathewmusango/emuplane/commit/b64dec3332f00d81997bab70ed99de288a776c7b))
+- Persist the emulator store across StatefulSet restart and deletion ([#704](https://github.com/mathewmusango/emuplane/issues/704)) ([ff9b678](https://github.com/mathewmusango/emuplane/commit/ff9b678bf7cecc8f1d4afca0dcd000657083f44a))
+- Lambda console: full operation coverage and AWS-style pages ([#721](https://github.com/mathewmusango/emuplane/issues/721)) ([704c8f1](https://github.com/mathewmusango/emuplane/commit/704c8f1da60cc3781d28dad593ed2215ac40f49b))
+- DynamoDB console: full operation coverage and AWS-style pages ([#722](https://github.com/mathewmusango/emuplane/issues/722)) ([bf73fac](https://github.com/mathewmusango/emuplane/commit/bf73faca6b536b054a7147c6f2e16734eee17759))
+- ElastiCache console: pages, create flows and full operation coverage ([#723](https://github.com/mathewmusango/emuplane/issues/723)) ([69597b3](https://github.com/mathewmusango/emuplane/commit/69597b39ba27b3852c39819424909f822b737bf6))
+- CloudWatch Metrics console: metrics, alarms and dashboards ([#724](https://github.com/mathewmusango/emuplane/issues/724)) ([c8b0c3b](https://github.com/mathewmusango/emuplane/commit/c8b0c3bc614d2447ee936199718cae646070f3fd))
+- Console: complete official service icons and catalogue coverage journey ([#729](https://github.com/mathewmusango/emuplane/issues/729)) ([3339dba](https://github.com/mathewmusango/emuplane/commit/3339dba246783199b47622fece3a99146c1719a1))
+- Console polish: shell layout, documentation switch and dependency-service CLI/SDK coverage ([#731](https://github.com/mathewmusango/emuplane/issues/731)) ([fe83314](https://github.com/mathewmusango/emuplane/commit/fe833146f73376cb77711f58666f64a558127ec3))
+
+### Changed
+
+- Password reset: root by email, IAM by account and user name ([#136](https://github.com/mathewmusango/emuplane/issues/136)) ([533f539](https://github.com/mathewmusango/emuplane/commit/533f5390e6dc4a05781968301aab154d5f97ba33))
+- Publish the role images as their own packages ([#653](https://github.com/mathewmusango/emuplane/issues/653)) ([f757a7f](https://github.com/mathewmusango/emuplane/commit/f757a7f2c45034fc6223d61a67c6d9b5f86bc514))
+
+### Fixed
+
+- S3 Control requests to the account-prefixed host 404 at the Kubernetes Gateway ([#632](https://github.com/mathewmusango/emuplane/issues/632)) ([9864d33](https://github.com/mathewmusango/emuplane/commit/9864d33531539101ab4de472c00f35aedb068ab0))
+- The release races one shared latest tag across every role image ([#650](https://github.com/mathewmusango/emuplane/issues/650)) ([5acae87](https://github.com/mathewmusango/emuplane/commit/5acae879ea0ff49b78e4d9f09b514afdda2c1538))
+- Cilium policy: make DNS an L7 rule and open the configured mail relay ([#684](https://github.com/mathewmusango/emuplane/issues/684)) ([5846422](https://github.com/mathewmusango/emuplane/commit/5846422824caa32c54100f0da14a8c7445f67e30))
+- The emulator NetworkPolicy admits a console peer that never connects ([#705](https://github.com/mathewmusango/emuplane/issues/705)) ([8ee1a0a](https://github.com/mathewmusango/emuplane/commit/8ee1a0a8f2444899cdbfff66eff0249c1ab5f3b2))
+- Console: restore missing DynamoDB and Lambda actions and align the coverage pages ([#713](https://github.com/mathewmusango/emuplane/issues/713)) ([08ece30](https://github.com/mathewmusango/emuplane/commit/08ece3004da228dac4daa6bf2dec91492d4a093d))
+
+### Security
+
+- Security: stop printing the generated reset password to the terminal ([#657](https://github.com/mathewmusango/emuplane/issues/657)) ([5e0670a](https://github.com/mathewmusango/emuplane/commit/5e0670a5c0f5096151c548603ee6a554e86630c1))
+- Charts publish unsigned to Artifact Hub ([#668](https://github.com/mathewmusango/emuplane/issues/668)) ([28bbbc7](https://github.com/mathewmusango/emuplane/commit/28bbbc7c21ff0964c8e3e1062e92d652d3b0de00))
+- Security: pin the control workloads to the image's high UID and GID ([#672](https://github.com/mathewmusango/emuplane/issues/672)) ([9f8beea](https://github.com/mathewmusango/emuplane/commit/9f8beeae43e141fb416c1b0768431a5e07c8222c))
+- security: mount the mail secret as files, not environment values ([#690](https://github.com/mathewmusango/emuplane/issues/690)) ([4fc6015](https://github.com/mathewmusango/emuplane/commit/4fc60159ea0e7ce38727a5c6d4225afc3243ffd7))
+- security: run the control pods in a user namespace ([#691](https://github.com/mathewmusango/emuplane/issues/691)) ([e46f428](https://github.com/mathewmusango/emuplane/commit/e46f4284672ceb0c21e8cefa67ecc3c03f264354))
+- security: ask for the RuntimeDefault AppArmor profile ([#692](https://github.com/mathewmusango/emuplane/issues/692)) ([31292bc](https://github.com/mathewmusango/emuplane/commit/31292bc3a94a3745753401239f4164b862249225))
+
 ## [v0.15.2] - 2026-12-12
 
 ### Fixed
