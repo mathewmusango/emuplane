@@ -15,11 +15,27 @@ instead of showing an empty table.
 
 ## The frame
 
+The bar across the top stays fixed while the page scrolls below it, so the region, search and account menu are always in reach. `Alt+S` focuses the service search.
+
 | Part | What it does |
 | --- | --- |
 | **Region menu** (top bar) | Sets the region every page acts in, and follows into the URL, so a page you can see is a page you can bookmark. |
-| **Navigation** | Services down the side, and only those with a page behind them: S3 and its sub-pages, IAM's, ECR's, DynamoDB's, Lambda's, CloudWatch Logs', CloudWatch Metrics' and ElastiCache's own console sections, and the resource list every other service opens. A name with nothing behind it is not offered. The request inspector has no entry; its page is `/console/traffic`. |
-| **Account menu** | The signed-in account's ID, name and alias, links to Account, Organization (the About page) and Security credentials, multi-session switching, and Sign out. |
+| **Navigation** | Services down the side, and only those with a page behind them: S3 and its sub-pages (including S3 Tables and S3 Files), IAM's, ECR's, DynamoDB's, Lambda's, CloudWatch Logs', CloudWatch Metrics' and ElastiCache's own console sections, and the resource list every other service opens. Every entry has an icon, so **Collapse navigation** turns the sidebar into an icon rail that keeps every service one click away; the collapsed state follows you between pages. A name with nothing behind it is not offered. The request inspector has no entry; its page is `/console/traffic`. |
+| **Account menu** | The signed-in account's ID, name, colour and alias, **Icon size** (Small, Medium, Large) for the console's service icons, the **Service documentation** switch, links to Account, Organization (the About page) and Security credentials, multi-session switching, and Sign out. |
+
+**Service documentation** is a preference, not a page feature. The panel at the top of a service's pages points at that service's guide and coverage page; its own dismiss hides it for that service only. The account menu's **Service documentation** switch turns every guide off and on at once, and **All services** and the **Service catalogue** carry the same switch in their header. A guide dismissed on its own page stays dismissed when the global switch is turned back on.
+
+<Figure
+  src="/img/console/console-rail.png"
+  alt="The console with its navigation collapsed to an icon rail beside the S3 page"
+  caption="The navigation rail: collapsing the sidebar keeps every service's icon on screen, and the state follows you between pages."
+/>
+
+<Figure
+  src="/img/console/account-menu.png"
+  alt="The account menu: account details, Icon size Small/Medium/Large and the Service documentation switch"
+  caption="The account menu carries the console's own preferences: Icon size and the Service documentation switch."
+/>
 
 ## The menu is a short list, not an inventory
 
@@ -31,13 +47,13 @@ page which redirects straight back to All services is worse than no name at all,
 the services Emuplane has not built for are reachable over the wire only. The
 [coverage pages](../reference/index.md) record what each of them answers.
 
-That leaves sixteen entries. Each opens a **resource list** the console reads —
+That leaves eighteen entries. Each opens a **resource list** the console reads —
 buckets, instances, queues, functions, users, repositories, log groups, and so on,
-one *kind* per row. Actions belong to the service that has been built for: S3, IAM,
-ECR, DynamoDB, Lambda, CloudWatch Logs, CloudWatch Metrics and ElastiCache carry their own,
-and every other page stays read-only until its own actions land. S3 Tables and S3 Files are
-children of S3
-with pages of their own. A function opens on its configuration, versions, aliases,
+one *kind* per row. Actions belong to the services that have been built for: S3 and its
+children S3 Tables and S3 Files, IAM, ECR, DynamoDB, Lambda, CloudWatch Logs,
+CloudWatch Metrics and ElastiCache carry their own, and every other page stays
+read-only until its own actions land. S3 Tables and S3 Files open their own S3 pages
+(Table Buckets and File Systems). A function opens on its configuration, versions, aliases,
 triggers, tags and a test event; a log group opens on its streams and a bounded
 window of events.
 
@@ -51,8 +67,8 @@ test before asking for one.
 
 <Figure
   src="/img/services-menu.png"
-  alt="All services: the sixteen entries, each with an official mark"
-  caption="Sixteen entries, grouped by kind. Each one has an official mark and a page behind it; a service the emulator answers but Emuplane has not built for is not offered here."
+  alt="All services: the eighteen entries, each with an official mark, and the compact service documentation switch in the header"
+  caption="Eighteen entries, grouped by kind. Each one has an official mark and a page behind it; a service the emulator answers but Emuplane has not built for is not offered here."
 />
 
 ```mermaid
@@ -70,9 +86,11 @@ flowchart TB
 account itself — Emuplane's own record of its name, contact block and colour, the
 regions it answers, and the **Close account** action. The name defaults to
 *MiniStack Local Account* and is not taken from the sign-up details; the account root
-edits it, the contact fields and the colour in place. Closing suspends the account at
-once and schedules its deletion after `EP_ACCOUNT_CLOSE_DAYS` (60 by default). Access
-keys have their own page, **Security credentials**, in the account menu.
+edits it, the contact fields and the colour in place. The page is a compact two-column
+layout: Account details, Account display settings and AWS Regions on the left; Session,
+Contact information and Sign-up on the right. Closing suspends the account at once and
+schedules its deletion after `EP_ACCOUNT_CLOSE_DAYS` (60 by default). Access keys have
+their own page, **Security credentials**, in the account menu.
 
 **About** is the instance's own page: the Emuplane and backend versions, the API
 version, whether the emulator answers and which version it reports, how many services
@@ -108,7 +126,7 @@ in the list.
 
 ## Built-out service pages
 
-Eight services have purpose-built pages and actions of their own; every other entry in
+Ten services have purpose-built pages and actions of their own; every other entry in
 the menu opens the generic resource list.
 
 | Service | Pages | Guide | Coverage |
@@ -121,6 +139,8 @@ the menu opens the generic resource list.
 | **CloudWatch Logs** | Log groups, streams and events | — | [CloudWatch Logs coverage](../reference/logs-coverage.md) |
 | **CloudWatch Metrics** | Metrics, alarms, composite alarms and dashboards | — | [CloudWatch Metrics coverage](../reference/cloudwatch-metrics-coverage.md) |
 | **ElastiCache** | Caches, Create cache wizard, replication groups, serverless caches, snapshots, subnet and parameter groups, users, user groups, events | — | [ElastiCache coverage](../reference/elasticache-coverage.md) |
+| **S3 Tables** | Table buckets, namespaces and tables | [S3](../guides/s3.md#s3-tables) | [S3 Tables coverage](../reference/s3tables-coverage.md) |
+| **S3 Files** | File systems, mount targets and access points | [S3](../guides/s3.md#s3-files) | [S3 Files coverage](../reference/s3-files-coverage.md) |
 
 ### S3
 
