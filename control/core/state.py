@@ -2455,11 +2455,13 @@ def mask(value: str) -> str:
 
 AUTH_STYLE = """
   :root {
-    --bg: #f3f6fc; --panel: #ffffff; --fg: #0b1b3f; --muted: #5a6b8c;
+    --bg: #f4f7fc; --panel: #ffffff; --fg: #0b1b3f; --muted: #5a6b8c;
     --border: #d7e0f5; --input: #ffffff; --primary: #ff8a1f;
     --primary-hover: #ef700a; --link: #1b4fd8;
     --error-bg: #fdf3f3; --error-border: #e07979; --error-fg: #8b1a1a;
     --ok-bg: #f1f8f3; --ok-border: #7fb98a; --ok-fg: #1d5b2c;
+    --shadow: 0 18px 48px rgba(11, 27, 63, .18);
+    --glow-a: rgba(255, 138, 31, .16); --glow-b: rgba(27, 79, 216, .12);
     color-scheme: light;
   }
   [data-theme="dark"] {
@@ -2468,23 +2470,35 @@ AUTH_STYLE = """
     --primary-hover: #ef700a; --link: #6cb6ff;
     --error-bg: #2a1215; --error-border: #6e2b2b; --error-fg: #ff8f8f;
     --ok-bg: #10241a; --ok-border: #2f6b45; --ok-fg: #7fe0a0;
+    --shadow: 0 18px 48px rgba(0, 4, 12, .6);
+    --glow-a: rgba(255, 138, 31, .10); --glow-b: rgba(124, 192, 255, .10);
     color-scheme: dark;
   }
   * { box-sizing: border-box; }
+  @keyframes auth-rise {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+  }
   body { margin: 0; min-height: 100vh; display: grid; place-items: center;
-         background: var(--bg); color: var(--fg);
-         font: 15px/1.5 "Open Sans", system-ui, -apple-system, sans-serif; }
-  .auth-card { width: 100%; max-width: 25rem; padding: 2.25rem 2rem;
+         padding: 4vh 16px; color: var(--fg);
+         font: 15px/1.5 "Open Sans", system-ui, -apple-system, sans-serif;
+         background:
+           radial-gradient(55rem 38rem at 50% -12%, var(--glow-a), transparent 62%),
+           radial-gradient(46rem 34rem at 88% 18%, var(--glow-b), transparent 60%),
+           var(--bg); }
+  .auth-card { width: 100%; max-width: 27rem; padding: 2.25rem 2rem;
                background: var(--panel); border: 1px solid var(--border);
-               border-radius: 8px;
+               border-radius: 20px; box-shadow: var(--shadow);
+               animation: auth-rise .35s cubic-bezier(.2, .7, .2, 1) both;
                position: relative; }
   .theme { position: absolute; top: .75rem; right: .75rem; display: inline-flex;
-           align-items: center; margin: 0; background: transparent; }
+           align-items: center; margin: 0; background: transparent; z-index: 1; }
   .theme button { display: inline-flex; align-items: center; justify-content: center;
                   width: 34px; height: 34px; padding: 0; border: none;
-                  border-radius: 50%; background: transparent; color: inherit;
+                  border-radius: 10px; background: transparent; color: inherit;
                   cursor: pointer; opacity: .85; }
-  .theme button:hover { opacity: 1; }
+  .theme button:hover { opacity: 1;
+                        background: color-mix(in srgb, var(--fg) 7%, transparent); }
   .theme button span[hidden] { display: none !important; }
   .theme button span { display: inline-flex; align-items: center; }
   .brand { display: flex; align-items: center; justify-content: center; gap: .6rem;
@@ -2492,26 +2506,37 @@ AUTH_STYLE = """
   .brand .logo { height: 3.6rem; width: auto; }
   [data-theme="dark"] .brand .logo { background: #fff; padding: .25rem .5rem;
                                      border-radius: 8px; }
-  h1 { font-size: 1.45rem; text-align: center; margin: 0 0 .4rem; font-weight: 600; }
-  p.sub { text-align: center; color: var(--muted); margin: 0 0 1.6rem; font-size: .9rem; }
+  h1 { font-size: 1.45rem; text-align: center; margin: 0 0 .4rem;
+       font-weight: 600; letter-spacing: -.02em; }
+  p.sub { text-align: center; color: var(--muted); margin: 0 0 1.6rem;
+          font-size: .9rem; }
   .field { margin-bottom: 1rem; }
-  label { display: block; font-size: .85rem; margin: 0 0 .35rem; }
+  label { display: block; font-size: .85rem; font-weight: 600;
+          margin: 0 0 .35rem; }
   label .opt { color: var(--muted); font-weight: normal; }
-  input { width: 100%; padding: .3rem .55rem; border-radius: 6px;
+  input { width: 100%; padding: .55rem .7rem; border-radius: .5rem;
           border: 1px solid var(--border); background: var(--input);
-          color: var(--fg); font: inherit; font-size: .875rem; }
-  input:focus { outline: 2px solid var(--primary); outline-offset: 0;
-                border-color: transparent; }
+          color: var(--fg); font: inherit; font-size: .9rem;
+          transition: border-color .12s ease, box-shadow .12s ease; }
+  input:focus { outline: none; border-color: var(--link);
+                box-shadow: 0 0 0 3px color-mix(in srgb, var(--link) 22%, transparent); }
   input::placeholder { color: var(--muted); opacity: .8; }
-  button { width: 100%; margin-top: 1rem; padding: .65rem; border: 0;
-           border-radius: 8px; background: var(--primary); color: #0b1b3f;
-           font: inherit; font-weight: 700; cursor: pointer; }
+  button { width: 100%; margin-top: 1rem; padding: .65rem .9rem; border: 0;
+           border-radius: .5rem; background: var(--primary); color: #0b1b3f;
+           font: inherit; font-weight: 700; cursor: pointer;
+           transition: background-color .12s ease; }
   button:hover { background: var(--primary-hover); }
-  .brand-mark { display: block; height: 4.5rem; width: auto;
-                margin: 0 auto 1.25rem; }
-  .auth-title { text-align: left; font-size: 1.75rem; line-height: 1.25;
-                margin: 0 0 1.6rem; font-weight: 700; }
-  .hint { color: var(--muted); font-size: .85rem; margin: -.05rem 0 .5rem; }
+  button:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+  .brand-mark { display: block; height: 5rem; width: auto;
+                margin: 0 auto 1.25rem;
+                filter: drop-shadow(0 8px 20px rgba(255, 138, 31, .25)); }
+  .auth-title { text-align: center; font-size: 1.45rem; line-height: 1.3;
+                margin: 0 0 .4rem; font-weight: 600; letter-spacing: -.02em; }
+  .hint { color: var(--muted); font-size: .9rem; line-height: 1.45;
+          margin: 0 0 .6rem; }
+  .secret { display: block; margin: .4rem 0 0; padding: .55rem .7rem;
+            border-radius: .5rem; background: rgba(0, 0, 0, .05);
+            font-size: .8rem; word-break: break-all; }
   .field-error { display: flex; gap: .4rem; align-items: flex-start;
                  margin: .4rem 0 0; color: #d91515; font-size: .85rem; }
   [data-theme="dark"] .field-error { color: #ff8f8f; }
@@ -2519,13 +2544,12 @@ AUTH_STYLE = """
                       background: #d91515; color: #fff; font-size: .7rem;
                       font-weight: 700; display: inline-flex; align-items: center;
                       justify-content: center; }
-  /* The reveal control lives inside the field, the way the console's sign-in
-     pages show it, so the eye lines up with the input it acts on. */
+  /* The password reveal button sits inside the field. */
   .pwd { position: relative; }
   .pwd input { padding-inline-end: 2.1rem; }
   .reveal { position: absolute; top: 50%; inset-inline-end: .3rem;
             transform: translateY(-50%); width: 1.75rem; height: 1.75rem;
-            margin: 0; padding: 0; border: 0; border-radius: 6px;
+            margin: 0; padding: 0; border: 0; border-radius: 8px;
             background: transparent; color: var(--muted); cursor: pointer;
             display: inline-flex; align-items: center; justify-content: center; }
   .reveal:hover { background: transparent; color: var(--fg); }
@@ -2538,25 +2562,25 @@ AUTH_STYLE = """
   .actions .or { flex: 0 0 auto; color: var(--muted); font-size: .72rem;
                  font-weight: 600; letter-spacing: .06em; }
   .secondary { display: flex; align-items: center; justify-content: center;
-               width: 100%; padding: .6rem .75rem; border: 1px solid var(--link);
-               border-radius: 8px; color: var(--link); text-decoration: none;
+               width: 100%; padding: .65rem .9rem; border: 1px solid var(--link);
+               border-radius: .5rem; color: var(--link); text-decoration: none;
                font-weight: 600; text-align: center; line-height: 1.25; }
-  .secondary:hover { background: rgba(9, 114, 211, .08); }
+  .secondary:hover { background: color-mix(in srgb, var(--link) 10%, transparent); }
   .divider { display: flex; align-items: center; gap: .75rem; margin: 1.4rem 0;
              color: var(--muted); font-size: .8rem; }
   .divider::before, .divider::after { content: ""; flex: 1; height: 1px;
                                       background: var(--border); }
   .error { background: var(--error-bg); border: 1px solid var(--error-border);
-           color: var(--error-fg); padding: .6rem .75rem; border-radius: 6px;
+           color: var(--error-fg); padding: .65rem .8rem; border-radius: .5rem;
            font-size: .85rem; margin-bottom: 1rem; }
   .ok { background: var(--ok-bg); border: 1px solid var(--ok-border);
-        color: var(--ok-fg); padding: .6rem .75rem; border-radius: 6px;
+        color: var(--ok-fg); padding: .65rem .8rem; border-radius: .5rem;
         font-size: .85rem; margin-bottom: 1rem; }
   .links { margin-top: 1.4rem; text-align: center; font-size: .85rem;
            color: var(--muted); }
   .links a { color: var(--link); text-decoration: none; }
   .links a:hover { text-decoration: underline; }
-  pre.code { margin: .55rem 0 0; padding: .55rem .7rem; border-radius: 6px;
+  pre.code { margin: .55rem 0 0; padding: .55rem .7rem; border-radius: .5rem;
              background: rgba(0, 0, 0, .06); font-size: .8rem;
              overflow-x: auto; }
   [data-theme="dark"] pre.code { background: rgba(255, 255, 255, .07); }

@@ -560,9 +560,9 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
     def _auth_layout(
         self, title: str, body: str, logo: bool | None = None
     ) -> str:
-        """The shell every server-rendered auth page sits in; `logo` defaults to on for /reset."""
+        """The shell every server-rendered auth page sits in."""
         if logo is None:
-            logo = without_console_prefix(urlsplit(self.path).path) == "/reset"
+            logo = True
         mark = (
             f'<img class="brand-mark" src="{console_path("/emuplane.png")}" alt="Emuplane" '
             'width="72" height="72">'
