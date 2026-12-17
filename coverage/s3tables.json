@@ -99,9 +99,6 @@
     "get-table-metadata-location": [
       "GetTableMetadataLocation"
     ],
-    "update-table-metadata-location": [
-      "UpdateTableMetadataLocation"
-    ],
     "rename-table": [
       "RenameTable"
     ],

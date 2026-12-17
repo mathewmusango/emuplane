@@ -25,7 +25,7 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 *Part of the [coverage map](../coverage/index.md).*
 
 - Operations upstream advertises: **39**
-- Console actions (`/api/exec`, the create page): **39**
+- Console actions (`/api/exec`, the create page): **38**
 - Operations with an emuplane test: **39**
 - Operations blocked on a dependant: **0**
 - Operations shown in the console: **38**
@@ -34,7 +34,7 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 - Operations with no emuplane test: **0**
 - **Coverage journey**: GUI 🟢 Complete (38/38) · CLI 🟢 Complete (39/39)
 
-- Group: **Infrastructure** · operations: **39** · Console actions: **39**
+- Group: **Infrastructure** · operations: **39** · Console actions: **38**
 
 
 
@@ -57,7 +57,7 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 | `GetTable` | get-table | S3 page › Table bucket › Namespaces › Tables › Details | tests/control/test_s3tables_operations.py |
 | `DeleteTable` | delete-table | S3 page › Table bucket › Namespaces › Tables › Delete | tests/control/test_s3tables_operations.py |
 | `GetTableMetadataLocation` | get-table-metadata-location | S3 page › Table bucket › Namespaces › Tables › Details | tests/control/test_s3tables_operations.py |
-| `UpdateTableMetadataLocation` | update-table-metadata-location | the Iceberg REST catalog's commit step; the console reads the metadata location | tests/control/test_s3tables_operations.py |
+| `UpdateTableMetadataLocation` | N/A | the Iceberg REST catalog's commit step; the console reads the metadata location | tests/control/test_s3tables_operations.py |
 | `RenameTable` | rename-table | S3 page › Table bucket › Namespaces › Tables › Rename | tests/control/test_s3tables_operations.py |
 | `GetTableBucketEncryption` | get-table-bucket-encryption | S3 page › Table bucket › Overview | tests/control/test_s3tables_operations.py |
 | `PutTableBucketEncryption` | put-table-bucket-encryption | S3 page › Table bucket › Overview › Edit encryption | tests/control/test_s3tables_operations.py |
