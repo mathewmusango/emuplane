@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import {
   Activity,
@@ -48,7 +48,7 @@ import { useNavCollapsed, useRecent } from '../prefs'
 import { serviceLabel, serviceLongName } from '../serviceLabels'
 import { serviceHref } from '../serviceRoutes'
 import { consoleServices } from '../serviceCatalogue'
-import { consoleUrl } from '../consoleUrl'
+import { consoleBase, consoleRoute, consoleUrl } from '../consoleUrl'
 import { hasServiceIcon } from '../serviceIcons'
 import ServicesMenu from './ServicesMenu'
 
@@ -59,14 +59,14 @@ const accountItems = () => [
 ]
 
 const navItems = () => [
-  { type: 'link', text: 'Home', href: consoleUrl('/') },
+  { type: 'link', text: 'Home', href: '/' },
   { type: 'link', text: 'All services', href: '/services' },
   { type: 'divider' },
   ...accountItems(),
 ]
 
 const NAV_ICONS = {
-  [consoleUrl('/')]: House,
+  '/': House,
   '/services': LayoutGrid,
   '/Account': User,
   '/about': Info,
@@ -122,10 +122,21 @@ const navIcon = (href) => {
   )
 }
 
+// A link the browser follows itself (new tab, middle click) names the console prefix; the router
+// strips it again, so one spelling of a path serves both.
+const withBase = (href) => {
+  if (!href || typeof href !== 'string' || href.startsWith('http') || href === '#') return href
+  const base = consoleBase()
+  return base && (href === base || href.startsWith(`${base}/`)) ? href : consoleUrl(href)
+}
+
 // SideNavigation needs an icon on every link to keep it visible in the collapsed rail.
 const decorateNav = (items) =>
   items.map((item) => {
-    if (item.type === 'link') return item.icon ? item : { ...item, icon: navIcon(item.href) }
+    if (item.type === 'link') {
+      const next = item.icon ? item : { ...item, icon: navIcon(item.href) }
+      return { ...next, href: withBase(item.href) }
+    }
     if (item.items) return { ...item, items: decorateNav(item.items) }
     return item
   })
@@ -179,7 +190,9 @@ const REGION_NAMES = {
   'il-central-1': 'Israel',
 }
 
-export function Shell({ activeHref, breadcrumbs = [], children }) {
+const ShellChromeContext = createContext(null)
+
+function ShellChrome({ activeHref, breadcrumbs = [], children }) {
   const navigate = useNavigate()
   const location = useLocation()
   const { meta, me, account, region, setRegion } = useSession()
@@ -213,7 +226,16 @@ export function Shell({ activeHref, breadcrumbs = [], children }) {
       window.location.assign(href)
       return
     }
-    navigate(href)
+    navigate(consoleRoute(href))
+  }
+
+  // Cloudscape's follow events are cancelable: prevent the anchor's own, full-page navigation
+  // and let the router change the page inside the mounted shell.
+  const follow = (event) => {
+    const href = event.detail?.href
+    if (!href || href.startsWith('http') || href === '#') return
+    event.preventDefault()
+    go(href)
   }
 
   // On `/<service>/home` the sidebar is the service's own; S3 hangs more pages off that nav (create, bucket types, files tabs).
@@ -244,33 +266,7 @@ export function Shell({ activeHref, breadcrumbs = [], children }) {
       return activeHref || serviceBase
     }
     if (serviceHome === 'elasticache') {
-      return [
-        {
-          type: 'section',
-          text: 'Caches',
-          items: [
-            { type: 'link', text: 'Caches', href: '/elasticache/home' },
-            { type: 'link', text: 'Serverless caches', href: '/elasticache/serverless' },
-            { type: 'link', text: 'Replication groups', href: '/elasticache/replication-groups' },
-          ],
-        },
-        {
-          type: 'section',
-          text: 'Snapshots and management',
-          items: [
-            { type: 'link', text: 'Snapshots', href: '/elasticache/snapshots' },
-            { type: 'link', text: 'Subnet groups', href: '/elasticache/subnet-groups' },
-            { type: 'link', text: 'Parameter groups', href: '/elasticache/parameter-groups' },
-            { type: 'link', text: 'Users', href: '/elasticache/users' },
-            { type: 'link', text: 'User groups', href: '/elasticache/user-groups' },
-            { type: 'link', text: 'Events', href: '/elasticache/events' },
-          ],
-        },
-        { type: 'divider' },
-        { type: 'link', text: 'All services', href: '/services' },
-        { type: 'divider' },
-        ...accountItems(),
-      ]
+      return activeHref || location.pathname
     }
     if (serviceHome === 'ecr') {
       return location.pathname === '/ecr/registry' ? '/ecr/registry' : serviceBase
@@ -432,6 +428,35 @@ export function Shell({ activeHref, breadcrumbs = [], children }) {
         ...accountItems(),
       ]
     }
+    if (serviceHome === 'elasticache') {
+      return [
+        {
+          type: 'section',
+          text: 'Caches',
+          items: [
+            { type: 'link', text: 'Caches', href: '/elasticache/home' },
+            { type: 'link', text: 'Serverless caches', href: '/elasticache/serverless' },
+            { type: 'link', text: 'Replication groups', href: '/elasticache/replication-groups' },
+          ],
+        },
+        {
+          type: 'section',
+          text: 'Snapshots and management',
+          items: [
+            { type: 'link', text: 'Snapshots', href: '/elasticache/snapshots' },
+            { type: 'link', text: 'Subnet groups', href: '/elasticache/subnet-groups' },
+            { type: 'link', text: 'Parameter groups', href: '/elasticache/parameter-groups' },
+            { type: 'link', text: 'Users', href: '/elasticache/users' },
+            { type: 'link', text: 'User groups', href: '/elasticache/user-groups' },
+            { type: 'link', text: 'Events', href: '/elasticache/events' },
+          ],
+        },
+        { type: 'divider' },
+        { type: 'link', text: 'All services', href: '/services' },
+        { type: 'divider' },
+        ...accountItems(),
+      ]
+    }
     return [
       { type: 'link', text: resourceNavLabel, href: serviceBase },
       { type: 'divider' },
@@ -557,26 +582,23 @@ export function Shell({ activeHref, breadcrumbs = [], children }) {
                       serviceHome === 'iam'
                         ? 'Identity and Access Management (IAM)'
                         : serviceLongName(serviceHome),
-                    href: serviceBase,
+                    href: withBase(serviceBase),
                   }
                 : undefined
             }
-            activeHref={navActiveHref}
+            activeHref={navActiveHref ? withBase(navActiveHref) : undefined}
             items={decorateNav(serviceHome ? serviceNav() : navItems())}
-            onFollow={({ detail }) => {
-              if (detail.href.startsWith('http') || detail.href === '#') return
-              go(detail.href)
-            }}
+            onFollow={follow}
           />
         }
         breadcrumbs={
           <BreadcrumbGroup
             ariaLabel="Breadcrumb group"
-            items={[{ text: 'Home', href: consoleUrl('/') }, ...breadcrumbs]}
-            onFollow={({ detail }) => {
-              if (detail.href.startsWith('http')) return
-              go(detail.href)
-            }}
+            items={[{ text: 'Home', href: consoleUrl('/') }, ...breadcrumbs].map((item) => ({
+              ...item,
+              href: withBase(item.href),
+            }))}
+            onFollow={follow}
           />
         }
         content={
@@ -589,5 +611,42 @@ export function Shell({ activeHref, breadcrumbs = [], children }) {
       />
       </div>
     </>
+  )
+}
+
+// One persistent shell for the routed pages: the chrome stays mounted while the page content changes.
+export function ShellHost({ children }) {
+  const location = useLocation()
+  const [chrome, setChrome] = useState({ activeHref: undefined, breadcrumbs: [] })
+  const update = useCallback((next) => {
+    setChrome((current) =>
+      current.activeHref === next.activeHref &&
+      JSON.stringify(current.breadcrumbs) === JSON.stringify(next.breadcrumbs)
+        ? current
+        : { activeHref: next.activeHref, breadcrumbs: next.breadcrumbs },
+    )
+  }, [])
+  if (location.pathname === '/login' || location.pathname === '/signin') {
+    return <>{children}</>
+  }
+  return (
+    <ShellChromeContext.Provider value={update}>
+      <ShellChrome activeHref={chrome.activeHref} breadcrumbs={chrome.breadcrumbs}>
+        {children}
+      </ShellChrome>
+    </ShellChromeContext.Provider>
+  )
+}
+
+export function Shell({ activeHref, breadcrumbs = [], children }) {
+  const update = useContext(ShellChromeContext)
+  useLayoutEffect(() => {
+    if (update) update({ activeHref, breadcrumbs })
+  }, [update, activeHref, breadcrumbs])
+  if (update) return <>{children}</>
+  return (
+    <ShellChrome activeHref={activeHref} breadcrumbs={breadcrumbs}>
+      {children}
+    </ShellChrome>
   )
 }
