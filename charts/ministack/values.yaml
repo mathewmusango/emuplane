@@ -130,6 +130,7 @@ ministack:
     storageClass: ""
     # storageClass: standard
     # `Retain` keeps the PV, the disk, when its PVC is deleted; `Delete` wipes it.
+    # Applies to the chart-created class; an existing class keeps its own policy.
     reclaimPolicy: Retain
     createStorageClass: false
     # Provisioner the created class uses; required when `createStorageClass` is true.
