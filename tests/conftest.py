@@ -196,6 +196,15 @@ def s3_endpoint(emulator):
             r"Credential=([^/]+)/\d{8}/([^/]+)/([^/]+)/aws4_request", auth
         )
         service = match.group(3) if match else "s3"
+        if not match:
+            # An unsigned web-identity call names its STS action in the body or target, as the emulator routes it.
+            target = headers.get("x-amz-target", "")
+            if target.startswith("AWSSecurityTokenServiceV20110615."):
+                service = "sts"
+            elif "application/x-www-form-urlencoded" in headers.get("content-type", "") and body:
+                action = (parse_qs(body.decode("utf-8", "replace")).get("Action") or [""])[0]
+                if action in ("AssumeRoleWithWebIdentity", "AssumeRoleWithSAML"):
+                    service = "sts"
         # The scoped stores cannot resolve a record before the request's tenancy is
         # pinned, and DocumentDB claims a request by reading one.
         from ministack.core.responses import (

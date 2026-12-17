@@ -30,6 +30,34 @@ def field(text: str, tag: str) -> str:
     return match.group(1)
 
 
+def unsigned(endpoint, action: str, **params):
+    """An unsigned STS query call, as a web-identity client sends it."""
+    body = urlencode({"Action": action, "Version": VERSION, **params}).encode()
+    headers = {
+        "Host": endpoint,
+        "Content-Type": "application/x-www-form-urlencoded",
+        "Content-Length": str(len(body)),
+    }
+    host, port = endpoint.split(":")
+    connection = http.client.HTTPConnection(host, int(port), timeout=15)
+    try:
+        connection.request("POST", "/", body=body, headers=headers)
+        response = connection.getresponse()
+        return response.status, response.read().decode(errors="replace")
+    finally:
+        connection.close()
+
+
+def gateway_call(endpoint, action: str, key: str, secret: str, token: str = "", **params):
+    """A signed STS query call through the gateway, with an optional session token."""
+    body = urlencode({"Action": action, "Version": VERSION, **params})
+    headers = {"Content-Type": "application/x-www-form-urlencoded"}
+    if token:
+        headers["x-amz-security-token"] = token
+    url = endpoint if "://" in endpoint else f"http://{endpoint}"
+    return signed.request(url, "sts", key, REGION, "POST", "/", body, headers, secret=secret)
+
+
 def expires_in(text: str) -> float:
     stamp = datetime.strptime(field(text, "Expiration"), "%Y-%m-%dT%H:%M:%SZ")
     return (stamp.replace(tzinfo=timezone.utc) - datetime.now(timezone.utc)).total_seconds()
@@ -173,6 +201,92 @@ def test_the_gateway_forwards_sts_for_the_signed_key(gateway):
 
     assert status == 200, text
     assert f"<Account>{ACCOUNT}</Account>" in text
+
+
+def test_the_gateway_accepts_an_unsigned_web_identity_call(gateway, monkeypatch):
+    """AWS sends AssumeRoleWithWebIdentity unsigned: the token is the credential, not a signature."""
+    monkeypatch.setenv("EP_GATEWAY_AUTH", "on")
+
+    status, text = unsigned(
+        gateway,
+        "AssumeRoleWithWebIdentity",
+        RoleArn=ROLE_ARN,
+        RoleSessionName="web-session",
+        WebIdentityToken="header.payload.signature",
+    )
+
+    assert status == 200, text
+    assert field(text, "AccessKeyId").startswith("ASIA")
+    assert field(text, "Arn").endswith(":assumed-role/sts-test-role/web-session")
+
+
+def test_session_credentials_from_a_web_identity_call_are_accepted(gateway, monkeypatch):
+    """The returned ASIA key must verify at the gateway on its next request, not fail as unknown."""
+    monkeypatch.setenv("EP_GATEWAY_AUTH", "on")
+    status, text = unsigned(
+        gateway,
+        "AssumeRoleWithWebIdentity",
+        RoleArn=ROLE_ARN,
+        RoleSessionName="web-session",
+        WebIdentityToken="header.payload.signature",
+    )
+    assert status == 200, text
+
+    status, who = gateway_call(
+        gateway,
+        "GetCallerIdentity",
+        field(text, "AccessKeyId"),
+        field(text, "SecretAccessKey"),
+        token=field(text, "SessionToken"),
+    )
+
+    assert status == 200, who
+    assert f"<Account>{ACCOUNT}</Account>" in who
+
+
+def test_session_credentials_from_get_session_token_are_accepted(control, gateway, monkeypatch):
+    """A signed STS call's temporary credentials work through the gateway as they do at the emulator."""
+    monkeypatch.setenv("EP_GATEWAY_AUTH", "on")
+    monkeypatch.setenv("EP_API_TOKEN", "test-token")
+    key, secret = control.ACCOUNTS.control_key(ACCOUNT)
+
+    status, text = gateway_call(
+        gateway, "GetSessionToken", key, secret, DurationSeconds="900"
+    )
+    assert status == 200, text
+
+    status, who = gateway_call(
+        gateway,
+        "GetCallerIdentity",
+        field(text, "AccessKeyId"),
+        field(text, "SecretAccessKey"),
+        token=field(text, "SessionToken"),
+    )
+
+    assert status == 200, who
+    assert f"<Account>{ACCOUNT}</Account>" in who
+
+
+def test_a_session_key_without_its_token_is_refused(gateway, monkeypatch):
+    monkeypatch.setenv("EP_GATEWAY_AUTH", "on")
+    status, text = unsigned(
+        gateway,
+        "AssumeRoleWithWebIdentity",
+        RoleArn=ROLE_ARN,
+        RoleSessionName="web-session",
+        WebIdentityToken="header.payload.signature",
+    )
+    assert status == 200, text
+
+    status, refused = gateway_call(
+        gateway,
+        "GetCallerIdentity",
+        field(text, "AccessKeyId"),
+        field(text, "SecretAccessKey"),
+    )
+
+    assert status == 403, refused
+    assert "InvalidAccessKeyId" in refused
 
 
 def test_get_access_key_info_validates_the_key_id(endpoint):

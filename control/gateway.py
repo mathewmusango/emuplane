@@ -23,6 +23,118 @@ MAX_PRESIGN_SECONDS = 7 * 24 * 60 * 60
 _REFRESH_LOCK = threading.Lock()
 _LAST_REFRESH = 0.0
 
+# STS actions AWS serves without credentials: the web-identity token is the proof, not a signature.
+PUBLIC_STS_ACTIONS = frozenset({"AssumeRoleWithWebIdentity", "AssumeRoleWithSAML"})
+STS_JSON_PREFIX = "AWSSecurityTokenServiceV20110615."
+# Temporary credentials the emulator handed out through this gateway, so their next request verifies here.
+STS_SESSIONS: dict[str, dict] = {}
+STS_SESSIONS_LOCK = threading.Lock()
+
+
+def _sts_action(method: str, headers: dict, path: str, body: bytes) -> str:
+    """The STS action a query- or JSON-protocol request names, or '' when it names none."""
+    target = (headers.get("X-Amz-Target") or "").strip()
+    if target.startswith(STS_JSON_PREFIX):
+        return target[len(STS_JSON_PREFIX):].strip()
+    query = urlsplit(path).query
+    if query:
+        action = (parse_qs(query, keep_blank_values=True).get("Action") or [""])[0].strip()
+        if action:
+            return action
+    content_type = (headers.get("Content-Type") or "").lower()
+    if method == "POST" and body and "application/x-www-form-urlencoded" in content_type:
+        params = parse_qs(body.decode("utf-8", "replace"), keep_blank_values=True)
+        return (params.get("Action") or [""])[0].strip()
+    return ""
+
+
+def _session_expiry(value) -> float:
+    """An STS Expiration as epoch seconds, from its ISO string or JSON number."""
+    if value in (None, ""):
+        return 0.0
+    if isinstance(value, (int, float)):
+        return float(value)
+    text = str(value).strip()
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    try:
+        stamp = datetime.fromisoformat(text)
+    except ValueError:
+        return 0.0
+    if stamp.tzinfo is None:
+        stamp = stamp.replace(tzinfo=timezone.utc)
+    return stamp.timestamp()
+
+
+def _sts_credentials(payload: bytes) -> dict:
+    """The credentials an STS success response handed out, parsed from its JSON or XML shape."""
+    if not payload:
+        return {}
+    text = payload.decode("utf-8", "replace")
+    fields: dict = {}
+    try:
+        document = json.loads(text)
+    except ValueError:
+        document = None
+    if isinstance(document, dict):
+        credentials = document.get("Credentials") or {}
+        assumption = document.get("AssumedRoleUser") or {}
+        federation = document.get("FederatedUser") or {}
+        if isinstance(credentials, dict):
+            fields = {
+                "key": credentials.get("AccessKeyId") or "",
+                "secret": credentials.get("SecretAccessKey") or "",
+                "token": credentials.get("SessionToken") or "",
+                "expires": _session_expiry(credentials.get("Expiration")),
+                "arn": (
+                    (assumption.get("Arn") if isinstance(assumption, dict) else "")
+                    or (federation.get("Arn") if isinstance(federation, dict) else "")
+                    or ""
+                ),
+            }
+    if not fields.get("key"):
+        def tag(name: str) -> str:
+            match = re.search(rf"<{name}>([^<]+)</{name}>", text)
+            return match.group(1) if match else ""
+        fields = {
+            "key": tag("AccessKeyId"),
+            "secret": tag("SecretAccessKey"),
+            "token": tag("SessionToken"),
+            "expires": _session_expiry(tag("Expiration")),
+            "arn": "",
+        }
+        match = re.search(r"arn:aws:sts::\d{12}:[^<\s\"]+", text)
+        if match:
+            fields["arn"] = match.group(0)
+    if not fields.get("key") or not fields.get("secret") or not fields.get("token"):
+        return {}
+    return fields
+
+
+def _session_identity(arn: str, account: str, user: str, role: str) -> tuple[str, str, str]:
+    """Who a session credential acts as: the STS ARN's account, role or federated name, else its caller."""
+    match = re.match(r"^arn:aws:sts::(\d{12}):(assumed-role|federated-user)/(.+)$", arn or "")
+    if not match:
+        return account, user, role
+    found_account, kind, resource = match.groups()
+    if kind == "federated-user":
+        return found_account, resource, "federated"
+    name = resource.split("/", 1)[0]
+    return found_account, name or user, "assumed-role"
+
+
+def _session_for(key: str) -> dict:
+    """The temporary credential this process handed out, unless it has expired."""
+    with STS_SESSIONS_LOCK:
+        record = STS_SESSIONS.get(key)
+        if not record:
+            return {}
+        expires = record.get("expires") or 0.0
+        if expires and time.time() > expires:
+            STS_SESSIONS.pop(key, None)
+            return {}
+        return dict(record)
+
 
 def _local_tag(tag: str) -> str:
     return tag.rsplit("}", 1)[-1]
@@ -207,6 +319,8 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
                 f"unreachable: {exc}",
             )
             return
+        if self._traffic_service == "sts":
+            self._remember_session(status, payload)
         if 200 <= status < 300 and service and service != "s3" and account:
             name = owner_name(self._operation_params(body))
             if name:
@@ -215,6 +329,38 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
         if 200 <= status < 300 and getattr(self, "_traffic_service", "") == "cloudfront":
             payload = strip_empty_rhp_blocks(payload)
         self._send(status, headers, payload)
+
+    def _remember_session(self, status: int, payload: bytes) -> None:
+        """Keep a temporary credential the emulator hands out, so its next signature verifies here."""
+        if not gateway_auth_enabled() or not 200 <= status < 300:
+            return
+        fields = _sts_credentials(payload)
+        if not fields:
+            return
+        account, user, role = _session_identity(
+            fields.get("arn", ""),
+            self._verified_account,
+            self._verified_user or "root",
+            self._verified_role or "root",
+        )
+        if not account:
+            return
+        record = {
+            "account": account,
+            "secret": fields["secret"],
+            "control": False,
+            "user": user or "root",
+            "role": role or "root",
+            "token": fields.get("token", ""),
+            "expires": fields.get("expires", 0.0),
+            "session": True,
+        }
+        with STS_SESSIONS_LOCK:
+            now = time.time()
+            for key in [k for k, value in STS_SESSIONS.items()
+                        if value.get("expires") and now > value["expires"]]:
+                STS_SESSIONS.pop(key, None)
+            STS_SESSIONS[fields["key"]] = record
 
     def _operation_params(self, body: bytes) -> dict:
         """The request's own parameters, for the owner audit: a JSON body or a query form."""
@@ -352,6 +498,7 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
         self._verified_user = ""
         self._verified_role = ""
         self._control_key = False
+        self._sts_action = ""
         self._traffic_service = ""
         self._traffic_account = ""
         self._traffic_region = ""
@@ -435,6 +582,8 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
         if not record:
             _reload_accounts_once()
             record = ACCOUNTS.credential_for_key(cred["key"])
+        if not record:
+            record = _session_for(cred["key"])
         if not record or not record.get("secret"):
             return (
                 False,
@@ -444,6 +593,33 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
             )
         split = urlsplit(self.path)
         params = dict(parse_qsl(split.query, keep_blank_values=True))
+        if record.get("session"):
+            if cred["presigned"]:
+                supplied = params.get("X-Amz-Security-Token", "")
+            else:
+                supplied = headers.get("x-amz-security-token", "")
+            if not supplied:
+                return (
+                    False,
+                    "InvalidAccessKeyId",
+                    f"the access key {cred['key']} is not known here",
+                    {},
+                )
+            if record.get("token") and not hmac.compare_digest(record["token"], supplied):
+                return (
+                    False,
+                    "InvalidToken",
+                    "The security token included in the request is invalid",
+                    {},
+                )
+            expires = record.get("expires") or 0.0
+            if expires and time.time() > expires:
+                return (
+                    False,
+                    "ExpiredToken",
+                    "The security token included in the request is expired",
+                    {},
+                )
         stamp = (headers.get("x-amz-date") or "").strip()
         if not stamp:
             stamp = params.get("X-Amz-Date", "")
@@ -551,21 +727,26 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
             self.path = registry_path
             self._dispatch_registry(body)
             return
+        self._sts_action = _sts_action(self.command, self.headers, self.path, body)
         if gateway_auth_enabled():
             ok, code, message, record = self._verify(body)
             if not ok:
-                self._error(403, code, message)
-                return
-            self._verified_account = record["account"]
-            self._verified_region = record.get("region", "")
-            self._verified_service = record.get("service", "")
-            self._verified_user = record.get("user", "")
-            self._verified_role = record.get("role", "")
-            self._control_key = bool(record.get("control"))
+                if code != "AccessDenied" or self._sts_action not in PUBLIC_STS_ACTIONS:
+                    self._error(403, code, message)
+                    return
+            else:
+                self._verified_account = record["account"]
+                self._verified_region = record.get("region", "")
+                self._verified_service = record.get("service", "")
+                self._verified_user = record.get("user", "")
+                self._verified_role = record.get("role", "")
+                self._control_key = bool(record.get("control"))
         # Verify first: a client signs the public path, then the gateway forwards the stripped one.
         if prefix:
             self.path = strip_path_prefix(self.path, prefix)
         region, service = detect_region_service(self.headers, urlsplit(self.path).query)
+        if self._sts_action in PUBLIC_STS_ACTIONS:
+            service = "sts"
         account = request_account(self.headers, urlsplit(self.path).query)
         if self._verified_account:
             account = self._verified_account
