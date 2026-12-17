@@ -178,6 +178,7 @@ cluster or a node without AppArmor. `global.hostUsers` defaults to `false`; set 
 | `bootstrap.serviceAccount.annotations` | `{}` |
 | `exposure.type` | `"none"` |
 | `exposure.host` | `""` |
+| `exposure.wildcard` | `true` |
 | `exposure.console.pathPrefix` | `"/console"` |
 | `exposure.gateway.create` | `false` |
 | `exposure.gateway.name` | `""` |
@@ -269,6 +270,7 @@ cluster or a node without AppArmor. `global.hostUsers` defaults to `false`; set 
 | `ministack.dind.resources.limits.memory` | `"2Gi"` |
 | `exposure.type` | `"none"` |
 | `exposure.host` | `""` |
+| `exposure.wildcard` | `true` |
 | `exposure.pathPrefix` | `""` |
 | `exposure.annotations` | `{}` |
 | `exposure.externalTrafficPolicy` | `"Cluster"` |

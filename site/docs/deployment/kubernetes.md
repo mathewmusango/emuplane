@@ -410,7 +410,9 @@ A cross-namespace reference gets a generated Cilium/Gateway API `ReferenceGrant`
 A Secret naming only the bare host fails hostname verification before the request is
 routed — the client's `404` never reaches the gateway. Issue the certificate with a
 wildcard SAN (`*.<host>`, e.g. cert-manager DNS-01). Terraform needs no change: its
-`endpoint` stays the bare host, and the account label is added by the SDK.
+`endpoint` stays the bare host, and the account label is added by the SDK. The wildcard
+route is `exposure.wildcard: true` by default; set it `false` when DNS or the certificate
+covers only the bare host.
 
 `exposure.gateway.create` is **false** by default. Set `create: true` to provision the
 Gateway and routes, or set `parentRefs` to attach the routes to a Gateway you already run

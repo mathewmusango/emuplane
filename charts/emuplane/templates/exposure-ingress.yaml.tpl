@@ -28,7 +28,9 @@ spec:
   tls:
     - hosts:
         - {{ $host | quote }}
+{{- if .Values.exposure.wildcard }}
         - {{ printf "*.%s" $host | quote }}
+{{- end }}
       secretName: {{ include "emuplane.tls.secretName" . }}
 {{- end }}
   rules:
@@ -57,6 +59,7 @@ spec:
                 name: {{ include "emuplane.gatewayService" . }}
                 port:
                   number: 4571
+{{- if .Values.exposure.wildcard }}
     # S3 Control names the account as a hostname prefix; only the gateway answers it.
     - host: {{ printf "*.%s" $host | quote }}
       http:
@@ -68,4 +71,5 @@ spec:
                 name: {{ include "emuplane.gatewayService" . }}
                 port:
                   number: 4571
+{{- end }}
 {{- end }}
