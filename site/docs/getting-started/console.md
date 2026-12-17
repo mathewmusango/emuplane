@@ -76,8 +76,8 @@ flowchart TB
   nav["Navigation"] --> svc["Service page"]
   svc --> browse["Resource list: what the emulator holds"]
   svc --> actions["The service's own actions, once its page is built"]
-  browse --> reader["signed read, as the account root"]
-  actions --> exec["the AWS call, as the account root"]
+  browse --> reader["signed read, as the signed-in principal"]
+  actions --> exec["the AWS call, as the signed-in principal"]
 ```
 
 ## Account and About
