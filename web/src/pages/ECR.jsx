@@ -1,5 +1,5 @@
 // Amazon ECR, laid out as its console is: Repositories, Create repository, a repository's own tabs, and the registry.
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import Alert from '@cloudscape-design/components/alert'
 import Box from '@cloudscape-design/components/box'
@@ -27,8 +27,16 @@ import { api } from '../api'
 import { copyText } from '../clipboard'
 import { consoleUrl } from '../consoleUrl'
 import ConsoleTable from '../components/ConsoleTable'
+import { PolicyEditor, PolicyStatements } from '../components/PolicyEditor'
+import {
+  ResourceArnPicker,
+  roleOptions,
+  secretOptions,
+  useBrowseRows,
+} from '../components/ResourcePicker'
 import { Shell } from '../components/Shell'
 import { useSession } from '../context'
+import { policyStatements } from '../policy'
 
 
 // The registry is served by the gateway, so a client's address is the gateway's own host and
@@ -840,21 +848,7 @@ function PermissionsTab({ name }) {
     load()
   }, [load])
 
-  const statements = useMemo(() => {
-    try {
-      const document = JSON.parse(policy || '{}')
-      const list = Array.isArray(document.Statement) ? document.Statement : [document.Statement].filter(Boolean)
-      return list.map((statement, index) => ({
-        id: statement.Sid || `statement-${index + 1}`,
-        effect: statement.Effect || '\u2014',
-        principal: typeof statement.Principal === 'string' ? statement.Principal : JSON.stringify(statement.Principal || {}),
-        action: Array.isArray(statement.Action) ? statement.Action.join(', ') : statement.Action || '\u2014',
-        condition: statement.Condition ? JSON.stringify(statement.Condition) : '\u2014',
-      }))
-    } catch {
-      return []
-    }
-  }, [policy])
+  const statements = policyStatements(policy)
 
   const save = async () => {
     try {
@@ -886,18 +880,9 @@ function PermissionsTab({ name }) {
     <SpaceBetween size="l">
       {flash.length > 0 && <Flashbar items={flash} />}
       {error && <Alert type="error" header="Could not read the permissions policy">{error}</Alert>}
-      <ConsoleTable
-        tableId="ecr-permissions"
-        items={statements}
+      <PolicyStatements
+        statements={statements}
         loading={loading}
-        preferencesTitle="Statement preferences"
-        columnDefinitions={[
-          { id: 'id', header: 'Statement id', alwaysVisible: true, sortingValue: (item) => item.id, cell: (item) => <span className="mono">{item.id}</span> },
-          { id: 'effect', header: 'Effect', width: 120, cell: (item) => item.effect },
-          { id: 'principal', header: 'Principal', sortingValue: (item) => item.principal, cell: (item) => <span className="mono">{item.principal}</span> },
-          { id: 'action', header: 'Action', cell: (item) => item.action },
-          { id: 'condition', header: 'Condition', cell: (item) => item.condition },
-        ]}
         header={
           <Header
             variant="h2"
@@ -936,14 +921,13 @@ function PermissionsTab({ name }) {
           </Box>
         }
       >
-        <SpaceBetween size="s">
-          <Alert type="warning">
-            A policy that is not JSON is refused by the emulator; nothing here validates it for you.
-          </Alert>
-          <FormField label="Policy (JSON)">
-            <Textarea value={draft} onChange={({ detail }) => setDraft(detail.value)} rows={12} />
-          </FormField>
-        </SpaceBetween>
+        <PolicyEditor
+          value={draft}
+          onChange={setDraft}
+          label="Policy (JSON)"
+          rows={12}
+          mode="resource"
+        />
       </Modal>
 
       <Modal
@@ -1679,9 +1663,13 @@ function RegistryPolicyPanel() {
           <Box color="text-body-secondary">Reading the registry policy…</Box>
         ) : (
           <>
-            <FormField label="Registry policy">
-              <Textarea value={text} onChange={({ detail }) => setText(detail.value)} rows={10} placeholder='{"Version": "2012-10-17", "Statement": []}' />
-            </FormField>
+            <PolicyEditor
+              value={text}
+              onChange={setText}
+              label="Registry policy"
+              rows={10}
+              mode="resource"
+            />
             <SpaceBetween direction="horizontal" size="xs">
               <Button variant="primary" loading={busy} disabled={!text.trim()} onClick={save}>Save policy</Button>
               <Button loading={busy} disabled={!text.trim()} onClick={remove}>Delete policy</Button>
@@ -1705,6 +1693,10 @@ function PullThroughCachePanel() {
   const [credentialArn, setCredentialArn] = useState('')
   const [roleArn, setRoleArn] = useState('')
   const [busy, setBusy] = useState(false)
+  const secretRows = useBrowseRows('secretsmanager', region)
+  const roleRows = useBrowseRows('iam', region)
+  const secrets = secretOptions(secretRows)
+  const roles = roleOptions(roleRows)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -1846,12 +1838,22 @@ function PullThroughCachePanel() {
               <Input value={url} onChange={({ detail }) => setUrl(detail.value)} placeholder="registry-1.docker.io" />
             </FormField>
           )}
-          <FormField label="Credential ARN">
-            <Input value={credentialArn} onChange={({ detail }) => setCredentialArn(detail.value)} />
-          </FormField>
-          <FormField label="Custom role ARN">
-            <Input value={roleArn} onChange={({ detail }) => setRoleArn(detail.value)} />
-          </FormField>
+          <ResourceArnPicker
+            label="Credential ARN"
+            value={credentialArn}
+            onChange={setCredentialArn}
+            options={secrets}
+            placeholder="Choose a secret"
+            description="Optional Secrets Manager secret ARN for the upstream registry."
+          />
+          <ResourceArnPicker
+            label="Custom role ARN"
+            value={roleArn}
+            onChange={setRoleArn}
+            options={roles}
+            placeholder="Choose a role"
+            description="Optional IAM role ARN that ECR assumes to reach the upstream registry."
+          />
         </SpaceBetween>
       </Modal>
     </SpaceBetween>

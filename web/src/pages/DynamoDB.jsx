@@ -30,6 +30,8 @@ import { useCollection } from '@cloudscape-design/collection-hooks'
 import { api } from '../api'
 import { copyText } from '../clipboard'
 import ConsoleTable from '../components/ConsoleTable'
+import { PolicyEditor } from '../components/PolicyEditor'
+import { ResourceArnPicker, streamOptions, useBrowseRows } from '../components/ResourcePicker'
 import { Shell } from '../components/Shell'
 import { useSession } from '../context'
 
@@ -1359,16 +1361,14 @@ export function DynamoDBCreate() {
                   </Container>
 
                   <Container header={<Header variant="h2">Resource-based policy</Header>}>
-                    <FormField
+                    <PolicyEditor
+                      value={policy}
+                      onChange={setPolicy}
                       label="Resource-based policy JSON"
                       constraintText="Optional. The policy helps manage access to this table."
-                    >
-                      <Textarea
-                        value={policy}
-                        onChange={({ detail }) => setPolicy(detail.value)}
-                        rows={6}
-                      />
-                    </FormField>
+                      rows={6}
+                      mode="resource"
+                    />
                   </Container>
 
                   <Container header={<Header variant="h2">Tags</Header>}>
@@ -2933,6 +2933,8 @@ function ExportsAndStreams({ table, account, region, exec, addFlash, reload }) {
   const [precision, setPrecision] = useState(PRECISIONS[0])
   const [streamView, setStreamView] = useState(STREAM_VIEWS[3])
   const [busy, setBusy] = useState(false)
+  const streamRows = useBrowseRows('kinesis', region)
+  const streams = useMemo(() => streamOptions(streamRows), [streamRows])
 
   const load = useCallback(async () => {
     const [exported, listing] = await Promise.all([
@@ -2948,6 +2950,10 @@ function ExportsAndStreams({ table, account, region, exec, addFlash, reload }) {
     // The table is the page's subject; the export form is not a dependency.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [table])
+
+  useEffect(() => {
+    if (!streamArn && streams.length) setStreamArn(streams[0].value)
+  }, [streams, streamArn])
 
   if (!table) return <Container>Reading the table…</Container>
 
@@ -3037,6 +3043,7 @@ function ExportsAndStreams({ table, account, region, exec, addFlash, reload }) {
                 options={bucketNames.map((name) => ({ label: name, value: name }))}
                 placeholder="Choose a bucket (e.g. my-export-bucket)"
                 filteringType="auto"
+                filteringAriaLabel="Filter S3 buckets"
                 empty="No S3 buckets in this account"
               />
             </FormField>
@@ -3138,9 +3145,14 @@ function ExportsAndStreams({ table, account, region, exec, addFlash, reload }) {
 
       <Container header={<Header variant="h2">Kinesis streaming destinations</Header>}>
         <SpaceBetween size="m">
-          <FormField label="Kinesis stream ARN" constraintText="Required">
-            <Input value={streamArn} onChange={({ detail }) => setStreamArn(detail.value)} />
-          </FormField>
+          <ResourceArnPicker
+            label="Kinesis stream ARN"
+            value={streamArn}
+            onChange={setStreamArn}
+            options={streams}
+            placeholder="Choose a stream"
+            constraintText="Required"
+          />
           <FormField label="Approximate creation date time precision">
             <Select
               selectedOption={precision}
@@ -3268,13 +3280,13 @@ function Permissions({ table, exec, addFlash }) {
             Revision ID: <span className="mono">{revision}</span>
           </Box>
         )}
-        <FormField label="Resource-based policy">
-          <Textarea
-            value={policy}
-            onChange={({ detail }) => setPolicy(detail.value)}
-            rows={12}
-          />
-        </FormField>
+        <PolicyEditor
+          value={policy}
+          onChange={setPolicy}
+          label="Resource-based policy"
+          rows={12}
+          mode="resource"
+        />
         <SpaceBetween direction="horizontal" size="xs">
           <Button variant="primary" loading={busy} onClick={save}>
             Save policy
@@ -4617,6 +4629,7 @@ export function DynamoDBBackups() {
                 options={tables.map((row) => ({ label: row.name, value: row.name }))}
                 placeholder="Choose a table"
                 filteringType="auto"
+                filteringAriaLabel="Filter tables"
                 empty="No tables in this account and Region"
               />
             </FormField>
@@ -4719,6 +4732,7 @@ export function DynamoDBBackups() {
                 options={tables.map((row) => ({ label: row.name, value: row.name }))}
                 placeholder="Choose a table"
                 filteringType="auto"
+                filteringAriaLabel="Filter tables"
                 empty="No tables in this account and Region"
               />
             </FormField>
@@ -4917,6 +4931,7 @@ export function DynamoDBExports() {
                 options={tables.map((row) => ({ label: row.name, value: row.name }))}
                 placeholder="Choose a table"
                 filteringType="auto"
+                filteringAriaLabel="Filter tables"
                 empty="No tables in this account and Region"
               />
             </FormField>
@@ -4927,6 +4942,7 @@ export function DynamoDBExports() {
                 options={bucketNames.map((name) => ({ label: name, value: name }))}
                 placeholder="Choose a bucket (e.g. my-export-bucket)"
                 filteringType="auto"
+                filteringAriaLabel="Filter S3 buckets"
                 empty="No S3 buckets in this account"
               />
             </FormField>
@@ -5165,6 +5181,7 @@ export function DynamoDBImports() {
                 options={bucketNames.map((name) => ({ label: name, value: name }))}
                 placeholder="Choose a bucket (e.g. my-import-bucket)"
                 filteringType="auto"
+                filteringAriaLabel="Filter S3 buckets"
                 empty="No S3 buckets in this account"
               />
             </FormField>

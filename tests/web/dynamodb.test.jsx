@@ -444,6 +444,7 @@ describe('DynamoDB dashboard and tables', () => {
     expect(screen.getByRole('columnheader', { name: 'Capacity mode' })).toBeTruthy()
     expect(screen.getByRole('columnheader', { name: 'Deletion protection' })).toBeTruthy()
     expect(screen.getByPlaceholderText('Find tables')).toBeTruthy()
+    expect(screen.getByLabelText('Find tables')).toBeTruthy()
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: 'Add metrics to favourites' }))
     expect(await screen.findByRole('button', { name: 'Remove metrics from favourites' })).toBeTruthy()

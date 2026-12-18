@@ -352,6 +352,7 @@ export default function S3Section({ section }) {
                   options={buckets.map((item) => ({ label: item, value: item }))}
                   placeholder="Choose a bucket (e.g. logs-bucket)"
                   filteringType="auto"
+                  filteringAriaLabel="Filter buckets"
                   empty="No S3 buckets in this account"
                 />
               </FormField>

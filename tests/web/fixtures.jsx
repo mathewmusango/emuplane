@@ -567,6 +567,69 @@ const BROWSE_BY_SERVICE = {
       },
     ],
   },
+  sqs: {
+    account: '111111111111',
+    region: 'us-east-1',
+    service: 'sqs',
+    resources: [
+      {
+        name: 'ops-queue',
+        kind: 'queue',
+        detail: {
+          arn: 'arn:aws:sqs:us-east-1:111111111111:ops-queue',
+          url: 'https://sqs.us-east-1.amazonaws.com/111111111111/ops-queue',
+        },
+      },
+    ],
+  },
+  sns: {
+    account: '111111111111',
+    region: 'us-east-1',
+    service: 'sns',
+    resources: [
+      {
+        name: 'ops-topic',
+        kind: 'topic',
+        detail: { arn: 'arn:aws:sns:us-east-1:111111111111:ops-topic' },
+      },
+    ],
+  },
+  lambda: {
+    account: '111111111111',
+    region: 'us-east-1',
+    service: 'lambda',
+    resources: [
+      {
+        name: 'metrics-writer',
+        kind: 'function',
+        detail: { arn: 'arn:aws:lambda:us-east-1:111111111111:function:metrics-writer' },
+      },
+    ],
+  },
+  kinesis: {
+    account: '111111111111',
+    region: 'us-east-1',
+    service: 'kinesis',
+    resources: [
+      {
+        name: 'ops-stream',
+        kind: 'stream',
+        detail: { arn: 'arn:aws:kinesis:us-east-1:111111111111:stream/ops-stream' },
+      },
+    ],
+  },
+  events: {
+    account: '111111111111',
+    region: 'us-east-1',
+    service: 'events',
+    resources: [
+      {
+        name: 'ops-bus',
+        kind: 'event bus',
+        detail: { arn: 'arn:aws:events:us-east-1:111111111111:event-bus/ops-bus' },
+      },
+    ],
+  },
   logs: {
     account: '111111111111',
     region: 'us-east-1',
@@ -576,6 +639,20 @@ const BROWSE_BY_SERVICE = {
         name: '/aws/lambda/metrics-writer',
         kind: 'log group',
         detail: {},
+      },
+    ],
+  },
+  secretsmanager: {
+    account: '111111111111',
+    region: 'us-east-1',
+    service: 'secretsmanager',
+    resources: [
+      {
+        name: 'dockerhub-credential',
+        kind: 'secret',
+        detail: {
+          arn: 'arn:aws:secretsmanager:us-east-1:111111111111:secret:dockerhub-credential-AbCdEf',
+        },
       },
     ],
   },

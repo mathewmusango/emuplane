@@ -22,8 +22,10 @@ import Textarea from '@cloudscape-design/components/textarea'
 import { api } from '../api'
 import ConsoleTable from '../components/ConsoleTable'
 import PasswordInput from '../components/PasswordInput'
+import { PolicyEditor, PolicyView } from '../components/PolicyEditor'
 import { useSession } from '../context'
 import { Shell } from '../components/Shell'
+import { policyProblem, prettyDocument } from '../policy'
 import IAMDashboard from './IAMDashboard'
 import { column, documentText, members, parseIam, text, values } from '../iam'
 
@@ -132,257 +134,6 @@ export function useIam() {
   return useCallback(
     (operation, params) => call(account, region, operation, params),
     [account, region],
-  )
-}
-
-export function policyProblem(raw) {
-  if (!String(raw || '').trim()) return 'Enter a policy document.'
-  let doc
-  try {
-    doc = JSON.parse(raw)
-  } catch (err) {
-    return `Invalid JSON: ${err.message}`
-  }
-  if (!doc || typeof doc !== 'object' || Array.isArray(doc)) {
-    return 'A policy document is a JSON object.'
-  }
-  if (!doc.Statement) return 'A policy document needs a Statement.'
-  return ''
-}
-
-export function prettyDocument(raw) {
-  try {
-    return JSON.stringify(JSON.parse(raw), null, 2)
-  } catch {
-    return raw || ''
-  }
-}
-
-function listText(value) {
-  return Array.isArray(value) ? value.join(', ') : String(value ?? '')
-}
-
-function splitList(raw) {
-  const items = String(raw)
-    .split(',')
-    .map((item) => item.trim())
-    .filter(Boolean)
-  return items.length <= 1 ? items[0] || '' : items
-}
-
-export function PolicyEditor({
-  value,
-  onChange,
-  label = 'Policy document (JSON)',
-  rows = 10,
-  mode = 'identity',
-}) {
-  const [view, setView] = useState('json')
-  let doc = null
-  let parseError = ''
-  try {
-    doc = JSON.parse(value)
-  } catch (err) {
-    parseError = `Invalid JSON: ${err.message}`
-  }
-  const modes = (
-    <SpaceBetween direction="horizontal" size="xs">
-      <Button
-        variant={view === 'form' ? 'primary' : 'normal'}
-        disabled={Boolean(parseError)}
-        onClick={() => setView('form')}
-      >
-        Form builder
-      </Button>
-      <Button
-        variant={view === 'json' ? 'primary' : 'normal'}
-        onClick={() => setView('json')}
-      >
-        JSON
-      </Button>
-    </SpaceBetween>
-  )
-  if (view === 'form' && !parseError) {
-    const statements = Array.isArray(doc.Statement)
-      ? doc.Statement
-      : doc.Statement
-        ? [doc.Statement]
-        : []
-    const edit = (change) => {
-      const next = JSON.parse(JSON.stringify(doc))
-      next.Statement = Array.isArray(next.Statement)
-        ? next.Statement
-        : next.Statement
-          ? [next.Statement]
-          : []
-      change(next)
-      onChange(JSON.stringify(next, null, 2))
-    }
-    return (
-      <SpaceBetween size="s">
-        {modes}
-        <FormField label="Version">
-          <Input
-            value={doc.Version || ''}
-            onChange={({ detail }) =>
-              edit((next) => {
-                next.Version = detail.value
-              })
-            }
-          />
-        </FormField>
-        {statements.map((statement, index) => {
-          const principal = statement.Principal
-          const kind =
-            principal === '*'
-              ? '*'
-              : principal && typeof principal === 'object'
-                ? Object.keys(principal)[0] || 'Service'
-                : 'Service'
-          const principalValue =
-            principal === '*'
-              ? '*'
-              : typeof principal === 'string'
-                ? principal
-                : principal?.[kind] ?? ''
-          return (
-            <Container
-              key={index}
-              header={
-                <Header
-                  variant="h3"
-                  actions={
-                    <Button
-                      variant="inline-link"
-                      onClick={() =>
-                        edit((next) => {
-                          next.Statement.splice(index, 1)
-                        })
-                      }
-                    >
-                      Remove statement
-                    </Button>
-                  }
-                >
-                  Statement {index + 1}
-                </Header>
-              }
-            >
-              <SpaceBetween size="m">
-                <FormField label="Effect">
-                  <Select
-                    selectedOption={{
-                      label: statement.Effect || 'Allow',
-                      value: statement.Effect || 'Allow',
-                    }}
-                    options={[
-                      { label: 'Allow', value: 'Allow' },
-                      { label: 'Deny', value: 'Deny' },
-                    ]}
-                    onChange={({ detail }) =>
-                      edit((next) => {
-                        next.Statement[index].Effect = detail.selectedOption.value
-                      })
-                    }
-                  />
-                </FormField>
-                {mode === 'trust' && (
-                  <SpaceBetween direction="horizontal" size="m">
-                    <FormField label="Principal type">
-                      <Select
-                        selectedOption={{
-                          label: kind === '*' ? 'Everyone (*)' : kind,
-                          value: kind,
-                        }}
-                        options={['Service', 'AWS', 'Federated', '*'].map((item) => ({
-                          label: item === '*' ? 'Everyone (*)' : item,
-                          value: item,
-                        }))}
-                        onChange={({ detail }) =>
-                          edit((next) => {
-                            const selected = detail.selectedOption.value
-                            next.Statement[index].Principal =
-                              selected === '*'
-                                ? '*'
-                                : { [selected]: principalValue || '' }
-                          })
-                        }
-                      />
-                    </FormField>
-                    <FormField label="Principal">
-                      <Input
-                        value={listText(principalValue)}
-                        disabled={kind === '*'}
-                        placeholder="lambda.amazonaws.com"
-                        onChange={({ detail }) =>
-                          edit((next) => {
-                            next.Statement[index].Principal = {
-                              [kind]: splitList(detail.value),
-                            }
-                          })
-                        }
-                      />
-                    </FormField>
-                  </SpaceBetween>
-                )}
-                <FormField label="Actions (comma separated)">
-                  <Input
-                    value={listText(statement.Action)}
-                    placeholder="s3:GetObject"
-                    onChange={({ detail }) =>
-                      edit((next) => {
-                        next.Statement[index].Action = splitList(detail.value)
-                      })
-                    }
-                  />
-                </FormField>
-                {mode !== 'trust' && (
-                  <FormField label="Resources (comma separated)">
-                    <Input
-                      value={listText(statement.Resource)}
-                      placeholder="*"
-                      onChange={({ detail }) =>
-                        edit((next) => {
-                          next.Statement[index].Resource = splitList(detail.value)
-                        })
-                      }
-                    />
-                  </FormField>
-                )}
-              </SpaceBetween>
-            </Container>
-          )
-        })}
-        <Button
-          onClick={() =>
-            edit((next) => {
-              next.Statement.push(
-                mode === 'trust'
-                  ? { Effect: 'Allow', Principal: { Service: '' }, Action: '' }
-                  : { Effect: 'Allow', Action: '', Resource: '*' },
-              )
-            })
-          }
-        >
-          Add statement
-        </Button>
-        <Box color="text-body-secondary" fontSize="body-s">
-          Conditions and advanced fields stay in the JSON view.
-        </Box>
-      </SpaceBetween>
-    )
-  }
-  return (
-    <SpaceBetween size="s">
-      {modes}
-      <FormField label={label} errorText={parseError}>
-        <Textarea
-          rows={rows}
-          value={value}
-          onChange={({ detail }) => onChange(detail.value)}
-        />
-      </FormField>
-    </SpaceBetween>
   )
 }
 
@@ -640,7 +391,7 @@ export function AttachedPoliciesPanel({
                 </div>
               </ColumnLayout>
               <Box variant="h3">Policy document</Box>
-              <Textarea readOnly rows={14} value={policyView.document} />
+              <PolicyView label="Policy document" rows={14} value={policyView.document} />
             </SpaceBetween>
           ) : null}
         </Modal>
@@ -652,6 +403,7 @@ export function AttachedPoliciesPanel({
               options={options}
               placeholder="Select a policy"
               filteringType="auto"
+              filteringAriaLabel="Filter policies"
               ariaLabel="Policy to attach"
             />
             <Button
@@ -1571,20 +1323,16 @@ function Roles() {
                 }
               />
             </FormField>
-            <FormField
-              label="Trust policy"
+            <PolicyEditor
+              value={form.trust}
+              onChange={(value) =>
+                setForm((current) => ({ ...current, trust: value }))
+              }
+              label="Trust policy (JSON)"
               description="The entities allowed to assume this role."
-            >
-              <PolicyEditor
-                value={form.trust}
-                onChange={(value) =>
-                  setForm((current) => ({ ...current, trust: value }))
-                }
-                label="Trust policy (JSON)"
-                rows={8}
-                mode="trust"
-              />
-            </FormField>
+              rows={8}
+              mode="trust"
+            />
           </SpaceBetween>
         </Form>
       </Modal>
@@ -1845,17 +1593,15 @@ function Policies() {
                 }
               />
             </FormField>
-            <FormField label="Policy document">
-              <PolicyEditor
-                value={form.document}
-                onChange={(value) =>
-                  setForm((current) => ({ ...current, document: value }))
-                }
-                label="Policy document (JSON)"
-                rows={10}
-                mode="identity"
-              />
-            </FormField>
+            <PolicyEditor
+              value={form.document}
+              onChange={(value) =>
+                setForm((current) => ({ ...current, document: value }))
+              }
+              label="Policy document (JSON)"
+              rows={10}
+              mode="identity"
+            />
           </SpaceBetween>
         </Form>
       </Modal>
@@ -2779,7 +2525,7 @@ function Report() {
       <Container header={<Header variant="h2">Service last accessed</Header>}>
         <SpaceBetween size="m">
           <SpaceBetween direction="horizontal" size="xs">
-            <Input value={lastArn} onChange={({ detail: change }) => setLastArn(change.value)} placeholder="arn:aws:iam::111111111111:role/example" />
+            <Input value={lastArn} ariaLabel="IAM resource ARN" onChange={({ detail: change }) => setLastArn(change.value)} placeholder="arn:aws:iam::111111111111:role/example" />
             <Button
               loading={busy}
               disabled={!lastArn.trim()}
@@ -2801,7 +2547,7 @@ function Report() {
             </Button>
           </SpaceBetween>
           <SpaceBetween direction="horizontal" size="xs">
-            <Input value={jobId} onChange={({ detail: change }) => setJobId(change.value)} placeholder="Job ID" />
+            <Input value={jobId} ariaLabel="Job ID" onChange={({ detail: change }) => setJobId(change.value)} placeholder="Job ID" />
             <Button
               loading={busy}
               disabled={!jobId.trim()}

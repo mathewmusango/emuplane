@@ -30,6 +30,11 @@ SECTION = re.compile(r"^###\s+(.+?)\s*$")
 ROW = re.compile(r"^\|\s*\*\*(.+?)\*\*\s*\|\s*(.*?)\s*\|")
 
 # Upstream display names that do not normalise to their icon key.
+# Browse-only service keys: a service the picker can browse although it has no console catalogue entry.
+BROWSE_ALIASES = {
+    "EventBridge": "events",
+}
+
 ICON_ALIASES = {
     "Amazon Location (trackers)": "location",
     "AmazonMQ": "mq",
@@ -267,7 +272,7 @@ def build(readme: str, checkout: Path) -> dict:
         if api is None:
             candidate = normalise(name)
             match = next((key for key in catalogue if normalise(key) == candidate), None)
-            api = match
+            api = match or BROWSE_ALIASES.get(name)
         icon = ICON_ALIASES.get(name) or icon_by_name.get(normalise(name))
         if icon and icon not in icons:
             raise SystemExit(f"{name}: icon {icon!r} is not in serviceIcons.jsx")
@@ -347,7 +352,7 @@ def verify(manifest: dict) -> list[str]:
         if entry.get("group") not in GROUPS:
             problems.append(f"{name}: unknown group {entry.get('group')!r}")
         api = entry.get("api")
-        if api and api not in catalogue:
+        if api and api not in catalogue and api not in browse:
             problems.append(f"{name}: api {api!r} is not in the catalogue")
         if entry.get("catalogue"):
             if not api:

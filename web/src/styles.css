@@ -28,6 +28,66 @@ table th {
   word-break: break-word;
 }
 
+/* Table action buttons keep their labels on one line while a narrow table scrolls. */
+table td button,
+table td [role='button'] {
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.table-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.table-actions button,
+.table-actions [role='button'] {
+  white-space: nowrap;
+}
+
+/* A table too wide for its section scrolls sideways instead of collapsing columns. */
+.table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  padding-bottom: 0.25rem;
+}
+
+.table-scroll__inner {
+  min-width: var(--table-min-width, 640px);
+}
+
+/* Lambda's configuration section: the section nav stays readable and the content can shrink. */
+.config-layout {
+  display: flex;
+  gap: 1.5rem;
+  align-items: flex-start;
+}
+
+.config-section-nav {
+  min-width: 200px;
+  width: 200px;
+  flex: 0 0 200px;
+}
+
+.config-section-content {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+@media (max-width: 1000px) {
+  .config-layout {
+    flex-direction: column;
+  }
+
+  .config-section-nav {
+    width: 100%;
+    flex: 0 0 auto;
+  }
+}
+
 .result-body {
   max-height: 22rem;
   overflow: auto;

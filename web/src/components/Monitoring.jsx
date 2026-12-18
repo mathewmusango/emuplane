@@ -1692,6 +1692,7 @@ export function DashboardsPanel({
           <SpaceBetween direction="horizontal" size="xs">
             <Input
               value={prefix}
+              ariaLabel="Dashboard name prefix"
               placeholder="Dashboard name prefix"
               onChange={({ detail }) => setPrefix(detail.value)}
             />
