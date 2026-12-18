@@ -102,7 +102,11 @@ PY
   "$GATEWAY_IMAGE" >/dev/null
 
 # The console: its store and data calls go through the gateway, as a client's would.
-"$DOCKER" run -d --name smoke-web --network "$NETWORK" \
+web_ports=()
+if [ "${ROLE_SMOKE_E2E:-0}" = "1" ]; then
+  web_ports=(-p "127.0.0.1:${ROLE_SMOKE_WEB_PORT:-4570}:4570")
+fi
+"$DOCKER" run -d --name smoke-web --network "$NETWORK" "${web_ports[@]}" \
   -e EP_BACKEND_URL=http://smoke-ministack:4566 \
   -e EP_CLIENT_URL=http://smoke-gateway:4571 \
   -e EP_GATEWAY_URL=http://smoke-gateway:4571 \
@@ -147,4 +151,8 @@ with urllib.request.urlopen(request, timeout=10) as response:
 print("role smoke: the gateway forwarded ListBuckets")
 PY
 
+if [ "${ROLE_SMOKE_E2E:-0}" = "1" ]; then
+  echo "role smoke: browser E2E against the split roles"
+  (cd "$script_dir/../web" && EMUPLANE_E2E_URL="http://127.0.0.1:${ROLE_SMOKE_WEB_PORT:-4570}" npx playwright test)
+fi
 echo "role smoke: the gateway and the console ran against the emulator"
