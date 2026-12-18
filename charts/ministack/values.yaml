@@ -165,8 +165,6 @@ ministack:
       enabled: true
     mwaa:
       enabled: true
-    localstack:
-      enabled: true
 
   resources:
     requests:

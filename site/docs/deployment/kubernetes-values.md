@@ -235,7 +235,6 @@ cluster or a node without AppArmor. `global.hostUsers` defaults to `false`; set 
 | `ministack.persist.documentdb.enabled` | `true` |
 | `ministack.persist.dsql.enabled` | `true` |
 | `ministack.persist.mwaa.enabled` | `true` |
-| `ministack.persist.localstack.enabled` | `true` |
 | `ministack.resources.requests.cpu` | `"200m"` |
 | `ministack.resources.requests.memory` | `"256Mi"` |
 | `ministack.resources.limits.cpu` | `"1"` |
