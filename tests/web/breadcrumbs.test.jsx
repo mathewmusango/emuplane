@@ -29,12 +29,9 @@ describe('breadcrumbs', () => {
   it.each(PAGES)('$route makes every crumb above it a link', async ({ route, crumbs }) => {
     installFetch()
     renderAt(<App />, [route])
-    await screen.findAllByText(crumbs[0])
     for (const crumb of crumbs) {
-      const linked = screen
-        .getAllByText(crumb)
-        .some((element) => element.closest('a')?.getAttribute('href'))
-      expect(linked, `${crumb} is not a link on ${route}`).toBe(true)
+      const links = await screen.findAllByRole('link', { name: crumb })
+      expect(links.length, `${crumb} is not a link on ${route}`).toBeGreaterThan(0)
     }
   })
 
@@ -43,7 +40,7 @@ describe('breadcrumbs', () => {
     renderAt(<App />, [route])
     const nav = await screen.findByRole('navigation', { name: 'Breadcrumb group' })
     for (const crumb of trail) {
-      expect(within(nav).getAllByText(crumb).length).toBeGreaterThan(0)
+      expect((await within(nav).findAllByText(crumb)).length).toBeGreaterThan(0)
     }
   })
 })
