@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import re
+from datetime import datetime, timedelta, timezone
 from urllib.parse import parse_qsl, quote, urlencode
 
 from core.net import gateway_path_prefix, strip_path_prefix
@@ -12,6 +13,8 @@ from core.state import *  # noqa: F401,F403
 
 # A key minted after this process booted is not in the snapshot; re-read at most this often.
 ACCOUNT_REFRESH_SECONDS = 5.0
+MAX_CLOCK_SKEW = timedelta(minutes=15)
+MAX_PRESIGN_SECONDS = 7 * 24 * 60 * 60
 _REFRESH_LOCK = threading.Lock()
 _LAST_REFRESH = 0.0
 
@@ -32,6 +35,13 @@ def _reload_accounts_once() -> None:
                 loader()
         except (OSError, DynamoError):
             pass
+
+
+def _request_time(value: str) -> datetime | None:
+    try:
+        return datetime.strptime(value, "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc)
+    except (TypeError, ValueError):
+        return None
 
 
 class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
@@ -382,12 +392,35 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
                 f"the access key {cred['key']} is not known here",
                 {},
             )
+        split = urlsplit(self.path)
+        params = dict(parse_qsl(split.query, keep_blank_values=True))
         stamp = (headers.get("x-amz-date") or "").strip()
         if not stamp:
-            params = dict(parse_qsl(urlsplit(self.path).query, keep_blank_values=True))
             stamp = params.get("X-Amz-Date", "")
         if not stamp:
             return False, "SignatureDoesNotMatch", "x-amz-date is missing", {}
+        signed_at = _request_time(stamp)
+        if signed_at is None or stamp[:8] != cred["day"]:
+            return (
+                False,
+                "SignatureDoesNotMatch",
+                "the request date does not match the credential scope",
+                {},
+            )
+        now = datetime.now(timezone.utc)
+        if cred["presigned"]:
+            expires = params.get("X-Amz-Expires", "")
+            if not expires.isdigit() or not 0 < int(expires) <= MAX_PRESIGN_SECONDS:
+                return False, "AuthorizationQueryParametersError", "X-Amz-Expires is invalid", {}
+            if now > signed_at + timedelta(seconds=int(expires)):
+                return False, "AccessDenied", "Request has expired", {}
+        elif abs(now - signed_at) > MAX_CLOCK_SKEW:
+            return (
+                False,
+                "RequestTimeTooSkewed",
+                "The difference between the request time and the current time is too large.",
+                {},
+            )
         payload = (headers.get("x-amz-content-sha256") or "").strip()
         if not payload:
             payload = hashlib.sha256(body or b"").hexdigest()
@@ -399,7 +432,6 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
                     "the body does not match the x-amz-content-sha256 header",
                     {},
                 )
-        split = urlsplit(self.path)
         path = split.path or "/"
         if cred["presigned"]:
             pairs = [
