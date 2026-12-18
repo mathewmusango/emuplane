@@ -54,3 +54,7 @@ def test_the_values_page_carries_no_retired_chart():
     text = PAGE.read_text(encoding="utf-8")
     for name in _release().RETIRED:
         assert f'value="{name}"' not in text, name
+
+
+def test_the_values_page_does_not_advertise_the_dead_localstack_persist_value():
+    assert "ministack.persist.localstack" not in PAGE.read_text(encoding="utf-8")
