@@ -1766,6 +1766,47 @@ def test_every_control_workload_pins_the_image_user_and_group():
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_an_image_digest_pins_the_reference_and_keeps_the_tag_as_a_comment():
+    """A digest is the immutable reference; the tag stays beside it, like a pinned action."""
+    sha = "sha256:" + "a" * 64
+    sha_dind = "sha256:" + "b" * 64
+    gateway_tag = _load(UMBRELLA / "values.yaml")["gateway"]["image"]["tag"]
+    bootstrap_tag = _load(UMBRELLA / "values.yaml")["bootstrap"]["image"]["tag"]
+    emu_sha = "sha256:" + "c" * 64
+    result = subprocess.run(
+        [
+            shutil.which("helm"), "template", "emuplane", str(UMBRELLA), *BACKEND,
+            "--set-string", f"gateway.image.digest={sha}",
+            "--set-string", f"bootstrap.image.digest={emu_sha}",
+        ],
+        capture_output=True, text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    assert f'image: "ghcr.io/mathewmusango/emuplane/gateway@{sha}" # {gateway_tag}' in result.stdout
+    assert f'image: "ghcr.io/mathewmusango/emuplane/bootstrap@{emu_sha}" # {bootstrap_tag}' in result.stdout
+    assert f'image: "ghcr.io/mathewmusango/emuplane/web:{_load(UMBRELLA / "values.yaml")["web"]["image"]["tag"]}"' in result.stdout
+    # A digest change must rename the immutable Job, so the first-setup runs again.
+    def jobs(*settings):
+        return sorted(d["metadata"]["name"] for d in _umbrella(*settings) if d["kind"] == "Job")
+    assert not (set(jobs()) & set(jobs("--set-string", f"bootstrap.image.digest={emu_sha}")))
+
+    tag = _load(MINISTACK / "values.yaml")["ministack"]["image"]["tag"]
+    dind_tag = _load(MINISTACK / "values.yaml")["ministack"]["dind"]["image"]["tag"]
+    result = subprocess.run(
+        [
+            shutil.which("helm"), "template", "ministack", str(MINISTACK),
+            "--set", "ministack.dind.enabled=true",
+            "--set-string", f"ministack.image.digest={sha}",
+            "--set-string", f"ministack.dind.image.digest={sha_dind}",
+        ],
+        capture_output=True, text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    assert f'image: "docker.io/ministackorg/ministack@{sha}" # {tag}' in result.stdout
+    assert f'image: "docker@{sha_dind}" # {dind_tag}' in result.stdout
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
 def test_a_pod_security_change_renames_the_jobs():
     """A Job's pod template is immutable, so its name hash must cover the security contexts."""
 

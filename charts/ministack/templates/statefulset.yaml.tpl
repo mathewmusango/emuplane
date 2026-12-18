@@ -66,7 +66,7 @@ spec:
 {{- end }}
       containers:
         - name: ministack
-          image: "{{ $v.image.repository }}:{{ $v.image.tag }}"
+          image: "{{ include "ministack.imageRef" $v.image }}"{{- if $v.image.digest }} # {{ $v.image.tag }}{{ end }}
           imagePullPolicy: {{ $v.image.pullPolicy }}
 {{- with $v.extraEnvFrom }}
           envFrom:
@@ -159,7 +159,7 @@ spec:
 {{- end }}
 {{- if $v.dind.enabled }}
         - name: dind
-          image: "{{ $v.dind.image.repository }}:{{ $v.dind.image.tag }}"
+          image: "{{ include "ministack.imageRef" $v.dind.image }}"{{- if $v.dind.image.digest }} # {{ $v.dind.image.tag }}{{ end }}
           # `docker-init` reaps the nested shims, and running dockerd directly skips
           # the image entrypoint's unauthenticated TCP 2375 listener.
           command: ["docker-init"]

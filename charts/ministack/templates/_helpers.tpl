@@ -20,3 +20,12 @@ app.kubernetes.io/managed-by: Helm
 {{- printf "%s-%s-retain" .Release.Name .Release.Namespace -}}
 {{- end -}}
 {{- end }}
+
+{{/* The container image reference: a digest pins it, the tag stays as a comment. */}}
+{{- define "ministack.imageRef" -}}
+{{- if .digest -}}
+{{- printf "%s@%s" .repository .digest -}}
+{{- else -}}
+{{- printf "%s:%s" .repository .tag -}}
+{{- end -}}
+{{- end }}

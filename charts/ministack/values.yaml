@@ -109,6 +109,8 @@ ministack:
   image:
     repository: docker.io/ministackorg/ministack
     tag: 1.5.47-full
+    # Pin an immutable digest; the tag stays beside it as a comment.
+    digest: ""
     pullPolicy: IfNotPresent
 
   # The emulator authenticates every request; on because Emuplane fronts it.
@@ -233,6 +235,8 @@ ministack:
     image:
       repository: docker
       tag: 27-dind
+      # Pin an immutable digest; the tag stays beside it as a comment.
+      digest: ""
     storageDriver: ""
     # storageDriver: vfs
     # Persist nested containers (RDS/Postgres, ECS, EKS) under /var/lib/docker.

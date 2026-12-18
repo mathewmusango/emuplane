@@ -123,6 +123,10 @@
             },
             "image": {
               "properties": {
+                "digest": {
+                  "default": "",
+                  "type": "string"
+                },
                 "repository": {
                   "default": "docker",
                   "type": "string"
@@ -217,6 +221,10 @@
         },
         "image": {
           "properties": {
+            "digest": {
+              "default": "",
+              "type": "string"
+            },
             "pullPolicy": {
               "default": "IfNotPresent",
               "type": "string"

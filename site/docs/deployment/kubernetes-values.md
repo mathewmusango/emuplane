@@ -77,6 +77,7 @@ cluster or a node without AppArmor. `global.hostUsers` defaults to `false`; set 
 | `web.networkPolicy.cilium.egress` | `[{"toEndpoints":[{"matchLabels":{"k8s:app.kubernetes.io/part-of":"emuplane","k8s:emuplane.io/role-gateway":"true"}}],"toPorts":[{"ports":[{"port":"4571","protocol":"TCP"}]}]}]` |
 | `web.image.repository` | `"ghcr.io/mathewmusango/emuplane/web"` |
 | `web.image.tag` | `"0.16.0"` |
+| `web.image.digest` | `""` |
 | `web.resources.requests.cpu` | `"100m"` |
 | `web.resources.requests.memory` | `"128Mi"` |
 | `web.resources.limits.cpu` | `"500m"` |
@@ -117,6 +118,7 @@ cluster or a node without AppArmor. `global.hostUsers` defaults to `false`; set 
 | `gateway.networkPolicy.cilium.egress` | `[{"toEndpoints":[{"matchLabels":{"k8s:app.kubernetes.io/part-of":"ministack","k8s:emuplane.io/role-emulator":"true"}}],"toPorts":[{"ports":[{"port":"4566","protocol":"TCP"}]}]}]` |
 | `gateway.image.repository` | `"ghcr.io/mathewmusango/emuplane/gateway"` |
 | `gateway.image.tag` | `"0.16.0"` |
+| `gateway.image.digest` | `""` |
 | `gateway.resources.requests.cpu` | `"50m"` |
 | `gateway.resources.requests.memory` | `"64Mi"` |
 | `gateway.resources.limits.cpu` | `"500m"` |
@@ -151,6 +153,7 @@ cluster or a node without AppArmor. `global.hostUsers` defaults to `false`; set 
 | `bootstrap.podAnnotations` | `{}` |
 | `bootstrap.image.repository` | `"ghcr.io/mathewmusango/emuplane/bootstrap"` |
 | `bootstrap.image.tag` | `"0.16.0"` |
+| `bootstrap.image.digest` | `""` |
 | `bootstrap.image.pullPolicy` | `"IfNotPresent"` |
 | `bootstrap.extraEnv` | `[]` |
 | `bootstrap.extraEnvFrom` | `[]` |
@@ -216,6 +219,7 @@ cluster or a node without AppArmor. `global.hostUsers` defaults to `false`; set 
 | `ministack.extraEnvFrom` | `[]` |
 | `ministack.image.repository` | `"docker.io/ministackorg/ministack"` |
 | `ministack.image.tag` | `"1.5.47-full"` |
+| `ministack.image.digest` | `""` |
 | `ministack.image.pullPolicy` | `"IfNotPresent"` |
 | `ministack.auth.enabled` | `true` |
 | `ministack.ssl.enabled` | `false` |
@@ -258,6 +262,7 @@ cluster or a node without AppArmor. `global.hostUsers` defaults to `false`; set 
 | `ministack.dind.enabled` | `false` |
 | `ministack.dind.image.repository` | `"docker"` |
 | `ministack.dind.image.tag` | `"27-dind"` |
+| `ministack.dind.image.digest` | `""` |
 | `ministack.dind.storageDriver` | `""` |
 | `ministack.dind.persistence.enabled` | `true` |
 | `ministack.dind.persistence.size` | `"20Gi"` |
