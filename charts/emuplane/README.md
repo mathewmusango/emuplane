@@ -11,6 +11,9 @@ The emulator is the separate
 lives in one namespace, and the emulator's `docker:dind` sidecar needs `privileged`, so the
 default is two releases.
 
+This package is an official package on
+[Artifact Hub](https://artifacthub.io/packages/helm/emuplane/emuplane).
+
 ## Prerequisites
 
 - A Kubernetes cluster

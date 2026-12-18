@@ -31,8 +31,10 @@ flowchart TD
 Charts install from the OCI registry at `oci://ghcr.io/mathewmusango/charts`. The same
 versions are published to the Helm repository at
 [mathewmusango.github.io/emuplane/charts](https://mathewmusango.github.io/emuplane/charts)
-and the [Artifact Hub](https://artifacthub.io/packages/search?repo=emuplane) listing
-(`emuplane` and `ministack`); OCI is primary. Pin a release with `--version X.Y.Z`.
+and the [Artifact Hub](https://artifacthub.io/packages/search?repo=emuplane) listing,
+where [`emuplane`](https://artifacthub.io/packages/helm/emuplane/emuplane) is an official
+package (alongside the community `ministack` chart); OCI is primary. Pin a release with
+`--version X.Y.Z`.
 
 ```bash
 helm repo add emuplane https://mathewmusango.github.io/emuplane/charts
