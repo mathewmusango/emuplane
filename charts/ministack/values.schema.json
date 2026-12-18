@@ -162,6 +162,13 @@
               },
               "type": "object"
             },
+            "registryFQDNs": {
+              "items": {
+                "default": "registry-1.docker.io",
+                "type": "string"
+              },
+              "type": "array"
+            },
             "resources": {
               "properties": {
                 "limits": {
@@ -291,6 +298,23 @@
                                 "type": "object"
                               },
                               "type": "array"
+                            },
+                            "rules": {
+                              "properties": {
+                                "dns": {
+                                  "items": {
+                                    "properties": {
+                                      "matchPattern": {
+                                        "default": "*",
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "type": "object"
                             }
                           },
                           "type": "object"

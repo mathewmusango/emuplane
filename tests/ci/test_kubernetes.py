@@ -487,7 +487,10 @@ def test_ministack_cilium_policy_ships_the_same_defaults():
     assert len(policy["spec"]["ingress"]) == 2
     assert {
         "toPorts": [
-            {"ports": [{"port": "53", "protocol": "UDP"}, {"port": "53", "protocol": "TCP"}]}
+            {
+                "ports": [{"port": "53", "protocol": "UDP"}, {"port": "53", "protocol": "TCP"}],
+                "rules": {"dns": [{"matchPattern": "*"}]},
+            }
         ]
     } in policy["spec"]["egress"]
     labels = [
@@ -499,6 +502,47 @@ def test_ministack_cilium_policy_ships_the_same_defaults():
         {"k8s:app.kubernetes.io/part-of": "emuplane", "k8s:emuplane.io/role-gateway": "true"},
         {"k8s:app.kubernetes.io/part-of": "emuplane", "k8s:emuplane.io/role-bootstrap": "true"},
     ]
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_ministack_dind_registry_preset_under_cilium():
+    """The dind sidecar gets a toFQDNs registry rule only when Cilium enforces policy."""
+    documents = _helm_template(
+        MINISTACK,
+        "ministack",
+        "--namespace", "ministack",
+        "--set", "ministack.networkPolicy.enabled=true",
+        "--set", "ministack.networkPolicy.provider=cilium",
+        "--set", "ministack.dind.enabled=true",
+    )
+    policy = next(document for document in documents if document["kind"] == "CiliumNetworkPolicy")
+    registry_rule = next(rule for rule in policy["spec"]["egress"] if rule.get("toFQDNs"))
+    names = {entry["matchName"] for entry in registry_rule["toFQDNs"]}
+    assert {"registry-1.docker.io", "ghcr.io", "quay.io"} <= names
+    assert registry_rule["toPorts"] == [{"ports": [{"port": "443", "protocol": "TCP"}]}]
+
+    no_dind = _helm_template(
+        MINISTACK,
+        "ministack",
+        "--namespace", "ministack",
+        "--set", "ministack.networkPolicy.enabled=true",
+        "--set", "ministack.networkPolicy.provider=cilium",
+    )
+    plain = next(document for document in no_dind if document["kind"] == "CiliumNetworkPolicy")
+    assert not any(rule.get("toFQDNs") for rule in plain["spec"]["egress"])
+
+    custom = _helm_template(
+        MINISTACK,
+        "ministack",
+        "--namespace", "ministack",
+        "--set", "ministack.networkPolicy.enabled=true",
+        "--set", "ministack.networkPolicy.provider=cilium",
+        "--set", "ministack.dind.enabled=true",
+        "--set-json", 'ministack.dind.registryFQDNs=["registry.example.com"]',
+    )
+    custom_policy = next(d for d in custom if d["kind"] == "CiliumNetworkPolicy")
+    custom_rule = next(rule for rule in custom_policy["spec"]["egress"] if rule.get("toFQDNs"))
+    assert custom_rule["toFQDNs"] == [{"matchName": "registry.example.com"}]
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
@@ -544,7 +588,19 @@ def test_the_emulator_install_carries_the_cilium_shape():
     )
     assert any(
         rule.get("toPorts")
-        == [{"ports": [{"port": "53", "protocol": "UDP"}, {"port": "53", "protocol": "TCP"}]}]
+        == [
+            {
+                "ports": [{"port": "53", "protocol": "UDP"}, {"port": "53", "protocol": "TCP"}],
+                "rules": {"dns": [{"matchPattern": "*"}]},
+            }
+        ]
+        for rule in egress
+    )
+    # The dind preset allows the registries with toFQDNs, fed by the L7 DNS rule.
+    assert any(
+        rule.get("toFQDNs")
+        and {"matchName": "registry-1.docker.io"} in rule["toFQDNs"]
+        and rule.get("toPorts") == [{"ports": [{"port": "443", "protocol": "TCP"}]}]
         for rule in egress
     )
 

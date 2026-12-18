@@ -92,6 +92,8 @@ ministack:
             - ports:
                 - port: "4566"
                   protocol: TCP
+      # An L7 DNS rule so Cilium's proxy fills the FQDN cache; a bare port-53 rule
+      # lets the query through and drops a `toFQDNs` peer.
       egress:
         - toPorts:
             - ports:
@@ -99,13 +101,9 @@ ministack:
                   protocol: UDP
                 - port: "53"
                   protocol: TCP
-      # With `dind.enabled`, add the registry to the world.
-      # - toFQDNs:
-      #     - matchName: registry-1.docker.io
-      #   toPorts:
-      #     - ports:
-      #         - port: "443"
-      #           protocol: TCP
+              rules:
+                dns:
+                  - matchPattern: "*"
 
   extraEnv: []
   # extraEnv:
@@ -247,6 +245,18 @@ ministack:
       tag: 27-dind
       # Pin an immutable digest; the tag stays beside it as a comment.
       digest: ""
+    # Registries the nested daemon may pull from when Cilium enforces policy: the chart
+    # adds them as a `toFQDNs` rule on 443 beside the L7 DNS rule. Extend for ECR or a
+    # private registry.
+    registryFQDNs:
+      - registry-1.docker.io
+      - auth.docker.io
+      - production.cloudflare.docker.com
+      - public.ecr.aws
+      - ghcr.io
+      - pkg-containers.githubusercontent.com
+      - quay.io
+      - registry.k8s.io
     storageDriver: ""
     # storageDriver: vfs
     # Persist nested containers (RDS/Postgres, ECS, EKS) under /var/lib/docker.

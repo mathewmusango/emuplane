@@ -216,7 +216,7 @@ cluster or a node without AppArmor. `global.hostUsers` defaults to `false`; set 
 | `ministack.networkPolicy.egress` | `[{"ports":[{"protocol":"UDP","port":53},{"protocol":"TCP","port":53}]}]` |
 | `ministack.networkPolicy.cilium.policyType` | `"CiliumNetworkPolicy"` |
 | `ministack.networkPolicy.cilium.ingress` | `[{"fromEndpoints":[{"matchLabels":{"k8s:app.kubernetes.io/part-of":"emuplane","k8s:emuplane.io/role-gateway":"true"}}],"toPorts":[{"ports":[{"port":"4566","protocol":"TCP"}]}]},{"fromEndpoints":[{"matchLabels":{"k8s:app.kubernetes.io/part-of":"emuplane","k8s:emuplane.io/role-bootstrap":"true"}}],"toPorts":[{"ports":[{"port":"4566","protocol":"TCP"}]}]}]` |
-| `ministack.networkPolicy.cilium.egress` | `[{"toPorts":[{"ports":[{"port":"53","protocol":"UDP"},{"port":"53","protocol":"TCP"}]}]}]` |
+| `ministack.networkPolicy.cilium.egress` | `[{"toPorts":[{"ports":[{"port":"53","protocol":"UDP"},{"port":"53","protocol":"TCP"}],"rules":{"dns":[{"matchPattern":"*"}]}}]}]` |
 | `ministack.extraEnv` | `[]` |
 | `ministack.extraEnvFrom` | `[]` |
 | `ministack.image.repository` | `"docker.io/ministackorg/ministack"` |
@@ -265,6 +265,7 @@ cluster or a node without AppArmor. `global.hostUsers` defaults to `false`; set 
 | `ministack.dind.image.repository` | `"docker"` |
 | `ministack.dind.image.tag` | `"27-dind"` |
 | `ministack.dind.image.digest` | `""` |
+| `ministack.dind.registryFQDNs` | `["registry-1.docker.io","auth.docker.io","production.cloudflare.docker.com","public.ecr.aws","ghcr.io","pkg-containers.githubusercontent.com","quay.io","registry.k8s.io"]` |
 | `ministack.dind.storageDriver` | `""` |
 | `ministack.dind.persistence.enabled` | `true` |
 | `ministack.dind.persistence.size` | `"20Gi"` |
