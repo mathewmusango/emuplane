@@ -26,6 +26,12 @@ read. A failure answers a non-2xx status and `{"error": "…"}` with the
 emulator's own sentence where there is one — the console shows that sentence
 rather than inventing a friendlier one.
 
+Every response, success or failure, carries `x-amzn-requestid`: a fresh UUID is
+minted and an incoming header is never reflected. The same id is forwarded to the emulator,
+recorded in the request inspector and emitted in the JSON log line, and the
+console appends `(request ID: …)` to an error message so a report can be matched
+to the server side.
+
 ## The groups
 
 - **Sign-in** — `/api/auth/*`: password, MFA, remember, switch identity.

@@ -9,6 +9,7 @@ import threading
 from http.server import ThreadingHTTPServer
 
 from core.state import *  # noqa: F401,F403
+from core.observability import log_line
 import api_token
 import roles
 
@@ -26,7 +27,7 @@ def all_handler() -> type:
             line = fmt % args
             if "/readyz" in line or "/health" in line or "/api/shell/io" in line:
                 return
-            print(f"control: {line}", flush=True)
+            log_line("control", line, self._console_request_id())
 
         def _serve(self, console, gateway):
             if is_console_request(self.path):

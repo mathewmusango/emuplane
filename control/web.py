@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from core.state import *  # noqa: F401,F403
 from core.state import _bucket_claim  # noqa: F401
+from core.observability import log_line, request_id_from_headers
 
 # The console's own modules live here, not in the shared layer, so a gateway-only image omits them.
 import accesspoints
@@ -34,15 +35,21 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
     # Set per request; a keep-alive connection reuses this handler instance.
     _body_buffer = None
 
+    def _console_request_id(self) -> str:
+        if not getattr(self, "_amzn_request_id", ""):
+            self._amzn_request_id = request_id_from_headers(self.headers)
+        return self._amzn_request_id
+
     def log_message(self, fmt: str, *args) -> None:
         line = fmt % args
         if "/readyz" in line or "/health" in line or "/api/shell/io" in line:
             return
-        print(f"control: {line}", flush=True)
+        log_line("control", line, self._console_request_id())
 
     def _json(self, status: int, payload, cookie: str = "") -> None:
         body = json.dumps(payload, indent=2).encode()
         self.send_response(status)
+        self.send_header("x-amzn-requestid", self._console_request_id())
         self.send_header("Content-Type", "application/json")
         if cookie:
             self.send_header("Set-Cookie", cookie.replace("\n", "").replace("\r", ""))
@@ -53,6 +60,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
     def _page(self, body: str, status: int = 200) -> None:
         payload = body.encode()
         self.send_response(status)
+        self.send_header("x-amzn-requestid", self._console_request_id())
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(payload)))
         # These pages carry a form and change with every build, so they are never cached.
@@ -70,6 +78,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
     ) -> None:
         """One object's bytes: an attachment when `filename` is given, a bare file when `inline`."""
         self.send_response(status)
+        self.send_header("x-amzn-requestid", self._console_request_id())
         self.send_header("Content-Type", content_type or "application/octet-stream")
         self.send_header("Content-Length", str(len(payload)))
         if filename and not inline:
@@ -101,6 +110,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                 503,
             )
         self.send_response(200)
+        self.send_header("x-amzn-requestid", self._console_request_id())
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(payload)))
         self.send_header("Cache-Control", "no-store")
@@ -120,6 +130,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
             else "public, max-age=31536000, immutable"
         )
         self.send_response(200)
+        self.send_header("x-amzn-requestid", self._console_request_id())
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(payload)))
         self.send_header("Cache-Control", cache)
@@ -197,6 +208,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
 
     def _redirect(self, location: str) -> None:
         self.send_response(302)
+        self.send_header("x-amzn-requestid", self._console_request_id())
         self.send_header("Location", console_path(str(location)).replace("\n", "").replace("\r", ""))
         self.send_header("Content-Length", "0")
         self.end_headers()
@@ -209,6 +221,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                 SESSIONS.pop(session_key(token), None)
                 save_sessions()
         self.send_response(302)
+        self.send_header("x-amzn-requestid", self._console_request_id())
         self.send_header("Location", console_path("/login"))
         self.send_header(
             "Set-Cookie",
@@ -555,6 +568,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
             account["alias"],
         )
         self.send_response(302)
+        self.send_header("x-amzn-requestid", self._console_request_id())
         self.send_header("Location", console_path("/").rstrip("/") or "/")
         self.send_header(
             "Set-Cookie",
@@ -3868,16 +3882,19 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         self._json(404, {"error": "not found"})
 
     def do_GET(self):
+        self._amzn_request_id = request_id_from_headers(self.headers)
         self._body_buffer = None
         return self._with_principal(self._route_get)
 
     def do_POST(self):
+        self._amzn_request_id = request_id_from_headers(self.headers)
         self._body_buffer = None
         # Read it before routing: an early refusal must not leave bytes on a keep-alive socket.
         self._read_body()
         return self._with_principal(self._route_post)
 
     def do_DELETE(self):
+        self._amzn_request_id = request_id_from_headers(self.headers)
         self._body_buffer = None
         self._read_body()
         return self._with_principal(self._route_delete)
