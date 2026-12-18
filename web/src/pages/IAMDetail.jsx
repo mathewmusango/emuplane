@@ -1377,7 +1377,7 @@ export function IAMRoleDetail() {
               <SpaceBetween size="l">
                 <Container header={<Header variant="h2">Description</Header>}>
                   <SpaceBetween direction="horizontal" size="xs">
-                    <Input value={description} onChange={({ detail }) => setDescription(detail.value)} />
+                    <Input value={description} ariaLabel="Role description" onChange={({ detail }) => setDescription(detail.value)} />
                     <Button
                       disabled={busy}
                       onClick={() => act('update-role-description', { RoleName: info.name, Description: description })}
@@ -1563,7 +1563,7 @@ export function IAMRoleDetail() {
                     </Button>
                   </SpaceBetween>
                   <SpaceBetween direction="horizontal" size="xs">
-                    <Input value={deletionTask} onChange={({ detail }) => setDeletionTask(detail.value)} placeholder="Deletion task ID" />
+                    <Input value={deletionTask} ariaLabel="Deletion task ID" onChange={({ detail }) => setDeletionTask(detail.value)} placeholder="Deletion task ID" />
                     <Button
                       disabled={!deletionTask || busy}
                       onClick={async () => {

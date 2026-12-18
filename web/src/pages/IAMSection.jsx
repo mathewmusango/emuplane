@@ -2525,7 +2525,7 @@ function Report() {
       <Container header={<Header variant="h2">Service last accessed</Header>}>
         <SpaceBetween size="m">
           <SpaceBetween direction="horizontal" size="xs">
-            <Input value={lastArn} onChange={({ detail: change }) => setLastArn(change.value)} placeholder="arn:aws:iam::111111111111:role/example" />
+            <Input value={lastArn} ariaLabel="IAM resource ARN" onChange={({ detail: change }) => setLastArn(change.value)} placeholder="arn:aws:iam::111111111111:role/example" />
             <Button
               loading={busy}
               disabled={!lastArn.trim()}
@@ -2547,7 +2547,7 @@ function Report() {
             </Button>
           </SpaceBetween>
           <SpaceBetween direction="horizontal" size="xs">
-            <Input value={jobId} onChange={({ detail: change }) => setJobId(change.value)} placeholder="Job ID" />
+            <Input value={jobId} ariaLabel="Job ID" onChange={({ detail: change }) => setJobId(change.value)} placeholder="Job ID" />
             <Button
               loading={busy}
               disabled={!jobId.trim()}

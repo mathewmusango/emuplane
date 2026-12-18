@@ -1186,6 +1186,7 @@ export default function AccessPoints() {
           {configError && <Alert type="error">{configError}</Alert>}
           <Textarea
             value={configEdit?.text || ''}
+            ariaLabel="Access point configuration"
             onChange={({ detail: changed }) =>
               setConfigEdit((held) => ({ ...held, text: changed.value }))
             }
