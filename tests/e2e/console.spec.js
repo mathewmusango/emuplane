@@ -1,10 +1,11 @@
+import { randomUUID } from 'node:crypto'
 import { test, expect } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 
 const PASSWORD = 'E2ePassword123!'
 
 async function signUp(page) {
-  const stamp = `${Date.now()}-${Math.random().toString(16).slice(2, 6)}`
+  const stamp = `${Date.now()}-${randomUUID().slice(0, 8)}`
   const account = `e2e-${stamp}`
   const email = `${account}@example.com`
   await page.goto('/console/signup')

@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "test": "vitest run --coverage",
     "pretest": "ln -sfn ../web/node_modules ../tests/node_modules",
+    "pree2e": "ln -sfn ../web/node_modules ../tests/node_modules",
     "e2e": "playwright test"
   },
   "dependencies": {

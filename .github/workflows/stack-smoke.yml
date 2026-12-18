@@ -84,7 +84,7 @@ jobs:
         working-directory: web
         env:
           EMUPLANE_E2E_URL: http://127.0.0.1:4570
-        run: npx playwright test
+        run: npm run e2e
       - name: Stop the stack
         if: always()
         run: docker compose --env-file .env.all -f docker-compose.all.yml -f smoke-override.yml down -v || true

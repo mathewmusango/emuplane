@@ -153,6 +153,6 @@ PY
 
 if [ "${ROLE_SMOKE_E2E:-0}" = "1" ]; then
   echo "role smoke: browser E2E against the split roles"
-  (cd "$script_dir/../web" && EMUPLANE_E2E_URL="http://127.0.0.1:${ROLE_SMOKE_WEB_PORT:-4570}" npx playwright test)
+  (cd "$script_dir/../web" && EMUPLANE_E2E_URL="http://127.0.0.1:${ROLE_SMOKE_WEB_PORT:-4570}" npm run e2e)
 fi
 echo "role smoke: the gateway and the console ran against the emulator"
