@@ -13,6 +13,7 @@ import {
   Files,
   Folder,
   GitBranch,
+  Globe,
   House,
   Info,
   KeyRound,
@@ -85,6 +86,8 @@ const NAV_ICONS = {
   '/iam/report': FileText,
   '/ecr/home': Package,
   '/ecr/registry': Settings,
+  '/route53/home': Globe,
+  '/route53/create': Plus,
   '/monitoring/home': BarChart3,
   '/monitoring/alarms': Bell,
   '/monitoring/dashboards': LayoutDashboard,
@@ -242,7 +245,7 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
   // On `/<service>/home` the sidebar is the service's own; S3 hangs more pages off that nav (create, bucket types, files tabs).
   const serviceHome = (() => {
     const parts = location.pathname.split('/').filter(Boolean)
-    if (['s3', 'iam', 'ecr', 'dynamodb', 'lambda', 'logs', 'monitoring', 'elasticache', 'apigateway'].includes(parts[0])) return parts[0]
+    if (['s3', 'iam', 'ecr', 'dynamodb', 'lambda', 'logs', 'monitoring', 'elasticache', 'apigateway', 'route53'].includes(parts[0])) return parts[0]
     return parts.length === 2 && (parts[1] === 'home' || parts[1] === 'create')
       ? parts[0]
       : ''
@@ -253,6 +256,7 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
     lambda: 'Functions',
     logs: 'Log groups',
     elasticache: 'Caches',
+    route53: 'Hosted zones',
   }[serviceHome] || 'Resources'
   const serviceBase =
     serviceHome === 'iam'
@@ -282,6 +286,9 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
       if (location.pathname.startsWith('/lambda/layers')) return '/lambda/layers'
       if (location.pathname === '/lambda/create') return '/lambda/create'
       return serviceBase
+    }
+    if (serviceHome === 'route53') {
+      return location.pathname === '/route53/create' ? '/route53/create' : serviceBase
     }
     if (serviceHome === 'iam') {
       if (activeHref) return activeHref
@@ -413,6 +420,22 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
         ...accountItems(),
       ]
     }
+    if (serviceHome === 'route53') {
+      return [
+        {
+          type: 'section',
+          text: 'Hosted zones',
+          items: [
+            { type: 'link', text: 'Hosted zones', href: serviceBase },
+            { type: 'link', text: 'Create hosted zone', href: '/route53/create' },
+          ],
+        },
+        { type: 'divider' },
+        { type: 'link', text: 'All services', href: '/services' },
+        { type: 'divider' },
+        ...accountItems(),
+      ]
+    }
     if (serviceHome === 'dynamodb') {
       return [
         { type: 'link', text: 'Dashboard', href: '/dynamodb/home' },
@@ -504,6 +527,7 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
     /^\/elasticache\/serverless\/[^/]+$/,
     /^\/elasticache\/parameter-groups\/[^/]+$/,
     /^\/apigateway\/apis\/[^/]+$/,
+    /^\/route53\/hosted-zones\/[^/]+$/,
   ]
   const exploreTable = new URLSearchParams(location.search).get('table')
   const regionFixed =

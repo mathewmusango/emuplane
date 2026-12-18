@@ -25,6 +25,7 @@ import { LambdaFunctions, LambdaLayers, LambdaLayer } from './pages/Lambda'
 import { LambdaCreate } from './pages/LambdaCreate'
 import { LambdaFunction } from './pages/LambdaFunction'
 import { LogGroups, LogGroup } from './pages/Logs'
+import { Route53Create, Route53HostedZone, Route53HostedZones } from './pages/Route53'
 import { MonitoringAlarms, MonitoringDashboards, MonitoringMetrics } from './pages/Monitoring'
 import {
   DynamoDBBackups,
@@ -139,6 +140,10 @@ export default function App() {
         {/* CloudWatch Logs: the groups, and one group's streams and events. */}
         <Route path="/logs/home" element={<LogGroups />} />
         <Route path="/logs/groups/:name" element={<LogGroup />} />
+        {/* Route 53: hosted zones, create hosted zone and one zone's record sets, details and tags. */}
+        <Route path="/route53/home" element={<Route53HostedZones />} />
+        <Route path="/route53/create" element={<Route53Create />} />
+        <Route path="/route53/hosted-zones/:id" element={<Route53HostedZone />} />
         {/* CloudWatch Metrics: metrics, alarms (metric and composite) and dashboards. */}
         <Route path="/monitoring/home" element={<MonitoringMetrics />} />
         <Route path="/monitoring/alarms" element={<MonitoringAlarms />} />

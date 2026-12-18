@@ -5,6 +5,7 @@ from __future__ import annotations
 import html
 import json
 import re
+import uuid
 from urllib.parse import quote, urlencode
 
 import buckets
@@ -2901,6 +2902,54 @@ def _apigw(method, path, build=None, query=(), list_query=(), ok=(200, 201, 202,
     return run
 
 
+ROUTE53_BASE = "/2013-04-01"
+ROUTE53_XML = {"Content-Type": "application/xml"}
+
+
+def _r53_text(params, name):
+    value = params.get(name)
+    return "" if value is None else str(value).strip()
+
+
+def _r53_bool(value):
+    if isinstance(value, bool):
+        return value
+    return str(value or "").strip().lower() in ("true", "yes", "1", "on")
+
+
+def _r53_escape(value):
+    return html.escape(str(value), quote=True)
+
+
+def _r53_zone_id(params):
+    value = _r53_text(params, "HostedZoneId") or _r53_text(params, "Id")
+    if not value:
+        raise ValueError("HostedZoneId is required")
+    return value.rsplit("/", 1)[-1]
+
+
+def _r53_query(params, mapping):
+    query = {}
+    for param, key in mapping:
+        value = _r53_text(params, param)
+        if value:
+            query[key] = value
+    return ("?" + urlencode(query)) if query else ""
+
+
+def _r53_call(method, build, ok=(200, 201)):
+    """A Route 53 REST/XML call whose path and body come from the form."""
+
+    def run(params, account, region, call, rest):
+        path, body = build(params, region)
+        status, text = rest(
+            "route53", account, region, method, ROUTE53_BASE + path, body, ROUTE53_XML
+        )
+        return status in ok, status, text
+
+    return run
+
+
 def _apigw_op(operation_id, label, cli, method, path, params=(), build=None, query=(), list_query=(), destructive=False):
     entry = {
         "id": operation_id,
@@ -3344,6 +3393,358 @@ def _apigateway_catalogue():
         "description": "REST APIs (v1) and HTTP and WebSocket APIs (v2): routes, integrations, stages, deployments, authorizers, CORS and tags.",
         "operations": operations,
     }
+
+
+def _r53_create_zone(params, region):
+    name = _r53_text(params, "Name")
+    if not name:
+        raise ValueError("Name is required")
+    caller = _r53_text(params, "CallerReference") or f"emuplane-{uuid.uuid4()}"
+    comment = str(params.get("Comment") or "")
+    vpc_id = _r53_text(params, "VpcId")
+    private = _r53_bool(params.get("PrivateZone")) or bool(vpc_id)
+    if _r53_bool(params.get("PrivateZone")) and not vpc_id:
+        raise ValueError("VpcId is required for a private hosted zone")
+    config = "<HostedZoneConfig>"
+    if comment:
+        config += f"<Comment>{_r53_escape(comment)}</Comment>"
+    if private:
+        config += "<PrivateZone>true</PrivateZone>"
+    config += "</HostedZoneConfig>"
+    vpc = ""
+    if vpc_id:
+        vpc_region = _r53_text(params, "VpcRegion") or region
+        vpc = (
+            f"<VPC><VPCRegion>{_r53_escape(vpc_region)}</VPCRegion>"
+            f"<VPCId>{_r53_escape(vpc_id)}</VPCId></VPC>"
+        )
+    body = (
+        "<CreateHostedZoneRequest>"
+        f"<Name>{_r53_escape(name)}</Name>"
+        f"<CallerReference>{_r53_escape(caller)}</CallerReference>"
+        f"{config}{vpc}</CreateHostedZoneRequest>"
+    )
+    return "/hostedzone", body
+
+
+def _r53_update_zone_comment(params, _region):
+    zone_id = _r53_zone_id(params)
+    body = (
+        "<UpdateHostedZoneCommentRequest>"
+        f"<Comment>{_r53_escape(str(params.get('Comment') or ''))}</Comment>"
+        "</UpdateHostedZoneCommentRequest>"
+    )
+    return f"/hostedzone/{quote(zone_id, safe='')}", body
+
+
+def _r53_zone_path(params, _region):
+    return f"/hostedzone/{quote(_r53_zone_id(params), safe='')}", ""
+
+
+def _r53_list_records(params, _region):
+    zone_id = _r53_zone_id(params)
+    query = _r53_query(
+        params,
+        (("Name", "name"), ("Type", "type"), ("Identifier", "identifier"), ("MaxItems", "maxitems")),
+    )
+    return f"/hostedzone/{quote(zone_id, safe='')}/rrset{query}", ""
+
+
+def _r53_change_path(params, _region):
+    zone_id = _r53_zone_id(params)
+    return f"/hostedzone/{quote(zone_id, safe='')}/rrset", _r53_change_body(params)
+
+
+def _r53_values(params):
+    raw = params.get("Values")
+    if isinstance(raw, list):
+        items = [str(item).strip() for item in raw]
+    else:
+        items = [line.strip() for line in str(raw or "").splitlines()]
+    values = [item for item in items if item]
+    if not values:
+        single = _r53_text(params, "Value")
+        if single:
+            values = [single]
+    return values
+
+
+def _r53_record_set(params):
+    """One ResourceRecordSet from the form, or from `RecordSetJson` for the advanced fields."""
+    record = {}
+    raw = params.get("RecordSetJson")
+    if raw:
+        loaded = json.loads(raw) if isinstance(raw, str) else raw
+        if not isinstance(loaded, dict):
+            raise ValueError("RecordSetJson must be a JSON object")
+        record.update(loaded)
+
+    def put(field_name, value):
+        if value not in (None, "") and record.get(field_name) in (None, ""):
+            record[field_name] = value
+
+    put("Name", _r53_text(params, "Name"))
+    name = record.get("Name")
+    if not name:
+        raise ValueError("Name is required")
+    name = str(name)
+    if not name.endswith("."):
+        name += "."
+    record["Name"] = name
+    put("Type", _r53_text(params, "Type") or "A")
+    record["Type"] = str(record.get("Type") or "A").upper()
+
+    ttl = record.get("TTL")
+    if ttl in (None, ""):
+        ttl = _r53_text(params, "TTL")
+    if ttl not in (None, ""):
+        record["TTL"] = str(ttl)
+
+    alias = record.get("AliasTarget")
+    alias_dns = _r53_text(params, "AliasDNSName")
+    alias_zone = _r53_text(params, "AliasHostedZoneId")
+    if not alias and (alias_dns or alias_zone):
+        if not alias_dns or not alias_zone:
+            raise ValueError("AliasDNSName and AliasHostedZoneId must both be set for an alias record")
+        alias = {
+            "HostedZoneId": alias_zone,
+            "DNSName": alias_dns,
+            "EvaluateTargetHealth": _r53_bool(params.get("EvaluateTargetHealth")),
+        }
+    if alias:
+        if not isinstance(alias, dict):
+            raise ValueError("AliasTarget must be an object")
+        target = {
+            "HostedZoneId": str(alias.get("HostedZoneId") or ""),
+            "DNSName": str(alias.get("DNSName") or ""),
+            "EvaluateTargetHealth": _r53_bool(alias.get("EvaluateTargetHealth")),
+        }
+        if target["DNSName"] and not target["DNSName"].endswith("."):
+            target["DNSName"] += "."
+        if not target["HostedZoneId"] or not target["DNSName"]:
+            raise ValueError("AliasTarget needs HostedZoneId and DNSName")
+        record["AliasTarget"] = target
+
+    values = record.get("ResourceRecords")
+    if values is None:
+        values = _r53_values(params)
+    if values:
+        if not isinstance(values, list):
+            values = [values]
+        record["ResourceRecords"] = [
+            str(entry.get("Value", "")) if isinstance(entry, dict) else str(entry)
+            for entry in values
+            if (entry.get("Value", "") if isinstance(entry, dict) else entry)
+        ]
+
+    if not record.get("AliasTarget") and not record.get("ResourceRecords"):
+        raise ValueError("enter at least one record value or an alias target")
+    if not record.get("AliasTarget") and not record.get("TTL"):
+        record["TTL"] = "300"
+
+    for param, field_name in (
+        ("SetIdentifier", "SetIdentifier"),
+        ("Region", "Region"),
+        ("Failover", "Failover"),
+        ("HealthCheckId", "HealthCheckId"),
+    ):
+        value = _r53_text(params, param)
+        if value:
+            put(field_name, value)
+    weight = _r53_text(params, "Weight")
+    if weight and record.get("Weight") in (None, ""):
+        record["Weight"] = int(weight)
+    if _r53_bool(params.get("MultiValueAnswer")):
+        put("MultiValueAnswer", True)
+
+    geo = record.get("GeoLocation")
+    if not isinstance(geo, dict):
+        geo = {}
+    for param, field_name in (
+        ("GeoContinentCode", "ContinentCode"),
+        ("GeoCountryCode", "CountryCode"),
+        ("GeoSubdivisionCode", "SubdivisionCode"),
+    ):
+        value = _r53_text(params, param)
+        if value and not geo.get(field_name):
+            geo[field_name] = value
+    if geo:
+        record["GeoLocation"] = geo
+
+    collection = _r53_text(params, "CidrCollectionId")
+    location = _r53_text(params, "CidrLocationName")
+    if (collection or location) and not record.get("CidrRoutingConfig"):
+        record["CidrRoutingConfig"] = {"CollectionId": collection, "LocationName": location}
+    return record
+
+
+def _r53_record_xml(record):
+    parts = [
+        f"<Name>{_r53_escape(record['Name'])}</Name>",
+        f"<Type>{_r53_escape(record['Type'])}</Type>",
+    ]
+    if record.get("SetIdentifier"):
+        parts.append(f"<SetIdentifier>{_r53_escape(record['SetIdentifier'])}</SetIdentifier>")
+    if record.get("Weight") not in (None, ""):
+        parts.append(f"<Weight>{_r53_escape(record['Weight'])}</Weight>")
+    if record.get("Region"):
+        parts.append(f"<Region>{_r53_escape(record['Region'])}</Region>")
+    if record.get("Failover"):
+        parts.append(f"<Failover>{_r53_escape(record['Failover'])}</Failover>")
+    if "MultiValueAnswer" in record:
+        parts.append(
+            "<MultiValueAnswer>"
+            f"{'true' if _r53_bool(record['MultiValueAnswer']) else 'false'}"
+            "</MultiValueAnswer>"
+        )
+    if record.get("TTL") not in (None, ""):
+        parts.append(f"<TTL>{_r53_escape(record['TTL'])}</TTL>")
+    alias = record.get("AliasTarget")
+    if isinstance(alias, dict):
+        parts.append(
+            "<AliasTarget>"
+            f"<HostedZoneId>{_r53_escape(alias.get('HostedZoneId', ''))}</HostedZoneId>"
+            f"<DNSName>{_r53_escape(alias.get('DNSName', ''))}</DNSName>"
+            "<EvaluateTargetHealth>"
+            f"{'true' if _r53_bool(alias.get('EvaluateTargetHealth')) else 'false'}"
+            "</EvaluateTargetHealth></AliasTarget>"
+        )
+    values = record.get("ResourceRecords") or []
+    if values:
+        entries = "".join(
+            f"<ResourceRecord><Value>{_r53_escape(value)}</Value></ResourceRecord>"
+            for value in values
+        )
+        parts.append(f"<ResourceRecords>{entries}</ResourceRecords>")
+    if record.get("HealthCheckId"):
+        parts.append(f"<HealthCheckId>{_r53_escape(record['HealthCheckId'])}</HealthCheckId>")
+    geo = record.get("GeoLocation")
+    if isinstance(geo, dict) and geo:
+        inner = "".join(
+            f"<{name}>{_r53_escape(geo[field])}</{name}>"
+            for field, name in (
+                ("ContinentCode", "ContinentCode"),
+                ("CountryCode", "CountryCode"),
+                ("SubdivisionCode", "SubdivisionCode"),
+            )
+            if geo.get(field)
+        )
+        if inner:
+            parts.append(f"<GeoLocation>{inner}</GeoLocation>")
+    cidr = record.get("CidrRoutingConfig")
+    if isinstance(cidr, dict) and (cidr.get("CollectionId") or cidr.get("LocationName")):
+        parts.append(
+            "<CidrRoutingConfig>"
+            f"<CollectionId>{_r53_escape(cidr.get('CollectionId', ''))}</CollectionId>"
+            f"<LocationName>{_r53_escape(cidr.get('LocationName', ''))}</LocationName>"
+            "</CidrRoutingConfig>"
+        )
+    proximity = record.get("GeoProximityLocation")
+    if isinstance(proximity, dict) and proximity:
+        inner = ""
+        for field in ("AWSRegion", "LocalZoneGroup"):
+            if proximity.get(field):
+                inner += f"<{field}>{_r53_escape(proximity[field])}</{field}>"
+        coords = proximity.get("Coordinates")
+        if isinstance(coords, dict):
+            inner += (
+                "<Coordinates>"
+                f"<Latitude>{_r53_escape(coords.get('Latitude', ''))}</Latitude>"
+                f"<Longitude>{_r53_escape(coords.get('Longitude', ''))}</Longitude>"
+                "</Coordinates>"
+            )
+        if proximity.get("Bias") not in (None, ""):
+            inner += f"<Bias>{_r53_escape(proximity['Bias'])}</Bias>"
+        if inner:
+            parts.append(f"<GeoProximityLocation>{inner}</GeoProximityLocation>")
+    return "<ResourceRecordSet>" + "".join(parts) + "</ResourceRecordSet>"
+
+
+def _r53_change_body(params):
+    action = (_r53_text(params, "Action") or "UPSERT").upper()
+    if action not in ("CREATE", "UPSERT", "DELETE"):
+        raise ValueError("Action must be CREATE, UPSERT or DELETE")
+    record = _r53_record_set(params)
+    comment = str(params.get("Comment") or "")
+    comment_xml = f"<Comment>{_r53_escape(comment)}</Comment>" if comment else ""
+    return (
+        "<ChangeResourceRecordSetsRequest><ChangeBatch>"
+        f"{comment_xml}<Changes><Change>"
+        f"<Action>{action}</Action>{_r53_record_xml(record)}"
+        "</Change></Changes></ChangeBatch></ChangeResourceRecordSetsRequest>"
+    )
+
+
+def _r53_change_id(params, _region):
+    change_id = _r53_text(params, "ChangeId") or _r53_text(params, "Id")
+    if not change_id:
+        raise ValueError("ChangeId is required")
+    return f"/change/{quote(change_id.rsplit('/', 1)[-1], safe='')}", ""
+
+
+def _r53_resource(params):
+    resource_type = _r53_text(params, "ResourceType") or "hostedzone"
+    resource_id = (
+        _r53_text(params, "ResourceId")
+        or _r53_text(params, "HostedZoneId")
+        or _r53_text(params, "Id")
+    )
+    if not resource_id:
+        raise ValueError("ResourceId is required")
+    return resource_type, resource_id.rsplit("/", 1)[-1]
+
+
+def _r53_tags_path(params, _region):
+    resource_type, resource_id = _r53_resource(params)
+    return f"/tags/{quote(resource_type, safe='')}/{quote(resource_id, safe='')}", ""
+
+
+def _r53_change_tags_body(params):
+    _resource_type, _resource_id = _r53_resource(params)
+    tags = []
+    raw = params.get("AddTags")
+    if isinstance(raw, dict):
+        tags = [(str(key), str(value)) for key, value in raw.items() if str(key).strip()]
+    else:
+        for pair in str(raw or "").split(","):
+            key, _, value = pair.partition("=")
+            if key.strip():
+                tags.append((key.strip(), value.strip()))
+    raw_json = params.get("AddTagsJson")
+    if raw_json:
+        loaded = json.loads(raw_json) if isinstance(raw_json, str) else raw_json
+        if isinstance(loaded, dict):
+            tags.extend((str(key), str(value)) for key, value in loaded.items() if str(key).strip())
+    raw_remove = params.get("RemoveTagKeys")
+    if isinstance(raw_remove, list):
+        remove = [str(key).strip() for key in raw_remove if str(key).strip()]
+    else:
+        remove = [key.strip() for key in str(raw_remove or "").split(",") if key.strip()]
+    if not tags and not remove:
+        raise ValueError("AddTags or RemoveTagKeys is required")
+    parts = ["<ChangeTagsForResourceRequest>"]
+    if tags:
+        parts.append(
+            "<AddTags>"
+            + "".join(
+                f"<Tag><Key>{_r53_escape(key)}</Key><Value>{_r53_escape(value)}</Value></Tag>"
+                for key, value in tags
+            )
+            + "</AddTags>"
+        )
+    if remove:
+        parts.append(
+            "<RemoveTagKeys>"
+            + "".join(f"<Key>{_r53_escape(key)}</Key>" for key in remove)
+            + "</RemoveTagKeys>"
+        )
+    parts.append("</ChangeTagsForResourceRequest>")
+    return "".join(parts)
+
+
+def _r53_change_tags(params, region):
+    path, _ = _r53_tags_path(params, region)
+    return path, _r53_change_tags_body(params)
 
 
 CATALOGUE: dict[str, dict] = {
@@ -7359,6 +7760,139 @@ CATALOGUE: dict[str, dict] = {
                     "ecr", "AmazonEC2ContainerRegistry_V20150921.DeleteRepositoryCreationTemplate",
                     build=lambda p: {"prefix": p["prefix"]},
                 ),
+            },
+        ],
+    },
+    "route53": {
+        "description": "Hosted zones and record sets: DNS records for public and private zones.",
+        "operations": [
+            {
+                "id": "list-hosted-zones",
+                "label": "List hosted zones",
+                "cli": "aws route53 list-hosted-zones",
+                "params": [
+                    field("Marker", "Marker"),
+                    field("MaxItems", "Max items", False, kind="number"),
+                ],
+                "run": _r53_call(
+                    "GET",
+                    lambda p, _r: (
+                        "/hostedzone"
+                        + _r53_query(p, (("Marker", "marker"), ("MaxItems", "maxitems"))),
+                        "",
+                    ),
+                ),
+            },
+            {
+                "id": "get-hosted-zone",
+                "label": "Get hosted zone",
+                "cli": "aws route53 get-hosted-zone --id <zone-id>",
+                "params": [field("HostedZoneId", "Hosted zone ID", True)],
+                "run": _r53_call("GET", _r53_zone_path),
+            },
+            {
+                "id": "create-hosted-zone",
+                "label": "Create hosted zone",
+                "cli": "aws route53 create-hosted-zone --name <domain> --caller-reference <ref>",
+                "params": [
+                    field("Name", "Domain name", True, placeholder="example.com"),
+                    field("CallerReference", "Caller reference"),
+                    field("Comment", "Description"),
+                    field("PrivateZone", "Private hosted zone", False, kind="checkbox"),
+                    field("VpcId", "VPC ID"),
+                    field("VpcRegion", "VPC Region"),
+                ],
+                "run": _r53_call("POST", _r53_create_zone),
+            },
+            {
+                "id": "update-hosted-zone-comment",
+                "label": "Update hosted zone comment",
+                "cli": "aws route53 update-hosted-zone-comment --id <zone-id> --comment <text>",
+                "params": [
+                    field("HostedZoneId", "Hosted zone ID", True),
+                    field("Comment", "Description"),
+                ],
+                "run": _r53_call("POST", _r53_update_zone_comment),
+            },
+            {
+                "id": "delete-hosted-zone",
+                "label": "Delete hosted zone",
+                "cli": "aws route53 delete-hosted-zone --id <zone-id>",
+                "destructive": True,
+                "params": [field("HostedZoneId", "Hosted zone ID", True)],
+                "run": _r53_call("DELETE", _r53_zone_path),
+            },
+            {
+                "id": "list-resource-record-sets",
+                "label": "List record sets",
+                "cli": "aws route53 list-resource-record-sets --hosted-zone-id <zone-id>",
+                "params": [
+                    field("HostedZoneId", "Hosted zone ID", True),
+                    field("Name", "Start record name"),
+                    field("Type", "Start record type"),
+                    field("Identifier", "Start record identifier"),
+                    field("MaxItems", "Max items", False, kind="number"),
+                ],
+                "run": _r53_call("GET", _r53_list_records),
+            },
+            {
+                "id": "change-resource-record-sets",
+                "label": "Create, update or delete a record",
+                "cli": "aws route53 change-resource-record-sets --hosted-zone-id <zone-id> --change-batch <json>",
+                "params": [
+                    field("HostedZoneId", "Hosted zone ID", True),
+                    field("Action", "Action", False, default="UPSERT", placeholder="CREATE, UPSERT or DELETE"),
+                    field("Comment", "Change comment"),
+                    field("Name", "Record name", placeholder="www.example.com."),
+                    field("Type", "Record type", False, default="A"),
+                    field("TTL", "TTL", False, kind="number"),
+                    field("Values", "Values", False, kind="textarea", placeholder="One value per line"),
+                    field("AliasDNSName", "Alias DNS name"),
+                    field("AliasHostedZoneId", "Alias hosted zone ID"),
+                    field("EvaluateTargetHealth", "Evaluate target health", False, kind="checkbox"),
+                    field("SetIdentifier", "Set identifier"),
+                    field("Weight", "Weight", False, kind="number"),
+                    field("Region", "Latency Region"),
+                    field("Failover", "Failover", placeholder="PRIMARY or SECONDARY"),
+                    field("MultiValueAnswer", "Multivalue answer", False, kind="checkbox"),
+                    field("HealthCheckId", "Health check ID"),
+                    field("GeoContinentCode", "Continent code"),
+                    field("GeoCountryCode", "Country code"),
+                    field("GeoSubdivisionCode", "Subdivision code"),
+                    field("CidrCollectionId", "CIDR collection ID"),
+                    field("CidrLocationName", "CIDR location name"),
+                    field("RecordSetJson", "Record set JSON", False, kind="textarea"),
+                ],
+                "run": _r53_call("POST", _r53_change_path),
+            },
+            {
+                "id": "get-change",
+                "label": "Get change status",
+                "cli": "aws route53 get-change --id <change-id>",
+                "params": [field("ChangeId", "Change ID", True)],
+                "run": _r53_call("GET", _r53_change_id),
+            },
+            {
+                "id": "list-tags-for-resource",
+                "label": "List tags for resource",
+                "cli": "aws route53 list-tags-for-resource --resource-type hostedzone --resource-id <zone-id>",
+                "params": [
+                    field("ResourceType", "Resource type", False, default="hostedzone"),
+                    field("ResourceId", "Resource ID", True),
+                ],
+                "run": _r53_call("GET", _r53_tags_path),
+            },
+            {
+                "id": "change-tags-for-resource",
+                "label": "Change tags for resource",
+                "cli": "aws route53 change-tags-for-resource --resource-type hostedzone --resource-id <zone-id> --add-tags Key=…,Value=…",
+                "params": [
+                    field("ResourceType", "Resource type", False, default="hostedzone"),
+                    field("ResourceId", "Resource ID", True),
+                    field("AddTags", "Tags to add", placeholder="env=ops, team=platform"),
+                    field("RemoveTagKeys", "Tag keys to remove", placeholder="env, team"),
+                ],
+                "run": _r53_call("POST", _r53_change_tags),
             },
         ],
     },

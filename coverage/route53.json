@@ -4,14 +4,20 @@
   "page": "site/docs/reference/route53-coverage.md",
   "ledger": "Route53.md",
   "group": "Infrastructure",
-  "console_service": "",
+  "console_service": "route53",
   "intro": [
     "Every Amazon Route 53 operation the emulator advertises, and what Emuplane does",
     "with it. The service is REST/XML under the `route53` credential scope at",
-    "`/2013-04-01`, and has no console action. A hosted zone and a health check are",
-    "keyed by their IDs, and both are idempotent on `CallerReference`. The README row",
-    "renders `ChangeResourceRecordSets (CREATE/UPSERT/DELETE)` as prose, so the ledger",
-    "lists the operation name without the parenthetical."
+    "`/2013-04-01`, and the console has its own pages: Hosted zones lists, creates and",
+    "deletes zones, a zone's Record sets tab creates, edits and deletes A, AAAA, CNAME,",
+    "TXT, MX, NS, SOA, SRV, CAA and other record types with an alias editor for A and",
+    "AAAA, its Hosted zone details tab edits the description and shows name servers or",
+    "VPCs, and its Tags tab reads and writes resource tags. `ListHostedZonesByName`,",
+    "the private-zone VPC associations and the five health-check operations stay over",
+    "the wire only. A hosted zone and a health check are keyed by their IDs, and both",
+    "are idempotent on `CallerReference`. The README row renders",
+    "`ChangeResourceRecordSets (CREATE/UPSERT/DELETE)` as prose, so the ledger lists",
+    "the operation name without the parenthetical."
   ],
   "operations": [
     "CreateHostedZone",
@@ -34,6 +40,50 @@
     "ChangeTagsForResource",
     "ListTagsForResource"
   ],
+  "action_operations": {
+    "list-hosted-zones": [
+      "ListHostedZones"
+    ],
+    "get-hosted-zone": [
+      "GetHostedZone"
+    ],
+    "create-hosted-zone": [
+      "CreateHostedZone"
+    ],
+    "update-hosted-zone-comment": [
+      "UpdateHostedZoneComment"
+    ],
+    "delete-hosted-zone": [
+      "DeleteHostedZone"
+    ],
+    "list-resource-record-sets": [
+      "ListResourceRecordSets"
+    ],
+    "change-resource-record-sets": [
+      "ChangeResourceRecordSets"
+    ],
+    "get-change": [
+      "GetChange"
+    ],
+    "list-tags-for-resource": [
+      "ListTagsForResource"
+    ],
+    "change-tags-for-resource": [
+      "ChangeTagsForResource"
+    ]
+  },
+  "gui": {
+    "CreateHostedZone": "Route 53 page › Create hosted zone",
+    "GetHostedZone": "Route 53 page › Hosted zone › Hosted zone details",
+    "DeleteHostedZone": "Route 53 page › Hosted zones › Delete",
+    "ListHostedZones": "Route 53 page › Hosted zones",
+    "UpdateHostedZoneComment": "Route 53 page › Hosted zone › Hosted zone details › Edit description",
+    "ChangeResourceRecordSets": "Route 53 page › Hosted zone › Record sets › Create, Edit or Delete record",
+    "ListResourceRecordSets": "Route 53 page › Hosted zone › Record sets",
+    "GetChange": "Route 53 page › Hosted zone › Record sets › Check status",
+    "ChangeTagsForResource": "Route 53 page › Hosted zone › Tags › Edit tags",
+    "ListTagsForResource": "Route 53 page › Hosted zone › Tags"
+  },
   "covered": {
     "CreateHostedZone": "tests/control/test_route53_operations.py",
     "GetHostedZone": "tests/control/test_route53_operations.py",
@@ -56,24 +106,14 @@
     "ListTagsForResource": "tests/control/test_route53_operations.py"
   },
   "not_console": {
-    "CreateHostedZone": "not a console action (zones and records are managed from a client)",
-    "GetHostedZone": "not a console action (zones and records are managed from a client)",
-    "DeleteHostedZone": "not a console action (zones and records are managed from a client)",
-    "ListHostedZones": "not a console action (zones and records are managed from a client)",
-    "ListHostedZonesByName": "not a console action (zones and records are managed from a client)",
-    "UpdateHostedZoneComment": "not a console action (zones and records are managed from a client)",
-    "AssociateVPCWithHostedZone": "not a console action (zones and records are managed from a client)",
-    "DisassociateVPCFromHostedZone": "not a console action (zones and records are managed from a client)",
-    "ListHostedZonesByVPC": "not a console action (zones and records are managed from a client)",
-    "ChangeResourceRecordSets": "not a console action (zones and records are managed from a client)",
-    "ListResourceRecordSets": "not a console action (zones and records are managed from a client)",
-    "GetChange": "not a console action (zones and records are managed from a client)",
-    "CreateHealthCheck": "not a console action (zones and records are managed from a client)",
-    "GetHealthCheck": "not a console action (zones and records are managed from a client)",
-    "DeleteHealthCheck": "not a console action (zones and records are managed from a client)",
-    "ListHealthChecks": "not a console action (zones and records are managed from a client)",
-    "UpdateHealthCheck": "not a console action (zones and records are managed from a client)",
-    "ChangeTagsForResource": "not a console action (zones and records are managed from a client)",
-    "ListTagsForResource": "not a console action (zones and records are managed from a client)"
+    "ListHostedZonesByName": "not a console action (the console lists every zone with ListHostedZones)",
+    "AssociateVPCWithHostedZone": "not a console action (private-zone VPC associations are managed from a client)",
+    "DisassociateVPCFromHostedZone": "not a console action (private-zone VPC associations are managed from a client)",
+    "ListHostedZonesByVPC": "not a console action (private-zone VPC associations are managed from a client)",
+    "CreateHealthCheck": "not a console action (health checks are a wire-only surface)",
+    "GetHealthCheck": "not a console action (health checks are a wire-only surface)",
+    "DeleteHealthCheck": "not a console action (health checks are a wire-only surface)",
+    "ListHealthChecks": "not a console action (health checks are a wire-only surface)",
+    "UpdateHealthCheck": "not a console action (health checks are a wire-only surface)"
   }
 }

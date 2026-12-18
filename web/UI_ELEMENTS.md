@@ -41,6 +41,7 @@ Sources: `web/src/components/ResourcePicker.jsx`
 | `web/src/pages/ElastiCache.jsx` | useBrowseRows, vpcOptions, subnetOptions, securityGroupOptions, ResourceSelect, ResourceMultiSelect |
 | `web/src/pages/LambdaCreate.jsx` | useBrowseRows, roleOptions, ResourceSelect |
 | `web/src/pages/LambdaFunction.jsx` | useBrowseRows, vpcOptions, subnetOptions, securityGroupOptions, logGroupOptions, queueOptions, topicOptions, functionOptions, streamOptions, busOptions, ResourceSelect, ResourceMultiSelect, ResourceArnPicker |
+| `web/src/pages/Route53.jsx` | useBrowseRows, vpcOptions, ResourceSelect |
 | `web/src/pages/S3Files.jsx` | useBrowseRows, subnetOptions, securityGroupOptions, ResourceSelect, ResourceMultiSelect |
 | `web/src/pages/S3Section.jsx` | useBrowseRows, roleOptions, ResourceSelect |
 

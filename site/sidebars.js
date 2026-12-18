@@ -56,6 +56,7 @@ module.exports = {
         'guides/s3',
         'guides/iam',
         'guides/registry',
+        'guides/route53',
         'guides/troubleshooting',
       ],
     },
