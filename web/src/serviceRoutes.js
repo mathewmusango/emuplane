@@ -14,6 +14,7 @@ export const SERVICE_ROUTES = {
   elasticache: '/elasticache/home',
   apigateway: '/apigateway/home',
   route53: '/route53/home',
+  cloudfront: '/cloudfront/home',
 }
 
 export function serviceHref(name) {

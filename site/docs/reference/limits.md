@@ -74,7 +74,7 @@ emulator, and where each of those rules lives.
 
 - **A generic service page's resource table is read-only.** Dedicated action
   controls belong to a page built for the service (S3, IAM, ECR, DynamoDB, Lambda,
-  CloudWatch Logs, CloudWatch Metrics, ElastiCache, API Gateway and Route 53 today); the other
+  CloudWatch Logs, CloudWatch Metrics, ElastiCache, CloudFront, API Gateway and Route 53 today); the other
   services' catalogue entries are reachable through `/api/exec` only.
 
 - **The ECR page covers private repositories and their images.** Repositories,
@@ -380,7 +380,19 @@ emulator, and where each of those rules lives.
 - **A scan is one page.** The page offers *Retrieve next page* while the emulator returns
   a `LastEvaluatedKey`; the form's `Limit` is passed through as it is.
 
+## The CloudFront console
+
+- **Distributions are enabled, disabled, commented and deleted, not created.** A full distribution needs the request-shaped `CreateDistribution` call with origins, behaviors and certificates; the console lists, reads and updates the lifecycle only. Creating, editing the full configuration or associating a WAF ACL is over the wire.
+- **Origin request, response headers and cache policies can be created, edited and deleted.** The Policies page lists the managed and custom policies of all three kinds and shows each policy's configuration. AWS-managed policies are immutable and the console's Edit and Delete stay disabled for them, as the emulator refuses the change. The list-distributions-by-policy calls stay wire-only.
+- **A response headers policy is edited by name and description in the console.** Its CORS, security, custom and remove-header settings are preserved on an update and stay editable through the API; a create from the console starts with no headers configuration.
+- **CloudFront Functions: list, describe, read code and publish.** Creating, updating and deleting a function is wire-only. The emulator implements no `TestFunction`, so the console offers no test action and a client cannot call one either.
+- **Invalidations take paths, one per line.** Cache-tag invalidations are not modelled by the emulator; paths are the only selection method.
+- **Viewer-certificate fields are read-only.** Distributions using the default CloudFront certificate are pinned to TLSv1 by CloudFront, so the page shows the certificate and minimum protocol version without editing them.
+- **A response headers policy can read back empty custom/remove header blocks.** The emulator answers `CustomHeadersConfig` and `RemoveHeadersConfig` even when they were not requested (tracked as #633); the console treats an empty block as no headers and does not assert the empty blocks.
+- **Monitoring subscriptions, WAF association, public keys and key groups, VPC origins and SaaS Manager multi-tenant distributions are wire-only in this slice.**
+
 ## The ElastiCache console
+
 
 - **Restore from backup is disabled.** The emulator cannot restore a cache cluster,
   replication group or serverless cache from a snapshot, so the Create cache wizard

@@ -52,7 +52,7 @@ That leaves nineteen entries. Each opens a **resource list** the console reads �
 buckets, instances, queues, functions, users, repositories, log groups, and so on,
 one *kind* per row. Actions belong to the services that have been built for: S3 and its
 children S3 Tables and S3 Files, IAM, ECR, DynamoDB, Lambda, CloudWatch Logs,
-CloudWatch Metrics, ElastiCache, API Gateway and Route 53 carry their own, and every other page stays
+CloudWatch Metrics, ElastiCache, CloudFront, API Gateway and Route 53 carry their own, and every other page stays
 read-only until its own actions land. S3 Tables and S3 Files open their own S3 pages
 (Table Buckets and File Systems). A function opens on its configuration, versions, aliases,
 triggers, tags and a test event; a log group opens on its streams and a bounded
@@ -140,6 +140,7 @@ Eleven services carry pages of their own, with actions and tabs; the rest of the
 | **CloudWatch Logs** | — | [CloudWatch Logs](../reference/logs-coverage.md) |
 | **CloudWatch Metrics** | — | [CloudWatch Metrics](../reference/cloudwatch-metrics-coverage.md) |
 | **ElastiCache** | — | [ElastiCache](../reference/elasticache-coverage.md) |
+| **CloudFront** | — | [CloudFront](../reference/cloudfront-coverage.md) |
 | **API Gateway** | — | [API Gateway v1](../reference/apigateway-v1-coverage.md) · [API Gateway v2](../reference/apigateway-v2-coverage.md) |
 | **Route 53** | [Route 53 and custom domains](../guides/route53.md) | [Route 53](../reference/route53-coverage.md) |
 
@@ -242,6 +243,10 @@ Caches, the Create cache wizard, replication groups, serverless caches, snapshot
   alt="ElastiCache Caches: the cache list with engine, node type, status and endpoint"
   caption="ElastiCache › Caches."
 />
+
+### CloudFront
+
+Distributions (enable, disable, comment, delete and a distribution's General, Origins, Behaviors, Invalidations and Tags tabs), the managed and custom origin request, response headers and cache policies (create, edit, delete and view details), CloudFront Functions (describe, read code and publish) and origin access controls (create, edit, delete).
 
 ### API Gateway
 

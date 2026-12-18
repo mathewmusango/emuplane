@@ -175,7 +175,12 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         def call(account, region, service, **kw):
             return aws_call(account, region, service, principal=user, **kw)
 
-        def rest(service, account, region, method, path, body="", headers=None):
+        def rest(service, account, region, method, path, body="", headers=None, with_headers=False):
+            if with_headers:
+                status, reply_headers, payload = signed_rest_raw(
+                    service, account, region, method, path, body, headers, principal=user
+                )
+                return status, payload.decode(errors="replace"), reply_headers
             return signed_rest(
                 service, account, region, method, path, body, headers, principal=user
             )
