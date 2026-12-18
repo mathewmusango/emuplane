@@ -31,4 +31,19 @@ describe('api errors', () => {
       /emulator is not answering/,
     )
   })
+
+  it('includes the request id from the response in the error message', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: false,
+        status: 503,
+        headers: new Headers({ 'x-amzn-requestid': 'req-12345' }),
+        text: async () => JSON.stringify({ error: 'upstream unavailable' }),
+      })),
+    )
+    await expect(api.browse('111111111111', 'us-east-1', 's3')).rejects.toThrow(
+      /request ID: req-12345/,
+    )
+  })
 })

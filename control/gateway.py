@@ -9,6 +9,7 @@ from datetime import datetime, timedelta, timezone
 from urllib.parse import parse_qsl, quote, urlencode
 
 from core.net import gateway_path_prefix, strip_path_prefix
+from core.observability import log_line, request_id_from_headers
 from core.state import *  # noqa: F401,F403
 
 # A key minted after this process booted is not in the snapshot; re-read at most this often.
@@ -50,7 +51,7 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
     _body_buffer = None
 
     def log_message(self, fmt: str, *args) -> None:
-        print(f"gateway: {fmt % args}", flush=True)
+        log_line("gateway", fmt % args, getattr(self, "_amzn_request_id", ""))
 
     def do_GET(self):
         self._handle()
@@ -90,14 +91,13 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
         self._response_bytes = len(body)
         self.send_response(status)
         for key, value in headers:
-            if key.lower() == "x-amz-request-id":
-                self._request_id = value
-            if key.lower() in HOP_BY_HOP or key.lower() == "content-length":
+            if key.lower() in HOP_BY_HOP or key.lower() in ("content-length", "x-amzn-requestid"):
                 continue
             self.send_header(
                 str(key).replace("\n", "").replace("\r", ""),
                 str(value).replace("\n", "").replace("\r", ""),
             )
+        self.send_header("x-amzn-requestid", self._amzn_request_id)
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         if self.command != "HEAD" and body:
@@ -105,6 +105,7 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
 
     def _send_redirect(self, location: str) -> None:
         self.send_response(302)
+        self.send_header("x-amzn-requestid", self._amzn_request_id)
         self.send_header("Location", str(location).replace("\n", "").replace("\r", ""))
         self.send_header("Content-Length", "0")
         self.end_headers()
@@ -141,14 +142,18 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
 
     def _proxy_headers(self, region: str):
         """The headers the emulator sees: a verified control key is rewritten to the account root."""
-        if not self._control_key:
-            return self.headers
-        headers = dict(self.headers)
-        headers["Authorization"] = signed.authorization(
-            self._verified_service or "s3",
-            self._verified_account,
-            self._verified_region or region,
-        )
+        headers = {
+            key: value
+            for key, value in self.headers.items()
+            if key.lower() != "x-amzn-requestid"
+        }
+        if self._control_key:
+            headers["Authorization"] = signed.authorization(
+                self._verified_service or "s3",
+                self._verified_account,
+                self._verified_region or region,
+            )
+        headers["x-amzn-requestid"] = self._amzn_request_id
         return headers
 
     def _forward(self, node: dict, region: str, body: bytes, service: str = "", account: str = "") -> None:
@@ -272,8 +277,13 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
         # The emulator scopes an unsigned registry request by the tenant in its Host, so
         # name the account the client put in the path.
         host = (self.headers.get("Host", "") or "").split(":")[0].strip()
-        forwarded = dict(self.headers.items())
+        forwarded = {
+            key: value
+            for key, value in self.headers.items()
+            if key.lower() != "x-amzn-requestid"
+        }
         forwarded["Host"] = f"{account}.dkr.ecr.{region}.{host}"
+        forwarded["x-amzn-requestid"] = self._amzn_request_id
         try:
             status, headers, payload = proxy(node, self.command, path, forwarded, body)
         except OSError as exc:
@@ -293,7 +303,8 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
         started = time.monotonic()
         self._response_status = 0
         self._response_bytes = 0
-        self._request_id = ""
+        self._amzn_request_id = request_id_from_headers(self.headers)
+        self._request_id = self._amzn_request_id
         self._request_body = b""
         self._request_bytes = 0
         self._verified_account = ""
