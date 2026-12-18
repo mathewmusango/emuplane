@@ -14,6 +14,9 @@ export default defineConfig({
   use: {
     baseURL,
     headless: true,
+    // The app collapses colour transitions under prefers-reduced-motion; without this an
+    // axe scan right after the theme switch can catch an in-between colour and fail.
+    reducedMotion: 'reduce',
     ignoreHTTPSErrors: true,
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
