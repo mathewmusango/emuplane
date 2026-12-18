@@ -169,6 +169,14 @@ python3 scripts/docs/openapi.py     # openapi.json; --check fails when it is sta
 | `/api/account` | GET, POST |
 | `/api/account/close` | POST |
 
+### /api/shell — 3 paths
+
+| Path | Methods |
+| --- | --- |
+| `/api/shell` | POST |
+| `/api/shell/io` | POST |
+| `/api/shell/stop` | POST |
+
 ### /api/buckets — 2 paths
 
 | Path | Methods |
@@ -267,6 +275,6 @@ python3 scripts/docs/openapi.py     # openapi.json; --check fails when it is sta
 | --- | --- |
 | `/api/traffic` | GET |
 
-92 route/method pairs, 82 paths.
+95 route/method pairs, 85 paths.
 
 <!-- routes:end -->

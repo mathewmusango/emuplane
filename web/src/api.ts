@@ -13,6 +13,8 @@ import type {
 
   BrowseResult,
   BucketSettings,
+  CloudShellIo,
+  CloudShellSession,
   CountsResult,
   CreateBucketOptions,
   CreateBucketResult,
@@ -700,6 +702,26 @@ export const api = {
       method: 'POST',
       body: payload,
       keepErrors: options?.keepErrors,
+    }),
+  cloudShellStart: (account: string, region: string) =>
+    request<CloudShellSession>('/api/shell', {
+      method: 'POST',
+      body: { account, region },
+    }),
+  cloudShellIo: (payload: {
+    account: string
+    region: string
+    id: string
+    input?: string
+  }) =>
+    request<CloudShellIo>('/api/shell/io', {
+      method: 'POST',
+      body: payload,
+    }),
+  cloudShellStop: (account: string, region: string, id: string) =>
+    request<{ ok: boolean }>('/api/shell/stop', {
+      method: 'POST',
+      body: { account, region, id },
     }),
   provision: (payload: { username: string; name?: string; email: string; password: string }) =>
     request<ProvisionResult>('/api/accounts', { method: 'POST', body: payload }),

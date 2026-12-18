@@ -82,6 +82,10 @@ emulator, and where each of those rules lives.
   push and the registry are on the pages; the docker client's own push, pull and
   layer upload are over the wire only, and so is the public registry.
 
+## CloudShell
+
+The terminal runs a PTY in the console pod as the container user with a minimal environment and no service secrets. Sessions are process-local (a second console replica needs a new session), end after one hour or 15 idle minutes, and are capped at two per sign-in and sixteen per process. The STS credentials are not renewed, so the session ends when they expire. There is no file upload or download, multiple tabs or persistence between sessions: each session starts in a fresh temporary directory that is removed when it ends. The `web` image carries the AWS CLI; the `gateway` and `bootstrap` images do not.
+
 ## The API Gateway console
 
 - **The API list carries v2 HTTP and WebSocket APIs and v1 REST APIs.** A v2 API

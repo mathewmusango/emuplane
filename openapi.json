@@ -1174,6 +1174,48 @@
         }
       }
     },
+    "/api/shell": {
+      "post": {
+        "tags": [
+          "shell"
+        ],
+        "operationId": "post_api_shell",
+        "summary": "POST /api/shell",
+        "responses": {
+          "200": {
+            "description": "What the route read or wrote."
+          }
+        }
+      }
+    },
+    "/api/shell/io": {
+      "post": {
+        "tags": [
+          "shell"
+        ],
+        "operationId": "post_api_shell_io",
+        "summary": "POST /api/shell/io",
+        "responses": {
+          "200": {
+            "description": "What the route read or wrote."
+          }
+        }
+      }
+    },
+    "/api/shell/stop": {
+      "post": {
+        "tags": [
+          "shell"
+        ],
+        "operationId": "post_api_shell_stop",
+        "summary": "POST /api/shell/stop",
+        "responses": {
+          "200": {
+            "description": "What the route read or wrote."
+          }
+        }
+      }
+    },
     "/api/traffic": {
       "get": {
         "tags": [

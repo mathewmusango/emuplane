@@ -85,10 +85,15 @@ CMD ["python", "/app/app.py", "--role", "gateway"]
 
 # The console and the control API on :4570, with the built React app.
 FROM base AS web
+USER root
+# CloudShell runs the AWS CLI inside the console pod; the base image is Python only.
+RUN apk add --no-cache aws-cli=2.34.63-r0 \
+    && rm -rf /var/cache/apk/*
+USER 10001:10001
 COPY --chown=10001:10001 --from=console /src/dist /app/static
 COPY --chown=10001:10001 control/web.py control/console.py control/buckets.py \
      control/s3extra.py control/accesspoints.py control/ecr_sizes.py \
-     control/mail.py control/totp.py /app/
+     control/mail.py control/totp.py control/shell.py /app/
 EXPOSE 4570
 CMD ["python", "/app/app.py", "--role", "web"]
 

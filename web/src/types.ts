@@ -700,3 +700,20 @@ export interface TrafficResult {
   capacity: number
   buffered: number
 }
+
+export interface CloudShellSession {
+  id: string
+  account: string
+  region: string
+  endpoint: string
+  principal: string
+  ttl: number
+  idle_timeout: number
+}
+
+export interface CloudShellIo {
+  output: string
+  alive: boolean
+  exit: number | null
+  error: string
+}

@@ -697,6 +697,14 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
             <Activity size={16} strokeWidth={1.8} aria-hidden="true" />
             <span>Request inspector</span>
           </Link>
+          <Link
+            to="/shell"
+            className="console-footer__entry"
+            aria-label="CloudShell"
+          >
+            <Terminal size={16} strokeWidth={1.8} aria-hidden="true" />
+            <span>CloudShell</span>
+          </Link>
         </div>
         <div className="console-footer__meta">Emuplane {meta?.version || 'dev'}</div>
       </footer>
