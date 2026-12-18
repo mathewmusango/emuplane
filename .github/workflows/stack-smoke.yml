@@ -6,6 +6,7 @@ on:
     paths:
       - "control/**"
       - "web/**"
+      - "tests/e2e/**"
       - "bootstrap/**"
       - "Dockerfile"
       - "docker-compose*.yml"
@@ -31,6 +32,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: web/package-lock.json
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Build the all-in-one image
         run: |
@@ -68,6 +74,17 @@ jobs:
           curl -fsS http://127.0.0.1:4570/readyz
           curl -fsS http://127.0.0.1:4570/console/login -o login.html
           grep -Eqi "emuplane|sign in" login.html
+      - name: Install the browser suite
+        working-directory: web
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Browser E2E and accessibility
+        working-directory: web
+        env:
+          EMUPLANE_E2E_URL: http://127.0.0.1:4570
+        run: npx playwright test
       - name: Stop the stack
         if: always()
         run: docker compose --env-file .env.all -f docker-compose.all.yml -f smoke-override.yml down -v || true
