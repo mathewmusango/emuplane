@@ -36,7 +36,7 @@ export default function Resources() {
   const { service: routeService } = useParams()
   const navigate = useNavigate()
   const location = useLocation()
-  const { account, region: sessionRegion, setRegion, meta } = useSession()
+  const { account, region: sessionRegion, setRegion } = useSession()
   const [searchParams] = useSearchParams()
   const urlRegion = searchParams.get('region') || ''
   // The address bar is the page's region: after a Back it may still name the previous page's region,

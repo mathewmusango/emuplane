@@ -30,8 +30,6 @@ import { Shell } from '../components/Shell'
 
 // One bucket: its own page with only the tabs this instance can back (no Metrics, Management, File systems, Access Points, Metadata).
 
-// One file per request, the same ceiling the control enforces; larger files go up in parts.
-const MAX_UPLOAD = 25 * 1024 * 1024
 const MULTIPART_ABOVE = 8 * 1024 * 1024
 const PART_SIZE = 5 * 1024 * 1024
 const MAX_FILE = 200 * 1024 * 1024
@@ -1201,7 +1199,7 @@ export default function BucketDetail() {
     // A bare file, not the console page: the object's own bytes in their own tab.
     const raw = api.objectRawUrl(account, region, name, key)
     // `noopener` makes the returned handle null, so it cannot be used to detect a blocked tab.
-    let tab = null
+    let tab
     try {
       tab = window.open(`${window.location.origin}${raw}`, '_blank')
     } catch {

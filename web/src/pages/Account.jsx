@@ -52,7 +52,7 @@ function ColorDot({ color, size = 16 }) {
 
 
 export default function Account() {
-  const { meta, me, account, regions, refresh, region } = useSession()
+  const { meta, me, account, refresh, region } = useSession()
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [record, setRecord] = useState(null)
@@ -86,7 +86,6 @@ export default function Account() {
   useEffect(() => {
     if (!account) return
     load()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [account])
 
   useEffect(() => {

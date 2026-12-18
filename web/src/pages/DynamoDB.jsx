@@ -134,7 +134,6 @@ const typeOf = (value) =>
 const show = (value) => (value === null ? 'null' : String(value ?? ''))
 
 const keySchema = (table) => table?.KeySchema || []
-const keyNames = (table) => keySchema(table).map((entry) => entry.AttributeName)
 const indexName = (index) => index.IndexName || index.LocalSecondaryIndexName
 
 const attrType = (table, name) =>
@@ -4987,7 +4986,7 @@ export function DynamoDBExports() {
 
 export function DynamoDBImports() {
   const { account, region } = useSession()
-  const { rows: tables } = useTables(account, region)
+  useTables(account, region)
   const bucketNames = useBucketNames(account)
   const [flash, addFlash] = useFlash()
   const [rows, setRows] = useState([])

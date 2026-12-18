@@ -473,7 +473,7 @@ export function APIGatewayApi() {
   const [kind, setKind] = useState('')
   const [api, setApi] = useState(null)
   const [tab, setTab] = useState('')
-  const [loading, setLoading] = useState(true)
+  const [, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [modal, setModal] = useState(null)

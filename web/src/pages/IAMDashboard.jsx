@@ -20,7 +20,7 @@ import { api } from '../api'
 
 import { useSession } from '../context'
 import { Shell } from '../components/Shell'
-import { members, parseIam, summary, text } from '../iam'
+import { members, parseIam, summary } from '../iam'
 
 async function call(account, region, operation, params = {}) {
   const result = await api.exec({ account, region, service: 'iam', operation, params })

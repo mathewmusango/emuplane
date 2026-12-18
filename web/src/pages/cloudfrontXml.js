@@ -19,8 +19,6 @@ function textOf(node, name, fallback = '') {
   return (child.textContent || '').trim()
 }
 
-const textContent = (node) => (node ? (node.textContent || '').trim() : '')
-
 function parseDocument(xml) {
   const text = String(xml || '').trim()
   if (!text) return null
