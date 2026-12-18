@@ -268,7 +268,7 @@ describe('s3', () => {
       )
       expect((await screen.findAllByText('Amazon S3')).length).toBeGreaterThan(0)
 
-      fireEvent.change(screen.getByPlaceholderText('my-bucket'), {
+      fireEvent.change(await screen.findByPlaceholderText('my-bucket'), {
         target: { value: 'demo-bucket' },
       })
       fireEvent.click(screen.getByLabelText(/ACLs enabled/))

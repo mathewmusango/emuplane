@@ -175,6 +175,14 @@ JOBS: tuple[Job, ...] = (
         paths=("web/**",),
     ),
     Job(
+        name="bundle",
+        workflow=".github/workflows/tests.yml",
+        commands=(("npm", "run", "build"), (PY, "../scripts/checks/web_bundle.py")),
+        needs=("npm",),
+        cwd=WEB,
+        paths=("web/**", "scripts/checks/web_bundle.py"),
+    ),
+    Job(
         name="charts",
         workflow=".github/workflows/kubesec.yml",
         commands=(

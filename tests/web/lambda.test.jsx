@@ -680,7 +680,7 @@ describe('Create function', () => {
     const user = userEvent.setup()
     renderAt(<App />, ['/lambda/create?region=us-east-1'])
 
-    await user.type(screen.getByRole('textbox', { name: 'Function name' }), 'new-function')
+    await user.type(await screen.findByRole('textbox', { name: 'Function name' }), 'new-function')
     uploadFile(new File(['zip-bytes'], 'code.zip', { type: 'application/zip' }))
     await user.click(screen.getByRole('button', { name: 'Create function' }))
 
@@ -701,7 +701,7 @@ describe('Create function', () => {
     const user = userEvent.setup()
     renderAt(<App />, ['/lambda/create?region=us-east-1'])
 
-    await user.type(screen.getByRole('textbox', { name: 'Function name' }), 'image-function')
+    await user.type(await screen.findByRole('textbox', { name: 'Function name' }), 'image-function')
     await user.click(screen.getByRole('radio', { name: 'Container image' }))
     await user.type(
       screen.getByRole('textbox', { name: 'Container image URI' }),

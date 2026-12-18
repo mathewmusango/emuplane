@@ -25,6 +25,7 @@ async function signUp(page) {
 }
 
 async function violations(page) {
+  await page.waitForLoadState('networkidle')
   const result = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa'])
     .analyze()
