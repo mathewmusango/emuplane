@@ -17,6 +17,7 @@ const COVERAGE = {
   lambda: 'lambda-coverage',
   logs: 'logs-coverage',
   monitoring: 'cloudwatch-metrics-coverage',
+  route53: 'route53-coverage',
   s3: 's3-coverage',
   s3files: 's3-files-coverage',
   secretsmanager: 'secretsmanager-coverage',
@@ -31,12 +32,14 @@ const COVERAGE = {
 const EXTRA = {
   ecr: 'guides/registry',
   iam: 'next/guides/iam',
+  route53: 'next/guides/route53',
   s3: 'guides/s3',
 }
 
 const EXTRA_LABEL = {
   ecr: 'pushing to the registry',
   iam: 'the IAM guide',
+  route53: 'the Route 53 guide',
   s3: 'the S3 guide',
 }
 
@@ -48,6 +51,7 @@ const ANCHOR = {
   iam: '#iam',
   monitoring: '#cloudwatch-metrics',
   lambda: '#lambda',
+  route53: '#route-53',
 }
 
 /** A service's guide, or `null` when the path is not a resource page. */

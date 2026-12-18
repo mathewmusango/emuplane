@@ -13,6 +13,7 @@ export const SERVICE_ROUTES = {
   monitoring: '/monitoring/home',
   elasticache: '/elasticache/home',
   apigateway: '/apigateway/home',
+  route53: '/route53/home',
 }
 
 export function serviceHref(name) {

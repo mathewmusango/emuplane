@@ -74,7 +74,7 @@ emulator, and where each of those rules lives.
 
 - **A generic service page's resource table is read-only.** Dedicated action
   controls belong to a page built for the service (S3, IAM, ECR, DynamoDB, Lambda,
-  CloudWatch Logs, CloudWatch Metrics, ElastiCache and API Gateway today); the other
+  CloudWatch Logs, CloudWatch Metrics, ElastiCache, API Gateway and Route 53 today); the other
   services' catalogue entries are reachable through `/api/exec` only.
 
 - **The ECR page covers private repositories and their images.** Repositories,
@@ -401,6 +401,33 @@ emulator, and where each of those rules lives.
   Deleting a default parameter group or the built-in user is refused by the emulator
   and the refusal is shown in the console; Redis user groups still need the `default`
   user as a member.
+
+## The Route 53 console
+
+- **Hosted zones are account-scoped, not regional.** Route 53 is global in AWS and
+  the emulator keys its zones by account, so the zone list is the same whichever
+  region the top bar names. A private zone carries its VPCs from
+  `CreateHostedZone`; the details tab shows them read-only.
+- **Records are managed with simple and common routing policies.** The editor writes
+  simple records plus weighted, latency, failover, multivalue, geolocation and
+  CIDR-based routing; `GeoProximityLocation` and a record's health-check binding are
+  preserved on edit and reachable through the `change-resource-record-sets` action's
+  `RecordSetJson` field over the wire.
+- **Health checks are wire-only.** `CreateHealthCheck`, `GetHealthCheck`,
+  `UpdateHealthCheck`, `DeleteHealthCheck` and `ListHealthChecks` are implemented by
+  the emulator but have no console page, so the console offers no health-check
+  picker on a record.
+- **Private-zone VPC associations and lookup by name are wire-only.**
+  `AssociateVPCWithHostedZone`, `DisassociateVPCFromHostedZone`,
+  `ListHostedZonesByVPC` and `ListHostedZonesByName` are not console actions; the
+  console lists every zone with `ListHostedZones`.
+- **The emulator's NS and SOA defaults are ordinary records.** The console lists and
+  can delete them; a zone holding anything other than its default NS and SOA records
+  refuses `DeleteHostedZone` with `HostedZoneNotEmpty`, and the page shows the
+  refusal.
+- **A change reports the emulator's `PENDING` then `INSYNC`.** `GetChange` flips a
+  change to `INSYNC` on the first read after submission, so the page's **Check
+  status** button shows that transition rather than polling a background timer.
 
 ## MFA delete
 

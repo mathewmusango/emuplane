@@ -2693,7 +2693,7 @@ AUTH_REVEAL_SCRIPT = """
 BROWSE_SERVICES = [
     "iam", "s3", "dynamodb", "sqs", "sns", "lambda", "logs", "monitoring",
     "secretsmanager", "ssm", "kinesis", "stepfunctions", "ecr", "ec2",
-    "elasticache", "events",
+    "elasticache", "events", "route53",
 ]
 
 
@@ -2840,7 +2840,7 @@ def is_console_route(path: str) -> bool:
         return False
     if parts[0] in (
         "s3", "iam", "ecr", "dynamodb", "lambda", "logs", "monitoring", "elasticache",
-        "apigateway",
+        "apigateway", "route53",
     ):
         return True
     return len(parts) == 2 and parts[1] in ("home", "create")
@@ -3169,6 +3169,27 @@ def _browse_region(service: str, account: str, region: str) -> list[dict]:
             }
             for repo in repositories
         ]
+
+    if service == "route53":
+        status, body = signed_rest(
+            "route53", account, region, "GET", "/2013-04-01/hostedzone"
+        )
+        if status != 200:
+            return rows
+        for block in re.findall(r"<HostedZone>(.*?)</HostedZone>", body, re.S):
+            rows.append(
+                {
+                    "name": xml_value(block, "Name"),
+                    "kind": "hosted zone",
+                    "detail": {
+                        "id": xml_value(block, "Id").rsplit("/", 1)[-1],
+                        "records": xml_value(block, "ResourceRecordSetCount"),
+                        "private": xml_value(block, "PrivateZone"),
+                        "comment": xml_value(block, "Comment"),
+                    },
+                }
+            )
+        return rows
 
     if service == "elasticache":
         version = "2015-02-02"
