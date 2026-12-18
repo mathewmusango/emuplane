@@ -97,8 +97,6 @@ spec:
               value: {{ ternary "1" "0" (and $pOn (dig "dsql" "enabled" true $persist)) | quote }}
             - name: MWAA_PERSIST
               value: {{ ternary "1" "0" (and $pOn (dig "mwaa" "enabled" true $persist)) | quote }}
-            - name: LOCALSTACK_PERSIST
-              value: {{ ternary "1" "0" (and $pOn (dig "localstack" "enabled" true $persist)) | quote }}
             - name: TZ
               value: {{ $v.timezone | quote }}
 {{- if $v.ssl.enabled }}
