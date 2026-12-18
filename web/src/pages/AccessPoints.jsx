@@ -18,7 +18,9 @@ import Tabs from '@cloudscape-design/components/tabs'
 import Textarea from '@cloudscape-design/components/textarea'
 import { api } from '../api'
 import ConsoleTable from '../components/ConsoleTable'
+import { PolicyEditor } from '../components/PolicyEditor'
 import { useSession } from '../context'
+import { prettyDocument } from '../policy'
 import { regionName } from '../regionNames'
 import { Shell } from '../components/Shell'
 
@@ -63,14 +65,6 @@ const DIALS = [
   { value: '0', label: 'Inactive (0%)' },
 ]
 
-const pretty = (text) => {
-  if (!text) return ''
-  try {
-    return JSON.stringify(JSON.parse(text), null, 2)
-  } catch {
-    return text
-  }
-}
 
 const COLUMNS = {
   general: [
@@ -319,7 +313,7 @@ export default function AccessPoints() {
     setPolicyError('')
     try {
       const answer = await api.accessPointPolicy(account, region, row.name, section)
-      setPolicyText(pretty(answer.policy))
+      setPolicyText(prettyDocument(answer.policy))
     } catch (err) {
       setPolicyError(err.message)
     }
@@ -753,11 +747,12 @@ export default function AccessPoints() {
       >
         <SpaceBetween size="m">
           {policyError && <Alert type="error">{policyError}</Alert>}
-          <Textarea
+          <PolicyEditor
             value={policyText}
-            onChange={({ detail: changed }) => setPolicyText(changed.value)}
+            onChange={setPolicyText}
+            label="Access point policy"
             rows={14}
-            placeholder='{"Version": "2012-10-17", "Statement": [...]}'
+            mode="resource"
           />
         </SpaceBetween>
       </Modal>

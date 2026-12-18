@@ -1321,6 +1321,39 @@ describe('the Configuration tab', () => {
       expect(posts.some((post) => post.operation === 'delete-event-invoke-config')).toBe(true),
     )
   })
+
+  it('auto-populates trigger and destination ARNs from account resources', async () => {
+    const posts = []
+    openFunction(posts, {}, '/lambda/functions/metrics-writer?region=us-east-1&tab=configuration')
+    const user = userEvent.setup()
+    const section = await screen.findByRole('navigation', { name: 'Configuration sections' })
+
+    await user.click(within(section).getByRole('button', { name: 'Triggers' }))
+    expect(document.querySelector('.config-layout .table-scroll')).toBeTruthy()
+    expect(document.querySelector('.table-actions')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Add trigger' }))
+    const triggerDialog = await screen.findByRole('dialog', { name: 'Add a trigger' })
+    await pick(user, triggerDialog, 'Choose an SQS queue or Kinesis stream', /ops-queue/)
+    expect(
+      within(triggerDialog).getByRole('textbox', { name: 'Event source ARN' }).value,
+    ).toBe('arn:aws:sqs:us-east-1:111111111111:ops-queue')
+    await user.click(within(triggerDialog).getByRole('button', { name: 'Cancel' }))
+
+    await user.click(within(section).getByRole('button', { name: 'Destinations' }))
+    await user.click(screen.getByRole('button', { name: 'Add destination' }))
+    const destinationDialog = await screen.findByRole('dialog', {
+      name: 'Asynchronous invocation configuration',
+    })
+    const successTrigger = within(destinationDialog).getByRole('button', {
+      name: /On success destination ARN from account resources/,
+    })
+    await user.click(successTrigger)
+    await user.click(await screen.findByRole('option', { name: /ops-bus/ }))
+    expect(
+      within(destinationDialog).getByRole('textbox', { name: 'On success destination ARN' }).value,
+    ).toBe('arn:aws:events:us-east-1:111111111111:event-bus/ops-bus')
+    await user.click(within(destinationDialog).getByRole('button', { name: 'Cancel' }))
+  })
 })
 
 describe('Lambda layers', () => {

@@ -19,17 +19,16 @@ import StatusIndicator from '@cloudscape-design/components/status-indicator'
 import Table from '@cloudscape-design/components/table'
 import { copyText } from '../clipboard'
 import ConsoleTable from '../components/ConsoleTable'
+import { PolicyStatements } from '../components/PolicyEditor'
 import { Shell } from '../components/Shell'
 import { useSession } from '../context'
+import { policyStatements } from '../policy'
 import {
   bytes,
   codePath,
   megabytes,
   missing,
   payloadOf,
-  policyCondition,
-  policyStatements,
-  policyValue,
   readBase64,
   reply,
   run,
@@ -917,29 +916,14 @@ export function LambdaLayer() {
           )}
           <Container header={<Header variant="h2" counter={`(${statements.length})`}>Permissions</Header>}>
             {statements.length ? (
-              <Table
-                items={statements.map((statement, index) => ({
-                  ...statement,
-                  rowKey: `${statement.Sid || 'statement'}-${index}`,
-                }))}
-                trackBy={(item) => item.rowKey}
-                columnDefinitions={[
-                  { id: 'sid', header: 'Statement ID', cell: (item) => item.Sid || '\u2014' },
-                  { id: 'principal', header: 'Principal', cell: (item) => policyValue(item.Principal) },
-                  { id: 'action', header: 'Action', cell: (item) => policyValue(item.Action) },
-                  { id: 'resource', header: 'Resource', cell: (item) => policyValue(item.Resource) },
-                  { id: 'condition', header: 'Condition', cell: (item) => policyCondition(item.Condition) },
-                  {
-                    id: 'remove',
-                    header: '',
-                    width: 100,
-                    cell: (item) => (
-                      <Button variant="inline-link" onClick={() => setRemoveTarget(item.Sid)}>
-                        Remove
-                      </Button>
-                    ),
-                  },
-                ]}
+              <PolicyStatements
+                statements={statements}
+                minWidth={620}
+                actions={(item) => (
+                  <Button variant="inline-link" onClick={() => setRemoveTarget(item.Sid)}>
+                    Remove
+                  </Button>
+                )}
                 empty={<Box textAlign="center">No permissions on this layer version.</Box>}
               />
             ) : (

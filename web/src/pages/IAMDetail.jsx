@@ -26,16 +26,16 @@ import { api } from '../api'
 import { useSession } from '../context'
 import ConsoleTable from '../components/ConsoleTable'
 import PasswordInput from '../components/PasswordInput'
+import { PolicyEditor, PolicyView } from '../components/PolicyEditor'
 import { column, documentText, members, text, values } from '../iam'
+import { prettyDocument } from '../policy'
 import {
   AttachedPoliciesPanel,
   ErrorAlert,
   InlinePoliciesPanel,
   Page,
-  PolicyEditor,
   TagsPanel,
   TRUST,
-  prettyDocument,
   useIam,
 } from './IAMSection'
 
@@ -892,6 +892,7 @@ export function IAMUserDetail() {
                         options={availableGroups}
                         placeholder="Select groups"
                         filteringType="auto"
+                        filteringAriaLabel="Filter groups"
                         ariaLabel="Groups to add"
                       />
                       <Button
@@ -939,6 +940,7 @@ export function IAMUserDetail() {
                           options={allPolicies.filter((policy) => !policy.arn.includes('::aws:')).map((policy) => ({ label: policy.name, value: policy.arn, description: policy.arn }))}
                           placeholder="Select a policy"
                           filteringType="auto"
+                          filteringAriaLabel="Filter policies"
                           ariaLabel="Permissions boundary policy"
                         />
                         <Button
@@ -1161,6 +1163,7 @@ export function IAMGroupDetail() {
                       options={availableUsers}
                       placeholder="Select users"
                       filteringType="auto"
+                      filteringAriaLabel="Filter users"
                       ariaLabel="Users to add"
                     />
                     <Button
@@ -1422,6 +1425,7 @@ export function IAMRoleDetail() {
                           options={allPolicies.filter((policy) => !policy.arn.includes('::aws:')).map((policy) => ({ label: policy.name, value: policy.arn, description: policy.arn }))}
                           placeholder="Select a policy"
                           filteringType="auto"
+                          filteringAriaLabel="Filter policies"
                           ariaLabel="Role permissions boundary policy"
                         />
                         <Button
@@ -1501,6 +1505,7 @@ export function IAMRoleDetail() {
                         options={availableProfiles}
                         placeholder="Select an instance profile"
                         filteringType="auto"
+                        filteringAriaLabel="Filter instance profiles"
                         ariaLabel="Instance profile to join"
                       />
                       <Button
@@ -1775,9 +1780,7 @@ export function IAMPolicyDetail() {
                   </>
                 ) : (
                   <>
-                    <FormField label="Policy document (JSON)">
-                      <Textarea rows={14} value={documentValue} readOnly />
-                    </FormField>
+                    <PolicyView label="Policy document (JSON)" rows={14} value={documentValue} />
                     {!info.managed && (
                       <SpaceBetween direction="horizontal" size="xs">
                         <Button
@@ -1802,7 +1805,7 @@ export function IAMPolicyDetail() {
               <SpaceBetween size="m">
                 {versionDocument && (
                   <Container header={<Header variant="h2">Version {versionDocument.id}</Header>}>
-                    <Textarea rows={10} value={versionDocument.document} readOnly />
+                    <PolicyView label="Policy document (JSON)" rows={10} value={versionDocument.document} />
                   </Container>
                 )}
                 <Table
@@ -2119,6 +2122,7 @@ export function IAMInstanceProfiles() {
                       options={roles.map((role) => ({ label: role, value: role }))}
                       placeholder="Select a role"
                       filteringType="auto"
+                      filteringAriaLabel="Filter roles"
                       ariaLabel="Role to add"
                     />
                     <Button

@@ -59,6 +59,7 @@ export default function ConsoleTable({
   itemNoun = 'items',
   preferencesTitle = 'Preferences',
   filterPlaceholder,
+  filterAriaLabel,
   header,
   empty,
   ...rest
@@ -133,6 +134,7 @@ export default function ConsoleTable({
           <TextFilter
             {...collection.filterProps}
             filteringPlaceholder={filterPlaceholder}
+            filteringAriaLabel={filterAriaLabel || filterPlaceholder}
           />
         ) : undefined
       }

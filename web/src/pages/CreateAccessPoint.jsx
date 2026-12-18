@@ -13,11 +13,11 @@ import Input from '@cloudscape-design/components/input'
 import RadioGroup from '@cloudscape-design/components/radio-group'
 import Select from '@cloudscape-design/components/select'
 import SpaceBetween from '@cloudscape-design/components/space-between'
-import Textarea from '@cloudscape-design/components/textarea'
 import { api } from '../api'
 import { useSession } from '../context'
 import { regionName } from '../regionNames'
 import { Shell } from '../components/Shell'
+import { PolicyEditor } from '../components/PolicyEditor'
 import { ResourceSelect, useBrowseRows, vpcOptions } from '../components/ResourcePicker'
 
 // Block Public Access, in the console's own wording.
@@ -259,11 +259,12 @@ export default function CreateAccessPoint() {
                 </Header>
               }
             >
-              <Textarea
+              <PolicyEditor
                 value={policy}
-                onChange={({ detail }) => setPolicy(detail.value)}
+                onChange={setPolicy}
+                label="Access point policy"
                 rows={10}
-                placeholder='{"Version": "2012-10-17", "Statement": [...]}'
+                mode="resource"
               />
             </Container>
           </SpaceBetween>

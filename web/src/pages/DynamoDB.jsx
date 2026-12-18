@@ -30,6 +30,7 @@ import { useCollection } from '@cloudscape-design/collection-hooks'
 import { api } from '../api'
 import { copyText } from '../clipboard'
 import ConsoleTable from '../components/ConsoleTable'
+import { PolicyEditor } from '../components/PolicyEditor'
 import { Shell } from '../components/Shell'
 import { useSession } from '../context'
 
@@ -1359,16 +1360,14 @@ export function DynamoDBCreate() {
                   </Container>
 
                   <Container header={<Header variant="h2">Resource-based policy</Header>}>
-                    <FormField
+                    <PolicyEditor
+                      value={policy}
+                      onChange={setPolicy}
                       label="Resource-based policy JSON"
                       constraintText="Optional. The policy helps manage access to this table."
-                    >
-                      <Textarea
-                        value={policy}
-                        onChange={({ detail }) => setPolicy(detail.value)}
-                        rows={6}
-                      />
-                    </FormField>
+                      rows={6}
+                      mode="resource"
+                    />
                   </Container>
 
                   <Container header={<Header variant="h2">Tags</Header>}>
@@ -3037,6 +3036,7 @@ function ExportsAndStreams({ table, account, region, exec, addFlash, reload }) {
                 options={bucketNames.map((name) => ({ label: name, value: name }))}
                 placeholder="Choose a bucket (e.g. my-export-bucket)"
                 filteringType="auto"
+                filteringAriaLabel="Filter S3 buckets"
                 empty="No S3 buckets in this account"
               />
             </FormField>
@@ -3268,13 +3268,13 @@ function Permissions({ table, exec, addFlash }) {
             Revision ID: <span className="mono">{revision}</span>
           </Box>
         )}
-        <FormField label="Resource-based policy">
-          <Textarea
-            value={policy}
-            onChange={({ detail }) => setPolicy(detail.value)}
-            rows={12}
-          />
-        </FormField>
+        <PolicyEditor
+          value={policy}
+          onChange={setPolicy}
+          label="Resource-based policy"
+          rows={12}
+          mode="resource"
+        />
         <SpaceBetween direction="horizontal" size="xs">
           <Button variant="primary" loading={busy} onClick={save}>
             Save policy
@@ -4617,6 +4617,7 @@ export function DynamoDBBackups() {
                 options={tables.map((row) => ({ label: row.name, value: row.name }))}
                 placeholder="Choose a table"
                 filteringType="auto"
+                filteringAriaLabel="Filter tables"
                 empty="No tables in this account and Region"
               />
             </FormField>
@@ -4719,6 +4720,7 @@ export function DynamoDBBackups() {
                 options={tables.map((row) => ({ label: row.name, value: row.name }))}
                 placeholder="Choose a table"
                 filteringType="auto"
+                filteringAriaLabel="Filter tables"
                 empty="No tables in this account and Region"
               />
             </FormField>
@@ -4917,6 +4919,7 @@ export function DynamoDBExports() {
                 options={tables.map((row) => ({ label: row.name, value: row.name }))}
                 placeholder="Choose a table"
                 filteringType="auto"
+                filteringAriaLabel="Filter tables"
                 empty="No tables in this account and Region"
               />
             </FormField>
@@ -4927,6 +4930,7 @@ export function DynamoDBExports() {
                 options={bucketNames.map((name) => ({ label: name, value: name }))}
                 placeholder="Choose a bucket (e.g. my-export-bucket)"
                 filteringType="auto"
+                filteringAriaLabel="Filter S3 buckets"
                 empty="No S3 buckets in this account"
               />
             </FormField>
@@ -5165,6 +5169,7 @@ export function DynamoDBImports() {
                 options={bucketNames.map((name) => ({ label: name, value: name }))}
                 placeholder="Choose a bucket (e.g. my-import-bucket)"
                 filteringType="auto"
+                filteringAriaLabel="Filter S3 buckets"
                 empty="No S3 buckets in this account"
               />
             </FormField>

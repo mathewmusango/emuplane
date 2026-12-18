@@ -18,6 +18,7 @@ import Table from '@cloudscape-design/components/table'
 import Tabs from '@cloudscape-design/components/tabs'
 import Textarea from '@cloudscape-design/components/textarea'
 import { api } from '../api'
+import { PolicyEditor } from '../components/PolicyEditor'
 import { Shell } from '../components/Shell'
 import { useSession } from '../context'
 import {
@@ -628,9 +629,14 @@ export function S3FileSystemDetail() {
           </Box>
         }
       >
-        <FormField label="Policy (JSON)" description="Leave it empty and save to delete the policy.">
-          <Textarea value={form.policy ?? policy} onChange={({ detail }) => setForm((current) => ({ ...current, policy: detail.value }))} rows={12} />
-        </FormField>
+        <PolicyEditor
+          value={form.policy ?? policy}
+          onChange={(value) => setForm((current) => ({ ...current, policy: value }))}
+          label="Policy (JSON)"
+          description="Leave it empty and save to delete the policy."
+          rows={12}
+          mode="resource"
+        />
       </Modal>
 
       <Modal

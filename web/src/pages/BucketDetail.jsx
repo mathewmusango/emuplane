@@ -23,6 +23,7 @@ import StatusIndicator from '@cloudscape-design/components/status-indicator'
 import Tabs from '@cloudscape-design/components/tabs'
 import { api } from '../api'
 import ConsoleTable from '../components/ConsoleTable'
+import { PolicyEditor } from '../components/PolicyEditor'
 import { useSession } from '../context'
 import { regionName } from '../regionNames'
 import { Shell } from '../components/Shell'
@@ -3001,13 +3002,25 @@ existing grants from applying, and turning them back on does not restore them.
                     ? 'The bucket policy is a JSON document with a Statement.'
                     : `S3 takes this document as XML with a <${documentEdit?.meta?.root || ''}> root.`}
                 </Box>
-                <Textarea
-                  value={documentEdit?.text || ''}
-                  onChange={({ detail }) =>
-                    setDocumentEdit((open) => ({ ...open, text: detail.value }))
-                  }
-                  rows={14}
-                />
+                {documentEdit?.meta?.kind === 'json' ? (
+                  <PolicyEditor
+                    value={documentEdit?.text || ''}
+                    onChange={(value) =>
+                      setDocumentEdit((open) => ({ ...open, text: value }))
+                    }
+                    label="Bucket policy"
+                    rows={14}
+                    mode="resource"
+                  />
+                ) : (
+                  <Textarea
+                    value={documentEdit?.text || ''}
+                    onChange={({ detail }) =>
+                      setDocumentEdit((open) => ({ ...open, text: detail.value }))
+                    }
+                    rows={14}
+                  />
+                )}
               </>
             )}
           </SpaceBetween>

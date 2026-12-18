@@ -2693,7 +2693,7 @@ AUTH_REVEAL_SCRIPT = """
 BROWSE_SERVICES = [
     "iam", "s3", "dynamodb", "sqs", "sns", "lambda", "logs", "monitoring",
     "secretsmanager", "ssm", "kinesis", "stepfunctions", "ecr", "ec2",
-    "elasticache",
+    "elasticache", "events",
 ]
 
 
@@ -3130,7 +3130,14 @@ def _browse_region(service: str, account: str, region: str) -> list[dict]:
             target="DynamoDB_20120810.ListTables", body={},
         )
         tables = json.loads(body).get("TableNames", []) if body.startswith("{") else []
-        return [{"name": name, "kind": "table", "detail": {}} for name in tables]
+        return [
+            {
+                "name": name,
+                "kind": "table",
+                "detail": {"arn": f"arn:aws:dynamodb:{region}:{account}:table/{name}"},
+            }
+            for name in tables
+        ]
 
     if service == "ecr":
         _, body = aws_call(
@@ -3212,14 +3219,20 @@ def _browse_region(service: str, account: str, region: str) -> list[dict]:
         _, body = aws_call(
             account, region, "sqs", action="ListQueues", version="2012-11-05"
         )
-        return [
-            {
-                "name": url.rstrip("/").rsplit("/", 1)[-1],
-                "kind": "queue",
-                "detail": {"url": public_service_url(url)},
-            }
-            for url in xml_all(body, "QueueUrl")
-        ]
+        queues = []
+        for url in xml_all(body, "QueueUrl"):
+            name = url.rstrip("/").rsplit("/", 1)[-1]
+            queues.append(
+                {
+                    "name": name,
+                    "kind": "queue",
+                    "detail": {
+                        "url": public_service_url(url),
+                        "arn": f"arn:aws:sqs:{region}:{account}:{name}",
+                    },
+                }
+            )
+        return queues
 
     if service == "sns":
         _, body = aws_call(account, region, "sns", action="ListTopics")
@@ -3237,18 +3250,44 @@ def _browse_region(service: str, account: str, region: str) -> list[dict]:
             "lambda", account, region, "GET", "/2015-03-31/functions/"
         )
         functions = json.loads(body).get("Functions", []) if body.startswith("{") else []
-        return [
-            {
-                "name": fn.get("FunctionName", ""),
-                "kind": "function",
-                "detail": {
-                    "runtime": fn.get("Runtime", ""),
-                    "memory": fn.get("MemorySize", ""),
-                    "modified": fn.get("LastModified", ""),
-                },
-            }
-            for fn in functions
-        ]
+        rows = []
+        for fn in functions:
+            name = fn.get("FunctionName", "")
+            rows.append(
+                {
+                    "name": name,
+                    "kind": "function",
+                    "detail": {
+                        "arn": fn.get("FunctionArn")
+                        or f"arn:aws:lambda:{region}:{account}:function:{name}",
+                        "runtime": fn.get("Runtime", ""),
+                        "memory": fn.get("MemorySize", ""),
+                        "modified": fn.get("LastModified", ""),
+                    },
+                }
+            )
+        return rows
+
+    if service == "events":
+        _, body = aws_call(
+            account, region, "events",
+            target="AWSEvents.ListEventBuses", body={},
+        )
+        buses = json.loads(body).get("EventBuses", []) if body.startswith("{") else []
+        rows = []
+        for bus in buses:
+            name = bus.get("Name", "")
+            rows.append(
+                {
+                    "name": name,
+                    "kind": "event bus",
+                    "detail": {
+                        "arn": bus.get("Arn")
+                        or f"arn:aws:events:{region}:{account}:event-bus/{name}",
+                    },
+                }
+            )
+        return rows
 
     if service == "logs":
         _, body = aws_call(
@@ -3349,7 +3388,14 @@ def _browse_region(service: str, account: str, region: str) -> list[dict]:
             target="Kinesis_20131202.ListStreams", body={},
         )
         streams = json.loads(body).get("StreamNames", []) if body.startswith("{") else []
-        return [{"name": name, "kind": "stream", "detail": {}} for name in streams]
+        return [
+            {
+                "name": name,
+                "kind": "stream",
+                "detail": {"arn": f"arn:aws:kinesis:{region}:{account}:stream/{name}"},
+            }
+            for name in streams
+        ]
 
     if service == "stepfunctions":
         _, body = aws_call(

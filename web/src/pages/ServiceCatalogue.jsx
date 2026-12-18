@@ -254,6 +254,7 @@ export default function ServiceCatalogue() {
             <TextFilter
               {...collection.filterProps}
               filteringPlaceholder="Find a service"
+              filteringAriaLabel="Find a service"
             />
           }
           pagination={<Pagination {...collection.paginationProps} />}

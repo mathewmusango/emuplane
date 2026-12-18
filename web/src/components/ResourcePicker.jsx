@@ -2,8 +2,10 @@
 // resources the account actually holds instead of an empty text box.
 import { useEffect, useMemo, useState } from 'react'
 import FormField from '@cloudscape-design/components/form-field'
+import Input from '@cloudscape-design/components/input'
 import Multiselect from '@cloudscape-design/components/multiselect'
 import Select from '@cloudscape-design/components/select'
+import SpaceBetween from '@cloudscape-design/components/space-between'
 import { api } from '../api'
 import { useSession } from '../context'
 
@@ -99,6 +101,26 @@ export function logGroupOptions(rows) {
     .map((row) => ({ label: row.name, value: row.name }))
 }
 
+function arnOptions(rows, kinds) {
+  const wanted = Array.isArray(kinds) ? kinds : [kinds]
+  return (rows || [])
+    .filter((row) => wanted.includes(row.kind))
+    .map((row) => {
+      const value = row.detail?.arn || row.detail?.url || row.name
+      return {
+        label: row.name,
+        value,
+        description: value !== row.name ? value : '',
+      }
+    })
+}
+
+export const queueOptions = (rows) => arnOptions(rows, 'queue')
+export const topicOptions = (rows) => arnOptions(rows, 'topic')
+export const functionOptions = (rows) => arnOptions(rows, 'function')
+export const streamOptions = (rows) => arnOptions(rows, 'stream')
+export const busOptions = (rows) => arnOptions(rows, ['event bus', 'bus'])
+
 export function ResourceSelect({
   label,
   value,
@@ -121,8 +143,50 @@ export function ResourceSelect({
         options={options}
         placeholder={options.length ? placeholder : empty}
         filteringType="auto"
+        filteringAriaLabel={`Filter ${label} options`}
+        ariaLabel={label}
         empty={empty}
       />
+    </FormField>
+  )
+}
+
+/** A readable ARN box that still offers the account's matching resources. */
+export function ResourceArnPicker({
+  label,
+  value,
+  onChange,
+  options = [],
+  placeholder = 'Choose a resource',
+  description,
+  constraintText,
+  empty = 'None exist in this account and Region.',
+  inputPlaceholder = 'arn:aws:…',
+}) {
+  const selectedOption = useMemo(() => {
+    if (!value) return null
+    return options.find((option) => option.value === value) || { label: value, value }
+  }, [options, value])
+  return (
+    <FormField label={label} description={description} constraintText={constraintText}>
+      <SpaceBetween size="xs">
+        <Input
+          value={value}
+          placeholder={inputPlaceholder}
+          ariaLabel={label}
+          onChange={({ detail }) => onChange(detail.value)}
+        />
+        <Select
+          selectedOption={selectedOption}
+          onChange={({ detail }) => onChange(detail.selectedOption?.value || '')}
+          options={options}
+          placeholder={options.length ? placeholder : empty}
+          filteringType="auto"
+          filteringAriaLabel={`Filter ${label} options`}
+          ariaLabel={`${label} from account resources`}
+          empty={empty}
+        />
+      </SpaceBetween>
     </FormField>
   )
 }
@@ -154,6 +218,8 @@ export function ResourceMultiSelect({
         options={options}
         placeholder={options.length ? placeholder : empty}
         filteringType="auto"
+        filteringAriaLabel={`Filter ${label} options`}
+        ariaLabel={label}
         empty={empty}
       />
     </FormField>

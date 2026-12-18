@@ -59,42 +59,6 @@ export function bytes(value) {
   return `${(number / 1024 / 1024 / 1024).toFixed(1)} GB`
 }
 
-export function policyStatements(text) {
-  if (!text) return []
-  try {
-    const parsed = typeof text === 'string' ? JSON.parse(text) : text
-    if (Array.isArray(parsed?.Statement)) return parsed.Statement
-    return parsed?.Statement ? [parsed.Statement] : []
-  } catch {
-    return []
-  }
-}
-
-export function policyValue(value) {
-  if (value === undefined || value === null) return '\u2014'
-  if (Array.isArray(value)) return value.join(', ')
-  if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
-    return String(value)
-  }
-  return Object.entries(value)
-    .map(([key, entry]) => `${key}: ${policyValue(entry)}`)
-    .join('; ')
-}
-
-export function policyCondition(condition) {
-  if (!condition || typeof condition !== 'object') return '\u2014'
-  const parts = []
-  for (const [operator, entries] of Object.entries(condition)) {
-    if (!entries || typeof entries !== 'object') {
-      parts.push(`${operator}: ${policyValue(entries)}`)
-      continue
-    }
-    for (const [key, value] of Object.entries(entries)) {
-      parts.push(`${operator} ${key}: ${policyValue(value)}`)
-    }
-  }
-  return parts.join('; ') || '\u2014'
-}
 
 export function codePath(location) {
   if (!location) return ''

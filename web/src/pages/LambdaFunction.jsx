@@ -24,17 +24,26 @@ import Tabs from '@cloudscape-design/components/tabs'
 import Textarea from '@cloudscape-design/components/textarea'
 import { copyText } from '../clipboard'
 import { MetricChart, RANGES } from '../components/Monitoring'
+import { PolicyEditor, PolicyStatements } from '../components/PolicyEditor'
 import {
+  ResourceArnPicker,
   ResourceMultiSelect,
   ResourceSelect,
+  busOptions,
+  functionOptions,
   logGroupOptions,
+  queueOptions,
   securityGroupOptions,
+  streamOptions,
   subnetOptions,
+  topicOptions,
   useBrowseRows,
   vpcOptions,
 } from '../components/ResourcePicker'
 import { Shell } from '../components/Shell'
+import TableScroll from '../components/TableScroll'
 import { useSession } from '../context'
+import { policyStatements } from '../policy'
 import {
   RUNTIMES,
   bytes,
@@ -43,9 +52,6 @@ import {
   megabytes,
   missing,
   payloadOf,
-  policyCondition,
-  policyStatements,
-  policyValue,
   readBase64,
   reply,
   run,
@@ -1784,34 +1790,36 @@ function ConfigurationTab({
           </Header>
         }
       >
-        <Table
-          items={triggers}
-          trackBy={(item) => item.UUID}
-          columnDefinitions={[
-            { id: 'source', header: 'Trigger', cell: (item) => item.EventSourceArn || '\u2014' },
-            { id: 'batch', header: 'Batch size', cell: (item) => item.BatchSize ?? '\u2014', width: 120 },
-            { id: 'state', header: 'State', cell: (item) => item.State || 'Enabled', width: 130 },
-            {
-              id: 'actions',
-              header: '',
-              width: 210,
-              cell: (item) => (
-                <SpaceBetween direction="horizontal" size="xs">
-                  <Button variant="inline-link" onClick={() => onTriggerDetail(item)}>
-                    Details
-                  </Button>
-                  <Button variant="inline-link" onClick={() => onModal('trigger-edit', item)}>
-                    Edit
-                  </Button>
-                  <Button variant="inline-link" onClick={() => onDeleteTrigger(item)} loading={busy}>
-                    Delete
-                  </Button>
-                </SpaceBetween>
-              ),
-            },
-          ]}
-          empty={<Box textAlign="center">No triggers. An event source mapping feeds a queue or stream into the function.</Box>}
-        />
+        <TableScroll minWidth={760} label="Triggers">
+          <Table
+            items={triggers}
+            trackBy={(item) => item.UUID}
+            columnDefinitions={[
+              { id: 'source', header: 'Trigger', cell: (item) => item.EventSourceArn || '\u2014' },
+              { id: 'batch', header: 'Batch size', cell: (item) => item.BatchSize ?? '\u2014', width: 100 },
+              { id: 'state', header: 'State', cell: (item) => item.State || 'Enabled', width: 110 },
+              {
+                id: 'actions',
+                header: '',
+                width: 190,
+                cell: (item) => (
+                  <div className="table-actions">
+                    <Button variant="inline-link" onClick={() => onTriggerDetail(item)}>
+                      Details
+                    </Button>
+                    <Button variant="inline-link" onClick={() => onModal('trigger-edit', item)}>
+                      Edit
+                    </Button>
+                    <Button variant="inline-link" onClick={() => onDeleteTrigger(item)} loading={busy}>
+                      Delete
+                    </Button>
+                  </div>
+                ),
+              },
+            ]}
+            empty={<Box textAlign="center">No triggers. An event source mapping feeds a queue or stream into the function.</Box>}
+          />
+        </TableScroll>
       </Container>
     ),
     permissions: (
@@ -1841,20 +1849,9 @@ function ConfigurationTab({
           }
         >
           {statements.length ? (
-            <Table
-              items={statements.map((statement, index) => ({
-                ...statement,
-                rowKey: `${statement.Sid || 'statement'}-${index}`,
-              }))}
-              trackBy={(row) => row.rowKey}
-              columnDefinitions={[
-                { id: 'sid', header: 'Statement ID', cell: (row) => row.Sid || '\u2014', width: 200 },
-                { id: 'effect', header: 'Effect', cell: (row) => row.Effect || '\u2014', width: 90 },
-                { id: 'principal', header: 'Principal', cell: (row) => policyValue(row.Principal) },
-                { id: 'action', header: 'Action', cell: (row) => policyValue(row.Action) },
-                { id: 'resource', header: 'Resource', cell: (row) => policyValue(row.Resource) },
-                { id: 'condition', header: 'Condition', cell: (row) => policyCondition(row.Condition) },
-              ]}
+            <PolicyStatements
+              statements={statements}
+              minWidth={760}
               empty={<Box textAlign="center">No statement.</Box>}
             />
           ) : (
@@ -1899,14 +1896,16 @@ function ConfigurationTab({
         }
       >
         {destinationRows.length ? (
-          <Table
-            items={destinationRows.map(([type, destination]) => ({ type, destination }))}
-            trackBy={(item) => item.type}
-            columnDefinitions={[
-              { id: 'condition', header: 'Condition', cell: (item) => item.type },
-              { id: 'destination', header: 'Destination', cell: (item) => item.destination },
-            ]}
-          />
+          <TableScroll minWidth={520} label="Destinations">
+            <Table
+              items={destinationRows.map(([type, destination]) => ({ type, destination }))}
+              trackBy={(item) => item.type}
+              columnDefinitions={[
+                { id: 'condition', header: 'Condition', cell: (item) => item.type },
+                { id: 'destination', header: 'Destination', cell: (item) => item.destination },
+              ]}
+            />
+          </TableScroll>
         ) : (
           <Box textAlign="center" color="text-body-secondary">
             No destinations. Asynchronous invocation destinations send success and failure events to a queue or topic.
@@ -1957,17 +1956,19 @@ function ConfigurationTab({
           )}
         </Container>
         <Container header={<Header variant="h2" counter={`(${urlConfigs.length})`}>Function URL configurations</Header>}>
-          <Table
-            items={urlConfigs}
-            trackBy={(item) => item.FunctionUrl || item.FunctionArn}
-            columnDefinitions={[
-              { id: 'url', header: 'Function URL', cell: (item) => <span className="mono">{item.FunctionUrl}</span> },
-              { id: 'auth', header: 'Auth type', cell: (item) => item.AuthType, width: 120 },
-              { id: 'mode', header: 'Invoke mode', cell: (item) => item.InvokeMode || 'BUFFERED', width: 140 },
-              { id: 'created', header: 'Created', cell: (item) => stamp(item.CreationTime) },
-            ]}
-            empty={<Box textAlign="center">No Function URL configurations.</Box>}
-          />
+          <TableScroll minWidth={560} label="Function URL configurations">
+            <Table
+              items={urlConfigs}
+              trackBy={(item) => item.FunctionUrl || item.FunctionArn}
+              columnDefinitions={[
+                { id: 'url', header: 'Function URL', cell: (item) => <span className="mono">{item.FunctionUrl}</span> },
+                { id: 'auth', header: 'Auth type', cell: (item) => item.AuthType, width: 120 },
+                { id: 'mode', header: 'Invoke mode', cell: (item) => item.InvokeMode || 'BUFFERED', width: 140 },
+                { id: 'created', header: 'Created', cell: (item) => stamp(item.CreationTime) },
+              ]}
+              empty={<Box textAlign="center">No Function URL configurations.</Box>}
+            />
+          </TableScroll>
         </Container>
       </SpaceBetween>
     ),
@@ -1987,15 +1988,17 @@ function ConfigurationTab({
           <Box color="text-body-secondary" fontSize="body-s">
             The environment variables below are encrypted at rest with the default Lambda service key.
           </Box>
-          <Table
-            items={envVariables.map(([key, value]) => ({ key, value }))}
-            trackBy={(item) => item.key}
-            columnDefinitions={[
-              { id: 'key', header: 'Key', cell: (item) => item.key },
-              { id: 'value', header: 'Value', cell: (item) => <span className="mono">{item.value}</span> },
-            ]}
-            empty={<Box textAlign="center">No environment variables.</Box>}
-          />
+          <TableScroll minWidth={480} label="Environment variables">
+            <Table
+              items={envVariables.map(([key, value]) => ({ key, value }))}
+              trackBy={(item) => item.key}
+              columnDefinitions={[
+                { id: 'key', header: 'Key', cell: (item) => item.key },
+                { id: 'value', header: 'Value', cell: (item) => <span className="mono">{item.value}</span> },
+              ]}
+              empty={<Box textAlign="center">No environment variables.</Box>}
+            />
+          </TableScroll>
         </SpaceBetween>
       </Container>
     ),
@@ -2011,25 +2014,27 @@ function ConfigurationTab({
           </Header>
         }
       >
-        <Table
-          items={tagRows}
-          trackBy={(item) => item.key}
-          columnDefinitions={[
-            { id: 'key', header: 'Key', cell: (item) => item.key },
-            { id: 'value', header: 'Value', cell: (item) => item.value || '\u2014' },
-            {
-              id: 'actions',
-              header: '',
-              width: 100,
-              cell: (item) => (
-                <Button variant="inline-link" onClick={() => onRemoveTag(item.key)} loading={busy}>
-                  Remove
-                </Button>
-              ),
-            },
-          ]}
-          empty={<Box textAlign="center">No tags on this function.</Box>}
-        />
+        <TableScroll minWidth={480} label="Tags">
+          <Table
+            items={tagRows}
+            trackBy={(item) => item.key}
+            columnDefinitions={[
+              { id: 'key', header: 'Key', cell: (item) => item.key },
+              { id: 'value', header: 'Value', cell: (item) => item.value || '\u2014' },
+              {
+                id: 'actions',
+                header: '',
+                width: 100,
+                cell: (item) => (
+                  <Button variant="inline-link" onClick={() => onRemoveTag(item.key)} loading={busy}>
+                    Remove
+                  </Button>
+                ),
+              },
+            ]}
+            empty={<Box textAlign="center">No tags on this function.</Box>}
+          />
+        </TableScroll>
       </Container>
     ),
     vpc: (
@@ -2169,35 +2174,37 @@ function ConfigurationTab({
             </Header>
           }
         >
-          <Table
-            items={provisioned}
-            trackBy={(item) => item.Qualifier}
-            columnDefinitions={[
-              { id: 'qualifier', header: 'Qualifier', cell: (item) => item.Qualifier || '\u2014' },
-              { id: 'type', header: 'Type', cell: () => 'Provisioned' },
-              {
-                id: 'requested',
-                header: 'Provisioned concurrency',
-                cell: (item) => item.RequestedProvisionedConcurrentExecutions ?? '\u2014',
-              },
-              { id: 'status', header: 'Status', cell: (item) => item.Status || '\u2014' },
-              {
-                id: 'actions',
-                header: '',
-                width: 100,
-                cell: (item) => (
-                  <Button
-                    variant="inline-link"
-                    onClick={() => onDeleteProvisioned(item.Qualifier)}
-                    loading={busy}
-                  >
-                    Remove
-                  </Button>
-                ),
-              },
-            ]}
-            empty={<Box textAlign="center">No configurations.</Box>}
-          />
+          <TableScroll minWidth={620} label="Provisioned concurrency">
+            <Table
+              items={provisioned}
+              trackBy={(item) => item.Qualifier}
+              columnDefinitions={[
+                { id: 'qualifier', header: 'Qualifier', cell: (item) => item.Qualifier || '\u2014' },
+                { id: 'type', header: 'Type', cell: () => 'Provisioned' },
+                {
+                  id: 'requested',
+                  header: 'Provisioned concurrency',
+                  cell: (item) => item.RequestedProvisionedConcurrentExecutions ?? '\u2014',
+                },
+                { id: 'status', header: 'Status', cell: (item) => item.Status || '\u2014' },
+                {
+                  id: 'actions',
+                  header: '',
+                  width: 100,
+                  cell: (item) => (
+                    <Button
+                      variant="inline-link"
+                      onClick={() => onDeleteProvisioned(item.Qualifier)}
+                      loading={busy}
+                    >
+                      Remove
+                    </Button>
+                  ),
+                },
+              ]}
+              empty={<Box textAlign="center">No configurations.</Box>}
+            />
+          </TableScroll>
         </Container>
         <Container
           header={
@@ -2260,17 +2267,19 @@ function ConfigurationTab({
         <Container
           header={<Header variant="h2" counter={`(${eventInvokeList.length})`}>Configurations across qualifiers</Header>}
         >
-          <Table
-            items={eventInvokeList}
-            trackBy={(item) => item.FunctionArn}
-            columnDefinitions={[
-              { id: 'arn', header: 'Function ARN', cell: (item) => <span className="mono">{item.FunctionArn}</span> },
-              { id: 'retries', header: 'Maximum retry attempts', cell: (item) => item.MaximumRetryAttempts ?? '\u2014' },
-              { id: 'age', header: 'Maximum event age', cell: (item) => item.MaximumEventAgeInSeconds ?? '\u2014' },
-              { id: 'modified', header: 'Last modified', cell: (item) => stamp(item.LastModified) },
-            ]}
-            empty={<Box textAlign="center">No asynchronous invocation configurations.</Box>}
-          />
+          <TableScroll minWidth={620} label="Asynchronous invocation configurations">
+            <Table
+              items={eventInvokeList}
+              trackBy={(item) => item.FunctionArn}
+              columnDefinitions={[
+                { id: 'arn', header: 'Function ARN', cell: (item) => <span className="mono">{item.FunctionArn}</span> },
+                { id: 'retries', header: 'Maximum retry attempts', cell: (item) => item.MaximumRetryAttempts ?? '\u2014' },
+                { id: 'age', header: 'Maximum event age', cell: (item) => item.MaximumEventAgeInSeconds ?? '\u2014' },
+                { id: 'modified', header: 'Last modified', cell: (item) => stamp(item.LastModified) },
+              ]}
+              empty={<Box textAlign="center">No asynchronous invocation configurations.</Box>}
+            />
+          </TableScroll>
         </Container>
       </SpaceBetween>
     ),
@@ -2309,14 +2318,16 @@ function ConfigurationTab({
     filesystems: (
       <Container header={<Header variant="h2">File systems</Header>}>
         {(config.FileSystemConfigs || []).length ? (
-          <Table
-            items={config.FileSystemConfigs}
-            trackBy={(item, index) => `${item.Arn}-${index}`}
-            columnDefinitions={[
-              { id: 'arn', header: 'ARN', cell: (item) => item.Arn || '\u2014' },
-              { id: 'mount', header: 'Local mount path', cell: (item) => item.LocalMountPath || '\u2014' },
-            ]}
-          />
+          <TableScroll minWidth={460} label="File systems">
+            <Table
+              items={config.FileSystemConfigs}
+              trackBy={(item, index) => `${item.Arn}-${index}`}
+              columnDefinitions={[
+                { id: 'arn', header: 'ARN', cell: (item) => item.Arn || '\u2014' },
+                { id: 'mount', header: 'Local mount path', cell: (item) => item.LocalMountPath || '\u2014' },
+              ]}
+            />
+          </TableScroll>
         ) : (
           <Box textAlign="center" color="text-body-secondary">
             No file systems. The emulator stores FileSystemConfigs but does not mount EFS or S3 file systems.
@@ -2335,11 +2346,11 @@ function ConfigurationTab({
 
   return (
     <Container>
-      <div style={{ display: 'flex', gap: '1.5rem', alignItems: 'flex-start' }}>
+      <div className="config-layout">
         <div
           role="navigation"
           aria-label="Configuration sections"
-          style={{ minWidth: '230px', flexShrink: 0 }}
+          className="config-section-nav"
         >
           <span className="awsui-key-label">Configuration</span>
           <SpaceBetween size="xxs">
@@ -2354,7 +2365,7 @@ function ConfigurationTab({
             ))}
           </SpaceBetween>
         </div>
-        <div style={{ flexGrow: 1, minWidth: 0 }}>{content[section] || content.general}</div>
+        <div className="config-section-content">{content[section] || content.general}</div>
       </div>
     </Container>
   )
@@ -2593,19 +2604,21 @@ function UrlModal({ visible, busy, current, onClose, onSave }) {
 }
 
 function TriggerModal({ visible, busy, onClose, onSave }) {
+  if (!visible) return null
+  return <TriggerModalForm busy={busy} onClose={onClose} onSave={onSave} />
+}
+
+function TriggerModalForm({ busy, onClose, onSave }) {
+  const { region } = useSession()
+  const sqsRows = useBrowseRows('sqs', region)
+  const streamRows = useBrowseRows('kinesis', region)
   const [source, setSource] = useState('')
   const [batch, setBatch] = useState('10')
   const [window, setWindow] = useState('')
-  useEffect(() => {
-    if (visible) {
-      setSource('')
-      setBatch('10')
-      setWindow('')
-    }
-  }, [visible])
+  const options = [...queueOptions(sqsRows), ...streamOptions(streamRows)]
   return (
     <Modal
-      visible={visible}
+      visible
       onDismiss={onClose}
       header="Add a trigger"
       footer={
@@ -2631,9 +2644,16 @@ function TriggerModal({ visible, busy, onClose, onSave }) {
       }
     >
       <SpaceBetween size="m">
-        <FormField label="Event source ARN" description="An SQS queue, Kinesis stream or DynamoDB stream.">
-          <Input value={source} onChange={({ detail }) => setSource(detail.value)} />
-        </FormField>
+        <ResourceArnPicker
+          label="Event source ARN"
+          description="An SQS queue, Kinesis stream or DynamoDB stream. Choose an account resource or type an ARN."
+          value={source}
+          onChange={setSource}
+          options={options}
+          placeholder="Choose an SQS queue or Kinesis stream"
+          empty="No SQS queues or Kinesis streams exist in this account and Region."
+          inputPlaceholder="arn:aws:sqs:…"
+        />
         <FormField label="Batch size">
           <Input type="number" value={batch} onChange={({ detail }) => setBatch(detail.value)} />
         </FormField>
@@ -3295,23 +3315,37 @@ function ProvisionedModal({ visible, busy, versions, onClose, onSave }) {
 }
 
 function EventInvokeConfigModal({ visible, busy, current, onClose, onSave }) {
-  const [retries, setRetries] = useState('')
-  const [age, setAge] = useState('')
-  const [onSuccess, setOnSuccess] = useState('')
-  const [onFailure, setOnFailure] = useState('')
-  useEffect(() => {
-    if (visible) {
-      setRetries(String(current?.MaximumRetryAttempts ?? ''))
-      setAge(String(current?.MaximumEventAgeInSeconds ?? ''))
-      setOnSuccess(current?.DestinationConfig?.OnSuccess?.Destination || '')
-      setOnFailure(current?.DestinationConfig?.OnFailure?.Destination || '')
-    }
-  }, [visible, current])
+  if (!visible) return null
+  return (
+    <EventInvokeConfigModalForm busy={busy} current={current} onClose={onClose} onSave={onSave} />
+  )
+}
+
+function EventInvokeConfigModalForm({ busy, current, onClose, onSave }) {
+  const { region } = useSession()
+  const sqsRows = useBrowseRows('sqs', region)
+  const topicRows = useBrowseRows('sns', region)
+  const functionRows = useBrowseRows('lambda', region)
+  const busRows = useBrowseRows('events', region)
+  const destinationOptions = [
+    ...queueOptions(sqsRows),
+    ...topicOptions(topicRows),
+    ...functionOptions(functionRows),
+    ...busOptions(busRows),
+  ]
+  const [retries, setRetries] = useState(String(current?.MaximumRetryAttempts ?? ''))
+  const [age, setAge] = useState(String(current?.MaximumEventAgeInSeconds ?? ''))
+  const [onSuccess, setOnSuccess] = useState(
+    current?.DestinationConfig?.OnSuccess?.Destination || '',
+  )
+  const [onFailure, setOnFailure] = useState(
+    current?.DestinationConfig?.OnFailure?.Destination || '',
+  )
   const ready =
     retries.trim() || age.trim() || onSuccess.trim() || onFailure.trim()
   return (
     <Modal
-      visible={visible}
+      visible
       onDismiss={onClose}
       header="Asynchronous invocation configuration"
       footer={
@@ -3344,12 +3378,26 @@ function EventInvokeConfigModal({ visible, busy, current, onClose, onSave }) {
         <FormField label="Maximum event age (seconds)">
           <Input type="number" value={age} onChange={({ detail }) => setAge(detail.value)} />
         </FormField>
-        <FormField label="On success destination ARN">
-          <Input value={onSuccess} onChange={({ detail }) => setOnSuccess(detail.value)} />
-        </FormField>
-        <FormField label="On failure destination ARN">
-          <Input value={onFailure} onChange={({ detail }) => setOnFailure(detail.value)} />
-        </FormField>
+        <ResourceArnPicker
+          label="On success destination ARN"
+          description="An SQS queue, SNS topic, Lambda function or EventBridge event bus. Choose a resource or type an ARN."
+          value={onSuccess}
+          onChange={setOnSuccess}
+          options={destinationOptions}
+          placeholder="Choose a destination"
+          empty="No queues, topics, functions or event buses exist in this account and Region."
+          inputPlaceholder="arn:aws:sqs:…"
+        />
+        <ResourceArnPicker
+          label="On failure destination ARN"
+          description="An SQS queue, SNS topic, Lambda function or EventBridge event bus. Choose a resource or type an ARN."
+          value={onFailure}
+          onChange={setOnFailure}
+          options={destinationOptions}
+          placeholder="Choose a destination"
+          empty="No queues, topics, functions or event buses exist in this account and Region."
+          inputPlaceholder="arn:aws:sqs:…"
+        />
       </SpaceBetween>
     </Modal>
   )
@@ -3414,9 +3462,14 @@ function ResourcePolicyModal({ visible, busy, current, onClose, onSave }) {
         </Box>
       }
     >
-      <FormField label="Policy document" description="JSON with a Statement array and the function's ARN as Resource.">
-        <Textarea value={policy} rows={12} onChange={({ detail }) => setPolicy(detail.value)} />
-      </FormField>
+      <PolicyEditor
+        value={policy}
+        onChange={setPolicy}
+        label="Policy document"
+        description="JSON with a Statement array and the function's ARN as Resource."
+        rows={12}
+        mode="resource"
+      />
     </Modal>
   )
 }
