@@ -75,8 +75,10 @@ shown **once**, and the secret is not readable afterwards.
 The gateway resolves the key to its account and checks the request's signing
 region. With `EP_GATEWAY_AUTH=on` (the compose and Helm default) it verifies the
 SigV4 signature itself and refuses a wrong secret, an unknown key or an anonymous
-call; a bare process defaults to off. Treat account ids as sensitive either way and
-keep the endpoint off any network you do not control.
+call; a bare process defaults to off. A signed request must carry an `x-amz-date`
+inside the 15-minute clock window, and a presigned URL must carry an `X-Amz-Expires`
+of at most seven days and is refused once that window passes. Treat account ids as
+sensitive either way and keep the endpoint off any network you do not control.
 
 ## Sessions
 

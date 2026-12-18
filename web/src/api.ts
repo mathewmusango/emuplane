@@ -83,11 +83,15 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     )
   }
 
+  const requestId = response.headers ? response.headers.get('x-amzn-requestid') || '' : ''
+  const withRequestId = (message: string) =>
+    requestId ? `${message} (request ID: ${requestId})` : message
+
   const onSignIn = SIGNED_OUT_ROUTES.includes(consoleRoute(window.location.pathname))
   if (response.status === 401 && !path.startsWith('/api/auth/') && !onSignIn) {
     const next = encodeURIComponent(window.location.pathname + window.location.search)
     window.location.assign(consoleUrl(`/login?next=${next}`))
-    throw new Error('Your session expired. Sign in again.')
+    throw new Error(withRequestId('Your session expired. Sign in again.'))
   }
 
   const text = await response.text()
@@ -102,7 +106,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
 
   if (!response.ok && !options.keepErrors) {
     const payload = data as { error?: string; message?: string } | null
-    throw new Error(payload?.error || payload?.message || `HTTP ${response.status}`)
+    throw new Error(withRequestId(payload?.error || payload?.message || `HTTP ${response.status}`))
   }
   return data as T
 }

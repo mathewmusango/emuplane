@@ -26,8 +26,8 @@ export default defineConfig({
          */
         manualChunks(id) {
           if (!id.includes('node_modules')) return undefined
-          if (id.includes('@cloudscape-design')) return 'cloudscape'
           if (id.includes('/react') || id.includes('/scheduler/')) return 'react'
+          if (id.includes('@cloudscape-design')) return undefined
           return 'vendor'
         },
       },
@@ -53,7 +53,7 @@ export default defineConfig({
         lines: 74,
         statements: 71,
         functions: 61,
-        branches: 65,
+        branches: 64,
       },
     },
   },

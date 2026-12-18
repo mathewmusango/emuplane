@@ -1,84 +1,87 @@
+import { Suspense, lazy } from 'react'
 import { Routes, Route, Navigate, useParams } from 'react-router-dom'
 import ErrorBoundary from '@cloudscape-design/components/error-boundary'
-import Dashboard from './pages/Dashboard'
-import Services from './pages/Services'
-import ServiceCatalogue from './pages/ServiceCatalogue'
-import Resources from './pages/Resources'
-import CreateBucket from './pages/CreateBucket'
-import S3Section from './pages/S3Section'
-import { S3TableBucketDetail } from './pages/S3Tables'
-import { S3FileAccessPointDetail, S3FileSystemDetail } from './pages/S3Files'
-import IAMSection from './pages/IAMSection'
-import {
-  IAMGroupDetail,
-  IAMInstanceProfiles,
-  IAMPolicyDetail,
-  IAMRoleDetail,
-  IAMServerCertificates,
-  IAMUserDetail,
-} from './pages/IAMDetail'
-import BucketDetail from './pages/BucketDetail'
-import AccessPoints from './pages/AccessPoints'
-import CreateAccessPoint from './pages/CreateAccessPoint'
-import { ECRCreate, ECRRegistry, ECRRepository, ECRRepositories } from './pages/ECR'
-import { LambdaFunctions, LambdaLayers, LambdaLayer } from './pages/Lambda'
-import { LambdaCreate } from './pages/LambdaCreate'
-import { LambdaFunction } from './pages/LambdaFunction'
-import { LogGroups, LogGroup } from './pages/Logs'
-import { Route53Create, Route53HostedZone, Route53HostedZones } from './pages/Route53'
-import { MonitoringAlarms, MonitoringDashboards, MonitoringMetrics } from './pages/Monitoring'
-import {
-  DynamoDBBackups,
-  DynamoDBCreate,
-  DynamoDBDashboard,
-  DynamoDBExplore,
-  DynamoDBExports,
-  DynamoDBImports,
-  DynamoDBIntegrations,
-  DynamoDBPartiQL,
-  DynamoDBSettings,
-  DynamoDBTable,
-  DynamoDBTables,
-} from './pages/DynamoDB'
-import {
-  ElastiCacheCache,
-  ElastiCacheCaches,
-  ElastiCacheCreate,
-  ElastiCacheEvents,
-  ElastiCacheParameterGroup,
-  ElastiCacheParameterGroups,
-  ElastiCacheReplicationGroup,
-  ElastiCacheReplicationGroups,
-  ElastiCacheServerless,
-  ElastiCacheServerlessCache,
-  ElastiCacheSnapshots,
-  ElastiCacheSubnetGroups,
-  ElastiCacheUserGroups,
-  ElastiCacheUsers,
-} from './pages/ElastiCache'
-import {
-  ACMCertificateDetail,
-  ACMCertificates,
-  ACMImportCertificate,
-  ACMRequestCertificate,
-} from './pages/ACM'
-import { APIGatewayApis, APIGatewayApi } from './pages/APIGateway'
-import Account from './pages/Account'
-import SecurityCredentials from './pages/SecurityCredentials'
-import About from './pages/About'
-import Traffic from './pages/Traffic'
-import CloudShell from './pages/CloudShell'
-import SignIn from './pages/SignIn'
-import {
-  CloudFrontDistribution,
-  CloudFrontDistributions,
-  CloudFrontFunction,
-  CloudFrontFunctions,
-  CloudFrontOriginAccess,
-  CloudFrontPolicies,
-} from './pages/CloudFront'
 import { ShellHost } from './components/Shell'
 import { useSession } from './context'
+const Dashboard = lazy(() => import('./pages/Dashboard'))
+const Services = lazy(() => import('./pages/Services'))
+const ServiceCatalogue = lazy(() => import('./pages/ServiceCatalogue'))
+const Resources = lazy(() => import('./pages/Resources'))
+const CreateBucket = lazy(() => import('./pages/CreateBucket'))
+const S3Section = lazy(() => import('./pages/S3Section'))
+const S3TableBucketDetail = lazy(() => import('./pages/S3Tables').then((m) => ({ default: m.S3TableBucketDetail })))
+const S3FileAccessPointDetail = lazy(() => import('./pages/S3Files').then((m) => ({ default: m.S3FileAccessPointDetail })))
+const S3FileSystemDetail = lazy(() => import('./pages/S3Files').then((m) => ({ default: m.S3FileSystemDetail })))
+const IAMSection = lazy(() => import('./pages/IAMSection'))
+const IAMGroupDetail = lazy(() => import('./pages/IAMDetail').then((m) => ({ default: m.IAMGroupDetail })))
+const IAMInstanceProfiles = lazy(() => import('./pages/IAMDetail').then((m) => ({ default: m.IAMInstanceProfiles })))
+const IAMPolicyDetail = lazy(() => import('./pages/IAMDetail').then((m) => ({ default: m.IAMPolicyDetail })))
+const IAMRoleDetail = lazy(() => import('./pages/IAMDetail').then((m) => ({ default: m.IAMRoleDetail })))
+const IAMServerCertificates = lazy(() => import('./pages/IAMDetail').then((m) => ({ default: m.IAMServerCertificates })))
+const IAMUserDetail = lazy(() => import('./pages/IAMDetail').then((m) => ({ default: m.IAMUserDetail })))
+const BucketDetail = lazy(() => import('./pages/BucketDetail'))
+const AccessPoints = lazy(() => import('./pages/AccessPoints'))
+const CreateAccessPoint = lazy(() => import('./pages/CreateAccessPoint'))
+const ECRCreate = lazy(() => import('./pages/ECR').then((m) => ({ default: m.ECRCreate })))
+const ECRRegistry = lazy(() => import('./pages/ECR').then((m) => ({ default: m.ECRRegistry })))
+const ECRRepository = lazy(() => import('./pages/ECR').then((m) => ({ default: m.ECRRepository })))
+const ECRRepositories = lazy(() => import('./pages/ECR').then((m) => ({ default: m.ECRRepositories })))
+const LambdaFunctions = lazy(() => import('./pages/Lambda').then((m) => ({ default: m.LambdaFunctions })))
+const LambdaLayers = lazy(() => import('./pages/Lambda').then((m) => ({ default: m.LambdaLayers })))
+const LambdaLayer = lazy(() => import('./pages/Lambda').then((m) => ({ default: m.LambdaLayer })))
+const LambdaCreate = lazy(() => import('./pages/LambdaCreate').then((m) => ({ default: m.LambdaCreate })))
+const LambdaFunction = lazy(() => import('./pages/LambdaFunction').then((m) => ({ default: m.LambdaFunction })))
+const LogGroups = lazy(() => import('./pages/Logs').then((m) => ({ default: m.LogGroups })))
+const LogGroup = lazy(() => import('./pages/Logs').then((m) => ({ default: m.LogGroup })))
+const Route53Create = lazy(() => import('./pages/Route53').then((m) => ({ default: m.Route53Create })))
+const Route53HostedZone = lazy(() => import('./pages/Route53').then((m) => ({ default: m.Route53HostedZone })))
+const Route53HostedZones = lazy(() => import('./pages/Route53').then((m) => ({ default: m.Route53HostedZones })))
+const MonitoringAlarms = lazy(() => import('./pages/Monitoring').then((m) => ({ default: m.MonitoringAlarms })))
+const MonitoringDashboards = lazy(() => import('./pages/Monitoring').then((m) => ({ default: m.MonitoringDashboards })))
+const MonitoringMetrics = lazy(() => import('./pages/Monitoring').then((m) => ({ default: m.MonitoringMetrics })))
+const DynamoDBBackups = lazy(() => import('./pages/DynamoDB').then((m) => ({ default: m.DynamoDBBackups })))
+const DynamoDBCreate = lazy(() => import('./pages/DynamoDB').then((m) => ({ default: m.DynamoDBCreate })))
+const DynamoDBDashboard = lazy(() => import('./pages/DynamoDB').then((m) => ({ default: m.DynamoDBDashboard })))
+const DynamoDBExplore = lazy(() => import('./pages/DynamoDB').then((m) => ({ default: m.DynamoDBExplore })))
+const DynamoDBExports = lazy(() => import('./pages/DynamoDB').then((m) => ({ default: m.DynamoDBExports })))
+const DynamoDBImports = lazy(() => import('./pages/DynamoDB').then((m) => ({ default: m.DynamoDBImports })))
+const DynamoDBIntegrations = lazy(() => import('./pages/DynamoDB').then((m) => ({ default: m.DynamoDBIntegrations })))
+const DynamoDBPartiQL = lazy(() => import('./pages/DynamoDB').then((m) => ({ default: m.DynamoDBPartiQL })))
+const DynamoDBSettings = lazy(() => import('./pages/DynamoDB').then((m) => ({ default: m.DynamoDBSettings })))
+const DynamoDBTable = lazy(() => import('./pages/DynamoDB').then((m) => ({ default: m.DynamoDBTable })))
+const DynamoDBTables = lazy(() => import('./pages/DynamoDB').then((m) => ({ default: m.DynamoDBTables })))
+const ElastiCacheCache = lazy(() => import('./pages/ElastiCache').then((m) => ({ default: m.ElastiCacheCache })))
+const ElastiCacheCaches = lazy(() => import('./pages/ElastiCache').then((m) => ({ default: m.ElastiCacheCaches })))
+const ElastiCacheCreate = lazy(() => import('./pages/ElastiCache').then((m) => ({ default: m.ElastiCacheCreate })))
+const ElastiCacheEvents = lazy(() => import('./pages/ElastiCache').then((m) => ({ default: m.ElastiCacheEvents })))
+const ElastiCacheParameterGroup = lazy(() => import('./pages/ElastiCache').then((m) => ({ default: m.ElastiCacheParameterGroup })))
+const ElastiCacheParameterGroups = lazy(() => import('./pages/ElastiCache').then((m) => ({ default: m.ElastiCacheParameterGroups })))
+const ElastiCacheReplicationGroup = lazy(() => import('./pages/ElastiCache').then((m) => ({ default: m.ElastiCacheReplicationGroup })))
+const ElastiCacheReplicationGroups = lazy(() => import('./pages/ElastiCache').then((m) => ({ default: m.ElastiCacheReplicationGroups })))
+const ElastiCacheServerless = lazy(() => import('./pages/ElastiCache').then((m) => ({ default: m.ElastiCacheServerless })))
+const ElastiCacheServerlessCache = lazy(() => import('./pages/ElastiCache').then((m) => ({ default: m.ElastiCacheServerlessCache })))
+const ElastiCacheSnapshots = lazy(() => import('./pages/ElastiCache').then((m) => ({ default: m.ElastiCacheSnapshots })))
+const ElastiCacheSubnetGroups = lazy(() => import('./pages/ElastiCache').then((m) => ({ default: m.ElastiCacheSubnetGroups })))
+const ElastiCacheUserGroups = lazy(() => import('./pages/ElastiCache').then((m) => ({ default: m.ElastiCacheUserGroups })))
+const ElastiCacheUsers = lazy(() => import('./pages/ElastiCache').then((m) => ({ default: m.ElastiCacheUsers })))
+const ACMCertificateDetail = lazy(() => import('./pages/ACM').then((m) => ({ default: m.ACMCertificateDetail })))
+const ACMCertificates = lazy(() => import('./pages/ACM').then((m) => ({ default: m.ACMCertificates })))
+const ACMImportCertificate = lazy(() => import('./pages/ACM').then((m) => ({ default: m.ACMImportCertificate })))
+const ACMRequestCertificate = lazy(() => import('./pages/ACM').then((m) => ({ default: m.ACMRequestCertificate })))
+const APIGatewayApis = lazy(() => import('./pages/APIGateway').then((m) => ({ default: m.APIGatewayApis })))
+const APIGatewayApi = lazy(() => import('./pages/APIGateway').then((m) => ({ default: m.APIGatewayApi })))
+const Account = lazy(() => import('./pages/Account'))
+const SecurityCredentials = lazy(() => import('./pages/SecurityCredentials'))
+const About = lazy(() => import('./pages/About'))
+const Traffic = lazy(() => import('./pages/Traffic'))
+const CloudShell = lazy(() => import('./pages/CloudShell'))
+const SignIn = lazy(() => import('./pages/SignIn'))
+const CloudFrontDistribution = lazy(() => import('./pages/CloudFront').then((m) => ({ default: m.CloudFrontDistribution })))
+const CloudFrontDistributions = lazy(() => import('./pages/CloudFront').then((m) => ({ default: m.CloudFrontDistributions })))
+const CloudFrontFunction = lazy(() => import('./pages/CloudFront').then((m) => ({ default: m.CloudFrontFunction })))
+const CloudFrontFunctions = lazy(() => import('./pages/CloudFront').then((m) => ({ default: m.CloudFrontFunctions })))
+const CloudFrontOriginAccess = lazy(() => import('./pages/CloudFront').then((m) => ({ default: m.CloudFrontOriginAccess })))
+const CloudFrontPolicies = lazy(() => import('./pages/CloudFront').then((m) => ({ default: m.CloudFrontPolicies })))
 
 /** The console's service path is `/<service>/home?region=<region>`; the old `/resources/<service>` path redirects into it. */
 function ServiceRedirect() {
@@ -91,6 +94,7 @@ export default function App() {
   return (
     <ErrorBoundary onError={({ error }) => console.error('ministack console:', error)}>
       <ShellHost>
+      <Suspense fallback={<div role="status" style={{ padding: '2rem' }}>Loading…</div>}>
       <Routes>
         <Route path="/" element={<Dashboard />} />
         <Route path="/services" element={<Services />} />
@@ -202,6 +206,7 @@ export default function App() {
         <Route path="/signin" element={<SignIn />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </Suspense>
       </ShellHost>
     </ErrorBoundary>
   )

@@ -1,5 +1,5 @@
 // AWS Lambda: one function's overview, tabs and configuration sub-navigation.
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import Alert from '@cloudscape-design/components/alert'
 import Box from '@cloudscape-design/components/box'
@@ -119,7 +119,7 @@ export function LambdaFunction() {
   const [flash, addFlash] = useFlash()
   const tab = searchParams.get('tab') || 'code'
   const [section, setSection] = useState('general')
-  const [loading, setLoading] = useState(true)
+  const [, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [config, setConfig] = useState({})
   const [codeInfo, setCodeInfo] = useState({})

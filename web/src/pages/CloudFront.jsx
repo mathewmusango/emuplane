@@ -1677,7 +1677,6 @@ export function CloudFrontFunctions() {
 
 export function CloudFrontFunction() {
   const { name } = useParams()
-  const navigate = useNavigate()
   const { account, region } = useSession()
   const [flash, addFlash] = useFlash()
   const [stage, setStage] = useState('DEVELOPMENT')

@@ -257,7 +257,7 @@ describe('acm', () => {
     const user = userEvent.setup()
     renderAt(<App />, ['/acm/request'])
 
-    await user.type(screen.getByLabelText('Fully qualified domain name'), 'www.example.com')
+    await user.type(await screen.findByLabelText('Fully qualified domain name'), 'www.example.com')
     await user.click(screen.getByRole('button', { name: 'Add another name to this certificate' }))
     await user.type(screen.getByLabelText('Additional domain name 1'), 'api.example.com')
     await user.click(screen.getByRole('radio', { name: /Email validation/ }))
@@ -285,7 +285,7 @@ describe('acm', () => {
     const user = userEvent.setup()
     renderAt(<App />, ['/acm/import'])
 
-    await user.type(screen.getByLabelText('Certificate'), CERT_PEM)
+    await user.type(await screen.findByLabelText('Certificate'), CERT_PEM)
     await user.type(screen.getByLabelText('Certificate chain'), CHAIN_PEM)
     await user.type(screen.getByLabelText('Private key'), 'placeholder-key-the-emulator-never-parses')
     await user.type(screen.getByLabelText('Tags'), 'origin=console')

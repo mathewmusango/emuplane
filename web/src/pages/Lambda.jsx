@@ -26,7 +26,6 @@ import { policyStatements } from '../policy'
 import {
   bytes,
   codePath,
-  megabytes,
   missing,
   payloadOf,
   readBase64,
