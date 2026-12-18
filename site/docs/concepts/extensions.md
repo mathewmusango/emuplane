@@ -24,6 +24,7 @@ knows nothing about it, so the rule is Emuplane's to keep and to document.
 | Bucket-name uniqueness | gateway | one `409 BucketAlreadyExists`, whichever account or region asks |
 | Name provenance | gateway + control | `emuplane-owners` records the principal behind a resource; the gateway writes the S3 create |
 | **MFA delete** | gateway | set and read on `PutBucketVersioning` / `GetBucketVersioning`; a version delete or a versioning change needs `x-amz-mfa`; the bucket cannot be deleted while it is on |
+| **CloudFront response-headers policy readback** | gateway | present-but-empty `CustomHeadersConfig` / `RemoveHeadersConfig` blocks (`Quantity` 0) are omitted, so a Terraform apply reads back without drift; non-empty blocks are preserved |
 | Control API and bearer token | control | the console and automation share one API; the token is minted inside the container |
 | **The ECR registry** | gateway | `/v2/…` is served at the gateway: the tenant and region are the first two path segments (`<account>/<region>/<repository>`), and the Basic credential is the password `aws ecr get-login-password` issues |
 | Bootstrap stack | control | `bootstrap/` applies the `emuplane` CloudFormation stack that creates the tables |
@@ -50,6 +51,12 @@ is enforced — are on the [Limits](../reference/limits.md#mfa-delete) page.
 A test in `tests/control/test_parity.py` pins step 1 and 2 against the emulator
 itself. If MiniStack ever returns `MfaDelete`, that test fails: the right move is
 then to delete the control's flag, not to keep two answers.
+
+CloudFront response-headers policies are normalised in the same place: MiniStack
+writes `CustomHeadersConfig` and `RemoveHeadersConfig` with `Quantity` 0 even
+when the policy sets neither, so the gateway omits an empty block and leaves a
+non-empty one intact. `test_ministack_writes_empty_response_headers_policy_blocks`
+in `tests/control/test_parity.py` pins the premise.
 
 ## The rule for adding one
 
