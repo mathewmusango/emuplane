@@ -46,7 +46,7 @@ import { api } from '../api'
 import { useThemeMode } from './themeToggle'
 import TopBar from './TopBar'
 import { useNavCollapsed, useRecent } from '../prefs'
-import { serviceLabel, serviceLongName } from '../serviceLabels'
+import { serviceLongName } from '../serviceLabels'
 import { serviceHref } from '../serviceRoutes'
 import { consoleServices } from '../serviceCatalogue'
 import { consoleBase, consoleRoute, consoleUrl } from '../consoleUrl'
@@ -162,43 +162,6 @@ export function loadCatalogue() {
   return cataloguePromise
 }
 
-const REGION_NAMES = {
-  'us-east-1': 'N. Virginia',
-  'us-east-2': 'Ohio',
-  'us-west-1': 'N. California',
-  'us-west-2': 'Oregon',
-  'ca-central-1': 'Canada Central',
-  'ca-west-1': 'Calgary',
-  'sa-east-1': 'São Paulo',
-  'mx-central-1': 'Mexico Central',
-  'eu-west-1': 'Ireland',
-  'eu-west-2': 'London',
-  'eu-west-3': 'Paris',
-  'eu-central-1': 'Frankfurt',
-  'eu-central-2': 'Zurich',
-  'eu-north-1': 'Stockholm',
-  'eu-south-1': 'Milan',
-  'eu-south-2': 'Spain',
-  'eusc-de-east-1': 'Brandenburg',
-  'ap-south-1': 'Mumbai',
-  'ap-south-2': 'Hyderabad',
-  'ap-east-1': 'Hong Kong',
-  'ap-east-2': 'Taipei',
-  'ap-southeast-1': 'Singapore',
-  'ap-southeast-2': 'Sydney',
-  'ap-southeast-3': 'Jakarta',
-  'ap-southeast-4': 'Melbourne',
-  'ap-southeast-5': 'Malaysia',
-  'ap-southeast-7': 'Thailand',
-  'ap-northeast-1': 'Tokyo',
-  'ap-northeast-2': 'Seoul',
-  'ap-northeast-3': 'Osaka',
-  'me-south-1': 'Bahrain',
-  'me-central-1': 'UAE',
-  'af-south-1': 'Cape Town',
-  'il-central-1': 'Israel',
-}
-
 const ShellChromeContext = createContext(null)
 
 function ShellChrome({ activeHref, breadcrumbs = [], children }) {
@@ -209,7 +172,6 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
   const { addRecent } = useRecent(account)
   const { dark, toggle: toggleTheme } = useThemeMode()
   const { collapsed: navCollapsed, setCollapsed: setNavCollapsed } = useNavCollapsed()
-  const [search, setSearch] = useState('')
   const [catalogue, setCatalogue] = useState(null)
   const [servicesOpen, setServicesOpen] = useState(false)
 
@@ -579,22 +541,6 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
     search.set('region', region)
     navigate({ pathname: location.pathname, search: `?${search.toString()}` }, { replace: true, state: location.state })
   }, [location.pathname, location.search, location.state, region, navigate])
-
-  const enabled = meta?.regions || []
-  const missing = Math.max((meta?.all_regions || []).length - enabled.length, 0)
-  const regionItems = [
-    ...enabled.map((name) => ({
-      id: name,
-      text: `${REGION_NAMES[name] || name} · ${name}`,
-    })),
-    { id: 'divider', text: '-', disabled: true },
-    {
-      id: 'missing',
-      text: `${missing} region${missing === 1 ? '' : 's'} not enabled`,
-      disabled: true,
-    },
-    { id: 'manage', text: 'Manage regions' },
-  ]
 
   return (
     <div className="console-shell">

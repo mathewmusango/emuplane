@@ -106,7 +106,7 @@ function acmBreadcrumbs(region, ...rest) {
 export function ACMCertificates() {
   const navigate = useNavigate()
   const { account, region } = useSession()
-  const [flash, addFlash] = useFlash()
+  const [flash] = useFlash()
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')

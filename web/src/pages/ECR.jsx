@@ -168,7 +168,7 @@ function PushCommands({ registry, region, name, onClose }) {
 
 /** Summary: the repository as it is, and what is configured on it. */
 function SummaryTab({ name, row, uri, onChanged }) {
-  const { account, region, meta } = useSession()
+  const { account, region } = useSession()
   const [counts, setCounts] = useState({ lifecycle: null, permissions: null, tags: null })
   const [editing, setEditing] = useState(false)
   const [mutability, setMutability] = useState(row?.detail?.tags === 'immutable' ? 'IMMUTABLE' : 'MUTABLE')

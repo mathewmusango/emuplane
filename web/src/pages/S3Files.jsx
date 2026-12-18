@@ -79,7 +79,7 @@ export function S3FileSystemDetail() {
   const [busy, setBusy] = useState(false)
   const [form, setForm] = useState({})
   const [selectedMount, setSelectedMount] = useState(null)
-  const [selectedPoint, setSelectedPoint] = useState(null)
+  const [, setSelectedPoint] = useState(null)
   const [rowDetails, setRowDetails] = useState(null)
   const ec2Rows = useBrowseRows('ec2', region)
   const subnets = subnetOptions(ec2Rows)

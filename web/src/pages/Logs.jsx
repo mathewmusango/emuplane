@@ -42,11 +42,6 @@ function payloadOf(answer) {
   }
 }
 
-function missing(answer) {
-  const kind = payloadOf(answer).__type || ''
-  return !answer.ok && /NotFound|does not exist/i.test(kind || answer.error || '')
-}
-
 function reply(answer, what) {
   if (answer.ok) return null
   return `Could not ${what}: ${answer.error || `HTTP ${answer.status}`}.`

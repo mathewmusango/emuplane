@@ -59,14 +59,6 @@ function attachedList(doc) {
     .filter((policy) => policy.arn)
 }
 
-function DetailHeader({ title, subtitle, actions }) {
-  return (
-    <Header variant="h1" description={subtitle} actions={actions}>
-      {title}
-    </Header>
-  )
-}
-
 function BackLink({ href, text: label }) {
   const navigate = useNavigate()
   return (
@@ -735,7 +727,6 @@ export function IAMUserDetail() {
   const params = useParams()
   const userName = decode(params.name)
   const iam = useIam()
-  const navigate = useNavigate()
   const [info, setInfo] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')

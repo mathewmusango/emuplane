@@ -17,7 +17,6 @@ import Modal from '@cloudscape-design/components/modal'
 import Select from '@cloudscape-design/components/select'
 import SpaceBetween from '@cloudscape-design/components/space-between'
 import StatusIndicator from '@cloudscape-design/components/status-indicator'
-import Table from '@cloudscape-design/components/table'
 import Textarea from '@cloudscape-design/components/textarea'
 import { api } from '../api'
 import ConsoleTable from '../components/ConsoleTable'
@@ -1765,7 +1764,7 @@ function Providers() {
         try {
           parsed = JSON.parse(form.json)
         } catch (err) {
-          throw new Error(`Invalid JSON: ${err.message}`)
+          throw new Error(`Invalid JSON: ${err.message}`, { cause: err })
         }
         let kind = form.type.value
         if (kind === 'custom') {

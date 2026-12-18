@@ -860,7 +860,7 @@ export function AlarmsPanel({
     load()
   }, [load])
 
-  const act = async (operation, params, message, done) => {
+  const act = async (operation, params, message) => {
     setBusy(true)
     try {
       const answer = await run({
