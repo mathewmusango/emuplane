@@ -53,7 +53,10 @@ adds on top of the emulator.
   absent, a restart starts empty, and a request appears when it finishes. Header
   values, query values and bodies are never kept — only names and sizes. A signed-in
   session sees its own account's traffic; only the deployment's bearer token sees
-  every account.
+  every account. In the split deployment the console reads the gateway's record over
+  the internal `/_emuplane/traffic` route, authenticated with the deployment's
+  control token; each gateway replica keeps its own 500, so a scaled gateway
+  shows whichever replica answered the console.
 
 ## The console menu
 

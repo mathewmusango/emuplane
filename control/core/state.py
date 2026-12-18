@@ -178,7 +178,7 @@ PUBLIC_SPA_ROUTES = {"/login", "/signin"}
 # The console sits under a prefix so the public root belongs to the emulator; `/api` stays the control's.
 CONSOLE_PREFIX = os.environ.get("EP_CONSOLE_PATH_PREFIX", "/console").strip().rstrip("/")
 # Top-level names Emuplane answers itself, so a bucket with one of them could never be reached.
-RESERVED_BUCKET_NAMES = frozenset({"api", "console", "health", "readyz", "v2"})
+RESERVED_BUCKET_NAMES = frozenset({"api", "console", "health", "readyz", "v2", "_emuplane"})
 
 
 def console_path(path: str = "/") -> str:
