@@ -203,6 +203,8 @@ cluster or a node without AppArmor. `global.hostUsers` defaults to `false`; set 
 | --- | --- |
 | `ministack.appArmorProfile` | `""` |
 | `ministack.hostUsers` | `true` |
+| `ministack.podSecurityContext` | `{}` |
+| `ministack.containerSecurityContext` | `{}` |
 | `ministack.commonLabels` | `{}` |
 | `ministack.podLabels` | `{}` |
 | `ministack.imagePullSecrets` | `[]` |

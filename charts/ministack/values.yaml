@@ -7,6 +7,16 @@ ministack:
   # Pods run in their own user namespace when false; needs `dind` off and userns support.
   hostUsers: true
 
+  # Merged over the default pod context (`seccompProfile: RuntimeDefault`), an escape hatch.
+  podSecurityContext: {}
+  # podSecurityContext:
+  #   runAsNonRoot: true
+  # Merged over `allowPrivilegeEscalation: false`; an upstream image that runs as root
+  # ignores `runAsNonRoot`, so the rootless override is opt-in.
+  containerSecurityContext: {}
+  # containerSecurityContext:
+  #   readOnlyRootFilesystem: true
+
   # Labels every resource carries, in addition to its own.
   commonLabels: {}
   # commonLabels:

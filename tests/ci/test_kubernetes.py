@@ -1122,6 +1122,8 @@ def test_ministack_exposes_the_usual_helm_escape_hatches():
     assert values["ministack"]["extraEnv"] == []
     assert values["ministack"]["extraEnvFrom"] == []
     assert values["ministack"]["nodeSelector"] == {"kubernetes.io/os": "linux"}
+    assert values["ministack"]["podSecurityContext"] == {}
+    assert values["ministack"]["containerSecurityContext"] == {}
     assert values["ministack"]["tolerations"] == []
     assert values["ministack"]["affinity"] == {}
     assert values["ministack"]["priorityClassName"] == ""
@@ -1424,6 +1426,30 @@ def test_ministack_renders_the_escape_hatches():
         "namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "emuplane"}},
         "podSelector": {"matchLabels": {"app.kubernetes.io/name": "gateway"}},
     } in peers
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_ministack_renders_the_security_context_escape_hatches():
+    """The upstream image runs as root, so the hardening contexts are opt-in values."""
+    documents = _helm_template(
+        MINISTACK,
+        "ministack",
+        "--set", "ministack.podSecurityContext.runAsUser=10001",
+        "--set", "ministack.containerSecurityContext.readOnlyRootFilesystem=true",
+    )
+    statefulset = next(document for document in documents if document["kind"] == "StatefulSet")
+    pod = statefulset["spec"]["template"]["spec"]
+    assert pod["securityContext"]["runAsUser"] == 10001
+    assert pod["securityContext"]["seccompProfile"] == {"type": "RuntimeDefault"}
+    emulator = next(c for c in pod["containers"] if c["name"] == "ministack")
+    assert emulator["securityContext"] == {
+        "allowPrivilegeEscalation": False,
+        "readOnlyRootFilesystem": True,
+    }
+    env = {item["name"]: item.get("value") for item in emulator["env"]}
+    assert env["PYTHONDONTWRITEBYTECODE"] == "1"
+    assert {"name": "tmp", "emptyDir": {}} in pod["volumes"]
+    assert {"name": "tmp", "mountPath": "/tmp"} in emulator["volumeMounts"]
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")

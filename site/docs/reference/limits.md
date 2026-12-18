@@ -488,6 +488,15 @@ port 4566 from the gateway and bootstrap Job. A split deployment needs a
 `namespaceSelector` on both sides, and an EKS client needs the dynamic port admitted
 as well; leave the policies off or extend them.
 
+### The emulator image runs as root
+
+The upstream MiniStack image creates a `ministack` user but starts without a `USER`
+instruction, so the emulator container runs as UID 0 and cannot satisfy `runAsNonRoot`.
+The control-plane chart's workloads run as 10001; the emulator chart exposes
+`ministack.podSecurityContext` and `ministack.containerSecurityContext` for a rootless
+image or a `readOnlyRootFilesystem` override (the chart mounts an emptyDir at `/tmp` and
+sets `PYTHONDONTWRITEBYTECODE=1` so a read-only root can be opted into).
+
 ### Bedrock Agent versions have no create route
 
 MiniStack serves `ListAgentVersions`, `GetAgentVersion` and `DeleteAgentVersion`, but
