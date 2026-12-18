@@ -29,7 +29,7 @@ const NAMES = {
   cloudwatch: 'CloudWatch',
   logs: 'CloudWatch Logs',
   monitoring: 'CloudWatch Metrics',
-  apigateway: 'ApiGateway',
+  apigateway: 'API Gateway',
   route53: 'Route 53',
   route53resolver: 'Route 53 Resolver',
   events: 'EventBridge',

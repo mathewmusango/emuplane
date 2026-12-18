@@ -73,6 +73,15 @@ def console_actions(console_service: str) -> dict[str, str]:
     }
 
 
+def actions_for(spec: dict) -> dict[str, str]:
+    """The catalogue actions for one ledger, narrowed to its version prefix when it names one."""
+    actions = console_actions(spec.get("console_service", ""))
+    prefix = spec.get("action_prefix") or ""
+    if prefix:
+        actions = {key: value for key, value in actions.items() if key.startswith(prefix)}
+    return actions
+
+
 def services() -> list[str]:
     return sorted(path.stem for path in DATA.glob("*.json"))
 
@@ -153,7 +162,7 @@ def render(spec: dict) -> str:
     pages = spec.get("pages") or {}
     action_operations = spec.get("action_operations") or {}
     extra_actions = set(spec.get("extra_actions") or [])
-    actions = console_actions(spec.get("console_service", ""))
+    actions = actions_for(spec)
     advertised_actions = len([key for key in actions if key not in extra_actions])
     extra_operations = spec.get("extra_operations") or []
     tested_count = len([o for o in operations if o in covered])
@@ -531,7 +540,7 @@ def write_summary() -> None:
     for name in services():
         spec = load(name)
         operations = operations_for(spec)
-        actions = console_actions(spec.get("console_service", ""))
+        actions = actions_for(spec)
         gui = spec.get("gui") or {}
         covered = spec.get("covered") or {}
         blocked = spec.get("blocked") or {}

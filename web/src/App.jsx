@@ -55,6 +55,7 @@ import {
   ElastiCacheUserGroups,
   ElastiCacheUsers,
 } from './pages/ElastiCache'
+import { APIGatewayApis, APIGatewayApi } from './pages/APIGateway'
 import Account from './pages/Account'
 import SecurityCredentials from './pages/SecurityCredentials'
 import About from './pages/About'
@@ -132,6 +133,9 @@ export default function App() {
         <Route path="/elasticache/users" element={<ElastiCacheUsers />} />
         <Route path="/elasticache/user-groups" element={<ElastiCacheUserGroups />} />
         <Route path="/elasticache/events" element={<ElastiCacheEvents />} />
+        {/* API Gateway: APIs (HTTP, WebSocket and REST), and one API's routes, integrations, stages and deployments. */}
+        <Route path="/apigateway/home" element={<APIGatewayApis />} />
+        <Route path="/apigateway/apis/:id" element={<APIGatewayApi />} />
         {/* CloudWatch Logs: the groups, and one group's streams and events. */}
         <Route path="/logs/home" element={<LogGroups />} />
         <Route path="/logs/groups/:name" element={<LogGroup />} />

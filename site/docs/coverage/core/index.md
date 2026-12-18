@@ -12,8 +12,8 @@ observability — the ones a stack is built on before anything else is called.
 | ACM | 🟢 Complete | 🟢 Complete | 12 | 12 | 0 | [acm-coverage](../../reference/acm-coverage.md) |
 | Amazon Location (trackers) | 🔴 Not started | 🔴 Not started | 9 | 9 | 0 | [location-coverage](../../reference/location-coverage.md) |
 | AmazonMQ | 🔴 Not started | 🔴 Not started | 16 | 16 | 0 | [amazonmq-coverage](../../reference/amazonmq-coverage.md) |
-| API Gateway v1 | 🔴 Not started | 🔴 Not started | 87 | 87 | 0 | [apigateway-v1-coverage](../../reference/apigateway-v1-coverage.md) |
-| API Gateway v2 | 🔴 Not started | 🔴 Not started | 55 | 55 | 0 | [apigateway-v2-coverage](../../reference/apigateway-v2-coverage.md) |
+| API Gateway v1 | 🟢 Complete | 🟢 Complete | 87 | 87 | 0 | [apigateway-v1-coverage](../../reference/apigateway-v1-coverage.md) |
+| API Gateway v2 | 🟢 Complete | 🟢 Complete | 55 | 55 | 0 | [apigateway-v2-coverage](../../reference/apigateway-v2-coverage.md) |
 | AWS Budgets | 🔴 Not started | 🔴 Not started | 16 | 16 | 0 | [aws-budgets-coverage](../../reference/aws-budgets-coverage.md) |
 | AWS Config | 🔴 Not started | 🔴 Not started | 14 | 14 | 0 | [aws-config-coverage](../../reference/aws-config-coverage.md) |
 | Backup | 🔴 Not started | 🔴 Not started | 21 | 21 | 0 | [backup-coverage](../../reference/backup-coverage.md) |

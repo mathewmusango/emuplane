@@ -101,6 +101,7 @@ const NAV_ICONS = {
   '/dynamodb/integrations': Plug,
   '/dynamodb/settings': Settings,
   '/elasticache/home': Database,
+  '/apigateway/home': Network,
   '/elasticache/serverless': Database,
   '/elasticache/replication-groups': GitBranch,
   '/elasticache/snapshots': Archive,
@@ -241,12 +242,13 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
   // On `/<service>/home` the sidebar is the service's own; S3 hangs more pages off that nav (create, bucket types, files tabs).
   const serviceHome = (() => {
     const parts = location.pathname.split('/').filter(Boolean)
-    if (['s3', 'iam', 'ecr', 'dynamodb', 'lambda', 'logs', 'monitoring', 'elasticache'].includes(parts[0])) return parts[0]
+    if (['s3', 'iam', 'ecr', 'dynamodb', 'lambda', 'logs', 'monitoring', 'elasticache', 'apigateway'].includes(parts[0])) return parts[0]
     return parts.length === 2 && (parts[1] === 'home' || parts[1] === 'create')
       ? parts[0]
       : ''
   })()
   const resourceNavLabel = {
+    apigateway: 'APIs',
     dynamodb: 'Tables',
     lambda: 'Functions',
     logs: 'Log groups',
@@ -428,6 +430,19 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
         ...accountItems(),
       ]
     }
+    if (serviceHome === 'apigateway') {
+      return [
+        {
+          type: 'section',
+          text: 'APIs',
+          items: [{ type: 'link', text: 'APIs', href: '/apigateway/home' }],
+        },
+        { type: 'divider' },
+        { type: 'link', text: 'All services', href: '/services' },
+        { type: 'divider' },
+        ...accountItems(),
+      ]
+    }
     if (serviceHome === 'elasticache') {
       return [
         {
@@ -488,6 +503,7 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
     /^\/elasticache\/replication-groups\/[^/]+$/,
     /^\/elasticache\/serverless\/[^/]+$/,
     /^\/elasticache\/parameter-groups\/[^/]+$/,
+    /^\/apigateway\/apis\/[^/]+$/,
   ]
   const exploreTable = new URLSearchParams(location.search).get('table')
   const regionFixed =
