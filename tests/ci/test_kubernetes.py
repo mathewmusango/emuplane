@@ -1273,6 +1273,7 @@ def test_ministack_persists_its_data_and_keeps_its_claim():
     assert env["STATE_DIR"] == "/var/lib/ministack/state"
     assert env["S3_PERSIST"] == "1"
     assert env["S3_DATA_DIR"] == "/var/lib/ministack/s3"
+    assert "LOCALSTACK_PERSIST" not in env
     assert default["spec"]["persistentVolumeClaimRetentionPolicy"] == {
         "whenDeleted": "Retain",
         "whenScaled": "Retain",
