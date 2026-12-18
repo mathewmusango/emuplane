@@ -48,7 +48,7 @@ the control source and the first-setup job, so the image is self-contained —
 nothing is bind-mounted from the host and nothing has to be built there.
 
 - Base images are pinned by **index digest** — multi-arch, so a rebuild resolves
-  to the same bytes. `renovate.json` is what moves them.
+  to the same bytes. Dependabot (`.github/dependabot.yml`) moves them; it also covers GitHub Actions, pip, Docker base images and npm under `web/`.
 - npm's cache and Vite's transform cache are build mounts rather than layers, so
   unchanged modules are neither re-downloaded nor re-transformed, and nothing from
   either cache ships in the image.

@@ -42,7 +42,10 @@ existing one.
 ## Artifact Hub
 
 `scripts/release/charts.py` copies [`artifacthub-repo.yml`](artifacthub-repo.yml) beside
-the generated `index.yaml`, so Artifact Hub can verify the publisher. Each chart carries a
+the generated `index.yaml`, so Artifact Hub can verify the publisher. The `emuplane` package
+carries the **official** flag on Artifact Hub
+([listing](https://artifacthub.io/packages/helm/emuplane/emuplane), granted 2026-12-18);
+`ministack` stays a community listing because it packages someone else's software. Each chart carries a
 `README.md` for its package page. The repository is polled automatically after every docs
 deploy; the packages of earlier releases are fetched into the same directory first, so an
 index entry never outlives its `.tgz`. A chart this release retires is not carried forward,

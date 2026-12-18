@@ -3,6 +3,8 @@ sidebar_position: 24
 title: WAF (Classic + Regional) coverage
 ---
 
+AWS has deprecated WAF Classic; the emulator keeps this minimal v1 stub for compatibility.
+
 WAF Classic and Regional are a minimal v1 stub. The emulator README summarises
 this row rather than listing it, so the universe here is the 20 operations the
 module implements explicitly: the 17 `List*` calls and `GetChangeToken` /
@@ -33,6 +35,7 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 - **Coverage journey**: GUI 🔴 Not started (0/20) · CLI 🔴 Not started (0/20)
 
 - Group: **Core** · operations: **20** · Console actions: **0**
+
 
 
 
