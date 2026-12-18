@@ -36,7 +36,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
 
     def log_message(self, fmt: str, *args) -> None:
         line = fmt % args
-        if "/readyz" in line or "/health" in line:
+        if "/readyz" in line or "/health" in line or "/api/shell/io" in line:
             return
         print(f"control: {line}", flush=True)
 

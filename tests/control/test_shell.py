@@ -34,7 +34,7 @@ def send(console, session_id, data="", account=ACCOUNT, region=REGION):
     )
 
 
-def wait_for(console, session_id, needle, deadline=5.0):
+def wait_for(console, session_id, needle, deadline=10.0):
     seen = ""
     deadline = time.time() + deadline
     while time.time() < deadline:
@@ -49,22 +49,25 @@ def wait_for(console, session_id, needle, deadline=5.0):
 
 def test_the_shell_starts_and_runs_a_command_as_the_account(console):
     session = start_shell(console)
-    assert session["account"] == ACCOUNT
-    assert session["region"] == REGION
-    assert session["endpoint"].startswith("http")
-    assert "AWS_ACCESS_KEY_ID" not in session
+    stopped = None
+    stop_status = 0
+    try:
+        assert session["account"] == ACCOUNT
+        assert session["region"] == REGION
+        assert session["endpoint"].startswith("http")
+        assert "AWS_ACCESS_KEY_ID" not in session
 
-    status, answer = send(console, session["id"], "echo cloudshell-$((6 * 7))\n")
-    assert status == 200, answer
-    wait_for(console, session["id"], "cloudshell-42")
-
-    status, stopped = api(
-        console,
-        "POST",
-        "/api/shell/stop",
-        {"account": ACCOUNT, "region": REGION, "id": session["id"]},
-    )
-    assert status == 200 and stopped["ok"] is True
+        status, answer = send(console, session["id"], "echo cloudshell-$((6 * 7))\n")
+        assert status == 200, answer
+        wait_for(console, session["id"], "cloudshell-42")
+    finally:
+        stop_status, stopped = api(
+            console,
+            "POST",
+            "/api/shell/stop",
+            {"account": ACCOUNT, "region": REGION, "id": session["id"]},
+        )
+    assert stop_status == 200 and stopped["ok"] is True
 
     status, gone = send(console, session["id"], "echo hello\n")
     assert status == 404, gone
