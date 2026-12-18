@@ -12,7 +12,7 @@ def test_every_release_file_is_signed():
     text = RELEASE.read_text(encoding="utf-8")
     assert "cosign sign-blob" in text
     assert '--bundle "${file}.sigstore.json"' in text
-    assert 'emuplane-"${version}"*.spdx.json' in text
+    assert 'emuplane-"${version}"-*.spdx.json' in text
     assert '"emuplane-${version}-compose.tar.gz" SHA256SUMS IMAGE-DIGEST' in text
 
 

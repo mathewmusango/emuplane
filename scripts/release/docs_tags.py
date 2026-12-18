@@ -13,10 +13,9 @@ Three image forms count, for the all-in-one and each role package:
 
 Release assets carry the same tag in their name:
 
-    emuplane-v0.14.0.spdx.json
-    emuplane-v0.14.0-web.spdx.json (and -gateway, -bootstrap)
+    emuplane-v0.14.0-all.spdx.json (and -web, -gateway, -bootstrap)
     emuplane-v0.14.0-compose.tar.gz
-    emuplane-v0.14.0.intoto.jsonl
+    emuplane-v0.14.0-provenance.intoto.jsonl
     each signed file's `<file>.sigstore.json` bundle
 
 `latest`, a placeholder (`X.Y.Z`), and the two stable unversioned files
@@ -39,7 +38,7 @@ VERSIONS = SITE / "versions.json"
 REGISTRY = "ghcr.io/mathewmusango/emuplane"
 ROLES = ("web", "gateway", "bootstrap")
 PACKAGES = (REGISTRY, *(f"{REGISTRY}/{role}" for role in ROLES))
-ASSET_KINDS = (".spdx.json", "-compose.tar.gz", ".intoto.jsonl")
+ASSET_KINDS = (".spdx.json", "-compose.tar.gz", "-provenance.intoto.jsonl")
 STABLE_ASSETS = ("SHA256SUMS", "IMAGE-DIGEST")
 
 IMAGE = re.compile(
@@ -49,8 +48,8 @@ IMAGE = re.compile(
 ROLE_REF = re.compile(rf"{re.escape(REGISTRY)}/([A-Za-z0-9_.-]+)")
 ASSET = re.compile(
     r"emuplane-(?P<v>v?)(?P<version>\d+\.\d+\.\d+|X\.Y\.Z)"
-    r"(?P<role>\[-role\]|-<role>|-(?:web|gateway|bootstrap))?"
-    r"(?P<kind>-compose\.tar\.gz|\.spdx\.json|\.intoto\.jsonl)"
+    r"(?P<role>\[-role\]|-<role>|-(?:all|web|gateway|bootstrap))?"
+    r"(?P<kind>-compose\.tar\.gz|-provenance\.intoto\.jsonl|\.spdx\.json)"
     r"(?P<sigstore>\.sigstore\.json)?"
 )
 # Any token that looks like a versioned release asset; an unrecognised one is a stale name.

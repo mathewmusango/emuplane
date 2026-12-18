@@ -80,22 +80,20 @@ flowchart LR
 
 ### Release assets
 
-Every versioned release file carries the `vX.Y.Z` tag in its name: `emuplane-vX.Y.Z`
-for the all-in-one SBOM, `emuplane-vX.Y.Z-<role>` for a role SBOM
-(`-web`, `-gateway` or `-bootstrap`), `emuplane-vX.Y.Z-compose.tar.gz` for the
-compose bundle and `emuplane-vX.Y.Z.intoto.jsonl` for provenance. The two stable
-unversioned files are `SHA256SUMS` and `IMAGE-DIGEST`; every signed file gets its own
-`<file>.sigstore.json` bundle.
+Every versioned release file is `emuplane-vX.Y.Z-<name>.<ext>`: an SBOM per
+package (`all`, `web`, `gateway`, `bootstrap`), the `compose.tar.gz` bundle and
+`provenance.intoto.jsonl`. `SHA256SUMS`, `IMAGE-DIGEST` and the
+`<file>.sigstore.json` bundles stay unversioned.
 
 | Asset | What it is |
 | --- | --- |
-| `emuplane-vX.Y.Z.spdx.json` | the all-in-one SBOM, read from the image's buildx attestation |
-| `emuplane-vX.Y.Z-{web,gateway,bootstrap}.spdx.json` | the same, for each role package |
-| `emuplane-vX.Y.Z-compose.tar.gz` | `docker-compose.yml`, `docker-compose.all.yml`, `.env.example`, `.env.all.example` and `README.txt`; reproducible (sorted entries, fixed mtimes) |
-| `emuplane-vX.Y.Z.intoto.jsonl` | GitHub build provenance for the SBOMs, compose bundle, `SHA256SUMS` and `IMAGE-DIGEST` |
+| `emuplane-vX.Y.Z-all.spdx.json` | the all-in-one SBOM from the image's buildx attestation |
+| `emuplane-vX.Y.Z-{web,gateway,bootstrap}.spdx.json` | each role package's SBOM |
+| `emuplane-vX.Y.Z-compose.tar.gz` | compose files, env examples and `README.txt`; reproducible |
+| `emuplane-vX.Y.Z-provenance.intoto.jsonl` | build provenance for the SBOMs, bundle, `SHA256SUMS` and `IMAGE-DIGEST` |
 | `SHA256SUMS` | SHA-256 digests of the four SBOMs and the compose bundle |
-| `IMAGE-DIGEST` | one line per package, `<digest>  ghcr.io/mathewmusango/emuplane[/role]:X.Y.Z` — pin the digest, not the tag |
-| `*.sigstore.json` | a keyless cosign bundle for each SBOM, the compose bundle, `SHA256SUMS` and `IMAGE-DIGEST` |
+| `IMAGE-DIGEST` | `<digest>  ghcr.io/mathewmusango/emuplane[/role]:X.Y.Z` per package |
+| `*.sigstore.json` | a keyless cosign bundle for each signed file |
 
 ### Images
 
@@ -161,7 +159,7 @@ starts no workflow:
 | Docs image and asset references | `site/docs`, concrete `vX.Y.Z` tags and asset names | `scripts/release/docs_tags.py`, before the freeze |
 | Image tags | GHCR `X.Y.Z`, `vX.Y.Z`, `latest` in each package | the image leaf, at the tag |
 | Image digest and signature | `IMAGE-DIGEST`, cosign keyless per digest | the artifacts job, at the tag |
-| Release assets | `emuplane-vX.Y.Z[-role].spdx.json`, `-compose.tar.gz`, `.intoto.jsonl`, `SHA256SUMS`, `IMAGE-DIGEST`, `*.sigstore.json` | the artifacts job, at the tag |
+| Release assets | `emuplane-vX.Y.Z-<name>.<ext>` (`{all,web,gateway,bootstrap}.spdx.json`, `compose.tar.gz`, `provenance.intoto.jsonl`), `SHA256SUMS`, `IMAGE-DIGEST`, `*.sigstore.json` | the artifacts job, at the tag |
 
 `scripts/release/units.py --version vX.Y.Z --check` verifies the local units and
 fails naming what is missing:

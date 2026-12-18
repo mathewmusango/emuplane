@@ -37,11 +37,10 @@ see [Releasing and the changelog](releases.md#choosing-the-version).
 
 ## Release files and digests
 
-Every versioned release asset carries the `vX.Y.Z` tag in its name
-(`emuplane-vX.Y.Z.spdx.json`, `emuplane-vX.Y.Z-compose.tar.gz`,
-`emuplane-vX.Y.Z.intoto.jsonl`, with `-web`/`-gateway`/`-bootstrap` for role SBOMs),
-plus the stable unversioned `SHA256SUMS` and `IMAGE-DIGEST` and a
-`<file>.sigstore.json` bundle for each signed file. The
+Every versioned release asset is `emuplane-vX.Y.Z-<name>.<ext>`: SBOMs for
+`all`/`web`/`gateway`/`bootstrap`, the `compose.tar.gz` bundle and
+`provenance.intoto.jsonl`. `SHA256SUMS`, `IMAGE-DIGEST` and each
+`<file>.sigstore.json` bundle stay unversioned. The
 [releases page](releases.md#a-release) lists every file and how to verify it.
 
 `IMAGE-DIGEST` gives `<digest>  <reference>` for each package at its `X.Y.Z` tag.

@@ -97,32 +97,32 @@ def test_the_rewrite_covers_every_form_and_a_retired_suffix():
 
 def test_the_rewrite_covers_release_assets_and_leaves_stable_names():
     text = (
-        "emuplane-v0.13.0.spdx.json\n"
+        "emuplane-v0.13.0-all.spdx.json\n"
         "emuplane-v0.13.0-web.spdx.json\n"
         "emuplane-v0.13.0-compose.tar.gz\n"
-        "emuplane-v0.13.0.intoto.jsonl\n"
+        "emuplane-v0.13.0-provenance.intoto.jsonl\n"
         "emuplane-v0.13.0-bootstrap.spdx.json.sigstore.json\n"
         "emuplane-0.13.0-gateway.spdx.json\n"
         "SHA256SUMS\n"
         "IMAGE-DIGEST\n"
-        "emuplane-vX.Y.Z.spdx.json\n"
+        "emuplane-vX.Y.Z-all.spdx.json\n"
     )
     assert docs_tags.rewrite_all(text, "0.14.0") == (
-        "emuplane-v0.14.0.spdx.json\n"
+        "emuplane-v0.14.0-all.spdx.json\n"
         "emuplane-v0.14.0-web.spdx.json\n"
         "emuplane-v0.14.0-compose.tar.gz\n"
-        "emuplane-v0.14.0.intoto.jsonl\n"
+        "emuplane-v0.14.0-provenance.intoto.jsonl\n"
         "emuplane-v0.14.0-bootstrap.spdx.json.sigstore.json\n"
         "emuplane-v0.14.0-gateway.spdx.json\n"
         "SHA256SUMS\n"
         "IMAGE-DIGEST\n"
-        "emuplane-vX.Y.Z.spdx.json\n"
+        "emuplane-vX.Y.Z-all.spdx.json\n"
     )
 
 
 def test_the_check_reports_stale_assets_missing_v_and_unknown_roles(tmp_path):
     (tmp_path / "page.md").write_text(
-        "emuplane-v0.13.0.spdx.json\n"
+        "emuplane-v0.13.0-all.spdx.json\n"
         "emuplane-0.16.0-compose.tar.gz\n"
         "emuplane-v0.16.0-bundle.zip\n"
         "ghcr.io/mathewmusango/emuplane/api:0.16.0\n"
@@ -130,7 +130,7 @@ def test_the_check_reports_stale_assets_missing_v_and_unknown_roles(tmp_path):
         encoding="utf-8",
     )
     found = docs_tags.problems(directory=tmp_path, version="0.16.0")
-    assert any("emuplane-v0.13.0.spdx.json" in problem for problem in found)
+    assert any("emuplane-v0.13.0-all.spdx.json" in problem for problem in found)
     assert any("must start emuplane-v0.16.0" in problem for problem in found)
     assert any("unknown release asset name emuplane-v0.16.0-bundle.zip" in problem for problem in found)
     assert any("unknown role image ghcr.io/mathewmusango/emuplane/api" in problem for problem in found)
@@ -140,7 +140,7 @@ def test_the_check_reports_stale_assets_missing_v_and_unknown_roles(tmp_path):
 def test_the_check_accepts_a_chart_package_and_a_placeholder(tmp_path):
     (tmp_path / "page.md").write_text(
         "helm verify emuplane-X.Y.Z.tgz\n"
-        "emuplane-vX.Y.Z[-role].spdx.json\n"
+        "emuplane-vX.Y.Z-<role>.spdx.json\n"
         "SHA256SUMS.sigstore.json\n",
         encoding="utf-8",
     )
@@ -148,14 +148,14 @@ def test_the_check_accepts_a_chart_package_and_a_placeholder(tmp_path):
 
 
 def test_the_cli_check_fails_when_a_reference_is_stale(tmp_path, monkeypatch, capsys):
-    (tmp_path / "page.md").write_text("emuplane-v0.13.0.spdx.json\n", encoding="utf-8")
+    (tmp_path / "page.md").write_text("emuplane-v0.13.0-all.spdx.json\n", encoding="utf-8")
     monkeypatch.setattr(docs_tags, "DOCS", tmp_path)
     assert docs_tags.main(["--version", "0.16.0", "--check"]) == 1
-    assert "emuplane-v0.13.0.spdx.json" in capsys.readouterr().err
+    assert "emuplane-v0.13.0-all.spdx.json" in capsys.readouterr().err
 
 
 def test_the_cli_check_passes_when_the_docs_match(tmp_path, monkeypatch):
-    (tmp_path / "page.md").write_text("emuplane-v0.16.0.spdx.json\n", encoding="utf-8")
+    (tmp_path / "page.md").write_text("emuplane-v0.16.0-all.spdx.json\n", encoding="utf-8")
     monkeypatch.setattr(docs_tags, "DOCS", tmp_path)
     assert docs_tags.main(["--version", "0.16.0", "--check"]) == 0
 
