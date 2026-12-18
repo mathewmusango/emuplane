@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import App from '../../web/src/App'
 import { SessionProvider } from '../../web/src/context'
@@ -31,5 +32,15 @@ describe('the console prefix', () => {
   it('renders a page one level down', async () => {
     renderAtBase('/console/about')
     expect(await screen.findByText(/private, prod-shaped emulator/)).toBeTruthy()
+  })
+
+  it('keeps the footer request inspector entry under the console prefix', async () => {
+    installFetch({ '/api/traffic': { entries: [], latest: 0, capacity: 500, buffered: 0 } })
+    const user = userEvent.setup()
+    renderAtBase('/console/')
+    const link = await screen.findByRole('link', { name: 'Request inspector' })
+    expect(link.getAttribute('href')).toBe('/console/traffic')
+    await user.click(link)
+    expect(await screen.findByRole('heading', { name: 'Request inspector' })).toBeTruthy()
   })
 })

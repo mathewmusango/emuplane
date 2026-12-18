@@ -20,8 +20,9 @@ The bar across the top stays fixed while the page scrolls below it, so the regio
 | Part | What it does |
 | --- | --- |
 | **Region menu** (top bar) | Sets the region every page acts in, and follows into the URL, so a page you can see is a page you can bookmark. |
-| **Navigation** | Services down the side, and only those with a page behind them: S3 and its sub-pages (including S3 Tables and S3 Files), IAM's, ECR's, DynamoDB's, Lambda's, CloudWatch Logs', CloudWatch Metrics', ElastiCache's, API Gateway's and Route 53's own console sections, and the resource list every other service opens. Every entry has an icon, so **Collapse navigation** turns the sidebar into an icon rail that keeps every service one click away; the collapsed state follows you between pages. A name with nothing behind it is not offered. The request inspector has no entry; its page is `/console/traffic`. |
+| **Navigation** | Services down the side, and only those with a page behind them: S3 and its sub-pages (including S3 Tables and S3 Files), IAM's, ECR's, DynamoDB's, Lambda's, CloudWatch Logs', CloudWatch Metrics', ElastiCache's, API Gateway's and Route 53's own console sections, and the resource list every other service opens. Every entry has an icon, so **Collapse navigation** turns the sidebar into an icon rail that keeps every service one click away; the collapsed state follows you between pages. A name with nothing behind it is not offered. |
 | **Account menu** | The signed-in account's ID, name, colour and alias, **Icon size** (Small, Medium, Large) for the console's service icons, the **Service documentation** switch, links to Account, Organization (the About page) and Security credentials, multi-session switching, and Sign out. |
+| **Footer** (bottom bar) | A persistent bar pinned below the scrolling content area, carrying the **Request inspector** entry (`/console/traffic`) and the running version. |
 
 **Service documentation** is a preference, not a page feature. The panel at the top of a service's pages points at that service's guide and coverage page; its own dismiss hides it for that service only. The account menu's **Service documentation** switch turns every guide off and on at once, and **All services** and the **Service catalogue** carry the same switch in their header. A guide dismissed on its own page stays dismissed when the global switch is turned back on.
 
@@ -108,9 +109,10 @@ the process serving it.
 
 The console's own traffic page answers the question a failed Terraform apply leaves
 open: what did the client actually send, what came back, and how long did it take.
-`/console/traffic` lists what the **gateway** saw, newest first — time, method, service,
-operation, status, duration and path — with filters for service and status and a
-**Live tail** that polls for new entries.
+The footer's **Request inspector** entry opens `/console/traffic`, which lists what
+the **gateway** saw, newest first — time, method, service, operation, status, duration
+and path — with filters for service and status and a **Live tail** that polls for new
+entries.
 
 One **Details** button opens the request's shape: its header names, its query
 parameter names, the number of request and response bytes, the region, the resolved

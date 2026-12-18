@@ -66,6 +66,57 @@ describe('console shell', () => {
     expect(prevented).toBe(true)
   })
 
+  it('pins a persistent footer below the scrolling content on both nav shapes', async () => {
+    const first = renderAt(<App />, ['/s3/home?region=us-east-1'])
+    await screen.findByRole('navigation', { name: 'Console navigation' })
+    const shell = document.querySelector('.console-shell')
+    const offset = document.querySelector('.console-offset')
+    const footer = document.getElementById('console-footer')
+    expect(shell).toBeTruthy()
+    expect(footer.tagName).toBe('FOOTER')
+    expect(shell.contains(offset)).toBe(true)
+    expect(shell.contains(footer)).toBe(true)
+    expect(offset.contains(footer)).toBe(false)
+    expect(shell.lastElementChild).toBe(footer)
+    expect(document.querySelector('[class*="disable-body-scroll"]')).toBeTruthy()
+    expect(footer.textContent).toContain('Emuplane 0.7.0')
+    first.unmount()
+
+    renderAt(<App />, ['/'])
+    expect(await screen.findByText(/Emuplane is the control plane/)).toBeTruthy()
+    const nav = await screen.findByRole('navigation', { name: 'Console navigation' })
+    expect(within(nav).getByRole('link', { name: 'Account' })).toBeTruthy()
+    expect(within(nav).getByRole('link', { name: 'About' })).toBeTruthy()
+    expect(document.getElementById('console-footer')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Request inspector' })).toBeTruthy()
+  })
+
+  it('opens the request inspector from the footer through the router', async () => {
+    installFetch({ '/api/traffic': { entries: [], latest: 0, capacity: 500, buffered: 0 } })
+    const user = userEvent.setup()
+    renderAt(<App />, ['/s3/home?region=us-east-1'])
+    await screen.findByRole('navigation', { name: 'Console navigation' })
+    const link = screen.getByRole('link', { name: 'Request inspector' })
+    expect(link.getAttribute('href')).toBe('/traffic')
+    expect(link.getAttribute('aria-label')).toBe('Request inspector')
+    expect(link.tabIndex).toBeGreaterThanOrEqual(0)
+    link.focus()
+    expect(document.activeElement).toBe(link)
+
+    let prevented = null
+    const onClick = (event) => {
+      prevented = event.defaultPrevented
+    }
+    document.addEventListener('click', onClick)
+    try {
+      await user.click(link)
+    } finally {
+      document.removeEventListener('click', onClick)
+    }
+    expect(await screen.findByRole('heading', { name: 'Request inspector' })).toBeTruthy()
+    expect(prevented).toBe(true)
+  })
+
   it('keeps the collapsed rail after moving to another service', async () => {
     const user = userEvent.setup()
     const first = renderAt(<App />, ['/s3/home?region=us-east-1'])
