@@ -44,6 +44,12 @@ has not used yet, and forwards the request. Behind a proxy, `AWS_ENDPOINT_URL` i
 the gateway's public address instead of `localhost:4570`; the role split keeps the
 gateway on `:4571`.
 
+Terraform takes the same endpoint, but not the same environment variables:
+`s3_use_path_style = true` must be in the `provider "aws"` block (provider
+6.67.0 ignores `AWS_S3_USE_PATH_STYLE`), and the S3 backend and
+`terraform_remote_state` need their own `endpoint` and `skip_*` flags. See
+[Terraform](../guides/terraform.md).
+
 ## Root accounts and IAM users, today
 
 - **Sign-up creates a root account.** Root owns its tenancy — buckets, keys,

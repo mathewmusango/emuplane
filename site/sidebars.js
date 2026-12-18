@@ -57,6 +57,7 @@ module.exports = {
         'guides/iam',
         'guides/registry',
         'guides/route53',
+        'guides/terraform',
         'guides/troubleshooting',
       ],
     },
