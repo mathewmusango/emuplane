@@ -31,6 +31,7 @@ import { api } from '../api'
 import { copyText } from '../clipboard'
 import ConsoleTable from '../components/ConsoleTable'
 import { PolicyEditor } from '../components/PolicyEditor'
+import { ResourceArnPicker, streamOptions, useBrowseRows } from '../components/ResourcePicker'
 import { Shell } from '../components/Shell'
 import { useSession } from '../context'
 
@@ -2932,6 +2933,8 @@ function ExportsAndStreams({ table, account, region, exec, addFlash, reload }) {
   const [precision, setPrecision] = useState(PRECISIONS[0])
   const [streamView, setStreamView] = useState(STREAM_VIEWS[3])
   const [busy, setBusy] = useState(false)
+  const streamRows = useBrowseRows('kinesis', region)
+  const streams = useMemo(() => streamOptions(streamRows), [streamRows])
 
   const load = useCallback(async () => {
     const [exported, listing] = await Promise.all([
@@ -2947,6 +2950,10 @@ function ExportsAndStreams({ table, account, region, exec, addFlash, reload }) {
     // The table is the page's subject; the export form is not a dependency.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [table])
+
+  useEffect(() => {
+    if (!streamArn && streams.length) setStreamArn(streams[0].value)
+  }, [streams, streamArn])
 
   if (!table) return <Container>Reading the table…</Container>
 
@@ -3138,9 +3145,14 @@ function ExportsAndStreams({ table, account, region, exec, addFlash, reload }) {
 
       <Container header={<Header variant="h2">Kinesis streaming destinations</Header>}>
         <SpaceBetween size="m">
-          <FormField label="Kinesis stream ARN" constraintText="Required">
-            <Input value={streamArn} onChange={({ detail }) => setStreamArn(detail.value)} />
-          </FormField>
+          <ResourceArnPicker
+            label="Kinesis stream ARN"
+            value={streamArn}
+            onChange={setStreamArn}
+            options={streams}
+            placeholder="Choose a stream"
+            constraintText="Required"
+          />
           <FormField label="Approximate creation date time precision">
             <Select
               selectedOption={precision}

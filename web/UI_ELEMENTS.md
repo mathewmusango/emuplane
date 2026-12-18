@@ -35,6 +35,8 @@ Sources: `web/src/components/ResourcePicker.jsx`
 | Consumer | Symbols |
 | --- | --- |
 | `web/src/pages/CreateAccessPoint.jsx` | useBrowseRows, vpcOptions, ResourceSelect |
+| `web/src/pages/DynamoDB.jsx` | useBrowseRows, streamOptions, ResourceArnPicker |
+| `web/src/pages/ECR.jsx` | useBrowseRows, roleOptions, secretOptions, ResourceArnPicker |
 | `web/src/pages/ElastiCache.jsx` | useBrowseRows, vpcOptions, subnetOptions, securityGroupOptions, ResourceSelect, ResourceMultiSelect |
 | `web/src/pages/LambdaCreate.jsx` | useBrowseRows, roleOptions, ResourceSelect |
 | `web/src/pages/LambdaFunction.jsx` | useBrowseRows, vpcOptions, subnetOptions, securityGroupOptions, logGroupOptions, queueOptions, topicOptions, functionOptions, streamOptions, busOptions, ResourceSelect, ResourceMultiSelect, ResourceArnPicker |

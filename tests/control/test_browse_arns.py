@@ -93,10 +93,12 @@ def test_browse_rows_carry_the_arns_the_lambda_pickers_use(console, s3_endpoint)
     stream = "browse-arns-stream"
     function = "browse-arns-function"
     bus = "browse-arns-bus"
+    secret = "browse-arns-secret"
 
     exec_action(console, "sqs", "create-queue", QueueName=queue)
     exec_action(console, "sns", "create-topic", Name=topic)
     exec_action(console, "kinesis", "create-stream", StreamName=stream, ShardCount="1")
+    exec_action(console, "secretsmanager", "create-secret", Name=secret, SecretString="value")
     create_function(s3_endpoint, function)
     create_event_bus(s3_endpoint, bus)
 
@@ -120,4 +122,10 @@ def test_browse_rows_carry_the_arns_the_lambda_pickers_use(console, s3_endpoint)
     assert buses[bus]["kind"] == "event bus"
     assert buses[bus]["detail"]["arn"] == (
         f"arn:aws:events:{REGION}:{ACCOUNT}:event-bus/{bus}"
+    )
+
+    secrets = browse(console, "secretsmanager")
+    assert secrets[secret]["kind"] == "secret"
+    assert secrets[secret]["detail"]["arn"].startswith(
+        f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:{secret}"
     )

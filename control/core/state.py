@@ -3362,7 +3362,10 @@ def _browse_region(service: str, account: str, region: str) -> list[dict]:
             {
                 "name": secret.get("Name", ""),
                 "kind": "secret",
-                "detail": {"changed": secret.get("LastChangedDate", "")},
+                "detail": {
+                    "arn": secret.get("ARN", ""),
+                    "changed": secret.get("LastChangedDate", ""),
+                },
             }
             for secret in secrets
         ]

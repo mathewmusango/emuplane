@@ -101,6 +101,7 @@ ELEMENTS: tuple[Element, ...] = (
             "functionOptions",
             "streamOptions",
             "busOptions",
+            "secretOptions",
             "ResourceSelect",
             "ResourceMultiSelect",
             "ResourceArnPicker",
@@ -112,6 +113,11 @@ ELEMENTS: tuple[Element, ...] = (
             ("web/src/pages/LambdaFunction.jsx", "topicOptions"),
             ("web/src/pages/LambdaFunction.jsx", "functionOptions"),
             ("web/src/pages/LambdaFunction.jsx", "busOptions"),
+            ("web/src/pages/DynamoDB.jsx", "ResourceArnPicker"),
+            ("web/src/pages/DynamoDB.jsx", "streamOptions"),
+            ("web/src/pages/ECR.jsx", "ResourceArnPicker"),
+            ("web/src/pages/ECR.jsx", "roleOptions"),
+            ("web/src/pages/ECR.jsx", "secretOptions"),
         ),
         raw_textarea_labels=(),
         forbidden=(
@@ -266,7 +272,14 @@ def problems() -> list[str]:
 def _raw_policy_arn_problems() -> list[str]:
     """Trigger and destination ARN fields must use the shared resource picker."""
     shared = ROOT / "web/src/components/ResourcePicker.jsx"
-    wanted = ("event source arn", "on success destination arn", "on failure destination arn")
+    wanted = (
+        "event source arn",
+        "on success destination arn",
+        "on failure destination arn",
+        "kinesis stream arn",
+        "credential arn",
+        "custom role arn",
+    )
     pattern = re.compile(
         r"<FormField\b[^>]*\blabel=(?:\"([^\"]+)\"|'([^']+)')[\s\S]{0,300}?<Input\b"
     )

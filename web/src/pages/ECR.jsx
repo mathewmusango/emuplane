@@ -28,6 +28,12 @@ import { copyText } from '../clipboard'
 import { consoleUrl } from '../consoleUrl'
 import ConsoleTable from '../components/ConsoleTable'
 import { PolicyEditor, PolicyStatements } from '../components/PolicyEditor'
+import {
+  ResourceArnPicker,
+  roleOptions,
+  secretOptions,
+  useBrowseRows,
+} from '../components/ResourcePicker'
 import { Shell } from '../components/Shell'
 import { useSession } from '../context'
 import { policyStatements } from '../policy'
@@ -1687,6 +1693,10 @@ function PullThroughCachePanel() {
   const [credentialArn, setCredentialArn] = useState('')
   const [roleArn, setRoleArn] = useState('')
   const [busy, setBusy] = useState(false)
+  const secretRows = useBrowseRows('secretsmanager', region)
+  const roleRows = useBrowseRows('iam', region)
+  const secrets = secretOptions(secretRows)
+  const roles = roleOptions(roleRows)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -1828,12 +1838,22 @@ function PullThroughCachePanel() {
               <Input value={url} onChange={({ detail }) => setUrl(detail.value)} placeholder="registry-1.docker.io" />
             </FormField>
           )}
-          <FormField label="Credential ARN">
-            <Input value={credentialArn} onChange={({ detail }) => setCredentialArn(detail.value)} />
-          </FormField>
-          <FormField label="Custom role ARN">
-            <Input value={roleArn} onChange={({ detail }) => setRoleArn(detail.value)} />
-          </FormField>
+          <ResourceArnPicker
+            label="Credential ARN"
+            value={credentialArn}
+            onChange={setCredentialArn}
+            options={secrets}
+            placeholder="Choose a secret"
+            description="Optional Secrets Manager secret ARN for the upstream registry."
+          />
+          <ResourceArnPicker
+            label="Custom role ARN"
+            value={roleArn}
+            onChange={setRoleArn}
+            options={roles}
+            placeholder="Choose a role"
+            description="Optional IAM role ARN that ECR assumes to reach the upstream registry."
+          />
         </SpaceBetween>
       </Modal>
     </SpaceBetween>

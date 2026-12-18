@@ -642,6 +642,20 @@ const BROWSE_BY_SERVICE = {
       },
     ],
   },
+  secretsmanager: {
+    account: '111111111111',
+    region: 'us-east-1',
+    service: 'secretsmanager',
+    resources: [
+      {
+        name: 'dockerhub-credential',
+        kind: 'secret',
+        detail: {
+          arn: 'arn:aws:secretsmanager:us-east-1:111111111111:secret:dockerhub-credential-AbCdEf',
+        },
+      },
+    ],
+  },
 }
 
 /** Install the fetch stub: a fixture is the answer, or a function of the request URL. */

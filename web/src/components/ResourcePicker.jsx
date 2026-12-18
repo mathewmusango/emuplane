@@ -120,6 +120,7 @@ export const topicOptions = (rows) => arnOptions(rows, 'topic')
 export const functionOptions = (rows) => arnOptions(rows, 'function')
 export const streamOptions = (rows) => arnOptions(rows, 'stream')
 export const busOptions = (rows) => arnOptions(rows, ['event bus', 'bus'])
+export const secretOptions = (rows) => arnOptions(rows, 'secret')
 
 export function ResourceSelect({
   label,
