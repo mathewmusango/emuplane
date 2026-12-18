@@ -6,6 +6,8 @@
   "group": "Core",
   "console_service": "",
   "intro": [
+    "AWS has deprecated WAF Classic; the emulator keeps this minimal v1 stub for compatibility.",
+    "",
     "WAF Classic and Regional are a minimal v1 stub. The emulator README summarises",
     "this row rather than listing it, so the universe here is the 20 operations the",
     "module implements explicitly: the 17 `List*` calls and `GetChangeToken` /",
