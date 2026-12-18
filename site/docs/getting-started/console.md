@@ -3,9 +3,8 @@ sidebar_position: 2
 title: The console, page by page
 ---
 
-The console is the reason Emuplane exists: every claim it makes is backed by a
-read the console can actually perform. A page that cannot read something says so
-instead of showing an empty table.
+Every claim the console makes is backed by a read it can perform. A page that cannot
+read something says so instead of showing an empty table.
 
 <Figure
   src="/img/console/console-home.png"
@@ -15,16 +14,22 @@ instead of showing an empty table.
 
 ## The frame
 
-The bar across the top stays fixed while the page scrolls below it, so the region, search and account menu are always in reach. `Alt+S` focuses the service search.
+The top bar stays fixed while the page scrolls, keeping the region, search and
+account menu in reach. `Alt+S` focuses the service search.
 
 | Part | What it does |
 | --- | --- |
-| **Region menu** (top bar) | Sets the region every page acts in, and follows into the URL, so a page you can see is a page you can bookmark. |
-| **Navigation** | Services down the side, and only those with a page behind them: S3 and its sub-pages (including S3 Tables and S3 Files), IAM's, ECR's, DynamoDB's, Lambda's, CloudWatch Logs', CloudWatch Metrics', ElastiCache's, ACM's, CloudFront's, API Gateway's and Route 53's own console sections, and the resource list every other service opens. Every entry has an icon, so **Collapse navigation** turns the sidebar into an icon rail that keeps every service one click away; the collapsed state follows you between pages. A name with nothing behind it is not offered. |
-| **Account menu** | The signed-in account's ID, name, colour and alias, **Icon size** (Small, Medium, Large) for the console's service icons, the **Service documentation** switch, links to Account, Organization (the About page) and Security credentials, multi-session switching, and Sign out. |
+| **Region menu** (top bar) | Sets the region every page acts in and follows into the URL, so a visible page is bookmarkable. |
+| **Navigation** | Services down the side, only those with a page behind them: S3 and its sub-pages (including S3 Tables and S3 Files), IAM's, ECR's, DynamoDB's, Lambda's, CloudWatch Logs', CloudWatch Metrics', ElastiCache's, ACM's, CloudFront's, API Gateway's and Route 53's sections, and the resource list every other service opens. **Collapse navigation** turns the sidebar into an icon rail; the state follows you between pages. |
+| **Account menu** | Account ID, name, colour and alias, **Icon size** (Small, Medium, Large), the **Service documentation** switch, links to Account, Organization (About) and Security credentials, multi-session switching, and Sign out. |
 | **Footer** (bottom bar) | A persistent bar pinned below the scrolling content area, carrying the **Request inspector** (`/console/traffic`) and **CloudShell** (`/console/shell`) entries and the running version. |
 
-**Service documentation** is a preference, not a page feature. The panel at the top of a service's pages points at that service's guide and coverage page; its own dismiss hides it for that service only. The account menu's **Service documentation** switch turns every guide off and on at once, and **All services** and the **Service catalogue** carry the same switch in their header. A guide dismissed on its own page stays dismissed when the global switch is turned back on.
+**Service documentation** is a preference: the panel at the top of a service's pages
+points at that service's guide and coverage page, and its own dismiss hides it for
+that service only. The account menu's **Service documentation** switch turns every
+guide off and on; **All services** and the **Service catalogue** carry the same switch
+in their header. A guide dismissed on its own page stays dismissed when the global
+switch is turned back on.
 
 <Figure
   src="/img/console/console-rail.png"
@@ -40,36 +45,28 @@ The bar across the top stays fixed while the page scrolls below it, so the regio
 
 ## The menu is a short list, not an inventory
 
-The emulator answers far more services than the menu shows, and that is deliberate.
 An entry is a promise that something is behind it, so two things earn one: an
-**official mark**, and a **page** — the generic resource list, or purpose-built
-pages of its own. A name that opens a
-page which redirects straight back to All services is worse than no name at all, so
-the services Emuplane has not built for are reachable over the wire only. The
-[coverage pages](../reference/index.md) record what each of them answers.
+**official mark** and a **page** — the generic resource list or purpose-built pages.
+Services Emuplane has not built for are reachable over the wire only; the
+[coverage pages](../reference/index.md) record what each one answers.
 
-That leaves nineteen entries. Each opens a **resource list** the console reads —
-buckets, instances, queues, functions, users, repositories, log groups, and so on,
-one *kind* per row. Actions belong to the services that have been built for: S3 and its
-children S3 Tables and S3 Files, IAM, ECR, DynamoDB, Lambda, CloudWatch Logs,
-CloudWatch Metrics, ElastiCache, ACM, CloudFront, API Gateway and Route 53 carry their own, and every other page stays
-read-only until its own actions land. S3 Tables and S3 Files open their own S3 pages
-(Table Buckets and File Systems). A function opens on its configuration, versions, aliases,
-triggers, tags and a test event; a log group opens on its streams and a bounded
-window of events.
+That leaves twenty-three entries. Each opens a **resource list** — buckets, instances,
+queues, functions, users, repositories, log groups, and so on, one *kind* per row.
+S3 (with S3 Tables and S3 Files), IAM, ECR, DynamoDB, Lambda, CloudWatch Logs,
+CloudWatch Metrics, ElastiCache, ACM, CloudFront, API Gateway and Route 53 carry
+their own actions; every other page stays read-only until its actions land. S3 Tables and S3 Files open their
+own S3 pages; a function opens on configuration, versions, aliases, triggers, tags
+and a test event; a log group opens on its streams and a bounded window of events.
 
 **All services** also links to the **Service catalogue**, a read-only audit of every
-service the emulator advertises. Each row names the emulator's group and marks the
-surfaces the console carries it on — console actions, the generic resource browse,
-an official mark, a dedicated test module and a coverage page — with a link to that
-page. It changes nothing about the menu: it is the inventory the short list is drawn
-from, and the place to check whether a service the menu leaves out has a page or a
-test before asking for one.
+service the emulator advertises: each row names the emulator's group and marks the
+surfaces the console carries it on — console actions, generic browse, official mark,
+dedicated test module and coverage page. It changes nothing about the menu.
 
 <Figure
   src="/img/services-menu.png"
-  alt="All services: the nineteen entries, each with an official mark, and the compact service documentation switch in the header"
-  caption="Nineteen entries, grouped by kind. Each one has an official mark and a page behind it; a service the emulator answers but Emuplane has not built for is not offered here."
+  alt="All services: the twenty-three entries, each with an official mark, and the compact service documentation switch in the header"
+  caption="Twenty-three entries, grouped by kind. Each one has an official mark and a page behind it; a service the emulator answers but Emuplane has not built for is not offered here."
 />
 
 ```mermaid
@@ -83,21 +80,16 @@ flowchart TB
 
 ## Account and About
 
-**Account** and **About** sit under every service list, on every page. Account is the
-account itself — Emuplane's own record of its name, contact block and colour, the
-regions it answers, and the **Close account** action. The name defaults to
-*MiniStack Local Account* and is not taken from the sign-up details; the account root
-edits it, the contact fields and the colour in place. The page is a compact two-column
-layout: Account details, Account display settings and AWS Regions on the left; Session,
-Contact information and Sign-up on the right. Closing suspends the account at once and
-schedules its deletion after `EP_ACCOUNT_CLOSE_DAYS` (60 by default). Access keys have
-their own page, **Security credentials**, in the account menu.
+**Account** and **About** sit under every service list, on every page. Account is
+Emuplane's own record of the name, contact block and colour, the regions the account
+answers, and **Close account**. The name defaults to *MiniStack Local Account* and is
+not taken from sign-up; the account root edits it in place. Closing suspends the
+account at once and schedules deletion after `EP_ACCOUNT_CLOSE_DAYS` (60 by default).
+Access keys have their own page, **Security credentials**, in the account menu.
 
-**About** is the instance's own page: the Emuplane and backend versions, the API
-version, whether the emulator answers and which version it reports, how many services
-are answering, how long the control plane has been up, and the addresses it serves.
-Home deliberately carries none of that — it is about the account's work, not about
-the process serving it.
+**About** is the instance's own page: Emuplane and backend versions, the API version,
+whether the emulator answers and its version, how many services answer, control-plane
+uptime and the addresses served. Home deliberately carries none of that.
 
 <Figure
   src="/img/console/account.png"
@@ -107,19 +99,16 @@ the process serving it.
 
 ## Request inspector
 
-The console's own traffic page answers the question a failed Terraform apply leaves
-open: what did the client actually send, what came back, and how long did it take.
-The footer's **Request inspector** entry opens `/console/traffic`, which lists what
-the **gateway** saw, newest first — time, method, service, operation, status, duration
-and path — with filters for service and status and a **Live tail** that polls for new
-entries.
+`/console/traffic` (the footer's **Request inspector**) lists what the **gateway** saw,
+newest first — time, method, service, operation, status, duration and path — with
+filters for service and status and a **Live tail** that polls for new entries.
 
-One **Details** button opens the request's shape: its header names, its query
-parameter names, the number of request and response bytes, the region, the resolved
-account and the emulator's request id. Header and query **values** are never stored, so
-`Authorization`, `Cookie` and `X-Amz-Security-Token` appear as
-`SigV4 (redacted)`, `Cookie (redacted)` and `X-Amz-Security-Token (redacted)`. A
-credential cannot leak through a page that never received one.
+**Details** opens the request's shape: header names, query parameter names, request
+and response byte counts, region, resolved account and the emulator's request id.
+Header and query **values** are never stored, so `Authorization`, `Cookie` and
+`X-Amz-Security-Token` appear as `SigV4 (redacted)`, `Cookie (redacted)` and
+`X-Amz-Security-Token (redacted)`. A credential cannot leak through a page that never
+received one.
 
 The last 500 requests are held in memory. A signed-in session reads its own
 account's traffic; the deployment's bearer token is the one caller that reads every
@@ -135,18 +124,10 @@ gateway, honour the account's policies and appear in the Request inspector. The
 credentials live only in the shell process's environment; the browser never receives
 them and the session ends on sign-out, expiry or **End session**.
 
-## CloudShell
-
-`/console/shell` (the footer's **CloudShell**) opens a terminal in the console pod signed
-as the current account and region. It mints a one-hour STS session with
-`GetSessionToken` through the gateway, so the shell's AWS CLI calls go through the same
-gateway, honour the account's policies and appear in the Request inspector. The
-credentials live only in the shell process's environment; the browser never receives
-them and the session ends on sign-out, expiry or **End session**.
-
 ## Built-out service pages
 
-Thirteen services carry pages of their own, with actions and tabs; the rest of the menu opens the read-only resource list. One screenshot per service below.
+Fourteen services carry pages of their own, with actions and tabs; the rest of the menu
+opens the read-only resource list.
 
 | Service | Guide | Coverage |
 | --- | --- | --- |
@@ -215,7 +196,9 @@ Private repositories, the create page, repository tabs and Features & Settings.
 
 ### DynamoDB
 
-Tables, create, the table tabs — Overview, Indexes, Explore items, Monitor, Global tables, Backups, Exports and streams, Permissions — plus PartiQL, backups, imports, exports, settings and integrations.
+Tables, create, the table tabs — Overview, Indexes, Explore items, Monitor, Global
+tables, Backups, Exports and streams, Permissions — plus PartiQL, backups, imports,
+exports, settings and integrations.
 
 <Figure
   src="/img/console/dynamodb.png"
@@ -225,7 +208,8 @@ Tables, create, the table tabs — Overview, Indexes, Explore items, Monitor, Gl
 
 ### Lambda
 
-Functions, Create function, the function tabs (Code, Test, Monitor, Configuration, Aliases, Versions) and the layer catalogue.
+Functions, Create function, the function tabs (Code, Test, Monitor, Configuration,
+Aliases, Versions) and the layer catalogue.
 
 <Figure
   src="/img/console/lambda.png"
@@ -255,7 +239,8 @@ Metrics discovery and queries, metric and composite alarms, and dashboards.
 
 ### ElastiCache
 
-Caches, the Create cache wizard, replication groups, serverless caches, snapshots, subnet and parameter groups, users, user groups and events.
+Caches, the Create cache wizard, replication groups, serverless caches, snapshots,
+subnet and parameter groups, users, user groups and events.
 
 <Figure
   src="/img/console/elasticache.png"
@@ -273,7 +258,10 @@ at creation.
 
 ### CloudFront
 
-Distributions (enable, disable, comment, delete and a distribution's General, Origins, Behaviors, Invalidations and Tags tabs), the managed and custom origin request, response headers and cache policies (create, edit, delete and view details), CloudFront Functions (describe, read code and publish) and origin access controls (create, edit, delete).
+Distributions (enable, disable, comment, delete, and General, Origins, Behaviors,
+Invalidations and Tags tabs), origin request, response headers and cache policies
+(create, edit, delete, view), CloudFront Functions (describe, read code, publish)
+and origin access controls (create, edit, delete).
 
 ### API Gateway
 
@@ -288,7 +276,10 @@ Hosted zones with a public/private create form, a zone's **Record sets**, **Host
 
 ### Read-only resource lists
 
-The other seven menu entries read the emulator's resources for the region: **Kinesis**, **SNS**, **SQS**, **Step Functions**, **EC2**, **SSM** and **Secrets Manager**. Each opens the same list — kind, name, region, detail — with search, refresh and ARN copy, and stays read-only until its own actions land.
+The other menu entries read the emulator's resources for the region: **Kinesis**,
+**SNS**, **SQS**, **Step Functions**, **EC2**, **SSM** and **Secrets Manager**. Each
+opens the same list — kind, name, region, detail — with search, refresh and ARN copy,
+and stays read-only.
 
 <div className="doc-gallery">
 <Figure src="/img/console/kinesis.png" alt="Kinesis resource list" caption="Kinesis." />
@@ -302,6 +293,6 @@ The other seven menu entries read the emulator's resources for the region: **Kin
 
 ## Where the console is deliberately plain
 
-A page never invents a control the backend cannot carry. Directory buckets,
-Storage Lens and S3 Metrics are absent rather than empty; a failed read is an error
-alert, not a zero-row table.
+A page never invents a control the backend cannot carry. Directory buckets, Storage
+Lens and S3 Metrics are absent rather than empty; a failed read is an error alert,
+not a zero-row table.

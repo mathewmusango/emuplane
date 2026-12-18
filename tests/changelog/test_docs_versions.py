@@ -13,6 +13,7 @@ import docs_tags  # noqa: E402
 
 DOCS = ROOT / "site" / "docs"
 VERSIONS = ROOT / "site" / "versions.json"
+RELEASE = ROOT / ".github" / "workflows" / "release.yml"
 
 
 def served() -> str:
@@ -36,6 +37,12 @@ def test_the_docs_name_the_release_the_site_serves():
         f"(fixed copies of an older release may differ, working docs may not): "
         + ", ".join(stale)
     )
+
+
+def test_the_working_docs_have_no_stale_asset_or_role_reference():
+    """One gate for image tags, role packages and release-asset names."""
+    stale = docs_tags.problems()
+    assert not stale, "stale docs references (run docs_tags.py --check): " + "; ".join(stale)
 
 
 def test_the_frozen_copy_of_the_served_release_names_it():
@@ -86,6 +93,89 @@ def test_the_rewrite_covers_every_form_and_a_retired_suffix():
         "ghcr.io/mathewmusango/emuplane/web:0.14.0\n"
         "ghcr.io/mathewmusango/emuplane:latest\n"
     )
+
+
+def test_the_rewrite_covers_release_assets_and_leaves_stable_names():
+    text = (
+        "emuplane-v0.13.0.spdx.json\n"
+        "emuplane-v0.13.0-web.spdx.json\n"
+        "emuplane-v0.13.0-compose.tar.gz\n"
+        "emuplane-v0.13.0.intoto.jsonl\n"
+        "emuplane-v0.13.0-bootstrap.spdx.json.sigstore.json\n"
+        "emuplane-0.13.0-gateway.spdx.json\n"
+        "SHA256SUMS\n"
+        "IMAGE-DIGEST\n"
+        "emuplane-vX.Y.Z.spdx.json\n"
+    )
+    assert docs_tags.rewrite_all(text, "0.14.0") == (
+        "emuplane-v0.14.0.spdx.json\n"
+        "emuplane-v0.14.0-web.spdx.json\n"
+        "emuplane-v0.14.0-compose.tar.gz\n"
+        "emuplane-v0.14.0.intoto.jsonl\n"
+        "emuplane-v0.14.0-bootstrap.spdx.json.sigstore.json\n"
+        "emuplane-v0.14.0-gateway.spdx.json\n"
+        "SHA256SUMS\n"
+        "IMAGE-DIGEST\n"
+        "emuplane-vX.Y.Z.spdx.json\n"
+    )
+
+
+def test_the_check_reports_stale_assets_missing_v_and_unknown_roles(tmp_path):
+    (tmp_path / "page.md").write_text(
+        "emuplane-v0.13.0.spdx.json\n"
+        "emuplane-0.16.0-compose.tar.gz\n"
+        "emuplane-v0.16.0-bundle.zip\n"
+        "ghcr.io/mathewmusango/emuplane/api:0.16.0\n"
+        "ghcr.io/mathewmusango/emuplane/web:0.13.0\n",
+        encoding="utf-8",
+    )
+    found = docs_tags.problems(directory=tmp_path, version="0.16.0")
+    assert any("emuplane-v0.13.0.spdx.json" in problem for problem in found)
+    assert any("must start emuplane-v0.16.0" in problem for problem in found)
+    assert any("unknown release asset name emuplane-v0.16.0-bundle.zip" in problem for problem in found)
+    assert any("unknown role image ghcr.io/mathewmusango/emuplane/api" in problem for problem in found)
+    assert any("image tag 0.13.0 is not 0.16.0" in problem for problem in found)
+
+
+def test_the_check_accepts_a_chart_package_and_a_placeholder(tmp_path):
+    (tmp_path / "page.md").write_text(
+        "helm verify emuplane-X.Y.Z.tgz\n"
+        "emuplane-vX.Y.Z[-role].spdx.json\n"
+        "SHA256SUMS.sigstore.json\n",
+        encoding="utf-8",
+    )
+    assert docs_tags.problems(directory=tmp_path, version="0.16.0") == []
+
+
+def test_the_cli_check_fails_when_a_reference_is_stale(tmp_path, monkeypatch, capsys):
+    (tmp_path / "page.md").write_text("emuplane-v0.13.0.spdx.json\n", encoding="utf-8")
+    monkeypatch.setattr(docs_tags, "DOCS", tmp_path)
+    assert docs_tags.main(["--version", "0.16.0", "--check"]) == 1
+    assert "emuplane-v0.13.0.spdx.json" in capsys.readouterr().err
+
+
+def test_the_cli_check_passes_when_the_docs_match(tmp_path, monkeypatch):
+    (tmp_path / "page.md").write_text("emuplane-v0.16.0.spdx.json\n", encoding="utf-8")
+    monkeypatch.setattr(docs_tags, "DOCS", tmp_path)
+    assert docs_tags.main(["--version", "0.16.0", "--check"]) == 0
+
+
+def test_the_role_packages_and_asset_kinds_match_the_release_workflow():
+    text = RELEASE.read_text(encoding="utf-8")
+    assert 'for role in "" web gateway bootstrap; do' in text
+    for role in docs_tags.ROLES:
+        assert f"role: {role}" in text, f"the release matrix never builds {role}"
+        assert f"image: /{role}" in text, f"{role} publishes somewhere else"
+    for kind in docs_tags.ASSET_KINDS:
+        assert kind in text, f"the release workflow never publishes {kind}"
+    for stable in docs_tags.STABLE_ASSETS:
+        assert stable in text, f"the release workflow never publishes {stable}"
+
+
+def test_the_releases_page_names_every_published_package():
+    page = (DOCS / "operations" / "releases.md").read_text(encoding="utf-8")
+    for package in docs_tags.PACKAGES:
+        assert package in page, f"operations/releases.md never names {package}"
 
 
 def test_the_served_version_is_frozen():

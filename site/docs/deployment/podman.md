@@ -3,50 +3,46 @@ sidebar_position: 3
 title: Running Podman
 ---
 
-Rootless Podman publishes the loopback port exactly as Docker does, and the image's
-healthcheck runs unprivileged. On an SELinux host a bind mount needs the `:Z` label — the
-local dev overlay that mounts the console and control source adds it for you.
+Rootless Podman publishes the loopback port as Docker does, and the image's
+healthcheck runs unprivileged. On an SELinux host a bind mount needs the `:Z` label.
 
 ```bash
 cp .env.all.example .env.all
 podman-compose --env-file .env.all -f docker-compose.all.yml up -d
 ```
 
-The first-setup job runs once, before the console serves: it creates the emulator's
-store tables and is idempotent, so a restart does not repeat it. Stop it with
-`podman-compose --env-file .env.all -f docker-compose.all.yml down`; the named volumes
+The first-setup job runs once before the console serves; it is idempotent. Stop with
+`podman-compose --env-file .env.all -f docker-compose.all.yml down`; named volumes
 keep the emulator's data.
 
 ## Authentication
 
-Start the emulator with `AUTH=true`: the file sets it, and the control refuses to front
-an emulator that answers an unknown access key (`EP_REQUIRE_AUTH=0` is the override).
+Start the emulator with **`AUTH=true`**: the compose file sets it, and the control
+refuses to front an emulator that answers an unknown access key
+(`EP_REQUIRE_AUTH=0` overrides).
 
 ## Services that start containers (optional)
 
-The same five as on Docker — ECS tasks, EKS's k3s node, DocumentDB's
+The same five as on Docker: ECS tasks, EKS's k3s node, DocumentDB's
 `documentdb-local` container, an RDS instance's database, and the database behind
-the RDS Data API's batch and transactions. Everything else works without this step.
+the RDS Data API's batch and transaction calls.
 
-**1. Enable the user socket** — it exists only while the socket unit does:
+**1. Enable the user socket:**
 
 ```bash
 systemctl --user enable --now podman.socket
 ls -l /run/user/$(id -u)/podman/podman.sock
 ```
 
-**2. Hand it to the emulator at the path the client looks for.** Inside the
-container the socket belongs at `/var/run/docker.sock`, which is the Docker
-client's default, so **no `DOCKER_HOST` is needed**. The repository ships
-`docker-compose.socket.yml` — the all-in-one file plus that one mount — so one
-file brings the whole stack up with the socket:
+**2. Mount it where the client looks.** Inside the container the socket belongs at
+`/var/run/docker.sock`, the client's default, so no `DOCKER_HOST` is needed:
 
 ```bash
 DOCKER_SOCKET=/run/user/$(id -u)/podman/podman.sock \
   podman-compose --env-file .env.all -f docker-compose.socket.yml up -d
 ```
 
-Standalone, the same thing:
+Standalone:
 
 ```bash
 podman run -d --name ministack \
@@ -56,23 +52,17 @@ podman run -d --name ministack \
   ministackorg/ministack:1.5.47-full
 ```
 
-`DOCKER_HOST` earns its place only when something else already occupies
+`DOCKER_HOST` is needed only when something else already occupies
 `/var/run/docker.sock` inside the image.
-
-Podman's compatibility surface is not identical to Docker's in every corner;
-[Podman Desktop documents which][compat]. The socket path, the API the client
-speaks and the container it reaches are the parts this setup relies on.
 
 Two boundaries come with the mount: a container the emulator starts cannot bind
 mount a path that exists only inside the emulator container (keep data on named
-volumes), and the socket is root on the host, so mount it only into an image you
-trust.
+volumes), and the socket is root on the host — mount it only into an image you trust.
 
 ## EKS needs the cpuset controller
 
-k3s wants `cpuset`, and a rootless session does not delegate it to user units by
-default: k3s exits with `failed to find cpuset cgroup (v2)` and the cluster stays
-a control-plane record. Delegate the controllers once:
+k3s needs `cpuset`, which a rootless session does not delegate to user units by
+default; it exits with `failed to find cpuset cgroup (v2)`. Delegate once:
 
 ```ini
 # /etc/systemd/system/user@.service.d/delegate.conf
@@ -82,19 +72,13 @@ Delegate=cpu cpuset io memory pids
 
 ```bash
 sudo systemctl daemon-reload
-# log out and back in (or reboot) so user@$UID.service restarts
+# log out and back in so user@$UID.service restarts
 cat /sys/fs/cgroup/user.slice/user-$(id -u).slice/user@$(id -u).service/cgroup.controllers
 ```
 
-After a fresh session the emulator container sees `cpuset` in its own
-`cgroup.controllers`, and `CreateCluster` starts a k3s container that stays up.
-That is as far as **rootless** Podman goes on this kind of host: the in-container
-kubelet then needs `KubeletInUserNamespace`, a nested overlay snapshotter, and a
-`kubepods` cgroup it can own, so no API server comes up and `kubectl` through the
-returned kubeconfig is not expected to work. A **rootful Podman** session has none
-of these constraints, and neither does a rootful Docker daemon — the kubelet owns
-the cgroups and `CreateCluster` brings up a real API server. What is and is not
-real in the record is on the [Limits](../reference/limits.md#eks-on-rootless-podman)
-page.
-
-[compat]: https://podman-desktop.io/docs/migrating-from-docker/managing-docker-compatibility
+After a fresh session the emulator sees `cpuset`. That is as far as **rootless**
+Podman goes here: the in-container kubelet still needs `KubeletInUserNamespace`, a
+nested overlay snapshotter and its own `kubepods` cgroup, so no API server comes up
+and the returned kubeconfig is not expected to work. A **rootful Podman** or rootful
+Docker daemon starts a real API server. See
+[Limits](../reference/limits.md#eks-on-rootless-podman).

@@ -186,7 +186,7 @@ JOBS: tuple[Job, ...] = (
     Job(
         name="docs",
         workflow=".github/workflows/docs.yml",
-        commands=(("npm", "run", "build"),),
+        commands=((PY, "../scripts/release/docs_tags.py", "--check"), ("npm", "run", "build")),
         needs=("npm",),
         cwd=SITE,
         paths=("site/**", "CHANGELOG.md"),
