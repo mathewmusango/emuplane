@@ -34,6 +34,7 @@ Sources: `web/src/components/ResourcePicker.jsx`
 
 | Consumer | Symbols |
 | --- | --- |
+| `web/src/pages/APIGateway.jsx` | useBrowseRows, ResourceSelect |
 | `web/src/pages/CreateAccessPoint.jsx` | useBrowseRows, vpcOptions, ResourceSelect |
 | `web/src/pages/DynamoDB.jsx` | useBrowseRows, streamOptions, ResourceArnPicker |
 | `web/src/pages/ECR.jsx` | useBrowseRows, roleOptions, secretOptions, ResourceArnPicker |

@@ -2643,6 +2643,709 @@ def _s3files_tag_body(params):
     return {"tags": entries}
 
 
+# --- API Gateway console: v1 REST and v2 HTTP/WebSocket share one credential scope. ---
+
+
+def _apigw_text(params, name):
+    return str(params.get(name) or "").strip()
+
+
+def _apigw_bool(params, name, default=None):
+    if name not in params:
+        return default
+    value = params.get(name)
+    if isinstance(value, bool):
+        return value
+    text = str(value).strip().lower()
+    if not text:
+        return default
+    return text in ("true", "1", "yes", "on")
+
+
+def _apigw_int(params, name):
+    text = _apigw_text(params, name)
+    return int(text) if text else None
+
+
+def _apigw_json(params, name, default=None):
+    text = _apigw_text(params, name)
+    if not text:
+        return default
+    return json.loads(text)
+
+
+def _apigw_tags(params):
+    raw = params.get("tags")
+    if isinstance(raw, dict):
+        return {str(key): str(value) for key, value in raw.items()}
+    tags = {}
+    for pair in str(raw or "").split(","):
+        key, _, value = pair.partition("=")
+        if key.strip():
+            tags[key.strip()] = value.strip()
+    return tags
+
+
+def _apigw_ops(params):
+    ops = _apigw_json(params, "patchOperations", None)
+    if ops is not None:
+        if not isinstance(ops, list):
+            raise ValueError("patchOperations must be a JSON array")
+        return ops
+    ops = []
+    for key in (
+        "name", "description", "version", "pathPart", "authorizationType",
+        "operationName", "type", "uri", "httpMethod", "connectionType",
+    ):
+        value = _apigw_text(params, key)
+        if value:
+            ops.append({"op": "replace", "path": f"/{key}", "value": value})
+    return ops
+
+
+def _apigw_body(params, names, *, bools=(), ints=(), jsons=(), lists=()):
+    body = {}
+    for name in names:
+        if name in params:
+            value = _apigw_text(params, name)
+            if value:
+                body[name] = value
+    for name in bools:
+        if name in params:
+            value = _apigw_bool(params, name)
+            if value is not None:
+                body[name] = value
+    for name in ints:
+        value = _apigw_int(params, name)
+        if value is not None:
+            body[name] = value
+    for name in jsons:
+        value = _apigw_json(params, name, None)
+        if value is not None:
+            body[name] = value
+    for name in lists:
+        if name in params:
+            body[name] = _ec_csv(params.get(name))
+    return body
+
+
+def _apigw_v2_api_body(params, updating=False):
+    body = {}
+    names = (
+        "name", "description", "version", "routeSelectionExpression",
+        "apiKeySelectionExpression", "ipAddressType",
+    )
+    if not updating:
+        names = names + ("protocolType",)
+    for name in names:
+        if name in params:
+            value = _apigw_text(params, name)
+            if value or updating:
+                body[name] = value
+    if "disableExecuteApiEndpoint" in params:
+        value = _apigw_bool(params, "disableExecuteApiEndpoint")
+        if value is not None:
+            body["disableExecuteApiEndpoint"] = value
+    if "tags" in params:
+        tags = _apigw_tags(params)
+        if tags:
+            body["tags"] = tags
+    cors = _apigw_json(params, "corsConfiguration", None)
+    if cors is not None:
+        if not isinstance(cors, dict):
+            raise ValueError("corsConfiguration must be a JSON object")
+        body["corsConfiguration"] = cors
+    if not updating:
+        body.setdefault("name", "unnamed")
+        body.setdefault("protocolType", "HTTP")
+    return body
+
+
+def _apigw_v2_route_body(params):
+    body = _apigw_body(
+        params,
+        ("routeKey", "target", "authorizationType", "authorizerId", "operationName"),
+        bools=("apiKeyRequired",),
+        jsons=("requestModels", "requestParameters"),
+    )
+    if "authorizerId" in params:
+        body["authorizerId"] = _apigw_text(params, "authorizerId")
+    if "authorizationScopes" in params:
+        body["authorizationScopes"] = _ec_csv(params.get("authorizationScopes"))
+    return body
+
+
+def _apigw_v2_integration_body(params):
+    return _apigw_body(
+        params,
+        (
+            "integrationType", "integrationUri", "integrationMethod",
+            "payloadFormatVersion", "connectionType", "description",
+            "credentialsArn", "integrationSubtype", "passthroughBehavior",
+            "templateSelectionExpression", "contentHandlingStrategy",
+        ),
+        ints=("timeoutInMillis",),
+        jsons=("requestParameters", "requestTemplates", "responseParameters", "tlsConfig"),
+    )
+
+
+def _apigw_v2_stage_body(params):
+    body = _apigw_body(
+        params,
+        ("stageName", "description", "deploymentId", "clientCertificateId"),
+        bools=("autoDeploy",),
+        jsons=("stageVariables", "defaultRouteSettings", "routeSettings", "accessLogSettings"),
+    )
+    if "tags" in params:
+        body["tags"] = _apigw_tags(params)
+    return body
+
+
+def _apigw_v1_api_body(params):
+    body = _apigw_body(params, ("name", "description", "version"))
+    if "tags" in params:
+        body["tags"] = _apigw_tags(params)
+    if "binaryMediaTypes" in params:
+        body["binaryMediaTypes"] = _ec_csv(params.get("binaryMediaTypes"))
+    for name in ("endpointConfiguration", "policy"):
+        value = _apigw_json(params, name, None)
+        if value is not None:
+            body[name] = value
+    if "apiKeySource" in params:
+        body["apiKeySource"] = _apigw_text(params, "apiKeySource")
+    return body
+
+
+def _apigw_v1_method_body(params):
+    return _apigw_body(
+        params,
+        ("authorizationType", "authorizerId", "operationName", "requestValidatorId"),
+        bools=("apiKeyRequired",),
+        jsons=("requestModels", "requestParameters"),
+        lists=("authorizationScopes",),
+    )
+
+
+def _apigw_v1_integration_body(params):
+    return _apigw_body(
+        params,
+        (
+            "type", "httpMethod", "uri", "connectionType", "credentials",
+            "passthroughBehavior", "contentHandling", "connectionId",
+        ),
+        ints=("timeoutInMillis",),
+        jsons=("requestParameters", "requestTemplates", "tlsConfig"),
+        lists=("cacheKeyParameters",),
+    )
+
+
+def _apigw_v1_method_response_body(params):
+    return _apigw_body(params, (), jsons=("responseParameters", "responseModels"))
+
+
+def _apigw_v1_integration_response_body(params):
+    return _apigw_body(
+        params,
+        ("selectionPattern", "contentHandling"),
+        jsons=("responseParameters", "responseTemplates"),
+    )
+
+
+def _apigw_v1_stage_body(params):
+    return _apigw_body(
+        params,
+        ("stageName", "deploymentId", "description"),
+        bools=("tracingEnabled", "cacheClusterEnabled"),
+        jsons=("variables", "accessLogSettings", "canarySettings"),
+    )
+
+
+def _apigw_v1_deployment_body(params):
+    return _apigw_body(
+        params,
+        ("description", "stageName", "stageDescription"),
+        jsons=("variables",),
+    )
+
+
+def _apigw_patch_body(params):
+    return {"patchOperations": _apigw_ops(params)}
+
+
+def _apigw_tag_body(params):
+    return {"tags": _apigw_tags(params)}
+
+
+def _apigw(method, path, build=None, query=(), list_query=(), ok=(200, 201, 202, 204)):
+    def run(params, account, region, call, rest):
+        values = {
+            name: str(params.get(name) or "")
+            for name in re.findall(r"\{(\w+)\}", path)
+        }
+        target = path.format(**values)
+        pieces = []
+        for name in query:
+            value = _apigw_text(params, name)
+            if value:
+                pieces.append(f"{quote(name)}={quote(value)}")
+        for name in list_query:
+            for item in _ec_csv(params.get(name)):
+                pieces.append(f"{quote(name)}={quote(item)}")
+        if pieces:
+            target += ("&" if "?" in target else "?") + "&".join(pieces)
+        payload = build(params) if build else {}
+        body = json.dumps(payload) if payload else ""
+        status, text = rest("apigateway", account, region, method, target, body)
+        return status in ok, status, text
+
+    return run
+
+
+def _apigw_op(operation_id, label, cli, method, path, params=(), build=None, query=(), list_query=(), destructive=False):
+    entry = {
+        "id": operation_id,
+        "label": label,
+        "cli": cli,
+        "params": list(params),
+        "run": _apigw(method, path, build=build, query=query, list_query=list_query),
+    }
+    if destructive:
+        entry["destructive"] = True
+    return entry
+
+
+def _apigateway_catalogue():
+    api = field("apiId", "API ID", True)
+    route = field("routeId", "Route ID", True)
+    integration = field("integrationId", "Integration ID", True)
+    stage = field("stageName", "Stage name", True)
+    deployment = field("deploymentId", "Deployment ID", True)
+    authorizer = field("authorizerId", "Authorizer ID", True)
+    resource_arn = field("resourceArn", "Resource ARN", True)
+    rest_api = field("restApiId", "REST API ID", True)
+    resource = field("resourceId", "Resource ID", True)
+    method = field("method", "HTTP method", True, placeholder="GET")
+    status_code = field("statusCode", "Response status code", True, placeholder="200")
+    patch_operations = field(
+        "patchOperations", "Patch operations (JSON)", False, kind="textarea",
+        placeholder='[{"op": "replace", "path": "/description", "value": "new"}]',
+    )
+    tags_field = field("tags", "Tags", False, placeholder="owner=platform, env=prod")
+    pagination_v2 = [field("maxResults", "Max results", False, kind="number"), field("nextToken", "Next token")]
+    pagination_v1 = [field("limit", "Limit", False, kind="number"), field("position", "Position")]
+
+    operations = [
+        # --- v2 (HTTP and WebSocket APIs) ---
+        _apigw_op(
+            "v2-get-apis", "List HTTP and WebSocket APIs", "aws apigatewayv2 get-apis",
+            "GET", "/v2/apis", params=pagination_v2, query=("maxResults", "nextToken"),
+        ),
+        _apigw_op(
+            "v2-get-api", "Describe an HTTP or WebSocket API", "aws apigatewayv2 get-api --api-id <id>",
+            "GET", "/v2/apis/{apiId}", params=[api],
+        ),
+        _apigw_op(
+            "v2-create-api", "Create an HTTP or WebSocket API", "aws apigatewayv2 create-api --name <name> --protocol-type HTTP",
+            "POST", "/v2/apis",
+            params=[
+                field("name", "Name", True), field("protocolType", "Protocol type", False, default="HTTP", placeholder="HTTP or WEBSOCKET"),
+                field("description", "Description"), field("tags", "Tags", False, placeholder="owner=platform"),
+                field("corsConfiguration", "CORS configuration (JSON)", False, kind="textarea"),
+            ],
+            build=_apigw_v2_api_body,
+        ),
+        _apigw_op(
+            "v2-update-api", "Update an HTTP or WebSocket API", "aws apigatewayv2 update-api --api-id <id>",
+            "PATCH", "/v2/apis/{apiId}",
+            params=[
+                api, field("name", "Name"), field("description", "Description"), field("version", "Version"),
+                field("corsConfiguration", "CORS configuration (JSON)", False, kind="textarea"),
+                field("disableExecuteApiEndpoint", "Disable execute-api endpoint", False, kind="checkbox"),
+            ],
+            build=lambda p: _apigw_v2_api_body(p, updating=True),
+        ),
+        _apigw_op(
+            "v2-delete-api", "Delete an HTTP or WebSocket API", "aws apigatewayv2 delete-api --api-id <id>",
+            "DELETE", "/v2/apis/{apiId}", params=[api], destructive=True,
+        ),
+        _apigw_op(
+            "v2-delete-cors", "Clear CORS configuration", "aws apigatewayv2 delete-cors-configuration --api-id <id>",
+            "DELETE", "/v2/apis/{apiId}/cors", params=[api], destructive=True,
+        ),
+        _apigw_op(
+            "v2-get-routes", "List routes", "aws apigatewayv2 get-routes --api-id <id>",
+            "GET", "/v2/apis/{apiId}/routes", params=[api, *pagination_v2], query=("maxResults", "nextToken"),
+        ),
+        _apigw_op(
+            "v2-get-route", "Describe a route", "aws apigatewayv2 get-route --api-id <id> --route-id <route>",
+            "GET", "/v2/apis/{apiId}/routes/{routeId}", params=[api, route],
+        ),
+        _apigw_op(
+            "v2-create-route", "Create a route", "aws apigatewayv2 create-route --api-id <id> --route-key 'GET /path'",
+            "POST", "/v2/apis/{apiId}/routes",
+            params=[
+                api, field("routeKey", "Route key", True, placeholder="GET /health"),
+                field("target", "Target", placeholder="integrations/<integration-id>"),
+                field("authorizationType", "Authorization type", placeholder="NONE, JWT or CUSTOM"),
+                field("authorizerId", "Authorizer ID"), field("authorizationScopes", "Authorization scopes", placeholder="scope-a, scope-b"),
+                field("apiKeyRequired", "API key required", False, kind="checkbox"), field("operationName", "Operation name"),
+            ],
+            build=_apigw_v2_route_body,
+        ),
+        _apigw_op(
+            "v2-update-route", "Update a route", "aws apigatewayv2 update-route --api-id <id> --route-id <route>",
+            "PATCH", "/v2/apis/{apiId}/routes/{routeId}",
+            params=[
+                api, route, field("routeKey", "Route key"), field("target", "Target"),
+                field("authorizationType", "Authorization type"), field("authorizerId", "Authorizer ID"),
+                field("authorizationScopes", "Authorization scopes"), field("apiKeyRequired", "API key required", False, kind="checkbox"),
+                field("operationName", "Operation name"),
+            ],
+            build=_apigw_v2_route_body,
+        ),
+        _apigw_op(
+            "v2-delete-route", "Delete a route", "aws apigatewayv2 delete-route --api-id <id> --route-id <route>",
+            "DELETE", "/v2/apis/{apiId}/routes/{routeId}", params=[api, route], destructive=True,
+        ),
+        _apigw_op(
+            "v2-get-integrations", "List integrations", "aws apigatewayv2 get-integrations --api-id <id>",
+            "GET", "/v2/apis/{apiId}/integrations", params=[api, *pagination_v2], query=("maxResults", "nextToken"),
+        ),
+        _apigw_op(
+            "v2-get-integration", "Describe an integration", "aws apigatewayv2 get-integration --api-id <id> --integration-id <id>",
+            "GET", "/v2/apis/{apiId}/integrations/{integrationId}", params=[api, integration],
+        ),
+        _apigw_op(
+            "v2-create-integration", "Create an integration", "aws apigatewayv2 create-integration --api-id <id> --integration-type AWS_PROXY",
+            "POST", "/v2/apis/{apiId}/integrations",
+            params=[
+                api, field("integrationType", "Integration type", True, default="AWS_PROXY", placeholder="AWS_PROXY, HTTP_PROXY or MOCK"),
+                field("integrationUri", "Integration URI", placeholder="arn:aws:lambda:…:function:<name>"),
+                field("integrationMethod", "Integration method", placeholder="POST"),
+                field("payloadFormatVersion", "Payload format version", placeholder="2.0"),
+                field("timeoutInMillis", "Timeout (ms)", False, kind="number"),
+                field("connectionType", "Connection type", placeholder="INTERNET"),
+                field("description", "Description"), field("credentialsArn", "Credentials ARN"),
+            ],
+            build=_apigw_v2_integration_body,
+        ),
+        _apigw_op(
+            "v2-update-integration", "Update an integration", "aws apigatewayv2 update-integration --api-id <id> --integration-id <id>",
+            "PATCH", "/v2/apis/{apiId}/integrations/{integrationId}",
+            params=[
+                api, integration, field("integrationType", "Integration type"), field("integrationUri", "Integration URI"),
+                field("integrationMethod", "Integration method"), field("payloadFormatVersion", "Payload format version"),
+                field("timeoutInMillis", "Timeout (ms)", False, kind="number"), field("connectionType", "Connection type"),
+                field("description", "Description"), field("credentialsArn", "Credentials ARN"),
+            ],
+            build=_apigw_v2_integration_body,
+        ),
+        _apigw_op(
+            "v2-delete-integration", "Delete an integration", "aws apigatewayv2 delete-integration --api-id <id> --integration-id <id>",
+            "DELETE", "/v2/apis/{apiId}/integrations/{integrationId}", params=[api, integration], destructive=True,
+        ),
+        _apigw_op(
+            "v2-get-stages", "List stages", "aws apigatewayv2 get-stages --api-id <id>",
+            "GET", "/v2/apis/{apiId}/stages", params=[api, *pagination_v2], query=("maxResults", "nextToken"),
+        ),
+        _apigw_op(
+            "v2-get-stage", "Describe a stage", "aws apigatewayv2 get-stage --api-id <id> --stage-name <stage>",
+            "GET", "/v2/apis/{apiId}/stages/{stageName}", params=[api, stage],
+        ),
+        _apigw_op(
+            "v2-create-stage", "Create a stage", "aws apigatewayv2 create-stage --api-id <id> --stage-name <stage>",
+            "POST", "/v2/apis/{apiId}/stages",
+            params=[
+                api, stage, field("autoDeploy", "Auto deploy", False, kind="checkbox"),
+                field("description", "Description"), field("stageVariables", "Stage variables (JSON)", False, kind="textarea"),
+                tags_field,
+            ],
+            build=_apigw_v2_stage_body,
+        ),
+        _apigw_op(
+            "v2-update-stage", "Update a stage", "aws apigatewayv2 update-stage --api-id <id> --stage-name <stage>",
+            "PATCH", "/v2/apis/{apiId}/stages/{stageName}",
+            params=[
+                api, stage, field("autoDeploy", "Auto deploy", False, kind="checkbox"),
+                field("description", "Description"), field("stageVariables", "Stage variables (JSON)", False, kind="textarea"),
+                field("deploymentId", "Deployment ID"), field("clientCertificateId", "Client certificate ID"),
+            ],
+            build=_apigw_v2_stage_body,
+        ),
+        _apigw_op(
+            "v2-delete-stage", "Delete a stage", "aws apigatewayv2 delete-stage --api-id <id> --stage-name <stage>",
+            "DELETE", "/v2/apis/{apiId}/stages/{stageName}", params=[api, stage], destructive=True,
+        ),
+        _apigw_op(
+            "v2-get-deployments", "List deployments", "aws apigatewayv2 get-deployments --api-id <id>",
+            "GET", "/v2/apis/{apiId}/deployments", params=[api, *pagination_v2], query=("maxResults", "nextToken"),
+        ),
+        _apigw_op(
+            "v2-get-deployment", "Describe a deployment", "aws apigatewayv2 get-deployment --api-id <id> --deployment-id <id>",
+            "GET", "/v2/apis/{apiId}/deployments/{deploymentId}", params=[api, deployment],
+        ),
+        _apigw_op(
+            "v2-create-deployment", "Create a deployment", "aws apigatewayv2 create-deployment --api-id <id>",
+            "POST", "/v2/apis/{apiId}/deployments",
+            params=[api, field("description", "Description")],
+            build=lambda p: _apigw_body(p, ("description",)),
+        ),
+        _apigw_op(
+            "v2-delete-deployment", "Delete a deployment", "aws apigatewayv2 delete-deployment --api-id <id> --deployment-id <id>",
+            "DELETE", "/v2/apis/{apiId}/deployments/{deploymentId}", params=[api, deployment], destructive=True,
+        ),
+        _apigw_op(
+            "v2-get-authorizers", "List authorizers", "aws apigatewayv2 get-authorizers --api-id <id>",
+            "GET", "/v2/apis/{apiId}/authorizers", params=[api, *pagination_v2], query=("maxResults", "nextToken"),
+        ),
+        _apigw_op(
+            "v2-get-authorizer", "Describe an authorizer", "aws apigatewayv2 get-authorizer --api-id <id> --authorizer-id <id>",
+            "GET", "/v2/apis/{apiId}/authorizers/{authorizerId}", params=[api, authorizer],
+        ),
+        _apigw_op(
+            "v2-get-tags", "List tags", "aws apigatewayv2 get-tags --resource-arn <arn>",
+            "GET", "/v2/tags/{resourceArn}", params=[resource_arn],
+        ),
+        _apigw_op(
+            "v2-tag-resource", "Add tags", "aws apigatewayv2 tag-resource --resource-arn <arn> --tags k=v",
+            "POST", "/v2/tags/{resourceArn}", params=[resource_arn, tags_field], build=_apigw_tag_body,
+        ),
+        _apigw_op(
+            "v2-untag-resource", "Remove tags", "aws apigatewayv2 untag-resource --resource-arn <arn> --tag-keys <key>",
+            "DELETE", "/v2/tags/{resourceArn}",
+            params=[resource_arn, field("tagKeys", "Tag keys", True, placeholder="owner, env")],
+            list_query=("tagKeys",), destructive=True,
+        ),
+        # --- v1 (REST APIs) ---
+        _apigw_op(
+            "v1-get-rest-apis", "List REST APIs", "aws apigateway get-rest-apis",
+            "GET", "/restapis", params=pagination_v1, query=("limit", "position"),
+        ),
+        _apigw_op(
+            "v1-get-rest-api", "Describe a REST API", "aws apigateway get-rest-api --rest-api-id <id>",
+            "GET", "/restapis/{restApiId}", params=[rest_api],
+        ),
+        _apigw_op(
+            "v1-create-rest-api", "Create a REST API", "aws apigateway create-rest-api --name <name>",
+            "POST", "/restapis",
+            params=[field("name", "Name", True), field("description", "Description"), field("version", "Version"), tags_field],
+            build=_apigw_v1_api_body,
+        ),
+        _apigw_op(
+            "v1-update-rest-api", "Update a REST API", "aws apigateway update-rest-api --rest-api-id <id>",
+            "PATCH", "/restapis/{restApiId}",
+            params=[rest_api, patch_operations, field("name", "Name"), field("description", "Description")],
+            build=_apigw_patch_body,
+        ),
+        _apigw_op(
+            "v1-delete-rest-api", "Delete a REST API", "aws apigateway delete-rest-api --rest-api-id <id>",
+            "DELETE", "/restapis/{restApiId}", params=[rest_api], destructive=True,
+        ),
+        _apigw_op(
+            "v1-get-resources", "List resources", "aws apigateway get-resources --rest-api-id <id>",
+            "GET", "/restapis/{restApiId}/resources", params=[rest_api, *pagination_v1], query=("limit", "position"),
+        ),
+        _apigw_op(
+            "v1-get-resource", "Describe a resource", "aws apigateway get-resource --rest-api-id <id> --resource-id <id>",
+            "GET", "/restapis/{restApiId}/resources/{resourceId}", params=[rest_api, resource],
+        ),
+        _apigw_op(
+            "v1-create-resource", "Create a resource", "aws apigateway create-resource --rest-api-id <id> --parent-id <id> --path-part <part>",
+            "POST", "/restapis/{restApiId}/resources/{parentId}",
+            params=[rest_api, field("parentId", "Parent resource ID", True), field("pathPart", "Path part", True)],
+            build=lambda p: {"pathPart": p["pathPart"]},
+        ),
+        _apigw_op(
+            "v1-update-resource", "Update a resource", "aws apigateway update-resource --rest-api-id <id> --resource-id <id>",
+            "PATCH", "/restapis/{restApiId}/resources/{resourceId}",
+            params=[rest_api, resource, patch_operations, field("pathPart", "Path part")], build=_apigw_patch_body,
+        ),
+        _apigw_op(
+            "v1-delete-resource", "Delete a resource", "aws apigateway delete-resource --rest-api-id <id> --resource-id <id>",
+            "DELETE", "/restapis/{restApiId}/resources/{resourceId}", params=[rest_api, resource], destructive=True,
+        ),
+        _apigw_op(
+            "v1-put-method", "Add a method", "aws apigateway put-method --rest-api-id <id> --resource-id <id> --http-method GET",
+            "PUT", "/restapis/{restApiId}/resources/{resourceId}/methods/{method}",
+            params=[
+                rest_api, resource, method, field("authorizationType", "Authorization type", placeholder="NONE, CUSTOM or AWS_IAM"),
+                field("authorizerId", "Authorizer ID"), field("apiKeyRequired", "API key required", False, kind="checkbox"),
+                field("operationName", "Operation name"),
+            ],
+            build=_apigw_v1_method_body,
+        ),
+        _apigw_op(
+            "v1-get-method", "Describe a method", "aws apigateway get-method --rest-api-id <id> --resource-id <id> --http-method GET",
+            "GET", "/restapis/{restApiId}/resources/{resourceId}/methods/{method}", params=[rest_api, resource, method],
+        ),
+        _apigw_op(
+            "v1-update-method", "Update a method", "aws apigateway update-method --rest-api-id <id> --resource-id <id> --http-method GET",
+            "PATCH", "/restapis/{restApiId}/resources/{resourceId}/methods/{method}",
+            params=[rest_api, resource, method, patch_operations, field("authorizationType", "Authorization type")],
+            build=_apigw_patch_body,
+        ),
+        _apigw_op(
+            "v1-delete-method", "Delete a method", "aws apigateway delete-method --rest-api-id <id> --resource-id <id> --http-method GET",
+            "DELETE", "/restapis/{restApiId}/resources/{resourceId}/methods/{method}",
+            params=[rest_api, resource, method], destructive=True,
+        ),
+        _apigw_op(
+            "v1-put-method-response", "Add a method response", "aws apigateway put-method-response --rest-api-id <id> --resource-id <id> --http-method GET --status-code 200",
+            "PUT", "/restapis/{restApiId}/resources/{resourceId}/methods/{method}/responses/{statusCode}",
+            params=[
+                rest_api, resource, method, status_code,
+                field("responseParameters", "Response parameters (JSON)", False, kind="textarea"),
+                field("responseModels", "Response models (JSON)", False, kind="textarea"),
+            ],
+            build=_apigw_v1_method_response_body,
+        ),
+        _apigw_op(
+            "v1-get-method-response", "Describe a method response", "aws apigateway get-method-response --rest-api-id <id> --resource-id <id> --http-method GET --status-code 200",
+            "GET", "/restapis/{restApiId}/resources/{resourceId}/methods/{method}/responses/{statusCode}",
+            params=[rest_api, resource, method, status_code],
+        ),
+        _apigw_op(
+            "v1-delete-method-response", "Delete a method response", "aws apigateway delete-method-response --rest-api-id <id> --resource-id <id> --http-method GET --status-code 200",
+            "DELETE", "/restapis/{restApiId}/resources/{resourceId}/methods/{method}/responses/{statusCode}",
+            params=[rest_api, resource, method, status_code], destructive=True,
+        ),
+        _apigw_op(
+            "v1-put-integration", "Set a method integration", "aws apigateway put-integration --rest-api-id <id> --resource-id <id> --http-method GET --type AWS_PROXY",
+            "PUT", "/restapis/{restApiId}/resources/{resourceId}/methods/{method}/integration",
+            params=[
+                rest_api, resource, method,
+                field("type", "Integration type", True, default="AWS_PROXY", placeholder="AWS_PROXY, HTTP_PROXY, AWS or MOCK"),
+                field("httpMethod", "Integration HTTP method", placeholder="POST"),
+                field("uri", "Integration URI", placeholder="arn:aws:lambda:…:function:<name>"),
+                field("connectionType", "Connection type", placeholder="INTERNET"), field("credentials", "Credentials ARN"),
+                field("passthroughBehavior", "Passthrough behavior", placeholder="WHEN_NO_MATCH"),
+                field("timeoutInMillis", "Timeout (ms)", False, kind="number"), field("contentHandling", "Content handling"),
+                field("requestTemplates", "Request templates (JSON)", False, kind="textarea"),
+            ],
+            build=_apigw_v1_integration_body,
+        ),
+        _apigw_op(
+            "v1-get-integration", "Describe a method integration", "aws apigateway get-integration --rest-api-id <id> --resource-id <id> --http-method GET",
+            "GET", "/restapis/{restApiId}/resources/{resourceId}/methods/{method}/integration",
+            params=[rest_api, resource, method],
+        ),
+        _apigw_op(
+            "v1-update-integration", "Update a method integration", "aws apigateway update-integration --rest-api-id <id> --resource-id <id> --http-method GET",
+            "PATCH", "/restapis/{restApiId}/resources/{resourceId}/methods/{method}/integration",
+            params=[
+                rest_api, resource, method, patch_operations, field("type", "Integration type"),
+                field("uri", "Integration URI"), field("httpMethod", "Integration HTTP method"),
+                field("connectionType", "Connection type"),
+            ],
+            build=_apigw_patch_body,
+        ),
+        _apigw_op(
+            "v1-delete-integration", "Delete a method integration", "aws apigateway delete-integration --rest-api-id <id> --resource-id <id> --http-method GET",
+            "DELETE", "/restapis/{restApiId}/resources/{resourceId}/methods/{method}/integration",
+            params=[rest_api, resource, method], destructive=True,
+        ),
+        _apigw_op(
+            "v1-put-integration-response", "Add an integration response", "aws apigateway put-integration-response --rest-api-id <id> --resource-id <id> --http-method GET --status-code 200",
+            "PUT", "/restapis/{restApiId}/resources/{resourceId}/methods/{method}/integration/responses/{statusCode}",
+            params=[
+                rest_api, resource, method, status_code, field("selectionPattern", "Selection pattern"),
+                field("responseParameters", "Response parameters (JSON)", False, kind="textarea"),
+                field("responseTemplates", "Response templates (JSON)", False, kind="textarea"),
+                field("contentHandling", "Content handling"),
+            ],
+            build=_apigw_v1_integration_response_body,
+        ),
+        _apigw_op(
+            "v1-get-integration-response", "Describe an integration response", "aws apigateway get-integration-response --rest-api-id <id> --resource-id <id> --http-method GET --status-code 200",
+            "GET", "/restapis/{restApiId}/resources/{resourceId}/methods/{method}/integration/responses/{statusCode}",
+            params=[rest_api, resource, method, status_code],
+        ),
+        _apigw_op(
+            "v1-delete-integration-response", "Delete an integration response", "aws apigateway delete-integration-response --rest-api-id <id> --resource-id <id> --http-method GET --status-code 200",
+            "DELETE", "/restapis/{restApiId}/resources/{resourceId}/methods/{method}/integration/responses/{statusCode}",
+            params=[rest_api, resource, method, status_code], destructive=True,
+        ),
+        _apigw_op(
+            "v1-create-deployment", "Create a deployment", "aws apigateway create-deployment --rest-api-id <id>",
+            "POST", "/restapis/{restApiId}/deployments",
+            params=[
+                rest_api, field("description", "Description"), field("stageName", "Stage name"),
+                field("stageDescription", "Stage description"), field("variables", "Stage variables (JSON)", False, kind="textarea"),
+            ],
+            build=_apigw_v1_deployment_body,
+        ),
+        _apigw_op(
+            "v1-get-deployments", "List deployments", "aws apigateway get-deployments --rest-api-id <id>",
+            "GET", "/restapis/{restApiId}/deployments", params=[rest_api, *pagination_v1], query=("limit", "position"),
+        ),
+        _apigw_op(
+            "v1-get-deployment", "Describe a deployment", "aws apigateway get-deployment --rest-api-id <id> --deployment-id <id>",
+            "GET", "/restapis/{restApiId}/deployments/{deploymentId}", params=[rest_api, deployment],
+        ),
+        _apigw_op(
+            "v1-update-deployment", "Update a deployment", "aws apigateway update-deployment --rest-api-id <id> --deployment-id <id>",
+            "PATCH", "/restapis/{restApiId}/deployments/{deploymentId}",
+            params=[rest_api, deployment, patch_operations, field("description", "Description")], build=_apigw_patch_body,
+        ),
+        _apigw_op(
+            "v1-delete-deployment", "Delete a deployment", "aws apigateway delete-deployment --rest-api-id <id> --deployment-id <id>",
+            "DELETE", "/restapis/{restApiId}/deployments/{deploymentId}", params=[rest_api, deployment], destructive=True,
+        ),
+        _apigw_op(
+            "v1-create-stage", "Create a stage", "aws apigateway create-stage --rest-api-id <id> --stage-name <stage>",
+            "POST", "/restapis/{restApiId}/stages",
+            params=[
+                rest_api, stage, field("deploymentId", "Deployment ID"), field("description", "Description"),
+                field("variables", "Stage variables (JSON)", False, kind="textarea"),
+            ],
+            build=_apigw_v1_stage_body,
+        ),
+        _apigw_op(
+            "v1-get-stages", "List stages", "aws apigateway get-stages --rest-api-id <id>",
+            "GET", "/restapis/{restApiId}/stages", params=[rest_api],
+        ),
+        _apigw_op(
+            "v1-get-stage", "Describe a stage", "aws apigateway get-stage --rest-api-id <id> --stage-name <stage>",
+            "GET", "/restapis/{restApiId}/stages/{stageName}", params=[rest_api, stage],
+        ),
+        _apigw_op(
+            "v1-update-stage", "Update a stage", "aws apigateway update-stage --rest-api-id <id> --stage-name <stage>",
+            "PATCH", "/restapis/{restApiId}/stages/{stageName}",
+            params=[rest_api, stage, patch_operations, field("description", "Description")], build=_apigw_patch_body,
+        ),
+        _apigw_op(
+            "v1-delete-stage", "Delete a stage", "aws apigateway delete-stage --rest-api-id <id> --stage-name <stage>",
+            "DELETE", "/restapis/{restApiId}/stages/{stageName}", params=[rest_api, stage], destructive=True,
+        ),
+        _apigw_op(
+            "v1-get-authorizers", "List authorizers", "aws apigateway get-authorizers --rest-api-id <id>",
+            "GET", "/restapis/{restApiId}/authorizers", params=[rest_api, *pagination_v1], query=("limit", "position"),
+        ),
+        _apigw_op(
+            "v1-get-authorizer", "Describe an authorizer", "aws apigateway get-authorizer --rest-api-id <id> --authorizer-id <id>",
+            "GET", "/restapis/{restApiId}/authorizers/{authorizerId}", params=[rest_api, authorizer],
+        ),
+        _apigw_op(
+            "v1-get-tags", "List tags", "aws apigateway get-tags --resource-arn <arn>",
+            "GET", "/tags/{resourceArn}", params=[resource_arn],
+        ),
+        _apigw_op(
+            "v1-tag-resource", "Add tags", "aws apigateway tag-resource --resource-arn <arn> --tags k=v",
+            "PUT", "/tags/{resourceArn}", params=[resource_arn, tags_field], build=_apigw_tag_body,
+        ),
+        _apigw_op(
+            "v1-untag-resource", "Remove tags", "aws apigateway untag-resource --resource-arn <arn> --tag-keys <key>",
+            "DELETE", "/tags/{resourceArn}",
+            params=[resource_arn, field("tagKeys", "Tag keys", True, placeholder="owner, env")],
+            list_query=("tagKeys",), destructive=True,
+        ),
+    ]
+    return {
+        "description": "REST APIs (v1) and HTTP and WebSocket APIs (v2): routes, integrations, stages, deployments, authorizers, CORS and tags.",
+        "operations": operations,
+    }
+
+
 CATALOGUE: dict[str, dict] = {
     "account": {
         "description": "The account the console is signed in to.",
@@ -8117,6 +8820,7 @@ CATALOGUE: dict[str, dict] = {
             },
         ],
     },
+    "apigateway": _apigateway_catalogue(),
 }
 
 

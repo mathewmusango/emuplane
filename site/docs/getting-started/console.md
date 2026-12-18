@@ -20,7 +20,7 @@ The bar across the top stays fixed while the page scrolls below it, so the regio
 | Part | What it does |
 | --- | --- |
 | **Region menu** (top bar) | Sets the region every page acts in, and follows into the URL, so a page you can see is a page you can bookmark. |
-| **Navigation** | Services down the side, and only those with a page behind them: S3 and its sub-pages (including S3 Tables and S3 Files), IAM's, ECR's, DynamoDB's, Lambda's, CloudWatch Logs', CloudWatch Metrics' and ElastiCache's own console sections, and the resource list every other service opens. Every entry has an icon, so **Collapse navigation** turns the sidebar into an icon rail that keeps every service one click away; the collapsed state follows you between pages. A name with nothing behind it is not offered. The request inspector has no entry; its page is `/console/traffic`. |
+| **Navigation** | Services down the side, and only those with a page behind them: S3 and its sub-pages (including S3 Tables and S3 Files), IAM's, ECR's, DynamoDB's, Lambda's, CloudWatch Logs', CloudWatch Metrics', ElastiCache's and API Gateway's own console sections, and the resource list every other service opens. Every entry has an icon, so **Collapse navigation** turns the sidebar into an icon rail that keeps every service one click away; the collapsed state follows you between pages. A name with nothing behind it is not offered. The request inspector has no entry; its page is `/console/traffic`. |
 | **Account menu** | The signed-in account's ID, name, colour and alias, **Icon size** (Small, Medium, Large) for the console's service icons, the **Service documentation** switch, links to Account, Organization (the About page) and Security credentials, multi-session switching, and Sign out. |
 
 **Service documentation** is a preference, not a page feature. The panel at the top of a service's pages points at that service's guide and coverage page; its own dismiss hides it for that service only. The account menu's **Service documentation** switch turns every guide off and on at once, and **All services** and the **Service catalogue** carry the same switch in their header. A guide dismissed on its own page stays dismissed when the global switch is turned back on.
@@ -47,11 +47,11 @@ page which redirects straight back to All services is worse than no name at all,
 the services Emuplane has not built for are reachable over the wire only. The
 [coverage pages](../reference/index.md) record what each of them answers.
 
-That leaves eighteen entries. Each opens a **resource list** the console reads —
+That leaves nineteen entries. Each opens a **resource list** the console reads —
 buckets, instances, queues, functions, users, repositories, log groups, and so on,
 one *kind* per row. Actions belong to the services that have been built for: S3 and its
 children S3 Tables and S3 Files, IAM, ECR, DynamoDB, Lambda, CloudWatch Logs,
-CloudWatch Metrics and ElastiCache carry their own, and every other page stays
+CloudWatch Metrics, ElastiCache and API Gateway carry their own, and every other page stays
 read-only until its own actions land. S3 Tables and S3 Files open their own S3 pages
 (Table Buckets and File Systems). A function opens on its configuration, versions, aliases,
 triggers, tags and a test event; a log group opens on its streams and a bounded
@@ -67,8 +67,8 @@ test before asking for one.
 
 <Figure
   src="/img/services-menu.png"
-  alt="All services: the eighteen entries, each with an official mark, and the compact service documentation switch in the header"
-  caption="Eighteen entries, grouped by kind. Each one has an official mark and a page behind it; a service the emulator answers but Emuplane has not built for is not offered here."
+  alt="All services: the nineteen entries, each with an official mark, and the compact service documentation switch in the header"
+  caption="Nineteen entries, grouped by kind. Each one has an official mark and a page behind it; a service the emulator answers but Emuplane has not built for is not offered here."
 />
 
 ```mermaid
@@ -126,7 +126,7 @@ in the list.
 
 ## Built-out service pages
 
-Ten services carry pages of their own, with actions and tabs; the rest of the menu opens the read-only resource list. One screenshot per service below.
+Eleven services carry pages of their own, with actions and tabs; the rest of the menu opens the read-only resource list. One screenshot per service below.
 
 | Service | Guide | Coverage |
 | --- | --- | --- |
@@ -138,6 +138,7 @@ Ten services carry pages of their own, with actions and tabs; the rest of the me
 | **CloudWatch Logs** | — | [CloudWatch Logs](../reference/logs-coverage.md) |
 | **CloudWatch Metrics** | — | [CloudWatch Metrics](../reference/cloudwatch-metrics-coverage.md) |
 | **ElastiCache** | — | [ElastiCache](../reference/elasticache-coverage.md) |
+| **API Gateway** | — | [API Gateway v1](../reference/apigateway-v1-coverage.md) · [API Gateway v2](../reference/apigateway-v2-coverage.md) |
 
 ### S3
 
@@ -238,6 +239,13 @@ Caches, the Create cache wizard, replication groups, serverless caches, snapshot
   alt="ElastiCache Caches: the cache list with engine, node type, status and endpoint"
   caption="ElastiCache › Caches."
 />
+
+### API Gateway
+
+APIs (v2 HTTP and WebSocket, v1 REST), a route list and editor, integrations
+pointing at Lambda or an HTTP endpoint, stages with their invoke URLs, deployments,
+tags and a CORS editor; a REST API adds resources, methods, integrations and their
+responses. Authorizers are read-only.
 
 ### Read-only resource lists
 

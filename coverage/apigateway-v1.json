@@ -4,13 +4,15 @@
   "page": "site/docs/reference/apigateway-v1-coverage.md",
   "ledger": "APIGATEWAY-V1.md",
   "group": "Core",
-  "console_service": "",
+  "console_service": "apigateway",
   "intro": [
     "Every API Gateway v1 (REST API) operation the emulator advertises, and what",
-    "Emuplane does with it. There is no console action: REST APIs, resources, methods,",
-    "integrations, deployments, stages, authorizers, keys, plans, domains and validators",
-    "are driven over the wire, and every advertised operation is exercised by the API",
-    "tests."
+    "Emuplane does with it. The console has REST APIs, resources, methods and their",
+    "responses, per-method integrations and integration responses, deployments,",
+    "stages, tags and read-only authorizers; the v1 page is the `/apigateway/apis/:id`",
+    "surface with the REST API's Resources tab. API keys, usage plans, custom domain names,",
+    "client certificates, models, request validators, documentation parts and OpenAPI import",
+    "are driven over the wire. Every advertised operation is exercised by the API tests."
   ],
   "covered": {
     "CreateRestApi": "tests/control/test_apigateway_v1_operations.py",
@@ -100,5 +102,216 @@
     "GetRequestValidator": "tests/control/test_apigateway_v1_operations.py",
     "UpdateRequestValidator": "tests/control/test_apigateway_v1_operations.py",
     "DeleteRequestValidator": "tests/control/test_apigateway_v1_operations.py"
+  },
+  "action_prefix": "v1-",
+  "action_operations": {
+    "v1-get-rest-apis": [
+      "GetRestApis"
+    ],
+    "v1-get-rest-api": [
+      "GetRestApi"
+    ],
+    "v1-create-rest-api": [
+      "CreateRestApi"
+    ],
+    "v1-update-rest-api": [
+      "UpdateRestApi"
+    ],
+    "v1-delete-rest-api": [
+      "DeleteRestApi"
+    ],
+    "v1-get-resources": [
+      "GetResources"
+    ],
+    "v1-get-resource": [
+      "GetResource"
+    ],
+    "v1-create-resource": [
+      "CreateResource"
+    ],
+    "v1-update-resource": [
+      "UpdateResource"
+    ],
+    "v1-delete-resource": [
+      "DeleteResource"
+    ],
+    "v1-put-method": [
+      "PutMethod"
+    ],
+    "v1-get-method": [
+      "GetMethod"
+    ],
+    "v1-update-method": [
+      "UpdateMethod"
+    ],
+    "v1-delete-method": [
+      "DeleteMethod"
+    ],
+    "v1-put-method-response": [
+      "PutMethodResponse"
+    ],
+    "v1-get-method-response": [
+      "GetMethodResponse"
+    ],
+    "v1-delete-method-response": [
+      "DeleteMethodResponse"
+    ],
+    "v1-put-integration": [
+      "PutIntegration"
+    ],
+    "v1-get-integration": [
+      "GetIntegration"
+    ],
+    "v1-update-integration": [
+      "UpdateIntegration"
+    ],
+    "v1-delete-integration": [
+      "DeleteIntegration"
+    ],
+    "v1-put-integration-response": [
+      "PutIntegrationResponse"
+    ],
+    "v1-get-integration-response": [
+      "GetIntegrationResponse"
+    ],
+    "v1-delete-integration-response": [
+      "DeleteIntegrationResponse"
+    ],
+    "v1-create-deployment": [
+      "CreateDeployment"
+    ],
+    "v1-get-deployments": [
+      "GetDeployments"
+    ],
+    "v1-get-deployment": [
+      "GetDeployment"
+    ],
+    "v1-update-deployment": [
+      "UpdateDeployment"
+    ],
+    "v1-delete-deployment": [
+      "DeleteDeployment"
+    ],
+    "v1-create-stage": [
+      "CreateStage"
+    ],
+    "v1-get-stages": [
+      "GetStages"
+    ],
+    "v1-get-stage": [
+      "GetStage"
+    ],
+    "v1-update-stage": [
+      "UpdateStage"
+    ],
+    "v1-delete-stage": [
+      "DeleteStage"
+    ],
+    "v1-get-authorizers": [
+      "GetAuthorizers"
+    ],
+    "v1-get-authorizer": [
+      "GetAuthorizer"
+    ],
+    "v1-get-tags": [
+      "GetTags"
+    ],
+    "v1-tag-resource": [
+      "TagResource"
+    ],
+    "v1-untag-resource": [
+      "UntagResource"
+    ]
+  },
+  "gui": {
+    "GetRestApis": "API Gateway page \u203a APIs",
+    "GetRestApi": "API Gateway page \u203a API \u203a API details",
+    "CreateRestApi": "API Gateway page \u203a APIs \u203a Create API",
+    "UpdateRestApi": "API Gateway page \u203a API \u203a Edit",
+    "DeleteRestApi": "API Gateway page \u203a API \u203a Delete",
+    "GetResources": "API Gateway page \u203a API \u203a Resources",
+    "GetResource": "API Gateway page \u203a API \u203a Resources",
+    "CreateResource": "API Gateway page \u203a API \u203a Resources \u203a Create resource",
+    "UpdateResource": "API Gateway page \u203a API \u203a Resources \u203a Edit",
+    "DeleteResource": "API Gateway page \u203a API \u203a Resources \u203a Delete",
+    "PutMethod": "API Gateway page \u203a API \u203a Resources \u203a Add method",
+    "GetMethod": "API Gateway page \u203a API \u203a Resources \u203a Method",
+    "UpdateMethod": "API Gateway page \u203a API \u203a Resources \u203a Method \u203a Edit method",
+    "DeleteMethod": "API Gateway page \u203a API \u203a Resources \u203a Method \u203a Delete method",
+    "PutMethodResponse": "API Gateway page \u203a API \u203a Resources \u203a Method \u203a Method responses \u203a Add method response",
+    "GetMethodResponse": "API Gateway page \u203a API \u203a Resources \u203a Method \u203a Method responses",
+    "DeleteMethodResponse": "API Gateway page \u203a API \u203a Resources \u203a Method \u203a Method responses \u203a Delete",
+    "PutIntegration": "API Gateway page \u203a API \u203a Resources \u203a Method \u203a Set integration",
+    "GetIntegration": "API Gateway page \u203a API \u203a Resources \u203a Method \u203a Integration",
+    "UpdateIntegration": "API Gateway page \u203a API \u203a Resources \u203a Method \u203a Integration \u203a Edit integration",
+    "DeleteIntegration": "API Gateway page \u203a API \u203a Resources \u203a Method \u203a Integration \u203a Delete integration",
+    "PutIntegrationResponse": "API Gateway page \u203a API \u203a Resources \u203a Method \u203a Integration responses \u203a Add integration response",
+    "GetIntegrationResponse": "API Gateway page \u203a API \u203a Resources \u203a Method \u203a Integration responses",
+    "DeleteIntegrationResponse": "API Gateway page \u203a API \u203a Resources \u203a Method \u203a Integration responses \u203a Delete",
+    "CreateDeployment": "API Gateway page \u203a API \u203a Deployments \u203a Create deployment",
+    "GetDeployments": "API Gateway page \u203a API \u203a Deployments",
+    "GetDeployment": "API Gateway page \u203a API \u203a Deployments",
+    "UpdateDeployment": "API Gateway page \u203a API \u203a Deployments \u203a Edit",
+    "DeleteDeployment": "API Gateway page \u203a API \u203a Deployments \u203a Delete",
+    "CreateStage": "API Gateway page \u203a API \u203a Stages \u203a Create stage",
+    "GetStages": "API Gateway page \u203a API \u203a Stages",
+    "GetStage": "API Gateway page \u203a API \u203a Stages",
+    "UpdateStage": "API Gateway page \u203a API \u203a Stages \u203a Edit",
+    "DeleteStage": "API Gateway page \u203a API \u203a Stages \u203a Delete",
+    "GetAuthorizers": "API Gateway page \u203a API \u203a Authorization",
+    "GetAuthorizer": "API Gateway page \u203a API \u203a Authorization",
+    "GetTags": "API Gateway page \u203a API \u203a Tags",
+    "TagResource": "API Gateway page \u203a API \u203a Tags \u203a Add tags",
+    "UntagResource": "API Gateway page \u203a API \u203a Tags \u203a Remove"
+  },
+  "not_console": {
+    "PutRestApi": "OpenAPI import is driven over the wire",
+    "CreateModel": "models are driven over the wire",
+    "GetModel": "models are driven over the wire",
+    "GetModels": "models are driven over the wire",
+    "DeleteModel": "models are driven over the wire",
+    "CreateDocumentationPart": "documentation parts are driven over the wire",
+    "GetDocumentationPart": "documentation parts are driven over the wire",
+    "GetDocumentationParts": "documentation parts are driven over the wire",
+    "UpdateDocumentationPart": "documentation parts are driven over the wire",
+    "DeleteDocumentationPart": "documentation parts are driven over the wire",
+    "CreateApiKey": "API keys are driven over the wire",
+    "GetApiKey": "API keys are driven over the wire",
+    "GetApiKeys": "API keys are driven over the wire",
+    "UpdateApiKey": "API keys are driven over the wire",
+    "DeleteApiKey": "API keys are driven over the wire",
+    "CreateUsagePlan": "usage plans are driven over the wire",
+    "GetUsagePlan": "usage plans are driven over the wire",
+    "GetUsagePlans": "usage plans are driven over the wire",
+    "UpdateUsagePlan": "usage plans are driven over the wire",
+    "DeleteUsagePlan": "usage plans are driven over the wire",
+    "CreateUsagePlanKey": "usage plan keys are driven over the wire",
+    "GetUsagePlanKeys": "usage plan keys are driven over the wire",
+    "DeleteUsagePlanKey": "usage plan keys are driven over the wire",
+    "CreateDomainName": "custom domain names are driven over the wire",
+    "GetDomainName": "custom domain names are driven over the wire",
+    "GetDomainNames": "custom domain names are driven over the wire",
+    "DeleteDomainName": "custom domain names are driven over the wire",
+    "CreateBasePathMapping": "base path mappings are driven over the wire",
+    "GetBasePathMapping": "base path mappings are driven over the wire",
+    "GetBasePathMappings": "base path mappings are driven over the wire",
+    "DeleteBasePathMapping": "base path mappings are driven over the wire",
+    "GenerateClientCertificate": "client certificates are driven over the wire",
+    "GetClientCertificate": "client certificates are driven over the wire",
+    "GetClientCertificates": "client certificates are driven over the wire",
+    "UpdateClientCertificate": "client certificates are driven over the wire",
+    "DeleteClientCertificate": "client certificates are driven over the wire",
+    "CreateRequestValidator": "request validators are driven over the wire",
+    "GetRequestValidators": "request validators are driven over the wire",
+    "GetRequestValidator": "request validators are driven over the wire",
+    "UpdateRequestValidator": "request validators are driven over the wire",
+    "DeleteRequestValidator": "request validators are driven over the wire",
+    "CreateDomainNameAccessAssociation": "domain name access associations are driven over the wire",
+    "GetDomainNameAccessAssociations": "domain name access associations are driven over the wire",
+    "DeleteDomainNameAccessAssociation": "domain name access associations are driven over the wire",
+    "RejectDomainNameAccessAssociation": "domain name access associations are driven over the wire",
+    "CreateAuthorizer": "authorizer writes are driven over the wire",
+    "UpdateAuthorizer": "authorizer writes are driven over the wire",
+    "DeleteAuthorizer": "authorizer writes are driven over the wire"
   }
 }

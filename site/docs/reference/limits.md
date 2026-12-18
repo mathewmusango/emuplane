@@ -66,7 +66,7 @@ emulator, and where each of those rules lives.
 ## The console menu
 
 - **Only a service with an official mark and a page behind it is offered.** The
-  emulator answers far more than the eighteen entries in the menu; a name that
+  emulator answers far more than the nineteen entries in the menu; a name that
   opened a bare table, or redirected straight back to *All services*, promised a
   page that does not exist. Everything else is reachable over the wire only, and
   the [coverage pages](/docs/reference/) record what each service answers. A menu
@@ -74,13 +74,50 @@ emulator, and where each of those rules lives.
 
 - **A generic service page's resource table is read-only.** Dedicated action
   controls belong to a page built for the service (S3, IAM, ECR, DynamoDB, Lambda,
-  CloudWatch Logs, CloudWatch Metrics and ElastiCache today); the other services'
-  catalogue entries are reachable through `/api/exec` only.
+  CloudWatch Logs, CloudWatch Metrics, ElastiCache and API Gateway today); the other
+  services' catalogue entries are reachable through `/api/exec` only.
 
 - **The ECR page covers private repositories and their images.** Repositories,
   images, the repository policy, the lifecycle policy, tags, tag mutability, scan on
   push and the registry are on the pages; the docker client's own push, pull and
   layer upload are over the wire only, and so is the public registry.
+
+## The API Gateway console
+
+- **The API list carries v2 HTTP and WebSocket APIs and v1 REST APIs.** A v2 API
+  has Routes, Authorization, Integrations, CORS, Stages, Deployments and Tags tabs;
+  a v1 REST API has Resources, Authorization, Stages, Deployments and Tags. The
+  metrics stack's HTTP API shows its routes, each integration's Lambda function and
+  the invoke URL for every stage.
+
+- **Invoke URLs are the endpoint's own.** A v2 stage's URL is the API's returned
+  `apiEndpoint` plus the stage name (the node address noted above, not the
+  gateway), and a v1 stage has no `invokeUrl` in its response, so the page shows the
+  AWS-form `https://{apiId}.execute-api.{region}.amazonaws.com/{stage}`.
+
+- **Authorizers are read-only.** The Authorization tab lists v2 JWT/REQUEST and v1
+  TOKEN/REQUEST authorizers the emulator answers, and shows the routes or methods
+  that use them; create, update and delete authorizers are driven over the wire.
+
+- **v2 route responses, integration responses, custom domain names, API mappings
+  and the `@connections` trio are over the wire only.** The response collections
+  belong to WebSocket APIs, and a connection id needs a real upgraded socket (lab
+  only). Domain names and API mappings are shared with v1 and have no console page.
+
+- **v1 API keys, usage plans and keys, client certificates, custom domain names
+  and base path mappings, models, request validators, documentation parts, domain
+  name access associations and OpenAPI import/export are over the wire only.** The
+  REST API page covers APIs, resources, methods and responses, integrations and
+  responses, deployments, stages, tags and authorizers.
+
+- **CORS is a v2 API-level configuration on the page.** The CORS tab reads
+  `corsConfiguration`, writes it through `UpdateApi` and clears it with
+  `DeleteCorsConfiguration`. A v1 REST API's CORS is assembled from its OPTIONS
+  method, method response and MOCK integration through the Resources tab.
+
+- **The console does not offer VPC links, AgentCore targets, API portals or
+  documentation portals.** MiniStack implements none of them, so they are absent
+  from the navigation rather than shown empty.
 
 ## The Lambda console
 

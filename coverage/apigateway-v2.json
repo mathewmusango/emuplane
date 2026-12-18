@@ -4,14 +4,15 @@
   "page": "site/docs/reference/apigateway-v2-coverage.md",
   "ledger": "APIGATEWAY-V2.md",
   "group": "Core",
-  "console_service": "",
+  "console_service": "apigateway",
   "intro": [
     "Every API Gateway v2 operation the emulator advertises, and what Emuplane does",
-    "with it. There is no console action: HTTP and WebSocket APIs, routes,",
-    "integrations, responses, stages, deployments, authorizers, domain names and",
-    "mappings are driven over the wire. The `@connections` trio needs a real upgraded",
-    "socket to have a connection id at all, so its tests run against a lab",
-    "(`EP_LAB_EMULATOR`) and skip in the HTTP-only in-process stand-in."
+    "with it. The console has APIs (HTTP and WebSocket), a route list and editor, integrations",
+    "pointing at Lambda or an HTTP endpoint, stages with invoke URLs, deployments, tags and a",
+    "CORS editor. Authorizers are read-only; their writes, the WebSocket response collections,",
+    "custom domain names and the connection management calls are driven over the wire. The",
+    "`@connections` trio needs a real upgraded socket to have a connection id at all, so its",
+    "tests run against a lab (`EP_LAB_EMULATOR`) and skip in the HTTP-only in-process stand-in."
   ],
   "covered": {
     "CreateApi": "tests/control/test_apigateway_v2_operations.py",
@@ -70,5 +71,165 @@
     "GetConnection": "tests/control/test_apigateway_ws_operations.py",
     "DeleteConnection": "tests/control/test_apigateway_ws_operations.py"
   },
-  "blocked": {}
+  "blocked": {},
+  "action_prefix": "v2-",
+  "action_operations": {
+    "v2-get-apis": [
+      "GetApis"
+    ],
+    "v2-get-api": [
+      "GetApi"
+    ],
+    "v2-create-api": [
+      "CreateApi"
+    ],
+    "v2-update-api": [
+      "UpdateApi"
+    ],
+    "v2-delete-api": [
+      "DeleteApi"
+    ],
+    "v2-get-routes": [
+      "GetRoutes"
+    ],
+    "v2-get-route": [
+      "GetRoute"
+    ],
+    "v2-create-route": [
+      "CreateRoute"
+    ],
+    "v2-update-route": [
+      "UpdateRoute"
+    ],
+    "v2-delete-route": [
+      "DeleteRoute"
+    ],
+    "v2-get-integrations": [
+      "GetIntegrations"
+    ],
+    "v2-get-integration": [
+      "GetIntegration"
+    ],
+    "v2-create-integration": [
+      "CreateIntegration"
+    ],
+    "v2-update-integration": [
+      "UpdateIntegration"
+    ],
+    "v2-delete-integration": [
+      "DeleteIntegration"
+    ],
+    "v2-get-stages": [
+      "GetStages"
+    ],
+    "v2-get-stage": [
+      "GetStage"
+    ],
+    "v2-create-stage": [
+      "CreateStage"
+    ],
+    "v2-update-stage": [
+      "UpdateStage"
+    ],
+    "v2-delete-stage": [
+      "DeleteStage"
+    ],
+    "v2-get-deployments": [
+      "GetDeployments"
+    ],
+    "v2-get-deployment": [
+      "GetDeployment"
+    ],
+    "v2-create-deployment": [
+      "CreateDeployment"
+    ],
+    "v2-delete-deployment": [
+      "DeleteDeployment"
+    ],
+    "v2-get-authorizers": [
+      "GetAuthorizers"
+    ],
+    "v2-get-authorizer": [
+      "GetAuthorizer"
+    ],
+    "v2-get-tags": [
+      "GetTags"
+    ],
+    "v2-tag-resource": [
+      "TagResource"
+    ],
+    "v2-untag-resource": [
+      "UntagResource"
+    ]
+  },
+  "gui": {
+    "GetApis": "API Gateway page \u203a APIs",
+    "GetApi": "API Gateway page \u203a API \u203a API details",
+    "CreateApi": "API Gateway page \u203a APIs \u203a Create API",
+    "UpdateApi": "API Gateway page \u203a API \u203a Edit, and CORS \u203a Configure",
+    "DeleteApi": "API Gateway page \u203a API \u203a Delete",
+    "GetRoutes": "API Gateway page \u203a API \u203a Routes",
+    "GetRoute": "API Gateway page \u203a API \u203a Routes",
+    "CreateRoute": "API Gateway page \u203a API \u203a Routes \u203a Create route",
+    "UpdateRoute": "API Gateway page \u203a API \u203a Routes \u203a Edit",
+    "DeleteRoute": "API Gateway page \u203a API \u203a Routes \u203a Delete",
+    "GetIntegrations": "API Gateway page \u203a API \u203a Integrations",
+    "GetIntegration": "API Gateway page \u203a API \u203a Integrations",
+    "CreateIntegration": "API Gateway page \u203a API \u203a Integrations \u203a Create integration",
+    "UpdateIntegration": "API Gateway page \u203a API \u203a Integrations \u203a Edit",
+    "DeleteIntegration": "API Gateway page \u203a API \u203a Integrations \u203a Delete",
+    "GetStages": "API Gateway page \u203a API \u203a Stages",
+    "GetStage": "API Gateway page \u203a API \u203a Stages",
+    "CreateStage": "API Gateway page \u203a API \u203a Stages \u203a Create stage",
+    "UpdateStage": "API Gateway page \u203a API \u203a Stages \u203a Edit",
+    "DeleteStage": "API Gateway page \u203a API \u203a Stages \u203a Delete",
+    "GetDeployments": "API Gateway page \u203a API \u203a Deployments",
+    "GetDeployment": "API Gateway page \u203a API \u203a Deployments",
+    "CreateDeployment": "API Gateway page \u203a API \u203a Deployments \u203a Create deployment",
+    "DeleteDeployment": "API Gateway page \u203a API \u203a Deployments \u203a Delete",
+    "GetAuthorizers": "API Gateway page \u203a API \u203a Authorization",
+    "GetAuthorizer": "API Gateway page \u203a API \u203a Authorization",
+    "GetTags": "API Gateway page \u203a API \u203a Tags",
+    "TagResource": "API Gateway page \u203a API \u203a Tags \u203a Add tags",
+    "UntagResource": "API Gateway page \u203a API \u203a Tags \u203a Remove"
+  },
+  "not_console": {
+    "CreateAuthorizer": "authorizer writes are driven over the wire",
+    "UpdateAuthorizer": "authorizer writes are driven over the wire",
+    "DeleteAuthorizer": "authorizer writes are driven over the wire",
+    "CreateRouteResponse": "WebSocket route responses are driven over the wire",
+    "GetRouteResponse": "WebSocket route responses are driven over the wire",
+    "GetRouteResponses": "WebSocket route responses are driven over the wire",
+    "UpdateRouteResponse": "WebSocket route responses are driven over the wire",
+    "DeleteRouteResponse": "WebSocket route responses are driven over the wire",
+    "CreateIntegrationResponse": "WebSocket integration responses are driven over the wire",
+    "GetIntegrationResponse": "WebSocket integration responses are driven over the wire",
+    "GetIntegrationResponses": "WebSocket integration responses are driven over the wire",
+    "UpdateIntegrationResponse": "WebSocket integration responses are driven over the wire",
+    "DeleteIntegrationResponse": "WebSocket integration responses are driven over the wire",
+    "CreateDomainName": "custom domain names are driven over the wire",
+    "GetDomainName": "custom domain names are driven over the wire",
+    "GetDomainNames": "custom domain names are driven over the wire",
+    "UpdateDomainName": "custom domain names are driven over the wire",
+    "DeleteDomainName": "custom domain names are driven over the wire",
+    "CreateApiMapping": "custom domain names are driven over the wire",
+    "GetApiMapping": "custom domain names are driven over the wire",
+    "GetApiMappings": "custom domain names are driven over the wire",
+    "UpdateApiMapping": "custom domain names are driven over the wire",
+    "DeleteApiMapping": "custom domain names are driven over the wire",
+    "PostToConnection": "needs an upgraded WebSocket connection (lab only)",
+    "GetConnection": "needs an upgraded WebSocket connection (lab only)",
+    "DeleteConnection": "needs an upgraded WebSocket connection (lab only)"
+  },
+  "extra_actions": [
+    "v2-delete-cors"
+  ],
+  "extra_operations": [
+    {
+      "name": "DeleteCorsConfiguration",
+      "action": "v2-delete-cors",
+      "gui": "API Gateway page \u203a API \u203a CORS \u203a Clear",
+      "test": "tests/control/test_apigateway_console.py"
+    }
+  ]
 }
