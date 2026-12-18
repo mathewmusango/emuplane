@@ -62,6 +62,14 @@ import SecurityCredentials from './pages/SecurityCredentials'
 import About from './pages/About'
 import Traffic from './pages/Traffic'
 import SignIn from './pages/SignIn'
+import {
+  CloudFrontDistribution,
+  CloudFrontDistributions,
+  CloudFrontFunction,
+  CloudFrontFunctions,
+  CloudFrontOriginAccess,
+  CloudFrontPolicies,
+} from './pages/CloudFront'
 import { ShellHost } from './components/Shell'
 import { useSession } from './context'
 
@@ -137,6 +145,13 @@ export default function App() {
         {/* API Gateway: APIs (HTTP, WebSocket and REST), and one API's routes, integrations, stages and deployments. */}
         <Route path="/apigateway/home" element={<APIGatewayApis />} />
         <Route path="/apigateway/apis/:id" element={<APIGatewayApi />} />
+        {/* CloudFront: distributions, policies, functions and origin access controls. */}
+        <Route path="/cloudfront/home" element={<CloudFrontDistributions />} />
+        <Route path="/cloudfront/distributions/:id" element={<CloudFrontDistribution />} />
+        <Route path="/cloudfront/policies" element={<CloudFrontPolicies />} />
+        <Route path="/cloudfront/functions" element={<CloudFrontFunctions />} />
+        <Route path="/cloudfront/functions/:name" element={<CloudFrontFunction />} />
+        <Route path="/cloudfront/origin-access" element={<CloudFrontOriginAccess />} />
         {/* CloudWatch Logs: the groups, and one group's streams and events. */}
         <Route path="/logs/home" element={<LogGroups />} />
         <Route path="/logs/groups/:name" element={<LogGroup />} />

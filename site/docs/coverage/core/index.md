@@ -23,7 +23,7 @@ observability — the ones a stack is built on before anything else is called.
 | Bedrock AgentCore | 🔴 Not started | 🔴 Not started | 35 | 35 | 0 | [bedrock-agentcore-coverage](../../reference/bedrock-agentcore-coverage.md) |
 | Bedrock Runtime | 🔴 Not started | 🔴 Not started | 8 | 8 | 0 | [bedrock-runtime-coverage](../../reference/bedrock-runtime-coverage.md) |
 | Cloud Control API | 🟢 Complete | 🟢 Complete | 8 | 8 | 0 | [cloud-control-coverage](../../reference/cloud-control-coverage.md) |
-| CloudFront | 🔴 Not started | 🔴 Not started | 93 | 93 | 0 | [cloudfront-coverage](../../reference/cloudfront-coverage.md) |
+| CloudFront | 🟢 Complete | 🟢 Complete | 93 | 93 | 0 | [cloudfront-coverage](../../reference/cloudfront-coverage.md) |
 | CloudFront KeyValueStore (data plane) | 🔴 Not started | 🔴 Not started | 6 | 6 | 0 | [cloudfront-kvs-coverage](../../reference/cloudfront-kvs-coverage.md) |
 | CloudTrail | 🟢 Complete | 🟢 Complete | 15 | 15 | 0 | [cloudtrail-coverage](../../reference/cloudtrail-coverage.md) |
 | CloudWatch Logs | 🟢 Complete | 🟢 Complete | 51 | 51 | 0 | [logs-coverage](../../reference/logs-coverage.md) |

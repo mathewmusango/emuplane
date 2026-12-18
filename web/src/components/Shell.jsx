@@ -113,6 +113,10 @@ const NAV_ICONS = {
   '/elasticache/users': User,
   '/elasticache/user-groups': Users,
   '/elasticache/events': Activity,
+  '/cloudfront/home': Network,
+  '/cloudfront/policies': ScrollText,
+  '/cloudfront/functions': Zap,
+  '/cloudfront/origin-access': KeyRound,
   '/logs/home': ScrollText,
   '/logs/groups': ScrollText,
 }
@@ -245,7 +249,7 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
   // On `/<service>/home` the sidebar is the service's own; S3 hangs more pages off that nav (create, bucket types, files tabs).
   const serviceHome = (() => {
     const parts = location.pathname.split('/').filter(Boolean)
-    if (['s3', 'iam', 'ecr', 'dynamodb', 'lambda', 'logs', 'monitoring', 'elasticache', 'apigateway', 'route53'].includes(parts[0])) return parts[0]
+    if (['s3', 'iam', 'ecr', 'dynamodb', 'lambda', 'logs', 'monitoring', 'elasticache', 'apigateway', 'route53', 'cloudfront'].includes(parts[0])) return parts[0]
     return parts.length === 2 && (parts[1] === 'home' || parts[1] === 'create')
       ? parts[0]
       : ''
@@ -276,6 +280,12 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
     }
     if (serviceHome === 'ecr') {
       return location.pathname === '/ecr/registry' ? '/ecr/registry' : serviceBase
+    }
+    if (serviceHome === 'cloudfront') {
+      if (location.pathname.startsWith('/cloudfront/policies')) return '/cloudfront/policies'
+      if (location.pathname.startsWith('/cloudfront/functions')) return '/cloudfront/functions'
+      if (location.pathname.startsWith('/cloudfront/origin-access')) return '/cloudfront/origin-access'
+      return serviceBase
     }
     if (serviceHome === 'monitoring') {
       if (location.pathname.startsWith('/monitoring/alarms')) return '/monitoring/alarms'
@@ -453,6 +463,18 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
         ...accountItems(),
       ]
     }
+    if (serviceHome === 'cloudfront') {
+      return [
+        { type: 'link', text: 'Distributions', href: '/cloudfront/home' },
+        { type: 'link', text: 'Policies', href: '/cloudfront/policies' },
+        { type: 'link', text: 'Functions', href: '/cloudfront/functions' },
+        { type: 'link', text: 'Origin access', href: '/cloudfront/origin-access' },
+        { type: 'divider' },
+        { type: 'link', text: 'All services', href: '/services' },
+        { type: 'divider' },
+        ...accountItems(),
+      ]
+    }
     if (serviceHome === 'apigateway') {
       return [
         {
@@ -528,6 +550,8 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
     /^\/elasticache\/parameter-groups\/[^/]+$/,
     /^\/apigateway\/apis\/[^/]+$/,
     /^\/route53\/hosted-zones\/[^/]+$/,
+    /^\/cloudfront\/distributions\/[^/]+$/,
+    /^\/cloudfront\/functions\/[^/]+$/,
   ]
   const exploreTable = new URLSearchParams(location.search).get('table')
   const regionFixed =

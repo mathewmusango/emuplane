@@ -5,8 +5,12 @@ from __future__ import annotations
 import html
 import json
 import re
+import time
 import uuid
 from urllib.parse import quote, urlencode
+from xml.etree.ElementTree import Element, SubElement, register_namespace, tostring
+
+from defusedxml import ElementTree as DefusedTree
 
 import buckets
 
@@ -2663,6 +2667,27 @@ def _apigw_bool(params, name, default=None):
     return text in ("true", "1", "yes", "on")
 
 
+CF_XMLNS = "http://cloudfront.amazonaws.com/doc/2020-05-31/"
+register_namespace("", CF_XMLNS)
+
+
+def _cf_escape(value):
+    return html.escape(str(value if value is not None else ""), quote=False)
+
+
+def _cf_quote(value):
+    return quote(str(value or "").strip(), safe="")
+
+
+def _cf_flag(value, default=False):
+    if value is None:
+        return default
+    text = str(value).strip().lower()
+    if not text:
+        return default
+    return text in ("true", "1", "yes", "on")
+
+
 def _apigw_int(params, name):
     text = _apigw_text(params, name)
     return int(text) if text else None
@@ -3745,6 +3770,421 @@ def _r53_change_tags_body(params):
 def _r53_change_tags(params, region):
     path, _ = _r53_tags_path(params, region)
     return path, _r53_change_tags_body(params)
+
+
+def _cf_local(element):
+    tag = element.tag
+    return tag.split("}")[-1] if "}" in tag else tag
+
+
+def _cf_path(template, params, placeholders):
+    values = {name: _cf_quote(params.get(name)) for name in placeholders}
+    return template.format(**values)
+
+
+def _cf_query(pairs):
+    parts = [
+        f"{quote(str(name))}={quote(str(value).strip(), safe='')}"
+        for name, value in pairs
+        if str(value or "").strip()
+    ]
+    return "?" + "&".join(parts) if parts else ""
+
+
+def _cf_etag(headers):
+    for name, value in (headers or {}).items():
+        if name.lower() == "etag":
+            return str(value).strip('"')
+    return ""
+
+
+def _cf_raw_get(rest, account, region, path):
+    """GET ... answering (status, text, etag), so a conditional write can name the ETag."""
+    status, text, headers = rest(
+        "cloudfront", account, region, "GET", path, "", {}, True
+    )
+    return status, text, _cf_etag(headers)
+
+
+def _cf_send(
+    method,
+    template,
+    placeholders=(),
+    query=(),
+    fixed_query=(),
+    headers=None,
+    build=None,
+    ok=(200, 201, 204),
+):
+    def run(params, account, region, call, rest):
+        target = _cf_path(template, params, placeholders)
+        pairs = [(name, params.get(name)) for name in query]
+        target += _cf_query(pairs + list(fixed_query))
+        body = build(params) if build else ""
+        if headers:
+            status, text = rest("cloudfront", account, region, method, target, body, headers)
+        else:
+            status, text = rest("cloudfront", account, region, method, target, body)
+        return status in ok, status, text
+
+    return run
+
+
+def _cf_conditional_delete(template, placeholders=()):
+    def run(params, account, region, call, rest):
+        target = _cf_path(template, params, placeholders)
+        status, text, etag = _cf_raw_get(rest, account, region, target)
+        if status != 200 or not etag:
+            return False, status, text
+        status, text = rest(
+            "cloudfront",
+            account,
+            region,
+            "DELETE",
+            target,
+            "",
+            {"If-Match": etag},
+        )
+        return status == 204, status, text
+
+    return run
+
+
+def _cf_update_distribution(params, account, region, call, rest):
+    target = _cf_path("/2020-05-31/distribution/{Id}", params, ("Id",))
+    status, text, etag = _cf_raw_get(rest, account, region, target + "/config")
+    if status != 200 or not etag:
+        return False, status, text
+    try:
+        root = DefusedTree.fromstring(text, forbid_dtd=True)
+    except Exception as exc:
+        return False, status, f"<Message>Could not read the distribution config: {exc}</Message>"
+
+    def direct(name):
+        return next((child for child in root if _cf_local(child) == name), None)
+
+    changed = False
+    enabled = params.get("Enabled")
+    if enabled is not None and str(enabled).strip() != "":
+        element = direct("Enabled")
+        if element is None:
+            element = SubElement(root, "Enabled")
+        element.text = "true" if _cf_flag(enabled) else "false"
+        changed = True
+    if "Comment" in params and params.get("Comment") is not None:
+        element = direct("Comment")
+        if element is None:
+            element = SubElement(root, "Comment")
+        element.text = str(params.get("Comment"))
+        changed = True
+    if not changed:
+        raise ValueError("Enabled or Comment is required")
+    body = tostring(root, encoding="unicode")
+    status, text = rest(
+        "cloudfront",
+        account,
+        region,
+        "PUT",
+        target + "/config",
+        body,
+        {"If-Match": etag},
+    )
+    return status == 200, status, text
+
+
+def _cf_publish_function(params, account, region, call, rest):
+    source = _cf_path("/2020-05-31/function/{Name}", params, ("Name",))
+    status, text, etag = _cf_raw_get(rest, account, region, source)
+    if status != 200 or not etag:
+        return False, status, text
+    status, text = rest(
+        "cloudfront",
+        account,
+        region,
+        "POST",
+        source + "/publish",
+        "",
+        {"If-Match": etag},
+    )
+    return status == 200, status, text
+
+
+def _cf_paths(value):
+    if isinstance(value, (list, tuple)):
+        raw = [str(item) for item in value]
+    else:
+        raw = re.split(r"[\n,]+", str(value or ""))
+    return [item.strip() for item in raw if item.strip()]
+
+
+def _cf_invalidation_body(params):
+    paths = _cf_paths(params.get("Paths"))
+    if not paths:
+        raise ValueError("at least one path is required")
+    reference = str(params.get("CallerReference") or "").strip()
+    if not reference:
+        reference = f"console-{int(time.time() * 1000)}"
+    items = "".join(f"<Path>{_cf_escape(path)}</Path>" for path in paths)
+    return (
+        "<InvalidationBatch>"
+        f"<Paths><Quantity>{len(paths)}</Quantity><Items>{items}</Items></Paths>"
+        f"<CallerReference>{_cf_escape(reference)}</CallerReference>"
+        "</InvalidationBatch>"
+    )
+
+
+def _cf_oac_create_body(params):
+    name = str(params.get("Name") or "").strip()
+    if not name:
+        raise ValueError("Name is required")
+    origin_type = str(
+        params.get("OriginType") or params.get("OriginAccessControlOriginType") or "s3"
+    ).strip()
+    behavior = str(params.get("SigningBehavior") or "always").strip()
+    protocol = str(params.get("SigningProtocol") or "sigv4").strip()
+    description = str(params.get("Description") or "").strip()
+    return (
+        "<OriginAccessControlConfig>"
+        f"<Name>{_cf_escape(name)}</Name>"
+        f"<Description>{_cf_escape(description)}</Description>"
+        f"<OriginAccessControlOriginType>{_cf_escape(origin_type)}</OriginAccessControlOriginType>"
+        f"<SigningBehavior>{_cf_escape(behavior)}</SigningBehavior>"
+        f"<SigningProtocol>{_cf_escape(protocol)}</SigningProtocol>"
+        "</OriginAccessControlConfig>"
+    )
+
+
+def _cf_update_oac(params, account, region, call, rest):
+    target = _cf_path("/2020-05-31/origin-access-control/{Id}", params, ("Id",))
+    status, text, etag = _cf_raw_get(rest, account, region, target + "/config")
+    if status != 200 or not etag:
+        return False, status, text
+    try:
+        root = DefusedTree.fromstring(text, forbid_dtd=True)
+    except Exception as exc:
+        return False, status, f"<Message>Could not read the origin access control: {exc}</Message>"
+    fields = (
+        ("Name", ("Name",)),
+        ("Description", ("Description",)),
+        ("OriginAccessControlOriginType", ("OriginAccessControlOriginType", "OriginType")),
+        ("SigningBehavior", ("SigningBehavior",)),
+        ("SigningProtocol", ("SigningProtocol",)),
+    )
+    changed = False
+    for tag, names in fields:
+        supplied = None
+        for name in names:
+            if name in params and params.get(name) is not None and (
+                tag == "Description" or str(params.get(name)).strip() != ""
+            ):
+                supplied = str(params.get(name)).strip()
+                break
+        if supplied is None:
+            continue
+        child = next((item for item in root if _cf_local(item) == tag), None)
+        if child is None:
+            child = SubElement(root, tag)
+        child.text = supplied
+        changed = True
+    if not changed:
+        raise ValueError("at least one origin access control field is required")
+    body = tostring(root, encoding="unicode")
+    status, text = rest(
+        "cloudfront",
+        account,
+        region,
+        "PUT",
+        target + "/config",
+        body,
+        {"If-Match": etag},
+    )
+    return status == 200, status, text
+
+
+def _cf_tags_body(params):
+    entries = []
+    for item in str(params.get("Tags") or "").split(","):
+        key, _, value = item.partition("=")
+        if key.strip():
+            entries.append((key.strip(), value.strip()))
+    if not entries:
+        raise ValueError("Tags needs at least one key=value pair")
+    items = "".join(
+        f"<Tag><Key>{_cf_escape(key)}</Key><Value>{_cf_escape(value)}</Value></Tag>"
+        for key, value in entries
+    )
+    return f"<Tags><Items>{items}</Items></Tags>"
+
+
+def _cf_untag_body(params):
+    keys = [item.strip() for item in str(params.get("Keys") or "").split(",") if item.strip()]
+    if not keys:
+        raise ValueError("Keys is required")
+    items = "".join(f"<Key>{_cf_escape(key)}</Key>" for key in keys)
+    return f"<Tags><Items>{items}</Items></Tags>"
+
+
+def _cf_child(element, name):
+    return next((child for child in element if _cf_local(child) == name), None)
+
+
+def _cf_set_text(element, name, value):
+    child = _cf_child(element, name)
+    if child is None:
+        child = SubElement(element, name)
+    child.text = str(value)
+    return child
+
+
+def _cf_set_policy_items(block, items_tag, item_tag, values):
+    container = _cf_child(block, items_tag)
+    if container is None:
+        container = SubElement(block, items_tag)
+    for child in list(container):
+        container.remove(child)
+    SubElement(container, "Quantity").text = str(len(values))
+    if values:
+        items = SubElement(container, "Items")
+        for value in values:
+            SubElement(items, item_tag).text = value
+
+
+def _cf_policy_name(root, params, create):
+    supplied = params.get("Name")
+    if supplied is None and not create:
+        return False
+    name = str(supplied or "").strip()
+    if not name:
+        raise ValueError("Name is required")
+    _cf_set_text(root, "Name", name)
+    return True
+
+
+def _cf_set_behaviors(root, params, create, blocks, parent=None):
+    target = root if parent is None else parent
+    changed = False
+    for block_tag, behavior_tag, items_tag, behavior_key, items_key in blocks:
+        block = _cf_child(target, block_tag)
+        behavior = params.get(behavior_key)
+        items_supplied = items_key in params and params.get(items_key) is not None
+        if block is None:
+            if not create and behavior is None and not items_supplied:
+                continue
+            block = SubElement(target, block_tag)
+        if behavior is not None and str(behavior).strip():
+            _cf_set_text(block, behavior_tag, str(behavior).strip())
+            changed = True
+        elif create and _cf_child(block, behavior_tag) is None:
+            _cf_set_text(block, behavior_tag, "none")
+        if items_supplied:
+            _cf_set_policy_items(block, items_tag, "Name", _cf_paths(params.get(items_key)))
+            changed = True
+        elif create and _cf_child(block, items_tag) is None:
+            _cf_set_policy_items(block, items_tag, "Name", [])
+    return changed
+
+
+_POLICY_BEHAVIOURS = (
+    ("HeadersConfig", "HeaderBehavior", "Headers", "HeaderBehavior", "Headers"),
+    ("CookiesConfig", "CookieBehavior", "Cookies", "CookieBehavior", "Cookies"),
+    ("QueryStringsConfig", "QueryStringBehavior", "QueryStrings", "QueryStringBehavior", "QueryStrings"),
+)
+
+
+def _cf_apply_origin_request_policy(root, params, create=False):
+    changed = _cf_policy_name(root, params, create)
+    if create or ("Comment" in params and params.get("Comment") is not None):
+        _cf_set_text(root, "Comment", str(params.get("Comment") or ""))
+        changed = True
+    if _cf_set_behaviors(root, params, create, _POLICY_BEHAVIOURS):
+        changed = True
+    return changed
+
+
+def _cf_apply_response_headers_policy(root, params, create=False):
+    changed = _cf_policy_name(root, params, create)
+    if create or ("Comment" in params and params.get("Comment") is not None):
+        _cf_set_text(root, "Comment", str(params.get("Comment") or ""))
+        changed = True
+    return changed
+
+
+def _cf_apply_cache_policy(root, params, create=False):
+    changed = _cf_policy_name(root, params, create)
+    if create or ("Comment" in params and params.get("Comment") is not None):
+        _cf_set_text(root, "Comment", str(params.get("Comment") or ""))
+        changed = True
+    for tag in ("MinTTL", "DefaultTTL", "MaxTTL"):
+        raw = params.get(tag)
+        if raw is not None and str(raw).strip() != "":
+            try:
+                value = int(str(raw).strip())
+            except ValueError as exc:
+                raise ValueError(f"{tag} must be an integer") from exc
+            if value < 0:
+                raise ValueError(f"{tag} must not be negative")
+            _cf_set_text(root, tag, value)
+            changed = True
+        elif create and tag == "MinTTL" and _cf_child(root, tag) is None:
+            _cf_set_text(root, tag, 0)
+    keys = (
+        "HeaderBehavior", "Headers", "CookieBehavior", "Cookies",
+        "QueryStringBehavior", "QueryStrings",
+        "EnableAcceptEncodingGzip", "EnableAcceptEncodingBrotli",
+    )
+    supplied = any(key in params and params.get(key) is not None for key in keys)
+    if create or supplied:
+        params_el = _cf_child(root, "ParametersInCacheKeyAndForwardedToOrigin")
+        if params_el is None:
+            params_el = SubElement(root, "ParametersInCacheKeyAndForwardedToOrigin")
+        if _cf_set_behaviors(root, params, create, _POLICY_BEHAVIOURS, parent=params_el):
+            changed = True
+        for flag in ("EnableAcceptEncodingGzip", "EnableAcceptEncodingBrotli"):
+            raw = params.get(flag)
+            if raw is not None and str(raw).strip() != "":
+                _cf_set_text(params_el, flag, "true" if _cf_flag(raw) else "false")
+                changed = True
+            elif create and _cf_child(params_el, flag) is None:
+                _cf_set_text(params_el, flag, "false")
+    return changed
+
+
+def _cf_create_policy(root_tag, path_template, apply):
+    def run(params, account, region, call, rest):
+        root = Element(root_tag)
+        apply(root, params, True)
+        body = tostring(root, encoding="unicode")
+        status, text = rest("cloudfront", account, region, "POST", path_template, body)
+        return status in (200, 201), status, text
+
+    return run
+
+
+def _cf_update_policy(path_template, apply):
+    def run(params, account, region, call, rest):
+        target = _cf_path(path_template, params, ("Id",))
+        status, text, etag = _cf_raw_get(rest, account, region, target + "/config")
+        if status != 200 or not etag:
+            return False, status, text
+        try:
+            root = DefusedTree.fromstring(text, forbid_dtd=True)
+        except Exception as exc:
+            return False, status, f"<Message>Could not read the policy configuration: {exc}</Message>"
+        if not apply(root, params, False):
+            raise ValueError("at least one policy field is required")
+        body = tostring(root, encoding="unicode")
+        status, text = rest(
+            "cloudfront",
+            account,
+            region,
+            "PUT",
+            target,
+            body,
+            {"If-Match": etag},
+        )
+        return status == 200, status, text
+
+    return run
 
 
 CATALOGUE: dict[str, dict] = {
@@ -9355,6 +9795,507 @@ CATALOGUE: dict[str, dict] = {
         ],
     },
     "apigateway": _apigateway_catalogue(),
+    "cloudfront": {
+        "description": "Distributions, invalidations, policies, CloudFront Functions and origin access controls.",
+        "operations": [
+            {
+                "id": "list-distributions",
+                "label": "List distributions",
+                "cli": "aws cloudfront list-distributions",
+                "params": [],
+                "run": _cf_send("GET", "/2020-05-31/distribution", ok=(200,)),
+            },
+            {
+                "id": "get-distribution",
+                "label": "Get distribution",
+                "cli": "aws cloudfront get-distribution --id <id>",
+                "params": [field("Id", "Distribution ID", True)],
+                "run": _cf_send(
+                    "GET", "/2020-05-31/distribution/{Id}", ("Id",), ok=(200,)
+                ),
+            },
+            {
+                "id": "get-distribution-config",
+                "label": "Get distribution configuration",
+                "cli": "aws cloudfront get-distribution-config --id <id>",
+                "params": [field("Id", "Distribution ID", True)],
+                "run": _cf_send(
+                    "GET", "/2020-05-31/distribution/{Id}/config", ("Id",), ok=(200,)
+                ),
+            },
+            {
+                "id": "update-distribution",
+                "label": "Update distribution",
+                "cli": "aws cloudfront update-distribution --id <id> --if-match <etag> --distribution-config file://config.json",
+                "params": [
+                    field("Id", "Distribution ID", True),
+                    field("Enabled", "Enabled", False, kind="boolean"),
+                    field("Comment", "Comment"),
+                ],
+                "run": _cf_update_distribution,
+            },
+            {
+                "id": "delete-distribution",
+                "label": "Delete distribution",
+                "cli": "aws cloudfront delete-distribution --id <id> --if-match <etag>",
+                "destructive": True,
+                "params": [field("Id", "Distribution ID", True)],
+                "run": _cf_conditional_delete("/2020-05-31/distribution/{Id}", ("Id",)),
+            },
+            {
+                "id": "list-invalidations",
+                "label": "List invalidations",
+                "cli": "aws cloudfront list-invalidations --distribution-id <id>",
+                "params": [field("DistributionId", "Distribution ID", True)],
+                "run": _cf_send(
+                    "GET",
+                    "/2020-05-31/distribution/{DistributionId}/invalidation",
+                    ("DistributionId",),
+                    ok=(200,),
+                ),
+            },
+            {
+                "id": "create-invalidation",
+                "label": "Create invalidation",
+                "cli": "aws cloudfront create-invalidation --distribution-id <id> --paths <paths>",
+                "params": [
+                    field("DistributionId", "Distribution ID", True),
+                    field("Paths", "Object paths", True, kind="textarea", placeholder="/index.html\n/images/*"),
+                    field("CallerReference", "Caller reference"),
+                ],
+                "run": _cf_send(
+                    "POST",
+                    "/2020-05-31/distribution/{DistributionId}/invalidation",
+                    ("DistributionId",),
+                    build=_cf_invalidation_body,
+                    ok=(201,),
+                ),
+            },
+            {
+                "id": "get-invalidation",
+                "label": "Get invalidation",
+                "cli": "aws cloudfront get-invalidation --distribution-id <id> --id <invalidation-id>",
+                "params": [
+                    field("DistributionId", "Distribution ID", True),
+                    field("Id", "Invalidation ID", True),
+                ],
+                "run": _cf_send(
+                    "GET",
+                    "/2020-05-31/distribution/{DistributionId}/invalidation/{Id}",
+                    ("DistributionId", "Id"),
+                    ok=(200,),
+                ),
+            },
+            {
+                "id": "list-origin-access-controls",
+                "label": "List origin access controls",
+                "cli": "aws cloudfront list-origin-access-controls",
+                "params": [],
+                "run": _cf_send("GET", "/2020-05-31/origin-access-control", ok=(200,)),
+            },
+            {
+                "id": "get-origin-access-control",
+                "label": "Get origin access control",
+                "cli": "aws cloudfront get-origin-access-control --id <id>",
+                "params": [field("Id", "Origin access control ID", True)],
+                "run": _cf_send(
+                    "GET", "/2020-05-31/origin-access-control/{Id}", ("Id",), ok=(200,)
+                ),
+            },
+            {
+                "id": "get-origin-access-control-config",
+                "label": "Get origin access control configuration",
+                "cli": "aws cloudfront get-origin-access-control-config --id <id>",
+                "params": [field("Id", "Origin access control ID", True)],
+                "run": _cf_send(
+                    "GET",
+                    "/2020-05-31/origin-access-control/{Id}/config",
+                    ("Id",),
+                    ok=(200,),
+                ),
+            },
+            {
+                "id": "create-origin-access-control",
+                "label": "Create origin access control",
+                "cli": "aws cloudfront create-origin-access-control --origin-access-control-config file://config.json",
+                "params": [
+                    field("Name", "Name", True),
+                    field("Description", "Description"),
+                    field("OriginType", "Origin type", False, default="s3"),
+                    field("SigningBehavior", "Signing behavior", False, default="always"),
+                    field("SigningProtocol", "Signing protocol", False, default="sigv4"),
+                ],
+                "run": _cf_send(
+                    "POST",
+                    "/2020-05-31/origin-access-control",
+                    build=_cf_oac_create_body,
+                    ok=(201,),
+                ),
+            },
+            {
+                "id": "update-origin-access-control",
+                "label": "Update origin access control",
+                "cli": "aws cloudfront update-origin-access-control --id <id> --if-match <etag> --origin-access-control-config file://config.json",
+                "params": [
+                    field("Id", "Origin access control ID", True),
+                    field("Name", "Name"),
+                    field("Description", "Description"),
+                    field("OriginType", "Origin type"),
+                    field("SigningBehavior", "Signing behavior"),
+                    field("SigningProtocol", "Signing protocol"),
+                ],
+                "run": _cf_update_oac,
+            },
+            {
+                "id": "delete-origin-access-control",
+                "label": "Delete origin access control",
+                "cli": "aws cloudfront delete-origin-access-control --id <id> --if-match <etag>",
+                "destructive": True,
+                "params": [field("Id", "Origin access control ID", True)],
+                "run": _cf_conditional_delete(
+                    "/2020-05-31/origin-access-control/{Id}", ("Id",)
+                ),
+            },
+            {
+                "id": "list-origin-request-policies",
+                "label": "List origin request policies",
+                "cli": "aws cloudfront list-origin-request-policies",
+                "params": [field("Type", "Type")],
+                "run": _cf_send(
+                    "GET",
+                    "/2020-05-31/origin-request-policy",
+                    query=("Type",),
+                    ok=(200,),
+                ),
+            },
+            {
+                "id": "get-origin-request-policy",
+                "label": "Get origin request policy",
+                "cli": "aws cloudfront get-origin-request-policy --id <id>",
+                "params": [field("Id", "Policy ID", True)],
+                "run": _cf_send(
+                    "GET",
+                    "/2020-05-31/origin-request-policy/{Id}",
+                    ("Id",),
+                    ok=(200,),
+                ),
+            },
+            {
+                "id": "get-origin-request-policy-config",
+                "label": "Get origin request policy configuration",
+                "cli": "aws cloudfront get-origin-request-policy-config --id <id>",
+                "params": [field("Id", "Policy ID", True)],
+                "run": _cf_send(
+                    "GET",
+                    "/2020-05-31/origin-request-policy/{Id}/config",
+                    ("Id",),
+                    ok=(200,),
+                ),
+            },
+            {
+                "id": "create-origin-request-policy",
+                "label": "Create origin request policy",
+                "cli": "aws cloudfront create-origin-request-policy --origin-request-policy-config file://config.json",
+                "params": [
+                    field("Name", "Name", True),
+                    field("Comment", "Comment"),
+                    field("HeaderBehavior", "Header behavior", False, default="none"),
+                    field("Headers", "Headers", False, placeholder="Host, Origin"),
+                    field("CookieBehavior", "Cookie behavior", False, default="none"),
+                    field("Cookies", "Cookies"),
+                    field("QueryStringBehavior", "Query string behavior", False, default="none"),
+                    field("QueryStrings", "Query strings"),
+                ],
+                "run": _cf_create_policy(
+                    "OriginRequestPolicyConfig",
+                    "/2020-05-31/origin-request-policy",
+                    _cf_apply_origin_request_policy,
+                ),
+            },
+            {
+                "id": "update-origin-request-policy",
+                "label": "Update origin request policy",
+                "cli": "aws cloudfront update-origin-request-policy --id <id> --if-match <etag> --origin-request-policy-config file://config.json",
+                "params": [
+                    field("Id", "Policy ID", True),
+                    field("Name", "Name"),
+                    field("Comment", "Comment"),
+                    field("HeaderBehavior", "Header behavior"),
+                    field("Headers", "Headers"),
+                    field("CookieBehavior", "Cookie behavior"),
+                    field("Cookies", "Cookies"),
+                    field("QueryStringBehavior", "Query string behavior"),
+                    field("QueryStrings", "Query strings"),
+                ],
+                "run": _cf_update_policy(
+                    "/2020-05-31/origin-request-policy/{Id}",
+                    _cf_apply_origin_request_policy,
+                ),
+            },
+            {
+                "id": "delete-origin-request-policy",
+                "label": "Delete origin request policy",
+                "cli": "aws cloudfront delete-origin-request-policy --id <id> --if-match <etag>",
+                "destructive": True,
+                "params": [field("Id", "Policy ID", True)],
+                "run": _cf_conditional_delete(
+                    "/2020-05-31/origin-request-policy/{Id}", ("Id",)
+                ),
+            },
+            {
+                "id": "list-response-headers-policies",
+                "label": "List response headers policies",
+                "cli": "aws cloudfront list-response-headers-policies",
+                "params": [field("Type", "Type")],
+                "run": _cf_send(
+                    "GET",
+                    "/2020-05-31/response-headers-policy",
+                    query=("Type",),
+                    ok=(200,),
+                ),
+            },
+            {
+                "id": "get-response-headers-policy",
+                "label": "Get response headers policy",
+                "cli": "aws cloudfront get-response-headers-policy --id <id>",
+                "params": [field("Id", "Policy ID", True)],
+                "run": _cf_send(
+                    "GET",
+                    "/2020-05-31/response-headers-policy/{Id}",
+                    ("Id",),
+                    ok=(200,),
+                ),
+            },
+            {
+                "id": "get-response-headers-policy-config",
+                "label": "Get response headers policy configuration",
+                "cli": "aws cloudfront get-response-headers-policy-config --id <id>",
+                "params": [field("Id", "Policy ID", True)],
+                "run": _cf_send(
+                    "GET",
+                    "/2020-05-31/response-headers-policy/{Id}/config",
+                    ("Id",),
+                    ok=(200,),
+                ),
+            },
+            {
+                "id": "create-response-headers-policy",
+                "label": "Create response headers policy",
+                "cli": "aws cloudfront create-response-headers-policy --response-headers-policy-config file://config.json",
+                "params": [
+                    field("Name", "Name", True),
+                    field("Comment", "Comment"),
+                ],
+                "run": _cf_create_policy(
+                    "ResponseHeadersPolicyConfig",
+                    "/2020-05-31/response-headers-policy",
+                    _cf_apply_response_headers_policy,
+                ),
+            },
+            {
+                "id": "update-response-headers-policy",
+                "label": "Update response headers policy",
+                "cli": "aws cloudfront update-response-headers-policy --id <id> --if-match <etag> --response-headers-policy-config file://config.json",
+                "params": [
+                    field("Id", "Policy ID", True),
+                    field("Name", "Name"),
+                    field("Comment", "Comment"),
+                ],
+                "run": _cf_update_policy(
+                    "/2020-05-31/response-headers-policy/{Id}",
+                    _cf_apply_response_headers_policy,
+                ),
+            },
+            {
+                "id": "delete-response-headers-policy",
+                "label": "Delete response headers policy",
+                "cli": "aws cloudfront delete-response-headers-policy --id <id> --if-match <etag>",
+                "destructive": True,
+                "params": [field("Id", "Policy ID", True)],
+                "run": _cf_conditional_delete(
+                    "/2020-05-31/response-headers-policy/{Id}", ("Id",)
+                ),
+            },
+            {
+                "id": "list-cache-policies",
+                "label": "List cache policies",
+                "cli": "aws cloudfront list-cache-policies",
+                "params": [field("Type", "Type")],
+                "run": _cf_send(
+                    "GET", "/2020-05-31/cache-policy", query=("Type",), ok=(200,)
+                ),
+            },
+            {
+                "id": "get-cache-policy",
+                "label": "Get cache policy",
+                "cli": "aws cloudfront get-cache-policy --id <id>",
+                "params": [field("Id", "Policy ID", True)],
+                "run": _cf_send(
+                    "GET", "/2020-05-31/cache-policy/{Id}", ("Id",), ok=(200,)
+                ),
+            },
+            {
+                "id": "get-cache-policy-config",
+                "label": "Get cache policy configuration",
+                "cli": "aws cloudfront get-cache-policy-config --id <id>",
+                "params": [field("Id", "Policy ID", True)],
+                "run": _cf_send(
+                    "GET", "/2020-05-31/cache-policy/{Id}/config", ("Id",), ok=(200,)
+                ),
+            },
+            {
+                "id": "create-cache-policy",
+                "label": "Create cache policy",
+                "cli": "aws cloudfront create-cache-policy --cache-policy-config file://config.json",
+                "params": [
+                    field("Name", "Name", True),
+                    field("Comment", "Comment"),
+                    field("MinTTL", "Minimum TTL", False, default="0"),
+                    field("DefaultTTL", "Default TTL"),
+                    field("MaxTTL", "Maximum TTL"),
+                    field("HeaderBehavior", "Header behavior", False, default="none"),
+                    field("Headers", "Headers", False, placeholder="Host, Origin"),
+                    field("CookieBehavior", "Cookie behavior", False, default="none"),
+                    field("Cookies", "Cookies"),
+                    field("QueryStringBehavior", "Query string behavior", False, default="none"),
+                    field("QueryStrings", "Query strings"),
+                    field("EnableAcceptEncodingGzip", "Compress gzip", False, kind="boolean"),
+                    field("EnableAcceptEncodingBrotli", "Compress Brotli", False, kind="boolean"),
+                ],
+                "run": _cf_create_policy(
+                    "CachePolicyConfig",
+                    "/2020-05-31/cache-policy",
+                    _cf_apply_cache_policy,
+                ),
+            },
+            {
+                "id": "update-cache-policy",
+                "label": "Update cache policy",
+                "cli": "aws cloudfront update-cache-policy --id <id> --if-match <etag> --cache-policy-config file://config.json",
+                "params": [
+                    field("Id", "Policy ID", True),
+                    field("Name", "Name"),
+                    field("Comment", "Comment"),
+                    field("MinTTL", "Minimum TTL"),
+                    field("DefaultTTL", "Default TTL"),
+                    field("MaxTTL", "Maximum TTL"),
+                    field("HeaderBehavior", "Header behavior"),
+                    field("Headers", "Headers"),
+                    field("CookieBehavior", "Cookie behavior"),
+                    field("Cookies", "Cookies"),
+                    field("QueryStringBehavior", "Query string behavior"),
+                    field("QueryStrings", "Query strings"),
+                    field("EnableAcceptEncodingGzip", "Compress gzip", False, kind="boolean"),
+                    field("EnableAcceptEncodingBrotli", "Compress Brotli", False, kind="boolean"),
+                ],
+                "run": _cf_update_policy(
+                    "/2020-05-31/cache-policy/{Id}", _cf_apply_cache_policy
+                ),
+            },
+            {
+                "id": "delete-cache-policy",
+                "label": "Delete cache policy",
+                "cli": "aws cloudfront delete-cache-policy --id <id> --if-match <etag>",
+                "destructive": True,
+                "params": [field("Id", "Policy ID", True)],
+                "run": _cf_conditional_delete(
+                    "/2020-05-31/cache-policy/{Id}", ("Id",)
+                ),
+            },
+            {
+                "id": "list-functions",
+                "label": "List functions",
+                "cli": "aws cloudfront list-functions",
+                "params": [field("Stage", "Stage")],
+                "run": _cf_send(
+                    "GET", "/2020-05-31/function", query=("Stage",), ok=(200,)
+                ),
+            },
+            {
+                "id": "describe-function",
+                "label": "Describe function",
+                "cli": "aws cloudfront describe-function --name <name>",
+                "params": [
+                    field("Name", "Function name", True),
+                    field("Stage", "Stage"),
+                ],
+                "run": _cf_send(
+                    "GET",
+                    "/2020-05-31/function/{Name}/describe",
+                    ("Name",),
+                    query=("Stage",),
+                    ok=(200,),
+                ),
+            },
+            {
+                "id": "get-function",
+                "label": "Get function code",
+                "cli": "aws cloudfront get-function --name <name> --stage <stage>",
+                "params": [
+                    field("Name", "Function name", True),
+                    field("Stage", "Stage"),
+                ],
+                "run": _cf_send(
+                    "GET",
+                    "/2020-05-31/function/{Name}",
+                    ("Name",),
+                    query=("Stage",),
+                    ok=(200,),
+                ),
+            },
+            {
+                "id": "publish-function",
+                "label": "Publish function",
+                "cli": "aws cloudfront publish-function --name <name> --if-match <etag>",
+                "params": [field("Name", "Function name", True)],
+                "run": _cf_publish_function,
+            },
+            {
+                "id": "list-tags",
+                "label": "List tags",
+                "cli": "aws cloudfront list-tags-for-resource --resource <arn>",
+                "params": [field("Resource", "Resource ARN", True)],
+                "run": _cf_send(
+                    "GET", "/2020-05-31/tagging", query=("Resource",), ok=(200,)
+                ),
+            },
+            {
+                "id": "tag-resource",
+                "label": "Tag resource",
+                "cli": "aws cloudfront tag-resource --resource <arn> --tags Key=…,Value=…",
+                "params": [
+                    field("Resource", "Resource ARN", True),
+                    field("Tags", "Tags", True, placeholder="key=value, key2=value2"),
+                ],
+                "run": _cf_send(
+                    "POST",
+                    "/2020-05-31/tagging",
+                    query=("Resource",),
+                    fixed_query=(("Operation", "Tag"),),
+                    build=_cf_tags_body,
+                    ok=(200, 204),
+                ),
+            },
+            {
+                "id": "untag-resource",
+                "label": "Untag resource",
+                "cli": "aws cloudfront untag-resource --resource <arn> --tag-keys key1,key2",
+                "destructive": True,
+                "params": [
+                    field("Resource", "Resource ARN", True),
+                    field("Keys", "Tag keys", True, placeholder="key1, key2"),
+                ],
+                "run": _cf_send(
+                    "POST",
+                    "/2020-05-31/tagging",
+                    query=("Resource",),
+                    fixed_query=(("Operation", "Untag"),),
+                    build=_cf_untag_body,
+                    ok=(200, 204),
+                ),
+            },
+        ],
+    },
 }
 
 

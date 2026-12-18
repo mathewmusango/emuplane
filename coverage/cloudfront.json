@@ -4,12 +4,19 @@
   "page": "site/docs/reference/cloudfront-coverage.md",
   "ledger": "CloudFront.md",
   "group": "Core",
-  "console_service": "",
+  "console_service": "cloudfront",
   "intro": [
     "Every CloudFront operation the emulator advertises, and what Emuplane does with",
-    "it. REST/XML under the `cloudfront` scope; an update or delete sends the `ETag`",
-    "the previous read answered as `If-Match`, and a stale one is refused. There is no",
-    "console action.",
+    "it. REST/XML under the `cloudfront` scope; an update or delete sends the `ETag` the",
+    "previous read answered as `If-Match`, and a stale one is refused. The console has its",
+    "own pages: Distributions, a distribution's General, Origins, Behaviors, Invalidations",
+    "and Tags tabs, Policies (origin request, response headers and cache, managed and",
+    "custom), Functions and Origin access controls. Every action is the same REST/XML call",
+    "a client uses: distributions can be enabled, disabled, commented and deleted here",
+    "(not created); invalidations, origin access controls, tags, policy create, edit and",
+    "delete and function publishes are written here; and functions are read here, with",
+    "function create, edit and delete wire-only (see limits).",
+    "",
     "Distribution tenants can only attach to a `tenant-only` distribution, so the",
     "suite keeps one of those beside the ordinary distribution; a VPC origin must name",
     "an EC2 instance or load balancer that exists, so the suite launches an instance",
@@ -207,5 +214,246 @@
     "TagResource": "tests/control/test_cloudfront_operations.py",
     "UntagResource": "tests/control/test_cloudfront_operations.py",
     "ListTagsForResource": "tests/control/test_cloudfront_operations.py"
-  }
+  },
+  "action_operations": {
+    "list-distributions": [
+      "ListDistributions"
+    ],
+    "get-distribution": [
+      "GetDistribution"
+    ],
+    "get-distribution-config": [
+      "GetDistributionConfig"
+    ],
+    "update-distribution": [
+      "UpdateDistribution"
+    ],
+    "delete-distribution": [
+      "DeleteDistribution"
+    ],
+    "list-invalidations": [
+      "ListInvalidations"
+    ],
+    "create-invalidation": [
+      "CreateInvalidation"
+    ],
+    "get-invalidation": [
+      "GetInvalidation"
+    ],
+    "list-origin-access-controls": [
+      "ListOriginAccessControls"
+    ],
+    "get-origin-access-control": [
+      "GetOriginAccessControl"
+    ],
+    "get-origin-access-control-config": [
+      "GetOriginAccessControlConfig"
+    ],
+    "create-origin-access-control": [
+      "CreateOriginAccessControl"
+    ],
+    "update-origin-access-control": [
+      "UpdateOriginAccessControl"
+    ],
+    "delete-origin-access-control": [
+      "DeleteOriginAccessControl"
+    ],
+    "list-origin-request-policies": [
+      "ListOriginRequestPolicies"
+    ],
+    "get-origin-request-policy": [
+      "GetOriginRequestPolicy"
+    ],
+    "get-origin-request-policy-config": [
+      "GetOriginRequestPolicyConfig"
+    ],
+    "list-response-headers-policies": [
+      "ListResponseHeadersPolicies"
+    ],
+    "get-response-headers-policy": [
+      "GetResponseHeadersPolicy"
+    ],
+    "get-response-headers-policy-config": [
+      "GetResponseHeadersPolicyConfig"
+    ],
+    "list-functions": [
+      "ListFunctions"
+    ],
+    "describe-function": [
+      "DescribeFunction"
+    ],
+    "get-function": [
+      "GetFunction"
+    ],
+    "publish-function": [
+      "PublishFunction"
+    ],
+    "list-tags": [
+      "ListTagsForResource"
+    ],
+    "tag-resource": [
+      "TagResource"
+    ],
+    "untag-resource": [
+      "UntagResource"
+    ],
+    "list-cache-policies": [
+      "ListCachePolicies"
+    ],
+    "get-cache-policy": [
+      "GetCachePolicy"
+    ],
+    "get-cache-policy-config": [
+      "GetCachePolicyConfig"
+    ],
+    "create-cache-policy": [
+      "CreateCachePolicy"
+    ],
+    "update-cache-policy": [
+      "UpdateCachePolicy"
+    ],
+    "delete-cache-policy": [
+      "DeleteCachePolicy"
+    ],
+    "create-origin-request-policy": [
+      "CreateOriginRequestPolicy"
+    ],
+    "update-origin-request-policy": [
+      "UpdateOriginRequestPolicy"
+    ],
+    "delete-origin-request-policy": [
+      "DeleteOriginRequestPolicy"
+    ],
+    "create-response-headers-policy": [
+      "CreateResponseHeadersPolicy"
+    ],
+    "update-response-headers-policy": [
+      "UpdateResponseHeadersPolicy"
+    ],
+    "delete-response-headers-policy": [
+      "DeleteResponseHeadersPolicy"
+    ]
+  },
+  "gui": {
+    "ListDistributions": "CloudFront page \u203a Distributions",
+    "GetDistribution": "CloudFront page \u203a Distribution \u203a Summary",
+    "GetDistributionConfig": "CloudFront page \u203a Distribution \u203a General, Origins and Behaviors",
+    "UpdateDistribution": "CloudFront page \u203a Distribution \u203a Enable, Disable or Edit comment",
+    "DeleteDistribution": "CloudFront page \u203a Distributions \u203a Delete",
+    "ListInvalidations": "CloudFront page \u203a Distribution \u203a Invalidations",
+    "CreateInvalidation": "CloudFront page \u203a Distribution \u203a Invalidations \u203a Create invalidation",
+    "GetInvalidation": "CloudFront page \u203a Distribution \u203a Invalidations \u203a View details",
+    "ListOriginAccessControls": "CloudFront page \u203a Origin access",
+    "GetOriginAccessControl": "CloudFront page \u203a Origin access \u203a View details",
+    "GetOriginAccessControlConfig": "CloudFront page \u203a Origin access \u203a Edit",
+    "CreateOriginAccessControl": "CloudFront page \u203a Origin access \u203a Create access control",
+    "UpdateOriginAccessControl": "CloudFront page \u203a Origin access \u203a Edit",
+    "DeleteOriginAccessControl": "CloudFront page \u203a Origin access \u203a Delete",
+    "GetOriginRequestPolicy": "CloudFront page \u203a Policies \u203a Origin request \u203a View details",
+    "GetOriginRequestPolicyConfig": "CloudFront page \u203a Policies \u203a Origin request \u203a View details",
+    "GetResponseHeadersPolicy": "CloudFront page \u203a Policies \u203a Response headers \u203a View details",
+    "GetResponseHeadersPolicyConfig": "CloudFront page \u203a Policies \u203a Response headers \u203a View details",
+    "ListFunctions": "CloudFront page \u203a Functions",
+    "DescribeFunction": "CloudFront page \u203a Function details",
+    "GetFunction": "CloudFront page \u203a Function details \u203a Function code",
+    "PublishFunction": "CloudFront page \u203a Functions \u203a Publish",
+    "ListTagsForResource": "CloudFront page \u203a Distribution \u203a Tags",
+    "TagResource": "CloudFront page \u203a Distribution \u203a Tags \u203a Manage tags",
+    "UntagResource": "CloudFront page \u203a Distribution \u203a Tags \u203a Manage tags",
+    "CreateOriginRequestPolicy": "CloudFront page \u203a Policies \u203a Origin request \u203a Create policy",
+    "UpdateOriginRequestPolicy": "CloudFront page \u203a Policies \u203a Origin request \u203a Edit",
+    "DeleteOriginRequestPolicy": "CloudFront page \u203a Policies \u203a Origin request \u203a Delete",
+    "CreateResponseHeadersPolicy": "CloudFront page \u203a Policies \u203a Response headers \u203a Create policy",
+    "UpdateResponseHeadersPolicy": "CloudFront page \u203a Policies \u203a Response headers \u203a Edit",
+    "DeleteResponseHeadersPolicy": "CloudFront page \u203a Policies \u203a Response headers \u203a Delete",
+    "GetCachePolicy": "CloudFront page \u203a Policies \u203a Cache \u203a View details",
+    "GetCachePolicyConfig": "CloudFront page \u203a Policies \u203a Cache \u203a View details",
+    "CreateCachePolicy": "CloudFront page \u203a Policies \u203a Cache \u203a Create policy",
+    "UpdateCachePolicy": "CloudFront page \u203a Policies \u203a Cache \u203a Edit",
+    "DeleteCachePolicy": "CloudFront page \u203a Policies \u203a Cache \u203a Delete"
+  },
+  "not_console": {
+    "CreateDistribution": "not a console action yet (a full distribution is created through the API; see limits)",
+    "AssociateDistributionWebACL": "not a console action yet (WAF association is wire-only)",
+    "DisassociateDistributionWebACL": "not a console action yet (WAF association is wire-only)",
+    "CreateMonitoringSubscription": "not a console action yet (real-time metrics subscriptions are wire-only)",
+    "GetMonitoringSubscription": "not a console action yet (real-time metrics subscriptions are wire-only)",
+    "DeleteMonitoringSubscription": "not a console action yet (real-time metrics subscriptions are wire-only)",
+    "CreateFunction": "not a console action in this slice (create, edit and delete a function over the API)",
+    "UpdateFunction": "not a console action in this slice (create, edit and delete a function over the API)",
+    "DeleteFunction": "not a console action in this slice (create, edit and delete a function over the API)",
+    "CreateKeyValueStore": "not a console action (the key value store data plane has its own coverage page; management is wire-only)",
+    "DescribeKeyValueStore": "not a console action (the key value store data plane has its own coverage page; management is wire-only)",
+    "ListKeyValueStores": "not a console action (the key value store data plane has its own coverage page; management is wire-only)",
+    "UpdateKeyValueStore": "not a console action (the key value store data plane has its own coverage page; management is wire-only)",
+    "DeleteKeyValueStore": "not a console action (the key value store data plane has its own coverage page; management is wire-only)",
+    "ListDistributionsByCachePolicyId": "not a console action yet (the list-distributions-by-policy call is wire-only)",
+    "ListDistributionsByOriginRequestPolicyId": "not a console action yet (the list-distributions-by-policy call is wire-only)",
+    "ListDistributionsByResponseHeadersPolicyId": "not a console action yet (the list-distributions-by-policy call is wire-only)",
+    "CreatePublicKey": "not a console action yet (public keys and key groups are wire-only)",
+    "GetPublicKey": "not a console action yet (public keys and key groups are wire-only)",
+    "GetPublicKeyConfig": "not a console action yet (public keys and key groups are wire-only)",
+    "UpdatePublicKey": "not a console action yet (public keys and key groups are wire-only)",
+    "DeletePublicKey": "not a console action yet (public keys and key groups are wire-only)",
+    "ListPublicKeys": "not a console action yet (public keys and key groups are wire-only)",
+    "CreateKeyGroup": "not a console action yet (public keys and key groups are wire-only)",
+    "GetKeyGroup": "not a console action yet (public keys and key groups are wire-only)",
+    "GetKeyGroupConfig": "not a console action yet (public keys and key groups are wire-only)",
+    "UpdateKeyGroup": "not a console action yet (public keys and key groups are wire-only)",
+    "DeleteKeyGroup": "not a console action yet (public keys and key groups are wire-only)",
+    "ListKeyGroups": "not a console action yet (public keys and key groups are wire-only)",
+    "CreateVpcOrigin": "not a console action yet (VPC origins are wire-only)",
+    "GetVpcOrigin": "not a console action yet (VPC origins are wire-only)",
+    "UpdateVpcOrigin": "not a console action yet (VPC origins are wire-only)",
+    "DeleteVpcOrigin": "not a console action yet (VPC origins are wire-only)",
+    "ListVpcOrigins": "not a console action yet (VPC origins are wire-only)",
+    "CreateConnectionGroup": "not a console action yet (SaaS Manager multi-tenant distributions are wire-only)",
+    "GetConnectionGroup": "not a console action yet (SaaS Manager multi-tenant distributions are wire-only)",
+    "GetConnectionGroupByRoutingEndpoint": "not a console action yet (SaaS Manager multi-tenant distributions are wire-only)",
+    "UpdateConnectionGroup": "not a console action yet (SaaS Manager multi-tenant distributions are wire-only)",
+    "DeleteConnectionGroup": "not a console action yet (SaaS Manager multi-tenant distributions are wire-only)",
+    "ListConnectionGroups": "not a console action yet (SaaS Manager multi-tenant distributions are wire-only)",
+    "CreateDistributionTenant": "not a console action yet (SaaS Manager multi-tenant distributions are wire-only)",
+    "GetDistributionTenant": "not a console action yet (SaaS Manager multi-tenant distributions are wire-only)",
+    "GetDistributionTenantByDomain": "not a console action yet (SaaS Manager multi-tenant distributions are wire-only)",
+    "UpdateDistributionTenant": "not a console action yet (SaaS Manager multi-tenant distributions are wire-only)",
+    "DeleteDistributionTenant": "not a console action yet (SaaS Manager multi-tenant distributions are wire-only)",
+    "ListDistributionTenants": "not a console action yet (SaaS Manager multi-tenant distributions are wire-only)",
+    "ListDistributionTenantsByCustomization": "not a console action yet (SaaS Manager multi-tenant distributions are wire-only)",
+    "AssociateDistributionTenantWebACL": "not a console action yet (SaaS Manager multi-tenant distributions are wire-only)",
+    "DisassociateDistributionTenantWebACL": "not a console action yet (SaaS Manager multi-tenant distributions are wire-only)",
+    "CreateInvalidationForDistributionTenant": "not a console action yet (SaaS Manager multi-tenant distributions are wire-only)",
+    "GetInvalidationForDistributionTenant": "not a console action yet (SaaS Manager multi-tenant distributions are wire-only)",
+    "ListInvalidationsForDistributionTenant": "not a console action yet (SaaS Manager multi-tenant distributions are wire-only)",
+    "VerifyDnsConfiguration": "not a console action yet (SaaS Manager multi-tenant distributions are wire-only)",
+    "GetManagedCertificateDetails": "not a console action yet (SaaS Manager multi-tenant distributions are wire-only)",
+    "ListDomainConflicts": "not a console action yet (SaaS Manager multi-tenant distributions are wire-only)",
+    "UpdateDomainAssociation": "not a console action yet (SaaS Manager multi-tenant distributions are wire-only)",
+    "ListDistributionsByConnectionMode": "not a console action yet (SaaS Manager multi-tenant distributions are wire-only)"
+  },
+  "extra_actions": [
+    "list-origin-request-policies",
+    "list-response-headers-policies",
+    "list-cache-policies"
+  ],
+  "extra_operations": [
+    {
+      "name": "ListOriginRequestPolicies",
+      "action": "list-origin-request-policies",
+      "gui": "CloudFront page \u203a Policies \u203a Origin request",
+      "test": "tests/control/test_cloudfront_console.py"
+    },
+    {
+      "name": "ListResponseHeadersPolicies",
+      "action": "list-response-headers-policies",
+      "gui": "CloudFront page \u203a Policies \u203a Response headers",
+      "test": "tests/control/test_cloudfront_console.py"
+    },
+    {
+      "name": "ListCachePolicies",
+      "action": "list-cache-policies",
+      "gui": "CloudFront page \u203a Policies \u203a Cache",
+      "test": "tests/control/test_cloudfront_console.py"
+    }
+  ]
 }
