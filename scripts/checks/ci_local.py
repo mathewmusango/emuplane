@@ -200,6 +200,13 @@ JOBS: tuple[Job, ...] = (
         paths=("charts/**", "scripts/release/chart_docs.py", "scripts/release/chart_schema.py"),
     ),
     Job(
+        name="kubeconform",
+        workflow=".github/workflows/kubeconform.yml",
+        commands=((PY, "scripts/checks/kubeconform.py"),),
+        needs=("helm", "kubeconform"),
+        paths=("charts/**", "install/kubernetes/**", "scripts/checks/kubeconform.py"),
+    ),
+    Job(
         name="docs",
         workflow=".github/workflows/docs.yml",
         commands=((PY, "../scripts/release/docs_tags.py", "--check"), ("npm", "run", "build")),
