@@ -4,11 +4,20 @@
   "page": "site/docs/reference/acm-coverage.md",
   "ledger": "ACM.md",
   "group": "Core",
-  "console_service": "",
+  "console_service": "acm",
   "intro": [
     "Every ACM operation the emulator advertises, and what Emuplane does with it.",
-    "There is no console action: certificates are requested, imported and tagged over",
-    "the wire, and every advertised operation is exercised by the API tests."
+    "The console has its own ACM pages: the certificate list (status, type, key",
+    "algorithm and expiry), a certificate's details, domains and validation records,",
+    "tags and PEM body, the Request certificate and Import certificate forms, and the",
+    "renew, resend validation email, update options, tag and delete actions. Every",
+    "advertised operation is a console action and is tested from the console path and",
+    "over the signed wire.",
+    "",
+    "MiniStack issues a synthetic PEM for RequestCertificate and marks every domain",
+    "validated on DNS immediately; it parses no private key on import, RenewCertificate",
+    "is a no-op that keeps the certificate ISSUED, and ResendValidationEmail records the",
+    "request without sending mail."
   ],
   "covered": {
     "RequestCertificate": "tests/control/test_acm_operations.py",
@@ -24,18 +33,56 @@
     "RenewCertificate": "tests/control/test_acm_operations.py",
     "ResendValidationEmail": "tests/control/test_acm_operations.py"
   },
-  "not_console": {
-    "RequestCertificate": "not a console action (certificates are requested and managed from a client)",
-    "DescribeCertificate": "not a console action (certificates are requested and managed from a client)",
-    "ListCertificates": "not a console action (certificates are requested and managed from a client)",
-    "DeleteCertificate": "not a console action (certificates are requested and managed from a client)",
-    "GetCertificate": "not a console action (certificates are requested and managed from a client)",
-    "ImportCertificate": "not a console action (certificates are requested and managed from a client)",
-    "AddTagsToCertificate": "not a console action (certificates are requested and managed from a client)",
-    "RemoveTagsFromCertificate": "not a console action (certificates are requested and managed from a client)",
-    "ListTagsForCertificate": "not a console action (certificates are requested and managed from a client)",
-    "UpdateCertificateOptions": "not a console action (certificates are requested and managed from a client)",
-    "RenewCertificate": "not a console action (certificates are requested and managed from a client)",
-    "ResendValidationEmail": "not a console action (certificates are requested and managed from a client)"
+  "action_operations": {
+    "list-certificates": [
+      "ListCertificates"
+    ],
+    "describe-certificate": [
+      "DescribeCertificate"
+    ],
+    "get-certificate": [
+      "GetCertificate"
+    ],
+    "request-certificate": [
+      "RequestCertificate"
+    ],
+    "import-certificate": [
+      "ImportCertificate"
+    ],
+    "delete-certificate": [
+      "DeleteCertificate"
+    ],
+    "renew-certificate": [
+      "RenewCertificate"
+    ],
+    "update-certificate-options": [
+      "UpdateCertificateOptions"
+    ],
+    "resend-validation-email": [
+      "ResendValidationEmail"
+    ],
+    "add-tags-to-certificate": [
+      "AddTagsToCertificate"
+    ],
+    "remove-tags-from-certificate": [
+      "RemoveTagsFromCertificate"
+    ],
+    "list-tags-for-certificate": [
+      "ListTagsForCertificate"
+    ]
+  },
+  "gui": {
+    "ListCertificates": "ACM page › Certificates",
+    "DescribeCertificate": "ACM page › Certificate › Details",
+    "GetCertificate": "ACM page › Certificate › Certificate body",
+    "RequestCertificate": "ACM page › Certificates › Request certificate",
+    "ImportCertificate": "ACM page › Certificates › Import certificate",
+    "DeleteCertificate": "ACM page › Certificate › Delete certificate",
+    "RenewCertificate": "ACM page › Certificate › Renew certificate",
+    "UpdateCertificateOptions": "ACM page › Certificate › Update certificate options",
+    "ResendValidationEmail": "ACM page › Certificate › Resend validation email",
+    "AddTagsToCertificate": "ACM page › Certificate › Tags › Add tag",
+    "RemoveTagsFromCertificate": "ACM page › Certificate › Tags › Remove",
+    "ListTagsForCertificate": "ACM page › Certificate › Tags"
   }
 }

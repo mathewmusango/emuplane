@@ -20,7 +20,7 @@ The bar across the top stays fixed while the page scrolls below it, so the regio
 | Part | What it does |
 | --- | --- |
 | **Region menu** (top bar) | Sets the region every page acts in, and follows into the URL, so a page you can see is a page you can bookmark. |
-| **Navigation** | Services down the side, and only those with a page behind them: S3 and its sub-pages (including S3 Tables and S3 Files), IAM's, ECR's, DynamoDB's, Lambda's, CloudWatch Logs', CloudWatch Metrics', ElastiCache's, API Gateway's and Route 53's own console sections, and the resource list every other service opens. Every entry has an icon, so **Collapse navigation** turns the sidebar into an icon rail that keeps every service one click away; the collapsed state follows you between pages. A name with nothing behind it is not offered. |
+| **Navigation** | Services down the side, and only those with a page behind them: S3 and its sub-pages (including S3 Tables and S3 Files), IAM's, ECR's, DynamoDB's, Lambda's, CloudWatch Logs', CloudWatch Metrics', ElastiCache's, ACM's, CloudFront's, API Gateway's and Route 53's own console sections, and the resource list every other service opens. Every entry has an icon, so **Collapse navigation** turns the sidebar into an icon rail that keeps every service one click away; the collapsed state follows you between pages. A name with nothing behind it is not offered. |
 | **Account menu** | The signed-in account's ID, name, colour and alias, **Icon size** (Small, Medium, Large) for the console's service icons, the **Service documentation** switch, links to Account, Organization (the About page) and Security credentials, multi-session switching, and Sign out. |
 | **Footer** (bottom bar) | A persistent bar pinned below the scrolling content area, carrying the **Request inspector** entry (`/console/traffic`) and the running version. |
 
@@ -52,7 +52,7 @@ That leaves nineteen entries. Each opens a **resource list** the console reads �
 buckets, instances, queues, functions, users, repositories, log groups, and so on,
 one *kind* per row. Actions belong to the services that have been built for: S3 and its
 children S3 Tables and S3 Files, IAM, ECR, DynamoDB, Lambda, CloudWatch Logs,
-CloudWatch Metrics, ElastiCache, CloudFront, API Gateway and Route 53 carry their own, and every other page stays
+CloudWatch Metrics, ElastiCache, ACM, CloudFront, API Gateway and Route 53 carry their own, and every other page stays
 read-only until its own actions land. S3 Tables and S3 Files open their own S3 pages
 (Table Buckets and File Systems). A function opens on its configuration, versions, aliases,
 triggers, tags and a test event; a log group opens on its streams and a bounded
@@ -128,7 +128,7 @@ in the list.
 
 ## Built-out service pages
 
-Eleven services carry pages of their own, with actions and tabs; the rest of the menu opens the read-only resource list. One screenshot per service below.
+Thirteen services carry pages of their own, with actions and tabs; the rest of the menu opens the read-only resource list. One screenshot per service below.
 
 | Service | Guide | Coverage |
 | --- | --- | --- |
@@ -140,6 +140,7 @@ Eleven services carry pages of their own, with actions and tabs; the rest of the
 | **CloudWatch Logs** | — | [CloudWatch Logs](../reference/logs-coverage.md) |
 | **CloudWatch Metrics** | — | [CloudWatch Metrics](../reference/cloudwatch-metrics-coverage.md) |
 | **ElastiCache** | — | [ElastiCache](../reference/elasticache-coverage.md) |
+| **ACM** | — | [ACM](../reference/acm-coverage.md) |
 | **CloudFront** | — | [CloudFront](../reference/cloudfront-coverage.md) |
 | **API Gateway** | — | [API Gateway v1](../reference/apigateway-v1-coverage.md) · [API Gateway v2](../reference/apigateway-v2-coverage.md) |
 | **Route 53** | [Route 53 and custom domains](../guides/route53.md) | [Route 53](../reference/route53-coverage.md) |
@@ -243,6 +244,14 @@ Caches, the Create cache wizard, replication groups, serverless caches, snapshot
   alt="ElastiCache Caches: the cache list with engine, node type, status and endpoint"
   caption="ElastiCache › Caches."
 />
+
+### ACM
+
+Certificates, their validation state and SANs, the PEM body, tags, and the Request
+certificate and Import certificate forms. A certificate's page carries Renew
+certificate, Resend validation email, Update certificate options and Delete
+certificate; the emulator issues synthetic PEMs and marks DNS validation successful
+at creation.
 
 ### CloudFront
 

@@ -97,6 +97,7 @@ const LONG_NAMES = {
   rds: 'Amazon RDS',
   iam: 'AWS IAM',
   kms: 'AWS KMS',
+  acm: 'AWS Certificate Manager',
 }
 
 export function serviceLongName(name) {

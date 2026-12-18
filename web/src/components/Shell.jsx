@@ -119,6 +119,7 @@ const NAV_ICONS = {
   '/cloudfront/origin-access': KeyRound,
   '/logs/home': ScrollText,
   '/logs/groups': ScrollText,
+  '/acm/home': FileBadge,
 }
 
 const navIcon = (href) => {
@@ -249,7 +250,7 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
   // On `/<service>/home` the sidebar is the service's own; S3 hangs more pages off that nav (create, bucket types, files tabs).
   const serviceHome = (() => {
     const parts = location.pathname.split('/').filter(Boolean)
-    if (['s3', 'iam', 'ecr', 'dynamodb', 'lambda', 'logs', 'monitoring', 'elasticache', 'apigateway', 'route53', 'cloudfront'].includes(parts[0])) return parts[0]
+    if (['s3', 'iam', 'ecr', 'dynamodb', 'lambda', 'logs', 'monitoring', 'elasticache', 'acm', 'apigateway', 'route53', 'cloudfront'].includes(parts[0])) return parts[0]
     return parts.length === 2 && (parts[1] === 'home' || parts[1] === 'create')
       ? parts[0]
       : ''
@@ -260,6 +261,7 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
     lambda: 'Functions',
     logs: 'Log groups',
     elasticache: 'Caches',
+    acm: 'Certificates',
     route53: 'Hosted zones',
   }[serviceHome] || 'Resources'
   const serviceBase =
@@ -457,6 +459,15 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
         { type: 'link', text: 'Imports from S3', href: '/dynamodb/imports' },
         { type: 'link', text: 'Integrations', href: '/dynamodb/integrations' },
         { type: 'link', text: 'Settings', href: '/dynamodb/settings' },
+        { type: 'divider' },
+        { type: 'link', text: 'All services', href: '/services' },
+        { type: 'divider' },
+        ...accountItems(),
+      ]
+    }
+    if (serviceHome === 'acm') {
+      return [
+        { type: 'link', text: 'Certificates', href: '/acm/home' },
         { type: 'divider' },
         { type: 'link', text: 'All services', href: '/services' },
         { type: 'divider' },

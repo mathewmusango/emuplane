@@ -7,6 +7,7 @@ import { serviceLabel } from './serviceLabels'
 // The coverage page a service's operations are counted on; the rest land on the map itself.
 const COVERAGE = {
   account: 'account-coverage',
+  acm: 'acm-coverage',
   apigateway: 'apigateway-v2-coverage',
   dynamodb: 'dynamodb-coverage',
   ec2: 'ec2-coverage',
@@ -46,6 +47,7 @@ const EXTRA_LABEL = {
 
 // The console guide is one page per area; ECR has its own section there.
 const ANCHOR = {
+  acm: '#acm',
   apigateway: '#api-gateway',
   ecr: '#ecr',
   elasticache: '#elasticache',
