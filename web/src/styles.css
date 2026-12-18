@@ -386,6 +386,32 @@ pre,
   white-space: nowrap;
 }
 
+.cloudshell-terminal {
+  min-height: 320px;
+  height: 58vh;
+  overflow: auto;
+  padding: 0.75rem 0.9rem;
+  border-radius: 8px;
+  background: #0d1117;
+  color: #e6edf3;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  cursor: text;
+}
+
+.cloudshell-terminal:focus-visible {
+  outline: 2px solid var(--emu-accent-text, #0972d3);
+  outline-offset: 2px;
+}
+
+.cloudshell-terminal__output {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+}
+
 .console-layout {
   min-width: 0;
 }

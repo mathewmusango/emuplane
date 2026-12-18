@@ -171,7 +171,7 @@ REGION_CHOICES = [
 # The React console, built by `npm run build` in `web/` and mounted here; the server-rendered pages stay at /classic.
 STATIC_DIR = os.environ.get("MC_STATIC_DIR", "/app/static")
 PUBLIC_DIR = os.environ.get("MC_PUBLIC_DIR", "/app/public")
-SPA_ROUTES = {"/", "/resources", "/traffic", "/services/catalogue",
+SPA_ROUTES = {"/", "/resources", "/traffic", "/shell", "/services/catalogue",
               "/Account", "/credentials", "/settings", "/about"}
 # Public login pages: `POST /api/auth/login` mints the session, so this route is the login page.
 PUBLIC_SPA_ROUTES = {"/login", "/signin"}

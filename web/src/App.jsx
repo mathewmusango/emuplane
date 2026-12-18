@@ -67,6 +67,7 @@ import Account from './pages/Account'
 import SecurityCredentials from './pages/SecurityCredentials'
 import About from './pages/About'
 import Traffic from './pages/Traffic'
+import CloudShell from './pages/CloudShell'
 import SignIn from './pages/SignIn'
 import {
   CloudFrontDistribution,
@@ -195,6 +196,7 @@ export default function App() {
         <Route path="/settings" element={<Navigate to="/Account" replace />} />
         <Route path="/about" element={<About />} />
         <Route path="/traffic" element={<Traffic />} />
+        <Route path="/shell" element={<CloudShell />} />
         {/* The sign-in screens are the login page: the route works without a session, and POST /api/auth/login mints the cookie. */}
         <Route path="/login" element={<SignIn />} />
         <Route path="/signin" element={<SignIn />} />

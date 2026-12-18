@@ -12,6 +12,7 @@ import console
 import ecr_sizes
 import mail
 import s3extra
+import shell
 import totp
 
 def _generate_password() -> str:
@@ -203,6 +204,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
     def _logout(self) -> None:
         token = self._session_token()
         if token:
+            shell.end_token(token)
             with SESSIONS_LOCK:
                 SESSIONS.pop(session_key(token), None)
                 save_sessions()
@@ -2435,6 +2437,60 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
             },
         )
 
+    def _shell_request(self):
+        payload = self._body()
+        info = self._caller()
+        account = str(payload.get("account") or info.get("account") or "").strip()
+        region = str(payload.get("region") or DEFAULT_REGION).strip()
+        owner = shell.owner_key(self._session_token(), account)
+        return payload, info, account, region, owner
+
+    def _shell_start(self) -> None:
+        payload, info, account, region, owner = self._shell_request()
+        target = ACCOUNTS.by_ref(account)
+        if target is None:
+            return self._json(404, {"error": "unknown account"})
+        if not self._can_touch(info, target["account_id"]):
+            return self._json(
+                403, {"error": "this account is not signed in to that tenancy"}
+            )
+        if region not in ACCOUNTS.regions_of(target):
+            return self._json(
+                403, {"error": f"region {region} is not enabled for this account"}
+            )
+        try:
+            answer = shell.start(
+                target["account_id"], region, owner, info.get("user") or ""
+            )
+        except shell.ShellError as exc:
+            return self._json(409, {"error": str(exc)})
+        return self._json(200, answer)
+
+    def _shell_io(self) -> None:
+        payload, _info, _account, _region, owner = self._shell_request()
+        try:
+            answer = shell.io(
+                str(payload.get("id") or ""),
+                owner,
+                str(payload.get("input") or ""),
+            )
+        except shell.ShellError as exc:
+            return self._json(
+                404,
+                {
+                    "error": str(exc),
+                    "output": "",
+                    "alive": False,
+                    "exit": None,
+                },
+            )
+        return self._json(200, answer)
+
+    def _shell_stop(self) -> None:
+        payload, _info, _account, _region, owner = self._shell_request()
+        stopped = shell.stop(str(payload.get("id") or ""), owner)
+        return self._json(200 if stopped else 404, {"ok": stopped})
+
     def _route_post(self):
         path = without_console_prefix(urlsplit(self.path).path)
         if path == "/signup":
@@ -2473,6 +2529,12 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
             return self._update_me()
         if not self._require_admin():
             return
+        if path == "/api/shell":
+            return self._shell_start()
+        if path == "/api/shell/io":
+            return self._shell_io()
+        if path == "/api/shell/stop":
+            return self._shell_stop()
         if path == "/api/account":
             return self._account_update()
         if path == "/api/account/close":

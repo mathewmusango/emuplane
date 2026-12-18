@@ -22,7 +22,7 @@ The bar across the top stays fixed while the page scrolls below it, so the regio
 | **Region menu** (top bar) | Sets the region every page acts in, and follows into the URL, so a page you can see is a page you can bookmark. |
 | **Navigation** | Services down the side, and only those with a page behind them: S3 and its sub-pages (including S3 Tables and S3 Files), IAM's, ECR's, DynamoDB's, Lambda's, CloudWatch Logs', CloudWatch Metrics', ElastiCache's, ACM's, CloudFront's, API Gateway's and Route 53's own console sections, and the resource list every other service opens. Every entry has an icon, so **Collapse navigation** turns the sidebar into an icon rail that keeps every service one click away; the collapsed state follows you between pages. A name with nothing behind it is not offered. |
 | **Account menu** | The signed-in account's ID, name, colour and alias, **Icon size** (Small, Medium, Large) for the console's service icons, the **Service documentation** switch, links to Account, Organization (the About page) and Security credentials, multi-session switching, and Sign out. |
-| **Footer** (bottom bar) | A persistent bar pinned below the scrolling content area, carrying the **Request inspector** entry (`/console/traffic`) and the running version. |
+| **Footer** (bottom bar) | A persistent bar pinned below the scrolling content area, carrying the **Request inspector** (`/console/traffic`) and **CloudShell** (`/console/shell`) entries and the running version. |
 
 **Service documentation** is a preference, not a page feature. The panel at the top of a service's pages points at that service's guide and coverage page; its own dismiss hides it for that service only. The account menu's **Service documentation** switch turns every guide off and on at once, and **All services** and the **Service catalogue** carry the same switch in their header. A guide dismissed on its own page stays dismissed when the global switch is turned back on.
 
@@ -125,6 +125,24 @@ The last 500 requests are held in memory. A signed-in session reads its own
 account's traffic; the deployment's bearer token is the one caller that reads every
 account. The emulator's own internal calls never pass the gateway, so they are not
 in the list.
+
+## CloudShell
+
+`/console/shell` (the footer's **CloudShell**) opens a terminal in the console pod signed
+as the current account and region. It mints a one-hour STS session with
+`GetSessionToken` through the gateway, so the shell's AWS CLI calls go through the same
+gateway, honour the account's policies and appear in the Request inspector. The
+credentials live only in the shell process's environment; the browser never receives
+them and the session ends on sign-out, expiry or **End session**.
+
+## CloudShell
+
+`/console/shell` (the footer's **CloudShell**) opens a terminal in the console pod signed
+as the current account and region. It mints a one-hour STS session with
+`GetSessionToken` through the gateway, so the shell's AWS CLI calls go through the same
+gateway, honour the account's policies and appear in the Request inspector. The
+credentials live only in the shell process's environment; the browser never receives
+them and the session ends on sign-out, expiry or **End session**.
 
 ## Built-out service pages
 
