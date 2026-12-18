@@ -237,6 +237,7 @@ pre,
 .services-group__list a:focus-visible,
 .services-menu__item:focus-visible,
 .services-menu__link:focus-visible,
+.console-footer__entry:focus-visible,
 .signin__theme:focus-visible,
 .signin__textlink:focus-visible {
   outline: 2px solid var(--emu-accent-text);
@@ -323,12 +324,66 @@ pre,
   }
 }
 
-/* The console bar is fixed, so the layout is pushed down by exactly its height. AppLayout measures
-   the same element through headerSelector, so sticky panels, drawers and the breadcrumb offset stop
-   at the bar rather than sliding underneath it. */
+/* The shell is the viewport: the fixed bar and footer are its chrome, and the layout between them
+   scrolls inside AppLayout. AppLayout measures both bars through their selectors, so sticky panels,
+   drawers and the breadcrumb offset stop at the chrome rather than sliding underneath it. */
+.console-shell {
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
 .console-offset {
   padding-block-start: var(--topbar-h, 3.5rem);
   max-width: 100%;
+}
+
+.console-footer {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  height: var(--console-footer-h, 2.25rem);
+  padding-inline: 0.9rem;
+  box-sizing: border-box;
+  background: var(--emu-surface);
+  border-block-start: 1px solid var(--emu-border);
+  color: var(--emu-ink-soft);
+  font-size: 0.8125rem;
+}
+
+.console-footer__entries {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  min-width: 0;
+}
+
+.console-footer__entry {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--emu-ink-soft);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.console-footer__entry:hover {
+  color: var(--emu-ink);
+}
+
+.console-footer__entry svg {
+  width: calc(16px * var(--emu-icon-scale, 1.12));
+  height: calc(16px * var(--emu-icon-scale, 1.12));
+  flex: 0 0 auto;
+}
+
+.console-footer__meta {
+  white-space: nowrap;
 }
 
 .console-layout {

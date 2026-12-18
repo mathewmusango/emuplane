@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   Activity,
   Archive,
@@ -562,7 +562,7 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
   ]
 
   return (
-    <>
+    <div className="console-shell">
       <TopBar
         me={me}
         account={account}
@@ -601,6 +601,7 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
       <AppLayout
         className={`console-layout${navCollapsed ? ' console-layout--collapsed' : ''}`}
         headerSelector="#topbar"
+        footerSelector="#console-footer"
         contentType="table"
         disableBodyScroll
         navigationOpen
@@ -650,7 +651,21 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
         toolsHide
       />
       </div>
-    </>
+
+      <footer id="console-footer" className="console-footer" aria-label="Console footer">
+        <div className="console-footer__entries">
+          <Link
+            to="/traffic"
+            className="console-footer__entry"
+            aria-label="Request inspector"
+          >
+            <Activity size={16} strokeWidth={1.8} aria-hidden="true" />
+            <span>Request inspector</span>
+          </Link>
+        </div>
+        <div className="console-footer__meta">Emuplane {meta?.version || 'dev'}</div>
+      </footer>
+    </div>
   )
 }
 

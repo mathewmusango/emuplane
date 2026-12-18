@@ -2,7 +2,7 @@
 
 import { beforeEach, describe, expect, it } from 'vitest'
 import userEvent from '@testing-library/user-event'
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import App from '../../web/src/App'
 import Traffic from '../../web/src/pages/Traffic'
 import { RESPONSES, installFetch, renderAt } from './fixtures'
@@ -114,10 +114,12 @@ describe('traffic page', () => {
     }
   })
 
-  it('is reachable at its URL, and is not offered in the navigation', async () => {
-    // The route stays (its own tests render `/traffic`); only the sidebar entry is gone.
+  it('is reachable from the footer, and is not offered in the navigation', async () => {
+    // The route stays (its own tests render `/traffic`); the sidebar does not carry it.
     renderAt(<App />)
     expect(await screen.findAllByText('All services')).toBeTruthy()
-    expect(screen.queryByRole('link', { name: 'Request inspector' })).toBeNull()
+    const nav = await screen.findByRole('navigation', { name: 'Console navigation' })
+    expect(within(nav).queryByRole('link', { name: 'Request inspector' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Request inspector' })).toBeTruthy()
   })
 })
