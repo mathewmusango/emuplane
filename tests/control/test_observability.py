@@ -27,10 +27,11 @@ def test_the_gateway_returns_a_request_id(gateway):
     assert UUID_RE.match(_header(headers, "x-amzn-requestid")), (status, headers)
 
 
-def test_the_gateway_keeps_a_safe_incoming_request_id(gateway):
-    wanted = "11111111-2222-4333-8444-555555555555"
-    _, headers, _ = s3(gateway, "GET", "/", headers={"x-amzn-requestid": wanted})
-    assert _header(headers, "x-amzn-requestid") == wanted
+def test_the_gateway_ignores_an_incoming_request_id(gateway):
+    incoming = "11111111-2222-4333-8444-555555555555"
+    _, headers, _ = s3(gateway, "GET", "/", headers={"x-amzn-requestid": incoming})
+    returned = _header(headers, "x-amzn-requestid")
+    assert returned != incoming and UUID_RE.match(returned)
 
 
 def test_the_gateway_replaces_an_unsafe_request_id(gateway):
@@ -53,21 +54,24 @@ def test_the_emulator_receives_the_request_id():
     ]
 
 
-def test_the_console_returns_and_keeps_a_request_id(console):
-    wanted = "22222222-3333-4444-8555-666666666666"
+def test_the_console_returns_a_fresh_request_id(console):
+    incoming = "22222222-3333-4444-8555-666666666666"
     connection = _connection(console)
     try:
-        connection.request("GET", "/health", headers={"x-amzn-requestid": wanted})
+        connection.request("GET", "/health", headers={"x-amzn-requestid": incoming})
         response = connection.getresponse()
         headers = dict(response.getheaders())
         response.read()
     finally:
         connection.close()
-    assert _header(headers, "x-amzn-requestid") == wanted
+    returned = _header(headers, "x-amzn-requestid")
+    assert returned != incoming and UUID_RE.match(returned)
 
 
-def test_request_id_from_headers_mints_when_unsafe():
-    assert observability.request_id_from_headers({"x-amzn-requestid": "bad value"}) != ""
+def test_request_id_from_headers_always_mints():
+    assert UUID_RE.match(
+        observability.request_id_from_headers({"x-amzn-requestid": "11111111-2222-4333-8444-555555555555"})
+    )
     assert UUID_RE.match(observability.request_id_from_headers({}))
 
 
