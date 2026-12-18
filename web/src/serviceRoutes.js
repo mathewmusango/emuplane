@@ -12,6 +12,7 @@ export const SERVICE_ROUTES = {
   account: '/Account',
   monitoring: '/monitoring/home',
   elasticache: '/elasticache/home',
+  acm: '/acm/home',
   apigateway: '/apigateway/home',
   route53: '/route53/home',
   cloudfront: '/cloudfront/home',

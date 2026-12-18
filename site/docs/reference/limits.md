@@ -74,7 +74,7 @@ emulator, and where each of those rules lives.
 
 - **A generic service page's resource table is read-only.** Dedicated action
   controls belong to a page built for the service (S3, IAM, ECR, DynamoDB, Lambda,
-  CloudWatch Logs, CloudWatch Metrics, ElastiCache, CloudFront, API Gateway and Route 53 today); the other
+  CloudWatch Logs, CloudWatch Metrics, ElastiCache, ACM, CloudFront, API Gateway and Route 53 today); the other
   services' catalogue entries are reachable through `/api/exec` only.
 
 - **The ECR page covers private repositories and their images.** Repositories,
@@ -440,6 +440,25 @@ emulator, and where each of those rules lives.
 - **A change reports the emulator's `PENDING` then `INSYNC`.** `GetChange` flips a
   change to `INSYNC` on the first read after submission, so the page's **Check
   status** button shows that transition rather than polling a background timer.
+
+## The ACM console
+
+- **Certificates are records with a synthetic PEM.** `RequestCertificate` answers a
+  placeholder certificate and marks every domain validation `SUCCESS` on DNS at
+  creation; nothing is issued by a CA, and ACME and Private CA are not modelled, so
+  the console offers neither.
+- **The list describes each certificate to show type and expiry.** `ListCertificates`
+  returns only the ARN, domain and status; the page calls `DescribeCertificate` per
+  row for type, key algorithm and `NotAfter`.
+- **ResendValidationEmail sends no mail and RenewCertificate is a no-op.** The
+  console records the resend request and keeps the certificate `ISSUED` on renew.
+- **An imported certificate is not re-keyed or renewed.** Import stores the PEM body,
+  chain and private key (never returned by `GetCertificate`); the emulator refuses
+  `UpdateCertificateOptions` on an imported certificate, so those controls are not
+  offered.
+- **`Export` cannot be changed after request.** `UpdateCertificateOptions` edits only
+  `CertificateTransparencyLoggingPreference`; the emulator refuses an `Export` change,
+  so the page offers only the logging preference.
 
 ## MFA delete
 

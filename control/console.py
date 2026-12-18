@@ -4187,6 +4187,161 @@ def _cf_update_policy(path_template, apply):
     return run
 
 
+# --- ACM console builders: JSON 1.1 under the CertificateManager target prefix. ---
+
+ACM_TARGET = "CertificateManager."
+
+
+def _acm_list(value):
+    """A list from one form field: a JSON array, or comma- or newline-separated names."""
+    if isinstance(value, (list, tuple)):
+        items = list(value)
+    else:
+        raw = str(value or "").strip()
+        if raw.startswith("["):
+            items = json.loads(raw)
+        else:
+            items = re.split(r"[,\n]", raw)
+    return [str(item).strip() for item in items if str(item).strip()]
+
+
+def _acm_pairs(value):
+    """Tag key/value pairs from `key=value` text, a JSON object or a list of tag objects."""
+    if isinstance(value, dict):
+        return [(str(key).strip(), str(val).strip()) for key, val in value.items()]
+    if isinstance(value, (list, tuple)):
+        pairs = []
+        for item in value:
+            if isinstance(item, dict):
+                key = item.get("Key", item.get("key", ""))
+                val = item.get("Value", item.get("value", ""))
+                pairs.append((str(key).strip(), str(val).strip()))
+            else:
+                key, _, val = str(item).partition("=")
+                pairs.append((key.strip(), val.strip()))
+        return [(key, val) for key, val in pairs if key]
+    raw = str(value or "").strip()
+    if raw.startswith(("{", "[")):
+        return _acm_pairs(json.loads(raw))
+    pairs = []
+    for part in re.split(r"[,\n]", raw):
+        key, sep, val = part.partition("=")
+        if sep and key.strip():
+            pairs.append((key.strip(), val.strip()))
+    return pairs
+
+
+def _acm_tags(value):
+    return [{"Key": key, "Value": val} for key, val in _acm_pairs(value)]
+
+
+def _acm_tag_keys(value):
+    keys = []
+    for item in _acm_list(value):
+        key = item.partition("=")[0].strip()
+        if key:
+            keys.append(key)
+    return keys
+
+
+def _acm_request_body(params):
+    body = {"DomainName": str(params["DomainName"]).strip()}
+    names = _acm_list(params.get("SubjectAlternativeNames"))
+    if names:
+        body["SubjectAlternativeNames"] = names
+    for name in ("ValidationMethod", "KeyAlgorithm"):
+        value = str(params.get(name) or "").strip().upper()
+        if value:
+            body[name] = value
+    options = {}
+    transparency = str(
+        params.get("CertificateTransparencyLoggingPreference") or ""
+    ).strip().upper()
+    if transparency:
+        options["CertificateTransparencyLoggingPreference"] = transparency
+    export = str(params.get("Export") or "").strip().upper()
+    if export:
+        options["Export"] = export
+    if options:
+        body["Options"] = options
+    tags = _acm_tags(params.get("Tags"))
+    if tags:
+        body["Tags"] = tags
+    return body
+
+
+def _acm_import_body(params):
+    body = {"Certificate": params["Certificate"], "PrivateKey": params["PrivateKey"]}
+    arn = str(params.get("CertificateArn") or "").strip()
+    if arn:
+        body["CertificateArn"] = arn
+    chain = str(params.get("CertificateChain") or "")
+    if chain.strip():
+        body["CertificateChain"] = chain
+    tags = _acm_tags(params.get("Tags"))
+    if tags:
+        body["Tags"] = tags
+    return body
+
+
+def _acm_options_body(params):
+    options = {}
+    transparency = str(
+        params.get("CertificateTransparencyLoggingPreference") or ""
+    ).strip().upper()
+    if transparency:
+        options["CertificateTransparencyLoggingPreference"] = transparency
+    if not options:
+        raise ValueError(
+            "CertificateTransparencyLoggingPreference is required"
+        )
+    return {"CertificateArn": params["CertificateArn"], "Options": options}
+
+
+def _acm_list_body(params):
+    body = {}
+    statuses = _acm_list(params.get("CertificateStatuses"))
+    if statuses:
+        body["CertificateStatuses"] = [status.upper() for status in statuses]
+    max_items = str(params.get("MaxItems") or "").strip()
+    if max_items:
+        body["MaxItems"] = int(max_items)
+    token = str(params.get("NextToken") or "").strip()
+    if token:
+        body["NextToken"] = token
+    return body
+
+
+def _acm_add_tags_body(params):
+    tags = _acm_tags(params.get("Tags"))
+    if not tags:
+        raise ValueError("at least one tag is required")
+    return {"CertificateArn": params["CertificateArn"], "Tags": tags}
+
+
+def _acm_remove_tags_body(params):
+    keys = _acm_tag_keys(params.get("TagKeys") or params.get("Tags"))
+    if not keys:
+        raise ValueError("at least one tag key is required")
+    return {
+        "CertificateArn": params["CertificateArn"],
+        "Tags": [{"Key": key} for key in keys],
+    }
+
+
+def _acm_resend_body(params):
+    return {
+        "CertificateArn": params["CertificateArn"],
+        "Domain": str(params["Domain"]).strip(),
+        "ValidationDomain": str(params["ValidationDomain"]).strip(),
+    }
+
+
+def _acm(action, build=None, names=()):
+    """One ACM JSON 1.1 call under the `CertificateManager` target prefix."""
+    return _json("acm", ACM_TARGET + action, names=names, build=build)
+
+
 CATALOGUE: dict[str, dict] = {
     "account": {
         "description": "The account the console is signed in to.",
@@ -4215,6 +4370,128 @@ CATALOGUE: dict[str, dict] = {
                 "cli": "aws account get-region-opt-status --region-name <region>",
                 "params": [field("RegionName", "Region", True)],
                 "run": _rest_json("account", "/getRegionOptStatus", names=("RegionName",)),
+            },
+        ],
+    },
+    "acm": {
+        "description": "TLS certificates: request or import, read validation state and SANs, and manage tags and options.",
+        "operations": [
+            {
+                "id": "list-certificates",
+                "label": "List certificates",
+                "cli": "aws acm list-certificates",
+                "params": [
+                    field("CertificateStatuses", "Certificate statuses", False, placeholder="ISSUED, PENDING_VALIDATION"),
+                    field("MaxItems", "Max items", False, kind="number"),
+                    field("NextToken", "Next token"),
+                ],
+                "run": _acm("ListCertificates", build=_acm_list_body),
+            },
+            {
+                "id": "describe-certificate",
+                "label": "Describe certificate",
+                "cli": "aws acm describe-certificate --certificate-arn <arn>",
+                "params": [field("CertificateArn", "Certificate ARN", True)],
+                "run": _acm("DescribeCertificate", names=("CertificateArn",)),
+            },
+            {
+                "id": "get-certificate",
+                "label": "Get certificate",
+                "cli": "aws acm get-certificate --certificate-arn <arn>",
+                "params": [field("CertificateArn", "Certificate ARN", True)],
+                "run": _acm("GetCertificate", names=("CertificateArn",)),
+            },
+            {
+                "id": "request-certificate",
+                "label": "Request certificate",
+                "cli": "aws acm request-certificate --domain-name <domain>",
+                "params": [
+                    field("DomainName", "Domain name", True, placeholder="www.example.com"),
+                    field("SubjectAlternativeNames", "Subject alternative names", False, placeholder="www.example.com, api.example.com"),
+                    field("ValidationMethod", "Validation method", False, default="DNS", placeholder="DNS or EMAIL"),
+                    field("KeyAlgorithm", "Key algorithm", False, default="RSA_2048", placeholder="RSA_2048, ECDSA_P256 or ECDSA_P384"),
+                    field("CertificateTransparencyLoggingPreference", "Certificate transparency logging", False, default="ENABLED", placeholder="ENABLED or DISABLED"),
+                    field("Export", "Allow export", False, default="DISABLED", placeholder="DISABLED or ENABLED"),
+                    field("Tags", "Tags", False, placeholder="team=platform, env=dev"),
+                ],
+                "run": _acm("RequestCertificate", build=_acm_request_body),
+            },
+            {
+                "id": "import-certificate",
+                "label": "Import certificate",
+                "cli": "aws acm import-certificate --certificate file://cert.pem --private-key file://key.pem",
+                "params": [
+                    field("CertificateArn", "Certificate ARN (optional)"),
+                    field("Certificate", "Certificate (PEM)", True, kind="textarea", placeholder="-----BEGIN CERTIFICATE-----\n…\n-----END CERTIFICATE-----"),
+                    field("CertificateChain", "Certificate chain (PEM)", False, kind="textarea"),
+                    field("PrivateKey", "Private key (PEM)", True, kind="textarea", placeholder="Paste the PEM private key matching the certificate"),
+                    field("Tags", "Tags", False, placeholder="team=platform, env=dev"),
+                ],
+                "run": _acm("ImportCertificate", build=_acm_import_body),
+            },
+            {
+                "id": "delete-certificate",
+                "label": "Delete certificate",
+                "cli": "aws acm delete-certificate --certificate-arn <arn>",
+                "destructive": True,
+                "params": [field("CertificateArn", "Certificate ARN", True)],
+                "run": _acm("DeleteCertificate", names=("CertificateArn",)),
+            },
+            {
+                "id": "renew-certificate",
+                "label": "Renew certificate",
+                "cli": "aws acm renew-certificate --certificate-arn <arn>",
+                "params": [field("CertificateArn", "Certificate ARN", True)],
+                "run": _acm("RenewCertificate", names=("CertificateArn",)),
+            },
+            {
+                "id": "update-certificate-options",
+                "label": "Update certificate options",
+                "cli": "aws acm update-certificate-options --certificate-arn <arn> --options CertificateTransparencyLoggingPreference=ENABLED",
+                "params": [
+                    field("CertificateArn", "Certificate ARN", True),
+                    field("CertificateTransparencyLoggingPreference", "Certificate transparency logging", True, default="ENABLED", placeholder="ENABLED or DISABLED"),
+                ],
+                "run": _acm("UpdateCertificateOptions", build=_acm_options_body),
+            },
+            {
+                "id": "resend-validation-email",
+                "label": "Resend validation email",
+                "cli": "aws acm resend-validation-email --certificate-arn <arn> --domain <domain> --validation-domain <domain>",
+                "params": [
+                    field("CertificateArn", "Certificate ARN", True),
+                    field("Domain", "Domain", True),
+                    field("ValidationDomain", "Validation domain", True),
+                ],
+                "run": _acm("ResendValidationEmail", build=_acm_resend_body),
+            },
+            {
+                "id": "add-tags-to-certificate",
+                "label": "Add tags",
+                "cli": "aws acm add-tags-to-certificate --certificate-arn <arn> --tags Key=…,Value=…",
+                "params": [
+                    field("CertificateArn", "Certificate ARN", True),
+                    field("Tags", "Tags", True, placeholder="team=platform, env=dev"),
+                ],
+                "run": _acm("AddTagsToCertificate", build=_acm_add_tags_body),
+            },
+            {
+                "id": "remove-tags-from-certificate",
+                "label": "Remove tags",
+                "cli": "aws acm remove-tags-from-certificate --certificate-arn <arn> --tags Key=…",
+                "destructive": True,
+                "params": [
+                    field("CertificateArn", "Certificate ARN", True),
+                    field("TagKeys", "Tag keys", True, placeholder="team, env"),
+                ],
+                "run": _acm("RemoveTagsFromCertificate", build=_acm_remove_tags_body),
+            },
+            {
+                "id": "list-tags-for-certificate",
+                "label": "List tags",
+                "cli": "aws acm list-tags-for-certificate --certificate-arn <arn>",
+                "params": [field("CertificateArn", "Certificate ARN", True)],
+                "run": _acm("ListTagsForCertificate", names=("CertificateArn",)),
             },
         ],
     },

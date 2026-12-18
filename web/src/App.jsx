@@ -56,6 +56,12 @@ import {
   ElastiCacheUserGroups,
   ElastiCacheUsers,
 } from './pages/ElastiCache'
+import {
+  ACMCertificateDetail,
+  ACMCertificates,
+  ACMImportCertificate,
+  ACMRequestCertificate,
+} from './pages/ACM'
 import { APIGatewayApis, APIGatewayApi } from './pages/APIGateway'
 import Account from './pages/Account'
 import SecurityCredentials from './pages/SecurityCredentials'
@@ -142,6 +148,11 @@ export default function App() {
         <Route path="/elasticache/users" element={<ElastiCacheUsers />} />
         <Route path="/elasticache/user-groups" element={<ElastiCacheUserGroups />} />
         <Route path="/elasticache/events" element={<ElastiCacheEvents />} />
+        {/* ACM: the certificate list, the request and import forms, and one certificate's tabs. */}
+        <Route path="/acm/home" element={<ACMCertificates />} />
+        <Route path="/acm/request" element={<ACMRequestCertificate />} />
+        <Route path="/acm/import" element={<ACMImportCertificate />} />
+        <Route path="/acm/certificates/:arn" element={<ACMCertificateDetail />} />
         {/* API Gateway: APIs (HTTP, WebSocket and REST), and one API's routes, integrations, stages and deployments. */}
         <Route path="/apigateway/home" element={<APIGatewayApis />} />
         <Route path="/apigateway/apis/:id" element={<APIGatewayApi />} />

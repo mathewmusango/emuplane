@@ -3,7 +3,7 @@
   "source": "https://github.com/ministackorg/ministack#supported-services",
   "services": [
     {"name": "Account", "group": "Infrastructure", "api": "account", "catalogue": true, "browse": false, "icon": "account", "tests": null, "coverage": "reference/account-coverage", "gui": "complete", "cli": "complete"},
-    {"name": "ACM", "group": "Extended", "api": null, "catalogue": false, "browse": false, "icon": "acm", "tests": "tests/control/test_acm_operations.py", "coverage": "reference/acm-coverage", "gui": "complete", "cli": "complete"},
+    {"name": "ACM", "group": "Extended", "api": "acm", "catalogue": true, "browse": false, "icon": "acm", "tests": "tests/control/test_acm_operations.py", "coverage": "reference/acm-coverage", "gui": "complete", "cli": "complete"},
     {"name": "Amazon Location (trackers)", "group": "Extended", "api": null, "catalogue": false, "browse": false, "icon": "location", "tests": "tests/control/test_location_operations.py", "coverage": "reference/location-coverage", "gui": "none", "cli": "none"},
     {"name": "AmazonMQ", "group": "Extended", "api": null, "catalogue": false, "browse": false, "icon": "mq", "tests": "tests/control/test_mq_operations.py", "coverage": "reference/amazonmq-coverage", "gui": "none", "cli": "none"},
     {"name": "API Gateway v1", "group": "Extended", "api": "apigateway", "catalogue": true, "browse": false, "icon": "apigateway", "tests": "tests/control/test_apigateway_v1_operations.py", "coverage": "reference/apigateway-v1-coverage", "gui": "complete", "cli": "complete"},
