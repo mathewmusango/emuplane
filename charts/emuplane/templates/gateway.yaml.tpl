@@ -148,6 +148,12 @@ spec:
           ports:
             - name: gateway
               containerPort: 4571
+          startupProbe:
+            tcpSocket:
+              port: gateway
+            failureThreshold: 30
+            periodSeconds: 2
+            timeoutSeconds: 5
           readinessProbe:
             tcpSocket:
               port: gateway

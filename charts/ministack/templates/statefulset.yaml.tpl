@@ -127,6 +127,14 @@ spec:
           ports:
             - name: emulator
               containerPort: 4566
+          startupProbe:
+            httpGet:
+              path: /_ministack/health
+              port: emulator
+              scheme: {{ ternary "HTTPS" "HTTP" $v.ssl.enabled }}
+            failureThreshold: 60
+            periodSeconds: 2
+            timeoutSeconds: 5
           readinessProbe:
             httpGet:
               path: /_ministack/health

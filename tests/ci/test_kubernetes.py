@@ -1766,6 +1766,23 @@ def test_every_control_workload_pins_the_image_user_and_group():
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_the_gateway_and_emulator_have_a_startup_probe():
+    """A slow start is separated from liveness, as the console already does."""
+    gateway = _deployment(_umbrella(), "emuplane-gateway")
+    container = next(c for c in gateway["spec"]["template"]["spec"]["containers"] if c["name"] == "gateway")
+    assert container["startupProbe"]["tcpSocket"] == {"port": "gateway"}
+    assert container["startupProbe"]["failureThreshold"] == 30
+    statefulset = next(
+        document for document in _helm_template(MINISTACK, "ministack") if document["kind"] == "StatefulSet"
+    )
+    emulator = next(
+        c for c in statefulset["spec"]["template"]["spec"]["containers"] if c["name"] == "ministack"
+    )
+    assert emulator["startupProbe"]["httpGet"]["path"] == "/_ministack/health"
+    assert emulator["startupProbe"]["httpGet"]["port"] == "emulator"
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
 def test_an_image_digest_pins_the_reference_and_keeps_the_tag_as_a_comment():
     """A digest is the immutable reference; the tag stays beside it, like a pinned action."""
     sha = "sha256:" + "a" * 64
