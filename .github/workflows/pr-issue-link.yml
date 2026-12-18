@@ -12,7 +12,6 @@ jobs:
   links-an-issue:
     if: >-
       github.event.pull_request.user.login != 'dependabot[bot]' &&
-      github.event.pull_request.user.login != 'renovate[bot]' &&
       github.event.pull_request.user.login != 'github-actions[bot]' &&
       !startsWith(github.head_ref, 'release/')
     runs-on: ubuntu-latest

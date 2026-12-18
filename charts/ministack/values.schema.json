@@ -493,15 +493,6 @@
               "default": true,
               "type": "boolean"
             },
-            "localstack": {
-              "properties": {
-                "enabled": {
-                  "default": true,
-                  "type": "boolean"
-                }
-              },
-              "type": "object"
-            },
             "mwaa": {
               "properties": {
                 "enabled": {

@@ -10,7 +10,6 @@
         "refs/heads/dependabot/*",
         "refs/heads/dependabot/*/*",
         "refs/heads/dependabot/*/*/*",
-        "refs/heads/renovate/*",
         "refs/heads/feat/*",
         "refs/heads/fix/*",
         "refs/heads/docs/*",
