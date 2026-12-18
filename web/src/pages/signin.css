@@ -283,6 +283,24 @@ body.awsui-dark-mode {
   color: #e9ebed;
 }
 
+.awsui-dark-mode .signin__or-inline {
+  color: #a7b4c6;
+}
+
+.awsui-dark-mode .signin__lead {
+  color: #a7b4c6;
+}
+
+.awsui-dark-mode .signin__lead strong {
+  color: #e9ebed;
+}
+
+.awsui-dark-mode .signin__forgot a,
+.awsui-dark-mode .signin__textlink,
+.awsui-dark-mode .signin__lead button[class*="variant-link"] {
+  color: #7cc4ff;
+}
+
 .signin__theme:hover,
 .signin__theme:focus-visible {
   opacity: 0.7;

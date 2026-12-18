@@ -9,7 +9,9 @@
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
     "test": "vitest run --coverage",
-    "pretest": "ln -sfn ../web/node_modules ../tests/node_modules"
+    "pretest": "ln -sfn ../web/node_modules ../tests/node_modules",
+    "pree2e": "ln -sfn ../web/node_modules ../tests/node_modules",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@cloudscape-design/components": "^3.0.1436",
@@ -21,6 +23,8 @@
     "react-router-dom": "^7.18.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
     "@testing-library/dom": "^10.4.0",
     "@testing-library/react": "^16.3.0",
     "@testing-library/user-event": "^14.6.14",
