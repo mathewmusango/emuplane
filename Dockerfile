@@ -87,7 +87,7 @@ CMD ["python", "/app/app.py", "--role", "gateway"]
 FROM base AS web
 USER root
 # CloudShell runs the AWS CLI inside the console pod; the base image is Python only.
-RUN apk add --no-cache aws-cli \
+RUN apk add --no-cache aws-cli=2.34.63-r0 \
     && rm -rf /var/cache/apk/*
 USER 10001:10001
 COPY --chown=10001:10001 --from=console /src/dist /app/static
