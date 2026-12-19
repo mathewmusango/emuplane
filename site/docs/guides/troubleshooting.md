@@ -112,9 +112,13 @@ account or choose another name.
 `ListBuckets` answers per region; sign for the bucket's region. See
 [Addressing](../reference/limits.md#addressing).
 
-**Virtual-hosted-style requests behave oddly.** Use path-style
-(`s3_use_path_style = true` in Terraform); virtual-hosted requests are parsed
-best-effort.
+**Virtual-hosted-style requests behave oddly, or a Terraform plan retries for
+minutes.** Use path-style (`s3_use_path_style = true` in the `provider "aws"`
+block). Virtual-hosted requests are parsed best-effort, and without path style a
+Terraform plan reads `{bucket}.<gateway-host>` and retries instead of failing.
+Provider 6.67.0 ignores `AWS_S3_USE_PATH_STYLE`, so the block setting is the one
+that takes effect; the S3 backend and `terraform_remote_state` need the same
+path-style setting as their own flags. See [Terraform](terraform.md).
 
 **`403 AccessDenied` — "MFA Delete is enabled on this bucket …".** A version delete
 or versioning change needs an `x-amz-mfa` header; a bucket delete is refused outright
