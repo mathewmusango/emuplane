@@ -307,8 +307,8 @@ def _live_session(session_id: str, owner: str) -> Session:
 def _session_path(session: Session, name: str) -> tuple[str, str]:
     clean = _file_name(name)
     home = os.path.realpath(session.home)
-    path = os.path.join(home, clean)
-    if os.path.realpath(path) != path:
+    path = os.path.realpath(os.path.join(home, clean))
+    if not path.startswith(home + os.sep):
         raise ShellError("a file name cannot leave the session home")
     return clean, path
 
