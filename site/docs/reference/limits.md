@@ -18,6 +18,12 @@ adds on top of the emulator.
   control's own tokens authenticate the console, not AWS.
 - **An anonymous `ListBuckets` is refused** with `403 AccessDenied`: `ListBuckets` is
   account-scoped, so the emulator's bucket-scoped anonymous gate never sees it.
+- **Temporary STS credentials are remembered by the gateway process that issued them.** The
+  `ASIA…` key, secret and session token are cached from the STS response so the next
+  signature verifies at the gateway; a request through another gateway replica, or after
+  that process restarts, is refused as an unknown key until a new session is issued.
+  Unsigned `AssumeRoleWithWebIdentity` and `AssumeRoleWithSAML` pass straight to the emulator,
+  whose trust policy decides them.
 - **Anything the gateway enforces, it enforces only there** — tenancy, region
   enablement and MFA delete are not enforced for a client reaching the emulator
   directly. The shipped composition publishes no emulator port for that reason; a lab
