@@ -487,7 +487,10 @@ def test_ministack_cilium_policy_ships_the_same_defaults():
     assert len(policy["spec"]["ingress"]) == 2
     assert {
         "toPorts": [
-            {"ports": [{"port": "53", "protocol": "UDP"}, {"port": "53", "protocol": "TCP"}]}
+            {
+                "ports": [{"port": "53", "protocol": "UDP"}, {"port": "53", "protocol": "TCP"}],
+                "rules": {"dns": [{"matchPattern": "*"}]},
+            }
         ]
     } in policy["spec"]["egress"]
     labels = [
@@ -499,6 +502,47 @@ def test_ministack_cilium_policy_ships_the_same_defaults():
         {"k8s:app.kubernetes.io/part-of": "emuplane", "k8s:emuplane.io/role-gateway": "true"},
         {"k8s:app.kubernetes.io/part-of": "emuplane", "k8s:emuplane.io/role-bootstrap": "true"},
     ]
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_ministack_dind_registry_preset_under_cilium():
+    """The dind sidecar gets a toFQDNs registry rule only when Cilium enforces policy."""
+    documents = _helm_template(
+        MINISTACK,
+        "ministack",
+        "--namespace", "ministack",
+        "--set", "ministack.networkPolicy.enabled=true",
+        "--set", "ministack.networkPolicy.provider=cilium",
+        "--set", "ministack.dind.enabled=true",
+    )
+    policy = next(document for document in documents if document["kind"] == "CiliumNetworkPolicy")
+    registry_rule = next(rule for rule in policy["spec"]["egress"] if rule.get("toFQDNs"))
+    names = {entry["matchName"] for entry in registry_rule["toFQDNs"]}
+    assert {"registry-1.docker.io", "ghcr.io", "quay.io"} <= names
+    assert registry_rule["toPorts"] == [{"ports": [{"port": "443", "protocol": "TCP"}]}]
+
+    no_dind = _helm_template(
+        MINISTACK,
+        "ministack",
+        "--namespace", "ministack",
+        "--set", "ministack.networkPolicy.enabled=true",
+        "--set", "ministack.networkPolicy.provider=cilium",
+    )
+    plain = next(document for document in no_dind if document["kind"] == "CiliumNetworkPolicy")
+    assert not any(rule.get("toFQDNs") for rule in plain["spec"]["egress"])
+
+    custom = _helm_template(
+        MINISTACK,
+        "ministack",
+        "--namespace", "ministack",
+        "--set", "ministack.networkPolicy.enabled=true",
+        "--set", "ministack.networkPolicy.provider=cilium",
+        "--set", "ministack.dind.enabled=true",
+        "--set-json", 'ministack.dind.registryFQDNs=["registry.example.com"]',
+    )
+    custom_policy = next(d for d in custom if d["kind"] == "CiliumNetworkPolicy")
+    custom_rule = next(rule for rule in custom_policy["spec"]["egress"] if rule.get("toFQDNs"))
+    assert custom_rule["toFQDNs"] == [{"matchName": "registry.example.com"}]
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
@@ -544,7 +588,19 @@ def test_the_emulator_install_carries_the_cilium_shape():
     )
     assert any(
         rule.get("toPorts")
-        == [{"ports": [{"port": "53", "protocol": "UDP"}, {"port": "53", "protocol": "TCP"}]}]
+        == [
+            {
+                "ports": [{"port": "53", "protocol": "UDP"}, {"port": "53", "protocol": "TCP"}],
+                "rules": {"dns": [{"matchPattern": "*"}]},
+            }
+        ]
+        for rule in egress
+    )
+    # The dind preset allows the registries with toFQDNs, fed by the L7 DNS rule.
+    assert any(
+        rule.get("toFQDNs")
+        and {"matchName": "registry-1.docker.io"} in rule["toFQDNs"]
+        and rule.get("toPorts") == [{"ports": [{"port": "443", "protocol": "TCP"}]}]
         for rule in egress
     )
 
@@ -1122,6 +1178,8 @@ def test_ministack_exposes_the_usual_helm_escape_hatches():
     assert values["ministack"]["extraEnv"] == []
     assert values["ministack"]["extraEnvFrom"] == []
     assert values["ministack"]["nodeSelector"] == {"kubernetes.io/os": "linux"}
+    assert values["ministack"]["podSecurityContext"] == {}
+    assert values["ministack"]["containerSecurityContext"] == {}
     assert values["ministack"]["tolerations"] == []
     assert values["ministack"]["affinity"] == {}
     assert values["ministack"]["priorityClassName"] == ""
@@ -1424,6 +1482,30 @@ def test_ministack_renders_the_escape_hatches():
         "namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "emuplane"}},
         "podSelector": {"matchLabels": {"app.kubernetes.io/name": "gateway"}},
     } in peers
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_ministack_renders_the_security_context_escape_hatches():
+    """The upstream image runs as root, so the hardening contexts are opt-in values."""
+    documents = _helm_template(
+        MINISTACK,
+        "ministack",
+        "--set", "ministack.podSecurityContext.runAsUser=10001",
+        "--set", "ministack.containerSecurityContext.readOnlyRootFilesystem=true",
+    )
+    statefulset = next(document for document in documents if document["kind"] == "StatefulSet")
+    pod = statefulset["spec"]["template"]["spec"]
+    assert pod["securityContext"]["runAsUser"] == 10001
+    assert pod["securityContext"]["seccompProfile"] == {"type": "RuntimeDefault"}
+    emulator = next(c for c in pod["containers"] if c["name"] == "ministack")
+    assert emulator["securityContext"] == {
+        "allowPrivilegeEscalation": False,
+        "readOnlyRootFilesystem": True,
+    }
+    env = {item["name"]: item.get("value") for item in emulator["env"]}
+    assert env["PYTHONDONTWRITEBYTECODE"] == "1"
+    assert {"name": "tmp", "emptyDir": {}} in pod["volumes"]
+    assert {"name": "tmp", "mountPath": "/tmp"} in emulator["volumeMounts"]
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
@@ -1763,6 +1845,64 @@ def test_every_control_workload_pins_the_image_user_and_group():
         context = document["spec"]["template"]["spec"]["securityContext"]
         assert context["runAsUser"] == 10001, document["metadata"]["name"]
         assert context["runAsGroup"] == 10001, document["metadata"]["name"]
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_the_gateway_and_emulator_have_a_startup_probe():
+    """A slow start is separated from liveness, as the console already does."""
+    gateway = _deployment(_umbrella(), "emuplane-gateway")
+    container = next(c for c in gateway["spec"]["template"]["spec"]["containers"] if c["name"] == "gateway")
+    assert container["startupProbe"]["tcpSocket"] == {"port": "gateway"}
+    assert container["startupProbe"]["failureThreshold"] == 30
+    statefulset = next(
+        document for document in _helm_template(MINISTACK, "ministack") if document["kind"] == "StatefulSet"
+    )
+    emulator = next(
+        c for c in statefulset["spec"]["template"]["spec"]["containers"] if c["name"] == "ministack"
+    )
+    assert emulator["startupProbe"]["httpGet"]["path"] == "/_ministack/health"
+    assert emulator["startupProbe"]["httpGet"]["port"] == "emulator"
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_an_image_digest_pins_the_reference_and_keeps_the_tag_as_a_comment():
+    """A digest is the immutable reference; the tag stays beside it, like a pinned action."""
+    sha = "sha256:" + "a" * 64
+    sha_dind = "sha256:" + "b" * 64
+    gateway_tag = _load(UMBRELLA / "values.yaml")["gateway"]["image"]["tag"]
+    bootstrap_tag = _load(UMBRELLA / "values.yaml")["bootstrap"]["image"]["tag"]
+    emu_sha = "sha256:" + "c" * 64
+    result = subprocess.run(
+        [
+            shutil.which("helm"), "template", "emuplane", str(UMBRELLA), *BACKEND,
+            "--set-string", f"gateway.image.digest={sha}",
+            "--set-string", f"bootstrap.image.digest={emu_sha}",
+        ],
+        capture_output=True, text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    assert f'image: "ghcr.io/mathewmusango/emuplane/gateway@{sha}" # {gateway_tag}' in result.stdout
+    assert f'image: "ghcr.io/mathewmusango/emuplane/bootstrap@{emu_sha}" # {bootstrap_tag}' in result.stdout
+    assert f'image: "ghcr.io/mathewmusango/emuplane/web:{_load(UMBRELLA / "values.yaml")["web"]["image"]["tag"]}"' in result.stdout
+    # A digest change must rename the immutable Job, so the first-setup runs again.
+    def jobs(*settings):
+        return sorted(d["metadata"]["name"] for d in _umbrella(*settings) if d["kind"] == "Job")
+    assert not (set(jobs()) & set(jobs("--set-string", f"bootstrap.image.digest={emu_sha}")))
+
+    tag = _load(MINISTACK / "values.yaml")["ministack"]["image"]["tag"]
+    dind_tag = _load(MINISTACK / "values.yaml")["ministack"]["dind"]["image"]["tag"]
+    result = subprocess.run(
+        [
+            shutil.which("helm"), "template", "ministack", str(MINISTACK),
+            "--set", "ministack.dind.enabled=true",
+            "--set-string", f"ministack.image.digest={sha}",
+            "--set-string", f"ministack.dind.image.digest={sha_dind}",
+        ],
+        capture_output=True, text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    assert f'image: "docker.io/ministackorg/ministack@{sha}" # {tag}' in result.stdout
+    assert f'image: "docker@{sha_dind}" # {dind_tag}' in result.stdout
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")

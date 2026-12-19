@@ -115,6 +115,9 @@
         "commonLabels": {
           "type": "object"
         },
+        "containerSecurityContext": {
+          "type": "object"
+        },
         "dind": {
           "properties": {
             "enabled": {
@@ -123,6 +126,10 @@
             },
             "image": {
               "properties": {
+                "digest": {
+                  "default": "",
+                  "type": "string"
+                },
                 "repository": {
                   "default": "docker",
                   "type": "string"
@@ -154,6 +161,13 @@
                 }
               },
               "type": "object"
+            },
+            "registryFQDNs": {
+              "items": {
+                "default": "registry-1.docker.io",
+                "type": "string"
+              },
+              "type": "array"
             },
             "resources": {
               "properties": {
@@ -217,6 +231,10 @@
         },
         "image": {
           "properties": {
+            "digest": {
+              "default": "",
+              "type": "string"
+            },
             "pullPolicy": {
               "default": "IfNotPresent",
               "type": "string"
@@ -280,6 +298,23 @@
                                 "type": "object"
                               },
                               "type": "array"
+                            },
+                            "rules": {
+                              "properties": {
+                                "dns": {
+                                  "items": {
+                                    "properties": {
+                                      "matchPattern": {
+                                        "default": "*",
+                                        "type": "string"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "type": "object"
                             }
                           },
                           "type": "object"
@@ -598,6 +633,9 @@
           "type": "object"
         },
         "podLabels": {
+          "type": "object"
+        },
+        "podSecurityContext": {
           "type": "object"
         },
         "priorityClassName": {

@@ -4,6 +4,25 @@
 {{- $cilium := $policy.cilium | default dict }}
 {{- $kind := $cilium.policyType | default "CiliumNetworkPolicy" }}
 {{- if eq ($policy.provider | default "default") "cilium" }}
+{{- $egress := dig "egress" list $cilium }}
+{{- $dind := dig "dind" (dict) $v }}
+{{- if dig "enabled" false $dind }}
+{{- $known := list }}
+{{- range $rule := $egress }}
+{{- range $fqdn := (default list $rule.toFQDNs) }}
+{{- $known = append $known (toString $fqdn.matchName) }}
+{{- end }}
+{{- end }}
+{{- $registries := list }}
+{{- range $name := (default list (dig "registryFQDNs" list $dind)) }}
+{{- if not (has (toString $name) $known) }}
+{{- $registries = append $registries (dict "matchName" (toString $name)) }}
+{{- end }}
+{{- end }}
+{{- if $registries }}
+{{- $egress = append $egress (dict "toFQDNs" $registries "toPorts" (list (dict "ports" (list (dict "port" "443" "protocol" "TCP"))))) }}
+{{- end }}
+{{- end }}
 apiVersion: cilium.io/v2
 kind: {{ $kind }}
 metadata:
@@ -19,7 +38,7 @@ spec:
   ingress:
 {{ toYaml (dig "ingress" list $cilium) | indent 4 }}
   egress:
-{{ toYaml (dig "egress" list $cilium) | indent 4 }}
+{{ toYaml $egress | indent 4 }}
 {{- else }}
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy

@@ -77,7 +77,7 @@ spec:
 {{- $containerSecurityContext = mergeOverwrite $containerSecurityContext (default dict $v.containerSecurityContext) }}
       initContainers:
         - name: wait-for-ministack
-          image: "{{ $v.image.repository }}:{{ $v.image.tag }}"
+          image: "{{ include "emuplane.imageRef" $v.image }}"{{- if $v.image.digest }} # {{ $v.image.tag }}{{ end }}
           imagePullPolicy: {{ $v.image.pullPolicy }}
           command:
             - python3
@@ -105,7 +105,7 @@ spec:
 {{ toYaml $containerSecurityContext | indent 12 }}
       containers:
         - name: bootstrap
-          image: "{{ $v.image.repository }}:{{ $v.image.tag }}"
+          image: "{{ include "emuplane.imageRef" $v.image }}"{{- if $v.image.digest }} # {{ $v.image.tag }}{{ end }}
           imagePullPolicy: {{ $v.image.pullPolicy }}
           command: ["python", "/app/bootstrap/apply.py"]
           envFrom:

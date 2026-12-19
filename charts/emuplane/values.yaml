@@ -185,6 +185,9 @@ web:
   image:
     repository: ghcr.io/mathewmusango/emuplane/web
     tag: 0.16.0
+    # An immutable digest; when set the reference is `repository@digest` and the
+    # tag stays beside it as a comment, like a pinned workflow action.
+    digest: ""
   resources:
     requests:
       cpu: 100m
@@ -305,6 +308,8 @@ gateway:
   image:
     repository: ghcr.io/mathewmusango/emuplane/gateway
     tag: 0.16.0
+    # Pin a digest when the registry tag can move; the tag stays as the comment.
+    digest: ""
   resources:
     requests:
       cpu: 50m
@@ -359,6 +364,8 @@ bootstrap:
   image:
     repository: ghcr.io/mathewmusango/emuplane/bootstrap
     tag: 0.16.0
+    # Pin a digest when the registry tag can move; the tag stays as the comment.
+    digest: ""
     pullPolicy: IfNotPresent
   extraEnv: []
   # extraEnv:
