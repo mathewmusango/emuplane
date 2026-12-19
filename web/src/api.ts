@@ -56,6 +56,19 @@ interface RequestOptions {
   keepErrors?: boolean
 }
 
+// The control names the failure with a `code` beside its sentence; a page can act on it without parsing prose.
+export class ApiError extends Error {
+  code: string
+  status: number
+
+  constructor(message: string, options: { code?: string; status?: number } = {}) {
+    super(message)
+    this.name = 'ApiError'
+    this.code = options.code || ''
+    this.status = options.status || 0
+  }
+}
+
 // A 401 usually means the session expired: bounce to the login screens, except sign-in calls and the sign-in screens, which keep the server's sentence.
 const SIGNED_OUT_ROUTES = ['/login', '/signin', '/forgot']
 
@@ -105,8 +118,11 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   }
 
   if (!response.ok && !options.keepErrors) {
-    const payload = data as { error?: string; message?: string } | null
-    throw new Error(withRequestId(payload?.error || payload?.message || `HTTP ${response.status}`))
+    const payload = data as { error?: string; message?: string; code?: string } | null
+    throw new ApiError(withRequestId(payload?.error || payload?.message || `HTTP ${response.status}`), {
+      code: payload?.code,
+      status: response.status,
+    })
   }
   return data as T
 }
