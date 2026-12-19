@@ -515,7 +515,7 @@ describe('the API Gateway console', () => {
     await user.click(screen.getByRole('tab', { name: 'Stages' }))
     expect(await screen.findByText('$default')).toBeTruthy()
     expect(
-      screen.getAllByText('https://53apeemw4c.execute-api.us-east-1.amazonaws.com').length,
+      screen.getAllByText('https://ministack.example.com/_aws/execute-api/53apeemw4c').length,
     ).toBeGreaterThan(0)
 
     await user.click(screen.getByRole('tab', { name: 'Authorization' }))
@@ -624,7 +624,7 @@ describe('the API Gateway console', () => {
     })
     expect(await screen.findByText('staging')).toBeTruthy()
     expect(
-      screen.getByText('https://53apeemw4c.execute-api.us-east-1.amazonaws.com/staging'),
+      screen.getByText('https://ministack.example.com/_aws/execute-api/53apeemw4c/staging'),
     ).toBeTruthy()
   })
 
@@ -657,7 +657,7 @@ describe('the API Gateway console', () => {
     await user.click(screen.getByRole('tab', { name: 'Stages' }))
     expect(await screen.findByText('prod')).toBeTruthy()
     expect(
-      screen.getByText('https://restapi1.execute-api.us-east-1.amazonaws.com/prod'),
+      screen.getByText('https://ministack.example.com/_aws/execute-api/restapi1/prod'),
     ).toBeTruthy()
 
     await user.click(screen.getByRole('tab', { name: 'Deployments' }))

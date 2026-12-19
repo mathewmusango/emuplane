@@ -1288,7 +1288,9 @@ describe('the Configuration tab', () => {
     await waitFor(() =>
       expect(posts.some((post) => post.operation === 'create-function-url')).toBe(true),
     )
-    expect((await screen.findAllByText('https://abc123.lambda-url.us-east-1.on.aws/')).length).toBeGreaterThan(0)
+    expect(
+      (await screen.findAllByText('https://ministack.example.com/_aws/lambda-url/abc123/')).length,
+    ).toBeGreaterThan(0)
     await user.click(screen.getByRole('button', { name: 'Edit' }))
     const editUrlDialog = await screen.findByRole('dialog', { name: 'Edit the function URL' })
     const invokeMode = within(editUrlDialog).getByRole('textbox', { name: 'Invoke mode' })

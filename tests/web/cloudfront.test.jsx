@@ -515,8 +515,12 @@ describe('CloudFront distributions', () => {
     renderAt(<App />, ['/cloudfront/distributions/E1DISTRIBUTION?region=us-east-1'])
 
     expect(await screen.findByRole('heading', { name: 'E1DISTRIBUTION' })).toBeTruthy()
-    expect(screen.getByText('site distribution')).toBeTruthy()
+    expect(await screen.findByText('site distribution')).toBeTruthy()
     expect(screen.getByText(/Viewer-certificate fields are read-only/)).toBeTruthy()
+    expect(screen.getAllByText('d111111abcdef8.cloudfront.net').length).toBeGreaterThan(0)
+    expect(
+      screen.getByText('https://ministack.example.com/_emuplane/cloudfront/d111111abcdef8/'),
+    ).toBeTruthy()
 
     await user.click(screen.getByRole('tab', { name: 'Origins' }))
     expect(await screen.findByText('site.s3.amazonaws.com')).toBeTruthy()

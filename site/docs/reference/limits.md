@@ -11,8 +11,26 @@ adds on top of the emulator.
 
 - **Request and response bodies are buffered** — no streaming. Fine for state files
   and API payloads, not multi-gigabyte object transfers.
-- **Responses that embed a node's own endpoint** (an API Gateway `execute-api` URL,
-  for example) point at that node directly and bypass the gateway.
+- **Service URLs returned by the emulator are rewritten to the gateway's address.**
+  SQS `QueueUrl`/`QueueUrls`, ECR `repositoryUri`/`proxyEndpoint`/`downloadUrl`,
+  API Gateway v2 `apiEndpoint`, Lambda `FunctionUrl`, AppSync `uris.GRAPHQL`,
+  OpenSearch Serverless `collectionEndpoint`/`dashboardEndpoint` and ALB `DNSName`
+  name the gateway's path forms when a response passes through the gateway; a client
+  reaching the emulator directly still sees the emulator's own endpoints. CloudFront
+  `DomainName` is the distribution's identity and stays unchanged; the console shows
+  the gateway's `/_emuplane/cloudfront/<label>/` viewer URL beside it.
+- **Public data-plane requests pass the gateway without a management-plane signature.**
+  The emulator's own IAM, authorizer or API-key rules decide them: API Gateway
+  execute-api, Lambda Function URLs, AppSync GraphQL, ALB listeners, CloudFront
+  viewers, OpenSearch Serverless collections and their host names are forwarded
+  unsigned. Anonymous management API calls are still refused.
+- **WebSocket upgrades are not proxied.** AppSync Realtime, API Gateway WebSocket
+  APIs, IoT and ALB WebSocket listeners need a socket upgrade the gateway does not
+  tunnel; their HTTPS paths remain reachable.
+- **CloudFront and OpenSearch Serverless have no emulator path form**, so the gateway
+  maps `/_emuplane/cloudfront/<label>/…` to `<label>.cloudfront.net` and
+  `/_emuplane/aoss/<collection>/<region>/…` to the collection's host. S3 virtual-hosted
+  addressing (`bucket.<gateway host>`) is not parsed; use path-style, as below.
 - **Account root keys are accepted with any secret, by design.** A 12-digit access
   key is that account's root; only issued `AKIA…` keys are verified by IAM. The
   control's own tokens authenticate the console, not AWS.
@@ -50,8 +68,8 @@ adds on top of the emulator.
 - **The registry address is Emuplane's, not AWS's.** AWS names the tenant and region
   in the hostname (`<account>.dkr.ecr.<region>.amazonaws.com/<repo>`); Emuplane puts
   them in the path: `<gateway host>/<account>/<region>/<repository>`. A `repositoryUri`
-  copied from the emulator (`…dkr.ecr…amazonaws.com/…`) is not answered — use the
-  address the console prints.
+  returned through the gateway is rewritten to that form; a value copied from an
+  emulator reached directly still names AWS and is not answered.
 - **A registry path naming no account is refused**, so a client cannot push to
   `/v2/<repo>` into the default account.
 - **The request inspector holds the last 500 requests in memory only.** It is the
@@ -89,10 +107,9 @@ The terminal runs a PTY in the console pod as the container user with a minimal 
   a v1 REST API has Resources, Authorization, Stages, Deployments and Tags. The
   metrics stack's HTTP API shows its routes, each integration's Lambda function and
   the invoke URL for every stage.
-- **Invoke URLs are the endpoint's own.** A v2 stage's URL is the API's returned
-  `apiEndpoint` plus the stage name (the node address noted above, not the
-  gateway); a v1 stage has no `invokeUrl`, so the page shows the AWS-form
-  `https://{apiId}.execute-api.{region}.amazonaws.com/{stage}`.
+- **Invoke URLs are the gateway's path forms.** A v2 or v1 stage's URL is
+  `<gateway>/_aws/execute-api/<apiId>/<stage>` (the `$default` stage without the
+  trailing stage), which the gateway forwards to the emulator's execute-api path.
 - **Authorizers are read-only.** The Authorization tab lists v2 JWT/REQUEST and v1
   TOKEN/REQUEST authorizers and the routes or methods that use them; create, update
   and delete authorizers are over the wire.
@@ -137,6 +154,8 @@ The terminal runs a PTY in the console pod as the container user with a minimal 
   `CheckpointDurableExecution`, `StopDurableExecution` and the three callbacks are
   exposed. A read does not return the current checkpoint token, so state and
   checkpoint forms take the token the invocation or checkpoint returned.
+- **Function URLs are shown at the gateway's path.** A returned `FunctionUrl` is
+  rewritten to `<gateway>/_aws/lambda-url/<urlId>/`, which forwards to the function.
 - **A response-stream invoke shows the framed stream** as one `PayloadChunk` followed
   by `InvokeComplete`, not progressively.
 
@@ -295,6 +314,9 @@ The terminal runs a PTY in the console pod as the container user with a minimal 
 - **Invalidations take paths, one per line.** Cache-tag invalidations are not modelled by the emulator; paths are the only selection method.
 - **Viewer-certificate fields are read-only.** Distributions using the default CloudFront certificate are pinned to TLSv1 by CloudFront, so the page shows the certificate and minimum protocol version without editing them.
 - **A response headers policy can read back empty custom/remove header blocks.** The emulator answers `CustomHeadersConfig` and `RemoveHeadersConfig` even when they were not requested (tracked as #633); the console treats an empty block as no headers and does not assert the empty blocks.
+- **The distribution's viewer URL goes through the gateway.** The returned
+  `DomainName` stays the distribution's identity; the page shows its gateway path
+  form `<gateway>/_emuplane/cloudfront/<label>/` beside it.
 - **Monitoring subscriptions, WAF association, public keys and key groups, VPC origins and SaaS Manager multi-tenant distributions are wire-only in this slice.**
 
 ## The ElastiCache console

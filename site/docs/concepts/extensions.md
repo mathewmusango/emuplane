@@ -27,6 +27,8 @@ knows nothing about it, so the rule is Emuplane's to keep and to document.
 | **CloudFront response-headers policy readback** | gateway | present-but-empty `CustomHeadersConfig` / `RemoveHeadersConfig` blocks (`Quantity` 0) are omitted, so a Terraform apply reads back without drift; non-empty blocks are preserved |
 | Control API and bearer token | control | the console and automation share one API; the token is minted inside the container |
 | **The ECR registry** | gateway | `/v2/…` is served at the gateway: the tenant and region are the first two path segments (`<account>/<region>/<repository>`), and the Basic credential is the password `aws ecr get-login-password` issues |
+| **Public data-plane pass-through** | gateway | API Gateway execute-api, Lambda Function URLs, AppSync GraphQL, ALB listeners, CloudFront viewers, OpenSearch Serverless collections and their host names reach the emulator unsigned; the emulator's own IAM, authorizer or API-key rules decide, and management API calls stay gated |
+| **Returned service URLs** | gateway + console | SQS, ECR, API Gateway v2, Lambda, AppSync GraphQL, OpenSearch Serverless and ALB responses name the gateway's path forms; CloudFront `DomainName` stays the identity and the console shows the `/_emuplane/cloudfront/<label>/` viewer URL |
 | Bootstrap stack | control | `bootstrap/` applies the `emuplane` CloudFormation stack that creates the tables |
 
 ## MFA delete, worked through
@@ -57,6 +59,15 @@ writes `CustomHeadersConfig` and `RemoveHeadersConfig` with `Quantity` 0 even
 when the policy sets neither, so the gateway omits an empty block and leaves a
 non-empty one intact. `test_ministack_writes_empty_response_headers_policy_blocks`
 in `tests/control/test_parity.py` pins the premise.
+
+Public data-plane URLs are the same kind of addition: the emulator returns its own
+host names, so the gateway rewrites the destination fields (`QueueUrl`, `repositoryUri`,
+`apiEndpoint`, `FunctionUrl`, `uris.GRAPHQL`, OpenSearch Serverless endpoints, ALB
+`DNSName`) to the deployment's path forms, and maps `/_emuplane/cloudfront/<label>/`
+and `/_emuplane/aoss/<collection>/<region>/` to the upstream Host the emulator reads.
+The console computes the same forms from `meta.gateway` for the API Gateway stage
+URLs and the CloudFront viewer URL; `tests/control/test_gateway_public_urls.py` and
+`tests/web/apigateway.test.jsx` pin both sides.
 
 ## The rule for adding one
 
