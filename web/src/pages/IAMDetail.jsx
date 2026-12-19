@@ -1660,7 +1660,7 @@ export function IAMPolicyDetail() {
     } finally {
       setLoading(false)
     }
-  }, [iam, resolveArn])
+  }, [iam, resolveArn, policyName])
 
   useEffect(() => {
     load()

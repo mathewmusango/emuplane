@@ -376,6 +376,14 @@ pre,
   color: var(--emu-ink);
 }
 
+button.console-footer__entry {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
 .console-footer__entry svg {
   width: calc(16px * var(--emu-icon-scale, 1.12));
   height: calc(16px * var(--emu-icon-scale, 1.12));

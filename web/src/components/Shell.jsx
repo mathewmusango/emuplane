@@ -6,6 +6,7 @@ import {
   BarChart3,
   Bell,
   Box as BoxIcon,
+  Compass,
   Database,
   Download,
   FileBadge,
@@ -52,6 +53,7 @@ import { consoleServices } from '../serviceCatalogue'
 import { consoleBase, consoleRoute, consoleUrl } from '../consoleUrl'
 import { hasServiceIcon } from '../serviceIcons'
 import ServicesMenu from './ServicesMenu'
+import TourHost from './Tour'
 
 // Account and About sit under every service list, on every page.
 const accountItems = () => [
@@ -639,6 +641,7 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
             to="/traffic"
             className="console-footer__entry"
             aria-label="Request inspector"
+            data-tour="footer-traffic"
           >
             <Activity size={16} strokeWidth={1.8} aria-hidden="true" />
             <span>Request inspector</span>
@@ -647,13 +650,30 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
             to="/shell"
             className="console-footer__entry"
             aria-label="CloudShell"
+            data-tour="footer-shell"
           >
             <Terminal size={16} strokeWidth={1.8} aria-hidden="true" />
             <span>CloudShell</span>
           </Link>
+          <button
+            type="button"
+            className="console-footer__entry"
+            aria-label="Take the tour"
+            data-tour="footer-tour"
+            onClick={() =>
+              window.dispatchEvent(
+                new CustomEvent('emuplane:tour', { detail: { id: 'onboarding' } }),
+              )
+            }
+          >
+            <Compass size={16} strokeWidth={1.8} aria-hidden="true" />
+            <span>Take the tour</span>
+          </button>
         </div>
         <div className="console-footer__meta">Emuplane {meta?.version || 'dev'}</div>
       </footer>
+
+      <TourHost />
     </div>
   )
 }
