@@ -216,7 +216,8 @@ The terminal runs a PTY in the console pod as the container user with a minimal 
   DNS/TLS and a Host lookup the deployment does not do (issue #285).
 - **MFA is Emuplane's own TOTP check, with no recovery path.** Enrolling stores a
   base32 secret on the principal; sign-in stops at a six-digit code before the
-  session is minted. **One device per principal**; enrolling again replaces it. Root
+  session is minted. **One device per principal**; enrolling again replaces it, and a
+  fresh enrolment clears the previous unfinished device. Root
   MFA and IAM-user MFA are administered from the IAM dashboard and the user window's
   MFA tab (two consecutive codes when enrolling). A pending challenge lives in memory
   only; a control restart asks for the password again. A lost authenticator has no

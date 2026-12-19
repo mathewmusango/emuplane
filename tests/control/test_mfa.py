@@ -187,12 +187,24 @@ def test_root_removes_an_unassigned_device_and_refuses_another_users(console, co
     holder_session = _token(cookie)
     status, orphan, _ = _call(console, "POST", "/api/mfa/device", cookie=holder_session)
     assert status == 200, orphan
-    status, owned, _ = _call(console, "POST", "/api/mfa/device", cookie=holder_session)
+    status, body = api(
+        console,
+        "POST",
+        "/api/users",
+        {"username": "mfa-owner", "password": PASSWORD, "account": account_id},
+    )
+    assert status == 200, body
+    status, owned = api(
+        console,
+        "POST",
+        "/api/users/mfa-owner/mfa/device",
+        {"account": account_id},
+    )
     assert status == 200, owned
     status, body = api(
         console,
         "POST",
-        "/api/users/mfa-holder/mfa/enrol",
+        "/api/users/mfa-owner/mfa/enrol",
         {
             "account": account_id,
             "serial": owned["serial"],
@@ -227,6 +239,123 @@ def test_root_removes_an_unassigned_device_and_refuses_another_users(console, co
         cookie=root_session,
     )
     assert status == 403, body
+
+
+def test_a_fresh_enrolment_clears_the_previous_unfinished_device(console):
+    """Starting enrolment again removes the device the abandoned attempt left unassigned."""
+    status, body = api(
+        console,
+        "POST",
+        "/api/users",
+        {"username": "mfa-drafts", "password": PASSWORD, "account": ACCOUNT},
+    )
+    assert status == 200, body
+    status, body, cookie = _call(
+        console,
+        "POST",
+        "/api/auth/login",
+        {
+            "mode": "iam",
+            "account": ACCOUNT,
+            "username": "mfa-drafts",
+            "password": PASSWORD,
+        },
+    )
+    assert status == 200, body
+    session = _token(cookie)
+    status, first, _ = _call(console, "POST", "/api/mfa/device", cookie=session)
+    assert status == 200, first
+    status, second, _ = _call(console, "POST", "/api/mfa/device", cookie=session)
+    assert status == 200, second
+    assert second["serial"] != first["serial"]
+
+    status, status_body, _ = _call(console, "GET", "/api/mfa", cookie=session)
+    assert status == 200, status_body
+    serials = [row["serial"] for row in status_body["devices"]]
+    assert first["serial"] not in serials
+    assert second["serial"] in serials
+
+
+def test_re_enrolment_replaces_the_old_device(console):
+    """Enrolling again deletes the previous virtual device and challenges with the new seed."""
+    status, body = api(
+        console,
+        "POST",
+        "/api/users",
+        {"username": "mfa-reenrol", "password": PASSWORD, "account": ACCOUNT},
+    )
+    assert status == 200, body
+    status, body, cookie = _call(
+        console,
+        "POST",
+        "/api/auth/login",
+        {
+            "mode": "iam",
+            "account": ACCOUNT,
+            "username": "mfa-reenrol",
+            "password": PASSWORD,
+        },
+    )
+    assert status == 200, body
+    session = _token(cookie)
+    status, first, _ = _call(console, "POST", "/api/mfa/device", cookie=session)
+    assert status == 200, first
+    status, body, _ = _call(
+        console,
+        "POST",
+        "/api/mfa/enrol",
+        {
+            "serial": first["serial"],
+            "seed": first["seed"],
+            "code": totp.code_at(first["seed"]),
+        },
+        session,
+    )
+    assert status == 200, body
+
+    status, second, _ = _call(console, "POST", "/api/mfa/device", cookie=session)
+    assert status == 200, second
+    status, body, _ = _call(
+        console,
+        "POST",
+        "/api/mfa/enrol",
+        {
+            "serial": second["serial"],
+            "seed": second["seed"],
+            "code": totp.code_at(second["seed"]),
+        },
+        session,
+    )
+    assert status == 200, body
+    status, status_body, _ = _call(console, "GET", "/api/mfa", cookie=session)
+    assert status == 200, status_body
+    serials = [row["serial"] for row in status_body["devices"]]
+    assert first["serial"] not in serials
+    assert second["serial"] in serials
+    assert status_body["serial"] == second["serial"]
+
+    status, body, _ = _call(
+        console,
+        "POST",
+        "/api/auth/login",
+        {
+            "mode": "iam",
+            "account": ACCOUNT,
+            "username": "mfa-reenrol",
+            "password": PASSWORD,
+        },
+    )
+    assert status == 200, body
+    assert body["mfa_required"] is True
+    status, body, cookie = _call(
+        console,
+        "POST",
+        "/api/auth/mfa",
+        {"token": body["mfa_token"], "code": totp.code_at(second["seed"])},
+    )
+    assert status == 200, body
+    status, body, _ = _call(console, "DELETE", "/api/mfa", cookie=_token(cookie))
+    assert status == 200, body
 
 
 def test_a_bearer_caller_has_no_principal_to_enrol(console):
