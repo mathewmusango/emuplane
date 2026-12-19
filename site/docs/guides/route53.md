@@ -10,6 +10,8 @@ a record created on the page is what `aws route53 list-resource-record-sets` pri
 
 ## Hosted zones
 
+![The Hosted zones page: each zone's domain name, type, record count, hosted zone ID and description](/img/console/route53.png)
+
 The Hosted zones page lists every zone in the account and offers **Create hosted
 zone**. A public zone carries the four name servers the emulator assigns; a private
 zone is associated with the VPC chosen in the create form. A zone opens on three
@@ -27,6 +29,8 @@ TTL and value fields with an alias target DNS name, a hosted zone ID and
 **Evaluate target health**. **Create record** sends `ChangeResourceRecordSets` with
 `CREATE`, **Edit** sends `UPSERT` and **Delete** sends `DELETE` with the exact record
 set the list returned, so the emulator deletes the record it shows.
+
+![A hosted zone on its Record sets tab: the default NS and SOA rows, and records created on the page, each with Edit and Delete](/img/console/route53-hosted-zone.png)
 
 The record name is relative to the zone unless it already ends in the zone name;
 leaving it blank targets the zone apex. A CNAME cannot sit at the apex, and a zone

@@ -284,12 +284,36 @@ certificate, Resend validation email, Update certificate options and Delete
 certificate; the emulator issues synthetic PEMs and marks DNS validation successful
 at creation.
 
+<Figure
+  src="/img/console/acm.png"
+  alt="ACM Certificates: the account's certificates with status, type, key algorithm, expiry and ARN"
+  caption="ACM › Certificates."
+/>
+
+<Figure
+  src="/img/console/acm-certificate.png"
+  alt="A certificate's page: its details and options, with Domains, Tags and Certificate body tabs"
+  caption="ACM › Certificate."
+/>
+
 ### CloudFront
 
 Distributions (enable, disable, comment, delete, and General, Origins, Behaviors,
 Invalidations and Tags tabs), origin request, response headers and cache policies
 (create, edit, delete, view), CloudFront Functions (describe, read code, publish)
 and origin access controls (create, edit, delete).
+
+<Figure
+  src="/img/console/cloudfront.png"
+  alt="CloudFront Distributions: the distribution with its status, comment, domain name, origin and last modified time"
+  caption="CloudFront › Distributions."
+/>
+
+<Figure
+  src="/img/console/cloudfront-distribution.png"
+  alt="A distribution's page: domain name, viewer URL through the gateway, status, settings and tabs"
+  caption="CloudFront › Distribution."
+/>
 
 ### API Gateway
 
@@ -298,9 +322,33 @@ pointing at Lambda or an HTTP endpoint, stages with their invoke URLs, deploymen
 tags and a CORS editor; a REST API adds resources, methods, integrations and their
 responses. Authorizers are read-only.
 
+<Figure
+  src="/img/console/apigateway.png"
+  alt="API Gateway APIs: the HTTP, WebSocket and REST APIs with their protocols and endpoints"
+  caption="API Gateway › APIs."
+/>
+
+<Figure
+  src="/img/console/apigateway-api.png"
+  alt="An HTTP API's page: details, routes, authorization, integrations, CORS, stages, deployments and tags"
+  caption="API Gateway › API."
+/>
+
 ### Route 53
 
 Hosted zones with a public/private create form, a zone's **Record sets**, **Hosted zone details** and **Tags** tabs, and a record editor whose fields follow the record type — including an **Alias record** toggle for A and AAAA that targets a CloudFront distribution or another AWS resource. Records can be created, edited and deleted, the zone description and tags are editable, and every change can be checked with `GetChange`. Health checks, private-zone VPC associations and lookup by name stay over the wire; see the [Route 53 guide](../guides/route53.md).
+
+<Figure
+  src="/img/console/route53.png"
+  alt="Route 53 Hosted zones: each zone's domain name, type, record count, hosted zone ID, description and actions"
+  caption="Route 53 › Hosted zones."
+/>
+
+<Figure
+  src="/img/console/route53-hosted-zone.png"
+  alt="A hosted zone on its Record sets tab: the default NS and SOA rows, and records created on the page, each with Edit and Delete"
+  caption="Route 53 › Hosted zone › Record sets."
+/>
 
 ### Read-only resource lists
 
