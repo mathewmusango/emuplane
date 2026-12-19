@@ -128,8 +128,12 @@ received one.
 
 The last 500 requests are held in memory. A signed-in session reads its own
 account's traffic; the deployment's bearer token is the one caller that reads every
-account. The emulator's own internal calls never pass the gateway, so they are not
-in the list.
+account. In the split deployment the console reads that record from the gateway
+itself, over the internal `/_emuplane/traffic` route authenticated with the control
+token, so the inspector shows the calls the gateway forwarded rather than the console
+process's own empty log. Each gateway replica keeps its own 500, so a scaled gateway
+shows whichever replica answered. The emulator's own internal calls never pass the
+gateway, so they are not in the list.
 
 ## CloudShell
 

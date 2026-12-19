@@ -29,6 +29,14 @@ def test_the_flag_beats_the_environment(monkeypatch):
     assert roles.from_argv(["--role=all"]) == "all"
 
 
+def test_the_active_role_reads_the_command_line_flag(monkeypatch):
+    monkeypatch.setenv("EP_ROLE", "all")
+    monkeypatch.setattr(sys, "argv", ["app.py", "--role", "web"])
+    assert roles.active() == "web"
+    monkeypatch.setattr(sys, "argv", ["pytest", "tests/control"])
+    assert roles.active() == "all"
+
+
 def test_an_empty_env_falls_back_to_both(monkeypatch):
     monkeypatch.setenv("EP_ROLE", "")
     assert roles.resolve() == "all"
