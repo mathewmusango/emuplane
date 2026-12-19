@@ -394,7 +394,7 @@ export default function BucketDetail() {
     }
   }
 
-  const openObject = async (key) => {
+  const openObject = useCallback(async (key) => {
     setObjectError('')
     setObjectMeta(null)
     setObjectMetaError('')
@@ -422,7 +422,7 @@ export default function BucketDetail() {
     } catch (err) {
       setObjectMetaError(err.message)
     }
-  }
+  }, [account, region, name])
 
   const openAnnotation = async (annotationName) => {
     setAnnotation(null)
@@ -846,7 +846,7 @@ export default function BucketDetail() {
   useEffect(() => {
     if (!requestedKey || !account) return
     openObject(requestedKey)
-  }, [requestedKey, account])
+  }, [requestedKey, account, openObject])
 
   // Back, or a folder link, can take the object out of the address bar; the view follows it.
   useEffect(() => {

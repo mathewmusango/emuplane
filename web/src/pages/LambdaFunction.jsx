@@ -1198,7 +1198,7 @@ function MonitorTab({ account, region, name, config, addFlash }) {
     } finally {
       setLoading(false)
     }
-  }, [account, region, name, range, config])
+  }, [account, region, name, range])
 
   useEffect(() => {
     load()
@@ -1332,8 +1332,10 @@ function DurablePanel({ account, region, name, addFlash }) {
   const [result, setResult] = useState('')
   const [errorType, setErrorType] = useState('')
 
-  const exec = (operation, params = {}) =>
-    run({ account, region, service: 'lambda', operation, params })
+  const exec = useCallback(
+    (operation, params = {}) => run({ account, region, service: 'lambda', operation, params }),
+    [account, region],
+  )
 
   const load = useCallback(async () => {
     if (!account || !name) return
@@ -1348,7 +1350,7 @@ function DurablePanel({ account, region, name, addFlash }) {
     } finally {
       setLoading(false)
     }
-  }, [account, region, name])
+  }, [account, name, exec])
 
   useEffect(() => {
     load()
