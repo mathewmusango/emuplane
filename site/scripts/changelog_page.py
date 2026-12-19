@@ -23,8 +23,8 @@ def main() -> None:
     if not SOURCE.is_file():
         sys.exit(f"changelog_page: no {SOURCE}")
     lines = SOURCE.read_text(encoding="utf-8").splitlines()
-    # The page starts at the newest release: the file's title, its policy paragraph and an
-    # empty `Unreleased` section are the repository's business, not the reader's.
+    # The page starts at the newest release: the file's title, its policy paragraph and the
+    # `main` section are the repository's business, not the reader's.
     start = next((n for n, line in enumerate(lines) if line.startswith("## [v")), 0)
     body = "\n".join(lines[start:]).strip() + "\n"
     PAGE.parent.mkdir(parents=True, exist_ok=True)

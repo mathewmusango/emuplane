@@ -137,12 +137,12 @@ def bullet(issue: dict, config: dict, commits: dict[int, str] | None = None,
 
 
 def insert(text: str, section: str, version: str) -> str:
-    """Put the new section between `Unreleased` and the newest released section."""
+    """Put the new section between `main` and the newest released section."""
     if re.search(rf"^## \[{re.escape(version)}\]", text, re.MULTILINE):
         raise SystemExit(f"CHANGELOG.md already has a section for {version}")
-    unreleased = re.search(r"^## \[Unreleased\].*?(?=^## \[|\Z)", text, re.MULTILINE | re.DOTALL)
+    unreleased = re.search(r"^## \[main\].*?(?=^## \[|\Z)", text, re.MULTILINE | re.DOTALL)
     if unreleased is None:
-        raise SystemExit("CHANGELOG.md has no ## [Unreleased] section to insert after")
+        raise SystemExit("CHANGELOG.md has no ## [main] section to insert after")
     head, tail = text[: unreleased.end()].rstrip("\n"), text[unreleased.end() :]
     tail = tail.lstrip("\n")
     joined = f"{head}\n\n{section}"

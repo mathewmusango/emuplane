@@ -65,7 +65,7 @@ adds on top of the emulator.
 
 - **Only a service with an official mark and a page behind it is offered.** The
   emulator answers far more than the twenty-three menu entries; everything else is
-  reachable over the wire only. The [coverage pages](/docs/reference/) record what
+  reachable over the wire only. The [coverage pages](index.md) record what
   each service answers.
 - **A generic service page's resource table is read-only.** Dedicated action controls
   belong to S3 (and S3 Tables/S3 Files), IAM, ECR, DynamoDB, Lambda, CloudWatch Logs,

@@ -111,9 +111,9 @@ def test_an_empty_release_says_so(config):
     assert section.strip() == "## [v0.2.0] - 2026-11-16\n\nNothing was closed for this release."
 
 
-def test_the_section_lands_between_unreleased_and_the_newest_release(config):
+def test_the_section_lands_between_main_and_the_newest_release(config):
     text = (
-        "# Changelog\n\n## [Unreleased]\n\n### Added\n\n- Pending work\n\n"
+        "# Changelog\n\n## [main]\n\n### Added\n\n- Pending work\n\n"
         "## [v0.1.0] - 2026-11-01\n\n- Shipped\n"
     )
     section, _dropped = changelog.render(
@@ -122,19 +122,19 @@ def test_the_section_lands_between_unreleased_and_the_newest_release(config):
 
     written = changelog.insert(text, section, "v0.2.0")
 
-    assert written.index("## [Unreleased]") < written.index("## [v0.2.0]")
+    assert written.index("## [main]") < written.index("## [v0.2.0]")
     assert written.index("## [v0.2.0]") < written.index("## [v0.1.0]")
     assert "- Pending work" in written and "- Shipped" in written
 
 
 def test_a_version_cannot_be_written_twice(config):
-    text = "## [Unreleased]\n\n## [v0.2.0] - 2026-11-16\n\n- Shipped\n"
+    text = "## [main]\n\n## [v0.2.0] - 2026-11-16\n\n- Shipped\n"
     with pytest.raises(SystemExit):
         changelog.insert(text, "## [v0.2.0] - 2026-11-16\n", "v0.2.0")
 
 
 def test_check_reports_the_missing_section(capsys):
-    text = "## [Unreleased]\n\n- Pending\n"
+    text = "## [main]\n\n- Pending\n"
     assert changelog.check(text, "v0.2.0") == 1
     assert "no section for v0.2.0" in capsys.readouterr().err
 
