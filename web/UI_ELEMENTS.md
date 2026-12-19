@@ -21,6 +21,7 @@ Sources: `web/src/policy.js`, `web/src/components/PolicyEditor.jsx`
 | `web/src/pages/ECR.jsx` | policyStatements, PolicyEditor, PolicyStatements |
 | `web/src/pages/IAMDetail.jsx` | prettyDocument, PolicyEditor, PolicyView |
 | `web/src/pages/IAMSection.jsx` | policyProblem, prettyDocument, PolicyEditor, PolicyView |
+| `web/src/pages/KMS.jsx` | policyStatements, policyProblem, PolicyEditor, PolicyView |
 | `web/src/pages/Lambda.jsx` | policyStatements, PolicyEditor, PolicyStatements |
 | `web/src/pages/LambdaFunction.jsx` | policyStatements, PolicyEditor, PolicyStatements |
 | `web/src/pages/S3Files.jsx` | PolicyEditor |
@@ -40,6 +41,7 @@ Sources: `web/src/components/ResourcePicker.jsx`
 | `web/src/pages/DynamoDB.jsx` | useBrowseRows, streamOptions, ResourceArnPicker |
 | `web/src/pages/ECR.jsx` | useBrowseRows, roleOptions, secretOptions, ResourceArnPicker |
 | `web/src/pages/ElastiCache.jsx` | useBrowseRows, vpcOptions, subnetOptions, securityGroupOptions, ResourceSelect, ResourceMultiSelect |
+| `web/src/pages/KMS.jsx` | useBrowseRows |
 | `web/src/pages/LambdaCreate.jsx` | useBrowseRows, roleOptions, ResourceSelect |
 | `web/src/pages/LambdaFunction.jsx` | useBrowseRows, vpcOptions, subnetOptions, securityGroupOptions, logGroupOptions, queueOptions, topicOptions, functionOptions, streamOptions, busOptions, ResourceSelect, ResourceMultiSelect, ResourceArnPicker |
 | `web/src/pages/Route53.jsx` | useBrowseRows, vpcOptions, ResourceSelect |

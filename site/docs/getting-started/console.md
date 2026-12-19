@@ -20,7 +20,7 @@ account menu in reach. `Alt+S` focuses the service search.
 | Part | What it does |
 | --- | --- |
 | **Region menu** (top bar) | Sets the region every page acts in and follows into the URL, so a visible page is bookmarkable. |
-| **Navigation** | Services down the side, only those with a page behind them: S3 and its sub-pages (including S3 Tables and S3 Files), IAM's, ECR's, DynamoDB's, Lambda's, CloudWatch Logs', CloudWatch Metrics', ElastiCache's, ACM's, CloudFront's, API Gateway's, Route 53's and Secrets Manager's sections, and the resource list every other service opens. **Collapse navigation** turns the sidebar into an icon rail; the state follows you between pages. |
+| **Navigation** | Services down the side, only those with a page behind them: S3 and its sub-pages (including S3 Tables and S3 Files), IAM's, ECR's, DynamoDB's, Lambda's, CloudWatch Logs', CloudWatch Metrics', ElastiCache's, ACM's, KMS's, CloudFront's, API Gateway's, Route 53's and Secrets Manager's sections, and the resource list every other service opens. **Collapse navigation** turns the sidebar into an icon rail; the state follows you between pages. |
 | **Account menu** | Account ID, name, colour and alias, **Icon size** (Small, Medium, Large), the **Service documentation** switch, links to Account, Organization (About) and Security credentials, multi-session switching, and Sign out. |
 | **Footer** (bottom bar) | A persistent bar pinned below the scrolling content area, carrying the **Request inspector** (`/console/traffic`), **CloudShell** (opens the terminal panel on any page; its full page is `/console/shell`) and **Take the tour** entries and the running version. |
 
@@ -66,10 +66,10 @@ An entry is a promise that something is behind it, so two things earn one: an
 Services Emuplane has not built for are reachable over the wire only; the
 [coverage pages](../reference/index.md) record what each one answers.
 
-That leaves twenty-three entries. Each opens a **resource list** — buckets, instances,
+That leaves twenty-four entries. Each opens a **resource list** — buckets, instances,
 queues, functions, users, repositories, log groups, and so on, one *kind* per row.
 S3 (with S3 Tables and S3 Files), IAM, ECR, DynamoDB, Lambda, CloudWatch Logs,
-CloudWatch Metrics, ElastiCache, ACM, CloudFront, API Gateway, Route 53 and
+CloudWatch Metrics, ElastiCache, ACM, KMS, CloudFront, API Gateway, Route 53 and
 Secrets Manager carry their own actions; every other page stays read-only until
 its actions land. S3 Tables and S3 Files open their
 own S3 pages; a function opens on configuration, versions, aliases, triggers, tags
@@ -82,7 +82,7 @@ dedicated test module and coverage page. It changes nothing about the menu.
 
 <Figure
   src="/img/services-menu.png"
-  alt="All services: the twenty-three entries, each with an official mark, and the compact service documentation switch in the header"
+  alt="All services: the twenty-four entries, each with an official mark, and the compact service documentation switch in the header"
   caption="Twenty-three entries, grouped by kind. Each one has an official mark and a page behind it; a service the emulator answers but Emuplane has not built for is not offered here."
 />
 
@@ -155,7 +155,7 @@ and out of the session's home directory.
 
 ## Built-out service pages
 
-Fifteen services carry pages of their own, with actions and tabs; the rest of the menu
+Sixteen services carry pages of their own, with actions and tabs; the rest of the menu
 opens the read-only resource list.
 
 | Service | Guide | Coverage |
@@ -169,6 +169,7 @@ opens the read-only resource list.
 | **CloudWatch Metrics** | — | [CloudWatch Metrics](../reference/cloudwatch-metrics-coverage.md) |
 | **ElastiCache** | — | [ElastiCache](../reference/elasticache-coverage.md) |
 | **ACM** | — | [ACM](../reference/acm-coverage.md) |
+| **KMS** | — | [KMS](../reference/kms-coverage.md) |
 | **CloudFront** | — | [CloudFront](../reference/cloudfront-coverage.md) |
 | **API Gateway** | — | [API Gateway v1](../reference/apigateway-v1-coverage.md) · [API Gateway v2](../reference/apigateway-v2-coverage.md) |
 | **Route 53** | [Route 53 and custom domains](../guides/route53.md) | [Route 53](../reference/route53-coverage.md) |
@@ -297,6 +298,17 @@ at creation.
   alt="A certificate's page: its details and options, with Domains, Tags and Certificate body tabs"
   caption="ACM › Certificate."
 />
+
+### KMS
+
+The KMS overview, customer managed keys, AWS managed keys, keys shared with me,
+custom key store pages, and the six-step Create key wizard. A key's page carries
+the Key policy (default and JSON views, editable), Cryptographic configuration,
+Tags, Key material and rotations (automatic rotation, imported material and the
+wrap-and-import flow) and Aliases tabs, plus a Grants tab for grants. Key actions
+enable, disable, schedule deletion, cancel deletion, delete imported material and
+replicate a Multi-Region primary key. The emulator models only the aws/s3 AWS
+managed key, and custom key stores and AWS RAM resource shares stay empty.
 
 ### CloudFront
 

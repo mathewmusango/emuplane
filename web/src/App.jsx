@@ -70,6 +70,14 @@ const ACMCertificateDetail = lazy(() => import('./pages/ACM').then((m) => ({ def
 const ACMCertificates = lazy(() => import('./pages/ACM').then((m) => ({ default: m.ACMCertificates })))
 const ACMImportCertificate = lazy(() => import('./pages/ACM').then((m) => ({ default: m.ACMImportCertificate })))
 const ACMRequestCertificate = lazy(() => import('./pages/ACM').then((m) => ({ default: m.ACMRequestCertificate })))
+const KMSHome = lazy(() => import('./pages/KMS').then((m) => ({ default: m.KMSHome })))
+const KMSCustomerKeys = lazy(() => import('./pages/KMS').then((m) => ({ default: m.KMSCustomerKeys })))
+const KMSAwsManagedKeys = lazy(() => import('./pages/KMS').then((m) => ({ default: m.KMSAwsManagedKeys })))
+const KMSSharedKeys = lazy(() => import('./pages/KMS').then((m) => ({ default: m.KMSSharedKeys })))
+const KMSCloudHsmKeyStores = lazy(() => import('./pages/KMS').then((m) => ({ default: m.KMSCloudHsmKeyStores })))
+const KMSExternalKeyStores = lazy(() => import('./pages/KMS').then((m) => ({ default: m.KMSExternalKeyStores })))
+const KMSCreateKey = lazy(() => import('./pages/KMS').then((m) => ({ default: m.KMSCreateKey })))
+const KMSKeyDetail = lazy(() => import('./pages/KMS').then((m) => ({ default: m.KMSKeyDetail })))
 const APIGatewayApis = lazy(() => import('./pages/APIGateway').then((m) => ({ default: m.APIGatewayApis })))
 const APIGatewayApi = lazy(() => import('./pages/APIGateway').then((m) => ({ default: m.APIGatewayApi })))
 const Account = lazy(() => import('./pages/Account'))
@@ -164,6 +172,15 @@ export default function App() {
         <Route path="/acm/request" element={<ACMRequestCertificate />} />
         <Route path="/acm/import" element={<ACMImportCertificate />} />
         <Route path="/acm/certificates/:arn" element={<ACMCertificateDetail />} />
+        {/* KMS: the overview, customer and AWS managed keys, custom key stores, Create key and one key's tabs. */}
+        <Route path="/kms/home" element={<KMSHome />} />
+        <Route path="/kms/keys" element={<KMSCustomerKeys />} />
+        <Route path="/kms/keys/:keyId" element={<KMSKeyDetail />} />
+        <Route path="/kms/aws-managed" element={<KMSAwsManagedKeys />} />
+        <Route path="/kms/shared" element={<KMSSharedKeys />} />
+        <Route path="/kms/custom-key-stores/cloudhsm" element={<KMSCloudHsmKeyStores />} />
+        <Route path="/kms/custom-key-stores/external" element={<KMSExternalKeyStores />} />
+        <Route path="/kms/create" element={<KMSCreateKey />} />
         {/* API Gateway: APIs (HTTP, WebSocket and REST), and one API's routes, integrations, stages and deployments. */}
         <Route path="/apigateway/home" element={<APIGatewayApis />} />
         <Route path="/apigateway/apis/:id" element={<APIGatewayApi />} />
