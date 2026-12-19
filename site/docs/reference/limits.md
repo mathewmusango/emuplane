@@ -313,7 +313,7 @@ The terminal runs a PTY in the console pod as the container user with a minimal 
 - **CloudFront Functions: list, describe, read code and publish.** Creating, updating and deleting a function is wire-only. The emulator implements no `TestFunction`, so the console offers no test action and a client cannot call one either.
 - **Invalidations take paths, one per line.** Cache-tag invalidations are not modelled by the emulator; paths are the only selection method.
 - **Viewer-certificate fields are read-only.** Distributions using the default CloudFront certificate are pinned to TLSv1 by CloudFront, so the page shows the certificate and minimum protocol version without editing them.
-- **A response headers policy can read back empty custom/remove header blocks.** The emulator answers `CustomHeadersConfig` and `RemoveHeadersConfig` even when they were not requested (tracked as #633); the console treats an empty block as no headers and does not assert the empty blocks.
+- **A response headers policy reads back with its header blocks as saved.** The gateway omits the present-but-empty `CustomHeadersConfig` and `RemoveHeadersConfig` blocks the emulator writes, so the console shows only the headers that were set; a client that reaches the emulator directly still sees the empty blocks.
 - **The distribution's viewer URL goes through the gateway.** The returned
   `DomainName` stays the distribution's identity; the page shows its gateway path
   form `<gateway>/_emuplane/cloudfront/<label>/` beside it.
