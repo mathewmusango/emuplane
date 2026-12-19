@@ -52,6 +52,10 @@ Groups are chosen from the available groups rather than typed as an ARN. Policy
 documents open in the JSON editor with a form builder alongside it; a refusal
 from the emulator is shown in the alert rather than hidden.
 
+![An IAM user's Access keys tab: the keys with status and creation time, and deactivate, last used and delete on each row](/img/console/iam-user-keys.png)
+
+![An IAM user's Tags tab: the user's tags, added and removed a key and value at a time](/img/console/iam-user-tags.png)
+
 ### Sign-in profile
 
 ![An IAM user's Sign-in profile tab: enable or disable console sign-in, set or generate a password, email it, and require a reset](/img/console/iam-user-signin.png)
@@ -93,6 +97,10 @@ and the permissions boundary is set or removed from the same tab; instance
 profiles are reached from the role and from their own page under Roles.
 
 ![A role window on its Trust policy tab, with the JSON editor and permissions boundary](/img/console/iam-role-detail.png)
+
+![A role window on its Permissions tab, with the attached and inline policies](/img/console/iam-role-permissions.png)
+
+![The Instance profiles page under Roles: each profile's name, path, role and ARN](/img/console/iam-instance-profiles.png)
 
 ## Policies
 
