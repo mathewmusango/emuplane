@@ -41,9 +41,10 @@ spec:
 {{- if $v.priorityClassName }}
       priorityClassName: {{ $v.priorityClassName | quote }}
 {{- end }}
+{{- $podSecurityContext := dict "seccompProfile" (dict "type" "RuntimeDefault") }}
+{{- $podSecurityContext = mergeOverwrite $podSecurityContext (default dict $v.podSecurityContext) }}
       securityContext:
-        seccompProfile:
-          type: RuntimeDefault
+{{ toYaml $podSecurityContext | indent 8 }}
 {{- with $v.appArmorProfile }}
         appArmorProfile:
           type: {{ . }}
@@ -66,7 +67,7 @@ spec:
 {{- end }}
       containers:
         - name: ministack
-          image: "{{ $v.image.repository }}:{{ $v.image.tag }}"
+          image: "{{ include "ministack.imageRef" $v.image }}"{{- if $v.image.digest }} # {{ $v.image.tag }}{{ end }}
           imagePullPolicy: {{ $v.image.pullPolicy }}
 {{- with $v.extraEnvFrom }}
           envFrom:
@@ -99,6 +100,8 @@ spec:
               value: {{ ternary "1" "0" (and $pOn (dig "mwaa" "enabled" true $persist)) | quote }}
             - name: TZ
               value: {{ $v.timezone | quote }}
+            - name: PYTHONDONTWRITEBYTECODE
+              value: "1"
 {{- if $v.ssl.enabled }}
             - name: USE_SSL
               value: "1"
@@ -127,6 +130,14 @@ spec:
           ports:
             - name: emulator
               containerPort: 4566
+          startupProbe:
+            httpGet:
+              path: /_ministack/health
+              port: emulator
+              scheme: {{ ternary "HTTPS" "HTTP" $v.ssl.enabled }}
+            failureThreshold: 60
+            periodSeconds: 2
+            timeoutSeconds: 5
           readinessProbe:
             httpGet:
               path: /_ministack/health
@@ -141,13 +152,17 @@ spec:
               scheme: {{ ternary "HTTPS" "HTTP" $v.ssl.enabled }}
             initialDelaySeconds: 30
             periodSeconds: 20
+{{- $containerSecurityContext := dict "allowPrivilegeEscalation" false }}
+{{- $containerSecurityContext = mergeOverwrite $containerSecurityContext (default dict $v.containerSecurityContext) }}
           securityContext:
-            allowPrivilegeEscalation: false
+{{ toYaml $containerSecurityContext | indent 12 }}
           resources:
 {{ toYaml $v.resources | indent 12 }}
           volumeMounts:
             - name: data
               mountPath: /var/lib/ministack
+            - name: tmp
+              mountPath: /tmp
 {{- if and $v.ssl.enabled $v.ssl.secretName }}
             - name: tls
               mountPath: /etc/ministack/tls
@@ -159,7 +174,7 @@ spec:
 {{- end }}
 {{- if $v.dind.enabled }}
         - name: dind
-          image: "{{ $v.dind.image.repository }}:{{ $v.dind.image.tag }}"
+          image: "{{ include "ministack.imageRef" $v.dind.image }}"{{- if $v.dind.image.digest }} # {{ $v.dind.image.tag }}{{ end }}
           # `docker-init` reaps the nested shims, and running dockerd directly skips
           # the image entrypoint's unauthenticated TCP 2375 listener.
           command: ["docker-init"]
@@ -182,8 +197,9 @@ spec:
               mountPath: /var/lib/docker
 {{- end }}
 {{- end }}
-{{- if or $v.persistence.existingClaim $v.dind.enabled (and $v.ssl.enabled $v.ssl.secretName) }}
       volumes:
+        - name: tmp
+          emptyDir: {}
 {{- if $v.persistence.existingClaim }}
         - name: data
           persistentVolumeClaim:
@@ -201,7 +217,6 @@ spec:
         - name: dind-data
           persistentVolumeClaim:
             claimName: {{ $v.dind.persistence.existingClaim }}
-{{- end }}
 {{- end }}
 {{- end }}
 {{- if or (not $v.persistence.existingClaim) (and $v.dind.enabled $v.dind.persistence.enabled (not $v.dind.persistence.existingClaim)) }}
