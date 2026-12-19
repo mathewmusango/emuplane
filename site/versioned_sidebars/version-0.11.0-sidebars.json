@@ -49,20 +49,6 @@
     },
     {
       "type": "category",
-      "label": "Guides",
-      "collapsed": false,
-      "items": [
-        {
-          "type": "doc",
-          "id": "guides/index",
-          "label": "Overview"
-        },
-        "guides/s3",
-        "guides/troubleshooting"
-      ]
-    },
-    {
-      "type": "category",
       "label": "Operations",
       "collapsed": false,
       "items": [
@@ -76,6 +62,15 @@
         "operations/image-and-versions"
       ]
     }
+  ],
+  "guides": [
+    {
+      "type": "doc",
+      "id": "guides/index",
+      "label": "Overview"
+    },
+    "guides/s3",
+    "guides/troubleshooting"
   ],
   "reference": [
     "reference/index",

@@ -29,15 +29,10 @@
         "concepts/tenancy",
         "concepts/extensions"
       ]
-    },
-    {
-      "type": "category",
-      "label": "Guides",
-      "collapsed": false,
-      "items": [
-        "guides/s3"
-      ]
     }
+  ],
+  "guides": [
+    "guides/s3"
   ],
   "reference": [
     {

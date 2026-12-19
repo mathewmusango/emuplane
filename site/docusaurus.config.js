@@ -74,6 +74,12 @@ const config = {
         },
         {
           type: 'docSidebar',
+          sidebarId: 'guides',
+          position: 'left',
+          label: 'Guides',
+        },
+        {
+          type: 'docSidebar',
           sidebarId: 'reference',
           position: 'left',
           label: 'Reference',

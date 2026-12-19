@@ -37,16 +37,6 @@
     },
     {
       "type": "category",
-      "label": "Guides",
-      "collapsed": false,
-      "items": [
-        "guides/index",
-        "guides/s3",
-        "guides/troubleshooting"
-      ]
-    },
-    {
-      "type": "category",
       "label": "Operations",
       "collapsed": false,
       "items": [
@@ -56,6 +46,11 @@
         "operations/image-and-versions"
       ]
     }
+  ],
+  "guides": [
+    "guides/index",
+    "guides/s3",
+    "guides/troubleshooting"
   ],
   "reference": [
     "reference/index",
