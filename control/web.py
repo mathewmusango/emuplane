@@ -2316,8 +2316,6 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                 )
             ACCOUNTS.clear_mfa(account_id, principal["username"])
             return 200, {"ok": True, "removed": serial}
-        if principal.get("role") == "root":
-            return 403, {"error": "that MFA device belongs to another user"}
         _, unassigned = iam_request(
             account_id, "ListVirtualMFADevices", AssignmentStatus="Unassigned"
         )

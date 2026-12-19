@@ -160,6 +160,75 @@ def test_an_unassigned_device_can_be_removed(console):
     assert status == 200, body
 
 
+def test_root_removes_an_unassigned_device_and_refuses_another_users(console, control):
+    """A root clears an orphaned virtual device; an assigned one still belongs to its user."""
+    account, _ = control.ACCOUNTS.create("root", "mfa-orphans")
+    account_id = account["account_id"]
+    control.USERS.create("root", "mfa-orphans@example.com", PASSWORD, account_id, "root")
+    status, body = api(
+        console,
+        "POST",
+        "/api/users",
+        {"username": "mfa-holder", "password": PASSWORD, "account": account_id},
+    )
+    assert status == 200, body
+    status, body, cookie = _call(
+        console,
+        "POST",
+        "/api/auth/login",
+        {
+            "mode": "iam",
+            "account": account_id,
+            "username": "mfa-holder",
+            "password": PASSWORD,
+        },
+    )
+    assert status == 200, body
+    holder_session = _token(cookie)
+    status, orphan, _ = _call(console, "POST", "/api/mfa/device", cookie=holder_session)
+    assert status == 200, orphan
+    status, owned, _ = _call(console, "POST", "/api/mfa/device", cookie=holder_session)
+    assert status == 200, owned
+    status, body = api(
+        console,
+        "POST",
+        "/api/users/mfa-holder/mfa/enrol",
+        {
+            "account": account_id,
+            "serial": owned["serial"],
+            "seed": owned["seed"],
+            "code": totp.code_at(owned["seed"]),
+        },
+    )
+    assert status == 200, body
+
+    status, body, cookie = _call(
+        console,
+        "POST",
+        "/api/auth/login",
+        {"mode": "root", "email": "mfa-orphans@example.com", "password": PASSWORD},
+    )
+    assert status == 200, body
+    root_session = _token(cookie)
+    status, body, _ = _call(
+        console,
+        "DELETE",
+        f"/api/mfa?serial={orphan['serial']}",
+        cookie=root_session,
+    )
+    assert status == 200, body
+    status, status_body, _ = _call(console, "GET", "/api/mfa", cookie=root_session)
+    assert status == 200, status_body
+    assert all(row["serial"] != orphan["serial"] for row in status_body["devices"])
+    status, body, _ = _call(
+        console,
+        "DELETE",
+        f"/api/mfa?serial={owned['serial']}",
+        cookie=root_session,
+    )
+    assert status == 403, body
+
+
 def test_a_bearer_caller_has_no_principal_to_enrol(console):
     status, body = api(console, "POST", "/api/mfa/device")
     assert status == 400, body
