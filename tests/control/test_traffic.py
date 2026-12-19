@@ -152,6 +152,133 @@ def test_a_page_is_newest_first_and_a_since_poll_is_oldest_first():
     assert [item["path"] for item in errors] == ["/page-3"]
 
 
+def _internal(gateway, query="", token="split-control-token"):
+    """A call to the gateway's internal traffic route, as the split console makes it."""
+    connection = http.client.HTTPConnection(gateway, timeout=15)
+    headers = {"Authorization": f"Bearer {token}"} if token else {}
+    try:
+        connection.request("GET", f"/_emuplane/traffic{query}", headers=headers)
+        response = connection.getresponse()
+        raw = response.read().decode() or "{}"
+        return response.status, json.loads(raw)
+    finally:
+        connection.close()
+
+
+def _split_console(monkeypatch, gateway):
+    """Point the console at the gateway fixture as the split `web` role."""
+    monkeypatch.setenv("EP_ROLE", "web")
+    monkeypatch.setenv("EP_CLIENT_URL", f"http://{gateway}")
+    monkeypatch.setenv("EP_CONTROL_TOKEN", "split-control-token")
+    monkeypatch.delenv("EP_CONTROL_TOKEN_FILE", raising=False)
+
+
+def test_the_internal_traffic_route_requires_the_control_token(gateway, monkeypatch):
+    monkeypatch.setenv("EP_CONTROL_TOKEN", "split-control-token")
+    monkeypatch.delenv("EP_CONTROL_TOKEN_FILE", raising=False)
+    assert _internal(gateway, token="")[0] == 403
+    assert _internal(gateway, token="wrong-token")[0] == 403
+
+
+def test_the_gateway_serves_its_record_without_recording_the_read(gateway, monkeypatch):
+    monkeypatch.setenv("EP_CONTROL_TOKEN", "split-control-token")
+    monkeypatch.delenv("EP_CONTROL_TOKEN_FILE", raising=False)
+    status, _, _ = s3(
+        gateway,
+        "GET",
+        "/split-gateway-probe?list-type=2",
+        headers={
+            "Authorization": (
+                f"AWS4-HMAC-SHA256 Credential={ACCOUNT}/20261116/us-east-1/s3"
+                f"/aws4_request, SignedHeaders=host, Signature={SECRET_SIGNATURE}"
+            ),
+            "Cookie": f"emuplane_session={SECRET_COOKIE}",
+            "X-Amz-Security-Token": SECRET_TOKEN,
+        },
+    )
+
+    code, first = _internal(gateway)
+    assert code == 200, first
+    assert first["capacity"] == 500
+    rows = [row for row in first["entries"] if row["path"] == "/split-gateway-probe"]
+    assert rows, "the gateway did not record the signed call"
+    assert rows[0]["status"] == status
+    assert rows[0]["account"] == ACCOUNT
+    assert rows[0]["operation"] == "ListObjectsV2"
+    assert rows[0]["credentials"] == [
+        "SigV4 (redacted)",
+        "Cookie (redacted)",
+        "X-Amz-Security-Token (redacted)",
+    ]
+    text = json.dumps(first)
+    for secret in (SECRET_SIGNATURE, SECRET_COOKIE, SECRET_TOKEN):
+        assert secret not in text
+
+    # Reading the record is internal: it does not grow the buffer or appear in it.
+    code, second = _internal(gateway)
+    assert code == 200
+    assert second["latest"] == first["latest"]
+    assert not any(row["path"] == "/_emuplane/traffic" for row in second["entries"])
+
+    # The account filter is applied by the gateway, as the console's session scope asks.
+    code, other = _internal(gateway, f"?account={OTHER}")
+    assert code == 200
+    assert all(row["account"] == OTHER for row in other["entries"])
+    assert not any(row["path"] == "/split-gateway-probe" for row in other["entries"])
+
+
+def test_the_split_console_lists_what_the_gateway_saw(console, gateway, monkeypatch):
+    _split_console(monkeypatch, gateway)
+    status, _, _ = s3(
+        gateway,
+        "GET",
+        "/split-console-probe?list-type=2",
+        headers={
+            "Authorization": (
+                f"AWS4-HMAC-SHA256 Credential={ACCOUNT}/20261116/us-east-1/s3"
+                f"/aws4_request, SignedHeaders=host, Signature={SECRET_SIGNATURE}"
+            ),
+        },
+    )
+
+    code, answer = api(console, "GET", "/api/traffic?limit=500")
+    assert code == 200, answer
+    assert answer["capacity"] == 500
+    rows = [row for row in answer["entries"] if row["path"] == "/split-console-probe"]
+    assert rows, "the split console did not read the gateway's record"
+    assert rows[0]["status"] == status
+    assert rows[0]["account"] == ACCOUNT
+    assert SECRET_SIGNATURE not in json.dumps(answer)
+    assert not any(row["path"] == "/_emuplane/traffic" for row in answer["entries"])
+
+    # A second read is the same page: no duplicate entry and no record of the read itself.
+    latest = answer["latest"]
+    code, again = api(console, "GET", "/api/traffic?limit=500")
+    assert code == 200
+    assert again["latest"] == latest
+    assert len([row for row in again["entries"] if row["path"] == "/split-console-probe"]) == 1
+
+
+def test_a_split_session_reads_only_its_own_accounts_traffic(console, gateway, control, monkeypatch):
+    _split_console(monkeypatch, gateway)
+    s3(gateway, "GET", "/split-session-probe")
+    token = control.new_session("other", OTHER, "root")
+    connection = http.client.HTTPConnection(console, timeout=15)
+    try:
+        connection.request(
+            "GET",
+            "/api/traffic?limit=500",
+            headers={"Cookie": f"emuplane_session={token}"},
+        )
+        response = connection.getresponse()
+        answer = json.loads(response.read().decode() or "{}")
+    finally:
+        connection.close()
+    assert response.status == 200
+    assert all(row["account"] == OTHER for row in answer["entries"])
+    assert not any(row["path"].startswith("/split-session-probe") for row in answer["entries"])
+
+
 def test_a_session_reads_only_its_own_accounts_traffic(console, control):
     # A console login carries one account; only the deployment token sees across tenants.
     token = control.new_session("other", OTHER, "root")
