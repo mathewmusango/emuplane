@@ -172,7 +172,7 @@ python3 scripts/release/units.py --version v0.2.0 --check              # after i
 `scripts/release/docs_tags.py` keeps the working docs on one release:
 
 ```bash
-python3 scripts/release/docs_tags.py --version 0.16.0 --write   # rewrite tags and asset names
+python3 scripts/release/docs_tags.py --version X.Y.Z --write   # rewrite tags and asset names
 python3 scripts/release/docs_tags.py --check                    # fail on a stale tag or asset
 ```
 
