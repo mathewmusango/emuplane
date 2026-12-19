@@ -19,3 +19,21 @@ jobs:
           persist-credentials: false
       - name: The label maps to a section
         run: python3 scripts/release/triage.py --issue
+
+  area-label:
+    if: >-
+      github.actor != 'dependabot[bot]' &&
+      (github.event.action == 'opened' || github.event.action == 'edited')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: The form's area labels the module
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/release/issue_area.py --apply

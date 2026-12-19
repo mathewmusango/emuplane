@@ -47,8 +47,8 @@
     {
       "name": "ci",
       "color": "c5def5",
-      "description": "Workflows, release plumbing, dependency bots",
-      "paths": [".github", "scripts"]
+      "description": "Workflows, charts, release plumbing, dependency bots",
+      "paths": [".github", "scripts", "charts", "install"]
     }
   ]
 }
