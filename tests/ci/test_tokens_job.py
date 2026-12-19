@@ -131,6 +131,7 @@ def test_auto_tokens_are_written_once_and_do_not_rotate(api):
     assert first.returncode == 0, first.stderr
     assert set(api.records) == {API_SECRET, CONTROL_SECRET}
     for record in api.records.values():
+        assert record["type"] == "Opaque"
         assert set(_values(record)) == {"token"}
         assert len(_values(record)["token"]) >= 32
     assert api.writes == 2

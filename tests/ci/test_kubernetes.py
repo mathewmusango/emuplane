@@ -889,6 +889,7 @@ def test_mail_password_is_its_own_secret():
     )
     secrets = [document for document in inline if document["kind"] == "Secret"]
     assert [secret["metadata"]["name"] for secret in secrets] == ["emuplane-smtp-password"]
+    assert secrets[0]["type"] == "Opaque"
     assert secrets[0]["stringData"] == {"password": "secret"}
     for name in ("emuplane-web", "emuplane-gateway"):
         pod = _deployment(inline, name)["spec"]["template"]["spec"]

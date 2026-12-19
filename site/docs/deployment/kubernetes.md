@@ -247,6 +247,7 @@ apiVersion: v1
 kind: Secret
 metadata:
   name: emuplane-smtp
+type: Opaque
 stringData:
   EP_MAIL_HOST: smtp.example.com
   EP_MAIL_PORT: "587"
@@ -255,6 +256,11 @@ stringData:
   EP_MAIL_PASSWORD: a-password
   EP_MAIL_FROM: emuplane@example.com
 ```
+
+`Opaque` is the generic Secret type, not encryption; protect the Secret with RBAC and
+encryption at rest. `stringData` is plaintext input that the API base64-encodes on write,
+equivalent to `data:` with `b64enc` in a template. The chart's generated Secrets (the inline
+mail password and the token Job's two Secrets) declare `type: Opaque` too.
 
 With `passwordSecret`, the chart mounts that key as a file, points `EP_MAIL_PASSWORD_FILE` at
 it, and keeps the other settings in the ConfigMap:
