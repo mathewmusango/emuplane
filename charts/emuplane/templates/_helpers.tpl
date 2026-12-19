@@ -212,6 +212,15 @@ emuplane-gateway
 {{- define "emuplane.bootstrap.jobName" -}}
 {{- $bootstrap := .Values.bootstrap | default dict -}}
 {{- $config := include (print $.Template.BasePath "/shared.yaml.tpl") . | sha256sum -}}
-{{- $seed := printf "%s|%s/%s|%s|%s|%s|%s|%v|%v|%s|%s" .Release.Name (dig "image" "repository" "" $bootstrap) (dig "image" "tag" "" $bootstrap) (include "emuplane.backendUrl" .) (include "emuplane.configMapName" .) (dig "serviceAccount" "name" "emuplane-bootstrap" $bootstrap) (dig "appArmorProfile" "" (.Values.global | default dict)) (dig "extraEnv" list $bootstrap) (dig "job" "backoffLimit" 0 $bootstrap) (toJson (dig "podSecurityContext" dict $bootstrap)) (toJson (dig "containerSecurityContext" dict $bootstrap)) -}}
+{{- $seed := printf "%s|%s/%s@%s|%s|%s|%s|%s|%v|%v|%s|%s" .Release.Name (dig "image" "repository" "" $bootstrap) (dig "image" "tag" "" $bootstrap) (dig "image" "digest" "" $bootstrap) (include "emuplane.backendUrl" .) (include "emuplane.configMapName" .) (dig "serviceAccount" "name" "emuplane-bootstrap" $bootstrap) (dig "appArmorProfile" "" (.Values.global | default dict)) (dig "extraEnv" list $bootstrap) (dig "job" "backoffLimit" 0 $bootstrap) (toJson (dig "podSecurityContext" dict $bootstrap)) (toJson (dig "containerSecurityContext" dict $bootstrap)) -}}
 {{- printf "emuplane-bootstrap-%s" (sha256sum (printf "%s|%s" $seed $config) | trunc 10) -}}
+{{- end }}
+
+{{/* The container image reference: a digest pins it, the tag stays as a comment. */}}
+{{- define "emuplane.imageRef" -}}
+{{- if .digest -}}
+{{- printf "%s@%s" .repository .digest -}}
+{{- else -}}
+{{- printf "%s:%s" .repository .tag -}}
+{{- end -}}
 {{- end }}

@@ -161,6 +161,21 @@ field, rejects the control pods. Set `global.appArmorProfile: ""` before install
 upgrading; the field is then omitted.
 :::
 
+## Pin an image by digest
+
+`image.digest` on both charts pins an immutable reference: the rendered line becomes
+`repository@sha256:...` with the tag kept as a trailing comment, the same way a workflow
+action is pinned. The tag stays the readable version, but a rebuilt tag does not roll
+the workload until the digest in Git changes; then the new digest rolls it. Leave the
+field empty (`""`, the default) to keep the tag-only reference. The release's
+`IMAGE-DIGEST` asset lists the digest each published tag resolves to.
+
+```yaml
+gateway:
+  image:
+    digest: "sha256:REPLACE_WITH_DIGEST"
+```
+
 ## The emulator's store
 
 The emulator's whole state — tables, accounts, buckets and objects — is the

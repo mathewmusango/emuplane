@@ -93,6 +93,9 @@ spec:
                           protocol: UDP
                         - port: "53"
                           protocol: TCP
+                      rules:
+                        dns:
+                          - matchPattern: "*"
           dind:
             enabled: true
           service:
