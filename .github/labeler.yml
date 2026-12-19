@@ -1,8 +1,9 @@
-# Used by actions/labeler once a workflow calls it. Every label here already exists.
+# Used by the OPS: PR labeler workflow. Every label here already exists.
 "module:control":
   - changed-files:
       - any-glob-to-any-file:
           - "control/**"
+          - "bootstrap/**"
           - "tests/control/**"
 "module:console":
   - changed-files:
@@ -12,12 +13,18 @@
   - changed-files:
       - any-glob-to-any-file:
           - "site/**"
+          - "coverage/**"
 "module:ci":
   - changed-files:
       - any-glob-to-any-file:
           - ".github/**"
+          - "scripts/**"
+          - "charts/**"
+          - "install/**"
+          - "addons/**"
           - "Dockerfile"
           - "docker-compose*.yml"
+          - "docker-compose*.yaml"
 "dependencies":
   - changed-files:
       - any-glob-to-any-file:

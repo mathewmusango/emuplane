@@ -1,0 +1,52 @@
+name: Feature request
+description: Suggest an operation, a page or a behaviour
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe the problem first; a feature request is an issue too.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected area
+      description: The matching module label is added automatically when the issue is opened.
+      options:
+        - Control plane, gateway and API
+        - Console and UI
+        - S3 buckets and objects
+        - S3 Files
+        - IAM identities and policies
+        - Accounts and regions
+        - Docs and coverage
+        - CI, charts and deployment
+        - Other or not sure
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: What is in scope, and what is deliberately not?
