@@ -184,7 +184,7 @@ web:
                   protocol: TCP
   image:
     repository: ghcr.io/mathewmusango/emuplane/web
-    tag: 0.17.0
+    tag: 0.17.1
     # An immutable digest; when set the reference is `repository@digest` and the
     # tag stays beside it as a comment, like a pinned workflow action.
     digest: ""
@@ -307,7 +307,7 @@ gateway:
                   protocol: TCP
   image:
     repository: ghcr.io/mathewmusango/emuplane/gateway
-    tag: 0.17.0
+    tag: 0.17.1
     # Pin a digest when the registry tag can move; the tag stays as the comment.
     digest: ""
   resources:
@@ -363,7 +363,7 @@ bootstrap:
   #   example.com/note: value
   image:
     repository: ghcr.io/mathewmusango/emuplane/bootstrap
-    tag: 0.17.0
+    tag: 0.17.1
     # Pin a digest when the registry tag can move; the tag stays as the comment.
     digest: ""
     pullPolicy: IfNotPresent

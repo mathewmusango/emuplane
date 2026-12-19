@@ -17,6 +17,13 @@ under `main`, and are the only part of this file written by hand.
 
 - Deployment documentation follows the served release and the runtime the reader selected ([#511](https://github.com/mathewmusango/emuplane/issues/511))
 
+## [v0.17.1] - 2026-12-19
+
+### Fixed
+
+- IAM MFA: finish the flow on a real account (orphan devices, re-enrolment, recovery) ([#291](https://github.com/mathewmusango/emuplane/issues/291)) ([27b2bc7](https://github.com/mathewmusango/emuplane/commit/27b2bc7e330db3a93fc608781ae9009493759224))
+- release: compare the frozen docs by content, not only by file list ([#820](https://github.com/mathewmusango/emuplane/issues/820)) ([afcaff4](https://github.com/mathewmusango/emuplane/commit/afcaff4676beee4d21414ff47cf2559056b5be0d))
+
 ## [v0.17.0] - 2026-12-19
 
 ### Added
