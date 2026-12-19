@@ -84,6 +84,9 @@ const CloudFrontFunction = lazy(() => import('./pages/CloudFront').then((m) => (
 const CloudFrontFunctions = lazy(() => import('./pages/CloudFront').then((m) => ({ default: m.CloudFrontFunctions })))
 const CloudFrontOriginAccess = lazy(() => import('./pages/CloudFront').then((m) => ({ default: m.CloudFrontOriginAccess })))
 const CloudFrontPolicies = lazy(() => import('./pages/CloudFront').then((m) => ({ default: m.CloudFrontPolicies })))
+const SecretsManagerSecrets = lazy(() => import('./pages/SecretsManager').then((m) => ({ default: m.SecretsManagerSecrets })))
+const SecretsManagerCreate = lazy(() => import('./pages/SecretsManager').then((m) => ({ default: m.SecretsManagerCreate })))
+const SecretsManagerSecret = lazy(() => import('./pages/SecretsManager').then((m) => ({ default: m.SecretsManagerSecret })))
 
 /** The console's service path is `/<service>/home?region=<region>`; the old `/resources/<service>` path redirects into it. */
 function ServiceRedirect() {
@@ -171,6 +174,10 @@ export default function App() {
         <Route path="/cloudfront/functions" element={<CloudFrontFunctions />} />
         <Route path="/cloudfront/functions/:name" element={<CloudFrontFunction />} />
         <Route path="/cloudfront/origin-access" element={<CloudFrontOriginAccess />} />
+        {/* Secrets Manager: the secrets list, Store a new secret wizard and one secret's tabs. */}
+        <Route path="/secretsmanager/home" element={<SecretsManagerSecrets />} />
+        <Route path="/secretsmanager/create" element={<SecretsManagerCreate />} />
+        <Route path="/secretsmanager/secrets/:name" element={<SecretsManagerSecret />} />
         {/* CloudWatch Logs: the groups, and one group's streams and events. */}
         <Route path="/logs/home" element={<LogGroups />} />
         <Route path="/logs/groups/:name" element={<LogGroup />} />

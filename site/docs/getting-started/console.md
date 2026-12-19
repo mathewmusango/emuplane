@@ -20,7 +20,7 @@ account menu in reach. `Alt+S` focuses the service search.
 | Part | What it does |
 | --- | --- |
 | **Region menu** (top bar) | Sets the region every page acts in and follows into the URL, so a visible page is bookmarkable. |
-| **Navigation** | Services down the side, only those with a page behind them: S3 and its sub-pages (including S3 Tables and S3 Files), IAM's, ECR's, DynamoDB's, Lambda's, CloudWatch Logs', CloudWatch Metrics', ElastiCache's, ACM's, CloudFront's, API Gateway's and Route 53's sections, and the resource list every other service opens. **Collapse navigation** turns the sidebar into an icon rail; the state follows you between pages. |
+| **Navigation** | Services down the side, only those with a page behind them: S3 and its sub-pages (including S3 Tables and S3 Files), IAM's, ECR's, DynamoDB's, Lambda's, CloudWatch Logs', CloudWatch Metrics', ElastiCache's, ACM's, CloudFront's, API Gateway's, Route 53's and Secrets Manager's sections, and the resource list every other service opens. **Collapse navigation** turns the sidebar into an icon rail; the state follows you between pages. |
 | **Account menu** | Account ID, name, colour and alias, **Icon size** (Small, Medium, Large), the **Service documentation** switch, links to Account, Organization (About) and Security credentials, multi-session switching, and Sign out. |
 | **Footer** (bottom bar) | A persistent bar pinned below the scrolling content area, carrying the **Request inspector** (`/console/traffic`), **CloudShell** (opens the terminal panel on any page; its full page is `/console/shell`) and **Take the tour** entries and the running version. |
 
@@ -69,8 +69,9 @@ Services Emuplane has not built for are reachable over the wire only; the
 That leaves twenty-three entries. Each opens a **resource list** — buckets, instances,
 queues, functions, users, repositories, log groups, and so on, one *kind* per row.
 S3 (with S3 Tables and S3 Files), IAM, ECR, DynamoDB, Lambda, CloudWatch Logs,
-CloudWatch Metrics, ElastiCache, ACM, CloudFront, API Gateway and Route 53 carry
-their own actions; every other page stays read-only until its actions land. S3 Tables and S3 Files open their
+CloudWatch Metrics, ElastiCache, ACM, CloudFront, API Gateway, Route 53 and
+Secrets Manager carry their own actions; every other page stays read-only until
+its actions land. S3 Tables and S3 Files open their
 own S3 pages; a function opens on configuration, versions, aliases, triggers, tags
 and a test event; a log group opens on its streams and a bounded window of events.
 
@@ -154,7 +155,7 @@ and out of the session's home directory.
 
 ## Built-out service pages
 
-Fourteen services carry pages of their own, with actions and tabs; the rest of the menu
+Fifteen services carry pages of their own, with actions and tabs; the rest of the menu
 opens the read-only resource list.
 
 | Service | Guide | Coverage |
@@ -171,6 +172,7 @@ opens the read-only resource list.
 | **CloudFront** | — | [CloudFront](../reference/cloudfront-coverage.md) |
 | **API Gateway** | — | [API Gateway v1](../reference/apigateway-v1-coverage.md) · [API Gateway v2](../reference/apigateway-v2-coverage.md) |
 | **Route 53** | [Route 53 and custom domains](../guides/route53.md) | [Route 53](../reference/route53-coverage.md) |
+| **Secrets Manager** | — | [Secrets Manager](../reference/secretsmanager-coverage.md) |
 
 ### S3
 
@@ -350,10 +352,22 @@ Hosted zones with a public/private create form, a zone's **Record sets**, **Host
   caption="Route 53 › Hosted zone › Record sets."
 />
 
+### Secrets Manager
+
+Secrets, the Store a new secret wizard and a secret's tabs. The wizard covers the
+AWS secret types (RDS, DocumentDB, Redshift and other database credentials),
+key/value or plaintext values, the encryption key and optional automatic rotation;
+a secret opens on **Secret details**, **Secret value** (retrieve, edit and put a
+version), **Versions** (put a version and move or remove staging labels),
+**Rotation**, **Replication**, **Tags** and **Resource policy**. Managed external
+secrets need a partner integration the emulator does not have; the RDS, DocumentDB
+and Redshift types store their credentials without attaching a database because the
+console exposes no database inventory. See the [limits page](../reference/limits.md).
+
 ### Read-only resource lists
 
 The other menu entries read the emulator's resources for the region: **Kinesis**,
-**SNS**, **SQS**, **Step Functions**, **EC2**, **SSM** and **Secrets Manager**. Each
+**SNS**, **SQS**, **Step Functions**, **EC2** and **SSM**. Each
 opens the same list — kind, name, region, detail — with search, refresh and ARN copy,
 and stays read-only.
 
@@ -364,7 +378,6 @@ and stays read-only.
 <Figure src="/img/console/stepfunctions.png" alt="Step Functions resource list" caption="Step Functions." />
 <Figure src="/img/console/ec2.png" alt="EC2 resource list" caption="EC2." />
 <Figure src="/img/console/ssm.png" alt="SSM resource list" caption="SSM." />
-<Figure src="/img/console/secretsmanager.png" alt="Secrets Manager resource list" caption="Secrets Manager." />
 </div>
 
 ## Where the console is deliberately plain

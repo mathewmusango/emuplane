@@ -4342,6 +4342,297 @@ def _acm(action, build=None, names=()):
     return _json("acm", ACM_TARGET + action, names=names, build=build)
 
 
+SM_TARGET = "secretsmanager."
+
+
+def _sm_bool(value):
+    if isinstance(value, bool):
+        return value
+    text = str(value or "").strip().lower()
+    if text in ("true", "1", "yes", "on"):
+        return True
+    if text in ("false", "0", "no", "off"):
+        return False
+    return None
+
+
+def _sm_int(value):
+    text = str(value or "").strip()
+    return int(text) if text else None
+
+
+def _sm_list(value):
+    if isinstance(value, (list, tuple)):
+        items = list(value)
+    else:
+        raw = str(value or "").strip()
+        if raw.startswith("["):
+            items = json.loads(raw)
+        else:
+            items = re.split(r"[,\n]", raw)
+    return [str(item).strip() for item in items if str(item).strip()]
+
+
+def _sm_tags(value):
+    return _acm_tags(value)
+
+
+def _sm_tag_keys(value):
+    keys = []
+    for item in _sm_list(value):
+        key = item.partition("=")[0].strip()
+        if key:
+            keys.append(key)
+    return keys
+
+
+def _sm_regions(value):
+    """Replica entries from a JSON array or comma-separated `region` / `region=kms` text."""
+    if isinstance(value, (list, tuple)):
+        entries = []
+        for item in value:
+            if isinstance(item, dict):
+                region = str(item.get("Region") or "").strip()
+                kms = str(item.get("KmsKeyId") or "").strip()
+                if region:
+                    entries.append({"Region": region, **({"KmsKeyId": kms} if kms else {})})
+            elif str(item).strip():
+                entries.append({"Region": str(item).strip()})
+        return entries
+    raw = str(value or "").strip()
+    if not raw:
+        return []
+    if raw.startswith("["):
+        return _sm_regions(json.loads(raw))
+    entries = []
+    for part in re.split(r"[,\n]", raw):
+        region, _, kms = part.partition("=")
+        region = region.strip()
+        if region:
+            entries.append({"Region": region, **({"KmsKeyId": kms.strip()} if kms.strip() else {})})
+    return entries
+
+
+def _sm_secret_body(params):
+    return {"SecretId": str(params["SecretId"]).strip()}
+
+
+def _sm_create_body(params):
+    body = {"Name": str(params["Name"]).strip()}
+    for name in ("Description", "KmsKeyId", "SecretString", "SecretBinary", "ClientRequestToken"):
+        value = params.get(name)
+        if value is not None and (not isinstance(value, str) or value != ""):
+            body[name] = value
+    tags = _sm_tags(params.get("Tags"))
+    if tags:
+        body["Tags"] = tags
+    lambda_arn = str(params.get("RotationLambdaARN") or "").strip()
+    if lambda_arn:
+        body["RotationLambdaARN"] = lambda_arn
+    days = _sm_int(params.get("AutomaticallyAfterDays"))
+    if days is not None:
+        body["RotationRules"] = {"AutomaticallyAfterDays": days}
+    return body
+
+
+def _sm_update_body(params):
+    body = _sm_secret_body(params)
+    if "Description" in params:
+        body["Description"] = str(params.get("Description") or "")
+    kms = str(params.get("KmsKeyId") or "").strip()
+    if kms:
+        body["KmsKeyId"] = kms
+    for name in ("SecretString", "SecretBinary"):
+        value = params.get(name)
+        if value is not None and (not isinstance(value, str) or value != ""):
+            body[name] = value
+    return body
+
+
+def _sm_get_value_body(params):
+    body = _sm_secret_body(params)
+    for name in ("VersionId", "VersionStage"):
+        value = str(params.get(name) or "").strip()
+        if value:
+            body[name] = value
+    return body
+
+
+def _sm_put_value_body(params):
+    body = _sm_secret_body(params)
+    for name in ("SecretString", "SecretBinary"):
+        value = params.get(name)
+        if value is not None and (not isinstance(value, str) or value != ""):
+            body[name] = value
+    stages = _sm_list(params.get("VersionStages"))
+    if stages:
+        body["VersionStages"] = stages
+    token = str(params.get("ClientRequestToken") or "").strip()
+    if token:
+        body["ClientRequestToken"] = token
+    return body
+
+
+def _sm_delete_body(params):
+    body = _sm_secret_body(params)
+    force = _sm_bool(params.get("ForceDeleteWithoutRecovery"))
+    if force is not None:
+        body["ForceDeleteWithoutRecovery"] = force
+    window = _sm_int(params.get("RecoveryWindowInDays"))
+    if window is not None:
+        body["RecoveryWindowInDays"] = window
+    return body
+
+
+def _sm_rotate_body(params):
+    body = _sm_secret_body(params)
+    lambda_arn = str(params.get("RotationLambdaARN") or "").strip()
+    if lambda_arn:
+        body["RotationLambdaARN"] = lambda_arn
+    days = _sm_int(params.get("AutomaticallyAfterDays"))
+    if days is not None:
+        body["RotationRules"] = {"AutomaticallyAfterDays": days}
+    immediately = _sm_bool(params.get("RotateImmediately"))
+    if immediately is not None:
+        body["RotateImmediately"] = immediately
+    return body
+
+
+def _sm_update_stage_body(params):
+    body = _sm_secret_body(params)
+    body["VersionStage"] = str(params["VersionStage"]).strip()
+    for name in ("MoveToVersionId", "RemoveFromVersionId"):
+        value = str(params.get(name) or "").strip()
+        if value:
+            body[name] = value
+    return body
+
+
+def _sm_list_body(params):
+    body = {}
+    include = _sm_bool(params.get("IncludePlannedDeletion"))
+    if include is not None:
+        body["IncludePlannedDeletion"] = include
+    max_results = _sm_int(params.get("MaxResults"))
+    if max_results is not None:
+        body["MaxResults"] = max_results
+    token = str(params.get("NextToken") or "").strip()
+    if token:
+        body["NextToken"] = token
+    raw = str(params.get("Filters") or "").strip()
+    if raw:
+        body["Filters"] = json.loads(raw) if raw.startswith("[") else None
+        if body["Filters"] is None:
+            raise ValueError("Filters must be a JSON array")
+    return body
+
+
+def _sm_versions_body(params):
+    body = _sm_secret_body(params)
+    max_results = _sm_int(params.get("MaxResults"))
+    if max_results is not None:
+        body["MaxResults"] = max_results
+    token = str(params.get("NextToken") or "").strip()
+    if token:
+        body["NextToken"] = token
+    deprecated = _sm_bool(params.get("IncludeDeprecated"))
+    if deprecated is not None:
+        body["IncludeDeprecated"] = deprecated
+    return body
+
+
+def _sm_replicate_body(params):
+    body = _sm_secret_body(params)
+    regions = _sm_regions(
+        params.get("AddReplicaRegions") or params.get("Regions") or params.get("Region")
+    )
+    if regions:
+        body["AddReplicaRegions"] = regions
+    force = _sm_bool(params.get("ForceOverwriteReplicaSecret"))
+    if force is not None:
+        body["ForceOverwriteReplicaSecret"] = force
+    return body
+
+
+def _sm_remove_regions_body(params):
+    body = _sm_secret_body(params)
+    regions = _sm_list(params.get("RemoveReplicaRegions") or params.get("Region"))
+    if regions:
+        body["RemoveReplicaRegions"] = regions
+    return body
+
+
+def _sm_tag_body(params):
+    tags = _sm_tags(params.get("Tags"))
+    if not tags:
+        raise ValueError("at least one tag is required")
+    body = _sm_secret_body(params)
+    body["Tags"] = tags
+    return body
+
+
+def _sm_untag_body(params):
+    keys = _sm_tag_keys(params.get("TagKeys") or params.get("Tags"))
+    if not keys:
+        raise ValueError("at least one tag key is required")
+    body = _sm_secret_body(params)
+    body["TagKeys"] = keys
+    return body
+
+
+def _sm_policy_body(params):
+    policy = params.get("ResourcePolicy")
+    if isinstance(policy, (dict, list)):
+        policy = json.dumps(policy)
+    body = _sm_secret_body(params)
+    body["ResourcePolicy"] = str(policy or "").strip()
+    block = _sm_bool(params.get("BlockPublicPolicy"))
+    if block is not None:
+        body["BlockPublicPolicy"] = block
+    return body
+
+
+def _sm_validate_policy_body(params):
+    policy = params.get("ResourcePolicy")
+    if isinstance(policy, (dict, list)):
+        policy = json.dumps(policy)
+    body = {"ResourcePolicy": str(policy or "").strip()}
+    secret_id = str(params.get("SecretId") or "").strip()
+    if secret_id:
+        body["SecretId"] = secret_id
+    block = _sm_bool(params.get("BlockPublicPolicy"))
+    if block is not None:
+        body["BlockPublicPolicy"] = block
+    return body
+
+
+def _sm_random_password_body(params):
+    body = {}
+    length = _sm_int(params.get("PasswordLength"))
+    if length is not None:
+        body["PasswordLength"] = length
+    exclude = str(params.get("ExcludeCharacters") or "")
+    if exclude:
+        body["ExcludeCharacters"] = exclude
+    for name in (
+        "ExcludeNumbers",
+        "ExcludePunctuation",
+        "ExcludeUppercase",
+        "ExcludeLowercase",
+        "IncludeSpace",
+        "RequireEachIncludedType",
+    ):
+        value = _sm_bool(params.get(name))
+        if value is not None:
+            body[name] = value
+    return body
+
+
+def _sm(action, build=None, names=()):
+    """One Secrets Manager JSON 1.0 call under the `secretsmanager` target prefix."""
+    return _json("secretsmanager", SM_TARGET + action, names=names, build=build)
+
+
 CATALOGUE: dict[str, dict] = {
     "account": {
         "description": "The account the console is signed in to.",
@@ -7887,8 +8178,13 @@ CATALOGUE: dict[str, dict] = {
                 "id": "list-secrets",
                 "label": "List secrets",
                 "cli": "aws secretsmanager list-secrets",
-                "params": [],
-                "run": _json("secretsmanager", "secretsmanager.ListSecrets"),
+                "params": [
+                    field("IncludePlannedDeletion", "Include planned deletion", False, kind="checkbox"),
+                    field("Filters", "Filters (JSON)", False, kind="textarea", placeholder='[{"Key": "name", "Values": ["ops"]}]'),
+                    field("MaxResults", "Max results", False, kind="number"),
+                    field("NextToken", "Next token"),
+                ],
+                "run": _sm("ListSecrets", build=_sm_list_body),
             },
             {
                 "id": "create-secret",
@@ -7896,39 +8192,224 @@ CATALOGUE: dict[str, dict] = {
                 "cli": "aws secretsmanager create-secret --name … --secret-string …",
                 "params": [
                     field("Name", "Name", True),
-                    field("SecretString", "Secret string", True, kind="textarea"),
+                    field("Description", "Description"),
+                    field("SecretString", "Secret string", False, kind="textarea"),
+                    field("SecretBinary", "Secret binary (base64)", False, kind="textarea"),
+                    field("KmsKeyId", "KMS key ID"),
+                    field("ClientRequestToken", "Client request token"),
+                    field("Tags", "Tags", False, placeholder="team=platform, env=dev"),
+                    field("RotationLambdaARN", "Rotation Lambda ARN"),
+                    field("AutomaticallyAfterDays", "Rotate after (days)", False, kind="number"),
                 ],
-                "run": _json(
-                    "secretsmanager", "secretsmanager.CreateSecret",
-                    names=("Name", "SecretString"),
-                ),
+                "run": _sm("CreateSecret", build=_sm_create_body),
+            },
+            {
+                "id": "get-secret-value",
+                "label": "Get secret value",
+                "cli": "aws secretsmanager get-secret-value --secret-id <id>",
+                "params": [
+                    field("SecretId", "Secret ID", True),
+                    field("VersionId", "Version ID"),
+                    field("VersionStage", "Version stage", False, placeholder="AWSCURRENT"),
+                ],
+                "run": _sm("GetSecretValue", build=_sm_get_value_body),
+            },
+            {
+                "id": "describe-secret",
+                "label": "Describe secret",
+                "cli": "aws secretsmanager describe-secret --secret-id <id>",
+                "params": [field("SecretId", "Secret ID", True)],
+                "run": _sm("DescribeSecret", build=_sm_secret_body),
             },
             {
                 "id": "put-secret-value",
-                "label": "Put value",
+                "label": "Put secret value",
                 "cli": "aws secretsmanager put-secret-value --secret-id …",
                 "params": [
                     field("SecretId", "Secret ID", True),
-                    field("SecretString", "Secret string", True, kind="textarea"),
+                    field("SecretString", "Secret string", False, kind="textarea"),
+                    field("SecretBinary", "Secret binary (base64)", False, kind="textarea"),
+                    field("VersionStages", "Version stages", False, placeholder="AWSCURRENT, CUSTOM"),
+                    field("ClientRequestToken", "Client request token"),
                 ],
-                "run": _json(
-                    "secretsmanager", "secretsmanager.PutSecretValue",
-                    names=("SecretId", "SecretString"),
-                ),
+                "run": _sm("PutSecretValue", build=_sm_put_value_body),
+            },
+            {
+                "id": "update-secret",
+                "label": "Update secret",
+                "cli": "aws secretsmanager update-secret --secret-id …",
+                "params": [
+                    field("SecretId", "Secret ID", True),
+                    field("Description", "Description"),
+                    field("KmsKeyId", "KMS key ID"),
+                    field("SecretString", "Secret string", False, kind="textarea"),
+                    field("SecretBinary", "Secret binary (base64)", False, kind="textarea"),
+                ],
+                "run": _sm("UpdateSecret", build=_sm_update_body),
+            },
+            {
+                "id": "update-secret-version-stage",
+                "label": "Update secret version stage",
+                "cli": "aws secretsmanager update-secret-version-stage --secret-id … --version-stage …",
+                "params": [
+                    field("SecretId", "Secret ID", True),
+                    field("VersionStage", "Version stage", True),
+                    field("MoveToVersionId", "Move to version ID"),
+                    field("RemoveFromVersionId", "Remove from version ID"),
+                ],
+                "run": _sm("UpdateSecretVersionStage", build=_sm_update_stage_body),
             },
             {
                 "id": "delete-secret",
                 "label": "Delete secret",
-                "cli": "aws secretsmanager delete-secret --secret-id <id> --force-delete-without-recovery",
+                "cli": "aws secretsmanager delete-secret --secret-id …",
+                "destructive": True,
+                "params": [
+                    field("SecretId", "Secret ID", True),
+                    field("RecoveryWindowInDays", "Recovery window (days)", False, kind="number"),
+                    field("ForceDeleteWithoutRecovery", "Force delete without recovery", False, kind="checkbox"),
+                ],
+                "run": _sm("DeleteSecret", build=_sm_delete_body),
+            },
+            {
+                "id": "restore-secret",
+                "label": "Restore secret",
+                "cli": "aws secretsmanager restore-secret --secret-id <id>",
+                "params": [field("SecretId", "Secret ID", True)],
+                "run": _sm("RestoreSecret", build=_sm_secret_body),
+            },
+            {
+                "id": "rotate-secret",
+                "label": "Rotate secret",
+                "cli": "aws secretsmanager rotate-secret --secret-id …",
+                "params": [
+                    field("SecretId", "Secret ID", True),
+                    field("RotationLambdaARN", "Rotation Lambda ARN"),
+                    field("AutomaticallyAfterDays", "Rotate after (days)", False, kind="number"),
+                    field("RotateImmediately", "Rotate immediately", False, kind="checkbox"),
+                ],
+                "run": _sm("RotateSecret", build=_sm_rotate_body),
+            },
+            {
+                "id": "cancel-rotate-secret",
+                "label": "Cancel rotate secret",
+                "cli": "aws secretsmanager cancel-rotate-secret --secret-id <id>",
+                "params": [field("SecretId", "Secret ID", True)],
+                "run": _sm("CancelRotateSecret", build=_sm_secret_body),
+            },
+            {
+                "id": "get-random-password",
+                "label": "Get random password",
+                "cli": "aws secretsmanager get-random-password --password-length …",
+                "params": [
+                    field("PasswordLength", "Password length", False, kind="number"),
+                    field("ExcludeCharacters", "Exclude characters"),
+                    field("ExcludeNumbers", "Exclude numbers", False, kind="checkbox"),
+                    field("ExcludePunctuation", "Exclude punctuation", False, kind="checkbox"),
+                    field("ExcludeUppercase", "Exclude uppercase", False, kind="checkbox"),
+                    field("ExcludeLowercase", "Exclude lowercase", False, kind="checkbox"),
+                    field("IncludeSpace", "Include space", False, kind="checkbox"),
+                    field("RequireEachIncludedType", "Require each included type", False, kind="checkbox"),
+                ],
+                "run": _sm("GetRandomPassword", build=_sm_random_password_body),
+            },
+            {
+                "id": "list-secret-version-ids",
+                "label": "List secret version IDs",
+                "cli": "aws secretsmanager list-secret-version-ids --secret-id …",
+                "params": [
+                    field("SecretId", "Secret ID", True),
+                    field("MaxResults", "Max results", False, kind="number"),
+                    field("NextToken", "Next token"),
+                    field("IncludeDeprecated", "Include deprecated", False, kind="checkbox"),
+                ],
+                "run": _sm("ListSecretVersionIds", build=_sm_versions_body),
+            },
+            {
+                "id": "replicate-secret-to-regions",
+                "label": "Replicate secret to regions",
+                "cli": "aws secretsmanager replicate-secret-to-regions --secret-id … --add-replica-regions …",
+                "params": [
+                    field("SecretId", "Secret ID", True),
+                    field("AddReplicaRegions", "Replica regions", True, kind="textarea", placeholder="us-west-2 or region=kms"),
+                    field("ForceOverwriteReplicaSecret", "Force overwrite replica", False, kind="checkbox"),
+                ],
+                "run": _sm("ReplicateSecretToRegions", build=_sm_replicate_body),
+            },
+            {
+                "id": "remove-regions-from-replication",
+                "label": "Remove regions from replication",
+                "cli": "aws secretsmanager remove-regions-from-replication --secret-id … --remove-replica-regions …",
+                "params": [
+                    field("SecretId", "Secret ID", True),
+                    field("RemoveReplicaRegions", "Replica regions", True, placeholder="us-west-2"),
+                ],
+                "run": _sm("RemoveRegionsFromReplication", build=_sm_remove_regions_body),
+            },
+            {
+                "id": "stop-replication-to-replica",
+                "label": "Stop replication to replica",
+                "cli": "aws secretsmanager stop-replication-to-replica --secret-id …",
+                "params": [field("SecretId", "Secret ID", True)],
+                "run": _sm("StopReplicationToReplica", build=_sm_secret_body),
+            },
+            {
+                "id": "tag-resource",
+                "label": "Tag resource",
+                "cli": "aws secretsmanager tag-resource --secret-id … --tags Key=…,Value=…",
+                "params": [
+                    field("SecretId", "Secret ID", True),
+                    field("Tags", "Tags", True, placeholder="team=platform, env=dev"),
+                ],
+                "run": _sm("TagResource", build=_sm_tag_body),
+            },
+            {
+                "id": "untag-resource",
+                "label": "Untag resource",
+                "cli": "aws secretsmanager untag-resource --secret-id … --tag-keys …",
+                "destructive": True,
+                "params": [
+                    field("SecretId", "Secret ID", True),
+                    field("TagKeys", "Tag keys", True, placeholder="team, env"),
+                ],
+                "run": _sm("UntagResource", build=_sm_untag_body),
+            },
+            {
+                "id": "put-resource-policy",
+                "label": "Put resource policy",
+                "cli": "aws secretsmanager put-resource-policy --secret-id … --resource-policy file://policy.json",
+                "params": [
+                    field("SecretId", "Secret ID", True),
+                    field("ResourcePolicy", "Resource policy (JSON)", True, kind="textarea"),
+                    field("BlockPublicPolicy", "Block public policy", False, kind="checkbox"),
+                ],
+                "run": _sm("PutResourcePolicy", build=_sm_policy_body),
+            },
+            {
+                "id": "get-resource-policy",
+                "label": "Get resource policy",
+                "cli": "aws secretsmanager get-resource-policy --secret-id <id>",
+                "params": [field("SecretId", "Secret ID", True)],
+                "run": _sm("GetResourcePolicy", build=_sm_secret_body),
+            },
+            {
+                "id": "delete-resource-policy",
+                "label": "Delete resource policy",
+                "cli": "aws secretsmanager delete-resource-policy --secret-id <id>",
                 "destructive": True,
                 "params": [field("SecretId", "Secret ID", True)],
-                "run": _json(
-                    "secretsmanager", "secretsmanager.DeleteSecret",
-                    build=lambda p: {
-                        "SecretId": p["SecretId"],
-                        "ForceDeleteWithoutRecovery": True,
-                    },
-                ),
+                "run": _sm("DeleteResourcePolicy", build=_sm_secret_body),
+            },
+            {
+                "id": "validate-resource-policy",
+                "label": "Validate resource policy",
+                "cli": "aws secretsmanager validate-resource-policy --resource-policy file://policy.json",
+                "params": [
+                    field("SecretId", "Secret ID"),
+                    field("ResourcePolicy", "Resource policy (JSON)", True, kind="textarea"),
+                    field("BlockPublicPolicy", "Block public policy", False, kind="checkbox"),
+                ],
+                "run": _sm("ValidateResourcePolicy", build=_sm_validate_policy_body),
             },
         ],
     },

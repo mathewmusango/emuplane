@@ -385,6 +385,25 @@ The terminal runs a PTY in the console pod as the container user with a minimal 
   change to `INSYNC` on the first read after submission, so the page's **Check
   status** button shows that transition rather than polling a background timer.
 
+## The Secrets Manager console
+
+- **Managed external secrets are not available.** They need a third-party partner
+  integration the emulator does not provide; the wizard shows the partner cards and
+  refuses the step.
+- **The RDS, DocumentDB and Redshift secret types store credentials without a
+  database attachment.** The console exposes no database inventory to select from,
+  so the wizard stores the `username` and `password` JSON and leaves rotation to a
+  Lambda ARN on the secret's page.
+- **The key/value `Base64` type stores the whole secret as `SecretBinary`.** The
+  key/value JSON is encoded as a binary secret rather than a string when any row is
+  marked Base64.
+- **`CancelRotateSecret` needs MiniStack 1.5.45 or newer.** It arrived above the
+  window floor (1.5.44), so on the floor the cancel button shows the emulator's
+  refusal.
+- **Replication needs a second enabled Region.** A Region the account does not have
+  enabled is refused; stop replication from the replica's own Region to leave it a
+  standalone secret.
+
 ## MFA delete
 
 MFA delete is enforced at the gateway: set and read through `PutBucketVersioning` /
