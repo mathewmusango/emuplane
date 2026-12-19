@@ -42,7 +42,7 @@ that matched that tag.
 
 The **Docs** tab reads the `docs` sidebar, so it follows whichever version the
 site serves. While the working docs are unfrozen, a reader who wants them takes
-**Next** from the version menu — do **not** hardcode `/docs/next/` in the navbar:
+**main** from the version menu — do **not** hardcode `/docs/main/` in the navbar:
 the freeze that makes it wrong is the release, and nobody remembers then.
 
 The navbar is shared by every frozen version, so each
@@ -51,12 +51,11 @@ listing only the pages that version has. `npm run version` snapshots the current
 `sidebars.js`, so a new version needs no editing; the older ones were backfilled
 once, by hand.
 
-The version menu lists **released versions only**. The working docs are not a
-release and carry no number: `release-plan` derives the next version from the
-closed issues, so nothing in the config can know it. `src/theme/NavbarItem/DocsVersionDropdownNavbarItem`
-drops the `current` version from the dropdown for that reason. The pages stay at
-`/docs/next/`, where an edit is reviewed before a freeze, and the dev server still
-shows them as **Next** — a draft label is honest there, and it never ships.
+The version menu lists **main** above the released versions. `main` is the working
+docs (`current`): it carries no invented release number, is served at `/docs/main/`,
+and sits above `versions.json[0]` in the stock dropdown. `versions.json` still leads
+with the released version, so `/docs/…` remains the latest release and `main` shows
+Docusaurus' unreleased banner.
 
 ## Screenshots
 
@@ -76,7 +75,7 @@ npm run version 1.5.40
 ```
 
 That copies `docs/` into `versioned_docs/version-1.5.40/` and writes `versions.json`;
-`docs/` then becomes Next.
+`docs/` stays `main`.
 
 ## Publishing
 

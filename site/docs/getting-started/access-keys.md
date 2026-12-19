@@ -59,7 +59,7 @@ Terraform takes the same endpoint, but not the same environment variables:
   the identity with its keys and policies; each user opens on tabs for groups and
   policies, access keys, MFA, sign-in profile, service credentials and tags. The
   control API keeps the same operations (`POST /api/users`, see the
-  [control API reference](/docs/reference/control-api)); an IAM user signs in at
+  [control API reference](../reference/control-api.md)); an IAM user signs in at
   `/login` choosing **IAM user**, with the account name, the user name and their
   password.
 - A key belongs to one principal. An IAM user's key reaches that account and no

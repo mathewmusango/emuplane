@@ -17,7 +17,7 @@ import units  # noqa: E402
 
 @pytest.fixture
 def repo(tmp_path):
-    (tmp_path / "CHANGELOG.md").write_text("# Changelog\n\n## [Unreleased]\n", encoding="utf-8")
+    (tmp_path / "CHANGELOG.md").write_text("# Changelog\n\n## [main]\n", encoding="utf-8")
     (tmp_path / "site").mkdir()
     (tmp_path / "site" / "versions.json").write_text("[]", encoding="utf-8")
     subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)

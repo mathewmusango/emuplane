@@ -6,7 +6,7 @@ Emuplane fronts an AWS emulator with accounts, access keys, a console, a control
 
 - `control/` — Python 3.13–3.15: gateway, console pages, control API, stores, bootstrap.
 - `web/` — React + Cloudscape console, tested with vitest.
-- `site/` — Docusaurus 3 docs. `site/docs/` is the `next` version; `site/versioned_docs/` is frozen.
+- `site/` — Docusaurus 3 docs. `site/docs/` is the `main` version; `site/versioned_docs/` is frozen.
 - `charts/` — two Helm charts (`emuplane`, `ministack`). `bootstrap/` — the CloudFormation template and init job.
 - `scripts/` — release, triage, coverage and check tooling. `tests/` — pytest suites.
 

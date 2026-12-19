@@ -63,17 +63,17 @@ comes from `EP_CONTROL_TOKEN` (or the chart's generated Secret).
 
 ## Where to go next
 
-- [Quickstart](/docs/getting-started/quickstart) — two containers, one sign-in,
+- [Quickstart](getting-started/quickstart.md) — two containers, one sign-in,
   one bucket.
-- [Architecture](/docs/concepts/architecture) — what runs where, and which
+- [Architecture](concepts/architecture.md) — what runs where, and which
   component owns which rule.
 - [Beyond the emulator](concepts/extensions.md) — what Emuplane adds that the
   emulator has no opinion about, MFA delete included.
-- [S3](/docs/guides/s3) — the pages, and what each one is allowed to claim.
-- [Running Kubernetes](/docs/deployment/kubernetes) — manifests, Kustomize, the
+- [S3](guides/s3.md) — the pages, and what each one is allowed to claim.
+- [Running Kubernetes](deployment/kubernetes.md) — manifests, Kustomize, the
   charts and an Argo CD Application, or install the published charts from
   `oci://ghcr.io/mathewmusango/charts`.
-- [Coverage](/docs/reference/) — every service the emulator advertises, how many of
+- [Coverage](reference/index.md) — every service the emulator advertises, how many of
   its operations Emuplane tests, and a page for each one.
-- [Control API](/docs/reference/control-api) — the routes the console calls, and
+- [Control API](reference/control-api.md) — the routes the console calls, and
   how to call them yourself.

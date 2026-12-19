@@ -45,6 +45,10 @@ const config = {
           editUrl: 'https://github.com/mathewmusango/emuplane/tree/main/',
           // Needs full history: CI must check out with `fetch-depth: 0` for this.
           showLastUpdateTime: true,
+          // The working docs are `main` at /docs/main/.
+          versions: {
+            current: { label: 'main', path: 'main' },
+          },
         },
         blog: false,
         theme: {
@@ -106,7 +110,7 @@ const config = {
             { label: 'The console', to: '/docs/getting-started/console' },
             { label: 'Architecture', to: '/docs/concepts/architecture' },
             { label: 'S3', to: '/docs/guides/s3' },
-            { label: 'IAM', to: '/docs/next/guides/iam' },
+            { label: 'IAM', to: '/docs/main/guides/iam' },
           ],
         },
         {
