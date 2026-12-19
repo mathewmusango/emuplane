@@ -4,6 +4,7 @@ import { vi } from 'vitest'
 import { render } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { SessionProvider } from '../../web/src/context'
+import { TOUR_STORAGE_KEY } from '../../web/src/tours'
 
 export const META = {
   product: 'Emuplane',
@@ -687,9 +688,21 @@ export const installFetch = (overrides = {}) =>
     }),
   )
 
-export const renderAt = (element, entries = ['/']) =>
-  render(
+export const renderAt = (element, entries = ['/'], { tour = false } = {}) => {
+  if (!tour) {
+    try {
+      // Unrelated tests opt out of the guided tour so its spotlight never sits over the page they drive.
+      localStorage.setItem(
+        TOUR_STORAGE_KEY,
+        JSON.stringify({ lastSeen: META.version, seen: [], optedOut: true }),
+      )
+    } catch {
+      // storage denied: nothing to seed
+    }
+  }
+  return render(
     <MemoryRouter initialEntries={entries}>
       <SessionProvider>{element}</SessionProvider>
     </MemoryRouter>,
   )
+}
