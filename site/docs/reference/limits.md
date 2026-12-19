@@ -22,6 +22,11 @@ adds on top of the emulator.
   enablement and MFA delete are not enforced for a client reaching the emulator
   directly. The shipped composition publishes no emulator port for that reason; a lab
   that publishes `4566` reopens the hole.
+- **A CloudFront response-headers policy reads back without its empty header blocks
+  only through the gateway.** MiniStack writes `CustomHeadersConfig` and
+  `RemoveHeadersConfig` with `Quantity` 0 even when the policy sets neither, so the
+  gateway omits them to match AWS; a client that reaches the emulator directly still
+  sees the empty blocks.
 - **ECR image size is computed from manifests.** The emulator's `imageSizeInBytes` is
   the manifest document's own length, so the control sums config and layer sizes. A
   layer the registry already holds writes `"size": 0`; a docker-format push writes

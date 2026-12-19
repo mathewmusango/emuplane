@@ -3,8 +3,8 @@
 my-portfolio's site and metrics stacks both create this policy (security headers, no
 CSP) and attach it to a distribution. The emulator answers with empty
 `CustomHeadersConfig` and `RemoveHeadersConfig` blocks even when they were not
-requested, so Terraform plans an in-place update to remove them; that drift is
-tracked as #633 and the empty blocks are deliberately not asserted here.
+requested; the gateway omits them to match AWS (#633). This in-process client talks
+to the emulator directly, so the empty blocks are deliberately not asserted here.
 """
 
 from __future__ import annotations

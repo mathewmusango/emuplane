@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import uuid
+from xml.etree import ElementTree as ET
+
 import console
 import signed
 from conftest import ACCOUNT, api
@@ -257,6 +260,52 @@ def test_ministack_takes_mfa_delete_and_never_answers_it(s3_endpoint):
     assert "<Status>Enabled</Status>" in body
     # If this ever comes back, the control's flag is redundant: drop the shim rather than keep two answers.
     assert "MfaDelete" not in body
+
+
+def _child_text(element, tag: str) -> str:
+    for child in element:
+        if child.tag.rsplit("}", 1)[-1] == tag:
+            return child.text or ""
+    return ""
+
+
+def test_ministack_writes_empty_response_headers_policy_blocks(s3_endpoint):
+    """The premise the gateway normalises: a policy with no custom/remove headers still carries both blocks."""
+    name = f"parity-empty-rhp-{uuid.uuid4().hex[:8]}"
+    body = (
+        '<ResponseHeadersPolicyConfig xmlns="http://cloudfront.amazonaws.com/doc/2020-05-31/">'
+        f"<Name>{name}</Name></ResponseHeadersPolicyConfig>"
+    ).encode()
+    status, _headers, created = signed.request_bytes(
+        s3_endpoint,
+        "cloudfront",
+        ACCOUNT,
+        "us-east-1",
+        "POST",
+        "/2020-05-31/response-headers-policy",
+        body,
+    )
+    assert status == 201, created
+    policy_id = _child_text(ET.fromstring(created), "Id")
+    assert policy_id
+    for suffix in ("", "/config"):
+        status, _headers, read = signed.request_bytes(
+            s3_endpoint,
+            "cloudfront",
+            ACCOUNT,
+            "us-east-1",
+            "GET",
+            f"/2020-05-31/response-headers-policy/{policy_id}{suffix}",
+        )
+        assert status == 200, read
+        for tag in ("CustomHeadersConfig", "RemoveHeadersConfig"):
+            blocks = [
+                element
+                for element in ET.fromstring(read).iter()
+                if element.tag.rsplit("}", 1)[-1] == tag
+            ]
+            assert len(blocks) == 1
+            assert _child_text(blocks[0], "Quantity") == "0"
 
 
 def test_the_five_core_operations_are_console_actions():

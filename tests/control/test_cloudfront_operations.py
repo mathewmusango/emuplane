@@ -1022,6 +1022,31 @@ def rhp_body(name: str = RHP_NAME, comment: str = "ops rhp") -> str:
 </ResponseHeadersPolicyConfig>"""
 
 
+def rhp_body_with_headers(name: str) -> str:
+    return f"""<ResponseHeadersPolicyConfig>
+  <Name>{name}</Name>
+  <Comment>ops rhp with headers</Comment>
+  <CustomHeadersConfig>
+    <Quantity>1</Quantity>
+    <Items>
+      <ResponseHeadersPolicyCustomHeader>
+        <Header>X-Ops-Test</Header>
+        <Value>one</Value>
+        <Override>true</Override>
+      </ResponseHeadersPolicyCustomHeader>
+    </Items>
+  </CustomHeadersConfig>
+  <RemoveHeadersConfig>
+    <Quantity>1</Quantity>
+    <Items>
+      <ResponseHeadersPolicyRemoveHeader>
+        <Header>X-Remove-Me</Header>
+      </ResponseHeadersPolicyRemoveHeader>
+    </Items>
+  </RemoveHeadersConfig>
+</ResponseHeadersPolicyConfig>"""
+
+
 def ensure_rhp(endpoint) -> tuple[str, str]:
     if "rhp" not in _STATE:
         policy_id = _find_policy_id(
@@ -1064,6 +1089,74 @@ def test_get_response_headers_policy_config_reads_it(endpoint):
         endpoint, "GET", f"/2020-05-31/response-headers-policy/{policy_id}/config"
     )
     assert child_text(ET.fromstring(text), "Name") == RHP_NAME
+
+
+def test_gateway_omits_empty_response_headers_policy_blocks(endpoint, gateway):
+    gateway = f"http://{gateway}"
+    name = f"ops-cf-rhp-empty-{RUN}"
+    _status, text, _headers = ok(
+        gateway, "POST", "/2020-05-31/response-headers-policy", rhp_body(name), statuses=(201,)
+    )
+    policy_id = _id_from(text)
+    assert "<CustomHeadersConfig" not in text
+    assert "<RemoveHeadersConfig" not in text
+
+    direct = ok(
+        endpoint, "GET", f"/2020-05-31/response-headers-policy/{policy_id}/config"
+    )[1]
+    assert "<CustomHeadersConfig" in direct
+    assert "<RemoveHeadersConfig" in direct
+
+    read = ok(gateway, "GET", f"/2020-05-31/response-headers-policy/{policy_id}")[1]
+    assert "<CustomHeadersConfig" not in read
+    assert "<RemoveHeadersConfig" not in read
+
+    config_text = ok(
+        gateway, "GET", f"/2020-05-31/response-headers-policy/{policy_id}/config"
+    )[1]
+    config = ET.fromstring(config_text)
+    assert child_text(config, "Name") == name
+    assert find(config, "CustomHeadersConfig") is None
+    assert find(config, "RemoveHeadersConfig") is None
+
+    listed = ET.fromstring(ok(gateway, "GET", "/2020-05-31/response-headers-policy")[1])
+    summary = next(
+        element
+        for element in listed.iter()
+        if element.tag.rsplit("}", 1)[-1] == "ResponseHeadersPolicy"
+        and child_text(element, "Id") == policy_id
+    )
+    listed_config = find(summary, "ResponseHeadersPolicyConfig")
+    assert find(listed_config, "CustomHeadersConfig") is None
+    assert find(listed_config, "RemoveHeadersConfig") is None
+
+
+def test_gateway_preserves_non_empty_response_headers_policy_blocks(gateway):
+    gateway = f"http://{gateway}"
+    name = f"ops-cf-rhp-headers-{RUN}"
+    _status, text, _headers = ok(
+        gateway,
+        "POST",
+        "/2020-05-31/response-headers-policy",
+        rhp_body_with_headers(name),
+        statuses=(201,),
+    )
+    policy_id = _id_from(text)
+    for suffix in ("", "/config"):
+        read = ok(
+            gateway, "GET", f"/2020-05-31/response-headers-policy/{policy_id}{suffix}"
+        )[1]
+        blocks = {
+            element.tag.rsplit("}", 1)[-1]: element
+            for element in ET.fromstring(read).iter()
+            if element.tag.rsplit("}", 1)[-1]
+            in ("CustomHeadersConfig", "RemoveHeadersConfig")
+        }
+        assert set(blocks) == {"CustomHeadersConfig", "RemoveHeadersConfig"}
+        assert child_text(blocks["CustomHeadersConfig"], "Quantity") == "1"
+        assert child_text(blocks["RemoveHeadersConfig"], "Quantity") == "1"
+        assert "X-Ops-Test" in read
+        assert "X-Remove-Me" in read
 
 
 def test_update_response_headers_policy_sets_the_comment(endpoint):

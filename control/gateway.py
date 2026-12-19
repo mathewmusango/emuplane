@@ -7,6 +7,10 @@ import hmac
 import re
 from datetime import datetime, timedelta, timezone
 from urllib.parse import parse_qsl, quote, urlencode
+from xml.etree import ElementTree
+
+from defusedxml import ElementTree as SafeElementTree
+from defusedxml.common import DefusedXmlException
 
 from core.net import gateway_path_prefix, strip_path_prefix
 from core.observability import log_line, request_id_from_headers
@@ -18,6 +22,39 @@ MAX_CLOCK_SKEW = timedelta(minutes=15)
 MAX_PRESIGN_SECONDS = 7 * 24 * 60 * 60
 _REFRESH_LOCK = threading.Lock()
 _LAST_REFRESH = 0.0
+
+
+def _local_tag(tag: str) -> str:
+    return tag.rsplit("}", 1)[-1]
+
+
+def strip_empty_rhp_blocks(payload: bytes) -> bytes:
+    """Drop a CloudFront response-headers policy's present-but-empty header blocks.
+
+    MiniStack writes CustomHeadersConfig and RemoveHeadersConfig with Quantity 0 even
+    when the policy sets neither; AWS omits them, so Terraform sees drift every run (#633).
+    """
+    try:
+        root = SafeElementTree.fromstring(payload, forbid_dtd=True)
+    except (SafeElementTree.ParseError, DefusedXmlException):
+        return payload
+    changed = False
+    for parent in root.iter():
+        for child in list(parent):
+            if _local_tag(child.tag) not in ("CustomHeadersConfig", "RemoveHeadersConfig"):
+                continue
+            quantity = next(
+                (item for item in child if _local_tag(item.tag) == "Quantity"), None
+            )
+            if quantity is not None and (quantity.text or "").strip() == "0":
+                parent.remove(child)
+                changed = True
+    if not changed:
+        return payload
+    if root.tag.startswith("{"):
+        ElementTree.register_namespace("", root.tag[1:].split("}", 1)[0])
+    body = ElementTree.tostring(root, encoding="unicode").encode("utf-8")
+    return b'<?xml version="1.0" encoding="UTF-8"?>\n' + body
 
 
 def _reload_accounts_once() -> None:
@@ -175,6 +212,8 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
             if name:
                 user, _role = self._principal(account)
                 OWNERS.record(account, region, service, name, user or "token")
+        if 200 <= status < 300 and getattr(self, "_traffic_service", "") == "cloudfront":
+            payload = strip_empty_rhp_blocks(payload)
         self._send(status, headers, payload)
 
     def _operation_params(self, body: bytes) -> dict:
