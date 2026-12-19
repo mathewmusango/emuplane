@@ -5,6 +5,7 @@ import Badge from '@cloudscape-design/components/badge'
 import Box from '@cloudscape-design/components/box'
 import Button from '@cloudscape-design/components/button'
 import ContentLayout from '@cloudscape-design/components/content-layout'
+import CopyToClipboard from '@cloudscape-design/components/copy-to-clipboard'
 import Flashbar from '@cloudscape-design/components/flashbar'
 import FormField from '@cloudscape-design/components/form-field'
 import Header from '@cloudscape-design/components/header'
@@ -181,21 +182,10 @@ export default function Resources() {
 
   // Copy the selected resource's ARN: the browse detail carries one where the
   // service reports it, and S3 buckets derive theirs from the name.
-  const copyArn = async () => {
-    const row = selected[0]
-    if (!row) return
-    const arn = row.detail?.arn || (service === 's3' ? `arn:aws:s3:::${row.name}` : '')
-    if (!arn) {
-      addFlash('error', `No ARN is available for ${row.name}.`)
-      return
-    }
-    try {
-      await navigator.clipboard.writeText(arn)
-      addFlash('success', `Copied ${arn}`)
-    } catch {
-      addFlash('error', `Could not copy. The ARN is ${arn}`)
-    }
-  }
+  const selectedRow = selected[0]
+  const selectedArn = selectedRow
+    ? selectedRow.detail?.arn || (service === 's3' ? `arn:aws:s3:::${selectedRow.name}` : '')
+    : ''
 
   const resourceTable = (
     <ConsoleTable
@@ -291,9 +281,16 @@ export default function Resources() {
             service === 's3' ? (
               <SpaceBetween direction="horizontal" size="xs">
                 <Button iconName="refresh" ariaLabel="Refresh" onClick={load} />
-                <Button disabled={!selected.length} onClick={copyArn}>
-                  Copy ARN
-                </Button>
+                <CopyToClipboard
+                  variant="icon"
+                  disabled={!selectedArn}
+                  textToCopy={selectedArn}
+                  copyButtonAriaLabel="Copy ARN"
+                  copySuccessText="ARN copied"
+                  copyErrorText="Could not copy the ARN"
+                  onCopySuccess={() => addFlash('success', `Copied ${selectedArn}`)}
+                  onCopyFailure={() => addFlash('error', `Could not copy. The ARN is ${selectedArn}`)}
+                />
                 <Button
                   disabled={!selected.length}
                   onClick={() => {
@@ -322,9 +319,16 @@ export default function Resources() {
             ) : (
               <SpaceBetween direction="horizontal" size="xs">
                 <Button iconName="refresh" ariaLabel="Refresh" onClick={load} />
-                <Button disabled={!selected.length} onClick={copyArn}>
-                  Copy ARN
-                </Button>
+                <CopyToClipboard
+                  variant="icon"
+                  disabled={!selectedArn}
+                  textToCopy={selectedArn}
+                  copyButtonAriaLabel="Copy ARN"
+                  copySuccessText="ARN copied"
+                  copyErrorText="Could not copy the ARN"
+                  onCopySuccess={() => addFlash('success', `Copied ${selectedArn}`)}
+                  onCopyFailure={() => addFlash('error', `Could not copy. The ARN is ${selectedArn}`)}
+                />
               </SpaceBetween>
             )
           }

@@ -9,6 +9,7 @@ import ButtonDropdown from '@cloudscape-design/components/button-dropdown'
 import ColumnLayout from '@cloudscape-design/components/column-layout'
 import Container from '@cloudscape-design/components/container'
 import ContentLayout from '@cloudscape-design/components/content-layout'
+import CopyToClipboard from '@cloudscape-design/components/copy-to-clipboard'
 import Flashbar from '@cloudscape-design/components/flashbar'
 import Form from '@cloudscape-design/components/form'
 import FormField from '@cloudscape-design/components/form-field'
@@ -524,7 +525,7 @@ export function ElastiCacheCaches() {
                   <ButtonDropdown
                     disabled={selected.length !== 1}
                     items={[
-                      { id: 'copy', text: 'Copy ARN' },
+                      { id: 'copy', text: 'Copy ARN', iconName: 'copy' },
                       { id: 'reboot', text: 'Reboot' },
                       { id: 'delete', text: 'Delete cache' },
                     ]}
@@ -1498,7 +1499,16 @@ export function ElastiCacheCache() {
       actions={
         <SpaceBetween direction="horizontal" size="xs">
           <Button iconName="refresh" ariaLabel="Refresh" onClick={load} />
-          <Button onClick={() => copyText(cluster?.ARN || '')}>Copy ARN</Button>
+          <CopyToClipboard
+            variant="icon"
+            disabled={!cluster?.ARN}
+            textToCopy={cluster?.ARN || ''}
+            copyButtonAriaLabel="Copy ARN"
+            copySuccessText="Cache ARN copied"
+            copyErrorText="Could not copy the ARN"
+            onCopySuccess={() => addFlash('success', 'Cache ARN copied.')}
+            onCopyFailure={() => addFlash('error', 'Could not copy the ARN.')}
+          />
           <Button onClick={openModify} disabled={!cluster}>
             Modify
           </Button>

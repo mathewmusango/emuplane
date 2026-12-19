@@ -9,6 +9,7 @@ import Checkbox from '@cloudscape-design/components/checkbox'
 import ColumnLayout from '@cloudscape-design/components/column-layout'
 import Container from '@cloudscape-design/components/container'
 import ContentLayout from '@cloudscape-design/components/content-layout'
+import CopyToClipboard from '@cloudscape-design/components/copy-to-clipboard'
 import Form from '@cloudscape-design/components/form'
 import FormField from '@cloudscape-design/components/form-field'
 import Header from '@cloudscape-design/components/header'
@@ -2058,7 +2059,16 @@ function Providers() {
           <Box>Reading the provider…</Box>
         ) : detail ? (
           <SpaceBetween size="m">
-            <Box>ARN: <span className="mono">{detail.arn}</span></Box>
+            <Box variant="awsui-key-label">ARN</Box>
+            <CopyToClipboard
+              variant="inline"
+              textToCopy={detail.arn || ''}
+              textToDisplay={<span className="mono">{detail.arn}</span>}
+              copyButtonAriaLabel="Copy ARN"
+              copySuccessText="ARN copied"
+              copyErrorText="Could not copy the ARN"
+              wrapText={false}
+            />
             <Box>Type: {detail.type} · Created: {detail.created || '—'}</Box>
             {detail.type === 'SAML' ? (
               <>

@@ -7,6 +7,7 @@ import Button from '@cloudscape-design/components/button'
 import ColumnLayout from '@cloudscape-design/components/column-layout'
 import Container from '@cloudscape-design/components/container'
 import ContentLayout from '@cloudscape-design/components/content-layout'
+import CopyToClipboard from '@cloudscape-design/components/copy-to-clipboard'
 import Flashbar from '@cloudscape-design/components/flashbar'
 import FormField from '@cloudscape-design/components/form-field'
 import Header from '@cloudscape-design/components/header'
@@ -16,7 +17,6 @@ import Select from '@cloudscape-design/components/select'
 import SpaceBetween from '@cloudscape-design/components/space-between'
 import Table from '@cloudscape-design/components/table'
 import { api } from '../api'
-import { copyText } from '../clipboard'
 import ConsoleTable from '../components/ConsoleTable'
 import { Shell } from '../components/Shell'
 import { useSession } from '../context'
@@ -124,19 +124,6 @@ export function LogGroups() {
     load()
   }, [load])
 
-  const copyGroupArn = async (group) => {
-    const arn =
-      group.arn ||
-      group.logGroupArn ||
-      `arn:aws:logs:${region}:${account}:log-group:${group.logGroupName}`
-    try {
-      await copyText(arn)
-      addFlash('success', 'Log group ARN copied.')
-    } catch (err) {
-      addFlash('error', `Could not copy the ARN: ${err.message}`)
-    }
-  }
-
   const act = async (operation, params, done) => {
     setBusy(true)
     try {
@@ -235,12 +222,19 @@ export function LogGroups() {
                 header: '',
                 cell: (item) => (
                   <SpaceBetween direction="horizontal" size="xs">
-                    <Button
-                      variant="inline-link"
-                      onClick={() => copyGroupArn(item)}
-                    >
-                      Copy ARN
-                    </Button>
+                    <CopyToClipboard
+                      variant="icon"
+                      textToCopy={
+                        item.arn ||
+                        item.logGroupArn ||
+                        `arn:aws:logs:${region}:${account}:log-group:${item.logGroupName}`
+                      }
+                      copyButtonAriaLabel="Copy ARN"
+                      copySuccessText="Log group ARN copied"
+                      copyErrorText="Could not copy the ARN"
+                      onCopySuccess={() => addFlash('success', 'Log group ARN copied.')}
+                      onCopyFailure={() => addFlash('error', 'Could not copy the ARN.')}
+                    />
                     <Button
                       variant="inline-link"
                       onClick={() => setModal({ kind: 'retention', group: item })}
@@ -365,34 +359,12 @@ export function LogGroup() {
     load()
   }, [load])
 
-  const copyGroupArn = async () => {
-    const arn =
-      group?.arn ||
-      group?.logGroupArn ||
-      `arn:aws:logs:${region}:${account}:log-group:${name}`
-    try {
-      await copyText(arn)
-      addFlash('success', 'Log group ARN copied.')
-    } catch (err) {
-      addFlash('error', `Could not copy the ARN: ${err.message}`)
-    }
-  }
-
   const groupArn = (
     group?.arn ||
     group?.logGroupArn ||
     `arn:aws:logs:${region}:${account}:log-group:${name}`
   ).replace(/:\*$/, '')
   const streamArn = stream ? `${groupArn}:log-stream:${stream}` : ''
-
-  const copyStreamArn = async () => {
-    try {
-      await copyText(streamArn)
-      addFlash('success', 'Log stream ARN copied.')
-    } catch (err) {
-      addFlash('error', `Could not copy the ARN: ${err.message}`)
-    }
-  }
 
   const read = useCallback(async () => {
     if (!stream) {
@@ -447,7 +419,15 @@ export function LogGroup() {
             actions={
               <SpaceBetween direction="horizontal" size="xs">
                 <Button iconName="refresh" ariaLabel="Refresh" onClick={load} />
-                <Button onClick={copyGroupArn}>Copy ARN</Button>
+                <CopyToClipboard
+                  variant="icon"
+                  textToCopy={groupArn}
+                  copyButtonAriaLabel="Copy ARN"
+                  copySuccessText="Log group ARN copied"
+                  copyErrorText="Could not copy the ARN"
+                  onCopySuccess={() => addFlash('success', 'Log group ARN copied.')}
+                  onCopyFailure={() => addFlash('error', 'Could not copy the ARN.')}
+                />
               </SpaceBetween>
             }
           >
@@ -510,7 +490,15 @@ export function LogGroup() {
                 actions={
                   <SpaceBetween direction="horizontal" size="xs">
                     {stream && (
-                      <Button onClick={copyStreamArn}>Copy stream ARN</Button>
+                      <CopyToClipboard
+                        variant="icon"
+                        textToCopy={streamArn}
+                        copyButtonAriaLabel="Copy stream ARN"
+                        copySuccessText="Log stream ARN copied"
+                        copyErrorText="Could not copy the ARN"
+                        onCopySuccess={() => addFlash('success', 'Log stream ARN copied.')}
+                        onCopyFailure={() => addFlash('error', 'Could not copy the ARN.')}
+                      />
                     )}
                     <Button
                       iconName="refresh"

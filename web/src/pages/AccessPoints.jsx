@@ -6,6 +6,7 @@ import Button from '@cloudscape-design/components/button'
 import Checkbox from '@cloudscape-design/components/checkbox'
 import ColumnLayout from '@cloudscape-design/components/column-layout'
 import ContentLayout from '@cloudscape-design/components/content-layout'
+import CopyToClipboard from '@cloudscape-design/components/copy-to-clipboard'
 import FormField from '@cloudscape-design/components/form-field'
 import Header from '@cloudscape-design/components/header'
 import Input from '@cloudscape-design/components/input'
@@ -278,17 +279,6 @@ export default function AccessPoints() {
         : tokens.every((token) => matches(row, token)),
     )
   }, [rows, filter])
-
-  const copyArn = async () => {
-    const arn = selected[0]?.arn
-    if (!arn) return
-    try {
-      await navigator.clipboard?.writeText(arn)
-      setNotice('ARN copied')
-    } catch {
-      setNotice(`Copy failed. The ARN is ${arn}`)
-    }
-  }
 
   // A listing row has no policy, routes or configuration, so the row view reads the instance resources themselves.
   const openDetail = async (row = selected[0]) => {
@@ -605,9 +595,16 @@ export default function AccessPoints() {
           actions={
             <SpaceBetween direction="horizontal" size="xs">
               <Button iconName="refresh" ariaLabel="Refresh" onClick={load} />
-              <Button disabled={!selected.length || !selected[0]?.arn} onClick={copyArn}>
-                Copy ARN
-              </Button>
+              <CopyToClipboard
+                variant="icon"
+                disabled={!selected[0]?.arn}
+                textToCopy={selected[0]?.arn || ''}
+                copyButtonAriaLabel="Copy ARN"
+                copySuccessText="ARN copied"
+                copyErrorText="Copy failed"
+                onCopySuccess={() => setNotice('ARN copied')}
+                onCopyFailure={() => setNotice(`Copy failed. The ARN is ${selected[0]?.arn}`)}
+              />
               {!general && (
                 <Button disabled={selected.length !== 1} onClick={() => openDetail()}>
                   View details

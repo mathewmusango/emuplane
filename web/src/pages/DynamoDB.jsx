@@ -10,6 +10,7 @@ import ButtonDropdown from '@cloudscape-design/components/button-dropdown'
 import ColumnLayout from '@cloudscape-design/components/column-layout'
 import Container from '@cloudscape-design/components/container'
 import ContentLayout from '@cloudscape-design/components/content-layout'
+import CopyToClipboard from '@cloudscape-design/components/copy-to-clipboard'
 import Flashbar from '@cloudscape-design/components/flashbar'
 import Form from '@cloudscape-design/components/form'
 import FormField from '@cloudscape-design/components/form-field'
@@ -726,7 +727,7 @@ export function DynamoDBTables() {
                       disabled={selected.length !== 1}
                       items={[
                         { id: 'view', text: 'View details' },
-                        { id: 'copy', text: 'Copy ARN' },
+                        { id: 'copy', text: 'Copy ARN', iconName: 'copy' },
                         { id: 'delete', text: 'Delete table' },
                       ]}
                       onItemClick={({ detail }) => {
@@ -1437,15 +1438,8 @@ export function DynamoDBTable() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const copyTableArn = async () => {
-    const arn = table?.TableArn || `arn:aws:dynamodb:${region}:${account}:table/${name}`
-    try {
-      await copyText(arn)
-      addFlash('success', 'Table ARN copied.')
-    } catch (err) {
-      addFlash('error', `Could not copy the ARN: ${err.message}`)
-    }
-  }
+  const tableArn =
+    table?.TableArn || `arn:aws:dynamodb:${region}:${account}:table/${name}`
 
   const header = (
     <Header
@@ -1454,7 +1448,15 @@ export function DynamoDBTable() {
       actions={
         <SpaceBetween direction="horizontal" size="xs">
           <Button iconName="refresh" ariaLabel="Refresh" onClick={reload} />
-          <Button onClick={copyTableArn}>Copy ARN</Button>
+          <CopyToClipboard
+            variant="icon"
+            textToCopy={tableArn}
+            copyButtonAriaLabel="Copy ARN"
+            copySuccessText="Table ARN copied"
+            copyErrorText="Could not copy the ARN"
+            onCopySuccess={() => addFlash('success', 'Table ARN copied.')}
+            onCopyFailure={() => addFlash('error', 'Could not copy the ARN.')}
+          />
           <Button onClick={() => navigate(`/dynamodb/tables?region=${region}`)}>Back to tables</Button>
           <Button
             variant="primary"
