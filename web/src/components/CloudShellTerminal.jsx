@@ -204,9 +204,12 @@ export default function CloudShellTerminal() {
         <Button disabled={!output} onClick={downloadTranscript}>
           Download transcript
         </Button>
-        <Button disabled={!output} onClick={copyOutput}>
-          Copy
-        </Button>
+        <Button
+          iconName="copy"
+          ariaLabel="Copy"
+          disabled={!output}
+          onClick={copyOutput}
+        />
         <Button disabled={status !== 'ready'} onClick={pasteFromClipboard}>
           Paste
         </Button>

@@ -1111,15 +1111,6 @@ export default function BucketDetail() {
   const pickedFolders = selected.filter((item) => isFolder(item.key))
   const single = selected.length === 1 ? selected[0] : null
 
-  const copyText = async (text, label) => {
-    try {
-      await navigator.clipboard.writeText(text)
-      setNotice(`${label} copied`)
-    } catch (err) {
-      setNotice(`Could not copy: ${err.message}`)
-    }
-  }
-
   const downloadSelected = () => {
     for (const file of pickedFiles) {
       window.open(api.objectDownloadUrl(account, region, name, file.key), '_blank', 'noopener')
@@ -1347,24 +1338,30 @@ export default function BucketDetail() {
           actions={
             <SpaceBetween direction="horizontal" size="xs">
               <Button iconName="refresh" ariaLabel="Refresh" onClick={loadObjects} />
-              <Button
+              <CopyToClipboard
+                variant="icon"
                 disabled={!single}
-                onClick={() => copyText(`s3://${name}/${single.key}`, 'S3 URI')}
-              >
-                Copy S3 URI
-              </Button>
-              <Button
+                textToCopy={single ? `s3://${name}/${single.key}` : ''}
+                copyButtonAriaLabel="Copy S3 URI"
+                copySuccessText="S3 URI copied"
+                copyErrorText="Could not copy the S3 URI"
+                onCopySuccess={() => setNotice('S3 URI copied')}
+                onCopyFailure={() => setNotice('Could not copy the S3 URI')}
+              />
+              <CopyToClipboard
+                variant="icon"
                 disabled={!single}
-                onClick={() =>
-                  copyText(
-                    window.location.origin +
-                      api.objectRawUrl(account, region, name, single.key),
-                    'Object URL',
-                  )
+                textToCopy={
+                  single
+                    ? window.location.origin + api.objectRawUrl(account, region, name, single.key)
+                    : ''
                 }
-              >
-                Copy URL
-              </Button>
+                copyButtonAriaLabel="Copy URL"
+                copySuccessText="Object URL copied"
+                copyErrorText="Could not copy the object URL"
+                onCopySuccess={() => setNotice('Object URL copied')}
+                onCopyFailure={() => setNotice('Could not copy the object URL')}
+              />
               <Button
                 disabled={!pickedFiles.length || Boolean(pickedFolders.length)}
                 onClick={downloadSelected}
@@ -1381,7 +1378,7 @@ export default function BucketDetail() {
                 disabled={!single}
                 items={[
                   { id: 'details', text: 'Object details' },
-                  { id: 'copy-arn', text: 'Copy ARN' },
+                  { id: 'copy-arn', text: 'Copy ARN', iconName: 'copy' },
                   { id: 'copy', text: 'Copy' },
                   { id: 'move', text: 'Move' },
                   { id: 'storage-class', text: 'Edit storage class' },
@@ -1394,7 +1391,11 @@ export default function BucketDetail() {
                     return
                   }
                   if (detail.id === 'copy-arn') {
-                    copyText(`arn:aws:s3:::${name}/${single.key}`, 'Object ARN')
+                    const arn = `arn:aws:s3:::${name}/${single.key}`
+                    navigator.clipboard
+                      ?.writeText(arn)
+                      .then(() => setNotice('Object ARN copied'))
+                      .catch(() => setNotice('Could not copy the object ARN'))
                     return
                   }
                   if (detail.id === 'copy' || detail.id === 'move') {

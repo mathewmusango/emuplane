@@ -468,7 +468,14 @@ function ImagesTab({ name, uri, registry }) {
                 <Button iconName="refresh" ariaLabel="Refresh" onClick={load} />
                 <Button disabled={!selected.length} loading={busy} onClick={showManifest}>Details</Button>
                 <Button disabled={!selected.length} onClick={() => setConfirming(true)}>Delete</Button>
-                <Button disabled={!selected.length} onClick={() => navigator.clipboard?.writeText(uri)}>Copy URI</Button>
+                <CopyToClipboard
+                  variant="icon"
+                  disabled={!selected.length}
+                  textToCopy={uri}
+                  copyButtonAriaLabel="Copy URI"
+                  copySuccessText="URI copied"
+                  copyErrorText="Could not copy the URI"
+                />
                 <Button variant="primary" onClick={() => setPushing(true)}>View push commands</Button>
               </SpaceBetween>
             }
@@ -1244,7 +1251,7 @@ export function ECRRepositories() {
                     <ButtonDropdown
                       disabled={selected.length !== 1}
                       items={[
-                        { id: 'copy', text: 'Copy ARN' },
+                        { id: 'copy', text: 'Copy ARN', iconName: 'copy' },
                         { id: 'delete', text: 'Delete' },
                       ]}
                       onItemClick={async ({ detail }) => {

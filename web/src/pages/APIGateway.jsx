@@ -8,6 +8,7 @@ import Checkbox from '@cloudscape-design/components/checkbox'
 import ColumnLayout from '@cloudscape-design/components/column-layout'
 import Container from '@cloudscape-design/components/container'
 import ContentLayout from '@cloudscape-design/components/content-layout'
+import CopyToClipboard from '@cloudscape-design/components/copy-to-clipboard'
 import Flashbar from '@cloudscape-design/components/flashbar'
 import FormField from '@cloudscape-design/components/form-field'
 import Header from '@cloudscape-design/components/header'
@@ -19,7 +20,6 @@ import Table from '@cloudscape-design/components/table'
 import Tabs from '@cloudscape-design/components/tabs'
 import Textarea from '@cloudscape-design/components/textarea'
 import { api } from '../api'
-import { copyText } from '../clipboard'
 import ConsoleTable from '../components/ConsoleTable'
 import { ResourceSelect, useBrowseRows } from '../components/ResourcePicker'
 import { Shell } from '../components/Shell'
@@ -162,13 +162,6 @@ function ConfirmModal({ visible, title, body, busy, action = 'Delete', onClose, 
       <Box>{body}</Box>
     </Modal>
   )
-}
-
-function copyValue(value, addFlash, label) {
-  if (!value) return
-  copyText(value)
-    .then(() => addFlash('success', `${label} copied.`))
-    .catch((err) => addFlash('error', `Could not copy the ${label}: ${err.message}`))
 }
 
 export function APIGatewayApis() {
@@ -810,13 +803,17 @@ export function APIGatewayApi() {
                 </Box>
                 <Box>
                   <Box variant="awsui-key-label">ARN</Box>
-                  <span className="mono">{apiArn}</span>{' '}
-                  <Button
-                    variant="inline-link"
-                    onClick={() => copyValue(apiArn, addFlash, 'ARN')}
-                  >
-                    Copy
-                  </Button>
+                  <CopyToClipboard
+                    variant="inline"
+                    textToCopy={apiArn}
+                    textToDisplay={<span className="mono">{apiArn}</span>}
+                    copyButtonAriaLabel="Copy ARN"
+                    copySuccessText="ARN copied"
+                    copyErrorText="Could not copy the ARN"
+                    wrapText={false}
+                    onCopySuccess={() => addFlash('success', 'ARN copied.')}
+                    onCopyFailure={() => addFlash('error', 'Could not copy the ARN.')}
+                  />
                 </Box>
               </ColumnLayout>
             </Container>
@@ -2073,18 +2070,20 @@ function V2StagesTab({ account, region, apiId, flash }) {
             header: 'Invoke URL',
             cell: (item) => {
               const url = stageUrl(meta, apiId, item.stageName)
-              return (
-                <SpaceBetween direction="horizontal" size="xs">
-                  <span className="mono">{url || '\u2014'}</span>
-                  {url && (
-                    <Button
-                      variant="inline-link"
-                      onClick={() => copyValue(url, flash, 'Invoke URL')}
-                    >
-                      Copy
-                    </Button>
-                  )}
-                </SpaceBetween>
+              return url ? (
+                <CopyToClipboard
+                  variant="inline"
+                  textToCopy={url}
+                  textToDisplay={<span className="mono">{url}</span>}
+                  copyButtonAriaLabel="Copy invoke URL"
+                  copySuccessText="Invoke URL copied"
+                  copyErrorText="Could not copy the invoke URL"
+                  wrapText={false}
+                  onCopySuccess={() => flash('success', 'Invoke URL copied.')}
+                  onCopyFailure={() => flash('error', 'Could not copy the invoke URL.')}
+                />
+              ) : (
+                '\u2014'
               )
             },
           },
@@ -3691,18 +3690,20 @@ function V1StagesTab({ account, region, apiId, flash }) {
             header: 'Invoke URL',
             cell: (item) => {
               const url = stageUrl(meta, apiId, item.stageName)
-              return (
-                <SpaceBetween direction="horizontal" size="xs">
-                  <span className="mono">{url || '\u2014'}</span>
-                  {url && (
-                    <Button
-                      variant="inline-link"
-                      onClick={() => copyValue(url, flash, 'Invoke URL')}
-                    >
-                      Copy
-                    </Button>
-                  )}
-                </SpaceBetween>
+              return url ? (
+                <CopyToClipboard
+                  variant="inline"
+                  textToCopy={url}
+                  textToDisplay={<span className="mono">{url}</span>}
+                  copyButtonAriaLabel="Copy invoke URL"
+                  copySuccessText="Invoke URL copied"
+                  copyErrorText="Could not copy the invoke URL"
+                  wrapText={false}
+                  onCopySuccess={() => flash('success', 'Invoke URL copied.')}
+                  onCopyFailure={() => flash('error', 'Could not copy the invoke URL.')}
+                />
+              ) : (
+                '\u2014'
               )
             },
           },

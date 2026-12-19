@@ -9,6 +9,7 @@ import Checkbox from '@cloudscape-design/components/checkbox'
 import ColumnLayout from '@cloudscape-design/components/column-layout'
 import Container from '@cloudscape-design/components/container'
 import ContentLayout from '@cloudscape-design/components/content-layout'
+import CopyToClipboard from '@cloudscape-design/components/copy-to-clipboard'
 import FileUpload from '@cloudscape-design/components/file-upload'
 import Flashbar from '@cloudscape-design/components/flashbar'
 import FormField from '@cloudscape-design/components/form-field'
@@ -22,7 +23,6 @@ import StatusIndicator from '@cloudscape-design/components/status-indicator'
 import Table from '@cloudscape-design/components/table'
 import Tabs from '@cloudscape-design/components/tabs'
 import Textarea from '@cloudscape-design/components/textarea'
-import { copyText } from '../clipboard'
 import { MetricChart, RANGES } from '../components/Monitoring'
 import { PolicyEditor, PolicyStatements } from '../components/PolicyEditor'
 import {
@@ -308,16 +308,6 @@ export function LambdaFunction() {
     }
   }
 
-  const copyFunctionArn = async () => {
-    const value = config.FunctionArn || `arn:aws:lambda:${region}:${account}:function:${name}`
-    try {
-      await copyText(value)
-      addFlash('success', 'Function ARN copied.')
-    } catch (err) {
-      addFlash('error', `Could not copy the ARN: ${err.message}`)
-    }
-  }
-
   const invoke = async () => {
     setBusy(true)
     try {
@@ -378,7 +368,15 @@ export function LambdaFunction() {
             actions={
               <SpaceBetween direction="horizontal" size="xs">
                 <Button iconName="refresh" ariaLabel="Refresh" onClick={load} />
-                <Button onClick={copyFunctionArn}>Copy ARN</Button>
+                <CopyToClipboard
+                  variant="icon"
+                  textToCopy={config.FunctionArn || `arn:aws:lambda:${region}:${account}:function:${name}`}
+                  copyButtonAriaLabel="Copy ARN"
+                  copySuccessText="Function ARN copied"
+                  copyErrorText="Could not copy the ARN"
+                  onCopySuccess={() => addFlash('success', 'Function ARN copied.')}
+                  onCopyFailure={() => addFlash('error', 'Could not copy the ARN.')}
+                />
                 <ButtonDropdown
                   items={[
                     { id: 'publish', text: 'Publish version' },

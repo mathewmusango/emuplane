@@ -8,6 +8,7 @@ import ButtonDropdown from '@cloudscape-design/components/button-dropdown'
 import ColumnLayout from '@cloudscape-design/components/column-layout'
 import Container from '@cloudscape-design/components/container'
 import ContentLayout from '@cloudscape-design/components/content-layout'
+import CopyToClipboard from '@cloudscape-design/components/copy-to-clipboard'
 import FileUpload from '@cloudscape-design/components/file-upload'
 import Flashbar from '@cloudscape-design/components/flashbar'
 import FormField from '@cloudscape-design/components/form-field'
@@ -161,7 +162,7 @@ export function LambdaFunctions() {
                   items={[
                     { id: 'view', text: 'View details' },
                     { id: 'test', text: 'Test' },
-                    { id: 'copy', text: 'Copy ARN' },
+                    { id: 'copy', text: 'Copy ARN', iconName: 'copy' },
                     { id: 'delete', text: 'Delete function' },
                   ]}
                   onItemClick={({ detail }) => {
@@ -395,18 +396,6 @@ export function LambdaLayers() {
     load()
   }, [load])
 
-  const copyLayerArn = async (layer) => {
-    const value =
-      layer.LatestMatchingVersion?.LayerVersionArn ||
-      `arn:aws:lambda:${region}:${account}:layer:${layer.LayerName}`
-    try {
-      await copyText(value)
-      addFlash('success', 'Layer ARN copied.')
-    } catch (err) {
-      addFlash('error', `Could not copy the ARN: ${err.message}`)
-    }
-  }
-
   const publish = async (values) => {
     setBusy(true)
     try {
@@ -568,11 +557,22 @@ export function LambdaLayers() {
                 id: 'actions',
                 header: '',
                 width: 110,
-                cell: (item) => (
-                  <Button variant="inline-link" onClick={() => copyLayerArn(item)}>
-                    Copy ARN
-                  </Button>
-                ),
+                cell: (item) => {
+                  const value =
+                    item.LatestMatchingVersion?.LayerVersionArn ||
+                    `arn:aws:lambda:${region}:${account}:layer:${item.LayerName}`
+                  return (
+                    <CopyToClipboard
+                      variant="icon"
+                      textToCopy={value}
+                      copyButtonAriaLabel="Copy ARN"
+                      copySuccessText="Layer ARN copied"
+                      copyErrorText="Could not copy the ARN"
+                      onCopySuccess={() => addFlash('success', 'Layer ARN copied.')}
+                      onCopyFailure={() => addFlash('error', 'Could not copy the ARN.')}
+                    />
+                  )
+                },
               },
             ]}
             empty={<Box textAlign="center">No layers in this account.</Box>}
@@ -787,15 +787,15 @@ export function LambdaLayer() {
             actions={
               <SpaceBetween direction="horizontal" size="xs">
                 <Button iconName="refresh" ariaLabel="Refresh" onClick={reload} />
-                <Button
-                  onClick={() => {
-                    copyText(arn)
-                      .then(() => addFlash('success', 'Layer ARN copied.'))
-                      .catch((err) => addFlash('error', `Could not copy the ARN: ${err.message}`))
-                  }}
-                >
-                  Copy ARN
-                </Button>
+                <CopyToClipboard
+                  variant="icon"
+                  textToCopy={arn}
+                  copyButtonAriaLabel="Copy ARN"
+                  copySuccessText="Layer ARN copied"
+                  copyErrorText="Could not copy the ARN"
+                  onCopySuccess={() => addFlash('success', 'Layer ARN copied.')}
+                  onCopyFailure={() => addFlash('error', 'Could not copy the ARN.')}
+                />
                 <Button variant="primary" onClick={() => setPublishing(true)}>
                   Publish layer version
                 </Button>
