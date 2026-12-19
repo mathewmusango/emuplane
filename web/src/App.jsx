@@ -2,6 +2,7 @@ import { Suspense, lazy } from 'react'
 import { Routes, Route, Navigate, useParams } from 'react-router-dom'
 import ErrorBoundary from '@cloudscape-design/components/error-boundary'
 import { ShellHost } from './components/Shell'
+import CloudShellProvider, { CloudShellDock } from './components/CloudShellProvider'
 import { useSession } from './context'
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const Services = lazy(() => import('./pages/Services'))
@@ -93,6 +94,7 @@ function ServiceRedirect() {
 export default function App() {
   return (
     <ErrorBoundary onError={({ error }) => console.error('ministack console:', error)}>
+      <CloudShellProvider>
       <ShellHost>
       <Suspense fallback={<div role="status" style={{ padding: '2rem' }}>Loading…</div>}>
       <Routes>
@@ -207,7 +209,9 @@ export default function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       </Suspense>
+      <CloudShellDock />
       </ShellHost>
+      </CloudShellProvider>
     </ErrorBoundary>
   )
 }

@@ -13,6 +13,7 @@ import type {
 
   BrowseResult,
   BucketSettings,
+  CloudShellFile,
   CloudShellIo,
   CloudShellSession,
   CountsResult,
@@ -743,6 +744,39 @@ export const api = {
       method: 'POST',
       body: { account, region, id },
     }),
+  cloudShellUpload: (payload: {
+    account: string
+    region: string
+    id: string
+    name: string
+    file: File
+  }) =>
+    request<CloudShellFile>(
+      `/api/shell/upload?${query({
+        account: payload.account,
+        region: payload.region,
+        id: payload.id,
+        name: payload.name,
+      })}`,
+      {
+        method: 'POST',
+        raw: true,
+        body: payload.file,
+        headers: { 'Content-Type': payload.file.type || 'application/octet-stream' },
+      },
+    ),
+  cloudShellDownloadUrl: (payload: {
+    account: string
+    region: string
+    id: string
+    name: string
+  }) =>
+    `/api/shell/download?${query({
+      account: payload.account,
+      region: payload.region,
+      id: payload.id,
+      name: payload.name,
+    })}`,
   provision: (payload: { username: string; name?: string; email: string; password: string }) =>
     request<ProvisionResult>('/api/accounts', { method: 'POST', body: payload }),
   credentials: () => request<CredentialsResult>('/api/credentials'),

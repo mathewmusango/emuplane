@@ -1,6 +1,6 @@
 // CloudShell: the terminal page starts a signed session, forwards keys and ends cleanly.
 
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from '../../web/src/App'
@@ -8,8 +8,8 @@ import { installFetch, renderAt } from './fixtures'
 
 const ACCOUNT = '111111111111'
 
-const install = ({ posts = [], stops = [], output = 'cloudshell-output\n' } = {}) => {
-  installFetch({
+const install = ({ posts = [], stops = [], output = 'cloudshell-output\n', upload = null } = {}) => {
+  const overrides = {
     '/api/shell': {
       id: 'shell-1',
       account: ACCOUNT,
@@ -33,7 +33,26 @@ const install = ({ posts = [], stops = [], output = 'cloudshell-output\n' } = {}
       stops.push(JSON.parse(init.body))
       return { ok: true }
     },
+  }
+  if (upload) overrides['/api/shell/upload'] = upload
+  installFetch(overrides)
+}
+
+afterEach(() => {
+  vi.restoreAllMocks()
+  try {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined })
+  } catch {
+    // jsdom refused to reset it
+  }
+})
+
+const clipboard = ({ read = '', write = vi.fn().mockResolvedValue() } = {}) => {
+  Object.defineProperty(navigator, 'clipboard', {
+    configurable: true,
+    value: { writeText: write, readText: vi.fn().mockResolvedValue(read) },
   })
+  return write
 }
 
 describe('the CloudShell page', () => {
@@ -90,5 +109,119 @@ describe('the CloudShell page', () => {
     expect(link.getAttribute('href')).toBe('/shell')
     await user.click(link)
     expect(await screen.findByRole('heading', { name: 'CloudShell' })).toBeTruthy()
+  })
+})
+
+
+describe('the CloudShell session across pages', () => {
+  it('keeps the session alive when navigating away and restores it from the dock', async () => {
+    const stops = []
+    install({ stops })
+    const user = userEvent.setup()
+    renderAt(<App />, ['/shell?region=us-east-1'])
+    await screen.findByText(/Connected to 111111111111/)
+
+    await user.click(screen.getByRole('link', { name: 'Request inspector' }))
+    expect(await screen.findByRole('region', { name: 'CloudShell minimized' })).toBeTruthy()
+    expect(stops).toHaveLength(0)
+
+    await user.click(screen.getByRole('button', { name: 'Restore' }))
+    expect(await screen.findByRole('textbox', { name: 'CloudShell terminal' })).toBeTruthy()
+    expect(screen.queryByRole('region', { name: 'CloudShell minimized' })).toBeNull()
+  })
+
+  it('minimizes from the page and restores it', async () => {
+    install()
+    const user = userEvent.setup()
+    renderAt(<App />, ['/shell?region=us-east-1'])
+    await screen.findByText(/Connected to 111111111111/)
+
+    await user.click(screen.getByRole('button', { name: 'Minimize' }))
+    expect(await screen.findByText('CloudShell is minimized')).toBeTruthy()
+    expect(screen.getByRole('region', { name: 'CloudShell minimized' })).toBeTruthy()
+
+    const restores = screen.getAllByRole('button', { name: 'Restore' })
+    await user.click(restores[0])
+    expect(await screen.findByRole('textbox', { name: 'CloudShell terminal' })).toBeTruthy()
+  })
+})
+
+describe('CloudShell clipboard and files', () => {
+  it('copies the transcript and pastes from the clipboard and paste event', async () => {
+    const posts = []
+    install({ posts })
+    const user = userEvent.setup()
+    const write = clipboard({ read: 'echo pasted\n' })
+    renderAt(<App />, ['/shell?region=us-east-1'])
+    await screen.findByText(/Connected to 111111111111/)
+    const terminal = screen.getByRole('textbox', { name: 'CloudShell terminal' })
+
+    fireEvent.keyDown(terminal, { key: 'l' })
+    await waitFor(() => expect(terminal.textContent).toContain('cloudshell-output'))
+
+    await user.click(screen.getByRole('button', { name: 'Copy' }))
+    await waitFor(() => expect(write).toHaveBeenCalled())
+    expect(write.mock.calls[0][0]).toContain('cloudshell-output')
+
+    await user.click(screen.getByRole('button', { name: 'Paste' }))
+    await waitFor(() => {
+      expect(posts.map((post) => post.input || '').join('')).toContain('echo pasted\r')
+    })
+
+    fireEvent.paste(terminal, {
+      clipboardData: { getData: () => 'from the paste event\n' },
+    })
+    await waitFor(() => {
+      expect(posts.map((post) => post.input || '').join('')).toContain('from the paste event\r')
+    })
+  })
+
+  it('uploads a file into the session and downloads one from it', async () => {
+    const uploads = []
+    install({
+      upload: (url, init) => {
+        uploads.push({ url, init })
+        return { ok: true, name: 'notes.txt', size: 5 }
+      },
+    })
+    const clicks = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    const user = userEvent.setup()
+    renderAt(<App />, ['/shell?region=us-east-1'])
+    await screen.findByText(/Connected to 111111111111/)
+
+    const file = new File(['hello'], 'notes.txt', { type: 'text/plain' })
+    const picker = document.querySelector('input[type="file"]')
+    fireEvent.change(picker, { target: { files: [file] } })
+    expect(await screen.findByText(/Uploaded notes\.txt/)).toBeTruthy()
+    expect(uploads).toHaveLength(1)
+    expect(uploads[0].url).toContain('/api/shell/upload?')
+    expect(uploads[0].url).toContain('name=notes.txt')
+
+    await user.click(screen.getByRole('button', { name: 'Download file' }))
+    fireEvent.change(await screen.findByPlaceholderText('report.txt'), {
+      target: { value: 'notes.txt' },
+    })
+    await user.click(screen.getByRole('button', { name: 'Download' }))
+    const lastHref = clicks.mock.contexts[clicks.mock.contexts.length - 1]?.href || ''
+    expect(lastHref).toContain('/api/shell/download?')
+    expect(lastHref).toContain('name=notes.txt')
+  })
+
+  it('downloads the transcript as a text file', async () => {
+    install()
+    const clicks = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    const create = vi.fn(() => 'blob:transcript')
+    const revoke = vi.fn()
+    Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: create })
+    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: revoke })
+    const user = userEvent.setup()
+    renderAt(<App />, ['/shell?region=us-east-1'])
+    await screen.findByText(/Connected to 111111111111/)
+
+    await user.click(screen.getByRole('button', { name: 'Download transcript' }))
+    expect(create).toHaveBeenCalled()
+    expect(clicks).toHaveBeenCalled()
+    const link = clicks.mock.contexts[clicks.mock.contexts.length - 1]
+    expect(link.download).toBe('cloudshell-shell-1.txt')
   })
 })

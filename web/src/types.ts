@@ -717,3 +717,9 @@ export interface CloudShellIo {
   exit: number | null
   error: string
 }
+
+export interface CloudShellFile {
+  ok: boolean
+  name: string
+  size: number
+}
