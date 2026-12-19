@@ -43,6 +43,10 @@ tracker. The reply lists issues that look stale, that a merged pull request alre
 closes, that may duplicate another open issue, or that lack a changelog label or
 assignee.
 
+A maintainer can also comment `/review` on a release pull request to request an AI
+review. It runs only when asked and only for `release/*` branches; its inline threads
+still have to be answered before the pull request can merge.
+
 ## Send a pull request
 
 Five steps, then the bar it is measured against.

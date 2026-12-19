@@ -13,6 +13,9 @@ glob = [
   "**/*.snap",
   "site/static/charts/**",
   "site/static/badges/**",
+  "**/reference/control-api.md",
+  "**/reference/compatibility.md",
+  "**/reference/s3-coverage.md",
 ]
 
 [pr_reviewer]
@@ -20,6 +23,9 @@ num_max_findings = 8
 persistent_comment = true
 require_merge_recommendation = true
 extra_instructions = """
-Skip what the existing gates already cover: formatting, lint, type checks, YAML, Dockerfile and Helm linting, dependency CVEs, secret scanning, CodeQL and Semgrep findings.
-Look instead for emulator semantics that diverge from the AWS API, error paths that return the wrong status or leak a stack trace, handles and streams that are not closed, concurrency and shared state in the gateway and control handlers, behaviour a test does not cover, and documentation that promises something the code does not do.
+Apply the rules in AGENTS.md and .github/copilot-instructions.md; /review runs only on release/* pull requests.
+This diff is a mechanical release freeze: CHANGELOG.md, compose image tags, chart versions, install pins, site/versions.json and site/versioned_docs/version-X.Y.Z copied from site/docs. Do not ask for new source tests, do not mark a linked issue's code verified from this diff, and never suggest editing site/versioned_docs by hand: fixes belong in site/docs on a separate pull request and the release branch is regenerated.
+Check the release invariants: the changelog section matches the closed issues, the Documentation block agrees with the pages, the frozen docs match site/docs byte for byte, every compose, chart, install and Kubernetes pin names this version, and the docs prose still matches current behaviour using the repository and the latest issue comments rather than stale issue descriptions.
+Skip what the existing gates already cover: formatting, lint, type checks, YAML, Dockerfile and Helm linting, dependency CVEs, secret scanning, CodeQL and Semgrep findings, and the generated reference pages.
+Report only findings supported by the current head; a stale or contradicted claim must not become an inline thread.
 """
