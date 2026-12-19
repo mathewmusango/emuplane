@@ -118,6 +118,9 @@ The emulator is never published on the host: the gateway reaches it at
 - **The last 500 requests in memory** — method, path, service, operation, status,
   duration and sizes, with header and query values left out. The console's
   [Request inspector](../getting-started/console.md#request-inspector) reads it.
+  In the all-in-one image the console reads it in-process; in the split deployment
+  the console has no record of its own and reads the gateway's over the internal
+  `/_emuplane/traffic` route, authenticated with the deployment's control token.
 - **MFA delete end to end** through `PutBucketVersioning` / `GetBucketVersioning`
   (root-only, `x-amz-mfa`), enforced on version deletes and read back even though
   the emulator never answers it.

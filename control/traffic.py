@@ -13,6 +13,9 @@ from datetime import datetime, timezone
 from urllib.parse import parse_qs, urlsplit
 
 CAPACITY = 500
+# The gateway's internal route the split console reads this record from. The leading
+# underscore keeps it out of S3 bucket names and out of the public console prefix.
+INTERNAL_PATH = "/_emuplane/traffic"
 
 # The headers that carry a credential: named in the entry, never valued.
 CREDENTIAL_HEADERS = {
@@ -202,6 +205,28 @@ def operation(
     if service == "s3":
         return s3_operation(method, params, bucket, key)
     return method
+
+
+def page_params(query: str) -> dict:
+    """The page filters a console query names, for the local read and the gateway's internal route."""
+    params = parse_qs(query)
+
+    def number(name: str) -> int | None:
+        raw = (params.get(name) or [""])[0].strip()
+        if not raw:
+            return None
+        try:
+            return int(raw)
+        except ValueError:
+            return None
+
+    return {
+        "since": number("since"),
+        "before": number("before"),
+        "limit": number("limit") or 100,
+        "service": (params.get("service") or [""])[0].strip(),
+        "status": (params.get("status") or [""])[0].strip(),
+    }
 
 
 class TrafficLog:

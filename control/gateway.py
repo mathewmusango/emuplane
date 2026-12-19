@@ -409,6 +409,40 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
             challenge=True,
         )
 
+    def _internal_traffic(self) -> None:
+        """The gateway's own record, for the split console. Only the shared control token may read it."""
+        expected = control_token_value()
+        given = self.headers.get("Authorization", "")
+        provided = given[7:].strip() if given.lower().startswith("bearer ") else ""
+        authorized = bool(expected) and bool(provided) and hmac.compare_digest(
+            provided.encode("utf-8", "replace"), expected.encode("utf-8")
+        )
+        if not authorized:
+            self._send(403, [("Content-Type", "application/json")], b'{"error":"forbidden"}')
+            return
+        if self.command not in ("GET", "HEAD"):
+            self._send(
+                405,
+                [("Content-Type", "application/json"), ("Allow", "GET")],
+                b'{"error":"method not allowed"}',
+            )
+            return
+        query = urlsplit(self.path).query
+        params = parse_qs(query)
+        entries, latest = TRAFFIC.page(
+            account=(params.get("account") or [""])[0].strip(),
+            **traffic.page_params(query),
+        )
+        payload = json.dumps(
+            {
+                "entries": entries,
+                "latest": latest,
+                "capacity": TRAFFIC.capacity,
+                "buffered": len(TRAFFIC),
+            }
+        ).encode()
+        self._send(200, [("Content-Type", "application/json")], payload)
+
     def _dispatch_registry(self, body: bytes) -> None:
         """Docker Registry v2 at the gateway, so a push is a client call like any other.
 
@@ -498,6 +532,7 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
         self._verified_user = ""
         self._verified_role = ""
         self._control_key = False
+        self._skip_traffic = False
         self._sts_action = ""
         self._traffic_service = ""
         self._traffic_account = ""
@@ -510,6 +545,8 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
             self._record(started)
 
     def _record(self, started: float) -> None:
+        if self._skip_traffic:
+            return
         try:
             TRAFFIC.record(
                 method=self.command,
@@ -708,6 +745,14 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
         body = self._read_body()
         self._request_body = body
         self._request_bytes = len(body)
+        # The split console reads this process's record here, before the SigV4/S3 routing
+        # so the reserved path can never be mistaken for a bucket.
+        prefix = gateway_path_prefix()
+        internal = strip_path_prefix(self.path, prefix) if prefix else self.path
+        if urlsplit(internal).path == traffic.INTERNAL_PATH:
+            self._skip_traffic = True
+            self._internal_traffic()
+            return
         # A browser reached an address the console used to serve at the root: send it onward
         # before the SigV4 gate, which an unsigned page load would otherwise refuse.
         if self._browser_navigation():

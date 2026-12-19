@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import sys
 
 ROLES = ("all", "gateway", "web")
 DEFAULT_ROLE = "all"
@@ -17,6 +18,28 @@ def resolve(role: str | None = None) -> str:
             f"control: unknown role {chosen!r}; expected one of {', '.join(ROLES)}"
         )
     return chosen
+
+
+def _argv_role() -> str | None:
+    """`--role` on the command line, tolerant of the other arguments a process has."""
+    args = sys.argv[1:]
+    role = None
+    index = 0
+    while index < len(args):
+        item = args[index]
+        if item == "--role" and index + 1 < len(args):
+            role = args[index + 1]
+            index += 2
+            continue
+        if item.startswith("--role="):
+            role = item.split("=", 1)[1]
+        index += 1
+    return role
+
+
+def active() -> str:
+    """The role this process serves: the command-line flag, then `EP_ROLE`, then both."""
+    return resolve(_argv_role())
 
 
 def from_argv(argv: list[str]) -> str:
