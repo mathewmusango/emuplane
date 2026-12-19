@@ -77,7 +77,7 @@ spec:
 {{- $containerSecurityContext = mergeOverwrite $containerSecurityContext (default dict $v.containerSecurityContext) }}
       initContainers:
         - name: wait-for-ministack
-          image: "{{ $v.image.repository }}:{{ $v.image.tag }}"
+          image: "{{ include "emuplane.imageRef" $v.image }}"{{- if $v.image.digest }} # {{ $v.image.tag }}{{ end }}
           command:
             - python3
             - -c
@@ -103,7 +103,7 @@ spec:
           securityContext:
 {{ toYaml $containerSecurityContext | indent 12 }}
         - name: wait-for-store
-          image: "{{ $v.image.repository }}:{{ $v.image.tag }}"
+          image: "{{ include "emuplane.imageRef" $v.image }}"{{- if $v.image.digest }} # {{ $v.image.tag }}{{ end }}
           envFrom:
             - configMapRef:
                 name: {{ include "emuplane.configMapName" . }}
@@ -129,7 +129,7 @@ spec:
 {{ toYaml $containerSecurityContext | indent 12 }}
       containers:
         - name: gateway
-          image: "{{ $v.image.repository }}:{{ $v.image.tag }}"
+          image: "{{ include "emuplane.imageRef" $v.image }}"{{- if $v.image.digest }} # {{ $v.image.tag }}{{ end }}
           envFrom:
             - configMapRef:
                 name: {{ include "emuplane.configMapName" . }}
@@ -148,6 +148,12 @@ spec:
           ports:
             - name: gateway
               containerPort: 4571
+          startupProbe:
+            tcpSocket:
+              port: gateway
+            failureThreshold: 30
+            periodSeconds: 2
+            timeoutSeconds: 5
           readinessProbe:
             tcpSocket:
               port: gateway
