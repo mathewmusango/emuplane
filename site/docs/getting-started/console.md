@@ -144,6 +144,13 @@ gateway, honour the account's policies and appear in the Request inspector. The
 credentials live only in the shell process's environment; the browser never receives
 them and the session ends on sign-out, expiry or **End session**.
 
+While the browser stays open the session keeps running as you visit other console
+pages: a dock at the bottom offers **Restore** and **End**, and **Minimize** collapses
+the terminal into it. **Copy** (or Ctrl+Shift+C) copies the selection or the transcript,
+**Paste** (Ctrl+V, Shift+Insert or the paste event) sends clipboard text to the shell,
+**Download transcript** saves the output, and **Upload file** / **Download file** move
+files into and out of the session's home directory.
+
 ## Built-out service pages
 
 Fourteen services carry pages of their own, with actions and tabs; the rest of the menu

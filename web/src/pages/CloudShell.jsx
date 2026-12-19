@@ -1,28 +1,20 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Alert from '@cloudscape-design/components/alert'
 import Box from '@cloudscape-design/components/box'
 import Button from '@cloudscape-design/components/button'
 import Container from '@cloudscape-design/components/container'
 import ContentLayout from '@cloudscape-design/components/content-layout'
+import FormField from '@cloudscape-design/components/form-field'
 import Header from '@cloudscape-design/components/header'
+import Input from '@cloudscape-design/components/input'
 import KeyValuePairs from '@cloudscape-design/components/key-value-pairs'
+import Modal from '@cloudscape-design/components/modal'
 import SpaceBetween from '@cloudscape-design/components/space-between'
 import StatusIndicator from '@cloudscape-design/components/status-indicator'
 import { api } from '../api'
 import { Shell } from '../components/Shell'
+import { useCloudShell } from '../components/CloudShellProvider'
 import { useSession } from '../context'
-
-const POLL_MS = 150
-const MAX_TRANSCRIPT = 200000
-const MAX_QUEUE = 4096
-// eslint-disable-next-line no-control-regex
-const ANSI = /\u001b\[[0-?]*[ -/]*[@-~]|\u001b\][^\u0007]*(?:\u0007|\u001b\\)/g
-
-const clean = (text) =>
-  String(text || '')
-    .replace(ANSI, '')
-    .replace(/\r\n/g, '\n')
-    .replace(/\r/g, '\n')
 
 const keyData = (event) => {
   if (event.ctrlKey && event.key.length === 1) {
@@ -49,123 +41,235 @@ const keyData = (event) => {
   return ''
 }
 
+// A pasted newline has to reach the shell as Enter.
+const sentText = (text) => String(text || '').replace(/\r?\n/g, '\r')
+
+const copyText = async (text) => {
+  const value = String(text || '')
+  if (!value) return false
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(value)
+      return true
+    }
+  } catch {
+    // fall through to the selection copy
+  }
+  try {
+    const area = document.createElement('textarea')
+    area.value = value
+    area.setAttribute('readonly', '')
+    area.style.position = 'fixed'
+    area.style.opacity = '0'
+    document.body.appendChild(area)
+    area.select()
+    const ok = document.execCommand('copy')
+    area.remove()
+    return ok
+  } catch {
+    return false
+  }
+}
+
 export default function CloudShell() {
   const { account, region } = useSession()
-  const [session, setSession] = useState(null)
-  const [output, setOutput] = useState('')
-  const [status, setStatus] = useState('connecting')
-  const [error, setError] = useState('')
-  const [generation, setGeneration] = useState(0)
-  const queue = useRef('')
-  const inFlight = useRef(false)
-  const sessionRef = useRef(null)
+  const shell = useCloudShell()
+  const {
+    session,
+    output,
+    status,
+    error,
+    minimized,
+    setMinimized,
+    open,
+    startNew,
+    end,
+    send,
+  } = shell || {}
+  const [notice, setNotice] = useState('')
+  const [uploading, setUploading] = useState(false)
+  const [downloadOpen, setDownloadOpen] = useState(false)
+  const [downloadName, setDownloadName] = useState('')
   const terminalRef = useRef(null)
-  sessionRef.current = session
+  const fileRef = useRef(null)
 
-  const append = useCallback((chunk) => {
-    if (!chunk) return
-    setOutput((current) => {
-      const next = current + chunk
-      return next.length > MAX_TRANSCRIPT ? next.slice(next.length - MAX_TRANSCRIPT) : next
-    })
-  }, [])
+  useEffect(() => {
+    if (!account) return
+    open?.(account, region)
+  }, [account, region, open])
 
-  const flush = useCallback(async () => {
-    const active = sessionRef.current
-    if (!active || inFlight.current) return
-    const input = queue.current
-    queue.current = ''
-    inFlight.current = true
+  useEffect(() => {
+    if (status === 'ready') terminalRef.current?.focus()
+  }, [status])
+
+  const selectedText = () => {
+    const selection = window.getSelection?.()
+    const text = selection ? String(selection.toString() || '') : ''
+    return text || output || ''
+  }
+
+  const copyOutput = async () => {
+    const ok = await copyText(selectedText())
+    setNotice(ok ? 'Copied to the clipboard.' : 'Could not copy to the clipboard.')
+  }
+
+  const pasteFromClipboard = async () => {
     try {
-      const answer = await api.cloudShellIo({
-        account: active.account,
-        region: active.region,
-        id: active.id,
-        input,
-      })
-      append(clean(answer.output))
-      if (!answer.alive) {
-        setStatus('ended')
-        if (answer.error) setError(answer.error)
-      }
-    } catch (err) {
-      setStatus('ended')
-      setError(err.message)
-    } finally {
-      inFlight.current = false
+      const text = await navigator.clipboard?.readText?.()
+      if (text) send(sentText(text))
+    } catch {
+      setNotice('The browser did not allow reading the clipboard.')
     }
-  }, [append])
-
-  useEffect(() => {
-    if (!account) return undefined
-    let live = true
-    let opened = null
-    queue.current = ''
-    inFlight.current = false
-    setSession(null)
-    setStatus('connecting')
-    setError('')
-    setOutput('')
-    api
-      .cloudShellStart(account, region)
-      .then((started) => {
-        opened = started
-        if (!live) {
-          api.cloudShellStop(account, region, started.id).catch(() => {})
-          return
-        }
-        setSession(started)
-        setStatus('ready')
-        setOutput(`Connected to ${started.account} · ${started.region}\n`)
-        terminalRef.current?.focus()
-      })
-      .catch((err) => {
-        if (!live) return
-        setStatus('error')
-        setError(err.message)
-      })
-    return () => {
-      live = false
-      if (opened) api.cloudShellStop(account, region, opened.id).catch(() => {})
-    }
-  }, [account, region, generation])
-
-  useEffect(() => {
-    if (status !== 'ready') return undefined
-    const timer = setInterval(() => {
-      if (queue.current || document.visibilityState !== 'hidden') flush()
-    }, POLL_MS)
-    return () => clearInterval(timer)
-  }, [status, flush])
+  }
 
   const onKeyDown = (event) => {
     if (status !== 'ready') return
+    const key = String(event.key || '').toLowerCase()
+    if ((event.ctrlKey && event.shiftKey && key === 'c') || (event.metaKey && !event.shiftKey && key === 'c')) {
+      event.preventDefault()
+      copyOutput()
+      return
+    }
+    if ((event.ctrlKey || event.metaKey) && key === 'v') {
+      event.preventDefault()
+      pasteFromClipboard()
+      return
+    }
+    if (event.shiftKey && event.key === 'Insert') {
+      event.preventDefault()
+      pasteFromClipboard()
+      return
+    }
     const data = keyData(event)
     if (!data) return
     event.preventDefault()
-    if (queue.current.length < MAX_QUEUE) queue.current += data
-    flush()
+    send(data)
   }
 
-  const endSession = async () => {
-    const active = session
-    if (!active) return
-    try {
-      await api.cloudShellStop(active.account, active.region, active.id)
-    } catch {
-      // The session may already have expired; ending it in the UI is what matters.
+  const onPaste = (event) => {
+    if (status !== 'ready') return
+    const text = event.clipboardData?.getData('text') || ''
+    if (!text) return
+    event.preventDefault()
+    send(sentText(text))
+  }
+
+  const downloadTranscript = () => {
+    if (!output) return
+    if (typeof URL.createObjectURL !== 'function') {
+      setNotice('This browser cannot download the transcript.')
+      return
     }
-    setSession(null)
-    setStatus('ended')
-    setOutput((current) => `${current}\nSession ended.\n`)
+    const blob = new Blob([output], { type: 'text/plain;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `cloudshell-${session?.id || 'session'}.txt`
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    setNotice('Transcript downloaded.')
+  }
+
+  const uploadFile = async (file) => {
+    if (!file || !session) return
+    setUploading(true)
+    setNotice('')
+    try {
+      const answer = await api.cloudShellUpload({
+        account: session.account,
+        region: session.region,
+        id: session.id,
+        name: file.name,
+        file,
+      })
+      setNotice(`Uploaded ${answer.name} (${answer.size} bytes) to ~.`)
+    } catch (err) {
+      setNotice(err.message)
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  const onFileChosen = (event) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (file) uploadFile(file)
+  }
+
+  const downloadFile = () => {
+    const name = downloadName.trim()
+    if (!name || !session) return
+    const link = document.createElement('a')
+    link.href = api.cloudShellDownloadUrl({
+      account: session.account,
+      region: session.region,
+      id: session.id,
+      name,
+    })
+    link.download = name
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    setDownloadOpen(false)
+    setDownloadName('')
   }
 
   const indicator = {
+    idle: { type: 'loading', text: 'Starting a session' },
     connecting: { type: 'loading', text: 'Starting a session' },
     ready: { type: 'success', text: 'Connected' },
     ended: { type: 'stopped', text: 'Session ended' },
     error: { type: 'error', text: 'Could not start' },
-  }[status] || { type: 'stopped', text: status }
+  }[status || 'idle']
+
+  const terminal = (
+    <>
+      <SpaceBetween direction="horizontal" size="xs">
+        <Button iconName="upload" loading={uploading} disabled={!session} onClick={() => fileRef.current?.click()}>
+          Upload file
+        </Button>
+        <Button iconName="download" disabled={!session} onClick={() => setDownloadOpen(true)}>
+          Download file
+        </Button>
+        <Button disabled={!output} onClick={downloadTranscript}>
+          Download transcript
+        </Button>
+        <Button disabled={!output} onClick={copyOutput}>
+          Copy
+        </Button>
+        <Button disabled={status !== 'ready'} onClick={pasteFromClipboard}>
+          Paste
+        </Button>
+        <input
+          ref={fileRef}
+          type="file"
+          aria-hidden="true"
+          tabIndex={-1}
+          style={{ display: 'none' }}
+          onChange={onFileChosen}
+        />
+      </SpaceBetween>
+      {notice && <Alert type="info" dismissible onDismiss={() => setNotice('')}>{notice}</Alert>}
+      <div
+        ref={terminalRef}
+        className="cloudshell-terminal"
+        role="textbox"
+        aria-label="CloudShell terminal"
+        aria-multiline="true"
+        tabIndex={0}
+        onKeyDown={onKeyDown}
+        onPaste={onPaste}
+        onMouseDown={() => terminalRef.current?.focus()}
+      >
+        <pre className="cloudshell-terminal__output">{output || ' '}</pre>
+      </div>
+      <Box margin={{ top: 'xs' }} color="text-status-inactive" fontSize="body-s">
+        Ctrl+Shift+C copies, Ctrl+V pastes, Ctrl+C interrupts. The session keeps running while you visit other pages.
+      </Box>
+    </>
+  )
 
   return (
     <Shell
@@ -182,11 +286,14 @@ export default function CloudShell() {
                 <Button
                   iconName="refresh"
                   disabled={status === 'connecting'}
-                  onClick={() => setGeneration((value) => value + 1)}
+                  onClick={() => startNew?.(account, region)}
                 >
                   New session
                 </Button>
-                <Button disabled={!session} onClick={endSession}>
+                <Button disabled={!session} onClick={() => setMinimized?.(true)}>
+                  Minimize
+                </Button>
+                <Button disabled={!session} onClick={end}>
                   End session
                 </Button>
               </SpaceBetween>
@@ -208,35 +315,61 @@ export default function CloudShell() {
               ]}
             />
           )}
-          <Container
-            header={
-              <Header
-                variant="h2"
-                description="Credentials are short-lived (one hour) and live only inside this session. Click the terminal, then type."
-              >
-                <SpaceBetween direction="horizontal" size="xs" alignItems="center">
-                  <span>Terminal</span>
-                  <StatusIndicator type={indicator.type}>{indicator.text}</StatusIndicator>
+          {session && minimized ? (
+            <Container
+              header={
+                <Header variant="h2">CloudShell is minimized</Header>
+              }
+            >
+              <SpaceBetween size="m">
+                <Box>
+                  The session stays connected while you browse other pages; use the bar at the bottom of the
+                  console, or restore it here.
+                </Box>
+                <Button onClick={() => setMinimized?.(false)}>Restore</Button>
+                <Box color="text-status-inactive" fontSize="body-s">
+                  {session.account} · {session.region}
+                </Box>
+              </SpaceBetween>
+            </Container>
+          ) : (
+            <Container
+              header={
+                <Header
+                  variant="h2"
+                  description="Credentials are short-lived (one hour) and live only inside this session. Click the terminal, then type."
+                >
+                  <SpaceBetween direction="horizontal" size="xs" alignItems="center">
+                    <span>Terminal</span>
+                    <StatusIndicator type={indicator.type}>{indicator.text}</StatusIndicator>
+                  </SpaceBetween>
+                </Header>
+              }
+            >
+              {terminal}
+            </Container>
+          )}
+          <Modal
+            visible={downloadOpen}
+            onDismiss={() => setDownloadOpen(false)}
+            header="Download a file from CloudShell"
+            footer={
+              <Box float="right">
+                <SpaceBetween direction="horizontal" size="xs">
+                  <Button variant="link" onClick={() => setDownloadOpen(false)}>Cancel</Button>
+                  <Button variant="primary" disabled={!downloadName.trim()} onClick={downloadFile}>Download</Button>
                 </SpaceBetween>
-              </Header>
+              </Box>
             }
           >
-            <div
-              ref={terminalRef}
-              className="cloudshell-terminal"
-              role="textbox"
-              aria-label="CloudShell terminal"
-              aria-multiline="true"
-              tabIndex={0}
-              onKeyDown={onKeyDown}
-              onMouseDown={() => terminalRef.current?.focus()}
-            >
-              <pre className="cloudshell-terminal__output">{output || ' '}</pre>
-            </div>
-            <Box margin={{ top: 'xs' }} color="text-status-inactive" fontSize="body-s">
-              Ctrl+C interrupts, Tab completes, the arrow keys and history are sent to the shell.
-            </Box>
-          </Container>
+            <FormField label="File name in the session home">
+              <Input
+                value={downloadName}
+                placeholder="report.txt"
+                onChange={({ detail }) => setDownloadName(detail.value)}
+              />
+            </FormField>
+          </Modal>
         </SpaceBetween>
       </ContentLayout>
     </Shell>

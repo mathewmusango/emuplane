@@ -1129,6 +1129,8 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
             return self._mfa_status()
         if path == "/api/traffic":
             return self._traffic()
+        if path == "/api/shell/download":
+            return self._shell_download()
         if path == "/api/account":
             return self._account_view()
         if path == "/api/accounts/me":
@@ -2545,6 +2547,40 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         stopped = shell.stop(str(payload.get("id") or ""), owner)
         return self._json(200 if stopped else 404, {"ok": stopped})
 
+    def _shell_file_owner(self, params: dict) -> str:
+        info = self._caller()
+        account = (params.get("account") or [""])[0].strip() or info.get("account", "")
+        return shell.owner_key(self._session_token(), account)
+
+    @staticmethod
+    def _shell_file_status(message: str) -> int:
+        if "no such CloudShell session" in message or "no such file" in message:
+            return 404
+        return 400
+
+    def _shell_download(self) -> None:
+        params = parse_qs(urlsplit(self.path).query)
+        session_id = (params.get("id") or [""])[0].strip()
+        name = (params.get("name") or [""])[0].strip()
+        owner = self._shell_file_owner(params)
+        try:
+            served, data = shell.read_file(session_id, owner, name)
+        except shell.ShellError as exc:
+            return self._json(self._shell_file_status(str(exc)), {"error": str(exc)})
+        return self._bytes(data, "application/octet-stream", filename=served)
+
+    def _shell_upload(self) -> None:
+        params = parse_qs(urlsplit(self.path).query)
+        session_id = (params.get("id") or [""])[0].strip()
+        name = (params.get("name") or [""])[0].strip()
+        owner = self._shell_file_owner(params)
+        data = self._read_body()
+        try:
+            answer = shell.write_file(session_id, owner, name, data)
+        except shell.ShellError as exc:
+            return self._json(self._shell_file_status(str(exc)), {"error": str(exc)})
+        return self._json(200, answer)
+
     def _route_post(self):
         path = without_console_prefix(urlsplit(self.path).path)
         if path == "/signup":
@@ -2589,6 +2625,8 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
             return self._shell_io()
         if path == "/api/shell/stop":
             return self._shell_stop()
+        if path == "/api/shell/upload":
+            return self._shell_upload()
         if path == "/api/account":
             return self._account_update()
         if path == "/api/account/close":

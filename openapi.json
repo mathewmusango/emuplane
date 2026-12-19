@@ -1188,6 +1188,20 @@
         }
       }
     },
+    "/api/shell/download": {
+      "get": {
+        "tags": [
+          "shell"
+        ],
+        "operationId": "get_api_shell_download",
+        "summary": "GET /api/shell/download",
+        "responses": {
+          "200": {
+            "description": "What the route read or wrote."
+          }
+        }
+      }
+    },
     "/api/shell/io": {
       "post": {
         "tags": [
@@ -1209,6 +1223,20 @@
         ],
         "operationId": "post_api_shell_stop",
         "summary": "POST /api/shell/stop",
+        "responses": {
+          "200": {
+            "description": "What the route read or wrote."
+          }
+        }
+      }
+    },
+    "/api/shell/upload": {
+      "post": {
+        "tags": [
+          "shell"
+        ],
+        "operationId": "post_api_shell_upload",
+        "summary": "POST /api/shell/upload",
         "responses": {
           "200": {
             "description": "What the route read or wrote."

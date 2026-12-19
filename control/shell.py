@@ -283,6 +283,61 @@ def _drain(session: Session, wait: float) -> bytes:
     return bytes(output)
 
 
+def _file_name(name: str) -> str:
+    """A plain file name inside the session home, never a path."""
+    name = str(name or "").strip()
+    if not name or name in (".", "..") or len(name) > 255:
+        raise ShellError("a file name is required")
+    if any(ch in name for ch in ("/", "\\", "\x00")):
+        raise ShellError("a file name cannot contain a path")
+    return name
+
+
+def _live_session(session_id: str, owner: str) -> Session:
+    with LOCK:
+        session = SESSIONS.get(session_id)
+    if session is None or session.owner != owner:
+        raise ShellError("no such CloudShell session")
+    if _expired(session) or session.proc.poll() is not None:
+        _remove(session)
+        raise ShellError("no such CloudShell session")
+    return session
+
+
+def _session_path(session: Session, name: str) -> tuple[str, str]:
+    clean = _file_name(name)
+    home = os.path.realpath(session.home)
+    path = os.path.realpath(os.path.join(home, clean))
+    if not path.startswith(home + os.sep):
+        raise ShellError("a file name cannot leave the session home")
+    return clean, path
+
+
+def write_file(session_id: str, owner: str, name: str, data: bytes) -> dict:
+    """Write one uploaded file into the session home."""
+    session = _live_session(session_id, owner)
+    clean, path = _session_path(session, name)
+    if len(data) > MAX_FILE_BYTES:
+        raise ShellError(f"file is larger than {MAX_FILE_BYTES // (1024 * 1024)} MB")
+    session.last_active = time.time()
+    with open(path, "wb") as handle:
+        handle.write(data)
+    return {"ok": True, "name": clean, "size": len(data)}
+
+
+def read_file(session_id: str, owner: str, name: str) -> tuple[str, bytes]:
+    """Serve one file from the session home back to the console."""
+    session = _live_session(session_id, owner)
+    clean, path = _session_path(session, name)
+    if not os.path.isfile(path):
+        raise ShellError("no such file in this CloudShell session")
+    if os.path.getsize(path) > MAX_FILE_BYTES:
+        raise ShellError(f"file is larger than {MAX_FILE_BYTES // (1024 * 1024)} MB")
+    session.last_active = time.time()
+    with open(path, "rb") as handle:
+        return clean, handle.read()
+
+
 def io(session_id: str, owner: str, data: str = "") -> dict:
     """Write keystrokes to the PTY and return what it printed since the last read."""
     with LOCK:

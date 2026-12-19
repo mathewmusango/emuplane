@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import http.client
+import json
 import time
+from urllib.parse import urlencode
 
-from conftest import ACCOUNT, OTHER, api
+from conftest import ACCOUNT, OTHER, TOKEN, api
 
 REGION = "us-east-1"
 
@@ -135,3 +138,81 @@ def test_an_unknown_or_disabled_region_is_refused(console):
         {"account": "999999999999", "region": REGION},
     )
     assert status == 404, refused
+
+
+def raw_file_call(console, method, path, body=b"", headers=None):
+    name, _, port = console.partition(":")
+    connection = http.client.HTTPConnection(name, int(port), timeout=15)
+    sent = {"Authorization": f"Bearer {TOKEN}"}
+    if headers:
+        sent.update(headers)
+    try:
+        connection.request(method, path, body=body or None, headers=sent)
+        response = connection.getresponse()
+        return response.status, dict(response.getheaders()), response.read()
+    finally:
+        connection.close()
+
+
+def file_path(console_path, session_id, **values):
+    fields = {"account": ACCOUNT, "region": REGION, "id": session_id}
+    fields.update(values)
+    return f"{console_path}?{urlencode(fields)}"
+
+
+def test_files_upload_and_download_inside_the_session_home(console):
+    session = start_shell(console)
+    payload = b"hello from the console\n"
+    try:
+        upload = file_path("/api/shell/upload", session["id"], name="notes.txt")
+        status, _headers, body = raw_file_call(console, "POST", upload, payload)
+        assert status == 200, body
+        answer = json.loads(body)
+        assert answer == {"ok": True, "name": "notes.txt", "size": len(payload)}
+
+        send(console, session["id"], "cat notes.txt\n")
+        assert "hello from the console" in wait_for(console, session["id"], "hello from the console")
+
+        download = file_path("/api/shell/download", session["id"], name="notes.txt")
+        status, headers, body = raw_file_call(console, "GET", download)
+        assert status == 200 and body == payload
+        assert "notes.txt" in headers.get("Content-Disposition", "")
+
+        missing = file_path("/api/shell/download", session["id"], name="missing.txt")
+        status, _headers, body = raw_file_call(console, "GET", missing)
+        assert status == 404, body
+    finally:
+        api(
+            console,
+            "POST",
+            "/api/shell/stop",
+            {"account": ACCOUNT, "region": REGION, "id": session["id"]},
+        )
+
+
+def test_file_transfer_refuses_paths_and_other_sign_ins(console):
+    session = start_shell(console)
+    try:
+        for name in ("../escape.txt", "sub/file.txt", "..", ""):
+            path = file_path("/api/shell/upload", session["id"], name=name)
+            status, _headers, body = raw_file_call(console, "POST", path, b"x")
+            assert status == 400, body
+
+        path = file_path("/api/shell/download", session["id"], name="../etc/passwd")
+        status, _headers, body = raw_file_call(console, "GET", path)
+        assert status == 400, body
+
+        upload = file_path("/api/shell/upload", session["id"], account=OTHER, name="stolen.txt")
+        status, _headers, body = raw_file_call(console, "POST", upload, b"x")
+        assert status == 404, body
+
+        download = file_path("/api/shell/download", session["id"], account=OTHER, name="notes.txt")
+        status, _headers, body = raw_file_call(console, "GET", download)
+        assert status == 404, body
+    finally:
+        api(
+            console,
+            "POST",
+            "/api/shell/stop",
+            {"account": ACCOUNT, "region": REGION, "id": session["id"]},
+        )
