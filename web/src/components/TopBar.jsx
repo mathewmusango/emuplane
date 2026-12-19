@@ -166,12 +166,13 @@ export default function TopBar({
         title="Services"
         aria-label="Services"
         aria-expanded={servicesOpen}
+        data-tour="topbar-services"
         onClick={onToggleServices}
       >
         <LayoutGrid size={18} />
       </button>
 
-      <form className="topbar__search" onSubmit={submit} role="search">
+      <form className="topbar__search" onSubmit={submit} role="search" data-tour="topbar-search">
         <Search size={16} aria-hidden="true" />
         <input
           value={search}
@@ -210,7 +211,7 @@ export default function TopBar({
           {dark ? <Sun size={18} /> : <Moon size={18} />}
         </button>
 
-        <div className="topbar__region" ref={regionRef}>
+        <div className="topbar__region" ref={regionRef} data-tour="topbar-region">
           <button
             type="button"
             className="topbar__text"
@@ -258,7 +259,7 @@ export default function TopBar({
           )}
         </div>
 
-        <div className="topbar__account" ref={accountRef}>
+        <div className="topbar__account" ref={accountRef} data-tour="topbar-account">
           <button
             type="button"
             className="topbar__chip"
