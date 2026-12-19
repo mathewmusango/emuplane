@@ -1,4 +1,4 @@
-"""Glue on the wire: all 83 advertised operations, JSON + `X-Amz-Target`.
+"""Glue on the wire: all 88 advertised operations, JSON + `X-Amz-Target`.
 
 Signed with the `glue` credential scope. The Data Catalog is the book of record:
 databases, tables, partitions, column statistics and partition indexes. The crawler,
@@ -20,7 +20,7 @@ import secrets
 from urllib.parse import urlencode
 
 import signed
-from conftest import ACCOUNT
+from conftest import ACCOUNT, requires
 
 REGION = "us-east-1"
 JSON_TYPE = {"Content-Type": "application/x-amz-json-1.1"}
@@ -1497,3 +1497,85 @@ def test_tag_resource_refuses_a_foreign_arn(endpoint):
     )
     assert status == 400
     assert "Invalid Glue resource ARN" in text
+
+
+# --- Catalogs ---------------------------------------------------------------
+
+
+def _federated_catalog_input(**extra) -> dict:
+    return {
+        "FederatedCatalog": {
+            "Identifier": f"arn:aws:s3tables:{REGION}:{ACCOUNT}:bucket/*",
+            "ConnectionName": "aws:s3tables",
+        },
+        "CreateDatabaseDefaultPermissions": [],
+        "CreateTableDefaultPermissions": [],
+        **extra,
+    }
+
+
+def _create_federated_catalog(endpoint, name: str) -> str:
+    ok(endpoint, "CreateCatalog", Name=name, CatalogInput=_federated_catalog_input())
+    return name
+
+
+def test_create_catalog_answers_a_federated_catalog(endpoint):
+    requires("glue", "CreateCatalog")
+    name = f"ops_glue_catalog_created_{RUN}"
+    ok(endpoint, "CreateCatalog", Name=name, CatalogInput=_federated_catalog_input())
+    catalog = ok(endpoint, "GetCatalog", CatalogId=name)["Catalog"]
+    assert catalog["Name"] == name
+    assert catalog["CatalogType"] == "FEDERATED"
+    assert catalog["FederatedCatalog"]["ConnectionType"] == "aws:s3tables"
+    status, text = call_status(
+        endpoint,
+        "CreateCatalog",
+        Name=f"ops_glue_catalog_native_{RUN}",
+        CatalogInput={"Description": "native catalog"},
+    )
+    assert status == 400
+    assert "Create glue native catalog is not supported." in text
+
+
+def test_get_catalog_reads_a_federated_catalog_and_the_root(endpoint):
+    requires("glue", "GetCatalog")
+    name = _create_federated_catalog(endpoint, f"ops_glue_catalog_read_{RUN}")
+    catalog = ok(endpoint, "GetCatalog", CatalogId=name)["Catalog"]
+    assert catalog["CatalogId"] == f"{ACCOUNT}:{name}"
+    assert catalog["ResourceArn"] == f"arn:aws:glue:{REGION}:{ACCOUNT}:catalog/{name}"
+    root = ok(endpoint, "GetCatalog", CatalogId=ACCOUNT)["Catalog"]
+    assert root["CatalogId"] == ACCOUNT
+    assert root["CatalogType"] == "NATIVE"
+
+
+def test_get_catalogs_lists_federated_catalogs_and_include_root(endpoint):
+    requires("glue", "GetCatalogs")
+    name = _create_federated_catalog(endpoint, f"ops_glue_catalog_listed_{RUN}")
+    names = {catalog["Name"] for catalog in ok(endpoint, "GetCatalogs")["CatalogList"]}
+    assert name in names
+    root_only = ok(endpoint, "GetCatalogs", IncludeRoot=True)["CatalogList"]
+    assert [catalog["Name"] for catalog in root_only] == [ACCOUNT]
+
+
+def test_update_catalog_sets_the_description(endpoint):
+    requires("glue", "UpdateCatalog")
+    name = _create_federated_catalog(endpoint, f"ops_glue_catalog_updated_{RUN}")
+    updated = _federated_catalog_input(Description="updated catalog")
+    ok(endpoint, "UpdateCatalog", CatalogId=name, CatalogInput=updated)
+    catalog = ok(endpoint, "GetCatalog", CatalogId=name)["Catalog"]
+    assert catalog["Description"] == "updated catalog"
+    assert "UpdateTime" in catalog
+    status, text = call_status(
+        endpoint, "UpdateCatalog", CatalogId=name, CatalogInput={"Description": "no federation"}
+    )
+    assert status == 400
+    assert "Update on FederateCatalog is not allowed." in text
+
+
+def test_delete_catalog_removes_a_federated_catalog(endpoint):
+    requires("glue", "DeleteCatalog")
+    name = _create_federated_catalog(endpoint, f"ops_glue_catalog_deleted_{RUN}")
+    ok(endpoint, "DeleteCatalog", CatalogId=name)
+    status, text = call_status(endpoint, "GetCatalog", CatalogId=name)
+    assert status == 400
+    assert "Catalog not found." in text

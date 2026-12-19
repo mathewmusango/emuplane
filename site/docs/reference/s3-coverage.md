@@ -36,15 +36,16 @@ npm run coverage   # regenerates every service's coverage page
 
 *Part of the [coverage map](../coverage/index.md).*
 
-- Operations upstream advertises: **84**
+- Operations upstream advertises: **88**
 - Console actions (`/api/exec`, the create page): **5**
-- Operations with an emuplane test: **84**
+- Operations with an emuplane test: **88**
 - Operations blocked on a dependant: **0**
 - Operations shown in the console: **83**
 - Operations that are not console actions: **1**
-- GET operations (Get/List/Head/Describe) shown in the console: **35** of **35**
+- Operations pending a console action: **4**
+- GET operations (Get/List/Head/Describe) shown in the console: **35** of **37**
 - Operations with no emuplane test: **0**
-- **Coverage journey**: GUI 🟢 Complete (83/83) · CLI 🟢 Complete (84/84)
+- **Coverage journey**: GUI 🟡 In progress (83/87) · CLI 🟢 Complete (88/88)
 
 
 
@@ -80,6 +81,10 @@ npm run coverage   # regenerates every service's coverage page
 | `GetBucketLifecycleConfiguration` | Bucket page (Configuration documents) | Bucket page › Configuration documents | tests/s3/test_objects.py (documents) |
 | `PutBucketLifecycleConfiguration` | Bucket page (Configuration documents, Edit) | Bucket page › Configuration documents › Edit | tests/s3/test_objects.py (lifecycle round trip), tests/control/test_api.py (cors), tests/web/s3.test.jsx |
 | `DeleteBucketLifecycle` | Bucket page (Configuration documents, Remove) | Bucket page › Configuration documents › Remove | tests/s3/test_objects.py (lifecycle round trip) |
+| `PutBucketIntelligentTieringConfiguration` | N/A | not covered yet (no Intelligent-Tiering editor in the S3 page) | tests/s3/test_operations.py |
+| `GetBucketIntelligentTieringConfiguration` | N/A | not covered yet (no Intelligent-Tiering editor in the S3 page) | tests/s3/test_operations.py |
+| `DeleteBucketIntelligentTieringConfiguration` | N/A | not covered yet (no Intelligent-Tiering editor in the S3 page) | tests/s3/test_operations.py |
+| `ListBucketIntelligentTieringConfigurations` | N/A | not covered yet (no Intelligent-Tiering editor in the S3 page) | tests/s3/test_operations.py |
 | `GetBucketCors` | Bucket page (Configuration documents) | Bucket page › Configuration documents | tests/s3/test_objects.py (documents) |
 | `PutBucketCors` | Bucket page (Configuration documents, Edit) | Bucket page › Configuration documents › Edit | tests/s3/test_objects.py (cors round trip), tests/control/test_api.py, tests/web/s3.test.jsx |
 | `DeleteBucketCors` | Bucket page (Configuration documents, Remove) | Bucket page › Configuration documents › Remove | tests/s3/test_objects.py (cors round trip), tests/control/test_api.py |
@@ -187,6 +192,8 @@ npm run coverage   # regenerates every service's coverage page
 - [x] `GetBucketVersioning` — Bucket page › Properties
 - [x] `GetBucketEncryption` — Bucket page › Properties
 - [x] `GetBucketLifecycleConfiguration` — Bucket page › Configuration documents
+- [ ] `GetBucketIntelligentTieringConfiguration` — not shown
+- [ ] `ListBucketIntelligentTieringConfigurations` — not shown
 - [x] `GetBucketCors` — Bucket page › Configuration documents
 - [x] `GetBucketAcl` — Bucket page › Configuration documents
 - [x] `GetBucketTagging` — Bucket page › Properties

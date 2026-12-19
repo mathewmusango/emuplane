@@ -63,6 +63,21 @@
     "SubmitTaskStateChange": "tests/control/test_ecs_operations.py",
     "SubmitContainerStateChange": "tests/control/test_ecs_operations.py",
     "SubmitAttachmentStateChanges": "tests/control/test_ecs_operations.py",
-    "DiscoverPollEndpoint": "tests/control/test_ecs_operations.py"
+    "DiscoverPollEndpoint": "tests/control/test_ecs_operations.py",
+    "CreateGateway": "tests/control/test_ecs_operations.py",
+    "DescribeGateway": "tests/control/test_ecs_operations.py",
+    "UpdateGateway": "tests/control/test_ecs_operations.py",
+    "DeleteGateway": "tests/control/test_ecs_operations.py",
+    "ListGateways": "tests/control/test_ecs_operations.py",
+    "DescribeGatewayResources": "tests/control/test_ecs_operations.py",
+    "AssociateGatewayWithCluster": "tests/control/test_ecs_operations.py",
+    "DisassociateGatewayFromCluster": "tests/control/test_ecs_operations.py",
+    "ListGatewayClusterAssociations": "tests/control/test_ecs_operations.py",
+    "ListGatewayRoutes": "tests/control/test_ecs_operations.py",
+    "DescribeGatewayRoute": "tests/control/test_ecs_operations.py",
+    "CreateExpressGatewayService": "tests/control/test_ecs_operations.py",
+    "DescribeExpressGatewayService": "tests/control/test_ecs_operations.py",
+    "UpdateExpressGatewayService": "tests/control/test_ecs_operations.py",
+    "DeleteExpressGatewayService": "tests/control/test_ecs_operations.py"
   }
 }

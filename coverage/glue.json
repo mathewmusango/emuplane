@@ -104,6 +104,11 @@
     "ListTableOptimizerRuns": "tests/control/test_glue_operations.py",
     "TagResource": "tests/control/test_glue_operations.py",
     "UntagResource": "tests/control/test_glue_operations.py",
-    "GetTags": "tests/control/test_glue_operations.py"
+    "GetTags": "tests/control/test_glue_operations.py",
+    "CreateCatalog": "tests/control/test_glue_operations.py",
+    "GetCatalog": "tests/control/test_glue_operations.py",
+    "GetCatalogs": "tests/control/test_glue_operations.py",
+    "UpdateCatalog": "tests/control/test_glue_operations.py",
+    "DeleteCatalog": "tests/control/test_glue_operations.py"
   }
 }

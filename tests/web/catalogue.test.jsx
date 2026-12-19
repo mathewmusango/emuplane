@@ -21,9 +21,9 @@ describe('service catalogue', () => {
 
     expect(await screen.findByRole('heading', { name: 'Service catalogue' })).toBeTruthy()
     expect(screen.getByLabelText('Find a service')).toBeTruthy()
-    // The manifest is the 101 services the emulator advertises; the menu offers far fewer.
+    // The manifest is the 107 services the emulator advertises; the menu offers far fewer.
     expect(screen.getByText(`(${manifest.services.length})`)).toBeTruthy()
-    expect(manifest.services.length).toBe(101)
+    expect(manifest.services.length).toBe(107)
   })
 
   it('shows a service with no console surface and no badges', async () => {
@@ -53,7 +53,7 @@ describe('service catalogue', () => {
     renderAt(<ServiceCatalogue />, ['/services/catalogue'])
 
     expect(
-      screen.getByText(/23 with console actions · 17 browsable · 99 with a mark · 85 tested · 87 with a coverage page/),    ).toBeTruthy()
+      screen.getByText(/23 with console actions · 17 browsable · 99 with a mark · 91 tested · 93 with a coverage page/),    ).toBeTruthy()
   })
 
   it('sorts by a surface column and keeps the filter', async () => {

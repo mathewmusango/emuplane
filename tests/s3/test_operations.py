@@ -2,12 +2,27 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import re
+from pathlib import Path
 from urllib.parse import quote
 
 import buckets
 import signed
+
+try:
+    from conftest import requires
+except ImportError:
+    # Running tests/s3 on its own: `conftest` is tests/conftest.py, which does not
+    # carry `requires`; the helper lives in tests/control/conftest.py.
+    _spec = importlib.util.spec_from_file_location(
+        "_control_conftest",
+        Path(__file__).resolve().parent.parent / "control" / "conftest.py",
+    )
+    _control_conftest = importlib.util.module_from_spec(_spec)
+    _spec.loader.exec_module(_control_conftest)
+    requires = _control_conftest.requires
 
 ACCOUNT = "344381301567"
 location_constraint = buckets.location_constraint
@@ -559,3 +574,156 @@ def test_write_get_object_response_refuses_an_unknown_route(s3_endpoint):
     )
     assert status == 400
     assert "InvalidHostHeader" in text
+
+
+# --- Bucket Intelligent-Tiering ------------------------------------------
+
+
+def _intelligent_tiering_body(config_id, status, days):
+    return (
+        f'<IntelligentTieringConfiguration xmlns="{S3_NS}">'
+        f"<Id>{config_id}</Id><Status>{status}</Status>"
+        f"<Tiering><AccessTier>ARCHIVE_ACCESS</AccessTier><Days>{days}</Days></Tiering>"
+        "</IntelligentTieringConfiguration>"
+    )
+
+
+def test_put_bucket_intelligent_tiering_configuration(s3_endpoint):
+    requires("s3", "PutBucketIntelligentTieringConfiguration")
+    bucket(s3_endpoint, "ops-tiering-put-bucket")
+    body = _intelligent_tiering_body("ops-tier-put", "Enabled", 90)
+    status, text = call(
+        s3_endpoint,
+        "PUT",
+        "/ops-tiering-put-bucket?intelligent-tiering&id=ops-tier-put",
+        body,
+    )
+    assert status == 204, (status, text)
+
+    too_soon = _intelligent_tiering_body("ops-tier-too-soon", "Enabled", 89)
+    status, text = call(
+        s3_endpoint,
+        "PUT",
+        "/ops-tiering-put-bucket?intelligent-tiering&id=ops-tier-too-soon",
+        too_soon,
+    )
+    assert status == 400
+    assert "InvalidAccessTier" in text
+
+    too_far = _intelligent_tiering_body("ops-tier-too-far", "Enabled", 731)
+    status, text = call(
+        s3_endpoint,
+        "PUT",
+        "/ops-tiering-put-bucket?intelligent-tiering&id=ops-tier-too-far",
+        too_far,
+    )
+    assert status == 400
+    assert "InvalidAccessTier" in text
+
+
+def test_get_bucket_intelligent_tiering_configuration(s3_endpoint):
+    requires("s3", "GetBucketIntelligentTieringConfiguration")
+    bucket(s3_endpoint, "ops-tiering-get-bucket")
+    body = _intelligent_tiering_body("ops-tier-get", "Enabled", 90)
+    status, text = call(
+        s3_endpoint,
+        "PUT",
+        "/ops-tiering-get-bucket?intelligent-tiering&id=ops-tier-get",
+        body,
+    )
+    assert status == 204, (status, text)
+
+    status, text = call(
+        s3_endpoint,
+        "GET",
+        "/ops-tiering-get-bucket?intelligent-tiering&id=ops-tier-get",
+    )
+    assert status == 200, (status, text)
+    assert "<Id>ops-tier-get</Id>" in text
+    assert "<Status>Enabled</Status>" in text
+    assert "<AccessTier>ARCHIVE_ACCESS</AccessTier>" in text
+    assert "<Days>90</Days>" in text
+
+    status, text = call(
+        s3_endpoint,
+        "GET",
+        "/ops-tiering-get-bucket?intelligent-tiering&id=ops-tier-missing",
+    )
+    assert status == 404
+    assert "NoSuchConfiguration" in text
+
+
+def test_list_bucket_intelligent_tiering_configurations(s3_endpoint):
+    requires("s3", "ListBucketIntelligentTieringConfigurations")
+    bucket(s3_endpoint, "ops-tiering-list-bucket")
+    for config_id in ("ops-tier-b", "ops-tier-a"):
+        body = _intelligent_tiering_body(config_id, "Enabled", 90)
+        status, text = call(
+            s3_endpoint,
+            "PUT",
+            f"/ops-tiering-list-bucket?intelligent-tiering&id={config_id}",
+            body,
+        )
+        assert status == 204, (status, text)
+
+    updated = _intelligent_tiering_body("ops-tier-b", "Disabled", 120)
+    status, text = call(
+        s3_endpoint,
+        "PUT",
+        "/ops-tiering-list-bucket?intelligent-tiering&id=ops-tier-b",
+        updated,
+    )
+    assert status == 204, (status, text)
+
+    status, text = call(
+        s3_endpoint, "GET", "/ops-tiering-list-bucket?intelligent-tiering"
+    )
+    assert status == 200, (status, text)
+    assert "<IsTruncated>false</IsTruncated>" in text
+    assert "<Id>ops-tier-a</Id>" in text and "<Id>ops-tier-b</Id>" in text
+    assert text.index("ops-tier-a") < text.index("ops-tier-b")
+    assert "<Status>Disabled</Status>" in text
+    assert "<Days>120</Days>" in text
+
+    status, text = call(
+        s3_endpoint,
+        "GET",
+        "/ops-tiering-list-bucket?intelligent-tiering&continuation-token=next",
+    )
+    assert status == 400
+    assert "MalformedContinuationToken" in text
+
+
+def test_delete_bucket_intelligent_tiering_configuration(s3_endpoint):
+    requires("s3", "DeleteBucketIntelligentTieringConfiguration")
+    bucket(s3_endpoint, "ops-tiering-delete-bucket")
+    body = _intelligent_tiering_body("ops-tier-gone", "Enabled", 90)
+    status, text = call(
+        s3_endpoint,
+        "PUT",
+        "/ops-tiering-delete-bucket?intelligent-tiering&id=ops-tier-gone",
+        body,
+    )
+    assert status == 204, (status, text)
+
+    status, text = call(
+        s3_endpoint,
+        "DELETE",
+        "/ops-tiering-delete-bucket?intelligent-tiering&id=ops-tier-gone",
+    )
+    assert status == 204, (status, text)
+    status, text = call(
+        s3_endpoint,
+        "GET",
+        "/ops-tiering-delete-bucket?intelligent-tiering&id=ops-tier-gone",
+    )
+    assert status == 404
+    assert "NoSuchConfiguration" in text
+
+    status, text = call(
+        s3_endpoint,
+        "DELETE",
+        "/ops-tiering-delete-bucket?intelligent-tiering&id=ops-tier-gone",
+    )
+    assert status == 404
+    assert "NoSuchConfiguration" in text

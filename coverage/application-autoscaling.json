@@ -1,0 +1,28 @@
+{
+  "service": "Application Auto Scaling",
+  "title": "Application Auto Scaling coverage",
+  "page": "site/docs/reference/application-autoscaling-coverage.md",
+  "ledger": "ApplicationAutoScaling.md",
+  "group": "Infrastructure",
+  "console_service": "",
+  "intro": [
+    "Every Application Auto Scaling operation the emulator advertises, and what",
+    "Emuplane does with it. The API is JSON 1.1 addressed with the",
+    "`AnyScaleFrontendService.<Action>` target and signed with the",
+    "`application-autoscaling` credential scope; there is no console action.",
+    "Only an ECS service desired count (`ecs:service:DesiredCount`) is supported, so",
+    "the tests create an ECS cluster and service first through the `ecs` scope.",
+    "Targets and scaling policies are stored and read back, but nothing scales; a",
+    "missing ECS service and other service namespaces are refused as validation",
+    "errors. Stable names carry the read and update rows, while the delete actions",
+    "make their own second target or policy."
+  ],
+  "covered": {
+    "RegisterScalableTarget": "tests/control/test_application_autoscaling_operations.py",
+    "DescribeScalableTargets": "tests/control/test_application_autoscaling_operations.py",
+    "DeregisterScalableTarget": "tests/control/test_application_autoscaling_operations.py",
+    "PutScalingPolicy": "tests/control/test_application_autoscaling_operations.py",
+    "DescribeScalingPolicies": "tests/control/test_application_autoscaling_operations.py",
+    "DeleteScalingPolicy": "tests/control/test_application_autoscaling_operations.py"
+  }
+}

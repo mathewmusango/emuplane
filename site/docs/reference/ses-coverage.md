@@ -20,17 +20,17 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 
 *Part of the [coverage map](../coverage/index.md).*
 
-- Operations upstream advertises: **35**
+- Operations upstream advertises: **39**
 - Console actions (`/api/exec`, the create page): **0**
-- Operations with an emuplane test: **35**
+- Operations with an emuplane test: **39**
 - Operations blocked on a dependant: **0**
 - Operations shown in the console: **0**
 - Operations that are not console actions: **0**
 - GET operations (Get/List/Head/Describe) shown in the console: **0** of **14**
 - Operations with no emuplane test: **0**
-- **Coverage journey**: GUI 🔴 Not started (0/35) · CLI 🔴 Not started (0/35)
+- **Coverage journey**: GUI 🔴 Not started (0/39) · CLI 🔴 Not started (0/39)
 
-- Group: **Core** · operations: **35** · Console actions: **0**
+- Group: **Core** · operations: **39** · Console actions: **0**
 
 
 
@@ -61,6 +61,10 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 | `DeleteConfigurationSet` | N/A | not yet | tests/control/test_ses_operations.py |
 | `DescribeConfigurationSet` | N/A | not yet | tests/control/test_ses_operations.py |
 | `ListConfigurationSets` | N/A | not yet | tests/control/test_ses_operations.py |
+| `CreateConfigurationSetEventDestination` | N/A | not yet | tests/control/test_ses_operations.py |
+| `UpdateConfigurationSetEventDestination` | N/A | not yet | tests/control/test_ses_operations.py |
+| `DeleteConfigurationSetEventDestination` | N/A | not yet | tests/control/test_ses_operations.py |
+| `PutConfigurationSetDeliveryOptions` | N/A | not yet | tests/control/test_ses_operations.py |
 | `CreateTemplate` | N/A | not yet | tests/control/test_ses_operations.py |
 | `GetTemplate` | N/A | not yet | tests/control/test_ses_operations.py |
 | `UpdateTemplate` | N/A | not yet | tests/control/test_ses_operations.py |

@@ -1,9 +1,12 @@
-"""ECS on the wire: all 47 advertised operations, JSON with `X-Amz-Target`.
+"""ECS on the wire: all 62 advertised operations, JSON with `X-Amz-Target`.
 
 Signed with the `ecs` credential scope. Without Docker `RunTask` records a
 `RUNNING` task rather than starting a container, so the tests never pull an
 image. A stable cluster, task definition and service carry the read and update
-rows; delete actions and lifecycle tests make their own.
+rows; delete actions and lifecycle tests make their own. Gateways are
+host-shared ALBs (HTTPS on port 443 only, deletion protection on by default);
+gateway routes come from a service's `gatewayConnectors`, and Express gateway
+services run one container image behind their own load balancer.
 """
 
 from __future__ import annotations
@@ -12,7 +15,7 @@ import json
 import secrets
 
 import signed
-from conftest import ACCOUNT
+from conftest import ACCOUNT, requires
 
 REGION = "us-east-1"
 JSON_TYPE = {"Content-Type": "application/x-amz-json-1.1"}
@@ -522,3 +525,343 @@ def test_discover_poll_endpoint_answers_an_endpoint(endpoint):
     answer = ok(endpoint, "DiscoverPollEndpoint", cluster=CLUSTER)
     assert answer["endpoint"]
     assert answer["telemetryEndpoint"]
+
+
+# --- Gateways ---------------------------------------------------------------
+
+
+def create_gateway(endpoint, label: str, **extra):
+    name = f"ops-gw-{label}-{RUN}-{secrets.token_hex(2)}"
+    payload = {
+        "name": name,
+        "configuration": {"hostSharedAlb": {}},
+        "deletionProtection": False,
+    }
+    payload.update(extra)
+    return name, ok(endpoint, "CreateGateway", **payload)
+
+
+def create_gateway_route(endpoint, label: str):
+    cluster_name = f"ops-ecs-gw-{label}-{RUN}-{secrets.token_hex(2)}"
+    ensure_cluster(endpoint, cluster_name)
+    name, _gateway = create_gateway(endpoint, label)
+    ok(endpoint, "AssociateGatewayWithCluster", gateway=name, cluster=cluster_name)
+    task_definition = ok(
+        endpoint,
+        "RegisterTaskDefinition",
+        family=f"ops-gw-td-{label}-{RUN}",
+        containerDefinitions=[
+            {
+                "name": "ops",
+                "image": "public.ecr.aws/nginx/nginx:latest",
+                "memory": 128,
+                "portMappings": [
+                    {"name": "http", "containerPort": 80, "protocol": "tcp"}
+                ],
+            }
+        ],
+    )["taskDefinition"]
+    service_name = f"ops-ecs-gw-svc-{label}-{RUN}-{secrets.token_hex(2)}"
+    ok(
+        endpoint,
+        "CreateService",
+        cluster=cluster_name,
+        serviceName=service_name,
+        taskDefinition=task_definition["taskDefinitionArn"],
+        desiredCount=0,
+        gatewayConnectors=[{"portName": "http"}],
+    )
+    listed = ok(endpoint, "ListGatewayRoutes", gateway=name)
+    assert listed["gatewayRoutes"], "the service created no gateway route"
+    return cluster_name, name, listed["gatewayRoutes"][0]
+
+
+def create_express_service(endpoint, label: str, **extra):
+    cluster_name = f"ops-ecs-express-{label}-{RUN}-{secrets.token_hex(2)}"
+    ensure_cluster(endpoint, cluster_name)
+    service_name = f"ops-express-{label}-{RUN}-{secrets.token_hex(2)}"
+    payload = {
+        "cluster": cluster_name,
+        "serviceName": service_name,
+        "primaryContainer": {
+            "image": "public.ecr.aws/nginx/nginx:latest",
+            "containerPort": 80,
+        },
+        "cpu": "256",
+        "memory": "512",
+        "scalingTarget": {"minTaskCount": 0, "maxTaskCount": 1},
+    }
+    payload.update(extra)
+    answer = ok(endpoint, "CreateExpressGatewayService", **payload)
+    return cluster_name, service_name, answer["service"]
+
+
+def test_create_gateway_answers_the_gateway(endpoint):
+    requires("ecs", "CreateGateway")
+    name, gateway = create_gateway(endpoint, "create")
+    assert gateway["name"] == name
+    assert gateway["status"] == "ACTIVE"
+    described = ok(endpoint, "DescribeGateway", gateway=name)["gateway"]
+    assert described["gatewayArn"] == gateway["gatewayArn"]
+
+
+def test_describe_gateway_reads_it(endpoint):
+    requires("ecs", "DescribeGateway")
+    name, gateway = create_gateway(endpoint, "describe")
+    described = ok(endpoint, "DescribeGateway", gateway=name)["gateway"]
+    assert described["gatewayArn"] == gateway["gatewayArn"]
+    assert described["name"] == name
+    assert described["configuration"]["hostSharedAlb"]["protocol"] == "HTTPS"
+
+
+def test_update_gateway_updates_its_configuration(endpoint):
+    requires("ecs", "UpdateGateway")
+    name, gateway = create_gateway(endpoint, "update")
+    role = f"arn:aws:iam::{ACCOUNT}:role/ops-gateway"
+    answer = ok(
+        endpoint,
+        "UpdateGateway",
+        gateway=name,
+        infrastructureRoleArn=role,
+        configuration={"hostSharedAlb": {"maxAlbCount": 3, "httpDesync": "strictest"}},
+        deletionProtection=False,
+        propagateTags="SERVICE",
+    )
+    assert answer["gatewayArn"] == gateway["gatewayArn"]
+    described = ok(endpoint, "DescribeGateway", gateway=name)["gateway"]
+    shared = described["configuration"]["hostSharedAlb"]
+    assert described["infrastructureRoleArn"] == role
+    assert shared["maxAlbCount"] == 3
+    assert shared["httpDesync"] == "strictest"
+    assert described["propagateTags"] == "SERVICE"
+
+
+def test_delete_gateway_removes_it(endpoint):
+    requires("ecs", "DeleteGateway")
+    name, gateway = create_gateway(endpoint, "delete")
+    answer = ok(endpoint, "DeleteGateway", gateway=gateway["gatewayArn"])
+    assert answer["status"] == "DELETED"
+    listed = ok(endpoint, "ListGateways", names=[name])
+    assert listed["gateways"] == []
+
+
+def test_list_gateways_lists_it(endpoint):
+    requires("ecs", "ListGateways")
+    name, gateway = create_gateway(endpoint, "list")
+    answer = ok(endpoint, "ListGateways", names=[name])
+    assert [g["gatewayArn"] for g in answer["gateways"]] == [gateway["gatewayArn"]]
+
+
+def test_describe_gateway_resources_answers_its_resources(endpoint):
+    requires("ecs", "DescribeGatewayResources")
+    name, gateway = create_gateway(endpoint, "resources")
+    answer = ok(endpoint, "DescribeGatewayResources", gateway=name)
+    assert answer["gatewayResources"]["gatewayArn"] == gateway["gatewayArn"]
+    assert answer["gatewayResources"]["resources"]["hostSharedAlb"] == []
+
+
+def test_associate_gateway_with_cluster_associates_them(endpoint):
+    requires("ecs", "AssociateGatewayWithCluster")
+    cluster_name = f"ops-ecs-gw-assoc-{RUN}-{secrets.token_hex(2)}"
+    cluster = ensure_cluster(endpoint, cluster_name)
+    name, gateway = create_gateway(endpoint, "assoc")
+    answer = ok(
+        endpoint, "AssociateGatewayWithCluster", gateway=name, cluster=cluster_name
+    )
+    assert answer["gatewayArn"] == gateway["gatewayArn"]
+    assert answer["clusterArn"] == cluster["clusterArn"]
+    assert answer["status"] == "ACTIVE"
+
+
+def test_disassociate_gateway_from_cluster_removes_the_association(endpoint):
+    requires("ecs", "DisassociateGatewayFromCluster")
+    cluster_name = f"ops-ecs-gw-disassoc-{RUN}-{secrets.token_hex(2)}"
+    cluster = ensure_cluster(endpoint, cluster_name)
+    name, gateway = create_gateway(endpoint, "disassoc")
+    ok(endpoint, "AssociateGatewayWithCluster", gateway=name, cluster=cluster_name)
+    answer = ok(
+        endpoint,
+        "DisassociateGatewayFromCluster",
+        gateway=name,
+        cluster=cluster_name,
+    )
+    assert answer["gatewayArn"] == gateway["gatewayArn"]
+    assert answer["clusterArn"] == cluster["clusterArn"]
+    assert answer["status"] == "INACTIVE"
+    listed = ok(endpoint, "ListGatewayClusterAssociations", gateway=name)
+    assert listed["gatewayClusterAssociations"] == []
+
+
+def test_list_gateway_cluster_associations_lists_them(endpoint):
+    requires("ecs", "ListGatewayClusterAssociations")
+    cluster_name = f"ops-ecs-gw-assoc-list-{RUN}-{secrets.token_hex(2)}"
+    cluster = ensure_cluster(endpoint, cluster_name)
+    name, gateway = create_gateway(endpoint, "assoc-list")
+    ok(endpoint, "AssociateGatewayWithCluster", gateway=name, cluster=cluster_name)
+    answer = ok(endpoint, "ListGatewayClusterAssociations", gateway=name)
+    associations = answer["gatewayClusterAssociations"]
+    assert len(associations) == 1
+    assert associations[0]["gatewayArn"] == gateway["gatewayArn"]
+    assert associations[0]["clusterArn"] == cluster["clusterArn"]
+    assert associations[0]["status"] == "ACTIVE"
+
+
+def test_gateway_with_cluster_association_cannot_be_deleted(endpoint):
+    requires("ecs", "DeleteGateway")
+    cluster_name = f"ops-ecs-gw-blocked-{RUN}-{secrets.token_hex(2)}"
+    ensure_cluster(endpoint, cluster_name)
+    name, gateway = create_gateway(endpoint, "blocked-delete")
+    ok(endpoint, "AssociateGatewayWithCluster", gateway=name, cluster=cluster_name)
+    status, text = call(endpoint, "DeleteGateway", gateway=gateway["gatewayArn"])
+    assert status == 400
+    error = json.loads(text)
+    assert error["__type"] == "ClientException"
+    assert "associations" in error["message"]
+    ok(endpoint, "DisassociateGatewayFromCluster", gateway=name, cluster=cluster_name)
+    ok(endpoint, "DeleteGateway", gateway=gateway["gatewayArn"])
+    listed = ok(endpoint, "ListGateways", names=[name])
+    assert listed["gateways"] == []
+
+
+def test_gateway_deletion_protection_blocks_until_disabled(endpoint):
+    requires("ecs", "DeleteGateway")
+    name, gateway = create_gateway(endpoint, "protection", deletionProtection=True)
+    status, text = call(endpoint, "DeleteGateway", gateway=gateway["gatewayArn"])
+    assert status == 400
+    error = json.loads(text)
+    assert error["__type"] == "ClientException"
+    assert "deletion protection" in error["message"]
+    ok(
+        endpoint,
+        "UpdateGateway",
+        gateway=name,
+        infrastructureRoleArn=f"arn:aws:iam::{ACCOUNT}:role/ops-gateway",
+        configuration={"hostSharedAlb": {}},
+        deletionProtection=False,
+    )
+    ok(endpoint, "DeleteGateway", gateway=gateway["gatewayArn"])
+
+
+def test_create_gateway_accepts_only_https_on_port_443(endpoint):
+    requires("ecs", "CreateGateway")
+    name = f"ops-gw-http-{RUN}-{secrets.token_hex(2)}"
+    status, text = call(
+        endpoint,
+        "CreateGateway",
+        name=name,
+        configuration={"hostSharedAlb": {"protocol": "HTTP", "port": 443}},
+    )
+    assert status == 400
+    error = json.loads(text)
+    assert error["__type"] == "InvalidParameterException"
+    assert "HTTPS" in error["message"]
+
+
+# --- Gateway routes ---------------------------------------------------------
+
+
+def test_list_gateway_routes_lists_the_route(endpoint):
+    requires("ecs", "ListGatewayRoutes")
+    cluster_name, gateway_name, route = create_gateway_route(endpoint, "list-routes")
+    answer = ok(
+        endpoint,
+        "ListGatewayRoutes",
+        gateway=gateway_name,
+        cluster=cluster_name,
+        serviceContainerPortName="http",
+    )
+    assert route["gatewayRouteArn"] in [
+        item["gatewayRouteArn"] for item in answer["gatewayRoutes"]
+    ]
+    assert route["serviceContainerPortName"] == "http"
+    assert route["status"] == "ACTIVE"
+
+
+def test_describe_gateway_route_reads_it(endpoint):
+    requires("ecs", "DescribeGatewayRoute")
+    _cluster, _gateway, route = create_gateway_route(endpoint, "describe-route")
+    answer = ok(endpoint, "DescribeGatewayRoute", gatewayRouteArn=route["gatewayRouteArn"])
+    described = answer["gatewayRoute"]
+    assert described["gatewayRouteArn"] == route["gatewayRouteArn"]
+    assert described["status"] == "ACTIVE"
+    assert described["serviceUrl"].startswith("https://")
+    assert described["resources"]["hostSharedAlb"][0]["listenerRuleArn"]
+
+
+# --- Express gateway services -----------------------------------------------
+
+
+def test_create_express_gateway_service_answers_the_service(endpoint):
+    requires("ecs", "CreateExpressGatewayService")
+    cluster_name, service_name, service = create_express_service(endpoint, "create")
+    assert service["serviceName"] == service_name
+    assert service["status"]["statusCode"] == "ACTIVE"
+    config = service["activeConfigurations"][0]
+    assert config["primaryContainer"]["image"] == "public.ecr.aws/nginx/nginx:latest"
+    described = ok(
+        endpoint, "DescribeExpressGatewayService", serviceArn=service["serviceArn"]
+    )["service"]
+    assert described["serviceArn"] == service["serviceArn"]
+    assert described["cluster"].endswith(f":cluster/{cluster_name}")
+
+
+def test_describe_express_gateway_service_reads_it(endpoint):
+    requires("ecs", "DescribeExpressGatewayService")
+    _cluster, service_name, service = create_express_service(endpoint, "describe")
+    answer = ok(
+        endpoint, "DescribeExpressGatewayService", serviceArn=service["serviceArn"]
+    )
+    described = answer["service"]
+    assert described["serviceName"] == service_name
+    assert described["status"]["statusCode"] == "ACTIVE"
+    config = described["activeConfigurations"][0]
+    assert config["taskDefinitionArn"].startswith("arn:aws:ecs:")
+    assert config["primaryContainer"]["containerPort"] == 80
+
+
+def test_update_express_gateway_service_registers_a_new_revision(endpoint):
+    requires("ecs", "UpdateExpressGatewayService")
+    _cluster, _service_name, service = create_express_service(endpoint, "update")
+    before = ok(
+        endpoint, "DescribeExpressGatewayService", serviceArn=service["serviceArn"]
+    )["service"]
+    old_config = before["activeConfigurations"][0]
+    answer = ok(
+        endpoint,
+        "UpdateExpressGatewayService",
+        serviceArn=service["serviceArn"],
+        cpu="512",
+        memory="1024",
+        primaryContainer={
+            "image": "public.ecr.aws/nginx/nginx:latest",
+            "containerPort": 8080,
+        },
+    )
+    updated = answer["service"]
+    assert updated["serviceArn"] == service["serviceArn"]
+    assert updated["targetConfiguration"]["cpu"] == "512"
+    assert updated["targetConfiguration"]["primaryContainer"]["containerPort"] == 8080
+    after = ok(
+        endpoint, "DescribeExpressGatewayService", serviceArn=service["serviceArn"]
+    )["service"]
+    new_config = after["activeConfigurations"][0]
+    assert new_config["taskDefinitionArn"] != old_config["taskDefinitionArn"]
+    assert new_config["cpu"] == "512"
+    assert new_config["primaryContainer"]["containerPort"] == 8080
+
+
+def test_delete_express_gateway_service_removes_it(endpoint):
+    requires("ecs", "DeleteExpressGatewayService")
+    cluster_name, service_name, service = create_express_service(endpoint, "delete")
+    answer = ok(
+        endpoint, "DeleteExpressGatewayService", serviceArn=service["serviceArn"]
+    )
+    assert answer["service"]["serviceArn"] == service["serviceArn"]
+    described = ok(
+        endpoint, "DescribeExpressGatewayService", serviceArn=service["serviceArn"]
+    )["service"]
+    assert described["status"]["statusCode"] == "DRAINING"
+    services = ok(
+        endpoint, "DescribeServices", cluster=cluster_name, services=[service_name]
+    )["services"]
+    assert services[0]["status"] == "INACTIVE"

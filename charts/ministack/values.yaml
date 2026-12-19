@@ -116,7 +116,7 @@ ministack:
 
   image:
     repository: docker.io/ministackorg/ministack
-    tag: 1.5.47-full
+    tag: 1.6.0-full
     # Pin an immutable digest; the tag stays beside it as a comment.
     digest: ""
     pullPolicy: IfNotPresent

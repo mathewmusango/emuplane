@@ -12,12 +12,14 @@ is listed in `NOT_ADDRESSABLE` with the reason, and
 from __future__ import annotations
 
 import json
+import os
 import re
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
+EMULATOR = Path(os.environ.get("EP_EMULATOR_SRC") or ROOT.parent / "ministack-src")
 MANIFEST = json.loads(
     (ROOT / "web" / "src" / "serviceManifest.json").read_text(encoding="utf-8")
 )["services"]
@@ -26,6 +28,8 @@ MANIFEST = json.loads(
 MATRIX = {
     "account": ("GetAccountInformation", {}),
     "acm": ("ListCertificates", {}),
+    "amplifygen3": ("ListApps", {}),
+    "application-autoscaling": ("DescribeScalableTargets", {"ServiceNamespace": "ecs"}),
     "apigateway": ("GetRestApis", {}),
     "apigatewayv2": ("GetApis", {}),
     "appconfig": ("ListApplications", {}),
@@ -70,6 +74,7 @@ MATRIX = {
 
     "kms": ("ListKeys", {}),
     "lambda": ("ListFunctions", {}),
+    "lambda-web": ("ListWebFunctions", {}),
 
     "logs": ("DescribeLogGroups", {}),
     "mq": ("ListBrokers", {}),
@@ -82,6 +87,8 @@ MATRIX = {
     "s3": ("ListBuckets", {}),
     "s3files": ("ListFileSystems", {}),
     "s3tables": ("ListTableBuckets", {}),
+    "sagemaker": ("ListFeatureGroups", {}),
+    "schemas": ("ListRegistries", {}),
     "scheduler": ("ListSchedules", {}),
     "secretsmanager": ("ListSecrets", {}),
     "servicediscovery": ("ListNamespaces", {}),
@@ -97,7 +104,18 @@ MATRIX = {
     "transfer": ("ListServers", {}),
     "translate": ("ListTextTranslationJobs", {}),
     "waf": ("ListWebACLs", {}),
+    "vpc-lattice": ("ListServiceNetworks", {}),
     "wafv2": ("ListWebACLs", {"Scope": "REGIONAL"}),
+}
+
+# A service whose first release is newer than the window floor: the compat key and a read.
+GATED = {
+    "amplifygen3": ("amplifygen3", "ListApps"),
+    "application-autoscaling": ("application-autoscaling", "DescribeScalableTargets"),
+    "lambda-web": ("lambda-web", "ListWebFunctions"),
+    "sagemaker": ("sagemaker", "ListFeatureGroups"),
+    "schemas": ("schemas", "ListRegistries"),
+    "vpc-lattice": ("vpc-lattice", "ListServiceNetworks"),
 }
 
 # A manifest entry that is not a service, has no botocore model, or cannot be told
@@ -176,9 +194,34 @@ def service_id(entry):
     return None
 
 
+def _emulator_supports(compat_service: str, operation: str) -> bool:
+    project = EMULATOR / "pyproject.toml"
+    found = None
+    if project.is_file():
+        found = re.search(
+            r'^version = "([^"]+)"', project.read_text(encoding="utf-8"), re.MULTILINE
+        )
+    if not found:
+        return True
+    import sys
+
+    sys.path.insert(0, str(ROOT / "control"))
+    from compatibility import load  # noqa: PLC0415
+
+    return load().supports(compat_service, operation, found.group(1))
+
+
 @pytest.mark.parametrize("service, call", sorted(MATRIX.items()))
 def test_the_sdk_reaches_the_service(sdk, service, call):
     operation, parameters = call
+    gate = GATED.get(service)
+    if gate and not _emulator_supports(*gate):
+        pytest.skip(f"{gate[0]}:{gate[1]} is newer than the emulator under test")
+    if service == "athena":
+        from ministack.services import athena  # noqa: PLC0415
+
+        if not hasattr(athena, "rest_json_request"):
+            pytest.skip("this emulator predates Athena's rest-json protocol")
     client = sdk(service)
     methods = {api: method for method, api in client.meta.method_to_api_mapping.items()}
     method = methods.get(operation)
