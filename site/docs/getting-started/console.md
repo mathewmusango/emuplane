@@ -22,7 +22,7 @@ account menu in reach. `Alt+S` focuses the service search.
 | **Region menu** (top bar) | Sets the region every page acts in and follows into the URL, so a visible page is bookmarkable. |
 | **Navigation** | Services down the side, only those with a page behind them: S3 and its sub-pages (including S3 Tables and S3 Files), IAM's, ECR's, DynamoDB's, Lambda's, CloudWatch Logs', CloudWatch Metrics', ElastiCache's, ACM's, CloudFront's, API Gateway's and Route 53's sections, and the resource list every other service opens. **Collapse navigation** turns the sidebar into an icon rail; the state follows you between pages. |
 | **Account menu** | Account ID, name, colour and alias, **Icon size** (Small, Medium, Large), the **Service documentation** switch, links to Account, Organization (About) and Security credentials, multi-session switching, and Sign out. |
-| **Footer** (bottom bar) | A persistent bar pinned below the scrolling content area, carrying the **Request inspector** (`/console/traffic`) and **CloudShell** (`/console/shell`) entries and the running version. |
+| **Footer** (bottom bar) | A persistent bar pinned below the scrolling content area, carrying the **Request inspector** (`/console/traffic`), **CloudShell** (`/console/shell`) and **Take the tour** entries and the running version. |
 
 **Service documentation** is a preference: the panel at the top of a service's pages
 points at that service's guide and coverage page, and its own dismiss hides it for
@@ -30,6 +30,22 @@ that service only. The account menu's **Service documentation** switch turns eve
 guide off and on; **All services** and the **Service catalogue** carry the same switch
 in their header. A guide dismissed on its own page stays dismissed when the global
 switch is turned back on.
+
+## Guided tour
+
+A new visitor is walked through the frame — service menu, search, region, account
+menu, CloudShell, the Request inspector and the replay entry — with a **Next** /
+**Back** sequence over a spotlight on each part.
+
+- **New installation** — the first console session runs the welcome tour once.
+- **After an upgrade** — a tour introduced by the running version runs the first time
+the console opens that version, so new features announce themselves without repeating
+what was already seen.
+- **Skip or close** — **Skip tour**, the close button or `Escape` cancels the guide.
+- **Opt out** — **Don't show tours again** stops every automatic tour in this browser;
+**Take the tour** in the footer still replays the welcome tour on demand.
+
+The record lives in the browser, so each browser shows a tour once.
 
 <Figure
   src="/img/console/console-rail.png"

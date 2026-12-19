@@ -4,7 +4,20 @@ import AxeBuilder from '@axe-core/playwright'
 
 const PASSWORD = 'E2ePassword123!'
 
-async function signUp(page) {
+async function signUp(page, { tour = false } = {}) {
+  if (!tour) {
+    // The guided tour is part of the fresh-install experience; these tests drive the pages under it.
+    await page.addInitScript(() => {
+      try {
+        localStorage.setItem(
+          'emuplane:tour:v1',
+          JSON.stringify({ lastSeen: null, seen: [], optedOut: true }),
+        )
+      } catch {
+        // storage denied
+      }
+    })
+  }
   const stamp = `${Date.now()}-${randomUUID().slice(0, 8)}`
   const account = `e2e-${stamp}`
   const email = `${account}@example.com`
@@ -49,6 +62,17 @@ test('the sign-in screen has no WCAG A/AA violations in light or dark mode', asy
 test('a new account signs up and the console shell passes WCAG A/AA', async ({ page }) => {
   await signUp(page)
   expect(await violations(page)).toEqual([])
+})
+
+test('a new visitor gets the guided tour once and can skip it', async ({ page }) => {
+  await signUp(page, { tour: true })
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByRole('heading', { name: 'Service menu' })).toBeVisible()
+  await page.getByRole('button', { name: 'Skip tour' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.reload()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
 })
 
 test('a signed-in user creates a bucket and reads it back from S3', async ({ page }) => {
