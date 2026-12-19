@@ -2,7 +2,8 @@ import { Suspense, lazy } from 'react'
 import { Routes, Route, Navigate, useParams } from 'react-router-dom'
 import ErrorBoundary from '@cloudscape-design/components/error-boundary'
 import { ShellHost } from './components/Shell'
-import CloudShellProvider, { CloudShellDock } from './components/CloudShellProvider'
+import CloudShellProvider from './components/CloudShellProvider'
+import CloudShellPanel from './components/CloudShellPanel'
 import { useSession } from './context'
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const Services = lazy(() => import('./pages/Services'))
@@ -209,7 +210,7 @@ export default function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       </Suspense>
-      <CloudShellDock />
+      <CloudShellPanel />
       </ShellHost>
       </CloudShellProvider>
     </ErrorBoundary>

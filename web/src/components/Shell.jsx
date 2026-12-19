@@ -43,6 +43,7 @@ import PageGuide from './PageGuide'
 import BreadcrumbGroup from '@cloudscape-design/components/breadcrumb-group'
 import SideNavigation from '@cloudscape-design/components/side-navigation'
 import { useSession } from '../context'
+import { useCloudShell } from './CloudShellProvider'
 import { api } from '../api'
 import { useThemeMode } from './themeToggle'
 import TopBar from './TopBar'
@@ -176,6 +177,8 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
   const { collapsed: navCollapsed, setCollapsed: setNavCollapsed } = useNavCollapsed()
   const [catalogue, setCatalogue] = useState(null)
   const [servicesOpen, setServicesOpen] = useState(false)
+  const cloudShell = useCloudShell()
+  const onShell = location.pathname === '/shell'
 
   useEffect(() => {
     loadCatalogue().then(setCatalogue).catch(() => setCatalogue(null))
@@ -646,15 +649,22 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
             <Activity size={16} strokeWidth={1.8} aria-hidden="true" />
             <span>Request inspector</span>
           </Link>
-          <Link
-            to="/shell"
+          <button
+            type="button"
             className="console-footer__entry"
             aria-label="CloudShell"
             data-tour="footer-shell"
+            onClick={() => {
+              cloudShell?.setPanelOpen?.(onShell ? false : !cloudShell?.panelOpen)
+              if (onShell) cloudShell?.setMinimized?.(false)
+            }}
           >
             <Terminal size={16} strokeWidth={1.8} aria-hidden="true" />
             <span>CloudShell</span>
-          </Link>
+            {cloudShell?.session && (
+              <span className="console-footer__live" aria-hidden="true" />
+            )}
+          </button>
           <button
             type="button"
             className="console-footer__entry"
@@ -670,6 +680,26 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
             <span>Take the tour</span>
           </button>
         </div>
+        {cloudShell?.session && !cloudShell.panelOpen && (!onShell || cloudShell.minimized) && (
+          <div className="console-footer__shell" role="region" aria-label="CloudShell minimized">
+            <span className="console-footer__shell-text">
+              CloudShell · {cloudShell.session.account} · {cloudShell.session.region}
+            </span>
+            <button
+              type="button"
+              className="console-footer__entry"
+              onClick={() => {
+                if (onShell) cloudShell.setMinimized?.(false)
+                else cloudShell.setPanelOpen?.(true)
+              }}
+            >
+              Restore
+            </button>
+            <button type="button" className="console-footer__entry" onClick={cloudShell.end}>
+              End
+            </button>
+          </div>
+        )}
         <div className="console-footer__meta">Emuplane {meta?.version || 'dev'}</div>
       </footer>
 
