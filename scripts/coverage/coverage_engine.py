@@ -138,8 +138,10 @@ def journey(spec: dict) -> dict:
     operations = operations_for(spec)
     gui = spec.get("gui") or {}
     not_console = spec.get("not_console") or {}
+    pending_gui = spec.get("pending_gui") or {}
     # Every console action is a CLI-style API call, so a GUI path is also a CLI path.
-    cli = set(not_console) | set(gui)
+    # A pending GUI action still has a CLI path; it is only missing from the console.
+    cli = set(not_console) | set(pending_gui) | set(gui)
     for names in (spec.get("action_operations") or {}).values():
         cli.update(names)
     expected_gui = [op for op in operations if op not in not_console]
@@ -159,6 +161,7 @@ def render(spec: dict) -> str:
     covered = spec.get("covered") or {}
     blocked = spec.get("blocked") or {}
     not_console = spec.get("not_console") or {}
+    pending_gui = spec.get("pending_gui") or {}
     pages = spec.get("pages") or {}
     action_operations = spec.get("action_operations") or {}
     extra_actions = set(spec.get("extra_actions") or [])
@@ -197,6 +200,14 @@ def render(spec: dict) -> str:
         f"- Operations shown in the console: **{len([o for o in operations if o in gui])}**",
         f"- Operations that are not console actions: "
         f"**{len([o for o in operations if o in not_console])}**",
+        *(
+            [
+                f"- Operations pending a console action: "
+                f"**{len([o for o in operations if o in pending_gui])}**"
+            ]
+            if any(o in pending_gui for o in operations)
+            else []
+        ),
         f"- GET operations (Get/List/Head/Describe) shown in the console: "
         f"**{len([o for o in operations if is_read(o) and o in gui])}** of "
         f"**{len([o for o in operations if is_read(o)])}**",
@@ -241,7 +252,7 @@ def render(spec: dict) -> str:
                 owned.append(pages[name])
             action = ", ".join(owned)
             test = evidence(name)
-            shown = not_console.get(name) or gui.get(name, DASH)
+            shown = not_console.get(name) or pending_gui.get(name) or gui.get(name, DASH)
             # "No GUI" reads as N/A here rather than a dash: the column asks whether a console
             # action exists, and a dash looks like a value that was not filled in.
             lines.append(f"| `{name}` | {action or 'N/A'} | {shown} | {test} |")
@@ -292,7 +303,7 @@ def render(spec: dict) -> str:
                 owned.append(pages[name])
             lines.append(
                 f"| `{name}` | {', '.join(owned) or 'N/A'} | "
-                f"{not_console.get(name) or gui.get(name, 'not yet')} "
+                f"{not_console.get(name) or pending_gui.get(name) or gui.get(name, 'not yet')} "
                 f"| {evidence(name)} |"
             )
         if extra_operations:

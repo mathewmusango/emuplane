@@ -26,10 +26,11 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 - Operations with an emuplane test: **21**
 - Operations blocked on a dependant: **0**
 - Operations shown in the console: **0**
-- Operations that are not console actions: **16**
+- Operations that are not console actions: **3**
+- Operations pending a console action: **13**
 - GET operations (Get/List/Head/Describe) shown in the console: **0** of **6**
 - Operations with no emuplane test: **0**
-- **Coverage journey**: GUI 🔴 Not started (0/5) · CLI 🟢 Complete (21/21)
+- **Coverage journey**: GUI 🔴 Not started (0/18) · CLI 🟢 Complete (21/21)
 
 - Group: **Core** · operations: **21** · Console actions: **5**
 
@@ -43,24 +44,24 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 | --- | --- | --- | --- |
 | `CreateQueue` | create-queue | not yet | tests/control/test_sqs_operations.py |
 | `DeleteQueue` | delete-queue | not yet | tests/control/test_sqs_operations.py |
-| `ListQueues` | N/A | not a console action | tests/control/test_sqs_operations.py |
-| `GetQueueUrl` | N/A | not a console action | tests/control/test_sqs_operations.py |
-| `GetQueueAttributes` | N/A | not a console action | tests/control/test_sqs_operations.py |
-| `SetQueueAttributes` | N/A | not a console action | tests/control/test_sqs_operations.py |
+| `ListQueues` | N/A | not covered yet | tests/control/test_sqs_operations.py |
+| `GetQueueUrl` | N/A | not covered yet | tests/control/test_sqs_operations.py |
+| `GetQueueAttributes` | N/A | not covered yet | tests/control/test_sqs_operations.py |
+| `SetQueueAttributes` | N/A | not covered yet | tests/control/test_sqs_operations.py |
 | `PurgeQueue` | purge-queue | not yet | tests/control/test_sqs_operations.py |
 | `SendMessage` | send-message | not yet | tests/control/test_sqs_operations.py |
 | `ReceiveMessage` | receive-message | not yet | tests/control/test_sqs_operations.py |
-| `DeleteMessage` | N/A | not a console action | tests/control/test_sqs_operations.py |
-| `ChangeMessageVisibility` | N/A | not a console action | tests/control/test_sqs_operations.py |
+| `DeleteMessage` | N/A | not covered yet | tests/control/test_sqs_operations.py |
+| `ChangeMessageVisibility` | N/A | not covered yet | tests/control/test_sqs_operations.py |
 | `ChangeMessageVisibilityBatch` | N/A | not a console action | tests/control/test_sqs_operations.py |
 | `SendMessageBatch` | N/A | not a console action | tests/control/test_sqs_operations.py |
 | `DeleteMessageBatch` | N/A | not a console action | tests/control/test_sqs_operations.py |
-| `TagQueue` | N/A | not a console action | tests/control/test_sqs_operations.py |
-| `UntagQueue` | N/A | not a console action | tests/control/test_sqs_operations.py |
-| `ListQueueTags` | N/A | not a console action | tests/control/test_sqs_operations.py |
-| `ListDeadLetterSourceQueues` | N/A | not a console action | tests/control/test_sqs_operations.py |
-| `StartMessageMoveTask` | N/A | not a console action | tests/control/test_sqs_operations.py |
-| `ListMessageMoveTasks` | N/A | not a console action | tests/control/test_sqs_operations.py |
-| `CancelMessageMoveTask` | N/A | not a console action | tests/control/test_sqs_operations.py |
+| `TagQueue` | N/A | not covered yet | tests/control/test_sqs_operations.py |
+| `UntagQueue` | N/A | not covered yet | tests/control/test_sqs_operations.py |
+| `ListQueueTags` | N/A | not covered yet | tests/control/test_sqs_operations.py |
+| `ListDeadLetterSourceQueues` | N/A | not covered yet | tests/control/test_sqs_operations.py |
+| `StartMessageMoveTask` | N/A | not covered yet | tests/control/test_sqs_operations.py |
+| `ListMessageMoveTasks` | N/A | not covered yet | tests/control/test_sqs_operations.py |
+| `CancelMessageMoveTask` | N/A | not covered yet | tests/control/test_sqs_operations.py |
 
 <!-- coverage:end -->

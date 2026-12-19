@@ -44,7 +44,12 @@ def advertised(spec: dict) -> list[str]:
     if spec.get("operations"):
         names = list(spec["operations"])
     else:
-        names = [*spec.get("covered", {}), *spec.get("blocked", {}), *spec.get("not_console", {})]
+        names = [
+            *spec.get("covered", {}),
+            *spec.get("blocked", {}),
+            *spec.get("not_console", {}),
+            *spec.get("pending_gui", {}),
+        ]
     excluded = set(spec.get("exclude") or [])
     return [name for name in dict.fromkeys(names) if name not in excluded]
 

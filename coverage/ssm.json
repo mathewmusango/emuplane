@@ -26,28 +26,6 @@
       "DeleteParameter"
     ]
   },
-  "not_console": {
-    "GetParameters": "not a console action",
-    "GetParametersByPath": "not a console action",
-    "DeleteParameters": "not a console action",
-    "GetParameterHistory": "not a console action",
-    "LabelParameterVersion": "not a console action",
-    "AddTagsToResource": "not a console action",
-    "RemoveTagsFromResource": "not a console action",
-    "ListTagsForResource": "not a console action",
-    "GetServiceSetting": "not a console action",
-    "UpdateServiceSetting": "not a console action",
-    "ResetServiceSetting": "not a console action",
-    "CreateDocument": "not a console action",
-    "DescribeDocument": "not a console action",
-    "GetDocument": "not a console action",
-    "ListDocuments": "not a console action",
-    "DeleteDocument": "not a console action",
-    "StartAutomationExecution": "not a console action",
-    "GetAutomationExecution": "not a console action",
-    "DescribeAutomationExecutions": "not a console action",
-    "StopAutomationExecution": "not a console action"
-  },
   "covered": {
     "PutParameter": "tests/control/test_ssm_operations.py",
     "GetParameter": "tests/control/test_ssm_operations.py",
@@ -73,5 +51,27 @@
     "GetAutomationExecution": "tests/control/test_ssm_operations.py",
     "DescribeAutomationExecutions": "tests/control/test_ssm_operations.py",
     "StopAutomationExecution": "tests/control/test_ssm_operations.py"
+  },
+  "pending_gui": {
+    "GetParameters": "not covered yet",
+    "GetParametersByPath": "not covered yet",
+    "DeleteParameters": "not covered yet",
+    "GetParameterHistory": "not covered yet",
+    "LabelParameterVersion": "not covered yet",
+    "AddTagsToResource": "not covered yet",
+    "RemoveTagsFromResource": "not covered yet",
+    "ListTagsForResource": "not covered yet",
+    "GetServiceSetting": "not covered yet",
+    "UpdateServiceSetting": "not covered yet",
+    "ResetServiceSetting": "not covered yet",
+    "CreateDocument": "not covered yet",
+    "DescribeDocument": "not covered yet",
+    "GetDocument": "not covered yet",
+    "ListDocuments": "not covered yet",
+    "DeleteDocument": "not covered yet",
+    "StartAutomationExecution": "not covered yet",
+    "GetAutomationExecution": "not covered yet",
+    "DescribeAutomationExecutions": "not covered yet",
+    "StopAutomationExecution": "not covered yet"
   }
 }

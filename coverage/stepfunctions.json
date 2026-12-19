@@ -24,27 +24,10 @@
     ]
   },
   "not_console": {
-    "DescribeStateMachine": "not a console action",
-    "UpdateStateMachine": "not a console action",
-    "StartExecution": "not a console action",
-    "StartSyncExecution": "not a console action",
-    "StopExecution": "not a console action",
-    "DescribeExecution": "not a console action",
-    "DescribeStateMachineForExecution": "not a console action",
-    "ListExecutions": "not a console action",
-    "GetExecutionHistory": "not a console action",
     "SendTaskSuccess": "not a console action",
     "SendTaskFailure": "not a console action",
     "SendTaskHeartbeat": "not a console action",
-    "CreateActivity": "not a console action",
-    "DeleteActivity": "not a console action",
-    "DescribeActivity": "not a console action",
-    "ListActivities": "not a console action",
-    "GetActivityTask": "not a console action",
-    "TestState": "not a console action",
-    "TagResource": "not a console action",
-    "UntagResource": "not a console action",
-    "ListTagsForResource": "not a console action"
+    "GetActivityTask": "not a console action"
   },
   "covered": {
     "CreateStateMachine": "tests/control/test_stepfunctions_operations.py",
@@ -71,5 +54,24 @@
     "TagResource": "tests/control/test_stepfunctions_operations.py",
     "UntagResource": "tests/control/test_stepfunctions_operations.py",
     "ListTagsForResource": "tests/control/test_stepfunctions_operations.py"
+  },
+  "pending_gui": {
+    "DescribeStateMachine": "not covered yet",
+    "UpdateStateMachine": "not covered yet",
+    "StartExecution": "not covered yet",
+    "StartSyncExecution": "not covered yet",
+    "StopExecution": "not covered yet",
+    "DescribeExecution": "not covered yet",
+    "DescribeStateMachineForExecution": "not covered yet",
+    "ListExecutions": "not covered yet",
+    "GetExecutionHistory": "not covered yet",
+    "CreateActivity": "not covered yet",
+    "DeleteActivity": "not covered yet",
+    "DescribeActivity": "not covered yet",
+    "ListActivities": "not covered yet",
+    "TestState": "not covered yet",
+    "TagResource": "not covered yet",
+    "UntagResource": "not covered yet",
+    "ListTagsForResource": "not covered yet"
   }
 }

@@ -163,37 +163,53 @@
     ]
   },
   "gui": {
-    "GetApis": "API Gateway page \u203a APIs",
-    "GetApi": "API Gateway page \u203a API \u203a API details",
-    "CreateApi": "API Gateway page \u203a APIs \u203a Create API",
-    "UpdateApi": "API Gateway page \u203a API \u203a Edit, and CORS \u203a Configure",
-    "DeleteApi": "API Gateway page \u203a API \u203a Delete",
-    "GetRoutes": "API Gateway page \u203a API \u203a Routes",
-    "GetRoute": "API Gateway page \u203a API \u203a Routes",
-    "CreateRoute": "API Gateway page \u203a API \u203a Routes \u203a Create route",
-    "UpdateRoute": "API Gateway page \u203a API \u203a Routes \u203a Edit",
-    "DeleteRoute": "API Gateway page \u203a API \u203a Routes \u203a Delete",
-    "GetIntegrations": "API Gateway page \u203a API \u203a Integrations",
-    "GetIntegration": "API Gateway page \u203a API \u203a Integrations",
-    "CreateIntegration": "API Gateway page \u203a API \u203a Integrations \u203a Create integration",
-    "UpdateIntegration": "API Gateway page \u203a API \u203a Integrations \u203a Edit",
-    "DeleteIntegration": "API Gateway page \u203a API \u203a Integrations \u203a Delete",
-    "GetStages": "API Gateway page \u203a API \u203a Stages",
-    "GetStage": "API Gateway page \u203a API \u203a Stages",
-    "CreateStage": "API Gateway page \u203a API \u203a Stages \u203a Create stage",
-    "UpdateStage": "API Gateway page \u203a API \u203a Stages \u203a Edit",
-    "DeleteStage": "API Gateway page \u203a API \u203a Stages \u203a Delete",
-    "GetDeployments": "API Gateway page \u203a API \u203a Deployments",
-    "GetDeployment": "API Gateway page \u203a API \u203a Deployments",
-    "CreateDeployment": "API Gateway page \u203a API \u203a Deployments \u203a Create deployment",
-    "DeleteDeployment": "API Gateway page \u203a API \u203a Deployments \u203a Delete",
-    "GetAuthorizers": "API Gateway page \u203a API \u203a Authorization",
-    "GetAuthorizer": "API Gateway page \u203a API \u203a Authorization",
-    "GetTags": "API Gateway page \u203a API \u203a Tags",
-    "TagResource": "API Gateway page \u203a API \u203a Tags \u203a Add tags",
-    "UntagResource": "API Gateway page \u203a API \u203a Tags \u203a Remove"
+    "GetApis": "API Gateway page › APIs",
+    "GetApi": "API Gateway page › API › API details",
+    "CreateApi": "API Gateway page › APIs › Create API",
+    "UpdateApi": "API Gateway page › API › Edit, and CORS › Configure",
+    "DeleteApi": "API Gateway page › API › Delete",
+    "GetRoutes": "API Gateway page › API › Routes",
+    "GetRoute": "API Gateway page › API › Routes",
+    "CreateRoute": "API Gateway page › API › Routes › Create route",
+    "UpdateRoute": "API Gateway page › API › Routes › Edit",
+    "DeleteRoute": "API Gateway page › API › Routes › Delete",
+    "GetIntegrations": "API Gateway page › API › Integrations",
+    "GetIntegration": "API Gateway page › API › Integrations",
+    "CreateIntegration": "API Gateway page › API › Integrations › Create integration",
+    "UpdateIntegration": "API Gateway page › API › Integrations › Edit",
+    "DeleteIntegration": "API Gateway page › API › Integrations › Delete",
+    "GetStages": "API Gateway page › API › Stages",
+    "GetStage": "API Gateway page › API › Stages",
+    "CreateStage": "API Gateway page › API › Stages › Create stage",
+    "UpdateStage": "API Gateway page › API › Stages › Edit",
+    "DeleteStage": "API Gateway page › API › Stages › Delete",
+    "GetDeployments": "API Gateway page › API › Deployments",
+    "GetDeployment": "API Gateway page › API › Deployments",
+    "CreateDeployment": "API Gateway page › API › Deployments › Create deployment",
+    "DeleteDeployment": "API Gateway page › API › Deployments › Delete",
+    "GetAuthorizers": "API Gateway page › API › Authorization",
+    "GetAuthorizer": "API Gateway page › API › Authorization",
+    "GetTags": "API Gateway page › API › Tags",
+    "TagResource": "API Gateway page › API › Tags › Add tags",
+    "UntagResource": "API Gateway page › API › Tags › Remove"
   },
   "not_console": {
+    "PostToConnection": "needs an upgraded WebSocket connection (lab only)",
+    "GetConnection": "needs an upgraded WebSocket connection (lab only)",
+    "DeleteConnection": "needs an upgraded WebSocket connection (lab only)"
+  },
+  "extra_actions": [
+    "v2-delete-cors"
+  ],
+  "extra_operations": [
+    {
+      "name": "DeleteCorsConfiguration",
+      "action": "v2-delete-cors",
+      "gui": "API Gateway page › API › CORS › Clear",
+      "test": "tests/control/test_apigateway_console.py"
+    }
+  ],
+  "pending_gui": {
     "CreateAuthorizer": "authorizer writes are driven over the wire",
     "UpdateAuthorizer": "authorizer writes are driven over the wire",
     "DeleteAuthorizer": "authorizer writes are driven over the wire",
@@ -216,20 +232,6 @@
     "GetApiMapping": "custom domain names are driven over the wire",
     "GetApiMappings": "custom domain names are driven over the wire",
     "UpdateApiMapping": "custom domain names are driven over the wire",
-    "DeleteApiMapping": "custom domain names are driven over the wire",
-    "PostToConnection": "needs an upgraded WebSocket connection (lab only)",
-    "GetConnection": "needs an upgraded WebSocket connection (lab only)",
-    "DeleteConnection": "needs an upgraded WebSocket connection (lab only)"
-  },
-  "extra_actions": [
-    "v2-delete-cors"
-  ],
-  "extra_operations": [
-    {
-      "name": "DeleteCorsConfiguration",
-      "action": "v2-delete-cors",
-      "gui": "API Gateway page \u203a API \u203a CORS \u203a Clear",
-      "test": "tests/control/test_apigateway_console.py"
-    }
-  ]
+    "DeleteApiMapping": "custom domain names are driven over the wire"
+  }
 }

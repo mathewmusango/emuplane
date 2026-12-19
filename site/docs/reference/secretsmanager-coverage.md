@@ -27,10 +27,11 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 - Operations with an emuplane test: **22**
 - Operations blocked on a dependant: **0**
 - Operations shown in the console: **0**
-- Operations that are not console actions: **18**
+- Operations that are not console actions: **0**
+- Operations pending a console action: **18**
 - GET operations (Get/List/Head/Describe) shown in the console: **0** of **6**
 - Operations with no emuplane test: **0**
-- **Coverage journey**: GUI 🔴 Not started (0/4) · CLI 🟢 Complete (22/22)
+- **Coverage journey**: GUI 🔴 Not started (0/22) · CLI 🟢 Complete (22/22)
 
 - Group: **Core** · operations: **22** · Console actions: **4**
 
@@ -43,26 +44,26 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
 | `CreateSecret` | create-secret | not yet | tests/control/test_secretsmanager_operations.py |
-| `GetSecretValue` | N/A | not a console action | tests/control/test_secretsmanager_operations.py |
+| `GetSecretValue` | N/A | not covered yet | tests/control/test_secretsmanager_operations.py |
 | `ListSecrets` | list-secrets | not yet | tests/control/test_secretsmanager_operations.py |
 | `DeleteSecret` | delete-secret | not yet | tests/control/test_secretsmanager_operations.py |
-| `UpdateSecret` | N/A | not a console action | tests/control/test_secretsmanager_operations.py |
-| `DescribeSecret` | N/A | not a console action | tests/control/test_secretsmanager_operations.py |
+| `UpdateSecret` | N/A | not covered yet | tests/control/test_secretsmanager_operations.py |
+| `DescribeSecret` | N/A | not covered yet | tests/control/test_secretsmanager_operations.py |
 | `PutSecretValue` | put-secret-value | not yet | tests/control/test_secretsmanager_operations.py |
-| `UpdateSecretVersionStage` | N/A | not a console action | tests/control/test_secretsmanager_operations.py |
-| `RestoreSecret` | N/A | not a console action | tests/control/test_secretsmanager_operations.py |
-| `RotateSecret` | N/A | not a console action | tests/control/test_secretsmanager_operations.py |
-| `CancelRotateSecret` | N/A | not a console action | tests/control/test_secretsmanager_operations.py |
-| `GetRandomPassword` | N/A | not a console action | tests/control/test_secretsmanager_operations.py |
-| `ListSecretVersionIds` | N/A | not a console action | tests/control/test_secretsmanager_operations.py |
-| `ReplicateSecretToRegions` | N/A | not a console action | tests/control/test_secretsmanager_operations.py |
-| `RemoveRegionsFromReplication` | N/A | not a console action | tests/control/test_secretsmanager_operations.py |
-| `StopReplicationToReplica` | N/A | not a console action | tests/control/test_secretsmanager_operations.py |
-| `TagResource` | N/A | not a console action | tests/control/test_secretsmanager_operations.py |
-| `UntagResource` | N/A | not a console action | tests/control/test_secretsmanager_operations.py |
-| `PutResourcePolicy` | N/A | not a console action | tests/control/test_secretsmanager_operations.py |
-| `GetResourcePolicy` | N/A | not a console action | tests/control/test_secretsmanager_operations.py |
-| `DeleteResourcePolicy` | N/A | not a console action | tests/control/test_secretsmanager_operations.py |
-| `ValidateResourcePolicy` | N/A | not a console action | tests/control/test_secretsmanager_operations.py |
+| `UpdateSecretVersionStage` | N/A | not covered yet | tests/control/test_secretsmanager_operations.py |
+| `RestoreSecret` | N/A | not covered yet | tests/control/test_secretsmanager_operations.py |
+| `RotateSecret` | N/A | not covered yet | tests/control/test_secretsmanager_operations.py |
+| `CancelRotateSecret` | N/A | not covered yet | tests/control/test_secretsmanager_operations.py |
+| `GetRandomPassword` | N/A | not covered yet | tests/control/test_secretsmanager_operations.py |
+| `ListSecretVersionIds` | N/A | not covered yet | tests/control/test_secretsmanager_operations.py |
+| `ReplicateSecretToRegions` | N/A | not covered yet | tests/control/test_secretsmanager_operations.py |
+| `RemoveRegionsFromReplication` | N/A | not covered yet | tests/control/test_secretsmanager_operations.py |
+| `StopReplicationToReplica` | N/A | not covered yet | tests/control/test_secretsmanager_operations.py |
+| `TagResource` | N/A | not covered yet | tests/control/test_secretsmanager_operations.py |
+| `UntagResource` | N/A | not covered yet | tests/control/test_secretsmanager_operations.py |
+| `PutResourcePolicy` | N/A | not covered yet | tests/control/test_secretsmanager_operations.py |
+| `GetResourcePolicy` | N/A | not covered yet | tests/control/test_secretsmanager_operations.py |
+| `DeleteResourcePolicy` | N/A | not covered yet | tests/control/test_secretsmanager_operations.py |
+| `ValidateResourcePolicy` | N/A | not covered yet | tests/control/test_secretsmanager_operations.py |
 
 <!-- coverage:end -->
