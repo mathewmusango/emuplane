@@ -25,7 +25,7 @@ npm run coverage   # regenerates this map and every service page
 
 | Group | Services | Operations | Tested | Blocked | GUI | CLI |
 | --- | ---: | ---: | ---: | ---: | --- | --- |
-| [Core](core/index.md) | 45 | 1317 | 1317 | 0 | 🟡 In progress — 🟢 8 · 🟡 5 · 🔴 32 | 🟡 In progress — 🟢 19 · 🟡 0 · 🔴 26 |
+| [Core](core/index.md) | 45 | 1317 | 1317 | 0 | 🟡 In progress — 🟢 9 · 🟡 5 · 🔴 31 | 🟡 In progress — 🟢 19 · 🟡 0 · 🔴 26 |
 | [Extended](extended/index.md) | 6 | 198 | 198 | 0 | 🔴 Not started — 🟢 0 · 🟡 0 · 🔴 6 | 🟡 In progress — 🟢 2 · 🟡 0 · 🔴 4 |
 | [Infrastructure](infrastructure/index.md) | 37 | 1267 | 1265 | 2 | 🟡 In progress — 🟢 5 · 🟡 1 · 🔴 31 | 🟡 In progress — 🟢 9 · 🟡 1 · 🔴 27 |
 | [CloudFormation](cloudformation/index.md) | 5 | 24 | 24 | 0 | 🔴 Not started — 🟢 0 · 🟡 0 · 🔴 5 | 🔴 Not started — 🟢 0 · 🟡 0 · 🔴 5 |

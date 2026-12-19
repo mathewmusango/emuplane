@@ -43,7 +43,7 @@ observability — the ones a stack is built on before anything else is called.
 | MSK | 🔴 Not started | 🔴 Not started | 17 | 17 | 0 | [msk-coverage](../../reference/msk-coverage.md) |
 | Resource Groups | 🔴 Not started | 🔴 Not started | 19 | 19 | 0 | [resource-groups-coverage](../../reference/resource-groups-coverage.md) |
 | S3 | 🟡 In progress | 🟢 Complete | 88 | 88 | 0 | [s3-coverage](../../reference/s3-coverage.md) |
-| SecretsManager | 🔴 Not started | 🟢 Complete | 22 | 22 | 0 | [secretsmanager-coverage](../../reference/secretsmanager-coverage.md) |
+| SecretsManager | 🟢 Complete | 🟢 Complete | 22 | 22 | 0 | [secretsmanager-coverage](../../reference/secretsmanager-coverage.md) |
 | SES | 🔴 Not started | 🔴 Not started | 39 | 39 | 0 | [ses-coverage](../../reference/ses-coverage.md) |
 | SES v2 | 🔴 Not started | 🔴 Not started | 46 | 46 | 0 | [sesv2-coverage](../../reference/sesv2-coverage.md) |
 | SNS | 🔴 Not started | 🟢 Complete | 28 | 28 | 0 | [sns-coverage](../../reference/sns-coverage.md) |

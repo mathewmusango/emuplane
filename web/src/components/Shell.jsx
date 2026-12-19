@@ -18,6 +18,7 @@ import {
   House,
   Info,
   KeyRound,
+  Lock,
   LayoutDashboard,
   LayoutGrid,
   Layers,
@@ -123,6 +124,7 @@ const NAV_ICONS = {
   '/logs/home': ScrollText,
   '/logs/groups': ScrollText,
   '/acm/home': FileBadge,
+  '/secretsmanager/home': Lock,
 }
 
 const navIcon = (href) => {
@@ -217,7 +219,7 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
   // On `/<service>/home` the sidebar is the service's own; S3 hangs more pages off that nav (create, bucket types, files tabs).
   const serviceHome = (() => {
     const parts = location.pathname.split('/').filter(Boolean)
-    if (['s3', 'iam', 'ecr', 'dynamodb', 'lambda', 'logs', 'monitoring', 'elasticache', 'acm', 'apigateway', 'route53', 'cloudfront'].includes(parts[0])) return parts[0]
+    if (['s3', 'iam', 'ecr', 'dynamodb', 'lambda', 'logs', 'monitoring', 'elasticache', 'acm', 'apigateway', 'route53', 'cloudfront', 'secretsmanager'].includes(parts[0])) return parts[0]
     return parts.length === 2 && (parts[1] === 'home' || parts[1] === 'create')
       ? parts[0]
       : ''
@@ -229,6 +231,7 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
     logs: 'Log groups',
     elasticache: 'Caches',
     acm: 'Certificates',
+    secretsmanager: 'Secrets',
     route53: 'Hosted zones',
   }[serviceHome] || 'Resources'
   const serviceBase =
@@ -441,6 +444,19 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
         ...accountItems(),
       ]
     }
+    if (serviceHome === 'secretsmanager') {
+      return [
+        {
+          type: 'section',
+          text: 'Secrets',
+          items: [{ type: 'link', text: 'Secrets', href: '/secretsmanager/home' }],
+        },
+        { type: 'divider' },
+        { type: 'link', text: 'All services', href: '/services' },
+        { type: 'divider' },
+        ...accountItems(),
+      ]
+    }
     if (serviceHome === 'cloudfront') {
       return [
         { type: 'link', text: 'Distributions', href: '/cloudfront/home' },
@@ -530,6 +546,7 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
     /^\/route53\/hosted-zones\/[^/]+$/,
     /^\/cloudfront\/distributions\/[^/]+$/,
     /^\/cloudfront\/functions\/[^/]+$/,
+    /^\/secretsmanager\/secrets\/[^/]+$/,
   ]
   const exploreTable = new URLSearchParams(location.search).get('table')
   const regionFixed =

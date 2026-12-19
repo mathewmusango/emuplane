@@ -16,6 +16,7 @@ export const SERVICE_ROUTES = {
   apigateway: '/apigateway/home',
   route53: '/route53/home',
   cloudfront: '/cloudfront/home',
+  secretsmanager: '/secretsmanager/home',
 }
 
 export function serviceHref(name) {

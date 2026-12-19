@@ -25,6 +25,7 @@ Sources: `web/src/policy.js`, `web/src/components/PolicyEditor.jsx`
 | `web/src/pages/LambdaFunction.jsx` | policyStatements, PolicyEditor, PolicyStatements |
 | `web/src/pages/S3Files.jsx` | PolicyEditor |
 | `web/src/pages/S3Tables.jsx` | PolicyEditor |
+| `web/src/pages/SecretsManager.jsx` | PolicyEditor |
 
 ## resource-picker
 

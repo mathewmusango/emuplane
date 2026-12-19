@@ -56,6 +56,7 @@ const ANCHOR = {
   monitoring: '#cloudwatch-metrics',
   lambda: '#lambda',
   route53: '#route-53',
+  secretsmanager: '#secrets-manager',
 }
 
 /** A service's guide, or `null` when the path is not a resource page. */
