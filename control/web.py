@@ -2202,6 +2202,19 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
             return None, None, None
         return info, account, principal
 
+    @staticmethod
+    def _unassigned_devices(account_id: str) -> list[str]:
+        """The virtual MFA serials the emulator holds with no user assigned."""
+        ok, body = iam_request(
+            account_id, "ListVirtualMFADevices", AssignmentStatus="Unassigned"
+        )
+        if not ok:
+            return []
+        return [
+            xml_value(member, "SerialNumber")
+            for member in xml_members(body, "VirtualMFADevices")
+        ]
+
     def _mfa_start(self, account: dict, principal: dict) -> tuple[int, dict]:
         """Mint a fresh virtual device; the root gets a control-only one."""
         account_id = account["account_id"]
@@ -2209,6 +2222,10 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         if principal.get("role") == "root":
             serial = f"arn:aws:iam::{account_id}:mfa/root"
             return 200, {"ok": True, "serial": serial, "seed": seed}
+        pending = f"arn:aws:iam::{account_id}:mfa/{principal['username']}-mfa-"
+        for stale in self._unassigned_devices(account_id):
+            if stale.startswith(pending):
+                iam_request(account_id, "DeleteVirtualMFADevice", SerialNumber=stale)
         name = f"{principal['username']}-mfa-{secrets.token_hex(3)}"
         ok, body = iam_request(
             account_id, "CreateVirtualMFADevice", VirtualMFADeviceName=name
@@ -2253,10 +2270,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                 return 400, {"error": "the second code did not match the device; add it again"}
             ACCOUNTS.set_mfa(account_id, principal["username"], serial, seed)
             return 200, {"ok": True, "serial": serial}
-        _, unassigned = iam_request(
-            account_id, "ListVirtualMFADevices", AssignmentStatus="Unassigned"
-        )
-        if serial not in unassigned:
+        if serial not in self._unassigned_devices(account_id):
             return 400, {"error": "that device is not an unassigned device in this account"}
         if not totp.matches(seed, code) or (
             second != code.strip() and not totp.matches(seed, second)
@@ -2274,6 +2288,15 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         if not ok:
             iam_request(account_id, "DeleteVirtualMFADevice", SerialNumber=serial)
             return 502, {"error": f"EnableMFADevice failed: {body[:120]}"}
+        old = str(principal.get("mfa_serial") or "")
+        if old and old != serial:
+            iam_request(
+                account_id,
+                "DeactivateMFADevice",
+                UserName=principal["username"],
+                SerialNumber=old,
+            )
+            iam_request(account_id, "DeleteVirtualMFADevice", SerialNumber=old)
         ACCOUNTS.set_mfa(account_id, principal["username"], serial, seed)
         return 200, {"ok": True, "serial": serial}
 
@@ -2316,12 +2339,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                 )
             ACCOUNTS.clear_mfa(account_id, principal["username"])
             return 200, {"ok": True, "removed": serial}
-        if principal.get("role") == "root":
-            return 403, {"error": "that MFA device belongs to another user"}
-        _, unassigned = iam_request(
-            account_id, "ListVirtualMFADevices", AssignmentStatus="Unassigned"
-        )
-        if serial in unassigned:
+        if serial in self._unassigned_devices(account_id):
             iam_request(account_id, "DeleteVirtualMFADevice", SerialNumber=serial)
             return 200, {"ok": True, "removed": serial}
         return 403, {"error": "that MFA device belongs to another user"}

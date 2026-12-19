@@ -216,12 +216,17 @@ The terminal runs a PTY in the console pod as the container user with a minimal 
   DNS/TLS and a Host lookup the deployment does not do (issue #285).
 - **MFA is Emuplane's own TOTP check, with no recovery path.** Enrolling stores a
   base32 secret on the principal; sign-in stops at a six-digit code before the
-  session is minted. **One device per principal**; enrolling again replaces it. Root
+  session is minted. **One device per principal**; enrolling again replaces it, and a
+  fresh enrolment clears the previous unfinished device. Root
   MFA and IAM-user MFA are administered from the IAM dashboard and the user window's
   MFA tab (two consecutive codes when enrolling). A pending challenge lives in memory
   only; a control restart asks for the password again. A lost authenticator has no
   recovery code — remove the device from a signed-in session, or clear
-  `mfa_enabled`, `mfa_serial` and `mfa_secret` on the account row.
+  `mfa_enabled`, `mfa_serial` and `mfa_secret` on the account row. The account is
+  the boundary: any signed-in principal in it can manage that account's users'
+  MFA, and a device assigned to another user answers `403`, as does another
+  account. An unassigned device left behind by an interrupted enrolment can be
+  removed with `DELETE /api/mfa?serial=<arn>`.
 - **The emulator's login profile and `ResyncMFADevice` are CLI-only.** Enabling or
   disabling MFA manages the emulator's virtual MFA device behind the console
   controls; `GetLoginProfile`/`CreateLoginProfile`/`UpdateLoginProfile`/
