@@ -33,8 +33,8 @@ have one.
 Use the [issue tracker](https://github.com/mathewmusango/emuplane/issues), and
 [open a bug report](https://github.com/mathewmusango/emuplane/issues/new/choose)
 there. A report is easiest to act on with the version or commit, what you did, what
-happened and what you expected — [the template](https://github.com/mathewmusango/emuplane/blob/main/.github/ISSUE_TEMPLATE/bug_report.md)
-asks for exactly that. An idea is an issue too: say what problem it solves, and the
+happened and what you expected — [the template](https://github.com/mathewmusango/emuplane/blob/main/.github/ISSUE_TEMPLATE/bug_report.yml)
+asks for exactly that, and its area dropdown adds the matching module label. An idea is an issue too: say what problem it solves, and the
 answer is a yes, a no with a reason, or a question.
 
 Questions about how a rule is meant to behave belong in

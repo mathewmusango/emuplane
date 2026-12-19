@@ -1,0 +1,60 @@
+name: Bug report
+description: Something broke
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug. Please include the version or commit you ran.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected area
+      description: The matching module label is added automatically when the issue is opened.
+      options:
+        - Control plane, gateway and API
+        - Console and UI
+        - S3 buckets and objects
+        - S3 Files
+        - IAM identities and policies
+        - Accounts and regions
+        - Docs and coverage
+        - CI, charts and deployment
+        - Other or not sure
+    validations:
+      required: true
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How to reproduce
+      placeholder: |
+        1. ...
+        2. ...
+        3. ...
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Image tag or commit.
+    validations:
+      required: true
