@@ -27,9 +27,11 @@ describe('api errors', () => {
           }),
       })),
     )
-    await expect(api.browse('111111111111', 'us-east-1', 's3')).rejects.toThrow(
-      /emulator is not answering/,
-    )
+    await expect(api.browse('111111111111', 'us-east-1', 's3')).rejects.toMatchObject({
+      message: expect.stringMatching(/emulator is not answering/),
+      code: 'emulator_unreachable',
+      status: 503,
+    })
   })
 
   it('includes the request id from the response in the error message', async () => {

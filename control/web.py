@@ -12,6 +12,7 @@ import buckets
 import console
 import ecr_sizes
 import mail
+import roles
 import s3extra
 import shell
 import totp
@@ -899,26 +900,13 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
 
     def _traffic(self) -> None:
         """The gateway's record, newest first. A session sees its own account; the token sees all."""
-        params = parse_qs(urlsplit(self.path).query)
-
-        def number(name: str) -> int | None:
-            raw = (params.get(name) or [""])[0].strip()
-            if not raw:
-                return None
-            try:
-                return int(raw)
-            except ValueError:
-                return None
-
         info = self._caller()
-        entries, latest = TRAFFIC.page(
-            since=number("since"),
-            before=number("before"),
-            limit=number("limit") or 100,
-            service=(params.get("service") or [""])[0].strip(),
-            status=(params.get("status") or [""])[0].strip(),
-            account="" if self._platform(info) else info.get("account", ""),
-        )
+        account = "" if self._platform(info) else info.get("account", "")
+        filters = traffic.page_params(urlsplit(self.path).query)
+        # In the split deployment the record lives in the gateway process, so ask it.
+        if roles.active() == "web":
+            return self._gateway_traffic(account, filters)
+        entries, latest = TRAFFIC.page(account=account, **filters)
         self._json(
             200,
             {
@@ -928,6 +916,58 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                 "buffered": len(TRAFFIC),
             },
         )
+
+    def _gateway_traffic(self, account: str, filters: dict) -> None:
+        """The gateway's own record for the split console, authenticated with the shared control token."""
+        endpoint = gateway_endpoint()
+        token = control_token_value()
+        url = urlsplit(endpoint) if endpoint else None
+        if url is None or not url.hostname or not token:
+            return self._json(
+                503, {"error": "the console cannot reach the gateway's request record"}
+            )
+        query = {
+            key: value
+            for key, value in {
+                "since": filters.get("since"),
+                "before": filters.get("before"),
+                "limit": filters.get("limit"),
+                "service": filters.get("service") or "",
+                "status": filters.get("status") or "",
+                "account": account,
+            }.items()
+            if value is not None and value != ""
+        }
+        path = traffic.INTERNAL_PATH + ("?" + urlencode(query) if query else "")
+        headers = {
+            "Host": url_host(url),
+            "Authorization": f"Bearer {token}",
+        }
+        conn = connection(url, 10)
+        try:
+            conn.request("GET", path, headers=headers)
+            response = conn.getresponse()
+            status = response.status
+            payload = response.read()
+        except OSError:
+            return self._json(
+                503, {"error": "the gateway did not answer the request record"}
+            )
+        finally:
+            conn.close()
+        if status != 200:
+            return self._json(
+                502, {"error": "the gateway refused the request record"}
+            )
+        try:
+            answer = json.loads(payload.decode() or "{}")
+        except (UnicodeDecodeError, ValueError):
+            answer = None
+        if not isinstance(answer, dict) or not isinstance(answer.get("entries"), list):
+            return self._json(
+                502, {"error": "the gateway answered an unreadable request record"}
+            )
+        self._json(200, answer)
 
     def _signed_in_account(self, explicit: str = "") -> dict | None:
         """The session's account; the bearer token must name one, and a session may not."""
