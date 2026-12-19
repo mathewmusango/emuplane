@@ -169,6 +169,318 @@ def strip_empty_rhp_blocks(payload: bytes) -> bytes:
     return b'<?xml version="1.0" encoding="UTF-8"?>\n' + body
 
 
+# Public data-plane shapes the gateway lets through without a management-plane signature.
+EXECUTE_API_PATH = re.compile(r"^/_aws/execute-api/[^/]+(?:/|$)")
+LEGACY_EXECUTE_API_PATH = re.compile(r"^/restapis/[^/]+/[^/]+/_user_request_(?:/|$)")
+LAMBDA_URL_PATH = re.compile(r"^/_aws/lambda-url/[^/]+(?:/|$)")
+LAMBDA_WEB_PATH = re.compile(r"^/_aws/lambda-web/[^/]+(?:/|$)")
+APPSYNC_GRAPHQL_PATH = re.compile(r"^/v1/apis/[^/]+/graphql$")
+ALB_PATH = re.compile(r"^/_alb/[^/]+(?:/|$)")
+CLOUDFRONT_PATH = re.compile(r"^/_emuplane/cloudfront/([a-z0-9]+)(?:/(.*))?$")
+AOSS_PATH = re.compile(r"^/_emuplane/aoss/([a-z0-9]{3,40})/([a-z0-9-]+)(?:/(.*))?$")
+EXECUTE_API_HOST = re.compile(r"^[a-z0-9]+\.execute-api\.")
+LAMBDA_URL_HOST = re.compile(r"^[a-z0-9-]+\.lambda-url\.")
+APPSYNC_HOST = re.compile(r"^[a-z0-9]+\.appsync-api\.")
+CLOUDFRONT_HOST = re.compile(r"^[a-z0-9]+\.cloudfront\.")
+AOSS_HOST = re.compile(r"^[a-z0-9]{3,40}\.[a-z0-9-]+\.aoss\.")
+ALB_HOST = re.compile(r"^[a-z0-9-]+\.[a-z0-9-]+\.elb\.amazonaws\.com$")
+ALB_LOCAL_HOST = re.compile(r"^[a-z0-9-]+\.alb\.localhost$")
+REGION_LABEL = re.compile(r"^[a-z]{2}(?:-[a-z]+)+-\d+$")
+ECR_HOST = re.compile(
+    r"^(?P<account>\d{12})\.dkr\.ecr\.(?P<region>[a-z0-9-]+)\.amazonaws\.com(?::\d+)?$"
+)
+URL_SERVICES = frozenset(
+    {"sqs", "ecr", "apigateway", "lambda", "appsync", "aoss", "elasticloadbalancing"}
+)
+
+
+def _host_region(hostname: str, marker: str) -> str | None:
+    """The region label right after `marker` in a hostname, when it carries one."""
+    labels = hostname.split(".")
+    try:
+        following = labels[labels.index(marker) + 1]
+    except (ValueError, IndexError):
+        return None
+    return following if REGION_LABEL.match(following) else None
+
+
+def _with_query(path: str, query: str) -> str:
+    return path + (f"?{query}" if query else "")
+
+
+def public_data_plane(path: str, host: str) -> dict | None:
+    """The public data-plane target of a request, or None when it is a management call.
+
+    Path forms are the emulator's own compatibility routes; host shapes are the AWS-style
+    names a client uses when it resolves a returned service URL through the deployment.
+    CloudFront and OpenSearch Serverless have no emulator path form, so the gateway maps
+    their prefixes to the upstream Host the emulator reads.
+    """
+    split = urlsplit(path)
+    path_only = split.path or "/"
+    query = split.query
+    hostname = (host or "").split(":")[0].strip().lower()
+
+    match = CLOUDFRONT_PATH.match(path_only)
+    if match:
+        return {
+            "service": "cloudfront",
+            "region": None,
+            "path": _with_query("/" + (match.group(2) or ""), query),
+            "host": f"{match.group(1)}.cloudfront.net",
+        }
+    match = AOSS_PATH.match(path_only)
+    if match:
+        collection, region = match.group(1), match.group(2)
+        return {
+            "service": "aoss",
+            "region": region,
+            "path": _with_query("/" + (match.group(3) or ""), query),
+            "host": f"{collection}.{region}.aoss.emuplane",
+        }
+    if EXECUTE_API_PATH.match(path_only) or LEGACY_EXECUTE_API_PATH.match(path_only):
+        return {"service": "execute-api", "region": None, "path": path, "host": ""}
+    if LAMBDA_URL_PATH.match(path_only) or LAMBDA_WEB_PATH.match(path_only):
+        return {"service": "lambda", "region": None, "path": path, "host": ""}
+    if APPSYNC_GRAPHQL_PATH.match(path_only):
+        return {"service": "appsync", "region": None, "path": path, "host": ""}
+    if ALB_PATH.match(path_only):
+        return {
+            "service": "elasticloadbalancing",
+            "region": None,
+            "path": path,
+            "host": "",
+        }
+    if not hostname:
+        return None
+    if EXECUTE_API_HOST.match(hostname):
+        return {
+            "service": "execute-api",
+            "region": _host_region(hostname, "execute-api"),
+            "path": path,
+            "host": "",
+        }
+    if LAMBDA_URL_HOST.match(hostname):
+        return {
+            "service": "lambda",
+            "region": _host_region(hostname, "lambda-url"),
+            "path": path,
+            "host": "",
+        }
+    if APPSYNC_HOST.match(hostname):
+        return {
+            "service": "appsync",
+            "region": _host_region(hostname, "appsync-api"),
+            "path": path,
+            "host": "",
+        }
+    if CLOUDFRONT_HOST.match(hostname):
+        return {"service": "cloudfront", "region": None, "path": path, "host": ""}
+    if AOSS_HOST.match(hostname):
+        return {
+            "service": "aoss",
+            "region": hostname.split(".")[1],
+            "path": path,
+            "host": "",
+        }
+    if ALB_HOST.match(hostname):
+        return {
+            "service": "elasticloadbalancing",
+            "region": hostname.split(".")[1],
+            "path": path,
+            "host": "",
+        }
+    if ALB_LOCAL_HOST.match(hostname):
+        return {
+            "service": "elasticloadbalancing",
+            "region": None,
+            "path": path,
+            "host": "",
+        }
+    return None
+
+
+def _json_payload(payload: bytes):
+    if payload.lstrip()[:1] not in (b"{", b"["):
+        return None
+    try:
+        return json.loads(payload.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError):
+        return None
+
+
+def _walk_json(node, change) -> None:
+    if isinstance(node, dict):
+        for key, value in list(node.items()):
+            node[key] = change(key, value)
+            _walk_json(node[key], change)
+    elif isinstance(node, list):
+        for index, value in enumerate(node):
+            node[index] = change("", value)
+            _walk_json(node[index], change)
+
+
+def _rewrite_json(payload: bytes, change, walk) -> bytes:
+    document = _json_payload(payload)
+    if document is None:
+        return payload
+    if walk is None:
+        _walk_json(document, change)
+    else:
+        walk(document, change)
+    return json.dumps(document, separators=(",", ":")).encode()
+
+
+def _gateway_parts(base: str) -> tuple[str, str]:
+    parts = urlsplit(base)
+    return parts.netloc, f"{parts.scheme}://{parts.netloc}"
+
+
+def _rewrite_sqs(payload: bytes, base: str) -> bytes:
+    def url(value: str) -> str:
+        return base + urlsplit(value).path if isinstance(value, str) and value else value
+
+    document = _json_payload(payload)
+    if document is not None:
+        def change(key, value):
+            if key in ("QueueUrl", "QueueUrls"):
+                if isinstance(value, list):
+                    return [url(item) for item in value]
+                return url(value)
+            return value
+
+        return _rewrite_json(payload, change, None)
+
+    def tag(match):
+        value = match.group(1).decode("utf-8", "replace")
+        return b"<QueueUrl>" + url(value).encode() + b"</QueueUrl>"
+
+    return re.sub(rb"<QueueUrl>([^<]+)</QueueUrl>", tag, payload)
+
+
+def _rewrite_ecr(payload: bytes, base: str) -> bytes:
+    host, origin = _gateway_parts(base)
+
+    def change(key, value):
+        if key not in ("repositoryUri", "proxyEndpoint", "downloadUrl") or not isinstance(value, str):
+            return value
+        parts = urlsplit(value if "://" in value else "//" + value)
+        match = ECR_HOST.match(parts.netloc)
+        if not match:
+            return value
+        account, region = match.group("account"), match.group("region")
+        path = parts.path.lstrip("/")
+        if key == "proxyEndpoint":
+            return base
+        if key == "downloadUrl":
+            tail = path[3:] if path.startswith("v2/") else path
+            return f"{origin}/v2/{account}/{region}/{tail}"
+        return f"{host}/{account}/{region}/{path}" if path else f"{host}/{account}/{region}"
+
+    return _rewrite_json(payload, change, None)
+
+
+def _rewrite_apigateway(payload: bytes, base: str) -> bytes:
+    def change(key, value):
+        if key != "apiEndpoint" or not isinstance(value, str):
+            return value
+        parts = urlsplit(value)
+        if not EXECUTE_API_HOST.match(parts.netloc):
+            return value
+        api_id = parts.netloc.split(".", 1)[0]
+        return f"{base}/_aws/execute-api/{api_id}"
+
+    return _rewrite_json(payload, change, None)
+
+
+def _rewrite_lambda(payload: bytes, base: str) -> bytes:
+    def change(key, value):
+        if key != "FunctionUrl" or not isinstance(value, str):
+            return value
+        parts = urlsplit(value)
+        if not LAMBDA_URL_HOST.match(parts.netloc):
+            return value
+        url_id = parts.netloc.split(".", 1)[0]
+        return f"{base}/_aws/lambda-url/{url_id}/"
+
+    return _rewrite_json(payload, change, None)
+
+
+def _rewrite_appsync(payload: bytes, base: str) -> bytes:
+    def walk(node, change):
+        if isinstance(node, dict):
+            uris = node.get("uris")
+            if isinstance(uris, dict):
+                uris["GRAPHQL"] = change("GRAPHQL", uris.get("GRAPHQL", ""))
+            for value in node.values():
+                walk(value, change)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value, change)
+
+    def change(_key, value):
+        if not isinstance(value, str):
+            return value
+        parts = urlsplit(value)
+        if not APPSYNC_HOST.match(parts.netloc):
+            return value
+        api_id = parts.netloc.split(".", 1)[0]
+        return f"{base}/v1/apis/{api_id}/graphql"
+
+    return _rewrite_json(payload, change, walk)
+
+
+def _rewrite_aoss(payload: bytes, base: str) -> bytes:
+    def change(key, value):
+        if key not in ("collectionEndpoint", "dashboardEndpoint") or not isinstance(value, str):
+            return value
+        parts = urlsplit(value)
+        match = AOSS_HOST.match(parts.netloc)
+        if not match:
+            return value
+        collection, region = match.group(0).split(".")[:2]
+        suffix = "/_dashboards" if key == "dashboardEndpoint" else ""
+        return f"{base}/_emuplane/aoss/{collection}/{region}{suffix}"
+
+    return _rewrite_json(payload, change, None)
+
+
+def _rewrite_alb(payload: bytes, base: str) -> bytes:
+    if b"<DNSName>" not in payload:
+        return payload
+    host, _origin = _gateway_parts(base)
+
+    def replace(match):
+        window = payload[max(0, match.start() - 4096) : match.start()]
+        names = re.findall(rb"<LoadBalancerName>([^<]+)</LoadBalancerName>", window)
+        if not names:
+            return match.group(0)
+        name = names[-1].decode("utf-8", "replace")
+        value = f"{host}/_alb/{name}".replace("&", "&amp;").replace("<", "&lt;")
+        return b"<DNSName>" + value.encode("utf-8") + b"</DNSName>"
+
+    return re.sub(rb"<DNSName>[^<]*</DNSName>", replace, payload)
+
+
+def rewrite_public_urls(service: str, payload: bytes, base: str) -> bytes:
+    """Emuplane's gateway address in place of the emulator's endpoint inside a response."""
+    if not payload or not base or service not in URL_SERVICES:
+        return payload
+    rewriters = {
+        "sqs": _rewrite_sqs,
+        "ecr": _rewrite_ecr,
+        "apigateway": _rewrite_apigateway,
+        "lambda": _rewrite_lambda,
+        "appsync": _rewrite_appsync,
+        "aoss": _rewrite_aoss,
+        "elasticloadbalancing": _rewrite_alb,
+    }
+    try:
+        return rewriters[service](payload, base)
+    except Exception:  # a response the gateway cannot read still reaches the client unchanged
+        return payload
+
+
 def _reload_accounts_once() -> None:
     """Re-read the store, rate-limited, so a freshly minted control key becomes known."""
     global _LAST_REFRESH
@@ -305,12 +617,31 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
         headers["x-amzn-requestid"] = self._amzn_request_id
         return headers
 
-    def _forward(self, node: dict, region: str, body: bytes, service: str = "", account: str = "") -> None:
+    def _public_base(self) -> str:
+        """The gateway address a response URL should name: the configured one, else this request's Host."""
+        base = (GATEWAY_URL or "").strip().rstrip("/")
+        if base:
+            return base
+        host = (self.headers.get("Host") or "").strip()
+        return f"http://{host}" if host else ""
+
+    def _forward(
+        self,
+        node: dict,
+        region: str,
+        body: bytes,
+        service: str = "",
+        account: str = "",
+        path: str | None = None,
+        upstream_host: str = "",
+    ) -> None:
         headers = self._proxy_headers(region)
+        if upstream_host:
+            headers = {key: value for key, value in headers.items() if key.lower() != "host"}
+            headers["Host"] = upstream_host
+        target = path if path is not None else self.path
         try:
-            status, headers, payload = proxy(
-                node, self.command, self.path, headers, body
-            )
+            status, headers, payload = proxy(node, self.command, target, headers, body)
         except OSError as exc:
             self._error(
                 503,
@@ -328,6 +659,8 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
                 OWNERS.record(account, region, service, name, user or "token")
         if 200 <= status < 300 and getattr(self, "_traffic_service", "") == "cloudfront":
             payload = strip_empty_rhp_blocks(payload)
+        if 200 <= status < 300:
+            payload = rewrite_public_urls(service or self._traffic_service, payload, self._public_base())
         self._send(status, headers, payload)
 
     def _remember_session(self, status: int, payload: bytes) -> None:
@@ -773,10 +1106,15 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
             self._dispatch_registry(body)
             return
         self._sts_action = _sts_action(self.command, self.headers, self.path, body)
+        public = public_data_plane(internal, self.headers.get("Host", ""))
         if gateway_auth_enabled():
+            anonymous = not self._credential()
             ok, code, message, record = self._verify(body)
             if not ok:
-                if code != "AccessDenied" or self._sts_action not in PUBLIC_STS_ACTIONS:
+                allowed_public = public is not None and anonymous and code == "AccessDenied"
+                if not allowed_public and (
+                    code != "AccessDenied" or self._sts_action not in PUBLIC_STS_ACTIONS
+                ):
                     self._error(403, code, message)
                     return
             else:
@@ -792,6 +1130,10 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
         region, service = detect_region_service(self.headers, urlsplit(self.path).query)
         if self._sts_action in PUBLIC_STS_ACTIONS:
             service = "sts"
+        if public:
+            service = public["service"]
+            if public.get("region"):
+                region = public["region"]
         account = request_account(self.headers, urlsplit(self.path).query)
         if self._verified_account:
             account = self._verified_account
@@ -816,6 +1158,21 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
                     flush=True,
                 )
 
+        if public:
+            node = primary_node() if service in GLOBAL_SERVICES else node_by_region(region)
+            if node is None:
+                self._error(503, "ServiceUnavailable", "no emulator is configured")
+                return
+            self._forward(
+                node,
+                region,
+                body,
+                service,
+                account,
+                path=public["path"],
+                upstream_host=public.get("host", ""),
+            )
+            return
         if service in GLOBAL_SERVICES:
             node = primary_node()
             if node is None:

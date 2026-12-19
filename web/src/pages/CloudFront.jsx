@@ -24,6 +24,7 @@ import { consoleUrl } from '../consoleUrl'
 import ConsoleTable from '../components/ConsoleTable'
 import { Shell } from '../components/Shell'
 import { useSession } from '../context'
+import { cloudFrontViewerUrl } from '../gatewayUrls'
 import {
   parseDistribution,
   parseDistributionConfig,
@@ -827,7 +828,7 @@ function TagsTab({ resourceArn }) {
 export function CloudFrontDistribution() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { account, region } = useSession()
+  const { account, region, meta } = useSession()
   const [tab, setTab] = useState('general')
   const [flash, addFlash] = useFlash()
   const { summary, config, loading, error, reload } = useDistribution(account, region, id)
@@ -936,6 +937,11 @@ export function CloudFrontDistribution() {
                 <ColumnLayout columns={4} variant="text-grid">
                   <KeyValue label="Distribution domain name">
                     <span className="mono">{summary.DomainName}</span>
+                  </KeyValue>
+                  <KeyValue label="Viewer URL">
+                    <span className="mono">
+                      {cloudFrontViewerUrl(meta, summary.DomainName) || '\u2014'}
+                    </span>
                   </KeyValue>
                   <KeyValue label="Status">
                     <EnabledStatus enabled={summary.Enabled} />

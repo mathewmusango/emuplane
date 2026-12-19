@@ -24,6 +24,7 @@ import ConsoleTable from '../components/ConsoleTable'
 import { ResourceSelect, useBrowseRows } from '../components/ResourcePicker'
 import { Shell } from '../components/Shell'
 import { useSession } from '../context'
+import { executeApiUrl } from '../gatewayUrls'
 
 // A refusal from the emulator is a result on these pages: read `ok` rather than catching the status.
 const run = (payload) => api.exec(payload, { keepErrors: true })
@@ -69,15 +70,12 @@ function arnFor(kind, region, id) {
     : `arn:aws:apigateway:${region}::/restapis/${id}`
 }
 
-function stageUrl(api, kind, stageName, region) {
+function stageUrl(meta, apiId, stageName) {
   if (!stageName) return ''
-  if (kind === 'v2') {
-    const base = api?.apiEndpoint || ''
-    if (!base) return ''
-    return stageName === '$default' ? base : `${base.replace(/\/$/, '')}/${stageName}`
-  }
-  return `https://${api?.id}.execute-api.${region}.amazonaws.com/${stageName}`
+  return executeApiUrl(meta, apiId, stageName)
 }
+
+// A v2 stage's address is the gateway's path form; v1 has no endpoint field, so it is the same path.
 
 function useFlash() {
   const [flash, setFlash] = useState([])
@@ -468,7 +466,7 @@ export function APIGatewayApis() {
 export function APIGatewayApi() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { account, region } = useSession()
+  const { account, region, meta } = useSession()
   const [flash, addFlash] = useFlash()
   const [kind, setKind] = useState('')
   const [api, setApi] = useState(null)
@@ -603,9 +601,10 @@ export function APIGatewayApi() {
 
   const apiArn = arnFor(kind, region, id)
   const endpoint =
-    kind === 'v2'
+    executeApiUrl(meta, id) ||
+    (kind === 'v2'
       ? api?.apiEndpoint || '\u2014'
-      : `https://${id}.execute-api.${region}.amazonaws.com`
+      : `https://${id}.execute-api.${region}.amazonaws.com`)
 
   const tabs =
     kind === 'v2'
@@ -654,7 +653,6 @@ export function APIGatewayApi() {
                 account={account}
                 region={region}
                 apiId={id}
-                api={api}
                 flash={addFlash}
               />
             ),
@@ -711,7 +709,6 @@ export function APIGatewayApi() {
                 account={account}
                 region={region}
                 apiId={id}
-                api={api}
                 flash={addFlash}
               />
             ),
@@ -1938,7 +1935,8 @@ function V2CorsTab({ account, region, apiId, api, flash, onChanged }) {
   )
 }
 
-function V2StagesTab({ account, region, apiId, api, flash }) {
+function V2StagesTab({ account, region, apiId, flash }) {
+  const { meta } = useSession()
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -2074,7 +2072,7 @@ function V2StagesTab({ account, region, apiId, api, flash }) {
             id: 'url',
             header: 'Invoke URL',
             cell: (item) => {
-              const url = stageUrl(api, 'v2', item.stageName, region)
+              const url = stageUrl(meta, apiId, item.stageName)
               return (
                 <SpaceBetween direction="horizontal" size="xs">
                   <span className="mono">{url || '\u2014'}</span>
@@ -3557,7 +3555,8 @@ function V1ResourcesTab({ account, region, apiId, flash }) {
   )
 }
 
-function V1StagesTab({ account, region, apiId, api, flash }) {
+function V1StagesTab({ account, region, apiId, flash }) {
+  const { meta } = useSession()
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -3691,7 +3690,7 @@ function V1StagesTab({ account, region, apiId, api, flash }) {
             id: 'url',
             header: 'Invoke URL',
             cell: (item) => {
-              const url = stageUrl(api, 'v1', item.stageName, region)
+              const url = stageUrl(meta, apiId, item.stageName)
               return (
                 <SpaceBetween direction="horizontal" size="xs">
                   <span className="mono">{url || '\u2014'}</span>

@@ -43,6 +43,7 @@ import {
 import { Shell } from '../components/Shell'
 import TableScroll from '../components/TableScroll'
 import { useSession } from '../context'
+import { lambdaFunctionUrl } from '../gatewayUrls'
 import { policyStatements } from '../policy'
 import {
   RUNTIMES,
@@ -1705,6 +1706,7 @@ function ConfigurationTab({
   onDeleteResourcePolicy,
   onRemovePermission,
 }) {
+  const { meta } = useSession()
   const statements = policyStatements(policy?.Policy)
   const envVariables = Object.entries(config.Environment?.Variables || {})
   const tagRows = Object.entries(tags || {}).map(([key, value]) => ({ key, value }))
@@ -1940,7 +1942,7 @@ function ConfigurationTab({
             <ColumnLayout columns={3} variant="text-grid">
               <Box>
                 <Box variant="awsui-key-label">Function URL</Box>
-                <span className="mono">{url.FunctionUrl}</span>
+                <span className="mono">{lambdaFunctionUrl(meta, url.FunctionUrl)}</span>
               </Box>
               <Box>
                 <Box variant="awsui-key-label">Auth type</Box>
@@ -1963,7 +1965,7 @@ function ConfigurationTab({
               items={urlConfigs}
               trackBy={(item) => item.FunctionUrl || item.FunctionArn}
               columnDefinitions={[
-                { id: 'url', header: 'Function URL', cell: (item) => <span className="mono">{item.FunctionUrl}</span> },
+                { id: 'url', header: 'Function URL', cell: (item) => <span className="mono">{lambdaFunctionUrl(meta, item.FunctionUrl)}</span> },
                 { id: 'auth', header: 'Auth type', cell: (item) => item.AuthType, width: 120 },
                 { id: 'mode', header: 'Invoke mode', cell: (item) => item.InvokeMode || 'BUFFERED', width: 140 },
                 { id: 'created', header: 'Created', cell: (item) => stamp(item.CreationTime) },
