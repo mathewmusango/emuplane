@@ -18,12 +18,59 @@ jobs:
   drift:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
       - name: The entry still says what the repository claims
         run: python3 scripts/checks/badge.py --check
+      - name: Record the justifications lagging the newest release
+        id: stale
+        run: |
+          set -euo pipefail
+          python3 scripts/checks/badge.py --stale > stale.txt
+          if [ -s stale.txt ]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Open, refresh or close the lagging-entry issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FOUND: ${{ steps.stale.outputs.found }}
+        run: |
+          set -euo pipefail
+          title="The badge entry lags the claims"
+          existing=$(gh issue list --state open --limit 100 --json number,title \
+            --jq '.[] | select(.title == "The badge entry lags the claims") | .number' | head -1)
+          if [ "$FOUND" != "true" ]; then
+            if [ -n "$existing" ]; then
+              gh issue close "$existing" --reason completed \
+                --comment "The saved entry now names the newest release."
+            fi
+            exit 0
+          fi
+          {
+            echo "The saved entry at bestpractices.dev still names an older release in these justifications:"
+            echo
+            while IFS= read -r key; do
+              echo "- \`$key\`"
+            done < stale.txt
+            echo
+            echo "Re-save the entry with the prefilled URL below, or run \`python3 scripts/checks/badge.py --urls\` (or \`--push\` with a \`BADGE_SESSION\` cookie)."
+            echo
+            echo "[Open the passing section with these claims prefilled]($(python3 scripts/checks/badge.py --urls))"
+            echo
+            echo "This issue is refreshed by the weekly drift check and closes itself on the next run that finds the entry clean."
+          } > body.md
+          if [ -n "$existing" ]; then
+            gh issue edit "$existing" --body-file body.md
+          else
+            gh issue create --title "$title" --label internal --assignee mathewmusango --body-file body.md
+          fi
 
   claims:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'

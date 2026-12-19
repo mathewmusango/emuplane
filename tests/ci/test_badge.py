@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import ssl
 import sys
 from pathlib import Path
@@ -73,6 +74,29 @@ def test_an_entry_naming_an_older_release_is_reported():
     newest = f"v{badge.newest_release()}"
     entry = {"x_justification": "shipped in v0.0.1", "y_justification": f"shipped in {newest}"}
     assert badge.entry_stale(entry, newest) == ["x_justification"]
+
+
+def test_stale_entry_keys_lists_what_lags_the_newest_release(monkeypatch):
+    newest = f"v{badge.newest_release()}"
+    entry = {
+        "x_justification": "shipped in v0.0.1",
+        "y_justification": f"shipped in {newest}",
+    }
+    monkeypatch.setattr(badge, "fetch", lambda _path: json.dumps(entry))
+    assert badge.stale_entry_keys() == ["x_justification"]
+
+
+def test_the_drift_job_keeps_one_lagging_entry_issue():
+    workflow = (
+        ROOT / ".github" / "workflows" / "badge.yml"
+    ).read_text(encoding="utf-8")
+    assert "scripts/checks/badge.py --stale" in workflow
+    assert "issues: write" in workflow
+    assert 'title="The badge entry lags the claims"' in workflow
+    assert "gh issue edit" in workflow
+    assert "gh issue create" in workflow
+    assert "gh issue close" in workflow
+    assert "--label internal --assignee mathewmusango" in workflow
 
 
 def test_the_write_uses_the_sites_own_form_fields():

@@ -66,6 +66,12 @@ def entry_stale(entry: dict, newest: str) -> list[str]:
         if found and newest not in found:
             stale.append(key)
     return stale
+def stale_entry_keys() -> list[str]:
+    """Saved justifications that name a release but not the newest one."""
+    entry = json.loads(fetch(f"/projects/{PROJECT}.json"))
+    return entry_stale(entry, f"v{newest_release()}")
+
+
 def bump_versions(claims: dict) -> tuple[dict, str]:
     """The newest release in place of the highest one the claims name, ranges intact."""
     newest = f"v{newest_release()}"
@@ -202,6 +208,7 @@ def main() -> int:
     verbs.add_argument("--write", action="store_true", help="rewrite .bestpractices.json in its canonical form")
     verbs.add_argument("--urls", action="store_true", help="print the prefilled automation URL")
     verbs.add_argument("--check", action="store_true", help="compare the claims with the saved entry")
+    verbs.add_argument("--stale", action="store_true", help="list the saved justifications that lag the newest release")
     verbs.add_argument("--check-file", action="store_true", help="fail when the file is not what --write produces")
     verbs.add_argument("--push", action="store_true", help="write the claims to the entry with a session cookie")
     verbs.add_argument("--bump-versions", action="store_true", help="name the newest release instead of the highest one named")
@@ -223,6 +230,10 @@ def main() -> int:
         claims = load_claims()
         CLAIMS.write_text(json.dumps(claims, indent=2) + "\n", encoding="utf-8")
         print(f"wrote {len(claims)} claims into {CLAIMS.name}")
+        return 0
+    if args.stale:
+        for key in stale_entry_keys():
+            print(key)
         return 0
     if args.check_file:
         stored = json.loads(CLAIMS.read_text(encoding="utf-8"))
