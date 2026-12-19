@@ -50,20 +50,6 @@ module.exports = {
       ],
     },
     {
-      type: 'category',
-      label: 'Guides',
-      collapsed: false,
-      items: [
-        {type: 'doc', id: 'guides/index', label: 'Overview'},
-        'guides/s3',
-        'guides/iam',
-        'guides/registry',
-        'guides/route53',
-        'guides/terraform',
-        'guides/troubleshooting',
-      ],
-    },
-    {
       // The operator side: how the thing is run, released and versioned.
       type: 'category',
       label: 'Operations',
@@ -75,6 +61,19 @@ module.exports = {
         'operations/image-and-versions',
       ],
     },
+  ],
+
+  // Task-shaped pages: one service worked end to end, and the first checks
+  // when an endpoint answers something unexpected. A tab of its own, so the
+  // docs sidebar stays the tutorial and this list can grow by a guide at a time.
+  guides: [
+    'guides/index',
+    'guides/s3',
+    'guides/iam',
+    'guides/registry',
+    'guides/route53',
+    'guides/terraform',
+    'guides/troubleshooting',
   ],
 
   // What the console can do, operation by operation, and what it cannot. The
