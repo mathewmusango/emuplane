@@ -14,7 +14,11 @@ concurrency:
 jobs:
   review:
     name: review
-    if: github.event.issue.pull_request && startsWith(github.event.comment.body, '/review') && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)
+    if: >-
+      github.event.issue.pull_request &&
+      github.event.issue.state == 'open' &&
+      (github.event.comment.body == '/review' || startsWith(github.event.comment.body, '/review ')) &&
+      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -22,7 +26,22 @@ jobs:
       issues: write
       pull-requests: write
     steps:
+      - name: Release pull requests only
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.issue.number }}
+        run: |
+          branch=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .head.ref)
+          case "$branch" in
+            release/*) echo "run=true" >> "$GITHUB_OUTPUT" ;;
+            *)
+              echo "::notice::/review runs only on release/* pull requests (this is $branch)"
+              echo "run=false" >> "$GITHUB_OUTPUT"
+              ;;
+          esac
       - name: pr-agent
+        if: steps.release.outputs.run == 'true'
         uses: the-pr-agent/pr-agent@e34269a5faca6de7c5ef29b0a8eee417ee3019d0 # v0.51.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
