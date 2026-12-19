@@ -1162,7 +1162,7 @@ export function ECRRepositories() {
     if (!created) return
     addFlash('success', `Repository ${created} created.`)
     navigate(`/ecr/home?region=${region}`, { replace: true, state: null })
-  }, [location.state, navigate, addFlash])
+  }, [location.state, navigate, addFlash, region])
 
   const remove = async () => {
     if (!deleting) return
