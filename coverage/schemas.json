@@ -1,0 +1,36 @@
+{
+  "service": "EventBridge Schemas",
+  "title": "EventBridge Schemas coverage",
+  "page": "site/docs/reference/schemas-coverage.md",
+  "ledger": "EventBridgeSchemas.md",
+  "group": "Extended",
+  "console_service": "",
+  "intro": [
+    "Every EventBridge Schemas operation the emulator advertises, and what Emuplane does",
+    "with it. The API is REST-JSON routed on method + path under `/v1/registries...`",
+    "and `/tags/...`, signed with the `schemas` credential scope; there is no console",
+    "action. Registries, schemas, versions and tags are metadata records, so the tests",
+    "need no backend. `JSONSchemaDraft4` and `OpenApi3` content is validated on create",
+    "and update, every content change adds a version, `DescribeSchema` serves any named",
+    "version, and the read-only `aws.events` registry is listed under `Scope=AWS`.",
+    "Stable names carry the read, update and list rows; delete actions make their own",
+    "registry or schema. Invalid schema content is asserted to return a 400 error."
+  ],
+  "covered": {
+    "CreateRegistry": "tests/control/test_schemas_operations.py",
+    "CreateSchema": "tests/control/test_schemas_operations.py",
+    "DeleteRegistry": "tests/control/test_schemas_operations.py",
+    "DeleteSchema": "tests/control/test_schemas_operations.py",
+    "DeleteSchemaVersion": "tests/control/test_schemas_operations.py",
+    "DescribeRegistry": "tests/control/test_schemas_operations.py",
+    "DescribeSchema": "tests/control/test_schemas_operations.py",
+    "ListRegistries": "tests/control/test_schemas_operations.py",
+    "ListSchemaVersions": "tests/control/test_schemas_operations.py",
+    "ListSchemas": "tests/control/test_schemas_operations.py",
+    "ListTagsForResource": "tests/control/test_schemas_operations.py",
+    "TagResource": "tests/control/test_schemas_operations.py",
+    "UntagResource": "tests/control/test_schemas_operations.py",
+    "UpdateRegistry": "tests/control/test_schemas_operations.py",
+    "UpdateSchema": "tests/control/test_schemas_operations.py"
+  }
+}

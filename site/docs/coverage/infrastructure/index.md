@@ -10,7 +10,9 @@ registries and the control planes that manage them.
 | Service | GUI | CLI | Operations | Tested | Blocked | Page |
 | --- | --- | --- | ---: | ---: | ---: | --- |
 | Account | 🟢 Complete | 🟢 Complete | 4 | 4 | 0 | [account-coverage](../../reference/account-coverage.md) |
+| Amplify Gen 3 | 🔴 Not started | 🔴 Not started | 83 | 83 | 0 | [amplifygen3-coverage](../../reference/amplifygen3-coverage.md) |
 | AppConfig | 🔴 Not started | 🔴 Not started | 33 | 33 | 0 | [appconfig-coverage](../../reference/appconfig-coverage.md) |
+| Application Auto Scaling | 🔴 Not started | 🔴 Not started | 6 | 6 | 0 | [application-autoscaling-coverage](../../reference/application-autoscaling-coverage.md) |
 | Athena | 🔴 Not started | 🔴 Not started | 32 | 32 | 0 | [athena-coverage](../../reference/athena-coverage.md) |
 | Aurora DSQL | 🔴 Not started | 🔴 Not started | 16 | 16 | 0 | [dsql-coverage](../../reference/dsql-coverage.md) |
 | AutoScaling | 🔴 Not started | 🔴 Not started | 23 | 23 | 0 | [autoscaling-coverage](../../reference/autoscaling-coverage.md) |
@@ -22,14 +24,14 @@ registries and the control planes that manage them.
 | EBS | 🔴 Not started | 🟢 Complete | 17 | 17 | 0 | [ebs-coverage](../../reference/ebs-coverage.md) |
 | EC2 | 🔴 Not started | 🟢 Complete | 180 | 178 | 2 | [ec2-coverage](../../reference/ec2-coverage.md) |
 | ECR | 🟢 Complete | 🟢 Complete | 26 | 26 | 0 | [ecr-coverage](../../reference/ecr-coverage.md) |
-| ECS | 🔴 Not started | 🔴 Not started | 47 | 47 | 0 | [ecs-coverage](../../reference/ecs-coverage.md) |
+| ECS | 🔴 Not started | 🔴 Not started | 62 | 62 | 0 | [ecs-coverage](../../reference/ecs-coverage.md) |
 | EFS | 🔴 Not started | 🔴 Not started | 28 | 28 | 0 | [efs-coverage](../../reference/efs-coverage.md) |
 | EKS | 🔴 Not started | 🔴 Not started | 34 | 34 | 0 | [eks-coverage](../../reference/eks-coverage.md) |
 | ElastiCache | 🟢 Complete | 🟢 Complete | 41 | 41 | 0 | [elasticache-coverage](../../reference/elasticache-coverage.md) |
 | EMR | 🔴 Not started | 🔴 Not started | 22 | 22 | 0 | [emr-coverage](../../reference/emr-coverage.md) |
 | EventBridge Scheduler | 🔴 Not started | 🔴 Not started | 12 | 12 | 0 | [eventbridge-scheduler-coverage](../../reference/eventbridge-scheduler-coverage.md) |
 | Firehose | 🔴 Not started | 🔴 Not started | 12 | 12 | 0 | [firehose-coverage](../../reference/firehose-coverage.md) |
-| Glue | 🔴 Not started | 🔴 Not started | 83 | 83 | 0 | [glue-coverage](../../reference/glue-coverage.md) |
+| Glue | 🔴 Not started | 🔴 Not started | 88 | 88 | 0 | [glue-coverage](../../reference/glue-coverage.md) |
 | IoT Core | 🔴 Not started | 🔴 Not started | 75 | 75 | 0 | [iot-coverage](../../reference/iot-coverage.md) |
 | IoT Jobs | 🔴 Not started | 🔴 Not started | 20 | 20 | 0 | [iot-jobs-coverage](../../reference/iot-jobs-coverage.md) |
 | IoT Wireless | 🔴 Not started | 🔴 Not started | 1 | 1 | 0 | [iot-wireless-coverage](../../reference/iot-wireless-coverage.md) |
@@ -43,5 +45,6 @@ registries and the control planes that manage them.
 | S3 Tables | 🟢 Complete | 🟢 Complete | 39 | 39 | 0 | [s3tables-coverage](../../reference/s3tables-coverage.md) |
 | Signer | 🔴 Not started | 🟢 Complete | 9 | 9 | 0 | [signer-coverage](../../reference/signer-coverage.md) |
 | Transfer Family | 🔴 Not started | 🔴 Not started | 12 | 12 | 0 | [transfer-coverage](../../reference/transfer-coverage.md) |
+| VPC Lattice | 🔴 Not started | 🔴 Not started | 52 | 52 | 0 | [vpc-lattice-coverage](../../reference/vpc-lattice-coverage.md) |
 
 <!-- coverage-index:end -->

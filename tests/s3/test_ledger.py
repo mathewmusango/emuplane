@@ -114,5 +114,17 @@ def test_the_only_non_console_operation_is_the_runtime_callback():
     named = [op for op, _action, shown, _test in rows() if shown.startswith(NOT_CONSOLE)]
     assert named == ["WriteGetObjectResponse"]
 
+    pending = sorted(
+        op for op, _action, shown, _test in rows() if shown.startswith("not covered yet")
+    )
+    assert pending == sorted(
+        [
+            "PutBucketIntelligentTieringConfiguration",
+            "GetBucketIntelligentTieringConfiguration",
+            "DeleteBucketIntelligentTieringConfiguration",
+            "ListBucketIntelligentTieringConfigurations",
+        ]
+    )
+
     gaps = [op for op, _action, shown, _test in rows() if shown == DASH]
     assert gaps == [], f"operations reachable only over the wire: {gaps}"

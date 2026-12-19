@@ -151,6 +151,12 @@ def s3_endpoint(emulator):
         "glue": "glue",
         "cognito-idp": "cognito",
         "cognito-identity": "cognito",
+        "lambda-web": "lambda_svc",
+        "schemas": "schemas",
+        "amplifygen3": "amplifygen3",
+        "vpc-lattice": "vpc_lattice",
+        "sagemaker": "sagemaker",
+        "application-autoscaling": "application_autoscaling",
     }
     for name, module in service_modules.items():
         try:
@@ -318,6 +324,19 @@ def s3_endpoint(emulator):
 
             set_request_account_id(scope["key"])
             set_request_region(scope["region"])
+            # Athena answers a REST-JSON path with the JSON handler it names, as the app's router does.
+            if module is handlers.get("athena") and not headers.get("x-amz-target"):
+                rest = module.rest_json_request(method, split.path, query, body)
+                if rest is not None:
+                    headers = {**headers, "x-amz-target": rest[0]}
+                    body = rest[1]
+                elif split.path != "/":
+                    status, out_headers, out_body = 404, {}, b"<UnknownOperationException/>\n"
+                    self.send_response(status)
+                    self.send_header("Content-Length", str(len(out_body)))
+                    self.end_headers()
+                    self.wfile.write(out_body)
+                    return
             if registry:
                 status, out_headers, out_body = asyncio.run(
                     module.handle_registry_request(

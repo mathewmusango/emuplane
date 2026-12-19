@@ -1,0 +1,41 @@
+{
+  "service": "Lambda Web Functions",
+  "title": "Lambda Web Functions coverage",
+  "page": "site/docs/reference/lambda-web-coverage.md",
+  "ledger": "LambdaWeb.md",
+  "group": "Core",
+  "console_service": "",
+  "intro": [
+    "Every Lambda Web Functions operation the emulator advertises, and what Emuplane does",
+    "with it. The control plane is REST-JSON under `/2025-03-07/`, signed with the",
+    "`lambda-web` credential scope and routed by the emulator's Lambda service to its",
+    "lambda-web module. There is no console action.",
+    "The tests cover the management API only: no revision's HTTP server is started and",
+    "the endpoint domains are not called. A revision references a zip object in S3 and",
+    "an IAM role that trusts `lambda.amazonaws.com`, so the suite creates a bucket, an",
+    "object and a role of its own; delete actions create their own function, endpoint or",
+    "revision."
+  ],
+  "covered": {
+    "CreateWebFunction": "tests/control/test_lambda_web_operations.py",
+    "CreateWebFunctionEndpoint": "tests/control/test_lambda_web_operations.py",
+    "CreateWebFunctionRevision": "tests/control/test_lambda_web_operations.py",
+    "DeleteResourcePolicy": "tests/control/test_lambda_web_operations.py",
+    "DeleteWebFunction": "tests/control/test_lambda_web_operations.py",
+    "DeleteWebFunctionEndpoint": "tests/control/test_lambda_web_operations.py",
+    "DeleteWebFunctionRevision": "tests/control/test_lambda_web_operations.py",
+    "GetResourcePolicy": "tests/control/test_lambda_web_operations.py",
+    "GetWebAccountSettings": "tests/control/test_lambda_web_operations.py",
+    "GetWebFunction": "tests/control/test_lambda_web_operations.py",
+    "GetWebFunctionEndpoint": "tests/control/test_lambda_web_operations.py",
+    "GetWebFunctionRevision": "tests/control/test_lambda_web_operations.py",
+    "ListTags": "tests/control/test_lambda_web_operations.py",
+    "ListWebFunctionEndpoints": "tests/control/test_lambda_web_operations.py",
+    "ListWebFunctionRevisions": "tests/control/test_lambda_web_operations.py",
+    "ListWebFunctions": "tests/control/test_lambda_web_operations.py",
+    "PutResourcePolicy": "tests/control/test_lambda_web_operations.py",
+    "TagResource": "tests/control/test_lambda_web_operations.py",
+    "UntagResource": "tests/control/test_lambda_web_operations.py",
+    "UpdateWebFunctionEndpoint": "tests/control/test_lambda_web_operations.py"
+  }
+}

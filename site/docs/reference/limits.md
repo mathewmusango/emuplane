@@ -415,7 +415,7 @@ console uses the same calls as a client.
 
 ## The emulator
 
-- **Only MiniStack is tested**, pinned to `1.5.47-full`. The
+- **Only MiniStack is tested**, pinned to `1.6.0-full`. The
   [supported window](compatibility.md) names every tested release; older is
   deprecated, newer is unproven. The backend profile table keeps `generic` and
   `ministack`; other emulators are unverified.

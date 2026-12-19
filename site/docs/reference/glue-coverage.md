@@ -31,17 +31,17 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 
 *Part of the [coverage map](../coverage/index.md).*
 
-- Operations upstream advertises: **83**
+- Operations upstream advertises: **88**
 - Console actions (`/api/exec`, the create page): **0**
-- Operations with an emuplane test: **83**
+- Operations with an emuplane test: **88**
 - Operations blocked on a dependant: **0**
 - Operations shown in the console: **0**
 - Operations that are not console actions: **0**
-- GET operations (Get/List/Head/Describe) shown in the console: **0** of **31**
+- GET operations (Get/List/Head/Describe) shown in the console: **0** of **33**
 - Operations with no emuplane test: **0**
-- **Coverage journey**: GUI 🔴 Not started (0/83) · CLI 🔴 Not started (0/83)
+- **Coverage journey**: GUI 🔴 Not started (0/88) · CLI 🔴 Not started (0/88)
 
-- Group: **Infrastructure** · operations: **83** · Console actions: **0**
+- Group: **Infrastructure** · operations: **88** · Console actions: **0**
 
 
 
@@ -134,5 +134,10 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 | `TagResource` | N/A | not yet | tests/control/test_glue_operations.py |
 | `UntagResource` | N/A | not yet | tests/control/test_glue_operations.py |
 | `GetTags` | N/A | not yet | tests/control/test_glue_operations.py |
+| `CreateCatalog` | N/A | not yet | tests/control/test_glue_operations.py |
+| `GetCatalog` | N/A | not yet | tests/control/test_glue_operations.py |
+| `GetCatalogs` | N/A | not yet | tests/control/test_glue_operations.py |
+| `UpdateCatalog` | N/A | not yet | tests/control/test_glue_operations.py |
+| `DeleteCatalog` | N/A | not yet | tests/control/test_glue_operations.py |
 
 <!-- coverage:end -->

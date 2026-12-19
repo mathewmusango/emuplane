@@ -26,6 +26,8 @@ MANIFEST = json.loads(
 MATRIX = {
     "account": ("GetAccountInformation", {}),
     "acm": ("ListCertificates", {}),
+    "amplifygen3": ("ListApps", {}),
+    "application-autoscaling": ("DescribeScalableTargets", {"ServiceNamespace": "ecs"}),
     "apigateway": ("GetRestApis", {}),
     "apigatewayv2": ("GetApis", {}),
     "appconfig": ("ListApplications", {}),
@@ -70,6 +72,7 @@ MATRIX = {
 
     "kms": ("ListKeys", {}),
     "lambda": ("ListFunctions", {}),
+    "lambda-web": ("ListWebFunctions", {}),
 
     "logs": ("DescribeLogGroups", {}),
     "mq": ("ListBrokers", {}),
@@ -82,6 +85,8 @@ MATRIX = {
     "s3": ("ListBuckets", {}),
     "s3files": ("ListFileSystems", {}),
     "s3tables": ("ListTableBuckets", {}),
+    "sagemaker": ("ListFeatureGroups", {}),
+    "schemas": ("ListRegistries", {}),
     "scheduler": ("ListSchedules", {}),
     "secretsmanager": ("ListSecrets", {}),
     "servicediscovery": ("ListNamespaces", {}),
@@ -97,6 +102,7 @@ MATRIX = {
     "transfer": ("ListServers", {}),
     "translate": ("ListTextTranslationJobs", {}),
     "waf": ("ListWebACLs", {}),
+    "vpc-lattice": ("ListServiceNetworks", {}),
     "wafv2": ("ListWebACLs", {"Scope": "REGIONAL"}),
 }
 

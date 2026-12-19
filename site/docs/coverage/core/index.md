@@ -38,12 +38,13 @@ observability — the ones a stack is built on before anything else is called.
 | Inspector2 | 🔴 Not started | 🔴 Not started | 14 | 14 | 0 | [inspector2-coverage](../../reference/inspector2-coverage.md) |
 | KMS | 🔴 Not started | 🟢 Complete | 41 | 41 | 0 | [kms-coverage](../../reference/kms-coverage.md) |
 | Lambda | 🟢 Complete | 🟢 Complete | 57 | 57 | 0 | [lambda-coverage](../../reference/lambda-coverage.md) |
+| Lambda Web Functions | 🔴 Not started | 🔴 Not started | 20 | 20 | 0 | [lambda-web-coverage](../../reference/lambda-web-coverage.md) |
 | Managed Service for Apache Flink | 🔴 Not started | 🔴 Not started | 15 | 15 | 0 | [flink-coverage](../../reference/flink-coverage.md) |
 | MSK | 🔴 Not started | 🔴 Not started | 17 | 17 | 0 | [msk-coverage](../../reference/msk-coverage.md) |
 | Resource Groups | 🔴 Not started | 🔴 Not started | 19 | 19 | 0 | [resource-groups-coverage](../../reference/resource-groups-coverage.md) |
-| S3 | 🟢 Complete | 🟢 Complete | 84 | 84 | 0 | [s3-coverage](../../reference/s3-coverage.md) |
+| S3 | 🟡 In progress | 🟢 Complete | 88 | 88 | 0 | [s3-coverage](../../reference/s3-coverage.md) |
 | SecretsManager | 🔴 Not started | 🟢 Complete | 22 | 22 | 0 | [secretsmanager-coverage](../../reference/secretsmanager-coverage.md) |
-| SES | 🔴 Not started | 🔴 Not started | 35 | 35 | 0 | [ses-coverage](../../reference/ses-coverage.md) |
+| SES | 🔴 Not started | 🔴 Not started | 39 | 39 | 0 | [ses-coverage](../../reference/ses-coverage.md) |
 | SES v2 | 🔴 Not started | 🔴 Not started | 46 | 46 | 0 | [sesv2-coverage](../../reference/sesv2-coverage.md) |
 | SNS | 🔴 Not started | 🟢 Complete | 28 | 28 | 0 | [sns-coverage](../../reference/sns-coverage.md) |
 | SQS | 🔴 Not started | 🟢 Complete | 21 | 21 | 0 | [sqs-coverage](../../reference/sqs-coverage.md) |

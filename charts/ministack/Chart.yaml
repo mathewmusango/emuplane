@@ -3,7 +3,7 @@ name: ministack
 description: MiniStack, the local AWS emulator Emuplane fronts
 type: application
 version: 0.16.0
-appVersion: "1.5.47"
+appVersion: "1.6.0"
 home: https://mathewmusango.github.io/emuplane/
 sources:
   - https://github.com/mathewmusango/emuplane
@@ -23,7 +23,7 @@ annotations:
     url: https://mathewmusango.github.io/emuplane/charts/signing-key.asc
   artifacthub.io/images: |
     - name: ministack
-      image: docker.io/ministackorg/ministack:1.5.47-full
+      image: docker.io/ministackorg/ministack:1.6.0-full
 keywords:
   - aws
   - emulator

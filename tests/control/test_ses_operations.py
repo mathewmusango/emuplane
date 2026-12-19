@@ -22,7 +22,7 @@ import re
 from urllib.parse import urlencode
 
 import signed
-from conftest import ACCOUNT
+from conftest import ACCOUNT, requires
 
 REGION = "us-east-1"
 VERSION = "2010-12-01"
@@ -42,6 +42,10 @@ BOUNCE = "bounce@simulator.amazonses.com"
 
 CONFIG_SET = "ops-ses-config-set"
 CONFIG_SET_DELETED = "ops-ses-config-set-deleted"
+CONFIG_SET_EVENT_DELETED = "ops-ses-config-set-event-deleted"
+EVENT_DESTINATION = "ops-ses-event-destination"
+EVENT_DESTINATION_DELETED = "ops-ses-event-destination-deleted"
+DIMENSION = "ops-ses-dimension"
 
 TEMPLATE = "ops-ses-template"
 TEMPLATE_DELETED = "ops-ses-template-deleted"
@@ -813,3 +817,138 @@ def test_delete_receipt_rule_removes_the_rule_it_created(s3_endpoint):
         RuleSetName=RULE_SET,
         RuleName=RULE_DELETED,
     )
+
+
+# ---------------------------------------------------------------------------
+# Configuration set event destinations and delivery options
+# ---------------------------------------------------------------------------
+
+def cloudwatch_destination(
+    name: str, event_types: list[str], *, enabled: bool = True
+) -> dict:
+    params = {
+        "EventDestination.Name": name,
+        "EventDestination.Enabled": "true" if enabled else "false",
+        "EventDestination.CloudWatchDestination.DimensionConfigurations.member.1.DimensionName": DIMENSION,
+        "EventDestination.CloudWatchDestination.DimensionConfigurations.member.1.DimensionValueSource": "messageTag",
+        "EventDestination.CloudWatchDestination.DimensionConfigurations.member.1.DefaultDimensionValue": "ops",
+    }
+    for index, event_type in enumerate(event_types, 1):
+        params[f"EventDestination.MatchingEventTypes.member.{index}"] = event_type
+    return params
+
+
+def test_create_configuration_set_event_destination_is_read_back_by_describe(s3_endpoint):
+    requires("ses", "CreateConfigurationSetEventDestination")
+    ensure_config_set(s3_endpoint, CONFIG_SET)
+    status, text = call(
+        s3_endpoint,
+        "ses",
+        "CreateConfigurationSetEventDestination",
+        ConfigurationSetName=CONFIG_SET,
+        **cloudwatch_destination(EVENT_DESTINATION, ["send", "bounce"]),
+    )
+    assert status == 200 or "EventDestinationAlreadyExists" in text, (
+        f"CreateConfigurationSetEventDestination answered {status}: {text[:400]}"
+    )
+    described = ok(
+        s3_endpoint,
+        "DescribeConfigurationSet",
+        ConfigurationSetName=CONFIG_SET,
+        **{"ConfigurationSetAttributeNames.member.1": "eventDestinations"},
+    )
+    assert f"<Name>{EVENT_DESTINATION}</Name>" in described
+    assert "<CloudWatchDestination>" in described
+    assert f"<DimensionName>{DIMENSION}</DimensionName>" in described
+    rejected(
+        s3_endpoint,
+        "CreateConfigurationSetEventDestination",
+        "EventDestinationAlreadyExists",
+        ConfigurationSetName=CONFIG_SET,
+        **cloudwatch_destination(EVENT_DESTINATION, ["send", "bounce"]),
+    )
+
+
+def test_update_configuration_set_event_destination_changes_the_event_destination(s3_endpoint):
+    requires("ses", "UpdateConfigurationSetEventDestination")
+    ensure_config_set(s3_endpoint, CONFIG_SET)
+    status, text = call(
+        s3_endpoint,
+        "ses",
+        "CreateConfigurationSetEventDestination",
+        ConfigurationSetName=CONFIG_SET,
+        **cloudwatch_destination(EVENT_DESTINATION, ["send", "bounce"]),
+    )
+    assert status == 200 or "EventDestinationAlreadyExists" in text, (
+        f"CreateConfigurationSetEventDestination answered {status}: {text[:400]}"
+    )
+    ok(
+        s3_endpoint,
+        "UpdateConfigurationSetEventDestination",
+        ConfigurationSetName=CONFIG_SET,
+        **cloudwatch_destination(EVENT_DESTINATION, ["delivery"], enabled=False),
+    )
+    described = ok(
+        s3_endpoint,
+        "DescribeConfigurationSet",
+        ConfigurationSetName=CONFIG_SET,
+        **{"ConfigurationSetAttributeNames.member.1": "eventDestinations"},
+    )
+    assert f"<Name>{EVENT_DESTINATION}</Name>" in described
+    assert "<Enabled>false</Enabled>" in described
+    assert "<member>delivery</member>" in described
+
+
+def test_delete_configuration_set_event_destination_removes_the_destination_it_created(s3_endpoint):
+    requires("ses", "DeleteConfigurationSetEventDestination")
+    ensure_config_set(s3_endpoint, CONFIG_SET_EVENT_DELETED)
+    ok(
+        s3_endpoint,
+        "CreateConfigurationSetEventDestination",
+        ConfigurationSetName=CONFIG_SET_EVENT_DELETED,
+        **cloudwatch_destination(EVENT_DESTINATION_DELETED, ["send"]),
+    )
+    described = ok(
+        s3_endpoint,
+        "DescribeConfigurationSet",
+        ConfigurationSetName=CONFIG_SET_EVENT_DELETED,
+        **{"ConfigurationSetAttributeNames.member.1": "eventDestinations"},
+    )
+    assert f"<Name>{EVENT_DESTINATION_DELETED}</Name>" in described
+    ok(
+        s3_endpoint,
+        "DeleteConfigurationSetEventDestination",
+        ConfigurationSetName=CONFIG_SET_EVENT_DELETED,
+        EventDestinationName=EVENT_DESTINATION_DELETED,
+    )
+    described = ok(
+        s3_endpoint,
+        "DescribeConfigurationSet",
+        ConfigurationSetName=CONFIG_SET_EVENT_DELETED,
+        **{"ConfigurationSetAttributeNames.member.1": "eventDestinations"},
+    )
+    assert f"<Name>{EVENT_DESTINATION_DELETED}</Name>" not in described
+
+
+def test_put_configuration_set_delivery_options_is_read_back_by_describe(s3_endpoint):
+    requires("ses", "PutConfigurationSetDeliveryOptions")
+    ensure_config_set(s3_endpoint, CONFIG_SET)
+    ok(
+        s3_endpoint,
+        "PutConfigurationSetDeliveryOptions",
+        ConfigurationSetName=CONFIG_SET,
+        **{"DeliveryOptions.TlsPolicy": "Require"},
+    )
+    described = ok(
+        s3_endpoint,
+        "DescribeConfigurationSet",
+        ConfigurationSetName=CONFIG_SET,
+        **{
+            "ConfigurationSetAttributeNames.member.1": "deliveryOptions",
+            "ConfigurationSetAttributeNames.member.2": "reputationOptions",
+        },
+    )
+    assert "<DeliveryOptions><TlsPolicy>Require</TlsPolicy></DeliveryOptions>" in described
+    assert "<ReputationOptions>" in described
+    assert "<SendingEnabled>true</SendingEnabled>" in described
+    assert "<ReputationMetricsEnabled>false</ReputationMetricsEnabled>" in described

@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Emuplane emulated AWS API",
-    "version": "1.5.47",
+    "version": "1.6.0",
     "description": "The advertised operations of the emulated AWS surface, generated from coverage/*.json by scripts/docs/aws_openapi.py. The paths and methods are a coarse index, not wire paths: AWS JSON and query services send calls to POST / with an X-Amz-Target or Action, and S3 uses bucket and object paths with query subresources. Request and response schemas are not described."
   },
   "servers": [
@@ -64,12 +64,20 @@
       "description": "16 advertised operations."
     },
     {
+      "name": "Amplify Gen 3",
+      "description": "83 advertised operations."
+    },
+    {
       "name": "AppConfig",
       "description": "33 advertised operations."
     },
     {
       "name": "AppSync",
       "description": "52 advertised operations."
+    },
+    {
+      "name": "Application Auto Scaling",
+      "description": "6 advertised operations."
     },
     {
       "name": "Athena",
@@ -185,7 +193,7 @@
     },
     {
       "name": "ECS",
-      "description": "47 advertised operations."
+      "description": "62 advertised operations."
     },
     {
       "name": "ECS Container Credentials",
@@ -224,6 +232,10 @@
       "description": "12 advertised operations."
     },
     {
+      "name": "EventBridge Schemas",
+      "description": "15 advertised operations."
+    },
+    {
       "name": "Exports",
       "description": "1 advertised operations."
     },
@@ -233,7 +245,7 @@
     },
     {
       "name": "Glue",
-      "description": "83 advertised operations."
+      "description": "88 advertised operations."
     },
     {
       "name": "IAM",
@@ -266,6 +278,10 @@
     {
       "name": "Lambda",
       "description": "57 advertised operations."
+    },
+    {
+      "name": "Lambda Web Functions",
+      "description": "20 advertised operations."
     },
     {
       "name": "MSK",
@@ -305,7 +321,7 @@
     },
     {
       "name": "S3",
-      "description": "84 advertised operations."
+      "description": "88 advertised operations."
     },
     {
       "name": "S3 Files",
@@ -317,7 +333,7 @@
     },
     {
       "name": "SES",
-      "description": "35 advertised operations."
+      "description": "39 advertised operations."
     },
     {
       "name": "SES v2",
@@ -338,6 +354,10 @@
     {
       "name": "STS",
       "description": "5 advertised operations."
+    },
+    {
+      "name": "SageMaker Feature Store",
+      "description": "17 advertised operations."
     },
     {
       "name": "SecretsManager",
@@ -370,6 +390,10 @@
     {
       "name": "Translate",
       "description": "4 advertised operations."
+    },
+    {
+      "name": "VPC Lattice",
+      "description": "52 advertised operations."
     },
     {
       "name": "WAF (Classic + Regional)",
@@ -1190,6 +1214,1417 @@
         "description": "The SetSubnets operation the coverage ledger advertises for ELBv2 / ALB. This path is a coarse index, not a wire path.",
         "x-aws-service": "ELBv2 / ALB",
         "x-aws-operation": "SetSubnets",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/accept-fork-pull-request-deployment": {
+      "post": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_accept_fork_pull_request_deployment",
+        "summary": "Amplify Gen 3 AcceptForkPullRequestDeployment",
+        "description": "The AcceptForkPullRequestDeployment operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "AcceptForkPullRequestDeployment",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/cancel-gradual-rollout": {
+      "delete": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_cancel_gradual_rollout",
+        "summary": "Amplify Gen 3 CancelGradualRollout",
+        "description": "The CancelGradualRollout operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "CancelGradualRollout",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/create-app": {
+      "post": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_create_app",
+        "summary": "Amplify Gen 3 CreateApp",
+        "description": "The CreateApp operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "CreateApp",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/create-deployment": {
+      "post": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_create_deployment",
+        "summary": "Amplify Gen 3 CreateDeployment",
+        "description": "The CreateDeployment operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "CreateDeployment",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/create-domain-association": {
+      "post": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_create_domain_association",
+        "summary": "Amplify Gen 3 CreateDomainAssociation",
+        "description": "The CreateDomainAssociation operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "CreateDomainAssociation",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/create-environment": {
+      "post": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_create_environment",
+        "summary": "Amplify Gen 3 CreateEnvironment",
+        "description": "The CreateEnvironment operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "CreateEnvironment",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/create-integration-configuration": {
+      "post": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_create_integration_configuration",
+        "summary": "Amplify Gen 3 CreateIntegrationConfiguration",
+        "description": "The CreateIntegrationConfiguration operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "CreateIntegrationConfiguration",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/create-integration-connection": {
+      "post": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_create_integration_connection",
+        "summary": "Amplify Gen 3 CreateIntegrationConnection",
+        "description": "The CreateIntegrationConnection operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "CreateIntegrationConnection",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/create-network-connector": {
+      "post": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_create_network_connector",
+        "summary": "Amplify Gen 3 CreateNetworkConnector",
+        "description": "The CreateNetworkConnector operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "CreateNetworkConnector",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/create-source-upload": {
+      "post": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_create_source_upload",
+        "summary": "Amplify Gen 3 CreateSourceUpload",
+        "description": "The CreateSourceUpload operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "CreateSourceUpload",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/delete-alias": {
+      "delete": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_delete_alias",
+        "summary": "Amplify Gen 3 DeleteAlias",
+        "description": "The DeleteAlias operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "DeleteAlias",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/delete-app": {
+      "delete": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_delete_app",
+        "summary": "Amplify Gen 3 DeleteApp",
+        "description": "The DeleteApp operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "DeleteApp",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/delete-backend-from-app": {
+      "delete": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_delete_backend_from_app",
+        "summary": "Amplify Gen 3 DeleteBackendFromApp",
+        "description": "The DeleteBackendFromApp operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "DeleteBackendFromApp",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/delete-branch": {
+      "delete": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_delete_branch",
+        "summary": "Amplify Gen 3 DeleteBranch",
+        "description": "The DeleteBranch operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "DeleteBranch",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/delete-deployment": {
+      "delete": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_delete_deployment",
+        "summary": "Amplify Gen 3 DeleteDeployment",
+        "description": "The DeleteDeployment operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "DeleteDeployment",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/delete-domain-association": {
+      "delete": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_delete_domain_association",
+        "summary": "Amplify Gen 3 DeleteDomainAssociation",
+        "description": "The DeleteDomainAssociation operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "DeleteDomainAssociation",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/delete-environment": {
+      "delete": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_delete_environment",
+        "summary": "Amplify Gen 3 DeleteEnvironment",
+        "description": "The DeleteEnvironment operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "DeleteEnvironment",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/delete-environment-variables": {
+      "delete": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_delete_environment_variables",
+        "summary": "Amplify Gen 3 DeleteEnvironmentVariables",
+        "description": "The DeleteEnvironmentVariables operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "DeleteEnvironmentVariables",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/delete-git-connection": {
+      "delete": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_delete_git_connection",
+        "summary": "Amplify Gen 3 DeleteGitConnection",
+        "description": "The DeleteGitConnection operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "DeleteGitConnection",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/delete-identity-provider-config": {
+      "delete": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_delete_identity_provider_config",
+        "summary": "Amplify Gen 3 DeleteIdentityProviderConfig",
+        "description": "The DeleteIdentityProviderConfig operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "DeleteIdentityProviderConfig",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/delete-integration-configuration": {
+      "delete": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_delete_integration_configuration",
+        "summary": "Amplify Gen 3 DeleteIntegrationConfiguration",
+        "description": "The DeleteIntegrationConfiguration operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "DeleteIntegrationConfiguration",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/delete-integration-connection": {
+      "delete": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_delete_integration_connection",
+        "summary": "Amplify Gen 3 DeleteIntegrationConnection",
+        "description": "The DeleteIntegrationConnection operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "DeleteIntegrationConnection",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/delete-network-connector": {
+      "delete": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_delete_network_connector",
+        "summary": "Amplify Gen 3 DeleteNetworkConnector",
+        "description": "The DeleteNetworkConnector operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "DeleteNetworkConnector",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/delete-source-upload": {
+      "delete": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_delete_source_upload",
+        "summary": "Amplify Gen 3 DeleteSourceUpload",
+        "description": "The DeleteSourceUpload operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "DeleteSourceUpload",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/disable-access-control": {
+      "delete": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_disable_access_control",
+        "summary": "Amplify Gen 3 DisableAccessControl",
+        "description": "The DisableAccessControl operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "DisableAccessControl",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/enable-access-control": {
+      "post": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_enable_access_control",
+        "summary": "Amplify Gen 3 EnableAccessControl",
+        "description": "The EnableAccessControl operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "EnableAccessControl",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/get-access-control": {
+      "get": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_get_access_control",
+        "summary": "Amplify Gen 3 GetAccessControl",
+        "description": "The GetAccessControl operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "GetAccessControl",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/get-alias": {
+      "get": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_get_alias",
+        "summary": "Amplify Gen 3 GetAlias",
+        "description": "The GetAlias operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "GetAlias",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/get-api-key": {
+      "get": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_get_api_key",
+        "summary": "Amplify Gen 3 GetApiKey",
+        "description": "The GetApiKey operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "GetApiKey",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/get-app": {
+      "get": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_get_app",
+        "summary": "Amplify Gen 3 GetApp",
+        "description": "The GetApp operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "GetApp",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/get-branch": {
+      "get": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_get_branch",
+        "summary": "Amplify Gen 3 GetBranch",
+        "description": "The GetBranch operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "GetBranch",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/get-deployment": {
+      "get": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_get_deployment",
+        "summary": "Amplify Gen 3 GetDeployment",
+        "description": "The GetDeployment operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "GetDeployment",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/get-domain-association": {
+      "get": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_get_domain_association",
+        "summary": "Amplify Gen 3 GetDomainAssociation",
+        "description": "The GetDomainAssociation operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "GetDomainAssociation",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/get-domain-connect-url": {
+      "get": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_get_domain_connect_url",
+        "summary": "Amplify Gen 3 GetDomainConnectUrl",
+        "description": "The GetDomainConnectUrl operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "GetDomainConnectUrl",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/get-environment": {
+      "get": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_get_environment",
+        "summary": "Amplify Gen 3 GetEnvironment",
+        "description": "The GetEnvironment operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "GetEnvironment",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/get-environments-for-network-connector": {
+      "get": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_get_environments_for_network_connector",
+        "summary": "Amplify Gen 3 GetEnvironmentsForNetworkConnector",
+        "description": "The GetEnvironmentsForNetworkConnector operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "GetEnvironmentsForNetworkConnector",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/get-file": {
+      "get": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_get_file",
+        "summary": "Amplify Gen 3 GetFile",
+        "description": "The GetFile operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "GetFile",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/get-folder": {
+      "get": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_get_folder",
+        "summary": "Amplify Gen 3 GetFolder",
+        "description": "The GetFolder operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "GetFolder",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/get-identity-provider-config": {
+      "get": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_get_identity_provider_config",
+        "summary": "Amplify Gen 3 GetIdentityProviderConfig",
+        "description": "The GetIdentityProviderConfig operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "GetIdentityProviderConfig",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/get-integration-configuration": {
+      "get": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_get_integration_configuration",
+        "summary": "Amplify Gen 3 GetIntegrationConfiguration",
+        "description": "The GetIntegrationConfiguration operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "GetIntegrationConfiguration",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/get-integration-connection": {
+      "get": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_get_integration_connection",
+        "summary": "Amplify Gen 3 GetIntegrationConnection",
+        "description": "The GetIntegrationConnection operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "GetIntegrationConnection",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/get-network-connector": {
+      "get": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_get_network_connector",
+        "summary": "Amplify Gen 3 GetNetworkConnector",
+        "description": "The GetNetworkConnector operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "GetNetworkConnector",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/get-restore-window": {
+      "get": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_get_restore_window",
+        "summary": "Amplify Gen 3 GetRestoreWindow",
+        "description": "The GetRestoreWindow operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "GetRestoreWindow",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/get-source-upload": {
+      "get": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_get_source_upload",
+        "summary": "Amplify Gen 3 GetSourceUpload",
+        "description": "The GetSourceUpload operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "GetSourceUpload",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/list-access-controls": {
+      "get": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_list_access_controls",
+        "summary": "Amplify Gen 3 ListAccessControls",
+        "description": "The ListAccessControls operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "ListAccessControls",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/list-aliases": {
+      "get": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_list_aliases",
+        "summary": "Amplify Gen 3 ListAliases",
+        "description": "The ListAliases operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "ListAliases",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/list-api-keys": {
+      "get": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_list_api_keys",
+        "summary": "Amplify Gen 3 ListApiKeys",
+        "description": "The ListApiKeys operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "ListApiKeys",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/list-apps": {
+      "get": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_list_apps",
+        "summary": "Amplify Gen 3 ListApps",
+        "description": "The ListApps operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "ListApps",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/list-branches": {
+      "get": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_list_branches",
+        "summary": "Amplify Gen 3 ListBranches",
+        "description": "The ListBranches operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "ListBranches",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/list-deployments-for-app": {
+      "get": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_list_deployments_for_app",
+        "summary": "Amplify Gen 3 ListDeploymentsForApp",
+        "description": "The ListDeploymentsForApp operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "ListDeploymentsForApp",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/list-deployments-for-environment": {
+      "get": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_list_deployments_for_environment",
+        "summary": "Amplify Gen 3 ListDeploymentsForEnvironment",
+        "description": "The ListDeploymentsForEnvironment operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "ListDeploymentsForEnvironment",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/list-domain-associations-for-account": {
+      "get": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_list_domain_associations_for_account",
+        "summary": "Amplify Gen 3 ListDomainAssociationsForAccount",
+        "description": "The ListDomainAssociationsForAccount operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "ListDomainAssociationsForAccount",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/list-domain-associations-for-app": {
+      "get": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_list_domain_associations_for_app",
+        "summary": "Amplify Gen 3 ListDomainAssociationsForApp",
+        "description": "The ListDomainAssociationsForApp operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "ListDomainAssociationsForApp",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/list-environment-variables": {
+      "get": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_list_environment_variables",
+        "summary": "Amplify Gen 3 ListEnvironmentVariables",
+        "description": "The ListEnvironmentVariables operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "ListEnvironmentVariables",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/list-environments": {
+      "get": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_list_environments",
+        "summary": "Amplify Gen 3 ListEnvironments",
+        "description": "The ListEnvironments operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "ListEnvironments",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/list-git-branches": {
+      "get": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_list_git_branches",
+        "summary": "Amplify Gen 3 ListGitBranches",
+        "description": "The ListGitBranches operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "ListGitBranches",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/list-git-connections": {
+      "get": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_list_git_connections",
+        "summary": "Amplify Gen 3 ListGitConnections",
+        "description": "The ListGitConnections operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "ListGitConnections",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/list-integration-configurations": {
+      "get": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_list_integration_configurations",
+        "summary": "Amplify Gen 3 ListIntegrationConfigurations",
+        "description": "The ListIntegrationConfigurations operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "ListIntegrationConfigurations",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/list-integration-connections": {
+      "get": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_list_integration_connections",
+        "summary": "Amplify Gen 3 ListIntegrationConnections",
+        "description": "The ListIntegrationConnections operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "ListIntegrationConnections",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/list-integration-types": {
+      "get": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_list_integration_types",
+        "summary": "Amplify Gen 3 ListIntegrationTypes",
+        "description": "The ListIntegrationTypes operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "ListIntegrationTypes",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/list-network-connectors": {
+      "get": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_list_network_connectors",
+        "summary": "Amplify Gen 3 ListNetworkConnectors",
+        "description": "The ListNetworkConnectors operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "ListNetworkConnectors",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/list-plan-violations": {
+      "get": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_list_plan_violations",
+        "summary": "Amplify Gen 3 ListPlanViolations",
+        "description": "The ListPlanViolations operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "ListPlanViolations",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/list-repositories": {
+      "get": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_list_repositories",
+        "summary": "Amplify Gen 3 ListRepositories",
+        "description": "The ListRepositories operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "ListRepositories",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/list-source-uploads": {
+      "get": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_list_source_uploads",
+        "summary": "Amplify Gen 3 ListSourceUploads",
+        "description": "The ListSourceUploads operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "ListSourceUploads",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/list-tags-for-resource": {
+      "get": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_list_tags_for_resource",
+        "summary": "Amplify Gen 3 ListTagsForResource",
+        "description": "The ListTagsForResource operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "ListTagsForResource",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/put-environment-variables": {
+      "put": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_put_environment_variables",
+        "summary": "Amplify Gen 3 PutEnvironmentVariables",
+        "description": "The PutEnvironmentVariables operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "PutEnvironmentVariables",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/put-identity-provider-config": {
+      "put": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_put_identity_provider_config",
+        "summary": "Amplify Gen 3 PutIdentityProviderConfig",
+        "description": "The PutIdentityProviderConfig operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "PutIdentityProviderConfig",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/reset-cache": {
+      "delete": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_reset_cache",
+        "summary": "Amplify Gen 3 ResetCache",
+        "description": "The ResetCache operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "ResetCache",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/restore-branch": {
+      "put": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_restore_branch",
+        "summary": "Amplify Gen 3 RestoreBranch",
+        "description": "The RestoreBranch operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "RestoreBranch",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/resume-backend": {
+      "post": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_resume_backend",
+        "summary": "Amplify Gen 3 ResumeBackend",
+        "description": "The ResumeBackend operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "ResumeBackend",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/revoke-api-key": {
+      "delete": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_revoke_api_key",
+        "summary": "Amplify Gen 3 RevokeApiKey",
+        "description": "The RevokeApiKey operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "RevokeApiKey",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/rotate-identity-provider-secret": {
+      "post": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_rotate_identity_provider_secret",
+        "summary": "Amplify Gen 3 RotateIdentityProviderSecret",
+        "description": "The RotateIdentityProviderSecret operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "RotateIdentityProviderSecret",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/start-authorization-flow": {
+      "post": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_start_authorization_flow",
+        "summary": "Amplify Gen 3 StartAuthorizationFlow",
+        "description": "The StartAuthorizationFlow operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "StartAuthorizationFlow",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/start-cache-revalidation": {
+      "post": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_start_cache_revalidation",
+        "summary": "Amplify Gen 3 StartCacheRevalidation",
+        "description": "The StartCacheRevalidation operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "StartCacheRevalidation",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/tag-resource": {
+      "post": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_tag_resource",
+        "summary": "Amplify Gen 3 TagResource",
+        "description": "The TagResource operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "TagResource",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/untag-resource": {
+      "delete": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_untag_resource",
+        "summary": "Amplify Gen 3 UntagResource",
+        "description": "The UntagResource operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "UntagResource",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/update-access-control": {
+      "put": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_update_access_control",
+        "summary": "Amplify Gen 3 UpdateAccessControl",
+        "description": "The UpdateAccessControl operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "UpdateAccessControl",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/update-alias-routing": {
+      "put": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_update_alias_routing",
+        "summary": "Amplify Gen 3 UpdateAliasRouting",
+        "description": "The UpdateAliasRouting operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "UpdateAliasRouting",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/update-app": {
+      "put": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_update_app",
+        "summary": "Amplify Gen 3 UpdateApp",
+        "description": "The UpdateApp operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "UpdateApp",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/update-domain-association": {
+      "put": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_update_domain_association",
+        "summary": "Amplify Gen 3 UpdateDomainAssociation",
+        "description": "The UpdateDomainAssociation operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "UpdateDomainAssociation",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/update-environment": {
+      "put": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_update_environment",
+        "summary": "Amplify Gen 3 UpdateEnvironment",
+        "description": "The UpdateEnvironment operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "UpdateEnvironment",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/update-integration-configuration": {
+      "put": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_update_integration_configuration",
+        "summary": "Amplify Gen 3 UpdateIntegrationConfiguration",
+        "description": "The UpdateIntegrationConfiguration operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "UpdateIntegrationConfiguration",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/amplifygen3/update-network-connector": {
+      "put": {
+        "tags": [
+          "Amplify Gen 3"
+        ],
+        "operationId": "amplifygen3_update_network_connector",
+        "summary": "Amplify Gen 3 UpdateNetworkConnector",
+        "description": "The UpdateNetworkConnector operation the coverage ledger advertises for Amplify Gen 3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Amplify Gen 3",
+        "x-aws-operation": "UpdateNetworkConnector",
         "responses": {
           "200": {
             "description": "The emulator's answer."
@@ -4165,6 +5600,108 @@
         "description": "The UpdateEnvironment operation the coverage ledger advertises for AppConfig. This path is a coarse index, not a wire path.",
         "x-aws-service": "AppConfig",
         "x-aws-operation": "UpdateEnvironment",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/application-autoscaling/delete-scaling-policy": {
+      "delete": {
+        "tags": [
+          "Application Auto Scaling"
+        ],
+        "operationId": "application-autoscaling_delete_scaling_policy",
+        "summary": "Application Auto Scaling DeleteScalingPolicy",
+        "description": "The DeleteScalingPolicy operation the coverage ledger advertises for Application Auto Scaling. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Application Auto Scaling",
+        "x-aws-operation": "DeleteScalingPolicy",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/application-autoscaling/deregister-scalable-target": {
+      "delete": {
+        "tags": [
+          "Application Auto Scaling"
+        ],
+        "operationId": "application-autoscaling_deregister_scalable_target",
+        "summary": "Application Auto Scaling DeregisterScalableTarget",
+        "description": "The DeregisterScalableTarget operation the coverage ledger advertises for Application Auto Scaling. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Application Auto Scaling",
+        "x-aws-operation": "DeregisterScalableTarget",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/application-autoscaling/describe-scalable-targets": {
+      "get": {
+        "tags": [
+          "Application Auto Scaling"
+        ],
+        "operationId": "application-autoscaling_describe_scalable_targets",
+        "summary": "Application Auto Scaling DescribeScalableTargets",
+        "description": "The DescribeScalableTargets operation the coverage ledger advertises for Application Auto Scaling. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Application Auto Scaling",
+        "x-aws-operation": "DescribeScalableTargets",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/application-autoscaling/describe-scaling-policies": {
+      "get": {
+        "tags": [
+          "Application Auto Scaling"
+        ],
+        "operationId": "application-autoscaling_describe_scaling_policies",
+        "summary": "Application Auto Scaling DescribeScalingPolicies",
+        "description": "The DescribeScalingPolicies operation the coverage ledger advertises for Application Auto Scaling. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Application Auto Scaling",
+        "x-aws-operation": "DescribeScalingPolicies",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/application-autoscaling/put-scaling-policy": {
+      "put": {
+        "tags": [
+          "Application Auto Scaling"
+        ],
+        "operationId": "application-autoscaling_put_scaling_policy",
+        "summary": "Application Auto Scaling PutScalingPolicy",
+        "description": "The PutScalingPolicy operation the coverage ledger advertises for Application Auto Scaling. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Application Auto Scaling",
+        "x-aws-operation": "PutScalingPolicy",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/application-autoscaling/register-scalable-target": {
+      "post": {
+        "tags": [
+          "Application Auto Scaling"
+        ],
+        "operationId": "application-autoscaling_register_scalable_target",
+        "summary": "Application Auto Scaling RegisterScalableTarget",
+        "description": "The RegisterScalableTarget operation the coverage ledger advertises for Application Auto Scaling. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Application Auto Scaling",
+        "x-aws-operation": "RegisterScalableTarget",
         "responses": {
           "200": {
             "description": "The emulator's answer."
@@ -20815,6 +22352,23 @@
         }
       }
     },
+    "/ecs/associate-gateway-with-cluster": {
+      "post": {
+        "tags": [
+          "ECS"
+        ],
+        "operationId": "ecs_associate_gateway_with_cluster",
+        "summary": "ECS AssociateGatewayWithCluster",
+        "description": "The AssociateGatewayWithCluster operation the coverage ledger advertises for ECS. This path is a coarse index, not a wire path.",
+        "x-aws-service": "ECS",
+        "x-aws-operation": "AssociateGatewayWithCluster",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
     "/ecs/create-capacity-provider": {
       "post": {
         "tags": [
@@ -20842,6 +22396,40 @@
         "description": "The CreateCluster operation the coverage ledger advertises for ECS. This path is a coarse index, not a wire path.",
         "x-aws-service": "ECS",
         "x-aws-operation": "CreateCluster",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/ecs/create-express-gateway-service": {
+      "post": {
+        "tags": [
+          "ECS"
+        ],
+        "operationId": "ecs_create_express_gateway_service",
+        "summary": "ECS CreateExpressGatewayService",
+        "description": "The CreateExpressGatewayService operation the coverage ledger advertises for ECS. This path is a coarse index, not a wire path.",
+        "x-aws-service": "ECS",
+        "x-aws-operation": "CreateExpressGatewayService",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/ecs/create-gateway": {
+      "post": {
+        "tags": [
+          "ECS"
+        ],
+        "operationId": "ecs_create_gateway",
+        "summary": "ECS CreateGateway",
+        "description": "The CreateGateway operation the coverage ledger advertises for ECS. This path is a coarse index, not a wire path.",
+        "x-aws-service": "ECS",
+        "x-aws-operation": "CreateGateway",
         "responses": {
           "200": {
             "description": "The emulator's answer."
@@ -20934,6 +22522,40 @@
         }
       }
     },
+    "/ecs/delete-express-gateway-service": {
+      "delete": {
+        "tags": [
+          "ECS"
+        ],
+        "operationId": "ecs_delete_express_gateway_service",
+        "summary": "ECS DeleteExpressGatewayService",
+        "description": "The DeleteExpressGatewayService operation the coverage ledger advertises for ECS. This path is a coarse index, not a wire path.",
+        "x-aws-service": "ECS",
+        "x-aws-operation": "DeleteExpressGatewayService",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/ecs/delete-gateway": {
+      "delete": {
+        "tags": [
+          "ECS"
+        ],
+        "operationId": "ecs_delete_gateway",
+        "summary": "ECS DeleteGateway",
+        "description": "The DeleteGateway operation the coverage ledger advertises for ECS. This path is a coarse index, not a wire path.",
+        "x-aws-service": "ECS",
+        "x-aws-operation": "DeleteGateway",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
     "/ecs/delete-service": {
       "delete": {
         "tags": [
@@ -21019,6 +22641,74 @@
         }
       }
     },
+    "/ecs/describe-express-gateway-service": {
+      "get": {
+        "tags": [
+          "ECS"
+        ],
+        "operationId": "ecs_describe_express_gateway_service",
+        "summary": "ECS DescribeExpressGatewayService",
+        "description": "The DescribeExpressGatewayService operation the coverage ledger advertises for ECS. This path is a coarse index, not a wire path.",
+        "x-aws-service": "ECS",
+        "x-aws-operation": "DescribeExpressGatewayService",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/ecs/describe-gateway": {
+      "get": {
+        "tags": [
+          "ECS"
+        ],
+        "operationId": "ecs_describe_gateway",
+        "summary": "ECS DescribeGateway",
+        "description": "The DescribeGateway operation the coverage ledger advertises for ECS. This path is a coarse index, not a wire path.",
+        "x-aws-service": "ECS",
+        "x-aws-operation": "DescribeGateway",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/ecs/describe-gateway-resources": {
+      "get": {
+        "tags": [
+          "ECS"
+        ],
+        "operationId": "ecs_describe_gateway_resources",
+        "summary": "ECS DescribeGatewayResources",
+        "description": "The DescribeGatewayResources operation the coverage ledger advertises for ECS. This path is a coarse index, not a wire path.",
+        "x-aws-service": "ECS",
+        "x-aws-operation": "DescribeGatewayResources",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/ecs/describe-gateway-route": {
+      "get": {
+        "tags": [
+          "ECS"
+        ],
+        "operationId": "ecs_describe_gateway_route",
+        "summary": "ECS DescribeGatewayRoute",
+        "description": "The DescribeGatewayRoute operation the coverage ledger advertises for ECS. This path is a coarse index, not a wire path.",
+        "x-aws-service": "ECS",
+        "x-aws-operation": "DescribeGatewayRoute",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
     "/ecs/describe-service-deployments": {
       "get": {
         "tags": [
@@ -21097,6 +22787,23 @@
         "description": "The DescribeTasks operation the coverage ledger advertises for ECS. This path is a coarse index, not a wire path.",
         "x-aws-service": "ECS",
         "x-aws-operation": "DescribeTasks",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/ecs/disassociate-gateway-from-cluster": {
+      "delete": {
+        "tags": [
+          "ECS"
+        ],
+        "operationId": "ecs_disassociate_gateway_from_cluster",
+        "summary": "ECS DisassociateGatewayFromCluster",
+        "description": "The DisassociateGatewayFromCluster operation the coverage ledger advertises for ECS. This path is a coarse index, not a wire path.",
+        "x-aws-service": "ECS",
+        "x-aws-operation": "DisassociateGatewayFromCluster",
         "responses": {
           "200": {
             "description": "The emulator's answer."
@@ -21199,6 +22906,57 @@
         "description": "The ListClusters operation the coverage ledger advertises for ECS. This path is a coarse index, not a wire path.",
         "x-aws-service": "ECS",
         "x-aws-operation": "ListClusters",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/ecs/list-gateway-cluster-associations": {
+      "get": {
+        "tags": [
+          "ECS"
+        ],
+        "operationId": "ecs_list_gateway_cluster_associations",
+        "summary": "ECS ListGatewayClusterAssociations",
+        "description": "The ListGatewayClusterAssociations operation the coverage ledger advertises for ECS. This path is a coarse index, not a wire path.",
+        "x-aws-service": "ECS",
+        "x-aws-operation": "ListGatewayClusterAssociations",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/ecs/list-gateway-routes": {
+      "get": {
+        "tags": [
+          "ECS"
+        ],
+        "operationId": "ecs_list_gateway_routes",
+        "summary": "ECS ListGatewayRoutes",
+        "description": "The ListGatewayRoutes operation the coverage ledger advertises for ECS. This path is a coarse index, not a wire path.",
+        "x-aws-service": "ECS",
+        "x-aws-operation": "ListGatewayRoutes",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/ecs/list-gateways": {
+      "get": {
+        "tags": [
+          "ECS"
+        ],
+        "operationId": "ecs_list_gateways",
+        "summary": "ECS ListGateways",
+        "description": "The ListGateways operation the coverage ledger advertises for ECS. This path is a coarse index, not a wire path.",
+        "x-aws-service": "ECS",
+        "x-aws-operation": "ListGateways",
         "responses": {
           "200": {
             "description": "The emulator's answer."
@@ -21573,6 +23331,40 @@
         "description": "The UpdateClusterSettings operation the coverage ledger advertises for ECS. This path is a coarse index, not a wire path.",
         "x-aws-service": "ECS",
         "x-aws-operation": "UpdateClusterSettings",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/ecs/update-express-gateway-service": {
+      "put": {
+        "tags": [
+          "ECS"
+        ],
+        "operationId": "ecs_update_express_gateway_service",
+        "summary": "ECS UpdateExpressGatewayService",
+        "description": "The UpdateExpressGatewayService operation the coverage ledger advertises for ECS. This path is a coarse index, not a wire path.",
+        "x-aws-service": "ECS",
+        "x-aws-operation": "UpdateExpressGatewayService",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/ecs/update-gateway": {
+      "put": {
+        "tags": [
+          "ECS"
+        ],
+        "operationId": "ecs_update_gateway",
+        "summary": "ECS UpdateGateway",
+        "description": "The UpdateGateway operation the coverage ledger advertises for ECS. This path is a coarse index, not a wire path.",
+        "x-aws-service": "ECS",
+        "x-aws-operation": "UpdateGateway",
         "responses": {
           "200": {
             "description": "The emulator's answer."
@@ -25303,6 +27095,23 @@
         }
       }
     },
+    "/glue/create-catalog": {
+      "post": {
+        "tags": [
+          "Glue"
+        ],
+        "operationId": "glue_create_catalog",
+        "summary": "Glue CreateCatalog",
+        "description": "The CreateCatalog operation the coverage ledger advertises for Glue. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Glue",
+        "x-aws-operation": "CreateCatalog",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
     "/glue/create-classifier": {
       "post": {
         "tags": [
@@ -25517,6 +27326,23 @@
         "description": "The CreateWorkflow operation the coverage ledger advertises for Glue. This path is a coarse index, not a wire path.",
         "x-aws-service": "Glue",
         "x-aws-operation": "CreateWorkflow",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/glue/delete-catalog": {
+      "delete": {
+        "tags": [
+          "Glue"
+        ],
+        "operationId": "glue_delete_catalog",
+        "summary": "Glue DeleteCatalog",
+        "description": "The DeleteCatalog operation the coverage ledger advertises for Glue. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Glue",
+        "x-aws-operation": "DeleteCatalog",
         "responses": {
           "200": {
             "description": "The emulator's answer."
@@ -25755,6 +27581,40 @@
         "description": "The DeleteWorkflow operation the coverage ledger advertises for Glue. This path is a coarse index, not a wire path.",
         "x-aws-service": "Glue",
         "x-aws-operation": "DeleteWorkflow",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/glue/get-catalog": {
+      "get": {
+        "tags": [
+          "Glue"
+        ],
+        "operationId": "glue_get_catalog",
+        "summary": "Glue GetCatalog",
+        "description": "The GetCatalog operation the coverage ledger advertises for Glue. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Glue",
+        "x-aws-operation": "GetCatalog",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/glue/get-catalogs": {
+      "get": {
+        "tags": [
+          "Glue"
+        ],
+        "operationId": "glue_get_catalogs",
+        "summary": "Glue GetCatalogs",
+        "description": "The GetCatalogs operation the coverage ledger advertises for Glue. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Glue",
+        "x-aws-operation": "GetCatalogs",
         "responses": {
           "200": {
             "description": "The emulator's answer."
@@ -26418,6 +28278,23 @@
         "description": "The UntagResource operation the coverage ledger advertises for Glue. This path is a coarse index, not a wire path.",
         "x-aws-service": "Glue",
         "x-aws-operation": "UntagResource",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/glue/update-catalog": {
+      "put": {
+        "tags": [
+          "Glue"
+        ],
+        "operationId": "glue_update_catalog",
+        "summary": "Glue UpdateCatalog",
+        "description": "The UpdateCatalog operation the coverage ledger advertises for Glue. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Glue",
+        "x-aws-operation": "UpdateCatalog",
         "responses": {
           "200": {
             "description": "The emulator's answer."
@@ -31314,6 +33191,346 @@
         "description": "The VerifyMac operation the coverage ledger advertises for KMS. This path is a coarse index, not a wire path.",
         "x-aws-service": "KMS",
         "x-aws-operation": "VerifyMac",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/lambda-web/create-web-function": {
+      "post": {
+        "tags": [
+          "Lambda Web Functions"
+        ],
+        "operationId": "lambda-web_create_web_function",
+        "summary": "Lambda Web Functions CreateWebFunction",
+        "description": "The CreateWebFunction operation the coverage ledger advertises for Lambda Web Functions. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Lambda Web Functions",
+        "x-aws-operation": "CreateWebFunction",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/lambda-web/create-web-function-endpoint": {
+      "post": {
+        "tags": [
+          "Lambda Web Functions"
+        ],
+        "operationId": "lambda-web_create_web_function_endpoint",
+        "summary": "Lambda Web Functions CreateWebFunctionEndpoint",
+        "description": "The CreateWebFunctionEndpoint operation the coverage ledger advertises for Lambda Web Functions. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Lambda Web Functions",
+        "x-aws-operation": "CreateWebFunctionEndpoint",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/lambda-web/create-web-function-revision": {
+      "post": {
+        "tags": [
+          "Lambda Web Functions"
+        ],
+        "operationId": "lambda-web_create_web_function_revision",
+        "summary": "Lambda Web Functions CreateWebFunctionRevision",
+        "description": "The CreateWebFunctionRevision operation the coverage ledger advertises for Lambda Web Functions. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Lambda Web Functions",
+        "x-aws-operation": "CreateWebFunctionRevision",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/lambda-web/delete-resource-policy": {
+      "delete": {
+        "tags": [
+          "Lambda Web Functions"
+        ],
+        "operationId": "lambda-web_delete_resource_policy",
+        "summary": "Lambda Web Functions DeleteResourcePolicy",
+        "description": "The DeleteResourcePolicy operation the coverage ledger advertises for Lambda Web Functions. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Lambda Web Functions",
+        "x-aws-operation": "DeleteResourcePolicy",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/lambda-web/delete-web-function": {
+      "delete": {
+        "tags": [
+          "Lambda Web Functions"
+        ],
+        "operationId": "lambda-web_delete_web_function",
+        "summary": "Lambda Web Functions DeleteWebFunction",
+        "description": "The DeleteWebFunction operation the coverage ledger advertises for Lambda Web Functions. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Lambda Web Functions",
+        "x-aws-operation": "DeleteWebFunction",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/lambda-web/delete-web-function-endpoint": {
+      "delete": {
+        "tags": [
+          "Lambda Web Functions"
+        ],
+        "operationId": "lambda-web_delete_web_function_endpoint",
+        "summary": "Lambda Web Functions DeleteWebFunctionEndpoint",
+        "description": "The DeleteWebFunctionEndpoint operation the coverage ledger advertises for Lambda Web Functions. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Lambda Web Functions",
+        "x-aws-operation": "DeleteWebFunctionEndpoint",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/lambda-web/delete-web-function-revision": {
+      "delete": {
+        "tags": [
+          "Lambda Web Functions"
+        ],
+        "operationId": "lambda-web_delete_web_function_revision",
+        "summary": "Lambda Web Functions DeleteWebFunctionRevision",
+        "description": "The DeleteWebFunctionRevision operation the coverage ledger advertises for Lambda Web Functions. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Lambda Web Functions",
+        "x-aws-operation": "DeleteWebFunctionRevision",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/lambda-web/get-resource-policy": {
+      "get": {
+        "tags": [
+          "Lambda Web Functions"
+        ],
+        "operationId": "lambda-web_get_resource_policy",
+        "summary": "Lambda Web Functions GetResourcePolicy",
+        "description": "The GetResourcePolicy operation the coverage ledger advertises for Lambda Web Functions. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Lambda Web Functions",
+        "x-aws-operation": "GetResourcePolicy",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/lambda-web/get-web-account-settings": {
+      "get": {
+        "tags": [
+          "Lambda Web Functions"
+        ],
+        "operationId": "lambda-web_get_web_account_settings",
+        "summary": "Lambda Web Functions GetWebAccountSettings",
+        "description": "The GetWebAccountSettings operation the coverage ledger advertises for Lambda Web Functions. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Lambda Web Functions",
+        "x-aws-operation": "GetWebAccountSettings",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/lambda-web/get-web-function": {
+      "get": {
+        "tags": [
+          "Lambda Web Functions"
+        ],
+        "operationId": "lambda-web_get_web_function",
+        "summary": "Lambda Web Functions GetWebFunction",
+        "description": "The GetWebFunction operation the coverage ledger advertises for Lambda Web Functions. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Lambda Web Functions",
+        "x-aws-operation": "GetWebFunction",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/lambda-web/get-web-function-endpoint": {
+      "get": {
+        "tags": [
+          "Lambda Web Functions"
+        ],
+        "operationId": "lambda-web_get_web_function_endpoint",
+        "summary": "Lambda Web Functions GetWebFunctionEndpoint",
+        "description": "The GetWebFunctionEndpoint operation the coverage ledger advertises for Lambda Web Functions. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Lambda Web Functions",
+        "x-aws-operation": "GetWebFunctionEndpoint",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/lambda-web/get-web-function-revision": {
+      "get": {
+        "tags": [
+          "Lambda Web Functions"
+        ],
+        "operationId": "lambda-web_get_web_function_revision",
+        "summary": "Lambda Web Functions GetWebFunctionRevision",
+        "description": "The GetWebFunctionRevision operation the coverage ledger advertises for Lambda Web Functions. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Lambda Web Functions",
+        "x-aws-operation": "GetWebFunctionRevision",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/lambda-web/list-tags": {
+      "get": {
+        "tags": [
+          "Lambda Web Functions"
+        ],
+        "operationId": "lambda-web_list_tags",
+        "summary": "Lambda Web Functions ListTags",
+        "description": "The ListTags operation the coverage ledger advertises for Lambda Web Functions. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Lambda Web Functions",
+        "x-aws-operation": "ListTags",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/lambda-web/list-web-function-endpoints": {
+      "get": {
+        "tags": [
+          "Lambda Web Functions"
+        ],
+        "operationId": "lambda-web_list_web_function_endpoints",
+        "summary": "Lambda Web Functions ListWebFunctionEndpoints",
+        "description": "The ListWebFunctionEndpoints operation the coverage ledger advertises for Lambda Web Functions. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Lambda Web Functions",
+        "x-aws-operation": "ListWebFunctionEndpoints",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/lambda-web/list-web-function-revisions": {
+      "get": {
+        "tags": [
+          "Lambda Web Functions"
+        ],
+        "operationId": "lambda-web_list_web_function_revisions",
+        "summary": "Lambda Web Functions ListWebFunctionRevisions",
+        "description": "The ListWebFunctionRevisions operation the coverage ledger advertises for Lambda Web Functions. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Lambda Web Functions",
+        "x-aws-operation": "ListWebFunctionRevisions",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/lambda-web/list-web-functions": {
+      "get": {
+        "tags": [
+          "Lambda Web Functions"
+        ],
+        "operationId": "lambda-web_list_web_functions",
+        "summary": "Lambda Web Functions ListWebFunctions",
+        "description": "The ListWebFunctions operation the coverage ledger advertises for Lambda Web Functions. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Lambda Web Functions",
+        "x-aws-operation": "ListWebFunctions",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/lambda-web/put-resource-policy": {
+      "put": {
+        "tags": [
+          "Lambda Web Functions"
+        ],
+        "operationId": "lambda-web_put_resource_policy",
+        "summary": "Lambda Web Functions PutResourcePolicy",
+        "description": "The PutResourcePolicy operation the coverage ledger advertises for Lambda Web Functions. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Lambda Web Functions",
+        "x-aws-operation": "PutResourcePolicy",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/lambda-web/tag-resource": {
+      "post": {
+        "tags": [
+          "Lambda Web Functions"
+        ],
+        "operationId": "lambda-web_tag_resource",
+        "summary": "Lambda Web Functions TagResource",
+        "description": "The TagResource operation the coverage ledger advertises for Lambda Web Functions. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Lambda Web Functions",
+        "x-aws-operation": "TagResource",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/lambda-web/untag-resource": {
+      "delete": {
+        "tags": [
+          "Lambda Web Functions"
+        ],
+        "operationId": "lambda-web_untag_resource",
+        "summary": "Lambda Web Functions UntagResource",
+        "description": "The UntagResource operation the coverage ledger advertises for Lambda Web Functions. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Lambda Web Functions",
+        "x-aws-operation": "UntagResource",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/lambda-web/update-web-function-endpoint": {
+      "put": {
+        "tags": [
+          "Lambda Web Functions"
+        ],
+        "operationId": "lambda-web_update_web_function_endpoint",
+        "summary": "Lambda Web Functions UpdateWebFunctionEndpoint",
+        "description": "The UpdateWebFunctionEndpoint operation the coverage ledger advertises for Lambda Web Functions. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Lambda Web Functions",
+        "x-aws-operation": "UpdateWebFunctionEndpoint",
         "responses": {
           "200": {
             "description": "The emulator's answer."
@@ -37356,6 +39573,23 @@
         }
       }
     },
+    "/s3/delete-bucket-intelligent-tiering-configuration": {
+      "delete": {
+        "tags": [
+          "S3"
+        ],
+        "operationId": "s3_delete_bucket_intelligent_tiering_configuration",
+        "summary": "S3 DeleteBucketIntelligentTieringConfiguration",
+        "description": "The DeleteBucketIntelligentTieringConfiguration operation the coverage ledger advertises for S3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "S3",
+        "x-aws-operation": "DeleteBucketIntelligentTieringConfiguration",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
     "/s3/delete-bucket-lifecycle": {
       "delete": {
         "tags": [
@@ -37672,6 +39906,23 @@
         "description": "The GetBucketEncryption operation the coverage ledger advertises for S3. This path is a coarse index, not a wire path.",
         "x-aws-service": "S3",
         "x-aws-operation": "GetBucketEncryption",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/s3/get-bucket-intelligent-tiering-configuration": {
+      "get": {
+        "tags": [
+          "S3"
+        ],
+        "operationId": "s3_get_bucket_intelligent_tiering_configuration",
+        "summary": "S3 GetBucketIntelligentTieringConfiguration",
+        "description": "The GetBucketIntelligentTieringConfiguration operation the coverage ledger advertises for S3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "S3",
+        "x-aws-operation": "GetBucketIntelligentTieringConfiguration",
         "responses": {
           "200": {
             "description": "The emulator's answer."
@@ -38036,6 +40287,23 @@
         }
       }
     },
+    "/s3/list-bucket-intelligent-tiering-configurations": {
+      "get": {
+        "tags": [
+          "S3"
+        ],
+        "operationId": "s3_list_bucket_intelligent_tiering_configurations",
+        "summary": "S3 ListBucketIntelligentTieringConfigurations",
+        "description": "The ListBucketIntelligentTieringConfigurations operation the coverage ledger advertises for S3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "S3",
+        "x-aws-operation": "ListBucketIntelligentTieringConfigurations",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
     "/s3/list-buckets": {
       "get": {
         "tags": [
@@ -38216,6 +40484,23 @@
         "description": "The PutBucketEncryption operation the coverage ledger advertises for S3. This path is a coarse index, not a wire path.",
         "x-aws-service": "S3",
         "x-aws-operation": "PutBucketEncryption",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/s3/put-bucket-intelligent-tiering-configuration": {
+      "put": {
+        "tags": [
+          "S3"
+        ],
+        "operationId": "s3_put_bucket_intelligent_tiering_configuration",
+        "summary": "S3 PutBucketIntelligentTieringConfiguration",
+        "description": "The PutBucketIntelligentTieringConfiguration operation the coverage ledger advertises for S3. This path is a coarse index, not a wire path.",
+        "x-aws-service": "S3",
+        "x-aws-operation": "PutBucketIntelligentTieringConfiguration",
         "responses": {
           "200": {
             "description": "The emulator's answer."
@@ -39192,6 +41477,295 @@
         }
       }
     },
+    "/sagemaker/add-tags": {
+      "post": {
+        "tags": [
+          "SageMaker Feature Store"
+        ],
+        "operationId": "sagemaker_add_tags",
+        "summary": "SageMaker Feature Store AddTags",
+        "description": "The AddTags operation the coverage ledger advertises for SageMaker Feature Store. This path is a coarse index, not a wire path.",
+        "x-aws-service": "SageMaker Feature Store",
+        "x-aws-operation": "AddTags",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/sagemaker/batch-get-record": {
+      "post": {
+        "tags": [
+          "SageMaker Feature Store"
+        ],
+        "operationId": "sagemaker_batch_get_record",
+        "summary": "SageMaker Feature Store BatchGetRecord",
+        "description": "The BatchGetRecord operation the coverage ledger advertises for SageMaker Feature Store. This path is a coarse index, not a wire path.",
+        "x-aws-service": "SageMaker Feature Store",
+        "x-aws-operation": "BatchGetRecord",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/sagemaker/batch-write-record": {
+      "post": {
+        "tags": [
+          "SageMaker Feature Store"
+        ],
+        "operationId": "sagemaker_batch_write_record",
+        "summary": "SageMaker Feature Store BatchWriteRecord",
+        "description": "The BatchWriteRecord operation the coverage ledger advertises for SageMaker Feature Store. This path is a coarse index, not a wire path.",
+        "x-aws-service": "SageMaker Feature Store",
+        "x-aws-operation": "BatchWriteRecord",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/sagemaker/create-feature-group": {
+      "post": {
+        "tags": [
+          "SageMaker Feature Store"
+        ],
+        "operationId": "sagemaker_create_feature_group",
+        "summary": "SageMaker Feature Store CreateFeatureGroup",
+        "description": "The CreateFeatureGroup operation the coverage ledger advertises for SageMaker Feature Store. This path is a coarse index, not a wire path.",
+        "x-aws-service": "SageMaker Feature Store",
+        "x-aws-operation": "CreateFeatureGroup",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/sagemaker/delete-feature-group": {
+      "delete": {
+        "tags": [
+          "SageMaker Feature Store"
+        ],
+        "operationId": "sagemaker_delete_feature_group",
+        "summary": "SageMaker Feature Store DeleteFeatureGroup",
+        "description": "The DeleteFeatureGroup operation the coverage ledger advertises for SageMaker Feature Store. This path is a coarse index, not a wire path.",
+        "x-aws-service": "SageMaker Feature Store",
+        "x-aws-operation": "DeleteFeatureGroup",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/sagemaker/delete-record": {
+      "delete": {
+        "tags": [
+          "SageMaker Feature Store"
+        ],
+        "operationId": "sagemaker_delete_record",
+        "summary": "SageMaker Feature Store DeleteRecord",
+        "description": "The DeleteRecord operation the coverage ledger advertises for SageMaker Feature Store. This path is a coarse index, not a wire path.",
+        "x-aws-service": "SageMaker Feature Store",
+        "x-aws-operation": "DeleteRecord",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/sagemaker/delete-tags": {
+      "delete": {
+        "tags": [
+          "SageMaker Feature Store"
+        ],
+        "operationId": "sagemaker_delete_tags",
+        "summary": "SageMaker Feature Store DeleteTags",
+        "description": "The DeleteTags operation the coverage ledger advertises for SageMaker Feature Store. This path is a coarse index, not a wire path.",
+        "x-aws-service": "SageMaker Feature Store",
+        "x-aws-operation": "DeleteTags",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/sagemaker/describe-feature-group": {
+      "get": {
+        "tags": [
+          "SageMaker Feature Store"
+        ],
+        "operationId": "sagemaker_describe_feature_group",
+        "summary": "SageMaker Feature Store DescribeFeatureGroup",
+        "description": "The DescribeFeatureGroup operation the coverage ledger advertises for SageMaker Feature Store. This path is a coarse index, not a wire path.",
+        "x-aws-service": "SageMaker Feature Store",
+        "x-aws-operation": "DescribeFeatureGroup",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/sagemaker/describe-feature-metadata": {
+      "get": {
+        "tags": [
+          "SageMaker Feature Store"
+        ],
+        "operationId": "sagemaker_describe_feature_metadata",
+        "summary": "SageMaker Feature Store DescribeFeatureMetadata",
+        "description": "The DescribeFeatureMetadata operation the coverage ledger advertises for SageMaker Feature Store. This path is a coarse index, not a wire path.",
+        "x-aws-service": "SageMaker Feature Store",
+        "x-aws-operation": "DescribeFeatureMetadata",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/sagemaker/get-record": {
+      "get": {
+        "tags": [
+          "SageMaker Feature Store"
+        ],
+        "operationId": "sagemaker_get_record",
+        "summary": "SageMaker Feature Store GetRecord",
+        "description": "The GetRecord operation the coverage ledger advertises for SageMaker Feature Store. This path is a coarse index, not a wire path.",
+        "x-aws-service": "SageMaker Feature Store",
+        "x-aws-operation": "GetRecord",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/sagemaker/list-feature-groups": {
+      "get": {
+        "tags": [
+          "SageMaker Feature Store"
+        ],
+        "operationId": "sagemaker_list_feature_groups",
+        "summary": "SageMaker Feature Store ListFeatureGroups",
+        "description": "The ListFeatureGroups operation the coverage ledger advertises for SageMaker Feature Store. This path is a coarse index, not a wire path.",
+        "x-aws-service": "SageMaker Feature Store",
+        "x-aws-operation": "ListFeatureGroups",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/sagemaker/list-records": {
+      "get": {
+        "tags": [
+          "SageMaker Feature Store"
+        ],
+        "operationId": "sagemaker_list_records",
+        "summary": "SageMaker Feature Store ListRecords",
+        "description": "The ListRecords operation the coverage ledger advertises for SageMaker Feature Store. This path is a coarse index, not a wire path.",
+        "x-aws-service": "SageMaker Feature Store",
+        "x-aws-operation": "ListRecords",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/sagemaker/list-tags": {
+      "get": {
+        "tags": [
+          "SageMaker Feature Store"
+        ],
+        "operationId": "sagemaker_list_tags",
+        "summary": "SageMaker Feature Store ListTags",
+        "description": "The ListTags operation the coverage ledger advertises for SageMaker Feature Store. This path is a coarse index, not a wire path.",
+        "x-aws-service": "SageMaker Feature Store",
+        "x-aws-operation": "ListTags",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/sagemaker/put-record": {
+      "put": {
+        "tags": [
+          "SageMaker Feature Store"
+        ],
+        "operationId": "sagemaker_put_record",
+        "summary": "SageMaker Feature Store PutRecord",
+        "description": "The PutRecord operation the coverage ledger advertises for SageMaker Feature Store. This path is a coarse index, not a wire path.",
+        "x-aws-service": "SageMaker Feature Store",
+        "x-aws-operation": "PutRecord",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/sagemaker/update-feature-group": {
+      "put": {
+        "tags": [
+          "SageMaker Feature Store"
+        ],
+        "operationId": "sagemaker_update_feature_group",
+        "summary": "SageMaker Feature Store UpdateFeatureGroup",
+        "description": "The UpdateFeatureGroup operation the coverage ledger advertises for SageMaker Feature Store. This path is a coarse index, not a wire path.",
+        "x-aws-service": "SageMaker Feature Store",
+        "x-aws-operation": "UpdateFeatureGroup",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/sagemaker/update-feature-metadata": {
+      "put": {
+        "tags": [
+          "SageMaker Feature Store"
+        ],
+        "operationId": "sagemaker_update_feature_metadata",
+        "summary": "SageMaker Feature Store UpdateFeatureMetadata",
+        "description": "The UpdateFeatureMetadata operation the coverage ledger advertises for SageMaker Feature Store. This path is a coarse index, not a wire path.",
+        "x-aws-service": "SageMaker Feature Store",
+        "x-aws-operation": "UpdateFeatureMetadata",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/sagemaker/update-record": {
+      "put": {
+        "tags": [
+          "SageMaker Feature Store"
+        ],
+        "operationId": "sagemaker_update_record",
+        "summary": "SageMaker Feature Store UpdateRecord",
+        "description": "The UpdateRecord operation the coverage ledger advertises for SageMaker Feature Store. This path is a coarse index, not a wire path.",
+        "x-aws-service": "SageMaker Feature Store",
+        "x-aws-operation": "UpdateRecord",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
     "/scheduler/create-schedule": {
       "post": {
         "tags": [
@@ -39389,6 +41963,261 @@
         "description": "The UpdateSchedule operation the coverage ledger advertises for EventBridge Scheduler. This path is a coarse index, not a wire path.",
         "x-aws-service": "EventBridge Scheduler",
         "x-aws-operation": "UpdateSchedule",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/schemas/create-registry": {
+      "post": {
+        "tags": [
+          "EventBridge Schemas"
+        ],
+        "operationId": "schemas_create_registry",
+        "summary": "EventBridge Schemas CreateRegistry",
+        "description": "The CreateRegistry operation the coverage ledger advertises for EventBridge Schemas. This path is a coarse index, not a wire path.",
+        "x-aws-service": "EventBridge Schemas",
+        "x-aws-operation": "CreateRegistry",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/schemas/create-schema": {
+      "post": {
+        "tags": [
+          "EventBridge Schemas"
+        ],
+        "operationId": "schemas_create_schema",
+        "summary": "EventBridge Schemas CreateSchema",
+        "description": "The CreateSchema operation the coverage ledger advertises for EventBridge Schemas. This path is a coarse index, not a wire path.",
+        "x-aws-service": "EventBridge Schemas",
+        "x-aws-operation": "CreateSchema",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/schemas/delete-registry": {
+      "delete": {
+        "tags": [
+          "EventBridge Schemas"
+        ],
+        "operationId": "schemas_delete_registry",
+        "summary": "EventBridge Schemas DeleteRegistry",
+        "description": "The DeleteRegistry operation the coverage ledger advertises for EventBridge Schemas. This path is a coarse index, not a wire path.",
+        "x-aws-service": "EventBridge Schemas",
+        "x-aws-operation": "DeleteRegistry",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/schemas/delete-schema": {
+      "delete": {
+        "tags": [
+          "EventBridge Schemas"
+        ],
+        "operationId": "schemas_delete_schema",
+        "summary": "EventBridge Schemas DeleteSchema",
+        "description": "The DeleteSchema operation the coverage ledger advertises for EventBridge Schemas. This path is a coarse index, not a wire path.",
+        "x-aws-service": "EventBridge Schemas",
+        "x-aws-operation": "DeleteSchema",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/schemas/delete-schema-version": {
+      "delete": {
+        "tags": [
+          "EventBridge Schemas"
+        ],
+        "operationId": "schemas_delete_schema_version",
+        "summary": "EventBridge Schemas DeleteSchemaVersion",
+        "description": "The DeleteSchemaVersion operation the coverage ledger advertises for EventBridge Schemas. This path is a coarse index, not a wire path.",
+        "x-aws-service": "EventBridge Schemas",
+        "x-aws-operation": "DeleteSchemaVersion",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/schemas/describe-registry": {
+      "get": {
+        "tags": [
+          "EventBridge Schemas"
+        ],
+        "operationId": "schemas_describe_registry",
+        "summary": "EventBridge Schemas DescribeRegistry",
+        "description": "The DescribeRegistry operation the coverage ledger advertises for EventBridge Schemas. This path is a coarse index, not a wire path.",
+        "x-aws-service": "EventBridge Schemas",
+        "x-aws-operation": "DescribeRegistry",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/schemas/describe-schema": {
+      "get": {
+        "tags": [
+          "EventBridge Schemas"
+        ],
+        "operationId": "schemas_describe_schema",
+        "summary": "EventBridge Schemas DescribeSchema",
+        "description": "The DescribeSchema operation the coverage ledger advertises for EventBridge Schemas. This path is a coarse index, not a wire path.",
+        "x-aws-service": "EventBridge Schemas",
+        "x-aws-operation": "DescribeSchema",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/schemas/list-registries": {
+      "get": {
+        "tags": [
+          "EventBridge Schemas"
+        ],
+        "operationId": "schemas_list_registries",
+        "summary": "EventBridge Schemas ListRegistries",
+        "description": "The ListRegistries operation the coverage ledger advertises for EventBridge Schemas. This path is a coarse index, not a wire path.",
+        "x-aws-service": "EventBridge Schemas",
+        "x-aws-operation": "ListRegistries",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/schemas/list-schema-versions": {
+      "get": {
+        "tags": [
+          "EventBridge Schemas"
+        ],
+        "operationId": "schemas_list_schema_versions",
+        "summary": "EventBridge Schemas ListSchemaVersions",
+        "description": "The ListSchemaVersions operation the coverage ledger advertises for EventBridge Schemas. This path is a coarse index, not a wire path.",
+        "x-aws-service": "EventBridge Schemas",
+        "x-aws-operation": "ListSchemaVersions",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/schemas/list-schemas": {
+      "get": {
+        "tags": [
+          "EventBridge Schemas"
+        ],
+        "operationId": "schemas_list_schemas",
+        "summary": "EventBridge Schemas ListSchemas",
+        "description": "The ListSchemas operation the coverage ledger advertises for EventBridge Schemas. This path is a coarse index, not a wire path.",
+        "x-aws-service": "EventBridge Schemas",
+        "x-aws-operation": "ListSchemas",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/schemas/list-tags-for-resource": {
+      "get": {
+        "tags": [
+          "EventBridge Schemas"
+        ],
+        "operationId": "schemas_list_tags_for_resource",
+        "summary": "EventBridge Schemas ListTagsForResource",
+        "description": "The ListTagsForResource operation the coverage ledger advertises for EventBridge Schemas. This path is a coarse index, not a wire path.",
+        "x-aws-service": "EventBridge Schemas",
+        "x-aws-operation": "ListTagsForResource",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/schemas/tag-resource": {
+      "post": {
+        "tags": [
+          "EventBridge Schemas"
+        ],
+        "operationId": "schemas_tag_resource",
+        "summary": "EventBridge Schemas TagResource",
+        "description": "The TagResource operation the coverage ledger advertises for EventBridge Schemas. This path is a coarse index, not a wire path.",
+        "x-aws-service": "EventBridge Schemas",
+        "x-aws-operation": "TagResource",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/schemas/untag-resource": {
+      "delete": {
+        "tags": [
+          "EventBridge Schemas"
+        ],
+        "operationId": "schemas_untag_resource",
+        "summary": "EventBridge Schemas UntagResource",
+        "description": "The UntagResource operation the coverage ledger advertises for EventBridge Schemas. This path is a coarse index, not a wire path.",
+        "x-aws-service": "EventBridge Schemas",
+        "x-aws-operation": "UntagResource",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/schemas/update-registry": {
+      "put": {
+        "tags": [
+          "EventBridge Schemas"
+        ],
+        "operationId": "schemas_update_registry",
+        "summary": "EventBridge Schemas UpdateRegistry",
+        "description": "The UpdateRegistry operation the coverage ledger advertises for EventBridge Schemas. This path is a coarse index, not a wire path.",
+        "x-aws-service": "EventBridge Schemas",
+        "x-aws-operation": "UpdateRegistry",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/schemas/update-schema": {
+      "put": {
+        "tags": [
+          "EventBridge Schemas"
+        ],
+        "operationId": "schemas_update_schema",
+        "summary": "EventBridge Schemas UpdateSchema",
+        "description": "The UpdateSchema operation the coverage ledger advertises for EventBridge Schemas. This path is a coarse index, not a wire path.",
+        "x-aws-service": "EventBridge Schemas",
+        "x-aws-operation": "UpdateSchema",
         "responses": {
           "200": {
             "description": "The emulator's answer."
@@ -39787,6 +42616,23 @@
         }
       }
     },
+    "/ses/create-configuration-set-event-destination": {
+      "post": {
+        "tags": [
+          "SES"
+        ],
+        "operationId": "ses_create_configuration_set_event_destination",
+        "summary": "SES CreateConfigurationSetEventDestination",
+        "description": "The CreateConfigurationSetEventDestination operation the coverage ledger advertises for SES. This path is a coarse index, not a wire path.",
+        "x-aws-service": "SES",
+        "x-aws-operation": "CreateConfigurationSetEventDestination",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
     "/ses/create-receipt-rule": {
       "post": {
         "tags": [
@@ -39848,6 +42694,23 @@
         "description": "The DeleteConfigurationSet operation the coverage ledger advertises for SES. This path is a coarse index, not a wire path.",
         "x-aws-service": "SES",
         "x-aws-operation": "DeleteConfigurationSet",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/ses/delete-configuration-set-event-destination": {
+      "delete": {
+        "tags": [
+          "SES"
+        ],
+        "operationId": "ses_delete_configuration_set_event_destination",
+        "summary": "SES DeleteConfigurationSetEventDestination",
+        "description": "The DeleteConfigurationSetEventDestination operation the coverage ledger advertises for SES. This path is a coarse index, not a wire path.",
+        "x-aws-service": "SES",
+        "x-aws-operation": "DeleteConfigurationSetEventDestination",
         "responses": {
           "200": {
             "description": "The emulator's answer."
@@ -40161,6 +43024,23 @@
         }
       }
     },
+    "/ses/put-configuration-set-delivery-options": {
+      "put": {
+        "tags": [
+          "SES"
+        ],
+        "operationId": "ses_put_configuration_set_delivery_options",
+        "summary": "SES PutConfigurationSetDeliveryOptions",
+        "description": "The PutConfigurationSetDeliveryOptions operation the coverage ledger advertises for SES. This path is a coarse index, not a wire path.",
+        "x-aws-service": "SES",
+        "x-aws-operation": "PutConfigurationSetDeliveryOptions",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
     "/ses/send-bulk-templated-email": {
       "post": {
         "tags": [
@@ -40273,6 +43153,23 @@
         "description": "The SetIdentityNotificationTopic operation the coverage ledger advertises for SES. This path is a coarse index, not a wire path.",
         "x-aws-service": "SES",
         "x-aws-operation": "SetIdentityNotificationTopic",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/ses/update-configuration-set-event-destination": {
+      "put": {
+        "tags": [
+          "SES"
+        ],
+        "operationId": "ses_update_configuration_set_event_destination",
+        "summary": "SES UpdateConfigurationSetEventDestination",
+        "description": "The UpdateConfigurationSetEventDestination operation the coverage ledger advertises for SES. This path is a coarse index, not a wire path.",
+        "x-aws-service": "SES",
+        "x-aws-operation": "UpdateConfigurationSetEventDestination",
         "responses": {
           "200": {
             "description": "The emulator's answer."
@@ -43367,6 +46264,890 @@
         "description": "The StopTextTranslationJob operation the coverage ledger advertises for Translate. This path is a coarse index, not a wire path.",
         "x-aws-service": "Translate",
         "x-aws-operation": "StopTextTranslationJob",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/vpc-lattice/batch-update-rule": {
+      "post": {
+        "tags": [
+          "VPC Lattice"
+        ],
+        "operationId": "vpc-lattice_batch_update_rule",
+        "summary": "VPC Lattice BatchUpdateRule",
+        "description": "The BatchUpdateRule operation the coverage ledger advertises for VPC Lattice. This path is a coarse index, not a wire path.",
+        "x-aws-service": "VPC Lattice",
+        "x-aws-operation": "BatchUpdateRule",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/vpc-lattice/create-access-log-subscription": {
+      "post": {
+        "tags": [
+          "VPC Lattice"
+        ],
+        "operationId": "vpc-lattice_create_access_log_subscription",
+        "summary": "VPC Lattice CreateAccessLogSubscription",
+        "description": "The CreateAccessLogSubscription operation the coverage ledger advertises for VPC Lattice. This path is a coarse index, not a wire path.",
+        "x-aws-service": "VPC Lattice",
+        "x-aws-operation": "CreateAccessLogSubscription",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/vpc-lattice/create-listener": {
+      "post": {
+        "tags": [
+          "VPC Lattice"
+        ],
+        "operationId": "vpc-lattice_create_listener",
+        "summary": "VPC Lattice CreateListener",
+        "description": "The CreateListener operation the coverage ledger advertises for VPC Lattice. This path is a coarse index, not a wire path.",
+        "x-aws-service": "VPC Lattice",
+        "x-aws-operation": "CreateListener",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/vpc-lattice/create-rule": {
+      "post": {
+        "tags": [
+          "VPC Lattice"
+        ],
+        "operationId": "vpc-lattice_create_rule",
+        "summary": "VPC Lattice CreateRule",
+        "description": "The CreateRule operation the coverage ledger advertises for VPC Lattice. This path is a coarse index, not a wire path.",
+        "x-aws-service": "VPC Lattice",
+        "x-aws-operation": "CreateRule",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/vpc-lattice/create-service": {
+      "post": {
+        "tags": [
+          "VPC Lattice"
+        ],
+        "operationId": "vpc-lattice_create_service",
+        "summary": "VPC Lattice CreateService",
+        "description": "The CreateService operation the coverage ledger advertises for VPC Lattice. This path is a coarse index, not a wire path.",
+        "x-aws-service": "VPC Lattice",
+        "x-aws-operation": "CreateService",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/vpc-lattice/create-service-network": {
+      "post": {
+        "tags": [
+          "VPC Lattice"
+        ],
+        "operationId": "vpc-lattice_create_service_network",
+        "summary": "VPC Lattice CreateServiceNetwork",
+        "description": "The CreateServiceNetwork operation the coverage ledger advertises for VPC Lattice. This path is a coarse index, not a wire path.",
+        "x-aws-service": "VPC Lattice",
+        "x-aws-operation": "CreateServiceNetwork",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/vpc-lattice/create-service-network-service-association": {
+      "post": {
+        "tags": [
+          "VPC Lattice"
+        ],
+        "operationId": "vpc-lattice_create_service_network_service_association",
+        "summary": "VPC Lattice CreateServiceNetworkServiceAssociation",
+        "description": "The CreateServiceNetworkServiceAssociation operation the coverage ledger advertises for VPC Lattice. This path is a coarse index, not a wire path.",
+        "x-aws-service": "VPC Lattice",
+        "x-aws-operation": "CreateServiceNetworkServiceAssociation",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/vpc-lattice/create-service-network-vpc-association": {
+      "post": {
+        "tags": [
+          "VPC Lattice"
+        ],
+        "operationId": "vpc-lattice_create_service_network_vpc_association",
+        "summary": "VPC Lattice CreateServiceNetworkVpcAssociation",
+        "description": "The CreateServiceNetworkVpcAssociation operation the coverage ledger advertises for VPC Lattice. This path is a coarse index, not a wire path.",
+        "x-aws-service": "VPC Lattice",
+        "x-aws-operation": "CreateServiceNetworkVpcAssociation",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/vpc-lattice/create-target-group": {
+      "post": {
+        "tags": [
+          "VPC Lattice"
+        ],
+        "operationId": "vpc-lattice_create_target_group",
+        "summary": "VPC Lattice CreateTargetGroup",
+        "description": "The CreateTargetGroup operation the coverage ledger advertises for VPC Lattice. This path is a coarse index, not a wire path.",
+        "x-aws-service": "VPC Lattice",
+        "x-aws-operation": "CreateTargetGroup",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/vpc-lattice/delete-access-log-subscription": {
+      "delete": {
+        "tags": [
+          "VPC Lattice"
+        ],
+        "operationId": "vpc-lattice_delete_access_log_subscription",
+        "summary": "VPC Lattice DeleteAccessLogSubscription",
+        "description": "The DeleteAccessLogSubscription operation the coverage ledger advertises for VPC Lattice. This path is a coarse index, not a wire path.",
+        "x-aws-service": "VPC Lattice",
+        "x-aws-operation": "DeleteAccessLogSubscription",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/vpc-lattice/delete-auth-policy": {
+      "delete": {
+        "tags": [
+          "VPC Lattice"
+        ],
+        "operationId": "vpc-lattice_delete_auth_policy",
+        "summary": "VPC Lattice DeleteAuthPolicy",
+        "description": "The DeleteAuthPolicy operation the coverage ledger advertises for VPC Lattice. This path is a coarse index, not a wire path.",
+        "x-aws-service": "VPC Lattice",
+        "x-aws-operation": "DeleteAuthPolicy",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/vpc-lattice/delete-listener": {
+      "delete": {
+        "tags": [
+          "VPC Lattice"
+        ],
+        "operationId": "vpc-lattice_delete_listener",
+        "summary": "VPC Lattice DeleteListener",
+        "description": "The DeleteListener operation the coverage ledger advertises for VPC Lattice. This path is a coarse index, not a wire path.",
+        "x-aws-service": "VPC Lattice",
+        "x-aws-operation": "DeleteListener",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/vpc-lattice/delete-resource-policy": {
+      "delete": {
+        "tags": [
+          "VPC Lattice"
+        ],
+        "operationId": "vpc-lattice_delete_resource_policy",
+        "summary": "VPC Lattice DeleteResourcePolicy",
+        "description": "The DeleteResourcePolicy operation the coverage ledger advertises for VPC Lattice. This path is a coarse index, not a wire path.",
+        "x-aws-service": "VPC Lattice",
+        "x-aws-operation": "DeleteResourcePolicy",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/vpc-lattice/delete-rule": {
+      "delete": {
+        "tags": [
+          "VPC Lattice"
+        ],
+        "operationId": "vpc-lattice_delete_rule",
+        "summary": "VPC Lattice DeleteRule",
+        "description": "The DeleteRule operation the coverage ledger advertises for VPC Lattice. This path is a coarse index, not a wire path.",
+        "x-aws-service": "VPC Lattice",
+        "x-aws-operation": "DeleteRule",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/vpc-lattice/delete-service": {
+      "delete": {
+        "tags": [
+          "VPC Lattice"
+        ],
+        "operationId": "vpc-lattice_delete_service",
+        "summary": "VPC Lattice DeleteService",
+        "description": "The DeleteService operation the coverage ledger advertises for VPC Lattice. This path is a coarse index, not a wire path.",
+        "x-aws-service": "VPC Lattice",
+        "x-aws-operation": "DeleteService",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/vpc-lattice/delete-service-network": {
+      "delete": {
+        "tags": [
+          "VPC Lattice"
+        ],
+        "operationId": "vpc-lattice_delete_service_network",
+        "summary": "VPC Lattice DeleteServiceNetwork",
+        "description": "The DeleteServiceNetwork operation the coverage ledger advertises for VPC Lattice. This path is a coarse index, not a wire path.",
+        "x-aws-service": "VPC Lattice",
+        "x-aws-operation": "DeleteServiceNetwork",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/vpc-lattice/delete-service-network-service-association": {
+      "delete": {
+        "tags": [
+          "VPC Lattice"
+        ],
+        "operationId": "vpc-lattice_delete_service_network_service_association",
+        "summary": "VPC Lattice DeleteServiceNetworkServiceAssociation",
+        "description": "The DeleteServiceNetworkServiceAssociation operation the coverage ledger advertises for VPC Lattice. This path is a coarse index, not a wire path.",
+        "x-aws-service": "VPC Lattice",
+        "x-aws-operation": "DeleteServiceNetworkServiceAssociation",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/vpc-lattice/delete-service-network-vpc-association": {
+      "delete": {
+        "tags": [
+          "VPC Lattice"
+        ],
+        "operationId": "vpc-lattice_delete_service_network_vpc_association",
+        "summary": "VPC Lattice DeleteServiceNetworkVpcAssociation",
+        "description": "The DeleteServiceNetworkVpcAssociation operation the coverage ledger advertises for VPC Lattice. This path is a coarse index, not a wire path.",
+        "x-aws-service": "VPC Lattice",
+        "x-aws-operation": "DeleteServiceNetworkVpcAssociation",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/vpc-lattice/delete-target-group": {
+      "delete": {
+        "tags": [
+          "VPC Lattice"
+        ],
+        "operationId": "vpc-lattice_delete_target_group",
+        "summary": "VPC Lattice DeleteTargetGroup",
+        "description": "The DeleteTargetGroup operation the coverage ledger advertises for VPC Lattice. This path is a coarse index, not a wire path.",
+        "x-aws-service": "VPC Lattice",
+        "x-aws-operation": "DeleteTargetGroup",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/vpc-lattice/deregister-targets": {
+      "delete": {
+        "tags": [
+          "VPC Lattice"
+        ],
+        "operationId": "vpc-lattice_deregister_targets",
+        "summary": "VPC Lattice DeregisterTargets",
+        "description": "The DeregisterTargets operation the coverage ledger advertises for VPC Lattice. This path is a coarse index, not a wire path.",
+        "x-aws-service": "VPC Lattice",
+        "x-aws-operation": "DeregisterTargets",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/vpc-lattice/get-access-log-subscription": {
+      "get": {
+        "tags": [
+          "VPC Lattice"
+        ],
+        "operationId": "vpc-lattice_get_access_log_subscription",
+        "summary": "VPC Lattice GetAccessLogSubscription",
+        "description": "The GetAccessLogSubscription operation the coverage ledger advertises for VPC Lattice. This path is a coarse index, not a wire path.",
+        "x-aws-service": "VPC Lattice",
+        "x-aws-operation": "GetAccessLogSubscription",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/vpc-lattice/get-auth-policy": {
+      "get": {
+        "tags": [
+          "VPC Lattice"
+        ],
+        "operationId": "vpc-lattice_get_auth_policy",
+        "summary": "VPC Lattice GetAuthPolicy",
+        "description": "The GetAuthPolicy operation the coverage ledger advertises for VPC Lattice. This path is a coarse index, not a wire path.",
+        "x-aws-service": "VPC Lattice",
+        "x-aws-operation": "GetAuthPolicy",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/vpc-lattice/get-listener": {
+      "get": {
+        "tags": [
+          "VPC Lattice"
+        ],
+        "operationId": "vpc-lattice_get_listener",
+        "summary": "VPC Lattice GetListener",
+        "description": "The GetListener operation the coverage ledger advertises for VPC Lattice. This path is a coarse index, not a wire path.",
+        "x-aws-service": "VPC Lattice",
+        "x-aws-operation": "GetListener",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/vpc-lattice/get-resource-policy": {
+      "get": {
+        "tags": [
+          "VPC Lattice"
+        ],
+        "operationId": "vpc-lattice_get_resource_policy",
+        "summary": "VPC Lattice GetResourcePolicy",
+        "description": "The GetResourcePolicy operation the coverage ledger advertises for VPC Lattice. This path is a coarse index, not a wire path.",
+        "x-aws-service": "VPC Lattice",
+        "x-aws-operation": "GetResourcePolicy",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/vpc-lattice/get-rule": {
+      "get": {
+        "tags": [
+          "VPC Lattice"
+        ],
+        "operationId": "vpc-lattice_get_rule",
+        "summary": "VPC Lattice GetRule",
+        "description": "The GetRule operation the coverage ledger advertises for VPC Lattice. This path is a coarse index, not a wire path.",
+        "x-aws-service": "VPC Lattice",
+        "x-aws-operation": "GetRule",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/vpc-lattice/get-service": {
+      "get": {
+        "tags": [
+          "VPC Lattice"
+        ],
+        "operationId": "vpc-lattice_get_service",
+        "summary": "VPC Lattice GetService",
+        "description": "The GetService operation the coverage ledger advertises for VPC Lattice. This path is a coarse index, not a wire path.",
+        "x-aws-service": "VPC Lattice",
+        "x-aws-operation": "GetService",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/vpc-lattice/get-service-network": {
+      "get": {
+        "tags": [
+          "VPC Lattice"
+        ],
+        "operationId": "vpc-lattice_get_service_network",
+        "summary": "VPC Lattice GetServiceNetwork",
+        "description": "The GetServiceNetwork operation the coverage ledger advertises for VPC Lattice. This path is a coarse index, not a wire path.",
+        "x-aws-service": "VPC Lattice",
+        "x-aws-operation": "GetServiceNetwork",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/vpc-lattice/get-service-network-service-association": {
+      "get": {
+        "tags": [
+          "VPC Lattice"
+        ],
+        "operationId": "vpc-lattice_get_service_network_service_association",
+        "summary": "VPC Lattice GetServiceNetworkServiceAssociation",
+        "description": "The GetServiceNetworkServiceAssociation operation the coverage ledger advertises for VPC Lattice. This path is a coarse index, not a wire path.",
+        "x-aws-service": "VPC Lattice",
+        "x-aws-operation": "GetServiceNetworkServiceAssociation",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/vpc-lattice/get-service-network-vpc-association": {
+      "get": {
+        "tags": [
+          "VPC Lattice"
+        ],
+        "operationId": "vpc-lattice_get_service_network_vpc_association",
+        "summary": "VPC Lattice GetServiceNetworkVpcAssociation",
+        "description": "The GetServiceNetworkVpcAssociation operation the coverage ledger advertises for VPC Lattice. This path is a coarse index, not a wire path.",
+        "x-aws-service": "VPC Lattice",
+        "x-aws-operation": "GetServiceNetworkVpcAssociation",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/vpc-lattice/get-target-group": {
+      "get": {
+        "tags": [
+          "VPC Lattice"
+        ],
+        "operationId": "vpc-lattice_get_target_group",
+        "summary": "VPC Lattice GetTargetGroup",
+        "description": "The GetTargetGroup operation the coverage ledger advertises for VPC Lattice. This path is a coarse index, not a wire path.",
+        "x-aws-service": "VPC Lattice",
+        "x-aws-operation": "GetTargetGroup",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/vpc-lattice/list-access-log-subscriptions": {
+      "get": {
+        "tags": [
+          "VPC Lattice"
+        ],
+        "operationId": "vpc-lattice_list_access_log_subscriptions",
+        "summary": "VPC Lattice ListAccessLogSubscriptions",
+        "description": "The ListAccessLogSubscriptions operation the coverage ledger advertises for VPC Lattice. This path is a coarse index, not a wire path.",
+        "x-aws-service": "VPC Lattice",
+        "x-aws-operation": "ListAccessLogSubscriptions",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/vpc-lattice/list-listeners": {
+      "get": {
+        "tags": [
+          "VPC Lattice"
+        ],
+        "operationId": "vpc-lattice_list_listeners",
+        "summary": "VPC Lattice ListListeners",
+        "description": "The ListListeners operation the coverage ledger advertises for VPC Lattice. This path is a coarse index, not a wire path.",
+        "x-aws-service": "VPC Lattice",
+        "x-aws-operation": "ListListeners",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/vpc-lattice/list-rules": {
+      "get": {
+        "tags": [
+          "VPC Lattice"
+        ],
+        "operationId": "vpc-lattice_list_rules",
+        "summary": "VPC Lattice ListRules",
+        "description": "The ListRules operation the coverage ledger advertises for VPC Lattice. This path is a coarse index, not a wire path.",
+        "x-aws-service": "VPC Lattice",
+        "x-aws-operation": "ListRules",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/vpc-lattice/list-service-network-service-associations": {
+      "get": {
+        "tags": [
+          "VPC Lattice"
+        ],
+        "operationId": "vpc-lattice_list_service_network_service_associations",
+        "summary": "VPC Lattice ListServiceNetworkServiceAssociations",
+        "description": "The ListServiceNetworkServiceAssociations operation the coverage ledger advertises for VPC Lattice. This path is a coarse index, not a wire path.",
+        "x-aws-service": "VPC Lattice",
+        "x-aws-operation": "ListServiceNetworkServiceAssociations",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/vpc-lattice/list-service-network-vpc-associations": {
+      "get": {
+        "tags": [
+          "VPC Lattice"
+        ],
+        "operationId": "vpc-lattice_list_service_network_vpc_associations",
+        "summary": "VPC Lattice ListServiceNetworkVpcAssociations",
+        "description": "The ListServiceNetworkVpcAssociations operation the coverage ledger advertises for VPC Lattice. This path is a coarse index, not a wire path.",
+        "x-aws-service": "VPC Lattice",
+        "x-aws-operation": "ListServiceNetworkVpcAssociations",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/vpc-lattice/list-service-networks": {
+      "get": {
+        "tags": [
+          "VPC Lattice"
+        ],
+        "operationId": "vpc-lattice_list_service_networks",
+        "summary": "VPC Lattice ListServiceNetworks",
+        "description": "The ListServiceNetworks operation the coverage ledger advertises for VPC Lattice. This path is a coarse index, not a wire path.",
+        "x-aws-service": "VPC Lattice",
+        "x-aws-operation": "ListServiceNetworks",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/vpc-lattice/list-services": {
+      "get": {
+        "tags": [
+          "VPC Lattice"
+        ],
+        "operationId": "vpc-lattice_list_services",
+        "summary": "VPC Lattice ListServices",
+        "description": "The ListServices operation the coverage ledger advertises for VPC Lattice. This path is a coarse index, not a wire path.",
+        "x-aws-service": "VPC Lattice",
+        "x-aws-operation": "ListServices",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/vpc-lattice/list-tags-for-resource": {
+      "get": {
+        "tags": [
+          "VPC Lattice"
+        ],
+        "operationId": "vpc-lattice_list_tags_for_resource",
+        "summary": "VPC Lattice ListTagsForResource",
+        "description": "The ListTagsForResource operation the coverage ledger advertises for VPC Lattice. This path is a coarse index, not a wire path.",
+        "x-aws-service": "VPC Lattice",
+        "x-aws-operation": "ListTagsForResource",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/vpc-lattice/list-target-groups": {
+      "get": {
+        "tags": [
+          "VPC Lattice"
+        ],
+        "operationId": "vpc-lattice_list_target_groups",
+        "summary": "VPC Lattice ListTargetGroups",
+        "description": "The ListTargetGroups operation the coverage ledger advertises for VPC Lattice. This path is a coarse index, not a wire path.",
+        "x-aws-service": "VPC Lattice",
+        "x-aws-operation": "ListTargetGroups",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/vpc-lattice/list-targets": {
+      "get": {
+        "tags": [
+          "VPC Lattice"
+        ],
+        "operationId": "vpc-lattice_list_targets",
+        "summary": "VPC Lattice ListTargets",
+        "description": "The ListTargets operation the coverage ledger advertises for VPC Lattice. This path is a coarse index, not a wire path.",
+        "x-aws-service": "VPC Lattice",
+        "x-aws-operation": "ListTargets",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/vpc-lattice/put-auth-policy": {
+      "put": {
+        "tags": [
+          "VPC Lattice"
+        ],
+        "operationId": "vpc-lattice_put_auth_policy",
+        "summary": "VPC Lattice PutAuthPolicy",
+        "description": "The PutAuthPolicy operation the coverage ledger advertises for VPC Lattice. This path is a coarse index, not a wire path.",
+        "x-aws-service": "VPC Lattice",
+        "x-aws-operation": "PutAuthPolicy",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/vpc-lattice/put-resource-policy": {
+      "put": {
+        "tags": [
+          "VPC Lattice"
+        ],
+        "operationId": "vpc-lattice_put_resource_policy",
+        "summary": "VPC Lattice PutResourcePolicy",
+        "description": "The PutResourcePolicy operation the coverage ledger advertises for VPC Lattice. This path is a coarse index, not a wire path.",
+        "x-aws-service": "VPC Lattice",
+        "x-aws-operation": "PutResourcePolicy",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/vpc-lattice/register-targets": {
+      "post": {
+        "tags": [
+          "VPC Lattice"
+        ],
+        "operationId": "vpc-lattice_register_targets",
+        "summary": "VPC Lattice RegisterTargets",
+        "description": "The RegisterTargets operation the coverage ledger advertises for VPC Lattice. This path is a coarse index, not a wire path.",
+        "x-aws-service": "VPC Lattice",
+        "x-aws-operation": "RegisterTargets",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/vpc-lattice/tag-resource": {
+      "post": {
+        "tags": [
+          "VPC Lattice"
+        ],
+        "operationId": "vpc-lattice_tag_resource",
+        "summary": "VPC Lattice TagResource",
+        "description": "The TagResource operation the coverage ledger advertises for VPC Lattice. This path is a coarse index, not a wire path.",
+        "x-aws-service": "VPC Lattice",
+        "x-aws-operation": "TagResource",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/vpc-lattice/untag-resource": {
+      "delete": {
+        "tags": [
+          "VPC Lattice"
+        ],
+        "operationId": "vpc-lattice_untag_resource",
+        "summary": "VPC Lattice UntagResource",
+        "description": "The UntagResource operation the coverage ledger advertises for VPC Lattice. This path is a coarse index, not a wire path.",
+        "x-aws-service": "VPC Lattice",
+        "x-aws-operation": "UntagResource",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/vpc-lattice/update-access-log-subscription": {
+      "put": {
+        "tags": [
+          "VPC Lattice"
+        ],
+        "operationId": "vpc-lattice_update_access_log_subscription",
+        "summary": "VPC Lattice UpdateAccessLogSubscription",
+        "description": "The UpdateAccessLogSubscription operation the coverage ledger advertises for VPC Lattice. This path is a coarse index, not a wire path.",
+        "x-aws-service": "VPC Lattice",
+        "x-aws-operation": "UpdateAccessLogSubscription",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/vpc-lattice/update-listener": {
+      "put": {
+        "tags": [
+          "VPC Lattice"
+        ],
+        "operationId": "vpc-lattice_update_listener",
+        "summary": "VPC Lattice UpdateListener",
+        "description": "The UpdateListener operation the coverage ledger advertises for VPC Lattice. This path is a coarse index, not a wire path.",
+        "x-aws-service": "VPC Lattice",
+        "x-aws-operation": "UpdateListener",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/vpc-lattice/update-rule": {
+      "put": {
+        "tags": [
+          "VPC Lattice"
+        ],
+        "operationId": "vpc-lattice_update_rule",
+        "summary": "VPC Lattice UpdateRule",
+        "description": "The UpdateRule operation the coverage ledger advertises for VPC Lattice. This path is a coarse index, not a wire path.",
+        "x-aws-service": "VPC Lattice",
+        "x-aws-operation": "UpdateRule",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/vpc-lattice/update-service": {
+      "put": {
+        "tags": [
+          "VPC Lattice"
+        ],
+        "operationId": "vpc-lattice_update_service",
+        "summary": "VPC Lattice UpdateService",
+        "description": "The UpdateService operation the coverage ledger advertises for VPC Lattice. This path is a coarse index, not a wire path.",
+        "x-aws-service": "VPC Lattice",
+        "x-aws-operation": "UpdateService",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/vpc-lattice/update-service-network": {
+      "put": {
+        "tags": [
+          "VPC Lattice"
+        ],
+        "operationId": "vpc-lattice_update_service_network",
+        "summary": "VPC Lattice UpdateServiceNetwork",
+        "description": "The UpdateServiceNetwork operation the coverage ledger advertises for VPC Lattice. This path is a coarse index, not a wire path.",
+        "x-aws-service": "VPC Lattice",
+        "x-aws-operation": "UpdateServiceNetwork",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/vpc-lattice/update-service-network-vpc-association": {
+      "put": {
+        "tags": [
+          "VPC Lattice"
+        ],
+        "operationId": "vpc-lattice_update_service_network_vpc_association",
+        "summary": "VPC Lattice UpdateServiceNetworkVpcAssociation",
+        "description": "The UpdateServiceNetworkVpcAssociation operation the coverage ledger advertises for VPC Lattice. This path is a coarse index, not a wire path.",
+        "x-aws-service": "VPC Lattice",
+        "x-aws-operation": "UpdateServiceNetworkVpcAssociation",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/vpc-lattice/update-target-group": {
+      "put": {
+        "tags": [
+          "VPC Lattice"
+        ],
+        "operationId": "vpc-lattice_update_target_group",
+        "summary": "VPC Lattice UpdateTargetGroup",
+        "description": "The UpdateTargetGroup operation the coverage ledger advertises for VPC Lattice. This path is a coarse index, not a wire path.",
+        "x-aws-service": "VPC Lattice",
+        "x-aws-operation": "UpdateTargetGroup",
         "responses": {
           "200": {
             "description": "The emulator's answer."

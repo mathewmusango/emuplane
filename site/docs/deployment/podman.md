@@ -49,7 +49,7 @@ podman run -d --name ministack \
   -p 4566:4566 \
   -e AUTH=true \
   -v /run/user/$(id -u)/podman/podman.sock:/var/run/docker.sock \
-  ministackorg/ministack:1.5.47-full
+  ministackorg/ministack:1.6.0-full
 ```
 
 `DOCKER_HOST` is needed only when something else already occupies

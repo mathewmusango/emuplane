@@ -25,17 +25,17 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 
 *Part of the [coverage map](../coverage/index.md).*
 
-- Operations upstream advertises: **47**
+- Operations upstream advertises: **62**
 - Console actions (`/api/exec`, the create page): **0**
-- Operations with an emuplane test: **47**
+- Operations with an emuplane test: **62**
 - Operations blocked on a dependant: **0**
 - Operations shown in the console: **0**
 - Operations that are not console actions: **0**
-- GET operations (Get/List/Head/Describe) shown in the console: **0** of **18**
+- GET operations (Get/List/Head/Describe) shown in the console: **0** of **25**
 - Operations with no emuplane test: **0**
-- **Coverage journey**: GUI 🔴 Not started (0/47) · CLI 🔴 Not started (0/47)
+- **Coverage journey**: GUI 🔴 Not started (0/62) · CLI 🔴 Not started (0/62)
 
-- Group: **Infrastructure** · operations: **47** · Console actions: **0**
+- Group: **Infrastructure** · operations: **62** · Console actions: **0**
 
 
 
@@ -92,5 +92,20 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 | `SubmitContainerStateChange` | N/A | not yet | tests/control/test_ecs_operations.py |
 | `SubmitAttachmentStateChanges` | N/A | not yet | tests/control/test_ecs_operations.py |
 | `DiscoverPollEndpoint` | N/A | not yet | tests/control/test_ecs_operations.py |
+| `CreateGateway` | N/A | not yet | tests/control/test_ecs_operations.py |
+| `DescribeGateway` | N/A | not yet | tests/control/test_ecs_operations.py |
+| `UpdateGateway` | N/A | not yet | tests/control/test_ecs_operations.py |
+| `DeleteGateway` | N/A | not yet | tests/control/test_ecs_operations.py |
+| `ListGateways` | N/A | not yet | tests/control/test_ecs_operations.py |
+| `DescribeGatewayResources` | N/A | not yet | tests/control/test_ecs_operations.py |
+| `AssociateGatewayWithCluster` | N/A | not yet | tests/control/test_ecs_operations.py |
+| `DisassociateGatewayFromCluster` | N/A | not yet | tests/control/test_ecs_operations.py |
+| `ListGatewayClusterAssociations` | N/A | not yet | tests/control/test_ecs_operations.py |
+| `ListGatewayRoutes` | N/A | not yet | tests/control/test_ecs_operations.py |
+| `DescribeGatewayRoute` | N/A | not yet | tests/control/test_ecs_operations.py |
+| `CreateExpressGatewayService` | N/A | not yet | tests/control/test_ecs_operations.py |
+| `DescribeExpressGatewayService` | N/A | not yet | tests/control/test_ecs_operations.py |
+| `UpdateExpressGatewayService` | N/A | not yet | tests/control/test_ecs_operations.py |
+| `DeleteExpressGatewayService` | N/A | not yet | tests/control/test_ecs_operations.py |
 
 <!-- coverage:end -->

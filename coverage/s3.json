@@ -46,6 +46,10 @@
         "GetBucketLifecycleConfiguration",
         "PutBucketLifecycleConfiguration",
         "DeleteBucketLifecycle",
+        "PutBucketIntelligentTieringConfiguration",
+        "GetBucketIntelligentTieringConfiguration",
+        "DeleteBucketIntelligentTieringConfiguration",
+        "ListBucketIntelligentTieringConfigurations",
         "GetBucketCors",
         "PutBucketCors",
         "DeleteBucketCors",
@@ -364,6 +368,10 @@
     "DeleteAccessPointPolicy": "tests/s3/test_access_points.py, tests/control/test_access_point_api.py",
     "ListMultiRegionAccessPoints": "tests/s3/test_access_points.py, tests/control/test_access_point_api.py",
     "ListAccessPointsForObjectLambda": "tests/s3/test_access_points.py, tests/control/test_access_point_api.py",
+    "PutBucketIntelligentTieringConfiguration": "tests/s3/test_operations.py",
+    "GetBucketIntelligentTieringConfiguration": "tests/s3/test_operations.py",
+    "DeleteBucketIntelligentTieringConfiguration": "tests/s3/test_operations.py",
+    "ListBucketIntelligentTieringConfigurations": "tests/s3/test_operations.py",
     "PutBucketLogging": "tests/s3/test_operations.py (logging written and read)",
     "PutBucketNotificationConfiguration": "tests/s3/test_operations.py (EventBridge rule)",
     "PutBucketReplication": "tests/s3/test_operations.py (replication config)",
@@ -404,5 +412,11 @@
   },
   "not_console": {
     "WriteGetObjectResponse": "not a console action (the Lambda runtime's callback)"
+  },
+  "pending_gui": {
+    "PutBucketIntelligentTieringConfiguration": "not covered yet (no Intelligent-Tiering editor in the S3 page)",
+    "GetBucketIntelligentTieringConfiguration": "not covered yet (no Intelligent-Tiering editor in the S3 page)",
+    "DeleteBucketIntelligentTieringConfiguration": "not covered yet (no Intelligent-Tiering editor in the S3 page)",
+    "ListBucketIntelligentTieringConfigurations": "not covered yet (no Intelligent-Tiering editor in the S3 page)"
   }
 }
