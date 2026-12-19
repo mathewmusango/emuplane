@@ -42,7 +42,7 @@ its own `latest`. `docker-compose*.yml` pin the all-in-one version; the Helm cha
 run the role images. See [Image and versions](../operations/image-and-versions.md).
 
 ```bash
-docker pull ghcr.io/mathewmusango/emuplane:0.16.0   # or :latest for the newest release
+docker pull ghcr.io/mathewmusango/emuplane:0.17.0   # or :latest for the newest release
 ```
 
 ## Start it

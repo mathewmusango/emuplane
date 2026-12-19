@@ -17,6 +17,54 @@ under `main`, and are the only part of this file written by hand.
 
 - Deployment documentation follows the served release and the runtime the reader selected ([#511](https://github.com/mathewmusango/emuplane/issues/511))
 
+## [v0.17.0] - 2026-12-19
+
+### Added
+
+- charts: complete the Artifact Hub listing with values schemas, signing and official status ([#548](https://github.com/mathewmusango/emuplane/issues/548))
+- web: retry automatically when the emulator is briefly unreachable ([#604](https://github.com/mathewmusango/emuplane/issues/604)) ([8528b75](https://github.com/mathewmusango/emuplane/commit/8528b7564b239e2cb5444d24ca341aadbfc374d8))
+- Console footer: request inspector entry and a viewport-fitting shell ([#636](https://github.com/mathewmusango/emuplane/issues/636)) ([caaa839](https://github.com/mathewmusango/emuplane/commit/caaa83908e83d013c5141aab1c66a9758c4e6086))
+- CloudShell: a browser terminal signed as the current account ([#637](https://github.com/mathewmusango/emuplane/issues/637)) ([d123404](https://github.com/mathewmusango/emuplane/commit/d1234042061452254930759ee331e7362b9b31c5))
+- Console GUI coverage for the services the Terraform stacks deploy ([#638](https://github.com/mathewmusango/emuplane/issues/638))
+- Console: Route 53 hosted zones and record sets ([#640](https://github.com/mathewmusango/emuplane/issues/640)) ([f784a1e](https://github.com/mathewmusango/emuplane/commit/f784a1e265e782b756366c2e0e8610c68451ea4b))
+- Console: CloudFront distributions, invalidations and policies ([#641](https://github.com/mathewmusango/emuplane/issues/641)) ([920ec4a](https://github.com/mathewmusango/emuplane/commit/920ec4af8d5cb88af18e84090e03798d6cab8425))
+- Console: API Gateway APIs, routes, integrations and stages ([#643](https://github.com/mathewmusango/emuplane/issues/643)) ([5aee842](https://github.com/mathewmusango/emuplane/commit/5aee84298188edb53c9f58429f4344018966d0ed))
+- IAM: open an attached policy's document from the permissions tab ([#746](https://github.com/mathewmusango/emuplane/issues/746)) ([7aacf36](https://github.com/mathewmusango/emuplane/commit/7aacf363e4fb682bbac1150fff8175c61e724568))
+- Charts: make the wildcard exposure host a value ([#747](https://github.com/mathewmusango/emuplane/issues/747)) ([a241198](https://github.com/mathewmusango/emuplane/commit/a2411980f38f9c62a7d59d17f3978ea1f952cb87))
+- charts: publish the container images to Artifact Hub ([#752](https://github.com/mathewmusango/emuplane/issues/752)) ([45b0b1e](https://github.com/mathewmusango/emuplane/commit/45b0b1e0bef3b923b54d055a31093a71bee5f717))
+- Console: shared policy editor and auto-populated resource pickers across services ([#758](https://github.com/mathewmusango/emuplane/issues/758)) ([f01840b](https://github.com/mathewmusango/emuplane/commit/f01840bcb150e592e7a706446a8d16b415fdc1f4))
+- Console: ACM certificates, tags and validation state ([#759](https://github.com/mathewmusango/emuplane/issues/759)) ([bf9700b](https://github.com/mathewmusango/emuplane/commit/bf9700b74fcd8330022cbe6f2ff2bc3e1ae1cc3e))
+- feat: propagate x-amzn-requestid and emit JSON request logs ([#777](https://github.com/mathewmusango/emuplane/issues/777)) ([5004cd8](https://github.com/mathewmusango/emuplane/commit/5004cd8517327e45b074af90d257a97ada1d57b5))
+- gateway: public service URLs returned by the emulator are not reachable through the gateway ([#789](https://github.com/mathewmusango/emuplane/issues/789)) ([f392c74](https://github.com/mathewmusango/emuplane/commit/f392c74a6a6f956d1b03cfcf847eba9041f2d146))
+- Console: guided tour for a new install and for features added by an upgrade ([#797](https://github.com/mathewmusango/emuplane/issues/797)) ([c844062](https://github.com/mathewmusango/emuplane/commit/c8440629920c4f78797a321d17f616963b9edf56))
+- CloudShell: clipboard, file transfer, and a session that survives navigating away ([#801](https://github.com/mathewmusango/emuplane/issues/801)) ([d4bd51d](https://github.com/mathewmusango/emuplane/commit/d4bd51de23c1363c08f313c6ac5a044bcc433361))
+- CloudShell: open from any service page, minimize to the footer and open in a new tab ([#803](https://github.com/mathewmusango/emuplane/issues/803)) ([038de7e](https://github.com/mathewmusango/emuplane/commit/038de7e80a2822c309a4fc5e5955faeec3a77ad8))
+
+### Changed
+
+- console: smooth page transitions, no white flash ([#550](https://github.com/mathewmusango/emuplane/issues/550))
+- perf: split console routes and guard the initial bundle budget ([#774](https://github.com/mathewmusango/emuplane/issues/774)) ([ea7d318](https://github.com/mathewmusango/emuplane/commit/ea7d3184db4857972add26087f039fe46c694f08))
+- Kubernetes hardening: image digest pins, startup probes, emulator security contexts, kubeconform and Cilium dind ([#793](https://github.com/mathewmusango/emuplane/issues/793)) ([6daefa8](https://github.com/mathewmusango/emuplane/commit/6daefa8e84492104415f04699275d2871225d381))
+- Docs: show main above released versions in the version menu and name the changelog scratch section main ([#798](https://github.com/mathewmusango/emuplane/issues/798)) ([079c060](https://github.com/mathewmusango/emuplane/commit/079c060340f7a1a6e7d5c096c3c7c675801f11be))
+- Docs: give Guides its own navbar tab ([#810](https://github.com/mathewmusango/emuplane/issues/810)) ([f145159](https://github.com/mathewmusango/emuplane/commit/f14515901f6d4610c600dedbb30b32265ccbcf48))
+- docs: refresh the console screenshots and cover the four new console services ([#815](https://github.com/mathewmusango/emuplane/issues/815)) ([aab5236](https://github.com/mathewmusango/emuplane/commit/aab5236e0e0711b70b696f8eb850cab00a27de20))
+
+### Fixed
+
+- CloudFront response headers policy reads back empty custom/remove headers blocks, so every plan updates it ([#633](https://github.com/mathewmusango/emuplane/issues/633)) ([d5dfa83](https://github.com/mathewmusango/emuplane/commit/d5dfa8368014e284d75f49df9de9690c8d42f10e))
+- Request inspector is empty in the split deployment — the traffic log is process-local ([#635](https://github.com/mathewmusango/emuplane/issues/635)) ([5a2790c](https://github.com/mathewmusango/emuplane/commit/5a2790c732e9bb59bf5aa2756b477293b80d0694))
+- fix: modernize the auth screens and complete the console documentation screenshots ([#745](https://github.com/mathewmusango/emuplane/issues/745)) ([3b5bb45](https://github.com/mathewmusango/emuplane/commit/3b5bb45ad9b6b421e33b6f9a76eedddea9d6c238))
+- gateway: OIDC web-identity STS and session credentials are rejected with EP_GATEWAY_AUTH=on ([#753](https://github.com/mathewmusango/emuplane/issues/753)) ([e1d089e](https://github.com/mathewmusango/emuplane/commit/e1d089e51a6b3384eb424be6d2b459b90a1cecb9))
+- console: the shell blinks on navigation because it remounts on every route ([#754](https://github.com/mathewmusango/emuplane/issues/754)) ([de8b730](https://github.com/mathewmusango/emuplane/commit/de8b730e01cc8c582f022115116b79fa45e3dec0))
+- test: add browser E2E and accessibility coverage for the console ([#776](https://github.com/mathewmusango/emuplane/issues/776)) ([c30b2eb](https://github.com/mathewmusango/emuplane/commit/c30b2eb7cf484f6b0d2af8ccc5c99858d0ed59f4))
+- Console: use the copy icon for every clipboard action ([#806](https://github.com/mathewmusango/emuplane/issues/806)) ([5a22623](https://github.com/mathewmusango/emuplane/commit/5a2262365127088ffef95dee0d04d498ff2292dc))
+- Coverage: count unbuilt GUI actions as gaps instead of non-console operations ([#808](https://github.com/mathewmusango/emuplane/issues/808)) ([2d74328](https://github.com/mathewmusango/emuplane/commit/2d74328da6dd2b6417090eb7ed60f4d305726e14))
+- docs: fix two stale statements flagged in the 0.17.0 review ([#813](https://github.com/mathewmusango/emuplane/issues/813)) ([9727add](https://github.com/mathewmusango/emuplane/commit/9727add347c27f1a95e216d1e4ea2b280f64ebde))
+
+### Security
+
+- fix: enforce SigV4 request time window and presigned URL expiry ([#775](https://github.com/mathewmusango/emuplane/issues/775)) ([bd6a894](https://github.com/mathewmusango/emuplane/commit/bd6a894ca5c78a8d4378727333b8ed7328ea1441))
+
 ## [v0.16.0] - 2026-12-17
 
 ### Added
