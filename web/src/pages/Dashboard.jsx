@@ -15,6 +15,7 @@ import { api } from '../api'
 import { consoleUrl } from '../consoleUrl'
 import { useSession } from '../context'
 import { useRecent } from '../prefs'
+import { useEmulatorRetry } from '../retry'
 import { Shell, loadCatalogue } from '../components/Shell'
 import { ServiceIcon } from '../serviceIcons'
 import { serviceLabel } from '../serviceLabels'
@@ -60,7 +61,6 @@ export default function Dashboard() {
   const { recent } = useRecent(account)
   const [counts, setCounts] = useState({})
   const [catalogue, setCatalogue] = useState(null)
-  const [error, setError] = useState('')
   const [hidden, setHidden] = useState(readHidden)
   const [choosing, setChoosing] = useState(false)
   const [welcomeDismissed, setWelcomeDismissed] = useState(
@@ -68,22 +68,18 @@ export default function Dashboard() {
   )
 
   const load = useCallback(async () => {
-    try {
-      const [cat, countData] = await Promise.all([
-        loadCatalogue(),
-        account && region ? api.counts(account, region) : Promise.resolve({ counts: {} }),
-      ])
-      setCatalogue(cat)
-      setCounts(countData?.counts || {})
-      setError('')
-    } catch (err) {
-      setError(err.message)
-    }
+    const [cat, countData] = await Promise.all([
+      loadCatalogue(),
+      account && region ? api.counts(account, region) : Promise.resolve({ counts: {} }),
+    ])
+    setCatalogue(cat)
+    setCounts(countData?.counts || {})
   }, [account, region])
+  const { error, retrying, run } = useEmulatorRetry(load)
 
   useEffect(() => {
-    load()
-  }, [load])
+    run()
+  }, [run, load])
 
   const hide = (id) => {
     const next = [...new Set([...hidden, id])]
@@ -152,7 +148,7 @@ export default function Dashboard() {
             description="One backend, every region and every account."
             actions={
               <SpaceBetween direction="horizontal" size="xs">
-                <Button iconName="refresh" onClick={() => { load(); refreshMeta() }}>
+                <Button iconName="refresh" onClick={() => { run(); refreshMeta() }}>
                   Refresh
                 </Button>
                 <Button onClick={resetLayout}>Reset to default layout</Button>
@@ -169,7 +165,10 @@ export default function Dashboard() {
         <SpaceBetween size="l">
           {error && (
             <Alert type="error" header="Could not reach the control plane">
-              {error}
+              <SpaceBetween size="xs">
+                <Box>{error.message || String(error)}</Box>
+                {retrying && <Box variant="small">Retrying…</Box>}
+              </SpaceBetween>
             </Alert>
           )}
 
