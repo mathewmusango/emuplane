@@ -43,12 +43,14 @@ def docs_versions(root: Path) -> list[str]:
         return []
 
 
-def pages(directory: Path) -> set[str]:
-    """Every file under a docs directory, named relative to it."""
+def pages(directory: Path) -> dict[str, bytes]:
+    """Every file under a docs directory, keyed by relative path with its bytes."""
     if not directory.is_dir():
-        return set()
+        return {}
     return {
-        str(path.relative_to(directory)) for path in directory.rglob("*") if path.is_file()
+        str(path.relative_to(directory)): path.read_bytes()
+        for path in directory.rglob("*")
+        if path.is_file()
     }
 
 

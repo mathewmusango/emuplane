@@ -161,8 +161,8 @@ starts no workflow:
 | Image digest and signature | `IMAGE-DIGEST`, cosign keyless per digest | the artifacts job, at the tag |
 | Release assets | `emuplane-vX.Y.Z-<name>.<ext>` (`{all,web,gateway,bootstrap}.spdx.json`, `compose.tar.gz`, `provenance.intoto.jsonl`), `SHA256SUMS`, `IMAGE-DIGEST`, `*.sigstore.json` | the artifacts job, at the tag |
 
-`scripts/release/units.py --version vX.Y.Z --check` verifies the local units and
-fails naming what is missing:
+`scripts/release/units.py --version vX.Y.Z --check` verifies the local units — the
+frozen docs compared byte for byte with `site/docs` — and fails naming what is missing:
 
 ```bash
 python3 scripts/release/units.py --version v0.2.0 --check --skip-tag   # before the tag exists

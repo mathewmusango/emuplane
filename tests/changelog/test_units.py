@@ -75,6 +75,18 @@ def test_a_frozen_version_missing_a_page_is_not_a_release(repo):
     assert _units(repo)["versioned docs"] is True
 
 
+def test_a_frozen_version_with_stale_content_is_not_a_release(repo):
+    (repo / "site" / "docs").mkdir()
+    (repo / "site" / "docs" / "intro.md").write_text("# Intro\n", encoding="utf-8")
+    frozen = repo / "site" / "versioned_docs" / "version-0.2.0"
+    frozen.mkdir(parents=True)
+    (frozen / "intro.md").write_text("# Old intro\n", encoding="utf-8")
+    assert _units(repo)["versioned docs"] is False
+
+    (frozen / "intro.md").write_text("# Intro\n", encoding="utf-8")
+    assert _units(repo)["versioned docs"] is True
+
+
 def test_the_tag_is_read_from_git(repo):
     tags = subprocess.run(["git", "tag", "-l"], cwd=repo, capture_output=True, text=True)
     assert tags.stdout.strip() == ""
