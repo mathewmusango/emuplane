@@ -11,7 +11,7 @@
     "(`AWSCognitoIdentityProviderService.*`) and identity pools on",
     "`cognito-identity` (`AWSCognitoIdentityService.*`). The README row also lists",
     "the `/oauth2/token` path, which is a hosted-UI route rather than an operation,",
-    "so the ledger excludes it. There is no console action.",
+    "so the ledger excludes it. The console has no Cognito page yet.",
     "A stable pool, client and user carry the read paths, and delete actions create a",
     "resource of their own. `TagResource`, `UntagResource` and `ListTagsForResource`",
     "appear in both planes, so each is listed and tested twice. The two audit-event",
@@ -346,9 +346,9 @@
     "DeleteUserPoolClientSecret": "tests/control/test_cognito_operations.py",
     "ListUserPoolClientSecrets": "tests/control/test_cognito_operations.py"
   },
-  "not_console": {
-    "AddUserPoolClientSecret": "not a console action",
-    "DeleteUserPoolClientSecret": "not a console action",
-    "ListUserPoolClientSecrets": "not a console action"
+  "pending_gui": {
+    "AddUserPoolClientSecret": "not covered yet",
+    "DeleteUserPoolClientSecret": "not covered yet",
+    "ListUserPoolClientSecrets": "not covered yet"
   }
 }

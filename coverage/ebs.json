@@ -8,7 +8,7 @@
   "intro": [
     "Every EBS operation the emulator advertises, and what Emuplane does with it.",
     "EBS is part of the EC2 Query/XML service, so it is signed with the `ec2`",
-    "credential scope; there is no console action. Volumes are records, attach and",
+    "credential scope; the console has no EBS page yet. Volumes are records, attach and",
     "detach move a volume between `available` and `in-use`, a modification completes",
     "synchronously, and a snapshot is stored `completed` immediately."
   ],
@@ -31,23 +31,23 @@
     "ModifySnapshotAttribute": "tests/control/test_ebs_operations.py",
     "DescribeSnapshotAttribute": "tests/control/test_ebs_operations.py"
   },
-  "not_console": {
-    "CreateVolume": "not a console action (volumes are managed from a client)",
-    "DeleteVolume": "not a console action (volumes are managed from a client)",
-    "DescribeVolumes": "not a console action (volumes are managed from a client)",
-    "DescribeVolumeStatus": "not a console action (volumes are managed from a client)",
-    "AttachVolume": "not a console action (volumes are managed from a client)",
-    "DetachVolume": "not a console action (volumes are managed from a client)",
-    "ModifyVolume": "not a console action (volumes are managed from a client)",
-    "DescribeVolumesModifications": "not a console action (volumes are managed from a client)",
-    "EnableVolumeIO": "not a console action (volumes are managed from a client)",
-    "ModifyVolumeAttribute": "not a console action (volumes are managed from a client)",
-    "DescribeVolumeAttribute": "not a console action (volumes are managed from a client)",
-    "CreateSnapshot": "not a console action (volumes are managed from a client)",
-    "DeleteSnapshot": "not a console action (volumes are managed from a client)",
-    "DescribeSnapshots": "not a console action (volumes are managed from a client)",
-    "CopySnapshot": "not a console action (volumes are managed from a client)",
-    "ModifySnapshotAttribute": "not a console action (volumes are managed from a client)",
-    "DescribeSnapshotAttribute": "not a console action (volumes are managed from a client)"
+  "pending_gui": {
+    "CreateVolume": "not covered yet",
+    "DeleteVolume": "not covered yet",
+    "DescribeVolumes": "not covered yet",
+    "DescribeVolumeStatus": "not covered yet",
+    "AttachVolume": "not covered yet",
+    "DetachVolume": "not covered yet",
+    "ModifyVolume": "not covered yet",
+    "DescribeVolumesModifications": "not covered yet",
+    "EnableVolumeIO": "not covered yet",
+    "ModifyVolumeAttribute": "not covered yet",
+    "DescribeVolumeAttribute": "not covered yet",
+    "CreateSnapshot": "not covered yet",
+    "DeleteSnapshot": "not covered yet",
+    "DescribeSnapshots": "not covered yet",
+    "CopySnapshot": "not covered yet",
+    "ModifySnapshotAttribute": "not covered yet",
+    "DescribeSnapshotAttribute": "not covered yet"
   }
 }

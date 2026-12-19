@@ -8,7 +8,7 @@ One module serves two planes: user pools on `cognito-idp`
 (`AWSCognitoIdentityProviderService.*`) and identity pools on `cognito-identity`
 (`AWSCognitoIdentityService.*`). The README row also lists the `/oauth2/token`
 path, which is a hosted-UI route rather than an operation, so the ledger excludes
-it. There is no console action.
+it. The console has no Cognito page yet.
 
 A stable pool, client and user carry the read paths, and delete actions create a
 resource of their own. `TagResource`, `UntagResource` and `ListTagsForResource`
@@ -35,10 +35,11 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 - Operations with an emuplane test: **104**
 - Operations blocked on a dependant: **0**
 - Operations shown in the console: **0**
-- Operations that are not console actions: **3**
+- Operations that are not console actions: **0**
+- Operations pending a console action: **3**
 - GET operations (Get/List/Head/Describe) shown in the console: **0** of **32**
 - Operations with no emuplane test: **0**
-- **Coverage journey**: GUI 🔴 Not started (0/101) · CLI 🟡 In progress (3/104)
+- **Coverage journey**: GUI 🔴 Not started (0/104) · CLI 🟡 In progress (3/104)
 
 
 
@@ -128,9 +129,9 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 | `TagResource` | N/A | — | tests/control/test_cognito_operations.py |
 | `UntagResource` | N/A | — | tests/control/test_cognito_operations.py |
 | `ListTagsForResource` | N/A | — | tests/control/test_cognito_operations.py |
-| `AddUserPoolClientSecret` | N/A | not a console action | tests/control/test_cognito_operations.py |
-| `DeleteUserPoolClientSecret` | N/A | not a console action | tests/control/test_cognito_operations.py |
-| `ListUserPoolClientSecrets` | N/A | not a console action | tests/control/test_cognito_operations.py |
+| `AddUserPoolClientSecret` | N/A | not covered yet | tests/control/test_cognito_operations.py |
+| `DeleteUserPoolClientSecret` | N/A | not covered yet | tests/control/test_cognito_operations.py |
+| `ListUserPoolClientSecrets` | N/A | not covered yet | tests/control/test_cognito_operations.py |
 
 
 ## Identity Pools

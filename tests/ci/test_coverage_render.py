@@ -109,6 +109,34 @@ def test_the_journey_counts_gui_and_cli_as_handled(monkeypatch):
     assert engine.journey(base)["gui"]["key"] == "none"
 
 
+
+def test_pending_gui_counts_as_a_gui_gap_but_stays_cli_covered(monkeypatch):
+    """A GUI action the console has not built yet is uncovered on GUI, not "not console"."""
+    monkeypatch.setattr(
+        engine,
+        "upstream_operations",
+        lambda service: ["ListThings", "GetThing", "CreateThing"],
+    )
+    spec = {
+        "service": "STS",
+        "title": "STS coverage",
+        "page": "p.md",
+        "gui": {"ListThings": "Page › Things", "GetThing": "Page › Get"},
+        "action_operations": {"get-thing": ["GetThing"], "list-things": ["ListThings"]},
+        "pending_gui": {"CreateThing": "not covered yet"},
+    }
+    state = engine.journey(spec)
+    assert (state["gui"]["key"], state["gui"]["covered"], state["gui"]["total"]) == (
+        "progress",
+        2,
+        3,
+    )
+    assert state["cli"]["key"] == "complete"
+    text = engine.render(spec)
+    assert "Operations that are not console actions: **0**" in text
+    assert "Operations pending a console action: **1**" in text
+    assert "not covered yet" in text
+
 def test_gui_cannot_be_green_while_cli_is_yellow(monkeypatch):
     """Every GUI action is a CLI operation, so a green GUI implies a green CLI."""
     monkeypatch.setattr(

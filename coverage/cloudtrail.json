@@ -8,7 +8,7 @@
   "intro": [
     "Every CloudTrail operation the emulator advertises, and what Emuplane does with",
     "it. The service is JSON 1.1 under the `cloudtrail` credential scope with the",
-    "`CloudTrail_20131101` target suffix, and has no console action. A trail is keyed",
+    "`CloudTrail_20131101` target suffix, and the console has no CloudTrail page yet. A trail is keyed",
     "by name; recording is off by default, so `LookupEvents` answers the empty audit",
     "log the emulator documents."
   ],
@@ -29,21 +29,21 @@
     "ListTags": "tests/control/test_cloudtrail_operations.py",
     "RemoveTags": "tests/control/test_cloudtrail_operations.py"
   },
-  "not_console": {
-    "LookupEvents": "not a console action (trails are managed from a client)",
-    "CreateTrail": "not a console action (trails are managed from a client)",
-    "DeleteTrail": "not a console action (trails are managed from a client)",
-    "GetTrail": "not a console action (trails are managed from a client)",
-    "DescribeTrails": "not a console action (trails are managed from a client)",
-    "ListTrails": "not a console action (trails are managed from a client)",
-    "UpdateTrail": "not a console action (trails are managed from a client)",
-    "GetTrailStatus": "not a console action (trails are managed from a client)",
-    "StartLogging": "not a console action (trails are managed from a client)",
-    "StopLogging": "not a console action (trails are managed from a client)",
-    "PutEventSelectors": "not a console action (trails are managed from a client)",
-    "GetEventSelectors": "not a console action (trails are managed from a client)",
-    "AddTags": "not a console action (trails are managed from a client)",
-    "ListTags": "not a console action (trails are managed from a client)",
-    "RemoveTags": "not a console action (trails are managed from a client)"
+  "pending_gui": {
+    "LookupEvents": "not covered yet (trails are managed from a client)",
+    "CreateTrail": "not covered yet (trails are managed from a client)",
+    "DeleteTrail": "not covered yet (trails are managed from a client)",
+    "GetTrail": "not covered yet (trails are managed from a client)",
+    "DescribeTrails": "not covered yet (trails are managed from a client)",
+    "ListTrails": "not covered yet (trails are managed from a client)",
+    "UpdateTrail": "not covered yet (trails are managed from a client)",
+    "GetTrailStatus": "not covered yet (trails are managed from a client)",
+    "StartLogging": "not covered yet (trails are managed from a client)",
+    "StopLogging": "not covered yet (trails are managed from a client)",
+    "PutEventSelectors": "not covered yet (trails are managed from a client)",
+    "GetEventSelectors": "not covered yet (trails are managed from a client)",
+    "AddTags": "not covered yet (trails are managed from a client)",
+    "ListTags": "not covered yet (trails are managed from a client)",
+    "RemoveTags": "not covered yet (trails are managed from a client)"
   }
 }

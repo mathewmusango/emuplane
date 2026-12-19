@@ -26,33 +26,11 @@
     ]
   },
   "not_console": {
-    "DescribeStream": "not a console action",
-    "DescribeStreamSummary": "not a console action",
-    "ListShards": "not a console action",
     "PutRecord": "not a console action",
     "PutRecords": "not a console action",
     "GetShardIterator": "not a console action",
     "GetRecords": "not a console action",
-    "IncreaseStreamRetentionPeriod": "not a console action",
-    "DecreaseStreamRetentionPeriod": "not a console action",
-    "MergeShards": "not a console action",
-    "SplitShard": "not a console action",
-    "UpdateShardCount": "not a console action",
-    "StartStreamEncryption": "not a console action",
-    "StopStreamEncryption": "not a console action",
-    "EnableEnhancedMonitoring": "not a console action",
-    "DisableEnhancedMonitoring": "not a console action",
-    "RegisterStreamConsumer": "not a console action",
-    "DeregisterStreamConsumer": "not a console action",
-    "ListStreamConsumers": "not a console action",
-    "DescribeStreamConsumer": "not a console action",
-    "SubscribeToShard": "not a console action",
-    "AddTagsToStream": "not a console action",
-    "RemoveTagsFromStream": "not a console action",
-    "ListTagsForStream": "not a console action",
-    "PutResourcePolicy": "not a console action",
-    "GetResourcePolicy": "not a console action",
-    "DeleteResourcePolicy": "not a console action"
+    "SubscribeToShard": "not a console action"
   },
   "covered": {
     "CreateStream": "tests/control/test_kinesis_operations.py",
@@ -86,5 +64,29 @@
     "DeleteResourcePolicy": "tests/control/test_kinesis_operations.py",
     "SubscribeToShard": "tests/control/test_kinesis_operations.py"
   },
-  "blocked": {}
+  "blocked": {},
+  "pending_gui": {
+    "DescribeStream": "not covered yet",
+    "DescribeStreamSummary": "not covered yet",
+    "ListShards": "not covered yet",
+    "IncreaseStreamRetentionPeriod": "not covered yet",
+    "DecreaseStreamRetentionPeriod": "not covered yet",
+    "MergeShards": "not covered yet",
+    "SplitShard": "not covered yet",
+    "UpdateShardCount": "not covered yet",
+    "StartStreamEncryption": "not covered yet",
+    "StopStreamEncryption": "not covered yet",
+    "EnableEnhancedMonitoring": "not covered yet",
+    "DisableEnhancedMonitoring": "not covered yet",
+    "RegisterStreamConsumer": "not covered yet",
+    "DeregisterStreamConsumer": "not covered yet",
+    "ListStreamConsumers": "not covered yet",
+    "DescribeStreamConsumer": "not covered yet",
+    "AddTagsToStream": "not covered yet",
+    "RemoveTagsFromStream": "not covered yet",
+    "ListTagsForStream": "not covered yet",
+    "PutResourcePolicy": "not covered yet",
+    "GetResourcePolicy": "not covered yet",
+    "DeleteResourcePolicy": "not covered yet"
+  }
 }

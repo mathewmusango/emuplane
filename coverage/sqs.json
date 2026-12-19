@@ -29,22 +29,9 @@
     ]
   },
   "not_console": {
-    "ListQueues": "not a console action",
-    "GetQueueUrl": "not a console action",
-    "GetQueueAttributes": "not a console action",
-    "SetQueueAttributes": "not a console action",
-    "DeleteMessage": "not a console action",
-    "ChangeMessageVisibility": "not a console action",
     "ChangeMessageVisibilityBatch": "not a console action",
     "SendMessageBatch": "not a console action",
-    "DeleteMessageBatch": "not a console action",
-    "TagQueue": "not a console action",
-    "UntagQueue": "not a console action",
-    "ListQueueTags": "not a console action",
-    "ListDeadLetterSourceQueues": "not a console action",
-    "CancelMessageMoveTask": "not a console action",
-    "ListMessageMoveTasks": "not a console action",
-    "StartMessageMoveTask": "not a console action"
+    "DeleteMessageBatch": "not a console action"
   },
   "covered": {
     "CreateQueue": "tests/control/test_sqs_operations.py",
@@ -68,5 +55,20 @@
     "CancelMessageMoveTask": "tests/control/test_sqs_operations.py",
     "ListMessageMoveTasks": "tests/control/test_sqs_operations.py",
     "StartMessageMoveTask": "tests/control/test_sqs_operations.py"
+  },
+  "pending_gui": {
+    "ListQueues": "not covered yet",
+    "GetQueueUrl": "not covered yet",
+    "GetQueueAttributes": "not covered yet",
+    "SetQueueAttributes": "not covered yet",
+    "DeleteMessage": "not covered yet",
+    "ChangeMessageVisibility": "not covered yet",
+    "TagQueue": "not covered yet",
+    "UntagQueue": "not covered yet",
+    "ListQueueTags": "not covered yet",
+    "ListDeadLetterSourceQueues": "not covered yet",
+    "CancelMessageMoveTask": "not covered yet",
+    "ListMessageMoveTasks": "not covered yet",
+    "StartMessageMoveTask": "not covered yet"
   }
 }

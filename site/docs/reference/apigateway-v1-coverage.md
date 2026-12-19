@@ -26,10 +26,11 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 - Operations with an emuplane test: **87**
 - Operations blocked on a dependant: **0**
 - Operations shown in the console: **39**
-- Operations that are not console actions: **48**
+- Operations that are not console actions: **0**
+- Operations pending a console action: **48**
 - GET operations (Get/List/Head/Describe) shown in the console: **15** of **33**
 - Operations with no emuplane test: **0**
-- **Coverage journey**: GUI 🟢 Complete (39/39) · CLI 🟢 Complete (87/87)
+- **Coverage journey**: GUI 🟡 In progress (39/87) · CLI 🟢 Complete (87/87)
 
 - Group: **Core** · operations: **87** · Console actions: **39**
 

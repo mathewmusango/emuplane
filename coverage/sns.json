@@ -24,31 +24,8 @@
     ]
   },
   "not_console": {
-    "ListTopics": "not a console action",
-    "GetTopicAttributes": "not a console action",
-    "SetTopicAttributes": "not a console action",
-    "AddPermission": "not a console action",
-    "RemovePermission": "not a console action",
-    "Subscribe": "not a console action",
-    "Unsubscribe": "not a console action",
-    "ListSubscriptions": "not a console action",
-    "ListSubscriptionsByTopic": "not a console action",
-    "GetSubscriptionAttributes": "not a console action",
-    "SetSubscriptionAttributes": "not a console action",
     "ConfirmSubscription": "not a console action",
-    "PublishBatch": "not a console action",
-    "TagResource": "not a console action",
-    "UntagResource": "not a console action",
-    "ListTagsForResource": "not a console action",
-    "CreatePlatformApplication": "not a console action",
-    "ListPlatformApplications": "not a console action",
-    "GetPlatformApplicationAttributes": "not a console action",
-    "SetPlatformApplicationAttributes": "not a console action",
-    "CreatePlatformEndpoint": "not a console action",
-    "GetEndpointAttributes": "not a console action",
-    "SetEndpointAttributes": "not a console action",
-    "DeleteEndpoint": "not a console action",
-    "DeletePlatformApplication": "not a console action"
+    "PublishBatch": "not a console action"
   },
   "covered": {
     "CreateTopic": "tests/control/test_sns_operations.py",
@@ -79,5 +56,30 @@
     "SetEndpointAttributes": "tests/control/test_sns_operations.py",
     "DeleteEndpoint": "tests/control/test_sns_operations.py",
     "DeletePlatformApplication": "tests/control/test_sns_operations.py"
+  },
+  "pending_gui": {
+    "ListTopics": "not covered yet",
+    "GetTopicAttributes": "not covered yet",
+    "SetTopicAttributes": "not covered yet",
+    "AddPermission": "not covered yet",
+    "RemovePermission": "not covered yet",
+    "Subscribe": "not covered yet",
+    "Unsubscribe": "not covered yet",
+    "ListSubscriptions": "not covered yet",
+    "ListSubscriptionsByTopic": "not covered yet",
+    "GetSubscriptionAttributes": "not covered yet",
+    "SetSubscriptionAttributes": "not covered yet",
+    "TagResource": "not covered yet",
+    "UntagResource": "not covered yet",
+    "ListTagsForResource": "not covered yet",
+    "CreatePlatformApplication": "not covered yet",
+    "ListPlatformApplications": "not covered yet",
+    "GetPlatformApplicationAttributes": "not covered yet",
+    "SetPlatformApplicationAttributes": "not covered yet",
+    "CreatePlatformEndpoint": "not covered yet",
+    "GetEndpointAttributes": "not covered yet",
+    "SetEndpointAttributes": "not covered yet",
+    "DeleteEndpoint": "not covered yet",
+    "DeletePlatformApplication": "not covered yet"
   }
 }

@@ -8,7 +8,7 @@
   "intro": [
     "Every Signer operation the emulator advertises, and what Emuplane does with it.",
     "The service is REST/JSON on `/signing-jobs` and `/signing-profiles`, signed with the",
-    "`signer` credential scope, and has no console action. Signing is synchronous: a job",
+    "`signer` credential scope, and the console has no Signer page yet. Signing is synchronous: a job",
     "reads its source object out of the local S3 store and writes the signed object to the",
     "destination bucket before `StartSigningJob` returns, so the job is already `Succeeded`.",
     "Without ACM-held signing material the object is a JSON receipt rather than a signature.",
@@ -25,15 +25,15 @@
     "ListProfilePermissions": "tests/control/test_signer_operations.py",
     "RemoveProfilePermission": "tests/control/test_signer_operations.py"
   },
-  "not_console": {
-    "StartSigningJob": "not a console action (signing profiles and jobs are managed from a client)",
-    "DescribeSigningJob": "not a console action (signing profiles and jobs are managed from a client)",
-    "ListSigningJobs": "not a console action (signing profiles and jobs are managed from a client)",
-    "PutSigningProfile": "not a console action (signing profiles and jobs are managed from a client)",
-    "GetSigningProfile": "not a console action (signing profiles and jobs are managed from a client)",
-    "CancelSigningProfile": "not a console action (signing profiles and jobs are managed from a client)",
-    "AddProfilePermission": "not a console action (signing profiles and jobs are managed from a client)",
-    "ListProfilePermissions": "not a console action (signing profiles and jobs are managed from a client)",
-    "RemoveProfilePermission": "not a console action (signing profiles and jobs are managed from a client)"
+  "pending_gui": {
+    "StartSigningJob": "not covered yet (signing profiles and jobs are managed from a client)",
+    "DescribeSigningJob": "not covered yet (signing profiles and jobs are managed from a client)",
+    "ListSigningJobs": "not covered yet (signing profiles and jobs are managed from a client)",
+    "PutSigningProfile": "not covered yet (signing profiles and jobs are managed from a client)",
+    "GetSigningProfile": "not covered yet (signing profiles and jobs are managed from a client)",
+    "CancelSigningProfile": "not covered yet (signing profiles and jobs are managed from a client)",
+    "AddProfilePermission": "not covered yet (signing profiles and jobs are managed from a client)",
+    "ListProfilePermissions": "not covered yet (signing profiles and jobs are managed from a client)",
+    "RemoveProfilePermission": "not covered yet (signing profiles and jobs are managed from a client)"
   }
 }

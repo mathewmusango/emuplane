@@ -230,7 +230,8 @@ def journey_states(spec: dict, operations: list[str]) -> tuple[str, str]:
     """The GUI and CLI journey state, matching the coverage map's definitions."""
     gui = spec.get("gui") or {}
     not_console = spec.get("not_console") or {}
-    cli = set(gui) | set(not_console)
+    pending_gui = spec.get("pending_gui") or {}
+    cli = set(gui) | set(not_console) | set(pending_gui)
     for names in (spec.get("action_operations") or {}).values():
         cli.update(names)
     expected_gui = [op for op in operations if op not in not_console]

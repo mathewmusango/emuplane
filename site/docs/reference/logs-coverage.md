@@ -28,10 +28,11 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 - Operations with an emuplane test: **51**
 - Operations blocked on a dependant: **0**
 - Operations shown in the console: **8**
-- Operations that are not console actions: **43**
+- Operations that are not console actions: **5**
+- Operations pending a console action: **38**
 - GET operations (Get/List/Head/Describe) shown in the console: **3** of **19**
 - Operations with no emuplane test: **0**
-- **Coverage journey**: GUI 🟢 Complete (8/8) · CLI 🟢 Complete (51/51)
+- **Coverage journey**: GUI 🟡 In progress (8/46) · CLI 🟢 Complete (51/51)
 
 - Group: **Core** · operations: **51** · Console actions: **8**
 
@@ -54,45 +55,45 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 | `FilterLogEvents` | filter-events | CloudWatch Logs page › Log group › Events › Filter pattern | tests/control/test_logs_operations.py |
 | `GetLogRecord` | N/A | not a console action | tests/control/test_logs_operations.py |
 | `GetLogGroupFields` | N/A | not a console action | tests/control/test_logs_operations.py |
-| `StartLiveTail` | N/A | not a console action | tests/control/test_logs_operations.py |
+| `StartLiveTail` | N/A | not covered yet | tests/control/test_logs_operations.py |
 | `PutRetentionPolicy` | put-retention | CloudWatch Logs page › Log groups › Retention › Save | tests/control/test_logs_operations.py |
 | `DeleteRetentionPolicy` | delete-retention | CloudWatch Logs page › Log groups › Retention › Never expire | tests/control/test_logs_operations.py |
-| `PutSubscriptionFilter` | N/A | not a console action | tests/control/test_logs_operations.py |
-| `DeleteSubscriptionFilter` | N/A | not a console action | tests/control/test_logs_operations.py |
-| `DescribeSubscriptionFilters` | N/A | not a console action | tests/control/test_logs_operations.py |
-| `PutMetricFilter` | N/A | not a console action | tests/control/test_logs_operations.py |
-| `DeleteMetricFilter` | N/A | not a console action | tests/control/test_logs_operations.py |
-| `DescribeMetricFilters` | N/A | not a console action | tests/control/test_logs_operations.py |
-| `TagLogGroup` | N/A | not a console action | tests/control/test_logs_operations.py |
-| `UntagLogGroup` | N/A | not a console action | tests/control/test_logs_operations.py |
-| `ListTagsLogGroup` | N/A | not a console action | tests/control/test_logs_operations.py |
-| `TagResource` | N/A | not a console action | tests/control/test_logs_operations.py |
-| `UntagResource` | N/A | not a console action | tests/control/test_logs_operations.py |
-| `ListTagsForResource` | N/A | not a console action | tests/control/test_logs_operations.py |
-| `StartQuery` | N/A | not a console action | tests/control/test_logs_operations.py |
-| `GetQueryResults` | N/A | not a console action | tests/control/test_logs_operations.py |
-| `StopQuery` | N/A | not a console action | tests/control/test_logs_operations.py |
-| `PutDestination` | N/A | not a console action | tests/control/test_logs_operations.py |
-| `DeleteDestination` | N/A | not a console action | tests/control/test_logs_operations.py |
-| `DescribeDestinations` | N/A | not a console action | tests/control/test_logs_operations.py |
-| `PutDestinationPolicy` | N/A | not a console action | tests/control/test_logs_operations.py |
-| `PutDeliverySource` | N/A | not a console action | tests/control/test_logs_operations.py |
-| `GetDeliverySource` | N/A | not a console action | tests/control/test_logs_operations.py |
-| `DeleteDeliverySource` | N/A | not a console action | tests/control/test_logs_operations.py |
-| `DescribeDeliverySources` | N/A | not a console action | tests/control/test_logs_operations.py |
-| `PutDeliveryDestination` | N/A | not a console action | tests/control/test_logs_operations.py |
-| `GetDeliveryDestination` | N/A | not a console action | tests/control/test_logs_operations.py |
-| `DeleteDeliveryDestination` | N/A | not a console action | tests/control/test_logs_operations.py |
-| `DescribeDeliveryDestinations` | N/A | not a console action | tests/control/test_logs_operations.py |
-| `PutDeliveryDestinationPolicy` | N/A | not a console action | tests/control/test_logs_operations.py |
-| `GetDeliveryDestinationPolicy` | N/A | not a console action | tests/control/test_logs_operations.py |
-| `DeleteDeliveryDestinationPolicy` | N/A | not a console action | tests/control/test_logs_operations.py |
-| `CreateDelivery` | N/A | not a console action | tests/control/test_logs_operations.py |
-| `GetDelivery` | N/A | not a console action | tests/control/test_logs_operations.py |
-| `DeleteDelivery` | N/A | not a console action | tests/control/test_logs_operations.py |
-| `DescribeDeliveries` | N/A | not a console action | tests/control/test_logs_operations.py |
-| `PutResourcePolicy` | N/A | not a console action | tests/control/test_logs_operations.py |
-| `DescribeResourcePolicies` | N/A | not a console action | tests/control/test_logs_operations.py |
-| `DeleteResourcePolicy` | N/A | not a console action | tests/control/test_logs_operations.py |
+| `PutSubscriptionFilter` | N/A | not covered yet | tests/control/test_logs_operations.py |
+| `DeleteSubscriptionFilter` | N/A | not covered yet | tests/control/test_logs_operations.py |
+| `DescribeSubscriptionFilters` | N/A | not covered yet | tests/control/test_logs_operations.py |
+| `PutMetricFilter` | N/A | not covered yet | tests/control/test_logs_operations.py |
+| `DeleteMetricFilter` | N/A | not covered yet | tests/control/test_logs_operations.py |
+| `DescribeMetricFilters` | N/A | not covered yet | tests/control/test_logs_operations.py |
+| `TagLogGroup` | N/A | not covered yet | tests/control/test_logs_operations.py |
+| `UntagLogGroup` | N/A | not covered yet | tests/control/test_logs_operations.py |
+| `ListTagsLogGroup` | N/A | not covered yet | tests/control/test_logs_operations.py |
+| `TagResource` | N/A | not covered yet | tests/control/test_logs_operations.py |
+| `UntagResource` | N/A | not covered yet | tests/control/test_logs_operations.py |
+| `ListTagsForResource` | N/A | not covered yet | tests/control/test_logs_operations.py |
+| `StartQuery` | N/A | not covered yet | tests/control/test_logs_operations.py |
+| `GetQueryResults` | N/A | not covered yet | tests/control/test_logs_operations.py |
+| `StopQuery` | N/A | not covered yet | tests/control/test_logs_operations.py |
+| `PutDestination` | N/A | not covered yet | tests/control/test_logs_operations.py |
+| `DeleteDestination` | N/A | not covered yet | tests/control/test_logs_operations.py |
+| `DescribeDestinations` | N/A | not covered yet | tests/control/test_logs_operations.py |
+| `PutDestinationPolicy` | N/A | not covered yet | tests/control/test_logs_operations.py |
+| `PutDeliverySource` | N/A | not covered yet | tests/control/test_logs_operations.py |
+| `GetDeliverySource` | N/A | not covered yet | tests/control/test_logs_operations.py |
+| `DeleteDeliverySource` | N/A | not covered yet | tests/control/test_logs_operations.py |
+| `DescribeDeliverySources` | N/A | not covered yet | tests/control/test_logs_operations.py |
+| `PutDeliveryDestination` | N/A | not covered yet | tests/control/test_logs_operations.py |
+| `GetDeliveryDestination` | N/A | not covered yet | tests/control/test_logs_operations.py |
+| `DeleteDeliveryDestination` | N/A | not covered yet | tests/control/test_logs_operations.py |
+| `DescribeDeliveryDestinations` | N/A | not covered yet | tests/control/test_logs_operations.py |
+| `PutDeliveryDestinationPolicy` | N/A | not covered yet | tests/control/test_logs_operations.py |
+| `GetDeliveryDestinationPolicy` | N/A | not covered yet | tests/control/test_logs_operations.py |
+| `DeleteDeliveryDestinationPolicy` | N/A | not covered yet | tests/control/test_logs_operations.py |
+| `CreateDelivery` | N/A | not covered yet | tests/control/test_logs_operations.py |
+| `GetDelivery` | N/A | not covered yet | tests/control/test_logs_operations.py |
+| `DeleteDelivery` | N/A | not covered yet | tests/control/test_logs_operations.py |
+| `DescribeDeliveries` | N/A | not covered yet | tests/control/test_logs_operations.py |
+| `PutResourcePolicy` | N/A | not covered yet | tests/control/test_logs_operations.py |
+| `DescribeResourcePolicies` | N/A | not covered yet | tests/control/test_logs_operations.py |
+| `DeleteResourcePolicy` | N/A | not covered yet | tests/control/test_logs_operations.py |
 
 <!-- coverage:end -->

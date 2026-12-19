@@ -106,14 +106,16 @@
     "ListTagsForResource": "tests/control/test_route53_operations.py"
   },
   "not_console": {
-    "ListHostedZonesByName": "not a console action (the console lists every zone with ListHostedZones)",
-    "AssociateVPCWithHostedZone": "not a console action (private-zone VPC associations are managed from a client)",
-    "DisassociateVPCFromHostedZone": "not a console action (private-zone VPC associations are managed from a client)",
-    "ListHostedZonesByVPC": "not a console action (private-zone VPC associations are managed from a client)",
-    "CreateHealthCheck": "not a console action (health checks are a wire-only surface)",
-    "GetHealthCheck": "not a console action (health checks are a wire-only surface)",
-    "DeleteHealthCheck": "not a console action (health checks are a wire-only surface)",
-    "ListHealthChecks": "not a console action (health checks are a wire-only surface)",
-    "UpdateHealthCheck": "not a console action (health checks are a wire-only surface)"
+    "ListHostedZonesByName": "not a console action (the console lists every zone with ListHostedZones)"
+  },
+  "pending_gui": {
+    "AssociateVPCWithHostedZone": "not covered yet (private-zone VPC associations are managed from a client)",
+    "DisassociateVPCFromHostedZone": "not covered yet (private-zone VPC associations are managed from a client)",
+    "ListHostedZonesByVPC": "not covered yet (private-zone VPC associations are managed from a client)",
+    "CreateHealthCheck": "not covered yet (health checks are a wire-only surface)",
+    "GetHealthCheck": "not covered yet (health checks are a wire-only surface)",
+    "DeleteHealthCheck": "not covered yet (health checks are a wire-only surface)",
+    "ListHealthChecks": "not covered yet (health checks are a wire-only surface)",
+    "UpdateHealthCheck": "not covered yet (health checks are a wire-only surface)"
   }
 }
