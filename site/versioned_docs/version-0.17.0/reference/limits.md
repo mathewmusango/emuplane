@@ -1,0 +1,577 @@
+---
+sidebar_position: 4
+title: Limits
+---
+
+What this control plane does not do, by area. Every entry was measured. The
+counterpart page is [Beyond the emulator](../concepts/extensions.md): what Emuplane
+adds on top of the emulator.
+
+## The gateway
+
+- **Request and response bodies are buffered** — no streaming. Fine for state files
+  and API payloads, not multi-gigabyte object transfers.
+- **Service URLs returned by the emulator are rewritten to the gateway's address.**
+  SQS `QueueUrl`/`QueueUrls`, ECR `repositoryUri`/`proxyEndpoint`/`downloadUrl`,
+  API Gateway v2 `apiEndpoint`, Lambda `FunctionUrl`, AppSync `uris.GRAPHQL`,
+  OpenSearch Serverless `collectionEndpoint`/`dashboardEndpoint` and ALB `DNSName`
+  name the gateway's path forms when a response passes through the gateway; a client
+  reaching the emulator directly still sees the emulator's own endpoints. CloudFront
+  `DomainName` is the distribution's identity and stays unchanged; the console shows
+  the gateway's `/_emuplane/cloudfront/<label>/` viewer URL beside it.
+- **Public data-plane requests pass the gateway without a management-plane signature.**
+  The emulator's own IAM, authorizer or API-key rules decide them: API Gateway
+  execute-api, Lambda Function URLs, AppSync GraphQL, ALB listeners, CloudFront
+  viewers, OpenSearch Serverless collections and their host names are forwarded
+  unsigned. Anonymous management API calls are still refused.
+- **WebSocket upgrades are not proxied.** AppSync Realtime, API Gateway WebSocket
+  APIs, IoT and ALB WebSocket listeners need a socket upgrade the gateway does not
+  tunnel; their HTTPS paths remain reachable.
+- **CloudFront and OpenSearch Serverless have no emulator path form**, so the gateway
+  maps `/_emuplane/cloudfront/<label>/…` to `<label>.cloudfront.net` and
+  `/_emuplane/aoss/<collection>/<region>/…` to the collection's host. S3 virtual-hosted
+  addressing (`bucket.<gateway host>`) is not parsed; use path-style, as below.
+- **Account root keys are accepted with any secret, by design.** A 12-digit access
+  key is that account's root; only issued `AKIA…` keys are verified by IAM. The
+  control's own tokens authenticate the console, not AWS.
+- **An anonymous `ListBuckets` is refused** with `403 AccessDenied`: `ListBuckets` is
+  account-scoped, so the emulator's bucket-scoped anonymous gate never sees it.
+- **Temporary STS credentials are remembered by the gateway process that issued them.** The
+  `ASIA…` key, secret and session token are cached from the STS response so the next
+  signature verifies at the gateway; a request through another gateway replica, or after
+  that process restarts, is refused as an unknown key until a new session is issued.
+  Unsigned `AssumeRoleWithWebIdentity` and `AssumeRoleWithSAML` pass straight to the emulator,
+  whose trust policy decides them.
+- **Anything the gateway enforces, it enforces only there** — tenancy, region
+  enablement and MFA delete are not enforced for a client reaching the emulator
+  directly. The shipped composition publishes no emulator port for that reason; a lab
+  that publishes `4566` reopens the hole.
+- **A CloudFront response-headers policy reads back without its empty header blocks
+  only through the gateway.** MiniStack writes `CustomHeadersConfig` and
+  `RemoveHeadersConfig` with `Quantity` 0 even when the policy sets neither, so the
+  gateway omits them to match AWS; a client that reaches the emulator directly still
+  sees the empty blocks.
+- **ECR image size is computed from manifests.** The emulator's `imageSizeInBytes` is
+  the manifest document's own length, so the control sums config and layer sizes. A
+  layer the registry already holds writes `"size": 0`; a docker-format push writes
+  zeros for every layer. The repository is read as a whole, and a layer nothing sizes
+  is shown as `—`. `EP_IMAGE_SIZE_CACHE_SECONDS` caches the answer; off by default.
+- **ECR scanning is a setting, not a service.** The emulator stores
+  `imageScanningConfiguration.scanOnPush` and implements neither `StartImageScan` nor
+  `DescribeImageScanFindings`, and carries no scan status, so the page shows the
+  setting only.
+- **The registry credential is an authentication step, not a control.** Docker and
+  Podman send the Basic password `aws ecr get-login-password` issues, which is one
+  constant for every account — enough to tell a logged-in client from an anonymous
+  one, not one account from another. The tenant is the first path segment. Per-account
+  registry tokens are not implemented.
+- **The registry address is Emuplane's, not AWS's.** AWS names the tenant and region
+  in the hostname (`<account>.dkr.ecr.<region>.amazonaws.com/<repo>`); Emuplane puts
+  them in the path: `<gateway host>/<account>/<region>/<repository>`. A `repositoryUri`
+  returned through the gateway is rewritten to that form; a value copied from an
+  emulator reached directly still names AWS and is not answered.
+- **A registry path naming no account is refused**, so a client cannot push to
+  `/v2/<repo>` into the default account.
+- **The request inspector holds the last 500 requests in memory only.** It is the
+  gateway's own record: emulator internal calls and clients bypassing the gateway are
+  absent, a restart starts empty, and a request appears when it finishes. Header
+  values, query values and bodies are never kept — only names and sizes. A signed-in
+  session sees its own account's traffic; only the deployment's bearer token sees
+  every account. In the split deployment the console reads the gateway's record over
+  the internal `/_emuplane/traffic` route, authenticated with the deployment's
+  control token; each gateway replica keeps its own 500, so a scaled gateway
+  shows whichever replica answered the console.
+
+## The console menu
+
+- **Only a service with an official mark and a page behind it is offered.** The
+  emulator answers far more than the twenty-three menu entries; everything else is
+  reachable over the wire only. The [coverage pages](index.md) record what
+  each service answers.
+- **A generic service page's resource table is read-only.** Dedicated action controls
+  belong to S3 (and S3 Tables/S3 Files), IAM, ECR, DynamoDB, Lambda, CloudWatch Logs,
+  CloudWatch Metrics, ElastiCache, ACM, CloudFront, API Gateway and Route 53; other
+  services' catalogue entries are reachable through `/api/exec` only.
+- **The ECR page covers private repositories and their images** — repositories,
+  images, policies, tags, scan on push and the registry. The docker client's push,
+  pull and layer upload are over the wire only, and so is the public registry.
+
+## CloudShell
+
+The terminal runs a PTY in the console pod as the container user with a minimal environment and no service secrets. Sessions are process-local (a second console replica needs a new session), end after one hour or 15 idle minutes, and are capped at two per sign-in and sixteen per process. The STS credentials are not renewed, so the session ends when they expire. The session survives navigating to other console pages while the browser stays open and is shown in the footer or opened as a panel from the footer on any page; it is not shared between browser tabs or restored after a reload or a console restart, and each session starts in a fresh temporary directory that is removed when it ends. File upload and download are limited to plain file names in that home directory and 64 MB per file. The `web` image carries the AWS CLI; the `gateway` and `bootstrap` images do not.
+
+## The API Gateway console
+
+- **The API list carries v2 HTTP and WebSocket APIs and v1 REST APIs.** A v2 API
+  has Routes, Authorization, Integrations, CORS, Stages, Deployments and Tags tabs;
+  a v1 REST API has Resources, Authorization, Stages, Deployments and Tags. The
+  metrics stack's HTTP API shows its routes, each integration's Lambda function and
+  the invoke URL for every stage.
+- **Invoke URLs are the gateway's path forms.** A v2 or v1 stage's URL is
+  `<gateway>/_aws/execute-api/<apiId>/<stage>` (the `$default` stage without the
+  trailing stage), which the gateway forwards to the emulator's execute-api path.
+- **Authorizers are read-only.** The Authorization tab lists v2 JWT/REQUEST and v1
+  TOKEN/REQUEST authorizers and the routes or methods that use them; create, update
+  and delete authorizers are over the wire.
+- **v2 route responses, integration responses, custom domain names, API mappings
+  and the `@connections` trio are over the wire only.** The response collections
+  belong to WebSocket APIs, and a connection id needs a real upgraded socket.
+- **v1 API keys, usage plans, client certificates, custom domain names, base path
+  mappings, models, request validators, documentation parts and OpenAPI
+  import/export are over the wire only.** The REST API page covers APIs, resources,
+  methods and responses, integrations and responses, deployments, stages, tags and
+  authorizers.
+- **CORS is a v2 API-level configuration on the page.** The CORS tab reads
+  `corsConfiguration`, writes it through `UpdateApi` and clears it with
+  `DeleteCorsConfiguration`. A v1 REST API's CORS is assembled from its OPTIONS
+  method, method response and MOCK integration through the Resources tab.
+- **VPC links, AgentCore targets, API portals and documentation portals are not
+  offered**; MiniStack implements none of them.
+
+## The Lambda console
+
+- **Code is replaced from a zip or image, not edited in a browser editor.** Update
+  code takes a zip upload (base64 to `UpdateFunctionCode`) or an image URI; there is
+  no source editor or Deploy/Test toolbar.
+- **Publishing a layer takes a zip file.** The page reads the file as base64 and
+  posts `PublishLayerVersion`; the emulator validates the archive.
+- **Code signing attaches an existing configuration ARN.** The emulator implements
+  `GetFunctionCodeSigningConfig`, `PutFunctionCodeSigningConfig` and
+  `DeleteFunctionCodeSigningConfig`, but no Create/List configuration lifecycle, so
+  there is no configuration catalogue. Runtime-management configuration is not
+  implemented.
+- **Monitor reads CloudWatch Metrics through `/api/exec`** (`list-metrics`,
+  `get-metric-data`) and shows an empty state when the service does not answer.
+  CloudWatch Logs is linked; X-Ray service map, Lambda Insights and Application
+  Signals are not modelled and stay empty. CloudTrail data events are not covered.
+- **RDS database connections, file systems and state machines are empty states.**
+  The emulator does not model RDS Proxy database connections, does not mount EFS or
+  S3 files (it round-trips `FileSystemConfigs` only), and has no Lambda-to-Step-
+  Functions orchestration view.
+- **Throttle is absent:** the emulator has no throttle API.
+- **Durable executions are on the Monitor tab.** `ListDurableExecutionsByFunction`,
+  `GetDurableExecution`, `GetDurableExecutionState`, `GetDurableExecutionHistory`,
+  `CheckpointDurableExecution`, `StopDurableExecution` and the three callbacks are
+  exposed. A read does not return the current checkpoint token, so state and
+  checkpoint forms take the token the invocation or checkpoint returned.
+- **Function URLs are shown at the gateway's path.** A returned `FunctionUrl` is
+  rewritten to `<gateway>/_aws/lambda-url/<urlId>/`, which forwards to the function.
+- **A response-stream invoke shows the framed stream** as one `PayloadChunk` followed
+  by `InvokeComplete`, not progressively.
+
+## The CloudWatch Logs console
+
+- **The event view is a bounded read.** `GetLogEvents` (or `FilterLogEvents` with a
+  pattern) reads one page in the chosen window and refreshes on demand;
+  `StartLiveTail` is over the wire only.
+- **A stream is created by its writer.** `CreateLogStream` is not a console action.
+
+## The CloudWatch Metrics console
+
+- **Metric math is not offered.** The emulator answers a `GetMetricData` query with
+  `Expression` with `InternalError`/`Unsupported`, so the console builds metric-stat
+  queries only.
+- **Metrics, alarms, composite alarms and dashboards are held in memory** by the
+  emulator (or its persistence snapshot), and an alarm is evaluated only against
+  points already published to its metric.
+- **A publish form sends one datum.** Batch publishes stay over the wire.
+- **Tags apply to an alarm's ARN.** There is no tag surface for a dashboard or metric.
+- **A dashboard body is JSON, not a widget editor.** `PutDashboard` stores the body
+  and validates nothing, so the console edits JSON text.
+- **Alarm actions are stored; SNS actions fire, other action types are not
+  executed.** There is no alarm-action editor on composite alarms beyond the create
+  form.
+
+## The account page
+
+- **The editable name, contact block and colour are Emuplane's record.** The
+  emulator returns fixed values with no write path, so `aws account
+  get-account-information` still shows MiniStack's stub (`MiniStack Local Account`,
+  `1 Localhost Lane`); the console reads Emuplane's own row.
+- **Closing an account is a console action.** It suspends the account (sign-in
+  refused, sessions ended) and deletes it after `EP_ACCOUNT_CLOSE_DAYS` (60 by
+  default). There is no AWS `CloseAccount` call; a platform administrator re-enables
+  it with `POST /api/accounts/<id>/disabled`. **Only the root may close it**, plus an
+  IAM user whose policy names `account:CloseAccount` (directly or through a group; a
+  `*` policy does not count).
+- **The display name, email and password have no console page.** They are set at
+  sign-up; changing them is `POST /api/profile`.
+- **Three AWS Account cards are absent:** IAM user and role access to Billing,
+  Reserved instance marketplace settings, and Account contract information have no
+  emulator operation.
+
+## The IAM console
+
+- **Pages for unimplemented features are absent:** Access Analyzer, the policy
+  simulator, root access management, temporary delegation requests and multi-account
+  access. The sidebar offers Dashboard, Roles, Policies, IAM users, IAM user groups,
+  Identity providers, Server certificates, Account settings and the Credential report
+  — all real reads.
+- **Every advertised IAM operation the console covers has a window or tab.** Roles,
+  policies, groups, identity providers, instance profiles, users, permission
+  boundaries, service-specific credentials, server certificates, tags, policy
+  versions and the password policy are controls, not only lists.
+- **Alias sign-in URLs stop at a query parameter.** The dashboard links to
+  `/login?account=<alias>`. `https://<alias>.emuplane.<domain>/login` needs wildcard
+  DNS/TLS and a Host lookup the deployment does not do (issue #285).
+- **MFA is Emuplane's own TOTP check, with no recovery path.** Enrolling stores a
+  base32 secret on the principal; sign-in stops at a six-digit code before the
+  session is minted. **One device per principal**; enrolling again replaces it. Root
+  MFA and IAM-user MFA are administered from the IAM dashboard and the user window's
+  MFA tab (two consecutive codes when enrolling). A pending challenge lives in memory
+  only; a control restart asks for the password again. A lost authenticator has no
+  recovery code — remove the device from a signed-in session, or clear
+  `mfa_enabled`, `mfa_serial` and `mfa_secret` on the account row.
+- **The emulator's login profile and `ResyncMFADevice` are CLI-only.** Enabling or
+  disabling MFA manages the emulator's virtual MFA device behind the console
+  controls; `GetLoginProfile`/`CreateLoginProfile`/`UpdateLoginProfile`/
+  `DeleteLoginProfile` and `ResyncMFADevice` stay on the wire and AWS CLI.
+- **Root MFA lives in the control store.** The emulator has no root IAM user, so the
+  root's device and secret sit on the account record and are enforced by Emuplane's
+  sign-in; the dashboard's Add/Remove MFA controls manage it.
+- **The sign-in URL uses the emulator's IAM alias**, not Emuplane's account name, so
+  the top bar and the sign-in link can differ. Editing or deleting it changes only
+  the emulator's record.
+- **A user created outside Emuplane has no console password.** One created by
+  Terraform or the CLI has no console record, so *Set password* does not apply.
+  Deleting it from the page still clears its keys, policies and groups first.
+- **A console-created user carries the emulator's admin policy.** Creating a user
+  pairs `CreateUser` with inline `ministack-admin` (`Allow *`). Narrow it from the
+  user window's Permissions tab.
+- **Console sign-in and the emulator's login profile are separate.** The Sign-in
+  profile tab edits Emuplane's; the emulator's own `CreateLoginProfile` etc. stay on
+  the wire and AWS CLI.
+
+## The S3 console
+
+- **S3 on Windows is still under development.** The console is exercised on Linux;
+  controls may be unpolished there.
+- **Uploads take one file at a time, up to 200 MiB.** A file of 8 MiB or less is one
+  request; above that a multipart upload in 5 MiB parts. One request body over 25 MiB
+  is refused with `413`.
+- **No S3 Metrics, Storage Lens or directory buckets** — no emulator backend, so no
+  page.
+- **`WriteGetObjectResponse` is not a console action** — it needs an in-flight Object
+  Lambda request's route token.
+- **Versioning can be suspended, never disabled** — S3's own rule.
+- **Bucket ABAC is not shown.** The endpoint answers no ABAC status
+  (`GetBucketAbac`/`PutBucketAbac` do not exist) and evaluates `aws:ResourceTag/…`
+  conditions directly. The switch returns when the endpoint answers an ABAC status.
+- **The object ACL dialog acts on one version at a time.** It offers older versions
+  beside *Current version*; a delete marker's own ACL is not reachable.
+- **Accelerate, request payment and bucket location have no page.** They answer on
+  the endpoint but would show nothing actionable: no accelerated endpoint exists,
+  request payment bills nobody, and the region is already read from `HeadBucket`.
+- **The Versions card lists the subtree, not one level.** `ListObjectVersions` uses
+  the folder's prefix and no delimiter; the Objects tab still shows one level.
+- **An Object Lambda configuration with a DTD is refused.** The control parses it
+  with `defusedxml`, which rejects `<!DOCTYPE` or `<!ENTITY`; the console says *the
+  configuration is not XML*. S3 Control's own documents never carry a DTD.
+- **An incomplete upload can be aborted here, not completed.** The client that opened
+  it holds the part list it will send; the console offers only the abort.
+- **Coverage is the [S3 coverage](s3-coverage.md) page.** Nine operations the console
+  drives are absent from the emulator's advertised S3 row although it answers them —
+  `ListMultipartUploads`, `ListParts`, `GetObjectAcl`, `PutObjectAcl`, the three
+  website operations and the two ownership-controls operations — so they are named
+  there instead of as rows.
+
+## The DynamoDB console
+
+- **Item forms take a flat JSON object**: strings, numbers and booleans become `S`,
+  `N` and `BOOL`. Sets, maps, lists and binary values are wire-only; batch-get keys
+  and transaction items use DynamoDB's typed JSON.
+- **Explore items** offers a table or index selector, projection expression, filter
+  expression with attribute values/names JSON, a limit and next-page cursor. The
+  form's Query keys match with equality; a sort-key condition or full key-condition
+  expression is available in the console action's optional expression fields.
+- **An update writes `SET` only** — an omitted attribute is not removed; there is no
+  `REMOVE`, `ADD` or `DELETE` clause.
+- **Unsupported surfaces are not drawn:** DAX clusters, zero-ETL integrations
+  (OpenSearch, Redshift, S3), bulk put items, reserved capacity, CloudTrail data
+  events, auto-scaling activities, TTL preview and backup copy have no emulator
+  operations.
+- **Monitor reads CloudWatch Metrics through `/api/exec`** (`list-metrics`,
+  `get-metric-data`, `get-metric-statistics`, `describe-alarms`); with no metrics it
+  shows an empty state and still drives Contributor Insights.
+- **The ElastiCache integration view reads cache clusters** when ElastiCache actions
+  exist; the emulator has no cache-integration operation
+  (`DescribeServiceIntegration`/`UpdateServiceIntegration`), so there is no attach.
+- **Imports and exports are local emulation.** Export writes a manifest description;
+  import reads `DYNAMODB_JSON` or CSV from the emulator's S3 store; ION fails with the
+  emulator's message; imports run in the background (`IN_PROGRESS` → `COMPLETED` or
+  `FAILED`).
+- **A restore and a GSI or vector-index build are brief transitions.** The page reads
+  the state the emulator answers.
+- **A scan is one page.** *Retrieve next page* appears while `LastEvaluatedKey` is
+  returned; `Limit` is passed through.
+
+## The CloudFront console
+
+- **Distributions are enabled, disabled, commented and deleted, not created.** A full distribution needs the request-shaped `CreateDistribution` call with origins, behaviors and certificates; the console lists, reads and updates the lifecycle only. Creating, editing the full configuration or associating a WAF ACL is over the wire.
+- **Origin request, response headers and cache policies can be created, edited and deleted.** The Policies page lists the managed and custom policies of all three kinds and shows each policy's configuration. AWS-managed policies are immutable and the console's Edit and Delete stay disabled for them, as the emulator refuses the change. The list-distributions-by-policy calls stay wire-only.
+- **A response headers policy is edited by name and description in the console.** Its CORS, security, custom and remove-header settings are preserved on an update and stay editable through the API; a create from the console starts with no headers configuration.
+- **CloudFront Functions: list, describe, read code and publish.** Creating, updating and deleting a function is wire-only. The emulator implements no `TestFunction`, so the console offers no test action and a client cannot call one either.
+- **Invalidations take paths, one per line.** Cache-tag invalidations are not modelled by the emulator; paths are the only selection method.
+- **Viewer-certificate fields are read-only.** Distributions using the default CloudFront certificate are pinned to TLSv1 by CloudFront, so the page shows the certificate and minimum protocol version without editing them.
+- **A response headers policy reads back with its header blocks as saved.** The gateway omits the present-but-empty `CustomHeadersConfig` and `RemoveHeadersConfig` blocks the emulator writes, so the console shows only the headers that were set; a client that reaches the emulator directly still sees the empty blocks.
+- **The distribution's viewer URL goes through the gateway.** The returned
+  `DomainName` stays the distribution's identity; the page shows its gateway path
+  form `<gateway>/_emuplane/cloudfront/<label>/` beside it.
+- **Monitoring subscriptions, WAF association, public keys and key groups, VPC origins and SaaS Manager multi-tenant distributions are wire-only in this slice.**
+
+## The ElastiCache console
+
+
+- **Restore from backup is disabled.** The emulator cannot restore a cache cluster,
+  replication group or serverless cache from a snapshot; serverless
+  `SnapshotArnsToRestore` and delete with `FinalSnapshotName` are refused, so the
+  console omits both.
+- **Serverless snapshots are not implemented.**
+- **DynamoDB caching is omitted** — no emulator fields or behaviour.
+- **Detailed monitoring is disabled** — no monitoring configuration exposed.
+- **Connectivity uses existing EC2 subnets by ID.** The form takes comma-separated
+  subnet IDs that must exist in EC2 and share one VPC.
+- **The default parameter group and built-in `default` user are protected.**
+  Deleting either is refused; Redis user groups still need the `default` user.
+
+## The ACM console
+
+- **Certificates are records with a synthetic PEM.** `RequestCertificate` answers a
+  placeholder certificate and marks every domain validation `SUCCESS` on DNS at
+  creation; nothing is issued by a CA, and ACME and Private CA are not modelled, so
+  the console offers neither.
+- **The list describes each certificate to show type and expiry.** `ListCertificates`
+  returns only the ARN, domain and status; the page calls `DescribeCertificate` per
+  row for type, key algorithm and `NotAfter`.
+- **ResendValidationEmail sends no mail and RenewCertificate is a no-op.** The
+  console records the resend request and keeps the certificate `ISSUED` on renew.
+- **An imported certificate is not re-keyed or renewed.** Import stores the PEM body,
+  chain and private key (never returned by `GetCertificate`); the emulator refuses
+  `UpdateCertificateOptions` on an imported certificate, so those controls are not
+  offered.
+- **`Export` cannot be changed after request.** `UpdateCertificateOptions` edits only
+  `CertificateTransparencyLoggingPreference`; the emulator refuses an `Export` change,
+  so the page offers only the logging preference.
+
+## The Route 53 console
+
+- **Hosted zones are account-scoped, not regional.** Route 53 is global in AWS and
+  the emulator keys its zones by account, so the zone list is the same whichever
+  region the top bar names. A private zone carries its VPCs from
+  `CreateHostedZone`; the details tab shows them read-only.
+- **Records are managed with simple and common routing policies.** The editor writes
+  simple records plus weighted, latency, failover, multivalue, geolocation and
+  CIDR-based routing; `GeoProximityLocation` and a record's health-check binding are
+  preserved on edit and reachable through the `change-resource-record-sets` action's
+  `RecordSetJson` field over the wire.
+- **Health checks are wire-only.** `CreateHealthCheck`, `GetHealthCheck`,
+  `UpdateHealthCheck`, `DeleteHealthCheck` and `ListHealthChecks` are implemented by
+  the emulator but have no console page, so the console offers no health-check
+  picker on a record.
+- **Private-zone VPC associations and lookup by name are wire-only.**
+  `AssociateVPCWithHostedZone`, `DisassociateVPCFromHostedZone`,
+  `ListHostedZonesByVPC` and `ListHostedZonesByName` are not console actions; the
+  console lists every zone with `ListHostedZones`.
+- **The emulator's NS and SOA defaults are ordinary records.** The console lists and
+  can delete them; a zone holding anything other than its default NS and SOA records
+  refuses `DeleteHostedZone` with `HostedZoneNotEmpty`, and the page shows the
+  refusal.
+- **A change reports the emulator's `PENDING` then `INSYNC`.** `GetChange` flips a
+  change to `INSYNC` on the first read after submission, so the page's **Check
+  status** button shows that transition rather than polling a background timer.
+
+## MFA delete
+
+MFA delete is enforced at the gateway: set and read through `PutBucketVersioning` /
+`GetBucketVersioning`, and a successful set is persisted on the bucket's claim. The
+console uses the same calls as a client.
+
+- **The code is not verified.** The guard checks for the `x-amz-mfa` header, not a
+  valid one — there is no enrolled root device.
+- **Enforced at the gateway only**, so a client reaching the emulator directly is not
+  guarded (see above).
+- **A version delete or versioning change needs the header; a bucket delete is
+  refused outright** until the flag is off — stricter than AWS, so the flag cannot be
+  sidestepped by deleting the bucket.
+- **It guards versions, not keys.** A plain `DeleteObject` still succeeds and writes
+  a delete marker, as S3 does.
+- **The console signs as the signed-in principal**, so a restricted IAM user meets
+  the same rules.
+
+## Sign-in
+
+- **An email address is at most 254 characters, with one `@` and a dotted domain.**
+  Anything longer or malformed answers `400`.
+- **MFA asks for a six-digit code after the password.** `/api/auth/mfa` verifies TOTP
+  within one 30-second step either side. The pending sign-in lives in memory for five
+  minutes, so a control restart or expiry asks for the password again. Enrolment and
+  removal are on the IAM dashboard and the IAM user's MFA tab; there is no recovery
+  code. The MFA delete guard checks only for `x-amz-mfa`'s presence.
+- **Password reset takes an email address only.** One address belongs to one
+  principal deployment-wide, so a link resolves unambiguously. An IAM user without an
+  email has no self-service reset; an administrator mints the link.
+- **A root password reset reopens a suspended account.** It cancels scheduled
+  deletion and returns it to `active`; an IAM-user reset never reopens the account.
+
+## The emulator
+
+- **Only MiniStack is tested**, pinned to `1.6.0-full`. The
+  [supported window](compatibility.md) names every tested release; older is
+  deprecated, newer is unproven. The backend profile table keeps `generic` and
+  `ministack`; other emulators are unverified.
+- **The emulator is a local lab.** Nothing here replaces a real AWS account, and no
+  credential leaves the host.
+- **TLS verification to the emulator is off by default.** MiniStack's certificate is
+  self-signed, so `EP_BACKEND_TLS_VERIFY` defaults to `off`; set it to `on` for a
+  trusted certificate (chart: `global.backend.ssl.verify`).
+- **The store is the emulator's PVC and nothing else.** Accounts, tables, buckets and
+  objects live under `/var/lib/ministack/state` and `/var/lib/ministack/s3`. An
+  upgrade or restart saves and reloads them, but the PVC is namespace-scoped: moving
+  namespace or deleting the namespace or PVC starts an empty store with no migration.
+
+### Operations MiniStack does not implement
+
+Checked against its S3 dispatcher, not its README. These have no handler; most fall
+through to a plain bucket or object request. They come back as console features when
+the endpoint answers them.
+
+| Area | Missing |
+| --- | --- |
+| Bucket analytics, inventory, metrics, Intelligent-Tiering | the `…Configuration` family (`?analytics`, `?inventory`, `?metrics`, `?intelligent-tiering`) |
+| Bucket policy status | `GetBucketPolicyStatus` (`?policyStatus`) |
+| Bucket ABAC | `GetBucketAbac` / `PutBucketAbac` (`?abac`) |
+| S3 Metadata | `Create`/`Get`/`DeleteBucketMetadataTableConfiguration` (`?metadataTable`) |
+| S3 Express directory buckets | `CreateSession`, `ListDirectoryBuckets`, `RenameObject` |
+| Object selection | `SelectObjectContent` (`?select`) |
+| BitTorrent | `GetObjectTorrent` (`?torrent`) |
+| Per-object encryption update | `UpdateObjectEncryption` (object-level `?encryption`) |
+| S3 Control Batch Operations | `/v20180820/jobs` |
+| S3 Storage Lens | no API surface at all |
+| **MFA delete** | accepted on `PutBucketVersioning` and dropped — no read, no enforcement; Emuplane keeps it (see above) |
+
+Everything else the console shows is answered by the emulator, including
+`RestoreObject`, object attributes and annotations, legal hold and retention,
+replication, notifications, logging, website, accelerate, request payment,
+ownership controls, access points, Multi-Region access points and Object Lambda.
+
+**A missing operation rarely says so.** Only `SelectObjectContent` answers a clean
+refusal (`405 MethodNotAllowed`). Every other unknown subresource **falls through to
+the default operation**: a bucket GET returns a plain listing (`200`), an object GET
+returns the object's bytes (`200`). A `200` is not evidence a feature exists — read
+the document, never the status. That is also why `?abac` and `?policyStatus` cannot
+be probed by asking once.
+
+### Services that need a container
+
+| Service | Works without Docker | Needs Docker |
+| --- | --- | --- |
+| EKS | every advertised operation: a cluster settles `ACTIVE` and answers | the k3s API server — rootless Podman does not give one (see [EKS on rootless Podman](#eks-on-rootless-podman)) |
+| DocumentDB | every advertised operation: clusters and instances are records | the MongoDB container behind a cluster's endpoint |
+| Managed Service for Apache Flink | every advertised operation, including status transitions | a Flink job actually running |
+| Bedrock Agent | every advertised operation; ingestion reads the S3 source | nothing: agents, flows, prompts and ingestion are control-plane records |
+| RDS Data API | `ExecuteStatement`, answered by the in-memory SQL stub | a database container for `BatchExecuteStatement` and the transaction calls |
+| ECS Task Metadata V4 | every route, once a token is registered | nothing for the routes themselves; the token comes from a running task |
+| ECS Container Credentials | the one route | nothing: the emulator answers it for any container UUID and does not validate the token |
+
+### How the container-facing routes are tested
+
+`GET /v4/<token>` needs a token a running task received in
+`ECS_CONTAINER_METADATA_URI_V4`; the suite registers one through
+`ecs_metadata.register_container` and calls the route over HTTP, and skips on a lab
+where the token belongs to the emulator's process. `GET /v2/credentials/<uuid>`
+needs no token: it answers for any UUID. `PostToConnection`, `GetConnection` and
+`DeleteConnection` need a real upgraded socket and are exercised on a lab only.
+
+### EKS on rootless Podman
+
+`CreateCluster` starts a real `rancher/k3s` container and the cluster settles
+`ACTIVE`. Two things stand between it and an API server. First, k3s wants the `cpuset`
+controller, which rootless users do not delegate by default: it exits with `failed to
+find cpuset cgroup (v2)` and the cluster stays a record.
+[Running Podman](../deployment/podman.md#eks-needs-the-cpuset-controller) has the
+drop-in. Then the in-container kubelet still needs `KubeletInUserNamespace`, a nested
+overlay snapshotter and a `kubepods` cgroup it can own, so no API server comes up and
+the returned kubeconfig is not expected to work; a rootful Docker daemon has none of
+these constraints.
+
+An exec against a container the emulator started fails when the Docker-compatible
+API is Podman's: it creates containers with `oom_score_adj=200` and an exec session
+cannot lower it without `CAP_SYS_RESOURCE` in the initial user namespace, so `crun`
+refuses. EKS reads the cluster certificate through such an exec, so
+`certificateAuthority.data` can come back empty while the cluster is running.
+
+### EKS and the container-backed services on Kubernetes
+
+MiniStack starts those containers through a Docker API. A pod has none, so with
+neither `dind.enabled` nor a node Podman socket the five services stay records.
+`dind.enabled=true` puts a privileged `docker:dind` sidecar in the emulator pod; that
+pod must live in a namespace that admits `privileged`
+(`pod-security.kubernetes.io/enforce=privileged`), which is why the shipped deployment
+puts MiniStack in `ministack` and keeps the control at `baseline`. The emulated EKS
+API server listens on a port MiniStack assigns at `CreateCluster`, so another pod needs
+the headless Service and a laptop needs `kubectl port-forward`.
+`dind.persistence.enabled` keeps `/var/lib/docker` across a restart, but Docker comes
+back with nested containers stopped — treat a surviving cluster as unproven until a
+`DescribeCluster` and `kubectl get nodes` say otherwise.
+
+With `networkPolicy.enabled`, the bundled policies are namespace-scoped and admit only
+port 4566 from the gateway and bootstrap Job. A split deployment needs a
+`namespaceSelector` on both sides, and an EKS client needs the dynamic port admitted
+as well; leave the policies off or extend them.
+
+### The emulator image runs as root
+
+The upstream MiniStack image creates a `ministack` user but starts without a `USER`
+instruction, so the emulator container runs as UID 0 and cannot satisfy `runAsNonRoot`.
+The control-plane chart's workloads run as 10001; the emulator chart exposes
+`ministack.podSecurityContext` and `ministack.containerSecurityContext` for a rootless
+image or a `readOnlyRootFilesystem` override (the chart mounts an emptyDir at `/tmp` and
+sets `PYTHONDONTWRITEBYTECODE=1` so a read-only root can be opted into).
+
+### Bedrock Agent versions have no create route
+
+MiniStack serves `ListAgentVersions`, `GetAgentVersion` and `DeleteAgentVersion`, but
+nothing creates a version record — `PrepareAgent` promotes the draft and leaves
+`AgentVersion` at `DRAFT`. The three operations are tested against a seeded record
+from the module's own state store, and appear in a lab only after a state restore.
+
+### How the emulator decides an S3 authorisation
+
+Measured against a two-account lab and re-run by
+`tests/control/test_bucket_policies.py`:
+
+- **Cross-account access is granted to the account ARN, not the user ARN.** A bucket
+  policy naming `arn:aws:iam::<other>:user/x` is not matched; naming
+  `arn:aws:iam::<other>:root` is.
+- **Cross-account needs both sides:** the bucket policy *and* the caller's identity
+  policy must allow. In the owner's account either one is enough — a statement naming
+  only the account delegates to identity policies; one naming the user does not.
+- **An explicit `Deny` wins**, in either policy, including over a same-account
+  identity `Allow`.
+
+## Addressing
+
+One public host serves three namespaces: `/console` is the console, `/api` is the
+control API, and every other path belongs to the emulator. Those names are reserved —
+a bucket called `api`, `console`, `health`, `readyz` or `v2` could never be reached,
+and **the console's create page refuses them**. The reservation is documented here;
+the emulator itself would still accept the name from a client over the wire.
+
+S3 buckets are region-scoped: `ListBuckets` answers per region, and a request signed
+for the wrong region gets the `301` AWS returns.
+
+Use **path-style** S3 addressing (`s3_use_path_style = true` in Terraform).
+Virtual-hosted requests are parsed best-effort; presigned SigV4 credentials in the
+query string are honoured.
+
+### The account label in an S3 Control host
+
+ECR is path-addressed because Emuplane defines the registry protocol:
+`<host>/<account>/<region>/<repository>`. S3 Control is not ours to address. The AWS
+SDK builds `https://{account-id}.<host>/v20180820/...` even with an endpoint override
+— its rules prepend the account to the host — and the Terraform provider has no
+path-style switch for S3 Control (`s3_use_path_style` is the S3 client's). A one-host
+deployment routes a wildcard host alongside the bare one, and the certificate carries
+a `*.<host>` SAN. Terraform stays unchanged: the endpoint is the bare host, and the
+client adds the account label. A bucket-tag read
+(`S3 Control/ListTagsForResource`) is the first call that exercises the wildcard host.

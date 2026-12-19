@@ -47,7 +47,7 @@ Every versioned release asset is `emuplane-vX.Y.Z-<name>.<ext>`: SBOMs for
 Pin a digest, or the tag's digest, not a floating tag.
 
 ```bash
-cosign verify ghcr.io/mathewmusango/emuplane:0.16.0 \
+cosign verify ghcr.io/mathewmusango/emuplane:0.17.0 \
   --certificate-identity-regexp "https://github.com/mathewmusango/emuplane/.*" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
