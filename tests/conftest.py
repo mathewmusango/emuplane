@@ -325,7 +325,11 @@ def s3_endpoint(emulator):
             set_request_account_id(scope["key"])
             set_request_region(scope["region"])
             # Athena answers a REST-JSON path with the JSON handler it names, as the app's router does.
-            if module is handlers.get("athena") and not headers.get("x-amz-target"):
+            if (
+                module is handlers.get("athena")
+                and not headers.get("x-amz-target")
+                and hasattr(module, "rest_json_request")
+            ):
                 rest = module.rest_json_request(method, split.path, query, body)
                 if rest is not None:
                     headers = {**headers, "x-amz-target": rest[0]}

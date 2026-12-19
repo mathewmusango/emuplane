@@ -180,6 +180,7 @@ def test_every_group_has_a_page_that_matches_its_services():
 
 def test_every_page_points_back_at_the_map():
     """The map is the navigation; a growing sidebar per service is what this replaced."""
+    _ceiling_only()
     assert not (ROOT / "site" / "sidebars.coverage.json").exists()
     for row in engine.index_rows():
         page = ROOT / "site" / "docs" / "reference" / row["page"]
