@@ -1236,7 +1236,7 @@ export function SecretsManagerSecret() {
       }
     }
     if (retrieved.SecretBinary !== undefined && retrieved.SecretBinary !== null) {
-      let decoded = ''
+      let decoded
       try {
         decoded = base64Decode(retrieved.SecretBinary)
       } catch {
