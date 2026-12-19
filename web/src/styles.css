@@ -394,6 +394,26 @@ button.console-footer__entry {
   white-space: nowrap;
 }
 
+.console-footer__live {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--emu-accent-text);
+}
+
+.console-footer__shell {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.console-footer__shell-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .cloudshell-terminal {
   min-height: 320px;
   height: 58vh;
@@ -603,55 +623,71 @@ button.console-footer__entry {
   outline-offset: 2px;
 }
 
-.cloudshell-dock {
+.cloudshell-panel {
   position: fixed;
-  right: 1rem;
-  bottom: 3.25rem;
-  z-index: 900;
+  inset-inline: 0;
+  bottom: var(--console-footer-h, 2.25rem);
+  z-index: 950;
   display: flex;
-  gap: 0.75rem;
-  align-items: center;
-  justify-content: space-between;
-  max-width: min(560px, calc(100vw - 2rem));
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--emu-border);
-  border-radius: var(--emu-radius);
+  flex-direction: column;
+  max-height: 74vh;
   background: var(--emu-surface);
-  color: var(--emu-ink);
+  border-block-start: 1px solid var(--emu-border);
   box-shadow: var(--emu-shadow-lg);
 }
 
-.cloudshell-dock__text {
+.cloudshell-panel__bar {
   display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.45rem 0.9rem;
+  border-block-end: 1px solid var(--emu-border);
+  font-size: 0.8125rem;
+}
+
+.cloudshell-panel__title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   min-width: 0;
 }
 
-.cloudshell-dock__meta,
-.cloudshell-dock__preview {
+.cloudshell-panel__meta {
   overflow: hidden;
   color: var(--emu-ink-soft);
-  font-size: 0.75rem;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.cloudshell-dock__preview {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
-}
-
-.cloudshell-dock__actions {
+.cloudshell-panel__actions {
   display: flex;
   flex: 0 0 auto;
   gap: 0.5rem;
 }
 
-.cloudshell-dock__button {
+.cloudshell-panel__button {
   padding: 0.25rem 0.6rem;
   border: 1px solid var(--emu-border);
   border-radius: var(--emu-radius-sm);
   background: transparent;
   color: inherit;
   cursor: pointer;
+  font: inherit;
+  text-decoration: none;
+}
+
+.cloudshell-panel__button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.cloudshell-panel__body {
+  overflow: auto;
+  padding: 0.75rem 0.9rem;
+}
+
+.cloudshell-panel .cloudshell-terminal {
+  height: 32vh;
+  min-height: 160px;
 }

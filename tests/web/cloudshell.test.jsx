@@ -1,7 +1,7 @@
 // CloudShell: the terminal page starts a signed session, forwards keys and ends cleanly.
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from '../../web/src/App'
 import { installFetch, renderAt } from './fixtures'
@@ -101,20 +101,27 @@ describe('the CloudShell page', () => {
     expect(screen.getByRole('button', { name: 'End session' }).disabled).toBe(true)
   })
 
-  it('is reachable from the footer entry', async () => {
+  it('opens in a panel from the footer entry on any service page', async () => {
     install()
     const user = userEvent.setup()
     renderAt(<App />, ['/s3/home?region=us-east-1'])
-    const link = await screen.findByRole('link', { name: 'CloudShell' })
-    expect(link.getAttribute('href')).toBe('/shell')
-    await user.click(link)
-    expect(await screen.findByRole('heading', { name: 'CloudShell' })).toBeTruthy()
+    const entry = await screen.findByRole('button', { name: 'CloudShell' })
+    await user.click(entry)
+    const panel = await screen.findByRole('region', { name: 'CloudShell' })
+    expect(screen.queryByRole('heading', { name: 'CloudShell' })).toBeNull()
+    expect(await screen.findByRole('textbox', { name: 'CloudShell terminal' })).toBeTruthy()
+    const tab = within(panel).getByRole('link', { name: 'Open in new tab' })
+    expect(tab.getAttribute('href')).toBe('/shell')
+    expect(tab.getAttribute('target')).toBe('_blank')
+    await user.click(within(panel).getByRole('button', { name: 'Minimize' }))
+    expect(await screen.findByRole('region', { name: 'CloudShell minimized' })).toBeTruthy()
+    expect(screen.queryByRole('region', { name: 'CloudShell' })).toBeNull()
   })
 })
 
 
 describe('the CloudShell session across pages', () => {
-  it('keeps the session alive when navigating away and restores it from the dock', async () => {
+  it('keeps the session alive when navigating away and restores it from the footer', async () => {
     const stops = []
     install({ stops })
     const user = userEvent.setup()
@@ -127,6 +134,7 @@ describe('the CloudShell session across pages', () => {
 
     await user.click(screen.getByRole('button', { name: 'Restore' }))
     expect(await screen.findByRole('textbox', { name: 'CloudShell terminal' })).toBeTruthy()
+    expect(screen.getByRole('region', { name: 'CloudShell' })).toBeTruthy()
     expect(screen.queryByRole('region', { name: 'CloudShell minimized' })).toBeNull()
   })
 

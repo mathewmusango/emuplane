@@ -1,5 +1,4 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
 import { api } from '../api'
 
 const POLL_MS = 150
@@ -24,6 +23,7 @@ export default function CloudShellProvider({ children }) {
   const [status, setStatus] = useState('idle')
   const [error, setError] = useState('')
   const [minimized, setMinimized] = useState(false)
+  const [panelOpen, setPanelOpen] = useState(false)
   const queue = useRef('')
   const inFlight = useRef(false)
   const sessionRef = useRef(null)
@@ -124,6 +124,7 @@ export default function CloudShellProvider({ children }) {
     setSession(null)
     setStatus('ended')
     setMinimized(false)
+    setPanelOpen(false)
     setOutput((current) => `${current}\nSession ended.\n`)
   }, [stopSession])
 
@@ -148,6 +149,8 @@ export default function CloudShellProvider({ children }) {
     error,
     minimized,
     setMinimized,
+    panelOpen,
+    setPanelOpen,
     open,
     startNew,
     end,
@@ -156,41 +159,4 @@ export default function CloudShellProvider({ children }) {
   }
 
   return <ShellSessionContext.Provider value={value}>{children}</ShellSessionContext.Provider>
-}
-
-export function CloudShellDock() {
-  const navigate = useNavigate()
-  const location = useLocation()
-  const shell = useCloudShell()
-  if (!shell || !shell.session) return null
-  const onShell = location.pathname === '/shell'
-  if (onShell && !shell.minimized) return null
-  const preview = String(shell.output || '')
-    .split('\n')
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .pop()
-  const restore = () => {
-    shell.setMinimized(false)
-    if (!onShell) navigate('/shell')
-  }
-  return (
-    <div className="cloudshell-dock" role="region" aria-label="CloudShell minimized">
-      <div className="cloudshell-dock__text">
-        <strong>CloudShell</strong>
-        <span className="cloudshell-dock__meta">
-          {shell.session.account} · {shell.session.region} · {shell.status}
-        </span>
-        {preview && <span className="cloudshell-dock__preview">{preview}</span>}
-      </div>
-      <div className="cloudshell-dock__actions">
-        <button type="button" className="cloudshell-dock__button" onClick={restore}>
-          Restore
-        </button>
-        <button type="button" className="cloudshell-dock__button" onClick={shell.end}>
-          End
-        </button>
-      </div>
-    </div>
-  )
 }
