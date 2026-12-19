@@ -136,8 +136,8 @@ request. The uploaded object appears in the console's Objects tab.
 
 ## Where next
 
-- [Accessing it: the console and the CLI](/docs/getting-started/access)
+- [Accessing it: the console and the CLI](access.md)
 - [Deployment: Docker or Podman](../deployment/index.md)
-- [The console, page by page](/docs/getting-started/console)
-- [Accounts, regions and keys](/docs/concepts/tenancy)
-- [What the gateway enforces](/docs/concepts/architecture)
+- [The console, page by page](console.md)
+- [Accounts, regions and keys](../concepts/tenancy.md)
+- [What the gateway enforces](../concepts/architecture.md)

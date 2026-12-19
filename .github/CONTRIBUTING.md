@@ -90,7 +90,7 @@ workflow re-runs the generators and fails on a dirty tree, so a tree it would
 rewrite is a closed pull request rather than a rebase.
 
 While writing, `npm --prefix site run dev` rebuilds on save (port 3000; the working
-pages are `/emuplane/docs/next/…`). `npm --prefix site run serve` serves the last
+pages are `/emuplane/docs/main/…`). `npm --prefix site run serve` serves the last
 `build/` and never watches, so a page edited after that build looks unchanged until
 the next build — run `build` before pushing either way.
 
@@ -119,8 +119,8 @@ written down, in `Limits`, in the same change.
 [ministack]: https://github.com/ministackorg/ministack
 [ministack-issues]: https://github.com/ministackorg/ministack/issues
 [image]: https://github.com/mathewmusango/emuplane/pkgs/container/emuplane
-[limits]: https://mathewmusango.github.io/emuplane/docs/next/reference/limits/
-[extensions]: https://mathewmusango.github.io/emuplane/docs/next/concepts/extensions/
+[limits]: https://mathewmusango.github.io/emuplane/docs/main/reference/limits/
+[extensions]: https://mathewmusango.github.io/emuplane/docs/main/concepts/extensions/
 
 ## AI-assisted changes
 

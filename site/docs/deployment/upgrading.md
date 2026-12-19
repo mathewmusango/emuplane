@@ -204,8 +204,8 @@ from `0.2.x` to the current release is the same command as upgrading by one
 patch.
 
 The documentation is the part that is versioned differently. Each release gets a
-frozen copy of these pages, and the version menu lists **released versions only**
-— the working docs are unversioned and read as **Next**. After an upgrade, the
+frozen copy of these pages, and the version menu lists **main** above the released
+versions — the working docs read as **main** and live at `/docs/main/`. After an upgrade, the
 version you pick from that menu should match the image tag (or chart version) you
 pinned; when the two disagree, the freeze and the release are out of step, which is
 worth a report rather than a workaround.

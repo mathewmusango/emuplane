@@ -47,12 +47,12 @@ With no tag and no flag it starts from `0.0.0`. It prints a number and writes no
 `release-plan` recomputes the version from the closed issues; a version whose tag
 already exists decides nothing.
 
-## `Unreleased`, and the first release
+## `main`, and the first release
 
 `--write` never invents a section for an existing version and never touches
-`Unreleased`. `Unreleased` is the human scratchpad; a released section is generated
+`main`. `main` is the human scratchpad; a released section is generated
 from that release's issues. Never both for the same change — if a generated bullet
-repeats an `Unreleased` note, turn the note into an issue. The first release measures
+repeats a `main` note, turn the note into an issue. The first release measures
 from the repository's first commit.
 
 ## A release

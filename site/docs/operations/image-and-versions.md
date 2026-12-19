@@ -62,7 +62,7 @@ npm run version X.Y.Z
 ```
 
 That copies `site/docs/` into `site/versioned_docs/version-X.Y.Z/` and updates
-`versions.json`; `site/docs/` then becomes **Next**. The working docs name the
+`versions.json`; `site/docs/` stays **main**. The working docs name the
 release through `scripts/release/docs_tags.py`; `--check` fails a stale image tag,
 role package or release-asset name.
 

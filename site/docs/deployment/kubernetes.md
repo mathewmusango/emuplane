@@ -542,7 +542,7 @@ The bootstrap Job creates the control's tables. Its name carries a hash of its i
 so a new release runs it once and unchanged values keep it; under Argo CD it is
 `sync-wave: "1"`. It waits for the emulator's health endpoint, and the gateway waits
 for the emulator and the tables. The console reaches the emulator only through the
-gateway ([`EP_CLIENT_URL`](/docs/reference/configuration)), signed with the control key
+gateway ([`EP_CLIENT_URL`](../reference/configuration.md)), signed with the control key
 derived from `EP_CONTROL_TOKEN`; only the gateway and the bootstrap Job hold a direct
 route. The token Job is `sync-wave: "1"` too, so the Secret the console and gateway
 mount exists before either pod starts.
