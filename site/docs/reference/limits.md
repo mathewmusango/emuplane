@@ -31,9 +31,12 @@ adds on top of the emulator.
   maps `/_emuplane/cloudfront/<label>/…` to `<label>.cloudfront.net` and
   `/_emuplane/aoss/<collection>/<region>/…` to the collection's host. S3 virtual-hosted
   addressing (`bucket.<gateway host>`) is not parsed; use path-style, as below.
-- **Account root keys are accepted with any secret, by design.** A 12-digit access
-  key is that account's root; only issued `AKIA…` keys are verified by IAM. The
-  control's own tokens authenticate the console, not AWS.
+- **A 12-digit account-id access key is the account's root marker, not a verified
+  credential.** With `EP_GATEWAY_AUTH=on` (the compose and Helm default) the gateway
+  verifies SigV4 and refuses it with `InvalidAccessKeyId`; only issued `AKIA…` keys and
+  gateway-issued STS sessions authenticate. With `EP_GATEWAY_AUTH=off` the gateway
+  forwards the marker as the account's root, and MiniStack accepts it with any secret.
+  The control's own tokens authenticate the console, not AWS.
 - **An anonymous `ListBuckets` is refused** with `403 AccessDenied`: `ListBuckets` is
   account-scoped, so the emulator's bucket-scoped anonymous gate never sees it.
 - **Temporary STS credentials are remembered by the gateway process that issued them.** The

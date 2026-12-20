@@ -29,6 +29,19 @@ def test_the_path_prefix_comes_from_the_environment(monkeypatch):
     assert net.gateway_path_prefix() == ""
 
 
+def test_with_gateway_auth_on_the_account_id_marker_is_refused(gateway, monkeypatch):
+    """A 12-digit key is the forwarded root marker, not a credential the gateway verifies."""
+    monkeypatch.setenv("EP_GATEWAY_AUTH", "on")
+    status, _headers, body = s3(gateway, "GET", "/")
+    assert status == 403
+    assert b"InvalidAccessKeyId" in body
+
+
+def test_with_gateway_auth_off_the_account_id_marker_is_forwarded(gateway):
+    status, _headers, body = s3(gateway, "GET", "/")
+    assert status == 200, body
+
+
 def test_a_create_is_forwarded_and_the_name_is_claimed(control, gateway):
     status, _headers, body = s3(gateway, "PUT", "/gw-created-bucket")
     assert status == 200, body

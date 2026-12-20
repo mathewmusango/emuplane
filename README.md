@@ -24,6 +24,7 @@
   <a href="https://github.com/mathewmusango/emuplane/actions/workflows/docs.yml"><img src="https://img.shields.io/github/actions/workflow/status/mathewmusango/emuplane/docs.yml?label=Docs&amp;branch=main" alt="Docs"></a>
   <a href="https://github.com/mathewmusango/emuplane/actions/workflows/security.yml"><img src="https://img.shields.io/github/actions/workflow/status/mathewmusango/emuplane/security.yml?label=Security" alt="Security"></a>
   <a href="https://github.com/mathewmusango/emuplane/actions/workflows/kubesec.yml"><img src="https://img.shields.io/github/actions/workflow/status/mathewmusango/emuplane/kubesec.yml?label=Kubesec" alt="Kubesec"></a>
+  <a href="https://github.com/mathewmusango/emuplane/actions/workflows/kubeconform.yml"><img src="https://img.shields.io/github/actions/workflow/status/mathewmusango/emuplane/kubeconform.yml?label=Kubeconform" alt="Kubeconform"></a>
   <a href="https://github.com/mathewmusango/emuplane/actions/workflows/codeql.yml"><img src="https://img.shields.io/github/actions/workflow/status/mathewmusango/emuplane/codeql.yml?label=CodeQL" alt="CodeQL"></a>
   <a href="https://github.com/mathewmusango/emuplane/actions/workflows/semgrep.yml"><img src="https://img.shields.io/github/actions/workflow/status/mathewmusango/emuplane/semgrep.yml?label=Semgrep" alt="Semgrep"></a>
   <a href="https://github.com/mathewmusango/emuplane/actions/workflows/trivy.yml"><img src="https://img.shields.io/github/actions/workflow/status/mathewmusango/emuplane/trivy.yml?label=Trivy" alt="Trivy"></a>
@@ -56,11 +57,16 @@ on Docker Desktop).
 
 The image is `ghcr.io/mathewmusango/emuplane`, published per release:
 `docker pull ghcr.io/mathewmusango/emuplane:latest` fetches the newest, and the
-compose file names the pinned tag it runs.
+compose file names the pinned tag it runs. A release also publishes the role images
+(`/web`, `/gateway`, `/bootstrap`) and the Helm charts at
+`oci://ghcr.io/mathewmusango/charts`, or from the Helm repository at
+`https://mathewmusango.github.io/emuplane/charts`.
 
 Or bring the emulator along: `docker-compose.all.yml` with
 `.env.all.example` runs MiniStack (`ministackorg/ministack:1.6.0-full`), the
-first-setup job and the control as one stack.
+first-setup job and the control as one stack; `docker-compose.socket.yml` is the same
+stack with the container runtime's socket mounted into the emulator, for the services
+that start sibling containers (ECS, RDS, DocumentDB, EKS).
 
 `bootstrap` runs first and applies the CloudFormation stack that owns the control's
 DynamoDB tables; the console then answers on `http://localhost:4570/console/`.
@@ -98,8 +104,9 @@ aws s3 ls
 ```
 
 The host ports bind `127.0.0.1` and the backend is never published — a client wants
-the gateway, never the emulator. An issued `AKIA…` key is verified; the 12-digit
-account id is that account's root and is accepted with any secret.
+the gateway, never the emulator. With `EP_GATEWAY_AUTH=on` (the compose default) the
+gateway verifies an issued `AKIA…` key and refuses the 12-digit account id; with it
+`off`, the account id is forwarded as the account's root marker.
 
 More: [Accessing it](https://mathewmusango.github.io/emuplane/docs/getting-started/access)
 — the per-command form, the region rule, and the two kinds of key.
@@ -112,9 +119,15 @@ More: [Accessing it](https://mathewmusango.github.io/emuplane/docs/getting-start
 | [The console](https://mathewmusango.github.io/emuplane/docs/getting-started/console) | the frame, the service pages, and what each one can read |
 | [Access keys](https://mathewmusango.github.io/emuplane/docs/getting-started/access-keys) | minting a key and using it from the CLI |
 | [Architecture](https://mathewmusango.github.io/emuplane/docs/concepts/architecture) | the gateway, the control plane and the emulator |
-| [S3](https://mathewmusango.github.io/emuplane/docs/guides/s3) | the console's S3 pages |
+| [Extensions](https://mathewmusango.github.io/emuplane/docs/concepts/extensions) | what Emuplane adds beyond the emulator |
+| [Deployment](https://mathewmusango.github.io/emuplane/docs/deployment) | Docker, Podman and Kubernetes |
+| [Guides](https://mathewmusango.github.io/emuplane/docs/guides) | S3, IAM, the ECR registry, Route 53, Terraform and troubleshooting |
 | [Control API](https://mathewmusango.github.io/emuplane/docs/reference/control-api) | every console route |
 | [Configuration](https://mathewmusango.github.io/emuplane/docs/reference/configuration) | every `EP_` setting |
+| [Compatibility](https://mathewmusango.github.io/emuplane/docs/reference/compatibility) | the supported MiniStack releases |
+| [Coverage](https://mathewmusango.github.io/emuplane/docs/coverage) | every service and operation, with its test |
+| [Limits](https://mathewmusango.github.io/emuplane/docs/reference/limits) | what the gateway and the emulator deliberately do not do |
+| [Releases](https://mathewmusango.github.io/emuplane/docs/operations/releases) | how releases are cut and what ships |
 | [Contributing](https://mathewmusango.github.io/emuplane/contributing/) | how to report a bug or an idea, and what a pull request has to clear |
 
 ## Layout
@@ -124,14 +137,21 @@ More: [Accessing it](https://mathewmusango.github.io/emuplane/docs/getting-start
 | [`control/`](control) | gateway, console pages, control API |
 | [`web/`](web) | the React + Cloudscape console (its own README) |
 | [`site/`](site) | the documentation site |
-| [`bootstrap/`](bootstrap) | the CloudFormation template and init job for the control's tables |
-| [`scripts/`](scripts) | the QA gate and the maintainer's helpers |
-| [`docker-compose.yml`](docker-compose.yml), [`docker-compose.all.yml`](docker-compose.all.yml) | the container contract and the all-in-one stack |
+| [`charts/`](charts) | the Helm charts for the control and the emulator |
+| [`install/`](install) | the Kubernetes manifests and the Argo CD installs |
+| [`bootstrap/`](bootstrap) | the CloudFormation template and first-setup job for the control's tables |
+| [`scripts/`](scripts) | the local checks, release tooling and coverage generators |
+| [`docker-compose.yml`](docker-compose.yml), [`docker-compose.all.yml`](docker-compose.all.yml), [`docker-compose.socket.yml`](docker-compose.socket.yml) | the container contract and the all-in-one stacks |
 
 ## References
 
 - [Issues](https://github.com/mathewmusango/emuplane/issues) — a bug or an idea
 - [Discussions](https://github.com/mathewmusango/emuplane/discussions) — a question about how a rule is meant to behave
+- [Releases](https://github.com/mathewmusango/emuplane/releases) — release notes, SBOM, checksums and the image digest
+- [Changelog](https://mathewmusango.github.io/emuplane/changelog/) — what changed in every release
+- [Container registry](https://github.com/mathewmusango/emuplane/pkgs/container/emuplane) — the all-in-one and role images
+- [Helm charts](https://artifacthub.io/packages/search?repo=emuplane) — the control and emulator charts on Artifact Hub
+- [Security policy](https://github.com/mathewmusango/emuplane/blob/main/.github/SECURITY.md) — how to report a vulnerability privately
 - [MiniStack documentation](https://ministack.org/docs/)
 - [MiniStack on GitHub](https://github.com/ministackorg/ministack)
 - [StackPort (UI inspiration)](https://github.com/DaviReisVieira/stackport)
