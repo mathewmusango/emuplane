@@ -47,9 +47,16 @@ cluster or a node without AppArmor. `global.hostUsers` defaults to `false`; set 
 | `global.store.account` | `"111111111111"` |
 | `global.store.region` | `"us-east-1"` |
 | `global.otel.endpoint` | `""` |
-| `global.otel.serviceName` | `"emuplane"` |
+| `global.otel.metricsEndpoint` | `""` |
 | `global.otel.protocol` | `"http/json"` |
+| `global.otel.metricsProtocol` | `""` |
+| `global.otel.serviceName` | `"emuplane"` |
+| `global.otel.metricsExporter` | `"otlp"` |
+| `global.otel.sdkDisabled` | `false` |
+| `global.otel.resourceAttributes` | `""` |
+| `global.otel.headers` | `""` |
 | `global.otel.exportIntervalMillis` | `60000` |
+| `global.otel.timeoutMillis` | `10000` |
 | `global.account.closeDays` | `60` |
 | `global.startupWaitSeconds` | `180` |
 | `global.pollSeconds` | `10` |

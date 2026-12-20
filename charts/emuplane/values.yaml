@@ -71,9 +71,17 @@ global:
   otel:
     endpoint: ""
     # endpoint: http://otel-collector.observability.svc.cluster.local:4318
-    serviceName: emuplane
+    metricsEndpoint: ""
     protocol: http/json
+    metricsProtocol: ""
+    serviceName: emuplane
+    metricsExporter: otlp
+    sdkDisabled: false
+    resourceAttributes: ""
+    # Put collector credentials in extraEnvFrom/extraEnv, not in a committed values file.
+    headers: ""
     exportIntervalMillis: 60000
+    timeoutMillis: 10000
   # Closing an account suspends it now and deletes it after this many days.
   account:
     closeDays: 60

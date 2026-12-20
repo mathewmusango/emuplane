@@ -27,12 +27,21 @@ data:
   EP_POLL_SECONDS: {{ .Values.global.pollSeconds | quote }}
   TZ: {{ .Values.global.timezone | quote }}
 {{- $otel := .Values.global.otel | default dict }}
-{{- if dig "endpoint" "" $otel }}
+{{- $otelEndpoint := dig "endpoint" "" $otel }}
+{{- $otelMetricsEndpoint := dig "metricsEndpoint" "" $otel }}
+{{- $otelDisabled := dig "sdkDisabled" false $otel }}
+{{- if or $otelEndpoint $otelMetricsEndpoint $otelDisabled }}
   OTEL_SERVICE_NAME: {{ dig "serviceName" "emuplane" $otel | quote }}
-  OTEL_METRICS_EXPORTER: "otlp"
-  OTEL_EXPORTER_OTLP_ENDPOINT: {{ dig "endpoint" "" $otel | quote }}
+  OTEL_SDK_DISABLED: {{ ternary "true" "false" $otelDisabled | quote }}
+  OTEL_METRICS_EXPORTER: {{ ternary "none" (dig "metricsExporter" "otlp" $otel) $otelDisabled | quote }}
+  OTEL_EXPORTER_OTLP_ENDPOINT: {{ $otelEndpoint | quote }}
+  OTEL_EXPORTER_OTLP_METRICS_ENDPOINT: {{ $otelMetricsEndpoint | quote }}
   OTEL_EXPORTER_OTLP_PROTOCOL: {{ dig "protocol" "http/json" $otel | quote }}
+  OTEL_EXPORTER_OTLP_METRICS_PROTOCOL: {{ dig "metricsProtocol" "" $otel | quote }}
+  OTEL_EXPORTER_OTLP_HEADERS: {{ dig "headers" "" $otel | quote }}
+  OTEL_EXPORTER_OTLP_TIMEOUT: {{ dig "timeoutMillis" 10000 $otel | quote }}
   OTEL_METRIC_EXPORT_INTERVAL: {{ dig "exportIntervalMillis" 60000 $otel | quote }}
+  OTEL_RESOURCE_ATTRIBUTES: {{ dig "resourceAttributes" "" $otel | quote }}
 {{- end }}
 {{- if not $mailSecret }}
   EP_MAIL_HOST: {{ .Values.global.mail.host | quote }}
