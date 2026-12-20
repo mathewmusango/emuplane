@@ -66,12 +66,16 @@ enabled on first use or from the console.
 
 | Key | Secret | Verified |
 | --- | --- | --- |
-| `AKIA…` issued in the console (**the account menu → Security credentials**) | its own secret, shown once | yes — the emulator checks the signature |
-| the 12-digit account id | anything | no — it is that account's root |
+| `AKIA…` issued in the console (**the account menu → Security credentials**) | its own secret, shown once | yes — the gateway verifies the signature with `EP_GATEWAY_AUTH=on`; the emulator checks it with `off` |
+| the 12-digit account id | anything | no — it is that account's root marker, accepted only with `EP_GATEWAY_AUTH=off` |
 
-So `AWS_ACCESS_KEY_ID=<account id>` with `AWS_SECRET_ACCESS_KEY=x` works, by design,
-and is what lets the control act as the account owner. For a client you actually
-care about, issue an `AKIA…` key and keep the 12-digit form out of your scripts.
+With `EP_GATEWAY_AUTH=on` (the compose default; the Helm chart hardcodes it, and a bare
+process defaults to `off`), sign every request with an issued `AKIA…` key: the gateway
+verifies the signature and refuses a bare 12-digit account id with `InvalidAccessKeyId`.
+With `EP_GATEWAY_AUTH=off`, `AWS_ACCESS_KEY_ID=<account id>` with
+`AWS_SECRET_ACCESS_KEY=x` is forwarded as the account's root marker — the trusted bare
+install. For a client you actually care about, issue an `AKIA…` key and keep the 12-digit
+form out of your scripts.
 
 A request with **no** key at all is anonymous: an object read succeeds only where
 the bucket's own policy allows it, and `ListBuckets` is refused with `403
