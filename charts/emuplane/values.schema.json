@@ -962,6 +962,55 @@
           },
           "type": "object"
         },
+        "otel": {
+          "properties": {
+            "endpoint": {
+              "default": "",
+              "type": "string"
+            },
+            "exportIntervalMillis": {
+              "default": 60000,
+              "type": "integer"
+            },
+            "headers": {
+              "default": "",
+              "type": "string"
+            },
+            "metricsEndpoint": {
+              "default": "",
+              "type": "string"
+            },
+            "metricsExporter": {
+              "default": "otlp",
+              "type": "string"
+            },
+            "metricsProtocol": {
+              "default": "",
+              "type": "string"
+            },
+            "protocol": {
+              "default": "http/json",
+              "type": "string"
+            },
+            "resourceAttributes": {
+              "default": "",
+              "type": "string"
+            },
+            "sdkDisabled": {
+              "default": false,
+              "type": "boolean"
+            },
+            "serviceName": {
+              "default": "emuplane",
+              "type": "string"
+            },
+            "timeoutMillis": {
+              "default": 10000,
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        },
         "podLabels": {
           "type": "object"
         },

@@ -26,6 +26,15 @@ A read that needs the emulator says so rather than answering an empty list:
 The console shows that sentence as it arrives, and a request that never lands at all
 reads *The console cannot reach its control plane* instead.
 
+## Metrics
+
+`GET /metrics` on the console and gateway roles (and on the monolith) returns Prometheus text:
+`emuplane_http_requests_total`, `emuplane_http_request_duration_seconds`,
+`emuplane_http_in_flight_requests` and `emuplane_info`, split by surface, service, method and
+status. It is unauthenticated and process-local; a restart starts at zero. Set the `OTEL_*`
+variables in [Configuration](../reference/configuration.md#opentelemetry-metrics) to push the
+same meters over OTLP/HTTP JSON to a collector — none is shipped.
+
 ## Start
 
 ```bash

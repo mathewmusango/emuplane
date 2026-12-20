@@ -55,7 +55,7 @@ as the signed-in principal; its own store reads go direct.
 | --- | --- | --- |
 | Address and proof | `:4570/console`, a session cookie | `:4570`, SigV4 with an access key (role split: gateway on `:4571`) |
 | Identity at the gateway | the signed-in principal | the account the key names; an IAM user's policies are enforced by the emulator |
-| Open without a credential | `/health`, `/readyz`, and `/console/signup` until sign-up is turned off | an S3 request its bucket policy allows; `ListBuckets` is refused at the gateway |
+| Open without a credential | `/health`, `/readyz`, `/metrics`, and `/console/signup` until sign-up is turned off | an S3 request its bucket policy allows; `ListBuckets` is refused at the gateway |
 
 With `EP_GATEWAY_AUTH=on` (the deployment default), the gateway refuses an anonymous
 call, an unknown key and a wrong signature before forwarding.

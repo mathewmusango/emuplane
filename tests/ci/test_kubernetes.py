@@ -2541,3 +2541,40 @@ def test_the_emulator_auth_is_a_value():
 
     assert auth() == "true"
     assert auth("--set", "ministack.auth.enabled=false") == "false"
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_otel_metrics_values_render_into_the_shared_configmap():
+    """OTel values reach the shared ConfigMap; the default leaves the standard names unset."""
+    default = next(document for document in _umbrella() if document["kind"] == "ConfigMap")
+    assert "OTEL_EXPORTER_OTLP_ENDPOINT" not in default["data"]
+    documents = _umbrella(
+        "--set", "global.otel.endpoint=http://collector:4318",
+        "--set", "global.otel.metricsEndpoint=http://collector:4318/custom",
+        "--set", "global.otel.protocol=http/json",
+        "--set", "global.otel.metricsProtocol=http/json",
+        "--set", "global.otel.serviceName=emuplane-test",
+        "--set", "global.otel.headers=Authorization=Bearer test",
+        "--set", "global.otel.resourceAttributes=deployment.environment=dev",
+        "--set", "global.otel.exportIntervalMillis=15000",
+        "--set", "global.otel.timeoutMillis=5000",
+    )
+    config = next(document for document in documents if document["kind"] == "ConfigMap")
+    assert config["data"]["OTEL_SERVICE_NAME"] == "emuplane-test"
+    assert config["data"]["OTEL_SDK_DISABLED"] == "false"
+    assert config["data"]["OTEL_METRICS_EXPORTER"] == "otlp"
+    assert config["data"]["OTEL_EXPORTER_OTLP_ENDPOINT"] == "http://collector:4318"
+    assert config["data"]["OTEL_EXPORTER_OTLP_METRICS_ENDPOINT"] == "http://collector:4318/custom"
+    assert config["data"]["OTEL_EXPORTER_OTLP_PROTOCOL"] == "http/json"
+    assert config["data"]["OTEL_EXPORTER_OTLP_METRICS_PROTOCOL"] == "http/json"
+    assert config["data"]["OTEL_EXPORTER_OTLP_HEADERS"] == "Authorization=Bearer test"
+    assert config["data"]["OTEL_EXPORTER_OTLP_TIMEOUT"] == "5000"
+    assert config["data"]["OTEL_METRIC_EXPORT_INTERVAL"] == "15000"
+    assert config["data"]["OTEL_RESOURCE_ATTRIBUTES"] == "deployment.environment=dev"
+    disabled = next(
+        document
+        for document in _umbrella("--set", "global.otel.sdkDisabled=true")
+        if document["kind"] == "ConfigMap"
+    )
+    assert disabled["data"]["OTEL_SDK_DISABLED"] == "true"
+    assert disabled["data"]["OTEL_METRICS_EXPORTER"] == "none"
