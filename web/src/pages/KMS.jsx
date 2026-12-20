@@ -1893,7 +1893,6 @@ export function KMSKeyDetail() {
   const { keyId: rawKeyId } = useParams()
   const keyId = rawKeyId || ''
   const location = useLocation()
-  const navigate = useNavigate()
   const { account, region } = useSession()
   const [flash, addFlash] = useFlash()
   const [tab, setTab] = useState('policy')
