@@ -1767,11 +1767,12 @@ MFA_PENDING_PREFIX = "mfa:"
 PASSWORD_RESET_PENDING_PREFIX = "pwreset:"
 
 
+PENDING_KEY_LABEL = b"emuplane-pending"
+
+
 def _pending_key(prefix: str, token: str) -> str:
     digest = hmac.new(
-        (token or "").encode(),
-        f"emuplane-pending:{prefix}".encode(),
-        hashlib.sha256,
+        (token or "").encode(), PENDING_KEY_LABEL, hashlib.sha256
     ).hexdigest()
     return prefix + digest
 
