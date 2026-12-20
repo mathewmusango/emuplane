@@ -26,6 +26,14 @@ data:
   EP_STARTUP_WAIT_SECONDS: {{ .Values.global.startupWaitSeconds | quote }}
   EP_POLL_SECONDS: {{ .Values.global.pollSeconds | quote }}
   TZ: {{ .Values.global.timezone | quote }}
+{{- $otel := .Values.global.otel | default dict }}
+{{- if dig "endpoint" "" $otel }}
+  OTEL_SERVICE_NAME: {{ dig "serviceName" "emuplane" $otel | quote }}
+  OTEL_METRICS_EXPORTER: "otlp"
+  OTEL_EXPORTER_OTLP_ENDPOINT: {{ dig "endpoint" "" $otel | quote }}
+  OTEL_EXPORTER_OTLP_PROTOCOL: {{ dig "protocol" "http/json" $otel | quote }}
+  OTEL_METRIC_EXPORT_INTERVAL: {{ dig "exportIntervalMillis" 60000 $otel | quote }}
+{{- end }}
 {{- if not $mailSecret }}
   EP_MAIL_HOST: {{ .Values.global.mail.host | quote }}
   EP_MAIL_PORT: {{ .Values.global.mail.port | quote }}

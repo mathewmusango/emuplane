@@ -2541,3 +2541,17 @@ def test_the_emulator_auth_is_a_value():
 
     assert auth() == "true"
     assert auth("--set", "ministack.auth.enabled=false") == "false"
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_otel_metrics_values_render_into_the_shared_configmap():
+    """An OTLP endpoint turns the exporter on; the default leaves the standard names unset."""
+    default = next(document for document in _umbrella() if document["kind"] == "ConfigMap")
+    assert "OTEL_EXPORTER_OTLP_ENDPOINT" not in default["data"]
+    documents = _umbrella("--set", "global.otel.endpoint=http://collector:4318")
+    config = next(document for document in documents if document["kind"] == "ConfigMap")
+    assert config["data"]["OTEL_SERVICE_NAME"] == "emuplane"
+    assert config["data"]["OTEL_METRICS_EXPORTER"] == "otlp"
+    assert config["data"]["OTEL_EXPORTER_OTLP_ENDPOINT"] == "http://collector:4318"
+    assert config["data"]["OTEL_EXPORTER_OTLP_PROTOCOL"] == "http/json"
+    assert config["data"]["OTEL_METRIC_EXPORT_INTERVAL"] == "60000"

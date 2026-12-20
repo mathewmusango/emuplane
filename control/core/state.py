@@ -178,7 +178,7 @@ PUBLIC_SPA_ROUTES = {"/login", "/signin"}
 # The console sits under a prefix so the public root belongs to the emulator; `/api` stays the control's.
 CONSOLE_PREFIX = os.environ.get("EP_CONSOLE_PATH_PREFIX", "/console").strip().rstrip("/")
 # Top-level names Emuplane answers itself, so a bucket with one of them could never be reached.
-RESERVED_BUCKET_NAMES = frozenset({"api", "console", "health", "readyz", "v2", "_emuplane"})
+RESERVED_BUCKET_NAMES = frozenset({"api", "console", "health", "readyz", "v2", "metrics", "_emuplane"})
 
 
 def console_path(path: str = "/") -> str:
@@ -216,7 +216,7 @@ def console_address(base: str = "") -> str:
 def is_console_request(path: str) -> bool:
     """Whether the one-port dispatcher hands a path to the console instead of the gateway."""
     path = urlsplit(path).path
-    if path in ("/health", "/readyz"):
+    if path in ("/health", "/readyz", "/metrics"):
         return True
     if path == "/api" or path.startswith("/api/"):
         return True
@@ -2506,6 +2506,10 @@ def looks_like_email(value: str) -> bool:
 
 class SafeHeaders:
     """One choke point for response headers: no control character reaches the socket."""
+
+    def send_response(self, code: int, message: str | None = None) -> None:
+        self._response_status = code
+        super().send_response(code, message)
 
     def send_header(self, keyword: str, value: str) -> None:
         super().send_header(keyword, HEADER_CONTROL.sub("", str(value)))

@@ -85,6 +85,20 @@ adds on top of the emulator.
   control token; each gateway replica keeps its own 500, so a scaled gateway
   shows whichever replica answered the console.
 
+## Metrics
+
+- **Metrics are process-local and unauthenticated.** Each web and gateway replica counts
+  only the requests it served; a restart starts the counters at zero. `/metrics` serves
+  the Prometheus text view on the console and gateway roles (the monolith on the console
+  side) and carries no credential, account id, path or body. The name `metrics` is
+  reserved like `api` and `console`.
+- **Only metrics are emitted; there are no spans or log records.** The OTLP exporter
+  speaks OTLP/HTTP JSON only, pushes every `OTEL_METRIC_EXPORT_INTERVAL` milliseconds
+  and does nothing unless an endpoint is set. No collector is shipped; a collector
+  outside the pod needs an egress rule from `networkPolicy`.
+- **Health probes and the metrics scrape are not counted,** nor is the split console's
+  internal `/_emuplane/traffic` read.
+
 ## The console menu
 
 - **Only a service with an official mark and a page behind it is offered.** The
@@ -616,7 +630,7 @@ Measured against a two-account lab and re-run by
 
 One public host serves three namespaces: `/console` is the console, `/api` is the
 control API, and every other path belongs to the emulator. Those names are reserved —
-a bucket called `api`, `console`, `health`, `readyz` or `v2` could never be reached,
+a bucket called `api`, `console`, `health`, `readyz`, `v2` or `metrics` could never be reached,
 and **the console's create page refuses them**. The reservation is documented here;
 the emulator itself would still accept the name from a client over the wire.
 

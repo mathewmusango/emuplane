@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from core.state import *  # noqa: F401,F403
 from core.state import _bucket_claim  # noqa: F401
+from core import metrics
 from core.observability import log_line, request_id_from_headers
 
 # The console's own modules live here, not in the shared layer, so a gateway-only image omits them.
@@ -43,7 +44,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
 
     def log_message(self, fmt: str, *args) -> None:
         line = fmt % args
-        if "/readyz" in line or "/health" in line or "/api/shell/io" in line:
+        if "/readyz" in line or "/health" in line or "/metrics" in line or "/api/shell/io" in line:
             return
         log_line("control", line, self._console_request_id())
 
@@ -96,6 +97,9 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         self.end_headers()
         if self.command != "HEAD":
             self.wfile.write(payload)
+
+    def _metrics(self) -> None:
+        self._bytes(metrics.render_prometheus().encode(), metrics.PROMETHEUS_CONTENT_TYPE)
 
     def _spa(self) -> None:
         payload = spa_index()
@@ -1086,6 +1090,8 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                     },
                 },
             )
+        if path == "/metrics":
+            return self._metrics()
         if path == "/signup":
             return self._page(self._signup_page())
         if path == "/forgot":
@@ -3977,20 +3983,20 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
     def do_GET(self):
         self._amzn_request_id = request_id_from_headers(self.headers)
         self._body_buffer = None
-        return self._with_principal(self._route_get)
+        return self._timed(self._route_get)
 
     def do_POST(self):
         self._amzn_request_id = request_id_from_headers(self.headers)
         self._body_buffer = None
         # Read it before routing: an early refusal must not leave bytes on a keep-alive socket.
         self._read_body()
-        return self._with_principal(self._route_post)
+        return self._timed(self._route_post)
 
     def do_DELETE(self):
         self._amzn_request_id = request_id_from_headers(self.headers)
         self._body_buffer = None
         self._read_body()
-        return self._with_principal(self._route_delete)
+        return self._timed(self._route_delete)
 
     def _with_principal(self, handler):
         """Serve one request with its caller as the signing principal, so every call is the client's."""
@@ -4000,6 +4006,25 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
             return handler()
         finally:
             CALLER_PRINCIPAL.reset(token)
+
+    def _timed(self, handler):
+        started = time.monotonic()
+        path = without_console_prefix(urlsplit(self.path).path)
+        tracked = path not in metrics.EXCLUDED_PATHS
+        if tracked:
+            metrics.inc_in_flight("console")
+        try:
+            return self._with_principal(handler)
+        finally:
+            if tracked:
+                metrics.dec_in_flight("console")
+                metrics.record_http(
+                    surface="console",
+                    method=self.command,
+                    service="console",
+                    status=getattr(self, "_response_status", 0),
+                    duration=time.monotonic() - started,
+                )
 
     # ---------------------------------------------------------------- pages
 

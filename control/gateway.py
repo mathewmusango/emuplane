@@ -12,6 +12,7 @@ from xml.etree import ElementTree
 from defusedxml import ElementTree as SafeElementTree
 from defusedxml.common import DefusedXmlException
 
+from core import metrics
 from core.net import gateway_path_prefix, strip_path_prefix
 from core.observability import log_line, request_id_from_headers
 from core.state import *  # noqa: F401,F403
@@ -512,7 +513,10 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
     _body_buffer = None
 
     def log_message(self, fmt: str, *args) -> None:
-        log_line("gateway", fmt % args, getattr(self, "_amzn_request_id", ""))
+        line = fmt % args
+        if "/metrics" in line:
+            return
+        log_line("gateway", line, getattr(self, "_amzn_request_id", ""))
 
     def do_GET(self):
         self._handle()
@@ -565,6 +569,7 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
             self.wfile.write(body)
 
     def _send_redirect(self, location: str) -> None:
+        self._response_status = 302
         self.send_response(302)
         self.send_header("x-amzn-requestid", self._amzn_request_id)
         self.send_header("Location", str(location).replace("\n", "").replace("\r", ""))
@@ -866,18 +871,34 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
         self._verified_role = ""
         self._control_key = False
         self._skip_traffic = False
+        self._skip_metrics = False
         self._sts_action = ""
         self._traffic_service = ""
         self._traffic_account = ""
         self._traffic_region = ""
         self._traffic_bucket = ""
         self._traffic_key = ""
+        prefix = gateway_path_prefix()
+        internal_path = urlsplit(strip_path_prefix(self.path, prefix) if prefix else self.path).path
+        tracked = internal_path not in ("/metrics", traffic.INTERNAL_PATH)
+        if tracked:
+            metrics.inc_in_flight("gateway")
         try:
             self._dispatch()
         finally:
+            if tracked:
+                metrics.dec_in_flight("gateway")
             self._record(started)
 
     def _record(self, started: float) -> None:
+        if not self._skip_metrics:
+            metrics.record_http(
+                surface="gateway",
+                method=self.command,
+                service=self._traffic_service or "other",
+                status=self._response_status,
+                duration=time.monotonic() - started,
+            )
         if self._skip_traffic:
             return
         try:
@@ -1082,8 +1103,21 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
         # so the reserved path can never be mistaken for a bucket.
         prefix = gateway_path_prefix()
         internal = strip_path_prefix(self.path, prefix) if prefix else self.path
+        if urlsplit(internal).path == "/metrics":
+            self._skip_traffic = True
+            self._skip_metrics = True
+            self._send(
+                200,
+                [
+                    ("Content-Type", metrics.PROMETHEUS_CONTENT_TYPE),
+                    ("Cache-Control", "no-store"),
+                ],
+                metrics.render_prometheus().encode(),
+            )
+            return
         if urlsplit(internal).path == traffic.INTERNAL_PATH:
             self._skip_traffic = True
+            self._skip_metrics = True
             self._internal_traffic()
             return
         # A browser reached an address the console used to serve at the root: send it onward

@@ -46,6 +46,10 @@ cluster or a node without AppArmor. `global.hostUsers` defaults to `false`; set 
 | `global.imagePullSecrets` | `[]` |
 | `global.store.account` | `"111111111111"` |
 | `global.store.region` | `"us-east-1"` |
+| `global.otel.endpoint` | `""` |
+| `global.otel.serviceName` | `"emuplane"` |
+| `global.otel.protocol` | `"http/json"` |
+| `global.otel.exportIntervalMillis` | `60000` |
 | `global.account.closeDays` | `60` |
 | `global.startupWaitSeconds` | `180` |
 | `global.pollSeconds` | `10` |

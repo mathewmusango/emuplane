@@ -962,6 +962,27 @@
           },
           "type": "object"
         },
+        "otel": {
+          "properties": {
+            "endpoint": {
+              "default": "",
+              "type": "string"
+            },
+            "exportIntervalMillis": {
+              "default": 60000,
+              "type": "integer"
+            },
+            "protocol": {
+              "default": "http/json",
+              "type": "string"
+            },
+            "serviceName": {
+              "default": "emuplane",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
         "podLabels": {
           "type": "object"
         },

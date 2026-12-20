@@ -3,8 +3,9 @@ sidebar_position: 3
 title: Configuration
 ---
 
-Settings use the `EP_` prefix and nothing else. The backend's own settings keep
-their own names in the backend's `.env`; Emuplane never writes there.
+Emuplane's settings use the `EP_` prefix and nothing else; the optional
+OpenTelemetry exporter uses the standard `OTEL_*` names below. The backend's own
+settings keep their own names in the backend's `.env`; Emuplane never writes there.
 
 ## Two kinds of setting
 
@@ -35,7 +36,7 @@ is silent:
 | `EP_BACKEND_TLS_VERIFY` | `off` | verify the emulator's TLS certificate. Off by default because MiniStack generates a self-signed certificate; set `on` when the emulator serves a trusted certificate |
 | `EP_CONSOLE_URL` | `http://localhost:4570/console` | the console's address; set it to the proxy's address behind one. It already names the console's path, so reset links and redirects land on the console |
 | `EP_GATEWAY_URL` | `http://localhost:4570` | the address clients sign against; the emulator owns `/`, so this carries no prefix. It is also where the console derives every client address from — the ECR registry host, the endpoints on Home and About |
-| `EP_CONSOLE_PATH_PREFIX` | `/console` | the path the console and its assets are mounted under. `/api` stays the control API and every other path belongs to the emulator, so a bucket named `api`, `console`, `health`, `readyz` or `v2` can never be reached |
+| `EP_CONSOLE_PATH_PREFIX` | `/console` | the path the console and its assets are mounted under. `/api` stays the control API and every other path belongs to the emulator, so a bucket named `api`, `console`, `health`, `readyz`, `v2` or `metrics` can never be reached |
 | `EP_GATEWAY_AUTH` | `on` | the gateway verifies SigV4 itself, the second auth layer after the emulator's `AUTH`; `off` forwards as the account root marker (a bare process defaults to off). The Helm chart hardcodes `on`; the compose files default it to `on` |
 | `EP_CLIENT_URL` | `http://127.0.0.1:4570` | where the control sends its own emulator calls. It is the gateway, so the console's reads pass the same tenancy and region rules as a client's; a deployment that runs the gateway as its own container names it here. The console leaves `EP_STORE_URL` and `EP_BACKEND_URL` unset, so its store reads go through this URL too, signed with the control key derived from `EP_CONTROL_TOKEN` |
 | `EP_STORE_ACCOUNT` | `111111111111` | account the control reads its own DynamoDB tables as |
@@ -66,6 +67,31 @@ Mail is optional, for the password-reset link:
 
 Every `EP_MAIL_*` key also accepts a `_FILE` suffix naming a file to read, which is how the
 Helm chart mounts its Secret without putting a value in the environment.
+
+## OpenTelemetry metrics
+
+The control and gateway expose process-local metrics at `/metrics` in Prometheus text
+format. The same meters can also be pushed to an OpenTelemetry collector as OTLP/HTTP
+JSON; no collector is shipped, and an empty endpoint leaves the exporter off. The
+Helm chart sets these from `global.otel`, and compose passes them from `.env`.
+
+| Variable | Default | What it does |
+| --- | --- | --- |
+| `OTEL_SDK_DISABLED` | empty | `true` disables the OTLP exporter |
+| `OTEL_METRICS_EXPORTER` | empty | `otlp` enables the push; `none` leaves it off |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | empty | collector base URL (`http://collector:4318`); the exporter posts to `<base>/v1/metrics` |
+| `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT` | empty | full metrics URL, overriding the base endpoint |
+| `OTEL_EXPORTER_OTLP_PROTOCOL` / `OTEL_EXPORTER_OTLP_METRICS_PROTOCOL` | `http/json` | OTLP/HTTP JSON is the supported protocol |
+| `OTEL_SERVICE_NAME` | `emuplane` | `service.name` on every exported metric |
+| `OTEL_RESOURCE_ATTRIBUTES` | empty | extra comma-separated `key=value` resource attributes |
+| `OTEL_EXPORTER_OTLP_HEADERS` | empty | comma-separated `key=value` headers for the collector; keep secrets in a deployment secret |
+| `OTEL_METRIC_EXPORT_INTERVAL` | `60000` | milliseconds between exports |
+| `OTEL_EXPORTER_OTLP_TIMEOUT` | `10000` | milliseconds before one export is abandoned |
+
+`/metrics` serves `emuplane_http_requests_total`,
+`emuplane_http_request_duration_seconds`, `emuplane_http_in_flight_requests` and
+`emuplane_info`, split by `surface`, `service`, `method` and `status`. It is
+unauthenticated and carries no credential or account id.
 
 Two tokens have two jobs. `EP_API_TOKEN` is the control API's bearer token: at startup the
 control hashes it into `settings/admin_token`, so the store stays the single source of truth

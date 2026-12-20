@@ -9,6 +9,7 @@ import threading
 from http.server import ThreadingHTTPServer
 
 from core.state import *  # noqa: F401,F403
+from core import metrics
 from core.observability import log_line
 import api_token
 import roles
@@ -25,7 +26,7 @@ def all_handler() -> type:
 
         def log_message(self, fmt: str, *args) -> None:
             line = fmt % args
-            if "/readyz" in line or "/health" in line or "/api/shell/io" in line:
+            if "/readyz" in line or "/health" in line or "/metrics" in line or "/api/shell/io" in line:
                 return
             log_line("control", line, self._console_request_id())
 
@@ -104,6 +105,8 @@ def main() -> None:
     if role != "web":
         require_emulator_auth()
     load_sessions()
+    metrics.configure(role=role, version=product_version())
+    metrics.start_exporter()
     # Only a process that serves the control API hashes the bearer token; the gateway does not.
     if role != "gateway" and api_token.apply():
         print("control: bearer token set from the deployment's setting", flush=True)
