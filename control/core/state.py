@@ -1768,7 +1768,12 @@ PASSWORD_RESET_PENDING_PREFIX = "pwreset:"
 
 
 def _pending_key(prefix: str, token: str) -> str:
-    return prefix + hashlib.sha256((token or "").encode()).hexdigest()
+    digest = hmac.new(
+        (token or "").encode(),
+        f"emuplane-pending:{prefix}".encode(),
+        hashlib.sha256,
+    ).hexdigest()
+    return prefix + digest
 
 
 def _mint_pending(prefix: str, info: dict) -> str:
