@@ -227,6 +227,10 @@ environment name:
 | `EP_POLL_SECONDS` | `10` |
 | `TZ` | `UTC` |
 
+When `global.otel.endpoint` or `global.otel.metricsEndpoint` is set (or `sdkDisabled` is true),
+the generated ConfigMap carries the standard `OTEL_*` keys from `global.otel`; include the same
+keys in your own ConfigMap when `create: false`.
+
 The console overrides `EP_STORE_URL` and `EP_BACKEND_URL` to empty and sets
 `EP_CLIENT_URL` to the gateway, so its reads go through the gateway even when this
 ConfigMap is yours. The relay settings ride here unless a full mail Secret is used:
@@ -372,6 +376,41 @@ ministack:
 
 The StatefulSet sets `enableServiceLinks: false`, so a Service named `gateway` cannot
 inject its own `GATEWAY_PORT` over the emulator's listen port.
+
+## Metrics and OpenTelemetry
+
+Every `emuplane-web` and `emuplane-gateway` pod serves process-local metrics at `/metrics`
+in Prometheus text format. `/metrics` is unauthenticated and carries no credential, account
+id, path or body; scrape the pod directly, or add scrape annotations through
+`web.podAnnotations` / `gateway.podAnnotations` (for example `prometheus.io/scrape: "true"`
+and the role's port `4570` or `4571`).
+
+The optional OTLP/HTTP JSON push is configured by `global.otel`:
+
+```yaml
+global:
+  otel:
+    endpoint: http://otel-collector.observability.svc.cluster.local:4318
+    serviceName: emuplane
+    protocol: http/json
+```
+
+| Value | Default | What it sets |
+| --- | --- | --- |
+| `global.otel.endpoint` | `""` | `OTEL_EXPORTER_OTLP_ENDPOINT`; the base URL receives `/v1/metrics` and turns the exporter on |
+| `global.otel.metricsEndpoint` | `""` | `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT`; a full URL that overrides the base |
+| `global.otel.protocol` / `global.otel.metricsProtocol` | `http/json` / `""` | `OTEL_EXPORTER_OTLP_PROTOCOL` / `OTEL_EXPORTER_OTLP_METRICS_PROTOCOL`; `http/json` is supported |
+| `global.otel.serviceName` | `emuplane` | `OTEL_SERVICE_NAME` |
+| `global.otel.metricsExporter` / `global.otel.sdkDisabled` | `otlp` / `false` | `OTEL_METRICS_EXPORTER` / `OTEL_SDK_DISABLED`; disabled renders `none` and `true` |
+| `global.otel.headers` | `""` | `OTEL_EXPORTER_OTLP_HEADERS`; prefer `extraEnvFrom` for a secret |
+| `global.otel.resourceAttributes` | `""` | `OTEL_RESOURCE_ATTRIBUTES` |
+| `global.otel.exportIntervalMillis` / `global.otel.timeoutMillis` | `60000` / `10000` | `OTEL_METRIC_EXPORT_INTERVAL` / `OTEL_EXPORTER_OTLP_TIMEOUT` |
+
+No collector is shipped. With `global.networkPolicy.enabled`, add an egress rule from the
+workload to the collector; put collector credentials in `extraEnvFrom` rather than a committed
+`global.otel.headers` value. Only metrics are implemented — there are no spans or OTLP log
+records; see [Limits](../reference/limits.md#metrics). The ConfigMap key list below also
+applies when you manage the ConfigMap yourself: add the `OTEL_*` keys you need.
 
 ## Reach the console and gateway
 

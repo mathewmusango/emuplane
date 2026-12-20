@@ -92,9 +92,14 @@ else the instance answers is reachable over the wire.
 | Console | `http://localhost:4570/console/` | `http://emuplane:4570/console/` | `EP_CONSOLE_URL` |
 | Control API | `http://localhost:4570/api/…` | `http://emuplane:4570/api/…` | `EP_GATEWAY_URL/api/…` |
 | AWS gateway (emulator) | `http://localhost:4570` | `http://emuplane:4570` | `EP_GATEWAY_URL` |
+| Metrics (Prometheus) | `http://localhost:4570/metrics` | `http://emuplane:4570/metrics` | `EP_GATEWAY_URL/metrics` |
 
 The compose file serves all three on `:4570`. The Helm charts can split the console
 and the gateway into their own services, and the gateway then keeps `:4571`.
+
+`/metrics` is unauthenticated Prometheus text on the console and gateway; set
+`OTEL_EXPORTER_OTLP_ENDPOINT` (or `global.otel.endpoint` in Helm) to push the same meters as
+OTLP/HTTP JSON. No collector is shipped.
 
 ```bash
 export AWS_ENDPOINT_URL=http://localhost:4570
@@ -123,7 +128,7 @@ More: [Accessing it](https://mathewmusango.github.io/emuplane/docs/getting-start
 | [Deployment](https://mathewmusango.github.io/emuplane/docs/deployment) | Docker, Podman and Kubernetes |
 | [Guides](https://mathewmusango.github.io/emuplane/docs/guides) | S3, IAM, the ECR registry, Route 53, Terraform and troubleshooting |
 | [Control API](https://mathewmusango.github.io/emuplane/docs/reference/control-api) | every console route |
-| [Configuration](https://mathewmusango.github.io/emuplane/docs/reference/configuration) | every `EP_` setting |
+| [Configuration](https://mathewmusango.github.io/emuplane/docs/reference/configuration) | every `EP_` and `OTEL_*` setting |
 | [Compatibility](https://mathewmusango.github.io/emuplane/docs/reference/compatibility) | the supported MiniStack releases |
 | [Coverage](https://mathewmusango.github.io/emuplane/docs/coverage) | every service and operation, with its test |
 | [Limits](https://mathewmusango.github.io/emuplane/docs/reference/limits) | what the gateway and the emulator deliberately do not do |

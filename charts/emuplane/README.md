@@ -71,6 +71,16 @@ mounts a full mail Secret (for example `<release>-smtp`).
 to `mode: auto` (the Job writes `<release>-api-token` / `<release>-control-token` once), or takes
 `secretName`/`secretKey` when you would rather manage it.
 
+### Metrics and OpenTelemetry
+
+Each `emuplane-web` and `emuplane-gateway` pod serves Prometheus text at `/metrics`. The
+optional OTLP/HTTP JSON push is configured by `global.otel`: `endpoint`, `metricsEndpoint`,
+`protocol`, `metricsProtocol`, `serviceName`, `metricsExporter`, `sdkDisabled`, `headers`,
+`resourceAttributes`, `exportIntervalMillis` and `timeoutMillis`. An empty endpoint starts no
+exporter (the `/metrics` endpoint stays available); `global.otel.sdkDisabled=true` disables it
+explicitly. No collector is shipped — add its egress to the workload `networkPolicy` and keep
+collector credentials in `extraEnvFrom`.
+
 ## Uninstall
 
 ```console

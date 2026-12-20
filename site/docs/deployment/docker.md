@@ -14,6 +14,13 @@ and the gateway on `127.0.0.1:4570`. Stop with
 `docker compose --env-file .env.all -f docker-compose.all.yml down`; named volumes
 keep the emulator's data.
 
+## Metrics
+
+The control serves Prometheus text at `http://localhost:4570/metrics`. Set
+`OTEL_EXPORTER_OTLP_ENDPOINT` in `.env.all` (with `OTEL_EXPORTER_OTLP_PROTOCOL=http/json`) to
+push OTLP/HTTP JSON to a collector; [Configuration](../reference/configuration.md#opentelemetry-metrics)
+lists every variable, and `/metrics` stays available without a collector.
+
 ## Authentication
 
 With `EP_GATEWAY_AUTH=on` (the compose default), the gateway verifies every SigV4

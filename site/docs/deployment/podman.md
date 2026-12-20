@@ -15,6 +15,13 @@ The first-setup job runs once before the console serves; it is idempotent. Stop 
 `podman-compose --env-file .env.all -f docker-compose.all.yml down`; named volumes
 keep the emulator's data.
 
+## Metrics
+
+The control serves Prometheus text at `http://localhost:4570/metrics`. Set
+`OTEL_EXPORTER_OTLP_ENDPOINT` in `.env.all` (with `OTEL_EXPORTER_OTLP_PROTOCOL=http/json`) to
+push OTLP/HTTP JSON to a collector; [Configuration](../reference/configuration.md#opentelemetry-metrics)
+lists every variable, and `/metrics` stays available without a collector.
+
 ## Authentication
 
 Start the emulator with **`AUTH=true`**: the compose file sets it, and the control
