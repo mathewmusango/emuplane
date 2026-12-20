@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import base64
+import binascii
 import bisect
+import hmac
 import json
 import os
 import threading
@@ -10,9 +13,12 @@ import time
 import urllib.error
 import urllib.request
 import uuid
+from pathlib import Path
 
 PROMETHEUS_CONTENT_TYPE = "text/plain; version=0.0.4; charset=utf-8"
 EXCLUDED_PATHS = frozenset({"/health", "/readyz", "/metrics"})
+TOKEN_ENV = "EP_METRICS_TOKEN"
+TOKEN_FILE_ENV = "EP_METRICS_TOKEN_FILE"
 DURATION_BUCKETS = (0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0)
 
 HTTP_REQUESTS = "emuplane.http.requests"
@@ -39,6 +45,7 @@ _DURATIONS: dict[tuple[tuple[str, str], ...], dict] = {}
 _IN_FLIGHT: dict[str, int] = {surface: 0 for surface in SURFACES}
 _INFO: dict[str, str] = {"role": "all", "version": "dev"}
 _EXPORTER_STARTED = False
+_TOKEN_FILE_WARNED: set[str] = set()
 
 
 def configure(*, role: str, version: str) -> None:
@@ -46,6 +53,68 @@ def configure(*, role: str, version: str) -> None:
     with _LOCK:
         _INFO["role"] = role or "all"
         _INFO["version"] = version or "dev"
+
+
+def _auth_config() -> tuple[bool, str]:
+    """Whether auth is configured and the token to compare; a configured file that cannot be read fails closed."""
+    token = os.environ.get(TOKEN_ENV, "").strip()
+    if token:
+        return True, token
+    path = os.environ.get(TOKEN_FILE_ENV, "").strip()
+    if not path:
+        return False, ""
+    try:
+        return True, Path(path).read_text(encoding="utf-8").strip()
+    except OSError as exc:
+        with _LOCK:
+            if path not in _TOKEN_FILE_WARNED:
+                _TOKEN_FILE_WARNED.add(path)
+                print(f"metrics: cannot read {TOKEN_FILE_ENV} at {path}: {exc}", flush=True)
+        return True, ""
+
+
+def authorized(header: str) -> bool:
+    """Opt-in metrics auth: empty settings leave the endpoint open, a token accepts Bearer or Basic."""
+    configured, token = _auth_config()
+    if not configured:
+        return True
+    if not token:
+        return False
+    scheme, _, credential = (header or "").strip().partition(" ")
+    scheme = scheme.lower()
+    credential = credential.strip()
+    if scheme == "bearer":
+        return hmac.compare_digest(credential, token)
+    if scheme == "basic":
+        try:
+            decoded = base64.b64decode(credential, validate=True).decode("utf-8")
+        except (binascii.Error, ValueError, UnicodeDecodeError):
+            return False
+        _user, sep, password = decoded.partition(":")
+        return bool(sep) and hmac.compare_digest(password, token)
+    return False
+
+
+def http_response(header: str) -> tuple[int, list[tuple[str, str]], bytes]:
+    """The `/metrics` HTTP answer: Prometheus text, or the opt-in token challenge."""
+    if not authorized(header):
+        return (
+            401,
+            [
+                ("Content-Type", "text/plain; charset=utf-8"),
+                ("WWW-Authenticate", 'Bearer realm="emuplane-metrics"'),
+                ("Cache-Control", "no-store"),
+            ],
+            b"authentication required\n",
+        )
+    return (
+        200,
+        [
+            ("Content-Type", PROMETHEUS_CONTENT_TYPE),
+            ("Cache-Control", "no-store"),
+        ],
+        render_prometheus().encode(),
+    )
 
 
 def reset() -> None:

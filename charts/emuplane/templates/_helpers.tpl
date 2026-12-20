@@ -146,6 +146,48 @@ app.kubernetes.io/managed-by: Helm
 {{- end }}
 {{- end -}}
 
+{{/* The optional metrics token Secret; inline `token` creates it, `tokenSecret` names one. */}}
+{{- define "emuplane.metricsSecretName" -}}
+{{- $metrics := dig "metrics" (dict) (.Values.monitoring | default dict) -}}
+{{- if dig "tokenSecret" "" $metrics -}}
+{{- dig "tokenSecret" "" $metrics -}}
+{{- else if dig "token" "" $metrics -}}
+{{- printf "%s-metrics-token" .Release.Name -}}
+{{- end -}}
+{{- end }}
+
+{{- define "emuplane.metricsSecretKey" -}}
+{{- $metrics := dig "metrics" (dict) (.Values.monitoring | default dict) -}}
+{{- default "token" (dig "tokenKey" "" $metrics) -}}
+{{- end }}
+
+{{- define "emuplane.metricsFileEnv" -}}
+{{- if include "emuplane.metricsSecretName" . }}
+- name: EP_METRICS_TOKEN_FILE
+  value: /var/run/secrets/emuplane/metrics/token
+{{- end }}
+{{- end }}
+
+{{- define "emuplane.metricsVolume" -}}
+{{- $secret := include "emuplane.metricsSecretName" . -}}
+{{- if $secret }}
+- name: metrics-token
+  secret:
+    secretName: {{ $secret }}
+    items:
+      - key: {{ include "emuplane.metricsSecretKey" . }}
+        path: token
+{{- end }}
+{{- end }}
+
+{{- define "emuplane.metricsVolumeMount" -}}
+{{- if include "emuplane.metricsSecretName" . }}
+- name: metrics-token
+  mountPath: /var/run/secrets/emuplane/metrics
+  readOnly: true
+{{- end }}
+{{- end }}
+
 {{/* Where a token Secret is mounted. The whole Secret is mounted, so each key is a file. */}}
 {{- define "emuplane.token.apiMount" -}}
 /var/run/secrets/emuplane/api

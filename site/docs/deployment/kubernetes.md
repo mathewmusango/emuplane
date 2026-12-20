@@ -227,9 +227,11 @@ environment name:
 | `EP_POLL_SECONDS` | `10` |
 | `TZ` | `UTC` |
 
-When `global.otel.endpoint` or `global.otel.metricsEndpoint` is set (or `sdkDisabled` is true),
-the generated ConfigMap carries the standard `OTEL_*` keys from `global.otel`; include the same
-keys in your own ConfigMap when `create: false`.
+When `monitoring.otel.endpoint` or `monitoring.otel.metricsEndpoint` is set (or `sdkDisabled` is true),
+the generated ConfigMap carries the standard `OTEL_*` keys from `monitoring.otel`; include the
+same keys in your own ConfigMap when `create: false`. The optional metrics token is a Secret
+(`monitoring.metrics.tokenSecret` or inline `monitoring.metrics.token`) mounted as
+`EP_METRICS_TOKEN_FILE` on both control workloads; it is never a ConfigMap key.
 
 The console overrides `EP_STORE_URL` and `EP_BACKEND_URL` to empty and sets
 `EP_CLIENT_URL` to the gateway, so its reads go through the gateway even when this
@@ -380,12 +382,28 @@ inject its own `GATEWAY_PORT` over the emulator's listen port.
 ## Metrics and OpenTelemetry
 
 Every `emuplane-web` and `emuplane-gateway` pod serves process-local metrics at `/metrics`
-in Prometheus text format. `/metrics` is unauthenticated and carries no credential, account
-id, path or body; scrape the pod directly, or add scrape annotations through
-`web.podAnnotations` / `gateway.podAnnotations` (for example `prometheus.io/scrape: "true"`
-and the role's port `4570` or `4571`).
+in Prometheus text format; all three images expose only that path. Metrics carry no
+credential, account id, path or body. They are for the cluster's infra admins: the chart
+never routes `/metrics` through the Gateway or Ingress. Scrape the pods or Services
+directly (port `4570` or `4571`), add scrape annotations through `web.podAnnotations` /
+`gateway.podAnnotations`, or let your own ServiceMonitor/PodMonitor and OpenTelemetry
+Target Allocator discover them. Because the emulator owns `/` on a public gateway, the
+gateway role's `/metrics` is still answered there; protect it with the opt-in token below.
 
-The optional OTLP/HTTP JSON push is configured by `global.otel`:
+Deploy the OpenTelemetry Collector separately from this chart (its Helm chart or the
+Operator); the chart ships no Collector and no Operator. Send container telemetry to the
+Collector over OTLP/HTTP (port `4318`); the Collector handles batching, retries, secret
+management and `k8sattributes`, and can scrape the pod-local `/metrics` with its Prometheus
+receiver/Target Allocator. `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317` is the gRPC
+default; this stdlib-only exporter speaks OTLP/HTTP JSON instead, so use the Collector's
+HTTP port (`4318`) and `http/json`.
+
+Metrics auth is opt-in: setting `monitoring.metrics.token` (creates `<release>-metrics-token`)
+or `monitoring.metrics.tokenSecret` (with `tokenKey`, default `token`) mounts the Secret and
+sets `EP_METRICS_TOKEN_FILE`; clients send `Authorization: Bearer <token>` or HTTP Basic
+with the token as the password. Leave both empty for an unauthenticated endpoint.
+
+The optional OTLP/HTTP JSON push is configured by `monitoring.otel`:
 
 ```yaml
 global:
@@ -397,20 +415,21 @@ global:
 
 | Value | Default | What it sets |
 | --- | --- | --- |
-| `global.otel.endpoint` | `""` | `OTEL_EXPORTER_OTLP_ENDPOINT`; the base URL receives `/v1/metrics` and turns the exporter on |
-| `global.otel.metricsEndpoint` | `""` | `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT`; a full URL that overrides the base |
-| `global.otel.protocol` / `global.otel.metricsProtocol` | `http/json` / `""` | `OTEL_EXPORTER_OTLP_PROTOCOL` / `OTEL_EXPORTER_OTLP_METRICS_PROTOCOL`; `http/json` is supported |
-| `global.otel.serviceName` | `emuplane` | `OTEL_SERVICE_NAME` |
-| `global.otel.metricsExporter` / `global.otel.sdkDisabled` | `otlp` / `false` | `OTEL_METRICS_EXPORTER` / `OTEL_SDK_DISABLED`; disabled renders `none` and `true` |
-| `global.otel.headers` | `""` | `OTEL_EXPORTER_OTLP_HEADERS`; prefer `extraEnvFrom` for a secret |
-| `global.otel.resourceAttributes` | `""` | `OTEL_RESOURCE_ATTRIBUTES` |
-| `global.otel.exportIntervalMillis` / `global.otel.timeoutMillis` | `60000` / `10000` | `OTEL_METRIC_EXPORT_INTERVAL` / `OTEL_EXPORTER_OTLP_TIMEOUT` |
+| `monitoring.otel.endpoint` | `""` | `OTEL_EXPORTER_OTLP_ENDPOINT`; the OTLP/HTTP base URL (port `4318`) receives `/v1/metrics` and turns the exporter on |
+| `monitoring.otel.metricsEndpoint` | `""` | `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT`; a full URL that overrides the base |
+| `monitoring.otel.protocol` / `monitoring.otel.metricsProtocol` | `http/json` / `""` | `OTEL_EXPORTER_OTLP_PROTOCOL` / `OTEL_EXPORTER_OTLP_METRICS_PROTOCOL`; `http/json` is supported |
+| `monitoring.otel.serviceName` | `emuplane` | `OTEL_SERVICE_NAME` |
+| `monitoring.otel.metricsExporter` / `monitoring.otel.sdkDisabled` | `otlp` / `false` | `OTEL_METRICS_EXPORTER` / `OTEL_SDK_DISABLED`; disabled renders `none` and `true` |
+| `monitoring.otel.headers` | `""` | `OTEL_EXPORTER_OTLP_HEADERS`; prefer `extraEnvFrom` for a secret |
+| `monitoring.otel.resourceAttributes` | `""` | `OTEL_RESOURCE_ATTRIBUTES` |
+| `monitoring.otel.exportIntervalMillis` / `monitoring.otel.timeoutMillis` | `60000` / `10000` | `OTEL_METRIC_EXPORT_INTERVAL` / `OTEL_EXPORTER_OTLP_TIMEOUT` |
 
-No collector is shipped. With `global.networkPolicy.enabled`, add an egress rule from the
-workload to the collector; put collector credentials in `extraEnvFrom` rather than a committed
-`global.otel.headers` value. Only metrics are implemented — there are no spans or OTLP log
-records; see [Limits](../reference/limits.md#metrics). The ConfigMap key list below also
-applies when you manage the ConfigMap yourself: add the `OTEL_*` keys you need.
+No collector or Operator is shipped. With `global.networkPolicy.enabled`, add an egress rule
+from the workload to the collector; put collector credentials in `extraEnvFrom` rather than a
+committed `monitoring.otel.headers` value. Only metrics are implemented — there are no spans
+or OTLP log records; see [Limits](../reference/limits.md#metrics). The ConfigMap key list
+below also applies when you manage the ConfigMap yourself: add the `OTEL_*` keys you need,
+and keep the metrics token Secret separate from the ConfigMap.
 
 ## Reach the console and gateway
 

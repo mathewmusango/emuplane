@@ -142,6 +142,9 @@ spec:
 {{- with include "emuplane.mailFileEnv" . }}
 {{ . | nindent 12 }}
 {{- end }}
+{{- with include "emuplane.metricsFileEnv" . }}
+{{ . | nindent 12 }}
+{{- end }}
 {{- with $v.extraEnv }}
 {{ toYaml . | indent 12 }}
 {{- end }}
@@ -181,6 +184,9 @@ spec:
 {{- with include "emuplane.mailVolumeMount" . }}
 {{ . | nindent 12 }}
 {{- end }}
+{{- with include "emuplane.metricsVolumeMount" . }}
+{{ . | nindent 12 }}
+{{- end }}
             - name: tokens-control
               mountPath: {{ include "emuplane.token.controlMount" . }}
               readOnly: true
@@ -188,6 +194,9 @@ spec:
         - name: tmp
           emptyDir: {}
 {{- with include "emuplane.mailVolume" . }}
+{{ . | nindent 8 }}
+{{- end }}
+{{- with include "emuplane.metricsVolume" . }}
 {{ . | nindent 8 }}
 {{- end }}
         - name: tokens-control

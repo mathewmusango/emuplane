@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import http.client
 import json
 import os
@@ -17,11 +18,11 @@ def _clear_otel(monkeypatch) -> None:
         monkeypatch.delenv(name, raising=False)
 
 
-def _get(host: str, path: str) -> tuple[int, dict[str, str], str]:
+def _get(host: str, path: str, headers: dict[str, str] | None = None) -> tuple[int, dict[str, str], str]:
     name, _, port = host.partition(":")
     connection = http.client.HTTPConnection(name, int(port), timeout=15)
     try:
-        connection.request("GET", path)
+        connection.request("GET", path, headers=headers or {})
         response = connection.getresponse()
         return (
             response.status,
@@ -97,6 +98,39 @@ def test_the_monolith_serves_metrics_from_the_console_surface(control):
         )
     finally:
         server.shutdown()
+
+
+def test_the_metrics_token_is_opt_in_and_accepts_bearer_or_basic(console, monkeypatch):
+    monkeypatch.delenv(metrics.TOKEN_ENV, raising=False)
+    monkeypatch.delenv(metrics.TOKEN_FILE_ENV, raising=False)
+    assert _get(console, "/metrics")[0] == 200
+
+    monkeypatch.setenv(metrics.TOKEN_ENV, "s3cret")
+    status, headers, body = _get(console, "/metrics")
+    assert status == 401
+    assert "Bearer" in _header(headers, "WWW-Authenticate")
+    assert "emuplane_http_requests_total" not in body
+    assert _get(console, "/metrics", {"Authorization": "Bearer wrong"})[0] == 401
+    assert _get(console, "/metrics", {"Authorization": "Bearer s3cret"})[0] == 200
+    basic = base64.b64encode(b"metrics:s3cret").decode()
+    assert _get(console, "/metrics", {"Authorization": f"Basic {basic}"})[0] == 200
+    assert _get(console, "/metrics", {"Authorization": "Basic not-base64"})[0] == 401
+    assert "emuplane_http_requests_total{" not in metrics.render_prometheus()
+
+
+def test_the_metrics_token_file_fails_closed_then_is_read(gateway, monkeypatch, tmp_path):
+    monkeypatch.delenv(metrics.TOKEN_ENV, raising=False)
+    monkeypatch.setenv(metrics.TOKEN_FILE_ENV, str(tmp_path / "missing"))
+    assert _get(gateway, "/metrics")[0] == 401
+
+    token = tmp_path / "token"
+    token.write_text("file-secret\n", encoding="utf-8")
+    monkeypatch.setenv(metrics.TOKEN_FILE_ENV, str(token))
+    assert _get(gateway, "/metrics", {"Authorization": "Bearer file-secret"})[0] == 200
+
+    monkeypatch.setenv(metrics.TOKEN_ENV, "env-secret")
+    assert _get(gateway, "/metrics", {"Authorization": "Bearer env-secret"})[0] == 200
+    assert _get(gateway, "/metrics")[0] == 401
 
 
 def test_metrics_is_reserved_and_console_owned(state):

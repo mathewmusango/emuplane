@@ -62,9 +62,16 @@ def test_every_published_chart_carries_a_draft_07_object_schema():
 
 
 def test_the_umbrella_schema_names_its_blocks():
-    """The install sets `global`, `exposure` and one block per workload."""
+    """The install sets `global`, `monitoring`, `exposure` and one block per workload."""
     schema = _schema("emuplane")
-    assert set(schema["properties"]) == {"global", "exposure", "web", "gateway", "bootstrap"}
+    assert set(schema["properties"]) == {
+        "global",
+        "monitoring",
+        "exposure",
+        "web",
+        "gateway",
+        "bootstrap",
+    }
 
 
 def test_the_dead_localstack_persist_value_is_not_in_the_schema():

@@ -31,9 +31,12 @@ reads *The console cannot reach its control plane* instead.
 `GET /metrics` on the console and gateway roles (and on the monolith) returns Prometheus text:
 `emuplane_http_requests_total`, `emuplane_http_request_duration_seconds`,
 `emuplane_http_in_flight_requests` and `emuplane_info`, split by surface, service, method and
-status. It is unauthenticated and process-local; a restart starts at zero. Set the `OTEL_*`
-variables in [Configuration](../reference/configuration.md#opentelemetry-metrics) to push the
-same meters over OTLP/HTTP JSON to a collector — none is shipped.
+status. Every role answers `/metrics`; it is for infra-admin scrapers and is never routed
+through the Gateway or Ingress. It is unauthenticated by default and process-local; a
+restart starts at zero. Set `EP_METRICS_TOKEN` (or `EP_METRICS_TOKEN_FILE`) to require a
+Bearer or Basic token, and set the `OTEL_*` variables in
+[Configuration](../reference/configuration.md#opentelemetry-metrics) to push the same meters
+over OTLP/HTTP JSON to a collector — none is shipped.
 
 ## Start
 
