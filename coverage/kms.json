@@ -4,16 +4,23 @@
   "page": "site/docs/reference/kms-coverage.md",
   "ledger": "KMS.md",
   "group": "Core",
-  "console_service": "",
+  "console_service": "kms",
   "intro": [
     "Every KMS operation the emulator advertises, and what Emuplane does with it.",
     "The service speaks JSON (`TrentService`), is signed with the `kms` credential",
-    "scope, and the console has no KMS page yet. Symmetric encryption is an emulation (a",
-    "key-derived pad, not AES), while asymmetric signing, MACs and key pairs use the",
-    "real `cryptography` primitives; imported key material follows AWS's own wrap-and-",
-    "import flow. Multi-Region keys share their material between regions, grants are",
-    "stored and listed but not evaluated, and tags, policies, rotation and scheduled",
-    "deletion are key records."
+    "scope, and the console has its own KMS pages: the overview, customer managed",
+    "keys, AWS managed keys, keys shared with me, custom key store pages, the six-step",
+    "Create key wizard, and a key's key policy, cryptographic configuration, tags,",
+    "key material and rotations, aliases and grants. Every GUI-capable operation is a",
+    "console action and is exercised from the console path and over the signed wire.",
+    "",
+    "Symmetric encryption is an emulation (a key-derived pad, not AES), while",
+    "asymmetric signing, MACs and key pairs use the real `cryptography` primitives;",
+    "imported key material follows AWS's own wrap-and-import flow. Multi-Region keys",
+    "share their material between regions, grants are stored and listed but not",
+    "evaluated, and tags, policies, rotation and scheduled deletion are key records.",
+    "Custom key stores and AWS RAM resource shares are not modelled, so their pages",
+    "stay empty and RotateKeyOnDemand is disabled."
   ],
   "covered": {
     "CreateKey": "tests/control/test_kms_operations.py",
@@ -71,36 +78,128 @@
     "GenerateDataKeyPairWithoutPlaintext": "not a console action (keys are managed from a client)",
     "GenerateRandom": "not a console action (keys are managed from a client)"
   },
-  "pending_gui": {
-    "CreateKey": "not covered yet (keys are managed from a client)",
-    "ReplicateKey": "not covered yet (keys are managed from a client)",
-    "ListKeys": "not covered yet (keys are managed from a client)",
-    "DescribeKey": "not covered yet (keys are managed from a client)",
-    "GetPublicKey": "not covered yet (keys are managed from a client)",
-    "CreateAlias": "not covered yet (keys are managed from a client)",
-    "DeleteAlias": "not covered yet (keys are managed from a client)",
-    "ListAliases": "not covered yet (keys are managed from a client)",
-    "UpdateAlias": "not covered yet (keys are managed from a client)",
-    "UpdateKeyDescription": "not covered yet (keys are managed from a client)",
-    "EnableKeyRotation": "not covered yet (keys are managed from a client)",
-    "DisableKeyRotation": "not covered yet (keys are managed from a client)",
-    "GetKeyRotationStatus": "not covered yet (keys are managed from a client)",
-    "GetKeyPolicy": "not covered yet (keys are managed from a client)",
-    "PutKeyPolicy": "not covered yet (keys are managed from a client)",
-    "ListKeyPolicies": "not covered yet (keys are managed from a client)",
-    "EnableKey": "not covered yet (keys are managed from a client)",
-    "DisableKey": "not covered yet (keys are managed from a client)",
-    "ScheduleKeyDeletion": "not covered yet (keys are managed from a client)",
-    "CancelKeyDeletion": "not covered yet (keys are managed from a client)",
-    "TagResource": "not covered yet (keys are managed from a client)",
-    "UntagResource": "not covered yet (keys are managed from a client)",
-    "ListResourceTags": "not covered yet (keys are managed from a client)",
-    "GetParametersForImport": "not covered yet (keys are managed from a client)",
-    "ImportKeyMaterial": "not covered yet (keys are managed from a client)",
-    "DeleteImportedKeyMaterial": "not covered yet (keys are managed from a client)",
-    "CreateGrant": "not covered yet (keys are managed from a client)",
-    "ListGrants": "not covered yet (keys are managed from a client)",
-    "RevokeGrant": "not covered yet (keys are managed from a client)",
-    "RetireGrant": "not covered yet (keys are managed from a client)"
+  "action_operations": {
+    "list-keys": [
+      "ListKeys"
+    ],
+    "describe-key": [
+      "DescribeKey"
+    ],
+    "get-public-key": [
+      "GetPublicKey"
+    ],
+    "create-key": [
+      "CreateKey"
+    ],
+    "replicate-key": [
+      "ReplicateKey"
+    ],
+    "update-key-description": [
+      "UpdateKeyDescription"
+    ],
+    "enable-key": [
+      "EnableKey"
+    ],
+    "disable-key": [
+      "DisableKey"
+    ],
+    "schedule-key-deletion": [
+      "ScheduleKeyDeletion"
+    ],
+    "cancel-key-deletion": [
+      "CancelKeyDeletion"
+    ],
+    "enable-key-rotation": [
+      "EnableKeyRotation"
+    ],
+    "disable-key-rotation": [
+      "DisableKeyRotation"
+    ],
+    "get-key-rotation-status": [
+      "GetKeyRotationStatus"
+    ],
+    "get-key-policy": [
+      "GetKeyPolicy"
+    ],
+    "put-key-policy": [
+      "PutKeyPolicy"
+    ],
+    "list-key-policies": [
+      "ListKeyPolicies"
+    ],
+    "create-alias": [
+      "CreateAlias"
+    ],
+    "delete-alias": [
+      "DeleteAlias"
+    ],
+    "list-aliases": [
+      "ListAliases"
+    ],
+    "update-alias": [
+      "UpdateAlias"
+    ],
+    "tag-resource": [
+      "TagResource"
+    ],
+    "untag-resource": [
+      "UntagResource"
+    ],
+    "list-resource-tags": [
+      "ListResourceTags"
+    ],
+    "get-parameters-for-import": [
+      "GetParametersForImport"
+    ],
+    "import-key-material": [
+      "ImportKeyMaterial"
+    ],
+    "delete-imported-key-material": [
+      "DeleteImportedKeyMaterial"
+    ],
+    "create-grant": [
+      "CreateGrant"
+    ],
+    "list-grants": [
+      "ListGrants"
+    ],
+    "revoke-grant": [
+      "RevokeGrant"
+    ],
+    "retire-grant": [
+      "RetireGrant"
+    ]
+  },
+  "gui": {
+    "CreateKey": "KMS page › Customer managed keys › Create key",
+    "ReplicateKey": "KMS page › Key › Key actions › Replicate key",
+    "ListKeys": "KMS page › Customer managed keys",
+    "DescribeKey": "KMS page › Key › General configuration",
+    "GetPublicKey": "KMS page › Key › Cryptographic configuration › Public key",
+    "CreateAlias": "KMS page › Key › Aliases › Create alias",
+    "DeleteAlias": "KMS page › Key › Aliases › Delete",
+    "ListAliases": "KMS page › Key › Aliases",
+    "UpdateAlias": "KMS page › Key › Aliases › Edit",
+    "UpdateKeyDescription": "KMS page › Key › Edit",
+    "EnableKeyRotation": "KMS page › Key › Key material and rotations › Edit",
+    "DisableKeyRotation": "KMS page › Key › Key material and rotations › Edit",
+    "GetKeyRotationStatus": "KMS page › Key › Key material and rotations",
+    "GetKeyPolicy": "KMS page › Key › Key policy",
+    "PutKeyPolicy": "KMS page › Key › Key policy › Edit key policy",
+    "ListKeyPolicies": "KMS page › Key › Key policy",
+    "EnableKey": "KMS page › Key › Key actions › Enable",
+    "DisableKey": "KMS page › Key › Key actions › Disable",
+    "ScheduleKeyDeletion": "KMS page › Key › Key actions › Schedule key deletion",
+    "CancelKeyDeletion": "KMS page › Key › Key actions › Cancel key deletion",
+    "TagResource": "KMS page › Key › Tags › Add tag",
+    "UntagResource": "KMS page › Key › Tags › Remove",
+    "ListResourceTags": "KMS page › Key › Tags",
+    "GetParametersForImport": "KMS page › Key › Key material and rotations › Import key material",
+    "ImportKeyMaterial": "KMS page › Key › Key material and rotations › Import key material",
+    "DeleteImportedKeyMaterial": "KMS page › Key › Key material and rotations › Delete current key material",
+    "CreateGrant": "KMS page › Key › Grants › Create grant",
+    "ListGrants": "KMS page › Key › Grants",
+    "RevokeGrant": "KMS page › Key › Grants › Revoke",
+    "RetireGrant": "KMS page › Key › Grants › Retire"
   }
 }

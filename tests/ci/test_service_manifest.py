@@ -39,7 +39,7 @@ def test_it_lists_every_service_the_emulator_advertises():
 
 def test_the_badges_count_the_surfaces_the_audit_named():
     services = manifest()["services"]
-    assert sum(entry["catalogue"] for entry in services) == 23
+    assert sum(entry["catalogue"] for entry in services) == 24
     assert sum(entry["browse"] for entry in services) == 17
     assert sum(bool(entry["icon"]) for entry in services) == 99
     assert sum(bool(entry["tests"]) for entry in services) == 91

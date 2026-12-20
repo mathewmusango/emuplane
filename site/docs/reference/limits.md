@@ -85,12 +85,12 @@ adds on top of the emulator.
 ## The console menu
 
 - **Only a service with an official mark and a page behind it is offered.** The
-  emulator answers far more than the twenty-three menu entries; everything else is
+  emulator answers far more than the twenty-four menu entries; everything else is
   reachable over the wire only. The [coverage pages](index.md) record what
   each service answers.
 - **A generic service page's resource table is read-only.** Dedicated action controls
   belong to S3 (and S3 Tables/S3 Files), IAM, ECR, DynamoDB, Lambda, CloudWatch Logs,
-  CloudWatch Metrics, ElastiCache, ACM, CloudFront, API Gateway and Route 53; other
+  CloudWatch Metrics, ElastiCache, ACM, KMS, CloudFront, API Gateway and Route 53; other
   services' catalogue entries are reachable through `/api/exec` only.
 - **The ECR page covers private repositories and their images** — repositories,
   images, policies, tags, scan on push and the registry. The docker client's push,
@@ -403,6 +403,37 @@ The terminal runs a PTY in the console pod as the container user with a minimal 
 - **Replication needs a second enabled Region.** A Region the account does not have
   enabled is refused; stop replication from the replica's own Region to leave it a
   standalone secret.
+
+## The KMS console
+
+- **Customer and AWS managed keys are one list filtered by `KeyManager`.** The
+  list calls `ListKeys` then `DescribeKey` per row for key type, key spec and key
+  usage, and `ListAliases` for the aliases column. The AWS managed keys page
+  describes `alias/aws/s3` first, because MiniStack creates that lazy key on
+  first use; it is the only AWS managed key the emulator models.
+- **Key policies are authoritative JSON, and the default view is derived from
+  them.** The default view reads administrators, users, other accounts and the
+  key-deletion flag out of the statement principals and actions; editing saves
+  the JSON through `PutKeyPolicy`. `ListKeyPolicies` supplies the policy names.
+- **Imported key material is wrapped by the client.** The Import key material
+  dialog calls `GetParametersForImport` for the wrapping public key and token,
+  then `ImportKeyMaterial` with the base64 encrypted material the operator pastes
+  in. `DeleteImportedKeyMaterial` returns the key to `PendingImport`.
+- **On-demand rotation is disabled.** MiniStack implements `EnableKeyRotation`,
+  `DisableKeyRotation` and `GetKeyRotationStatus`, but not `RotateKeyOnDemand`, so
+  the page shows the automatic rotation settings and a disabled Rotate now
+  button.
+- **Custom key stores and shared keys are empty states.** MiniStack implements
+  neither the custom key store operations nor AWS RAM resource shares, so the AWS
+  CloudHSM and External key store pages and Keys shared with me report that the
+  emulator does not model them.
+- **Origins and key specs are the emulator's subset.** KMS-key and External
+  origins are offered; CloudHSM and external key store origins, and the
+  post-quantum ML-DSA/ML-KEM key specs, are not supported by MiniStack and are not
+  offered. Rotation is not available for HMAC keys.
+- **Grants are stored, listed and removable, not evaluated.** The Grants tab
+  creates, lists, revokes and retires grants; the emulator records them without
+  evaluating them for authorization.
 
 ## MFA delete
 

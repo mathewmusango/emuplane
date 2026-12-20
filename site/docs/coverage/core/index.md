@@ -36,7 +36,7 @@ observability — the ones a stack is built on before anything else is called.
 | ELBv2 / ALB | 🔴 Not started | 🔴 Not started | 32 | 32 | 0 | [alb-coverage](../../reference/alb-coverage.md) |
 | IAM | 🟢 Complete | 🟢 Complete | 98 | 98 | 0 | [iam-coverage](../../reference/iam-coverage.md) |
 | Inspector2 | 🔴 Not started | 🔴 Not started | 14 | 14 | 0 | [inspector2-coverage](../../reference/inspector2-coverage.md) |
-| KMS | 🔴 Not started | 🟢 Complete | 41 | 41 | 0 | [kms-coverage](../../reference/kms-coverage.md) |
+| KMS | 🟢 Complete | 🟢 Complete | 41 | 41 | 0 | [kms-coverage](../../reference/kms-coverage.md) |
 | Lambda | 🟢 Complete | 🟢 Complete | 57 | 57 | 0 | [lambda-coverage](../../reference/lambda-coverage.md) |
 | Lambda Web Functions | 🔴 Not started | 🔴 Not started | 20 | 20 | 0 | [lambda-web-coverage](../../reference/lambda-web-coverage.md) |
 | Managed Service for Apache Flink | 🔴 Not started | 🔴 Not started | 15 | 15 | 0 | [flink-coverage](../../reference/flink-coverage.md) |

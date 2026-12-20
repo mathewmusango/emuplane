@@ -17,6 +17,7 @@ export const SERVICE_ROUTES = {
   route53: '/route53/home',
   cloudfront: '/cloudfront/home',
   secretsmanager: '/secretsmanager/home',
+  kms: '/kms/home',
 }
 
 export function serviceHref(name) {

@@ -125,6 +125,12 @@ const NAV_ICONS = {
   '/logs/groups': ScrollText,
   '/acm/home': FileBadge,
   '/secretsmanager/home': Lock,
+  '/kms/home': KeyRound,
+  '/kms/keys': KeyRound,
+  '/kms/aws-managed': Shield,
+  '/kms/shared': Users,
+  '/kms/custom-key-stores/cloudhsm': Database,
+  '/kms/custom-key-stores/external': Settings,
 }
 
 const navIcon = (href) => {
@@ -219,7 +225,7 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
   // On `/<service>/home` the sidebar is the service's own; S3 hangs more pages off that nav (create, bucket types, files tabs).
   const serviceHome = (() => {
     const parts = location.pathname.split('/').filter(Boolean)
-    if (['s3', 'iam', 'ecr', 'dynamodb', 'lambda', 'logs', 'monitoring', 'elasticache', 'acm', 'apigateway', 'route53', 'cloudfront', 'secretsmanager'].includes(parts[0])) return parts[0]
+    if (['s3', 'iam', 'ecr', 'dynamodb', 'lambda', 'logs', 'monitoring', 'elasticache', 'acm', 'apigateway', 'route53', 'cloudfront', 'secretsmanager', 'kms'].includes(parts[0])) return parts[0]
     return parts.length === 2 && (parts[1] === 'home' || parts[1] === 'create')
       ? parts[0]
       : ''
@@ -232,6 +238,7 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
     elasticache: 'Caches',
     acm: 'Certificates',
     secretsmanager: 'Secrets',
+    kms: 'Keys',
     route53: 'Hosted zones',
   }[serviceHome] || 'Resources'
   const serviceBase =
@@ -271,6 +278,9 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
     }
     if (serviceHome === 'route53') {
       return location.pathname === '/route53/create' ? '/route53/create' : serviceBase
+    }
+    if (serviceHome === 'kms') {
+      return activeHref || location.pathname
     }
     if (serviceHome === 'iam') {
       if (activeHref) return activeHref
@@ -457,6 +467,25 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
         ...accountItems(),
       ]
     }
+    if (serviceHome === 'kms') {
+      return [
+        { type: 'link', text: 'AWS managed keys', href: '/kms/aws-managed' },
+        { type: 'link', text: 'Customer managed keys', href: '/kms/keys' },
+        { type: 'link', text: 'Keys shared with me', href: '/kms/shared' },
+        {
+          type: 'section',
+          text: 'Custom key stores',
+          items: [
+            { type: 'link', text: 'AWS CloudHSM key stores', href: '/kms/custom-key-stores/cloudhsm' },
+            { type: 'link', text: 'External key stores', href: '/kms/custom-key-stores/external' },
+          ],
+        },
+        { type: 'divider' },
+        { type: 'link', text: 'All services', href: '/services' },
+        { type: 'divider' },
+        ...accountItems(),
+      ]
+    }
     if (serviceHome === 'cloudfront') {
       return [
         { type: 'link', text: 'Distributions', href: '/cloudfront/home' },
@@ -547,6 +576,7 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
     /^\/cloudfront\/distributions\/[^/]+$/,
     /^\/cloudfront\/functions\/[^/]+$/,
     /^\/secretsmanager\/secrets\/[^/]+$/,
+    /^\/kms\/keys\/[^/]+$/,
   ]
   const exploreTable = new URLSearchParams(location.search).get('table')
   const regionFixed =

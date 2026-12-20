@@ -4633,6 +4633,320 @@ def _sm(action, build=None, names=()):
     return _json("secretsmanager", SM_TARGET + action, names=names, build=build)
 
 
+# --- KMS console builders: JSON 1.1 under the TrentService target prefix. ---
+
+KMS_TARGET = "TrentService."
+
+
+def _kms_list(value):
+    """A list from one form field: a JSON array, or comma- or newline-separated names."""
+    if isinstance(value, (list, tuple)):
+        items = list(value)
+    else:
+        raw = str(value or "").strip()
+        if raw.startswith("["):
+            items = json.loads(raw)
+        else:
+            items = re.split(r"[,\n]", raw)
+    return [str(item).strip() for item in items if str(item).strip()]
+
+
+def _kms_pairs(value):
+    """KMS tags from `key=value` text, a JSON object or a list of tag objects."""
+    if isinstance(value, dict):
+        pairs = [(str(key).strip(), str(val).strip()) for key, val in value.items()]
+    elif isinstance(value, (list, tuple)):
+        pairs = []
+        for item in value:
+            if isinstance(item, dict):
+                key = item.get("TagKey", item.get("Key", item.get("key", "")))
+                val = item.get("TagValue", item.get("Value", item.get("value", "")))
+                pairs.append((str(key).strip(), str(val).strip()))
+            else:
+                key, _, val = str(item).partition("=")
+                pairs.append((key.strip(), val.strip()))
+    else:
+        raw = str(value or "").strip()
+        if raw.startswith(("{", "[")):
+            return _kms_pairs(json.loads(raw))
+        pairs = []
+        for part in re.split(r"[,\n]", raw):
+            key, sep, val = part.partition("=")
+            if sep and key.strip():
+                pairs.append((key.strip(), val.strip()))
+    return [(key, val) for key, val in pairs if key]
+
+
+def _kms_tags(value):
+    return [{"TagKey": key, "TagValue": val} for key, val in _kms_pairs(value)]
+
+
+def _kms_alias(value):
+    """An alias name, with the required `alias/` prefix added when it is missing."""
+    name = str(value or "").strip()
+    return name if name.startswith("alias/") else "alias/" + name
+
+
+def _kms_bool(value):
+    return str(value or "").strip().lower() in ("true", "yes", "1", "on")
+
+
+def _kms_int(value, label):
+    raw = str(value or "").strip()
+    if not raw:
+        return None
+    try:
+        return int(raw)
+    except ValueError as exc:
+        raise ValueError(f"{label} must be a number") from exc
+
+
+def _kms_list_body(params):
+    body = {}
+    limit = _kms_int(params.get("Limit"), "Limit")
+    if limit is not None:
+        body["Limit"] = limit
+    marker = str(params.get("Marker") or "").strip()
+    if marker:
+        body["Marker"] = marker
+    return body
+
+
+def _kms_key_body(params):
+    body = {"KeyId": str(params["KeyId"]).strip()}
+    limit = _kms_int(params.get("Limit"), "Limit")
+    if limit is not None:
+        body["Limit"] = limit
+    marker = str(params.get("Marker") or "").strip()
+    if marker:
+        body["Marker"] = marker
+    return body
+
+
+def _kms_create_key_body(params):
+    body = {}
+    for name in ("Description", "KeySpec", "KeyUsage", "Origin"):
+        value = str(params.get(name) or "").strip()
+        if value:
+            body[name] = value
+    if _kms_bool(params.get("MultiRegion")):
+        body["MultiRegion"] = True
+    tags = _kms_tags(params.get("Tags"))
+    if tags:
+        body["Tags"] = tags
+    policy = str(params.get("Policy") or "").strip()
+    if policy:
+        json.loads(policy)
+        body["Policy"] = policy
+    if _kms_bool(params.get("BypassPolicyLockoutSafetyCheck")):
+        body["BypassPolicyLockoutSafetyCheck"] = True
+    return body
+
+
+def _kms_replicate_key_body(params):
+    body = {
+        "KeyId": str(params["KeyId"]).strip(),
+        "ReplicaRegion": str(params["ReplicaRegion"]).strip(),
+    }
+    description = str(params.get("Description") or "").strip()
+    if description:
+        body["Description"] = description
+    policy = str(params.get("Policy") or "").strip()
+    if policy:
+        json.loads(policy)
+        body["Policy"] = policy
+    tags = _kms_tags(params.get("Tags"))
+    if tags:
+        body["Tags"] = tags
+    return body
+
+
+def _kms_create_alias_body(params):
+    return {
+        "AliasName": _kms_alias(params["AliasName"]),
+        "TargetKeyId": str(params["TargetKeyId"]).strip(),
+    }
+
+
+def _kms_delete_alias_body(params):
+    return {"AliasName": _kms_alias(params["AliasName"])}
+
+
+def _kms_aliases_body(params):
+    body = _kms_list_body(params)
+    key_id = str(params.get("KeyId") or "").strip()
+    if key_id:
+        body["KeyId"] = key_id
+    return body
+
+
+def _kms_update_alias_body(params):
+    return {
+        "AliasName": _kms_alias(params["AliasName"]),
+        "TargetKeyId": str(params["TargetKeyId"]).strip(),
+    }
+
+
+def _kms_description_body(params):
+    return {
+        "KeyId": str(params["KeyId"]).strip(),
+        "Description": str(params.get("Description") or "").strip(),
+    }
+
+
+def _kms_rotation_body(params):
+    body = {"KeyId": str(params["KeyId"]).strip()}
+    days = _kms_int(params.get("RotationPeriodInDays"), "Rotation period in days")
+    if days is not None:
+        body["RotationPeriodInDays"] = days
+    return body
+
+
+def _kms_policy_body(params):
+    body = {
+        "KeyId": str(params["KeyId"]).strip(),
+        "PolicyName": str(params.get("PolicyName") or "default").strip() or "default",
+    }
+    return body
+
+
+def _kms_put_policy_body(params):
+    body = _kms_policy_body(params)
+    policy = str(params["Policy"]).strip()
+    json.loads(policy)
+    body["Policy"] = policy
+    if _kms_bool(params.get("BypassPolicyLockoutSafetyCheck")):
+        body["BypassPolicyLockoutSafetyCheck"] = True
+    return body
+
+
+def _kms_schedule_deletion_body(params):
+    body = {"KeyId": str(params["KeyId"]).strip()}
+    days = _kms_int(params.get("PendingWindowInDays"), "Pending window in days")
+    if days is not None:
+        body["PendingWindowInDays"] = days
+    return body
+
+
+def _kms_tag_resource_body(params):
+    tags = _kms_tags(params.get("Tags"))
+    if not tags:
+        raise ValueError("at least one tag is required")
+    return {"KeyId": str(params["KeyId"]).strip(), "Tags": tags}
+
+
+def _kms_untag_resource_body(params):
+    keys = [
+        item.partition("=")[0].strip()
+        for item in _kms_list(params.get("TagKeys") or params.get("Tags"))
+    ]
+    keys = [key for key in keys if key]
+    if not keys:
+        raise ValueError("at least one tag key is required")
+    return {"KeyId": str(params["KeyId"]).strip(), "TagKeys": keys}
+
+
+def _kms_parameters_for_import_body(params):
+    return {
+        "KeyId": str(params["KeyId"]).strip(),
+        "WrappingAlgorithm": str(params.get("WrappingAlgorithm") or "RSAES_OAEP_SHA_256").strip(),
+        "WrappingKeySpec": str(params.get("WrappingKeySpec") or "RSA_2048").strip(),
+    }
+
+
+def _kms_import_material_body(params):
+    model = str(params.get("ExpirationModel") or "KEY_MATERIAL_DOES_NOT_EXPIRE").strip()
+    body = {
+        "KeyId": str(params["KeyId"]).strip(),
+        "ImportToken": str(params["ImportToken"]).strip(),
+        "EncryptedKeyMaterial": str(params["EncryptedKeyMaterial"]).strip(),
+        "ExpirationModel": model,
+    }
+    valid_to = str(params.get("ValidTo") or "").strip()
+    if model == "KEY_MATERIAL_EXPIRES":
+        if not valid_to:
+            raise ValueError("ValidTo is required when the key material expires")
+        body["ValidTo"] = _kms_int(valid_to, "ValidTo")
+    elif valid_to:
+        body["ValidTo"] = _kms_int(valid_to, "ValidTo")
+    return body
+
+
+def _kms_create_grant_body(params):
+    operations = _kms_list(params.get("Operations"))
+    if not operations:
+        raise ValueError("at least one grant operation is required")
+    body = {
+        "KeyId": str(params["KeyId"]).strip(),
+        "GranteePrincipal": str(params["GranteePrincipal"]).strip(),
+        "Operations": operations,
+    }
+    for name in ("Name", "RetiringPrincipal"):
+        value = str(params.get(name) or "").strip()
+        if value:
+            body[name] = value
+    if _kms_bool(params.get("DryRun")):
+        body["DryRun"] = True
+    return body
+
+
+def _kms_list_grants_body(params):
+    body = _kms_key_body(params)
+    for name in ("GrantId", "GranteePrincipal"):
+        value = str(params.get(name) or "").strip()
+        if value:
+            body[name] = value
+    return body
+
+
+def _kms_revoke_grant_body(params):
+    return {
+        "KeyId": str(params["KeyId"]).strip(),
+        "GrantId": str(params["GrantId"]).strip(),
+    }
+
+
+def _kms_retire_grant_body(params):
+    token = str(params.get("GrantToken") or "").strip()
+    if token:
+        return {"GrantToken": token}
+    key_id = str(params.get("KeyId") or "").strip()
+    grant_id = str(params.get("GrantId") or "").strip()
+    if not key_id or not grant_id:
+        raise ValueError("GrantToken, or KeyId and GrantId, is required")
+    return {"KeyId": key_id, "GrantId": grant_id}
+
+
+def _kms_retire_grant():
+    """RetireGrant resolves a bare key ID to its ARN, which the wire requires beside GrantId."""
+
+    def run(params, account, region, call, s3):
+        body = _kms_retire_grant_body(params)
+        key_id = str(body.get("KeyId") or "")
+        if key_id and not key_id.startswith("arn:"):
+            status, answer = call(
+                account, region, "kms", target=KMS_TARGET + "DescribeKey", body={"KeyId": key_id}
+            )
+            if status == 200:
+                try:
+                    arn = json.loads(answer).get("KeyMetadata", {}).get("Arn", "")
+                except ValueError:
+                    arn = ""
+                if arn:
+                    body["KeyId"] = arn
+        status, text = call(
+            account, region, "kms", target=KMS_TARGET + "RetireGrant", body=body
+        )
+        return status == 200, status, text
+
+    return run
+
+
+def _kms(action, build=None, names=()):
+    """One KMS JSON 1.1 call under the `TrentService` target prefix."""
+    return _json("kms", KMS_TARGET + action, names=names, build=build)
+
+
 CATALOGUE: dict[str, dict] = {
     "account": {
         "description": "The account the console is signed in to.",
@@ -4783,6 +5097,312 @@ CATALOGUE: dict[str, dict] = {
                 "cli": "aws acm list-tags-for-certificate --certificate-arn <arn>",
                 "params": [field("CertificateArn", "Certificate ARN", True)],
                 "run": _acm("ListTagsForCertificate", names=("CertificateArn",)),
+            },
+        ],
+    },
+    "kms": {
+        "description": "Encryption keys, aliases, policies, rotation, imported material and grants.",
+        "operations": [
+            {
+                "id": "list-keys",
+                "label": "List keys",
+                "cli": "aws kms list-keys",
+                "params": [
+                    field("Limit", "Limit", False, kind="number"),
+                    field("Marker", "Marker"),
+                ],
+                "run": _kms("ListKeys", build=_kms_list_body),
+            },
+            {
+                "id": "describe-key",
+                "label": "Describe key",
+                "cli": "aws kms describe-key --key-id <id>",
+                "params": [field("KeyId", "Key ID", True)],
+                "run": _kms("DescribeKey", names=("KeyId",)),
+            },
+            {
+                "id": "get-public-key",
+                "label": "Get public key",
+                "cli": "aws kms get-public-key --key-id <id>",
+                "params": [field("KeyId", "Key ID", True)],
+                "run": _kms("GetPublicKey", names=("KeyId",)),
+            },
+            {
+                "id": "create-key",
+                "label": "Create key",
+                "cli": "aws kms create-key --description <text>",
+                "params": [
+                    field("Description", "Description"),
+                    field("KeyUsage", "Key usage", False, default="ENCRYPT_DECRYPT", placeholder="ENCRYPT_DECRYPT, SIGN_VERIFY, GENERATE_VERIFY_MAC or KEY_AGREEMENT"),
+                    field("KeySpec", "Key spec", False, default="SYMMETRIC_DEFAULT", placeholder="SYMMETRIC_DEFAULT, RSA_2048, ECC_NIST_P256, HMAC_256 …"),
+                    field("Origin", "Key material origin", False, default="AWS_KMS", placeholder="AWS_KMS or EXTERNAL"),
+                    field("MultiRegion", "Multi-Region", False, placeholder="true"),
+                    field("Tags", "Tags", False, placeholder="team=platform, env=dev"),
+                    field("Policy", "Key policy (JSON)", False, kind="textarea"),
+                    field("BypassPolicyLockoutSafetyCheck", "Bypass policy lockout safety check", False, placeholder="false"),
+                ],
+                "run": _kms("CreateKey", build=_kms_create_key_body),
+            },
+            {
+                "id": "replicate-key",
+                "label": "Replicate key",
+                "cli": "aws kms replicate-key --key-id <id> --replica-region <region>",
+                "params": [
+                    field("KeyId", "Key ID", True),
+                    field("ReplicaRegion", "Replica region", True, placeholder="us-west-2"),
+                    field("Description", "Description"),
+                    field("Tags", "Tags", False, placeholder="team=platform, env=dev"),
+                    field("Policy", "Key policy (JSON)", False, kind="textarea"),
+                ],
+                "run": _kms("ReplicateKey", build=_kms_replicate_key_body),
+            },
+            {
+                "id": "update-key-description",
+                "label": "Update key description",
+                "cli": "aws kms update-key-description --key-id <id> --description <text>",
+                "params": [
+                    field("KeyId", "Key ID", True),
+                    field("Description", "Description"),
+                ],
+                "run": _kms("UpdateKeyDescription", build=_kms_description_body),
+            },
+            {
+                "id": "enable-key",
+                "label": "Enable key",
+                "cli": "aws kms enable-key --key-id <id>",
+                "params": [field("KeyId", "Key ID", True)],
+                "run": _kms("EnableKey", names=("KeyId",)),
+            },
+            {
+                "id": "disable-key",
+                "label": "Disable key",
+                "cli": "aws kms disable-key --key-id <id>",
+                "params": [field("KeyId", "Key ID", True)],
+                "run": _kms("DisableKey", names=("KeyId",)),
+            },
+            {
+                "id": "schedule-key-deletion",
+                "label": "Schedule key deletion",
+                "cli": "aws kms schedule-key-deletion --key-id <id> --pending-window-in-days <days>",
+                "destructive": True,
+                "params": [
+                    field("KeyId", "Key ID", True),
+                    field("PendingWindowInDays", "Pending window in days", False, kind="number", default="30"),
+                ],
+                "run": _kms("ScheduleKeyDeletion", build=_kms_schedule_deletion_body),
+            },
+            {
+                "id": "cancel-key-deletion",
+                "label": "Cancel key deletion",
+                "cli": "aws kms cancel-key-deletion --key-id <id>",
+                "params": [field("KeyId", "Key ID", True)],
+                "run": _kms("CancelKeyDeletion", names=("KeyId",)),
+            },
+            {
+                "id": "enable-key-rotation",
+                "label": "Enable key rotation",
+                "cli": "aws kms enable-key-rotation --key-id <id>",
+                "params": [
+                    field("KeyId", "Key ID", True),
+                    field("RotationPeriodInDays", "Rotation period in days", False, kind="number", default="365"),
+                ],
+                "run": _kms("EnableKeyRotation", build=_kms_rotation_body),
+            },
+            {
+                "id": "disable-key-rotation",
+                "label": "Disable key rotation",
+                "cli": "aws kms disable-key-rotation --key-id <id>",
+                "params": [field("KeyId", "Key ID", True)],
+                "run": _kms("DisableKeyRotation", names=("KeyId",)),
+            },
+            {
+                "id": "get-key-rotation-status",
+                "label": "Get key rotation status",
+                "cli": "aws kms get-key-rotation-status --key-id <id>",
+                "params": [field("KeyId", "Key ID", True)],
+                "run": _kms("GetKeyRotationStatus", names=("KeyId",)),
+            },
+            {
+                "id": "get-key-policy",
+                "label": "Get key policy",
+                "cli": "aws kms get-key-policy --key-id <id> --policy-name default",
+                "params": [
+                    field("KeyId", "Key ID", True),
+                    field("PolicyName", "Policy name", False, default="default"),
+                ],
+                "run": _kms("GetKeyPolicy", build=_kms_policy_body),
+            },
+            {
+                "id": "put-key-policy",
+                "label": "Put key policy",
+                "cli": "aws kms put-key-policy --key-id <id> --policy-name default --policy file://policy.json",
+                "params": [
+                    field("KeyId", "Key ID", True),
+                    field("PolicyName", "Policy name", False, default="default"),
+                    field("Policy", "Key policy (JSON)", True, kind="textarea"),
+                    field("BypassPolicyLockoutSafetyCheck", "Bypass policy lockout safety check", False, placeholder="false"),
+                ],
+                "run": _kms("PutKeyPolicy", build=_kms_put_policy_body),
+            },
+            {
+                "id": "list-key-policies",
+                "label": "List key policies",
+                "cli": "aws kms list-key-policies --key-id <id>",
+                "params": [
+                    field("KeyId", "Key ID", True),
+                    field("Limit", "Limit", False, kind="number"),
+                    field("Marker", "Marker"),
+                ],
+                "run": _kms("ListKeyPolicies", build=_kms_key_body),
+            },
+            {
+                "id": "create-alias",
+                "label": "Create alias",
+                "cli": "aws kms create-alias --alias-name <alias> --target-key-id <id>",
+                "params": [
+                    field("AliasName", "Alias name", True, placeholder="alias/my-key"),
+                    field("TargetKeyId", "Target key ID", True),
+                ],
+                "run": _kms("CreateAlias", build=_kms_create_alias_body),
+            },
+            {
+                "id": "delete-alias",
+                "label": "Delete alias",
+                "cli": "aws kms delete-alias --alias-name <alias>",
+                "destructive": True,
+                "params": [field("AliasName", "Alias name", True, placeholder="alias/my-key")],
+                "run": _kms("DeleteAlias", build=_kms_delete_alias_body),
+            },
+            {
+                "id": "list-aliases",
+                "label": "List aliases",
+                "cli": "aws kms list-aliases",
+                "params": [
+                    field("KeyId", "Key ID"),
+                    field("Limit", "Limit", False, kind="number"),
+                    field("Marker", "Marker"),
+                ],
+                "run": _kms("ListAliases", build=_kms_aliases_body),
+            },
+            {
+                "id": "update-alias",
+                "label": "Update alias",
+                "cli": "aws kms update-alias --alias-name <alias> --target-key-id <id>",
+                "params": [
+                    field("AliasName", "Alias name", True, placeholder="alias/my-key"),
+                    field("TargetKeyId", "Target key ID", True),
+                ],
+                "run": _kms("UpdateAlias", build=_kms_update_alias_body),
+            },
+            {
+                "id": "tag-resource",
+                "label": "Tag resource",
+                "cli": "aws kms tag-resource --key-id <id> --tags TagKey=…,TagValue=…",
+                "params": [
+                    field("KeyId", "Key ID", True),
+                    field("Tags", "Tags", True, placeholder="team=platform, env=dev"),
+                ],
+                "run": _kms("TagResource", build=_kms_tag_resource_body),
+            },
+            {
+                "id": "untag-resource",
+                "label": "Untag resource",
+                "cli": "aws kms untag-resource --key-id <id> --tag-keys <key>",
+                "destructive": True,
+                "params": [
+                    field("KeyId", "Key ID", True),
+                    field("TagKeys", "Tag keys", True, placeholder="team, env"),
+                ],
+                "run": _kms("UntagResource", build=_kms_untag_resource_body),
+            },
+            {
+                "id": "list-resource-tags",
+                "label": "List resource tags",
+                "cli": "aws kms list-resource-tags --key-id <id>",
+                "params": [field("KeyId", "Key ID", True)],
+                "run": _kms("ListResourceTags", names=("KeyId",)),
+            },
+            {
+                "id": "get-parameters-for-import",
+                "label": "Get parameters for import",
+                "cli": "aws kms get-parameters-for-import --key-id <id> --wrapping-algorithm RSAES_OAEP_SHA_256 --wrapping-key-spec RSA_2048",
+                "params": [
+                    field("KeyId", "Key ID", True),
+                    field("WrappingAlgorithm", "Wrapping algorithm", False, default="RSAES_OAEP_SHA_256"),
+                    field("WrappingKeySpec", "Wrapping key spec", False, default="RSA_2048"),
+                ],
+                "run": _kms("GetParametersForImport", build=_kms_parameters_for_import_body),
+            },
+            {
+                "id": "import-key-material",
+                "label": "Import key material",
+                "cli": "aws kms import-key-material --key-id <id> --import-token <token> --encrypted-key-material fileb://material.bin",
+                "params": [
+                    field("KeyId", "Key ID", True),
+                    field("ImportToken", "Import token", True, kind="textarea"),
+                    field("EncryptedKeyMaterial", "Encrypted key material (base64)", True, kind="textarea"),
+                    field("ExpirationModel", "Expiration model", False, default="KEY_MATERIAL_DOES_NOT_EXPIRE", placeholder="KEY_MATERIAL_DOES_NOT_EXPIRE or KEY_MATERIAL_EXPIRES"),
+                    field("ValidTo", "Valid to (Unix seconds)", False, placeholder="1893456000"),
+                ],
+                "run": _kms("ImportKeyMaterial", build=_kms_import_material_body),
+            },
+            {
+                "id": "delete-imported-key-material",
+                "label": "Delete imported key material",
+                "cli": "aws kms delete-imported-key-material --key-id <id>",
+                "destructive": True,
+                "params": [field("KeyId", "Key ID", True)],
+                "run": _kms("DeleteImportedKeyMaterial", names=("KeyId",)),
+            },
+            {
+                "id": "create-grant",
+                "label": "Create grant",
+                "cli": "aws kms create-grant --key-id <id> --grantee-principal <arn> --operations Encrypt Decrypt",
+                "params": [
+                    field("KeyId", "Key ID", True),
+                    field("GranteePrincipal", "Grantee principal", True, placeholder="arn:aws:iam::111111111111:role/example"),
+                    field("Operations", "Operations", True, placeholder="Encrypt, Decrypt"),
+                    field("Name", "Grant name"),
+                    field("RetiringPrincipal", "Retiring principal"),
+                    field("DryRun", "Dry run", False, placeholder="false"),
+                ],
+                "run": _kms("CreateGrant", build=_kms_create_grant_body),
+            },
+            {
+                "id": "list-grants",
+                "label": "List grants",
+                "cli": "aws kms list-grants --key-id <id>",
+                "params": [
+                    field("KeyId", "Key ID", True),
+                    field("GrantId", "Grant ID"),
+                    field("GranteePrincipal", "Grantee principal"),
+                    field("Limit", "Limit", False, kind="number"),
+                    field("Marker", "Marker"),
+                ],
+                "run": _kms("ListGrants", build=_kms_list_grants_body),
+            },
+            {
+                "id": "revoke-grant",
+                "label": "Revoke grant",
+                "cli": "aws kms revoke-grant --key-id <id> --grant-id <id>",
+                "destructive": True,
+                "params": [
+                    field("KeyId", "Key ID", True),
+                    field("GrantId", "Grant ID", True),
+                ],
+                "run": _kms("RevokeGrant", build=_kms_revoke_grant_body),
+            },
+            {
+                "id": "retire-grant",
+                "label": "Retire grant",
+                "cli": "aws kms retire-grant --grant-token <token>",
+                "destructive": True,
+                "params": [
+                    field("GrantToken", "Grant token", False, kind="textarea"),
+                    field("KeyId", "Key ID"),
+                    field("GrantId", "Grant ID"),
+                ],
+                "run": _kms_retire_grant(),
             },
         ],
     },
