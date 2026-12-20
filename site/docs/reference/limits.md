@@ -222,8 +222,9 @@ The terminal runs a PTY in the console pod as the container user with a minimal 
   session is minted. **One device per principal**; enrolling again replaces it, and a
   fresh enrolment clears the previous unfinished device. Root
   MFA and IAM-user MFA are administered from the IAM dashboard and the user window's
-  MFA tab (two consecutive codes when enrolling). A pending challenge lives in memory
-  only; a control restart asks for the password again. A lost authenticator has no
+  MFA tab (two consecutive codes when enrolling). A pending challenge lives in the
+  control store for five minutes, shared across web replicas and surviving a control
+  restart. A lost authenticator has no
   recovery code — remove the device from a signed-in session, or clear
   `mfa_enabled`, `mfa_serial` and `mfa_secret` on the account row. The account is
   the boundary: any signed-in principal in it can manage that account's users'
@@ -461,10 +462,14 @@ console uses the same calls as a client.
 - **An email address is at most 254 characters, with one `@` and a dotted domain.**
   Anything longer or malformed answers `400`.
 - **MFA asks for a six-digit code after the password.** `/api/auth/mfa` verifies TOTP
-  within one 30-second step either side. The pending sign-in lives in memory for five
-  minutes, so a control restart or expiry asks for the password again. Enrolment and
-  removal are on the IAM dashboard and the IAM user's MFA tab; there is no recovery
-  code. The MFA delete guard checks only for `x-amz-mfa`'s presence.
+  within one 30-second step either side. The pending sign-in lives in the control
+  store for five minutes, shared across web replicas and surviving a control restart;
+  expiry still asks for the password again. Enrolment and removal are on the IAM
+  dashboard and the IAM user's MFA tab; there is no recovery code. The MFA delete
+  guard checks only for `x-amz-mfa`'s presence.
+- **Sessions are store-backed and shared across web replicas.** A web replica reads a
+  session it has not seen from the control store and caches it for two seconds, so a
+  sign-out on one replica takes effect on another within two seconds.
 - **Password reset takes an email address only.** One address belongs to one
   principal deployment-wide, so a link resolves unambiguously. An IAM user without an
   email has no self-service reset; an administrator mints the link.

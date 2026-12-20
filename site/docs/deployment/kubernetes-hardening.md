@@ -24,7 +24,7 @@ The emulator chart (`ministack`) renders a pod `seccompProfile: RuntimeDefault`,
 | `global.appArmorProfile` / `ministack.appArmorProfile` | `RuntimeDefault` / `""` | Omitted when empty; a node without AppArmor rejects `RuntimeDefault`. |
 | `global.hostUsers` | `false` | `hostUsers: false` on control pods; `ministack.hostUsers` is `true` (dind cannot run in a user namespace). |
 | `podDisruptionBudget.enabled` | `false` | PDB per workload (`minAvailable`/`maxUnavailable`). |
-| `autoscaling.enabled` | `false` | CPU-utilisation HPA (Deployment only); `web` sessions are process-local, so replicas do not share them. |
+| `autoscaling.enabled` | `false` | CPU-utilisation HPA for the `web` and `gateway` microservice workloads only; the monolith has no HPA. `web` sessions and pending sign-in steps are store-backed, so replicas share them. |
 | `topologySpreadConstraints` | `[]` | Spread across zones or nodes. |
 | `nodeSelector`, `tolerations`, `affinity` | Linux node selector / empty | Placement escape hatches. |
 | `image.digest` | `""` | Pins `repository@sha256:...` and renders the tag as a trailing comment. A rebuilt tag does not roll the workload until the digest changes. |
