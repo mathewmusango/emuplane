@@ -218,9 +218,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         token = self._session_token()
         if token:
             shell.end_token(token)
-            with SESSIONS_LOCK:
-                SESSIONS.pop(session_key(token), None)
-                save_sessions()
+            delete_session(token)
         self.send_response(302)
         self.send_header("x-amzn-requestid", self._console_request_id())
         self.send_header("Location", console_path("/login"))
@@ -305,15 +303,15 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
             )
         if principal.get("mfa_enabled"):
             # The password is right; the second factor is a separate, short-lived step.
-            mfa_token = secrets.token_urlsafe(24)
-            MFA_PENDING[mfa_token] = {
-                "user": username,
-                "account": account["account_id"],
-                "role": principal["role"],
-                "alias": account["alias"],
-                "multi": bool(payload.get("multi")),
-                "expires": time.time() + MFA_PENDING_SECONDS,
-            }
+            mfa_token = mint_mfa_pending(
+                {
+                    "user": username,
+                    "account": account["account_id"],
+                    "role": principal["role"],
+                    "alias": account["alias"],
+                    "multi": bool(payload.get("multi")),
+                }
+            )
             return self._json(
                 200,
                 {
@@ -374,9 +372,8 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         payload = self._body()
         token = str(payload.get("mfa_token") or payload.get("token") or "").strip()
         code = str(payload.get("code") or "").strip()
-        pending = MFA_PENDING.get(token)
-        if pending is None or pending.get("expires", 0) <= time.time():
-            MFA_PENDING.pop(token, None)
+        pending = read_mfa_pending(token)
+        if pending is None:
             return self._json(
                 400, {"error": "This sign-in request expired. Sign in again."}
             )
@@ -385,13 +382,13 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
             ACCOUNTS._key(pending["user"])
         )
         if principal is None or not principal.get("mfa_enabled"):
-            MFA_PENDING.pop(token, None)
+            drop_mfa_pending(token)
             return self._json(400, {"error": "MFA is not enabled for this user."})
         if not totp.matches(principal.get("mfa_secret", ""), code):
             return self._json(
                 401, {"error": "That code is not valid. Try the next one."}
             )
-        MFA_PENDING.pop(token, None)
+        drop_mfa_pending(token)
         record = USERS.get(account["account_id"], pending["user"]) or {}
         if record.get("password_reset_required"):
             return self._json(

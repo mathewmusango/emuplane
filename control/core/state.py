@@ -1755,15 +1755,60 @@ HEALTH_ROUTES = (("ministack", "/_ministack/health"), ("generic", "/health"))
 DETECTED_BACKEND: dict[str, str] = {}
 
 
-# control-plane sessions (in memory, write-through to the `sessions` store)
+# control-plane sessions (cached in memory, read-through from the `sessions` store)
 SESSIONS: dict[str, dict] = {}
+SESSIONS_SEEN: dict[str, float] = {}
 SESSIONS_LOCK = threading.Lock()
-# A correct password that still owes a second factor: short-lived and memory-only.
-MFA_PENDING: dict[str, dict] = {}
+SESSION_CACHE_SECONDS = 2.0
+# Short-lived sign-in steps live in the `resets` table under prefixes, so any replica can finish them.
 MFA_PENDING_SECONDS = 300
-# A verified sign-in that must choose a new password before a session is issued.
-PASSWORD_RESET_PENDING: dict[str, dict] = {}
 PASSWORD_RESET_PENDING_SECONDS = 300
+MFA_PENDING_PREFIX = "mfa:"
+PASSWORD_RESET_PENDING_PREFIX = "pwreset:"
+
+
+def _pending_key(prefix: str, token: str) -> str:
+    return prefix + hashlib.sha256((token or "").encode()).hexdigest()
+
+
+def _mint_pending(prefix: str, info: dict) -> str:
+    token = secrets.token_urlsafe(24)
+    DB.put("resets", _pending_key(prefix, token), json.dumps(info))
+    return token
+
+
+def _read_pending(prefix: str, token: str) -> dict | None:
+    if not token:
+        return None
+    key = _pending_key(prefix, token)
+    try:
+        raw = DB.get("resets", key)
+    except (OSError, DynamoError):
+        return None
+    if not raw:
+        return None
+    try:
+        pending = json.loads(raw)
+    except ValueError:
+        return None
+    if not isinstance(pending, dict):
+        return None
+    if pending.get("expires", 0) <= time.time():
+        try:
+            DB.delete("resets", key)
+        except (OSError, DynamoError):
+            pass
+        return None
+    return pending
+
+
+def _drop_pending(prefix: str, token: str) -> None:
+    if not token:
+        return
+    try:
+        DB.delete("resets", _pending_key(prefix, token))
+    except (OSError, DynamoError):
+        pass
 
 
 def mint_password_reset(
@@ -1772,30 +1817,42 @@ def mint_password_reset(
     alias: str = "",
     role: str = "iam",
 ) -> str:
-    token = secrets.token_urlsafe(24)
-    PASSWORD_RESET_PENDING[token] = {
-        "user": username,
-        "account": account_id,
-        "alias": alias,
-        "role": role,
-        "expires": time.time() + PASSWORD_RESET_PENDING_SECONDS,
-    }
-    return token
+    return _mint_pending(
+        PASSWORD_RESET_PENDING_PREFIX,
+        {
+            "user": username,
+            "account": account_id,
+            "alias": alias,
+            "role": role,
+            "expires": time.time() + PASSWORD_RESET_PENDING_SECONDS,
+        },
+    )
 
 
 def read_password_reset(token: str) -> dict | None:
-    pending = PASSWORD_RESET_PENDING.get(token or "")
-    if pending is None or pending.get("expires", 0) <= time.time():
-        PASSWORD_RESET_PENDING.pop(token or "", None)
-        return None
-    return pending
+    return _read_pending(PASSWORD_RESET_PENDING_PREFIX, token)
 
 
 def consume_password_reset(token: str) -> dict | None:
-    pending = read_password_reset(token)
+    pending = _read_pending(PASSWORD_RESET_PENDING_PREFIX, token)
     if pending is not None:
-        PASSWORD_RESET_PENDING.pop(token, None)
+        _drop_pending(PASSWORD_RESET_PENDING_PREFIX, token)
     return pending
+
+
+def mint_mfa_pending(info: dict) -> str:
+    return _mint_pending(
+        MFA_PENDING_PREFIX,
+        {**info, "expires": time.time() + MFA_PENDING_SECONDS},
+    )
+
+
+def read_mfa_pending(token: str) -> dict | None:
+    return _read_pending(MFA_PENDING_PREFIX, token)
+
+
+def drop_mfa_pending(token: str) -> None:
+    _drop_pending(MFA_PENDING_PREFIX, token)
 
 
 def session_key(token: str) -> str:
@@ -1803,17 +1860,62 @@ def session_key(token: str) -> str:
     return hashlib.sha256((token or "").encode()).hexdigest()
 
 
-def save_sessions() -> None:
-    """Persist live sessions so a container restart does not sign everyone out."""
-    rows = {
-        key: json.dumps(info)
-        for key, info in list(SESSIONS.items())
-        if isinstance(info, dict)
-    }
+def _put_session(key: str, info: dict) -> None:
     try:
-        DB.replace_all("sessions", rows)
+        DB.put("sessions", key, json.dumps(info))
     except (OSError, DynamoError) as exc:
-        print(f"control: could not persist sessions: {exc}", flush=True)
+        print(f"control: could not persist session: {exc}", flush=True)
+
+
+def _read_session(key: str) -> dict | None:
+    try:
+        raw = DB.get("sessions", key)
+    except (OSError, DynamoError) as exc:
+        print(f"control: could not read session: {exc}", flush=True)
+        return None
+    if not raw:
+        return None
+    try:
+        info = json.loads(raw)
+    except ValueError:
+        return None
+    return info if isinstance(info, dict) else None
+
+
+def _delete_session_row(key: str) -> None:
+    try:
+        DB.delete("sessions", key)
+    except (OSError, DynamoError) as exc:
+        print(f"control: could not delete session: {exc}", flush=True)
+
+
+def _cache_session(key: str, info: dict, seen: float) -> None:
+    with SESSIONS_LOCK:
+        SESSIONS[key] = info
+        SESSIONS_SEEN[key] = seen
+
+
+def _forget_session(key: str) -> None:
+    with SESSIONS_LOCK:
+        SESSIONS.pop(key, None)
+        SESSIONS_SEEN.pop(key, None)
+
+
+def _session_rows() -> list[tuple[str, dict]]:
+    try:
+        rows = DB.items("sessions")
+    except (OSError, DynamoError) as exc:
+        print(f"control: could not list sessions: {exc}", flush=True)
+        return []
+    found: list[tuple[str, dict]] = []
+    for key, payload in rows:
+        try:
+            info = json.loads(payload)
+        except ValueError:
+            continue
+        if isinstance(info, dict):
+            found.append((key, info))
+    return found
 
 
 def load_sessions() -> None:
@@ -1831,6 +1933,7 @@ def load_sessions() -> None:
                 # Rows written before sessions were hashed are re-keyed in memory and the raw copy dropped.
                 digest = key if re.fullmatch(r"[0-9a-f]{64}", key) else session_key(key)
                 SESSIONS[digest] = info
+                SESSIONS_SEEN[digest] = current
                 restored += 1
                 if digest != key:
                     DB.delete("sessions", key)
@@ -1844,67 +1947,89 @@ def new_session(
     username: str, account: str, role: str = "root", alias: str = "", via: str = "local"
 ) -> str:
     token = secrets.token_urlsafe(32)
-    with SESSIONS_LOCK:
-        SESSIONS[session_key(token)] = {
-            "expires": time.time() + SESSION_SECONDS,
-            "user": username,
-            "account": account,
-            "role": role,
-            "alias": alias,
-            "via": via,
-        }
-        save_sessions()
+    key = session_key(token)
+    info = {
+        "expires": time.time() + SESSION_SECONDS,
+        "user": username,
+        "account": account,
+        "role": role,
+        "alias": alias,
+        "via": via,
+    }
+    _put_session(key, info)
+    _cache_session(key, info, time.time())
     return token
 
 
 def session_info(token: str) -> dict | None:
+    key = session_key(token)
+    now = time.time()
     with SESSIONS_LOCK:
-        info = SESSIONS.get(session_key(token))
+        info = SESSIONS.get(key)
+        fresh = (
+            info is not None
+            and now - SESSIONS_SEEN.get(key, 0) < SESSION_CACHE_SECONDS
+        )
+    if not fresh:
+        info = _read_session(key)
         if info is None:
+            _forget_session(key)
             return None
-        if info["expires"] < time.time():
-            SESSIONS.pop(token, None)
-            save_sessions()
-            return None
-        account = ACCOUNTS.by_ref(info.get("account", ""))
-        if account and account.get("disabled"):
-            SESSIONS.pop(token, None)
-            save_sessions()
-            return None
-        # Sliding expiry: an active session does not time out.
-        extended = time.time() + SESSION_SECONDS
-        if extended - info["expires"] > 60:
-            info["expires"] = extended
-            save_sessions()
-        return info
+        _cache_session(key, info, now)
+    if info.get("expires", 0) < time.time():
+        _forget_session(key)
+        _delete_session_row(key)
+        return None
+    account = ACCOUNTS.by_ref(info.get("account", ""))
+    if account and account.get("disabled"):
+        _forget_session(key)
+        _delete_session_row(key)
+        return None
+    # Sliding expiry: an active session does not time out.
+    extended = time.time() + SESSION_SECONDS
+    if extended - info.get("expires", 0) > 60:
+        info["expires"] = extended
+        _put_session(key, info)
+        with SESSIONS_LOCK:
+            SESSIONS_SEEN[key] = time.time()
+    return info
 
 
 def session_ok(token: str) -> bool:
     return session_info(token) is not None
 
 
+def delete_session(token: str) -> None:
+    """Sign out one session everywhere: drop the local cache entry and the store row."""
+    if not token:
+        return
+    key = session_key(token)
+    _forget_session(key)
+    _delete_session_row(key)
+
+
+def _purge_sessions(matches) -> None:
+    keys = {key for key, info in _session_rows() if matches(info)}
+    with SESSIONS_LOCK:
+        keys.update(key for key, info in SESSIONS.items() if matches(info))
+        for key in keys:
+            SESSIONS.pop(key, None)
+            SESSIONS_SEEN.pop(key, None)
+    for key in keys:
+        _delete_session_row(key)
+
+
 def purge_sessions(account_id: str) -> None:
     """Drop every session bound to an account (used when it is disabled)."""
-    with SESSIONS_LOCK:
-        for key in [
-            key
-            for key, info in SESSIONS.items()
-            if info.get("account") == account_id
-        ]:
-            SESSIONS.pop(key, None)
-        save_sessions()
+    _purge_sessions(lambda info: info.get("account") == account_id)
 
 
 def purge_user_sessions(account_id: str, username: str) -> None:
     """Drop one principal's sessions (used when its password is reset)."""
-    with SESSIONS_LOCK:
-        for key in [
-            key
-            for key, info in SESSIONS.items()
-            if info.get("account") == account_id and info.get("user") == username
-        ]:
-            SESSIONS.pop(key, None)
-        save_sessions()
+    _purge_sessions(
+        lambda info: info.get("account") == account_id
+        and info.get("user") == username
+    )
 
 
 def reset_password(
