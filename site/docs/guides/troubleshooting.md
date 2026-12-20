@@ -73,8 +73,8 @@ so mail is off and the reset is an administrator-issued link. Set the relay in
 
 **The sign-in screen rejects an MFA code.** The code is a six-digit TOTP, accepted
 within one 30-second step either side. If the right code is refused, the pending
-sign-in expired — it lives in memory for five minutes and a control restart discards
-it — so sign in again; if the device no longer matches, remove and re-enrol it from
+sign-in expired — it lives in the control store for five minutes — so sign in again;
+if the device no longer matches, remove and re-enrol it from
 the IAM dashboard or the IAM user's MFA tab. See
 [Limits](../reference/limits.md#sign-in).
 
