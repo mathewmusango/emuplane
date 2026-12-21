@@ -419,13 +419,14 @@ describe('ec2 pages', () => {
     ['/ec2/instance-types?region=us-east-1', 'Instance types'],
     ['/ec2/spot-requests?region=us-east-1', 'Spot requests'],
     ['/ec2/capacity-reservations?region=us-east-1', 'Capacity Reservations'],
-    ['/ec2/fleets?region=us-east-1', 'Fleets'],
     ['/ec2/launch-templates?region=us-east-1', 'Launch templates'],
     ['/ec2/amis?region=us-east-1', 'AMIs'],
     ['/vpc/security-groups?region=us-east-1', 'Security Groups'],
     ['/vpc/elastic-ips?region=us-east-1', 'Elastic IPs'],
     ['/ec2/placement-groups?region=us-east-1', 'Placement groups'],
     ['/ec2/key-pairs?region=us-east-1', 'Key pairs'],
+    ['/ec2/security-groups?region=us-east-1', 'Security Groups'],
+    ['/ec2/elastic-ips?region=us-east-1', 'Elastic IPs'],
     ['/ec2/settings?region=us-east-1', 'EC2 console preferences'],
     ['/vpc/vpcs?region=us-east-1', 'Your VPCs'],
     ['/vpc/subnets?region=us-east-1', 'Subnets'],
@@ -551,6 +552,41 @@ describe('ec2 pages', () => {
     expect(screen.queryByText('All services')).toBeNull()
   })
 
+  it('runs a command in the browser shell for a managed instance', async () => {
+    const posts = setup({
+      'describe-instance-information': () => ({
+        ok: true,
+        status: 200,
+        body: JSON.stringify({ InstanceInformationList: [{ InstanceId: I1 }] }),
+      }),
+      'send-command': () => ({
+        ok: true,
+        status: 200,
+        body: JSON.stringify({ Command: { CommandId: 'cmd-1' } }),
+      }),
+      'get-command-invocation': () => ({
+        ok: true,
+        status: 200,
+        body: JSON.stringify({
+          CommandId: 'cmd-1',
+          InstanceId: I1,
+          Status: 'Success',
+          ResponseCode: 0,
+          StandardOutputContent: 'Linux test\n',
+          StandardErrorContent: '',
+        }),
+      }),
+    })
+    renderAt(<App />, [`/ec2/instances/${I1}/connect?region=us-east-1`])
+    expect(await screen.findByText('Browser shell · SSM Run Command')).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Instance command'), { target: { value: 'uname -a' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Run' }))
+    expect(await screen.findByText('Linux test')).toBeTruthy()
+    const sent = posts.find((post) => post.operation === 'send-command')
+    expect(sent.service).toBe('ssm')
+    expect(sent.params.Commands).toBe('uname -a')
+  })
+
   it('lists instances and drives the list actions', async () => {
     const posts = setup()
     renderAt(<App />, ['/ec2/instances?region=us-east-1'])
@@ -560,16 +596,6 @@ describe('ec2 pages', () => {
     expect(screen.getAllByText('t3.micro').length).toBeGreaterThan(0)
   })
 
-  it('creates a fleet from the fleets page', async () => {
-    const posts = setup()
-    const user = userEvent.setup()
-    renderAt(<App />, ['/ec2/fleets?region=us-east-1'])
-    await heading('Fleets')
-    await user.click(screen.getByRole('button', { name: 'Create fleet' }))
-    const dialog = await modal()
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Create fleet' }))
-    await waitFor(() => expect(posts.some((post) => post.operation === 'create-fleet')).toBe(true))
-  })
 
   it('shows a launch template and manages its versions', async () => {
     const posts = setup()
@@ -708,6 +734,25 @@ describe('ec2 pages', () => {
     await screen.findByText(ENI)
     expect(screen.getByText('Only interface')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Detach' }).disabled).toBe(true)
+    await chooseRow(ENI)
+    expect(screen.getByRole('button', { name: 'Attach' }).disabled).toBe(true)
+    expect(screen.getByRole('button', { name: 'Delete' }).disabled).toBe(true)
+  })
+
+  it('adds a primary network interface to an instance that has none', async () => {
+    const posts = setup({
+      'describe-network-interfaces': () => ({
+        ok: true,
+        status: 200,
+        body: wrap(list('networkInterfaceSet', [])),
+      }),
+    })
+    renderAt(<App />, [`/ec2/instances/${I1}?region=us-east-1`])
+    expect(await screen.findByText(/web-1 \(i-0123456789abcdef0\)/)).toBeTruthy()
+    await waitFor(() =>
+      expect(posts.some((post) => post.operation === 'create-network-interface')).toBe(true),
+    )
+    expect(posts.some((post) => post.operation === 'attach-network-interface')).toBe(true)
   })
 
   it('opens the VPC dashboard without an EC2 launch action', async () => {

@@ -1,7 +1,7 @@
 // Amazon EC2: the dashboard, instances and their detail tabs, Launch instance,
 // instance types, launch templates, AMIs, security groups, addresses and tags.
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import Alert from '@cloudscape-design/components/alert'
 import Box from '@cloudscape-design/components/box'
 import Button from '@cloudscape-design/components/button'
@@ -59,6 +59,7 @@ import {
   ec2Breadcrumbs,
   vpcBreadcrumbs,
   ec2Call,
+  ensurePrimaryNetworkInterface,
   firstOf,
   listIamInstanceProfiles,
   optionFor,
@@ -245,6 +246,7 @@ export function EC2Instances() {
     parseInstances,
   )
   const [statuses, setStatuses] = useState({})
+  const [interfaces, setInterfaces] = useState([])
   const [modal, setModal] = useState('')
 
   const loadStatuses = useCallback(async () => {
@@ -255,13 +257,21 @@ export function EC2Instances() {
     }
   }, [account, region])
 
+  const loadInterfaces = useCallback(async () => {
+    if (!account) return
+    const answer = await ec2Call(account, region, 'describe-network-interfaces')
+    if (answer.ok) setInterfaces(parseNetworkInterfaces(answer.result))
+  }, [account, region])
+
   useEffect(() => {
     loadStatuses()
-  }, [loadStatuses, rows.length])
+    loadInterfaces()
+  }, [loadStatuses, loadInterfaces, rows.length])
 
   const refresh = async () => {
     await load()
     await loadStatuses()
+    await loadInterfaces()
   }
 
   const ids = selected.map((item) => item.id)
@@ -377,6 +387,14 @@ export function EC2Instances() {
           { id: 'az', header: 'Availability Zone', cell: (item) => text(item.az), sortingField: 'az' },
           { id: 'public', header: 'Public IPv4', cell: (item) => text(item.publicIp) },
           { id: 'private', header: 'Private IPv4', cell: (item) => text(item.privateIp) },
+          {
+            id: 'nics',
+            header: 'Network interfaces',
+            cell: (item) => {
+              const attached = interfaces.filter((entry) => entry.attachment?.instanceId === item.id)
+              return attached.length ? attached.map((entry) => entry.id).join(', ') : 'None'
+            },
+          },
         ]}
         header={<Header counter={`(${rows.length})`}>Instances</Header>}
         empty={
@@ -463,11 +481,12 @@ export function EC2InstanceDetail() {
           ec2Call(account, region, 'describe-instance-attribute', { InstanceId: id, Attribute: attribute }),
         ),
       ])
+      let found = null
       if (!described.ok) {
         setError(described.error)
         setInstance(null)
       } else {
-        const found = parseInstances(described.result)[0] || null
+        found = parseInstances(described.result)[0] || null
         setInstance(found)
         setRecovery(found?.maintenanceOptions?.autoRecovery || 'default')
         setError(found ? '' : `Instance ${id} was not found.`)
@@ -475,11 +494,20 @@ export function EC2InstanceDetail() {
       setStatus(statusAnswer.ok ? parseInstanceStatuses(statusAnswer.result)[0] || null : null)
       setCredit(creditAnswer.ok ? parseInstanceCreditSpecifications(creditAnswer.result)[0] || null : null)
       setAssociations(assocAnswer.ok ? parseIamProfileAssociations(assocAnswer.result) : [])
-      setNetworkInterfaces(
-        interfaceAnswer.ok
-          ? parseNetworkInterfaces(interfaceAnswer.result).filter((entry) => entry.attachment?.instanceId === id)
-          : [],
-      )
+      const attached = interfaceAnswer.ok
+        ? parseNetworkInterfaces(interfaceAnswer.result).filter((entry) => entry.attachment?.instanceId === id)
+        : []
+      if (found && attached.length === 0) {
+        const created = await ensurePrimaryNetworkInterface(account, region, found)
+        const refreshed = created ? await ec2Call(account, region, 'describe-network-interfaces') : null
+        setNetworkInterfaces(
+          refreshed?.ok
+            ? parseNetworkInterfaces(refreshed.result).filter((entry) => entry.attachment?.instanceId === id)
+            : [],
+        )
+      } else {
+        setNetworkInterfaces(attached)
+      }
       setProfiles(profileList || [])
       setAttributes(
         Object.fromEntries(
@@ -759,7 +787,7 @@ export function EC2InstanceDetail() {
                           id: 'view',
                           header: '',
                           cell: (group) => (
-                            <Link onFollow={() => navigate(`/vpc/security-groups/${encodeURIComponent(group.id)}?region=${region}`)}>
+                            <Link onFollow={() => navigate(`/ec2/security-groups/${encodeURIComponent(group.id)}?region=${region}`)}>
                               View rules
                             </Link>
                           ),
@@ -876,9 +904,29 @@ export function EC2InstanceDetail() {
                         variant="h2"
                         counter={`(${networkInterfaces.length})`}
                         actions={
-                          <Link onFollow={() => navigate(`/ec2/network-interfaces?region=${region}`)}>
-                            Manage network interfaces
-                          </Link>
+                          <SpaceBetween direction="horizontal" size="xs">
+                            {networkInterfaces.length === 0 && (
+                              <Button
+                                loading={busy}
+                                onClick={async () => {
+                                  setBusy(true)
+                                  try {
+                                    const created = await ensurePrimaryNetworkInterface(account, region, instance)
+                                    if (created) addFlash('success', 'Primary network interface attached.')
+                                    else addFlash('error', 'Could not create a primary network interface.')
+                                    await load()
+                                  } finally {
+                                    setBusy(false)
+                                  }
+                                }}
+                              >
+                                Create primary network interface
+                              </Button>
+                            )}
+                            <Link onFollow={() => navigate(`/ec2/network-interfaces?region=${region}`)}>
+                              Manage network interfaces
+                            </Link>
+                          </SpaceBetween>
                         }
                       >
                         Network interfaces
@@ -1097,6 +1145,7 @@ export function EC2LaunchInstance() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [modal, setModal] = useState('')
+  const [privateKey, setPrivateKey] = useState('')
   const [form, setForm] = useState({
     name: '',
     imageId: '',
@@ -1360,8 +1409,8 @@ export function EC2LaunchInstance() {
                   ariaLabel="Key pair name"
                 />
               </FormField>
-              <Button variant="link" onClick={() => window.open(consoleUrl(`/ec2/key-pairs?region=${region}`), '_blank', 'noopener')}>
-                Create key pair in a new tab
+              <Button variant="link" onClick={() => setModal('key-pair')}>
+                Create key pair
               </Button>
             </SpaceBetween>
           </Container>
@@ -1467,6 +1516,50 @@ export function EC2LaunchInstance() {
           </ColumnLayout>
         </Container>
       </SpaceBetween>
+
+      {modal === 'key-pair' && (
+        <CreateModal
+          header="Create key pair"
+          submitLabel="Create key pair"
+          busy={busy}
+          fields={[
+            { name: 'KeyName', label: 'Key pair name', required: true },
+            { name: 'KeyType', label: 'Key type', type: 'select', options: optionsOf(['rsa', 'ed25519']), default: 'rsa' },
+          ]}
+          onDismiss={() => setModal('')}
+          onSubmit={async (values) => {
+            setBusy(true)
+            try {
+              const answer = await ec2Call(account, region, 'create-key-pair', values)
+              if (!answer.ok) {
+                addFlash('error', `Could not create the key pair: ${answer.error}.`)
+                return
+              }
+              const refreshed = await ec2Call(account, region, 'describe-key-pairs')
+              if (refreshed.ok) setKeyPairs(parseKeyPairs(refreshed.result))
+              setField('keyName', values.KeyName)
+              const material = firstOf(answer.result?.keyMaterial)
+              setPrivateKey(material || '')
+              setModal(material ? 'private-key' : '')
+              addFlash('success', 'Key pair created.')
+            } finally {
+              setBusy(false)
+            }
+          }}
+        />
+      )}
+
+      {modal === 'private-key' && (
+        <Modal visible onDismiss={() => setModal('')} header="Private key created">
+          <SpaceBetween size="m">
+            <Alert type="warning" header="Save this private key">
+              This is the only time the private key is shown. Download or copy it now.
+            </Alert>
+            <Textarea value={privateKey} readOnly rows={10} ariaLabel="Private key" />
+            <CopyToClipboard copyButtonAriaLabel="Copy private key" textToCopy={privateKey} />
+          </SpaceBetween>
+        </Modal>
+      )}
 
       {modal === 'security-group' && (
         <CreateModal
@@ -2335,6 +2428,8 @@ function SecurityRuleTable({ tableId, rows, direction, onRevoke, busy }) {
 
 export function EC2SecurityGroups() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const base = location.pathname.startsWith('/ec2/') ? '/ec2' : '/vpc'
   const { account, region, rows, loading, error, load, flash, addFlash, selected, setSelected, act, busy } = useResource(
     'describe-security-groups',
     parseSecurityGroups,
@@ -2350,8 +2445,12 @@ export function EC2SecurityGroups() {
 
   return (
     <Ec2Page
-      activeHref="/vpc/security-groups"
-      breadcrumbs={vpcBreadcrumbs(region, { text: 'Security groups', href: `/vpc/security-groups?region=${region}` })}
+      activeHref={`${base}/security-groups`}
+      breadcrumbs={
+        base === '/ec2'
+          ? ec2Breadcrumbs(region, { text: 'Security groups', href: `/ec2/security-groups?region=${region}` })
+          : vpcBreadcrumbs(region, { text: 'Security groups', href: `/vpc/security-groups?region=${region}` })
+      }
       title="Security Groups"
       description={`Security groups in ${region}.`}
       flash={flash}
@@ -2392,7 +2491,7 @@ export function EC2SecurityGroups() {
             id: 'name',
             header: 'Name',
             cell: (item) => (
-              <Link onFollow={() => navigate(`/vpc/security-groups/${encodeURIComponent(item.id)}?region=${region}`)}>
+              <Link onFollow={() => navigate(`${base}/security-groups/${encodeURIComponent(item.id)}?region=${region}`)}>
                 {item.groupName}
               </Link>
             ),
@@ -2438,6 +2537,8 @@ export function EC2SecurityGroupDetail() {
   const { id: rawId } = useParams()
   const id = decodeURIComponent(rawId || '')
   const navigate = useNavigate()
+  const location = useLocation()
+  const base = location.pathname.startsWith('/ec2/') ? '/ec2' : '/vpc'
   const { account, region } = useSession()
   const [flash, addFlash] = useFlash()
   const [group, setGroup] = useState(null)
@@ -2510,12 +2611,20 @@ export function EC2SecurityGroupDetail() {
 
   return (
     <Ec2Page
-      activeHref="/vpc/security-groups"
-      breadcrumbs={vpcBreadcrumbs(
-        region,
-        { text: 'Security groups', href: `/vpc/security-groups?region=${region}` },
-        { text: group?.groupName || id, href: `/vpc/security-groups/${encodeURIComponent(id)}?region=${region}` },
-      )}
+      activeHref={`${base}/security-groups`}
+      breadcrumbs={
+        base === '/ec2'
+          ? ec2Breadcrumbs(
+              region,
+              { text: 'Security groups', href: `/ec2/security-groups?region=${region}` },
+              { text: group?.groupName || id, href: `/ec2/security-groups/${encodeURIComponent(id)}?region=${region}` },
+            )
+          : vpcBreadcrumbs(
+              region,
+              { text: 'Security groups', href: `/vpc/security-groups?region=${region}` },
+              { text: group?.groupName || id, href: `/vpc/security-groups/${encodeURIComponent(id)}?region=${region}` },
+            )
+      }
       title={group ? `${group.groupName} (${group.id})` : id}
       description="Inbound and outbound rules, details and tags."
       flash={flash}
@@ -2680,7 +2789,7 @@ export function EC2SecurityGroupDetail() {
           onDismiss={() => setModal('')}
           onConfirm={async () => {
             const answer = await act('delete-security-group', { GroupId: id }, 'delete the security group')
-            if (answer?.ok) navigate(`/vpc/security-groups?region=${region}`)
+            if (answer?.ok) navigate(`${base}/security-groups?region=${region}`)
           }}
         >
           Delete security group {group?.groupName || id}? Instances using it lose these rules.
@@ -2696,6 +2805,8 @@ export function EC2SecurityGroupDetail() {
 
 export function EC2ElasticIPs() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const base = location.pathname.startsWith('/ec2/') ? '/ec2' : '/vpc'
   const { account, region, rows, loading, error, load, flash, addFlash, selected, setSelected, act, busy } = useResource(
     'describe-addresses',
     parseAddresses,
@@ -2732,8 +2843,12 @@ export function EC2ElasticIPs() {
 
   return (
     <Ec2Page
-      activeHref="/vpc/elastic-ips"
-      breadcrumbs={vpcBreadcrumbs(region, { text: 'Elastic IPs', href: `/vpc/elastic-ips?region=${region}` })}
+      activeHref={`${base}/elastic-ips`}
+      breadcrumbs={
+        base === '/ec2'
+          ? ec2Breadcrumbs(region, { text: 'Elastic IPs', href: `/ec2/elastic-ips?region=${region}` })
+          : vpcBreadcrumbs(region, { text: 'Elastic IPs', href: `/vpc/elastic-ips?region=${region}` })
+      }
       title="Elastic IPs"
       description={`Elastic IP addresses in ${region}.`}
       flash={flash}
@@ -2792,7 +2907,7 @@ export function EC2ElasticIPs() {
             id: 'publicIp',
             header: 'Public IP address',
             cell: (item) => (
-              <Link onFollow={() => navigate(`/vpc/elastic-ips/${encodeURIComponent(item.allocationId)}?region=${region}`)}>
+              <Link onFollow={() => navigate(`${base}/elastic-ips/${encodeURIComponent(item.allocationId)}?region=${region}`)}>
                 {item.publicIp}
               </Link>
             ),

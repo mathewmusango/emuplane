@@ -70,6 +70,7 @@ const cap = (value) => String(value || '').replace(/^./, (char) => char.toUpperC
 // ---------------------------------------------------------------------------
 
 export function EC2NetworkInterfaces() {
+  const navigate = useNavigate()
   const { account, region, rows, loading, error, load, flash, selected, setSelected, act, busy } = useResource(
     'describe-network-interfaces',
     parseNetworkInterfaces,
@@ -92,6 +93,11 @@ export function EC2NetworkInterfaces() {
 
   const interfaceRow = selected[0]
   const instanceOptions = instances.map((instance) => ({ label: `${instance.name || instance.id} · ${instance.state}`, value: instance.id }))
+  const instanceById = useMemo(
+    () => Object.fromEntries(instances.map((instance) => [instance.id, instance])),
+    [instances],
+  )
+  const attachedSelected = selected.some((item) => Boolean(item.attachment))
   const attachedCounts = useMemo(() => {
     const counts = {}
     for (const row of rows) {
@@ -122,7 +128,7 @@ export function EC2NetworkInterfaces() {
           >
             Attach
           </Button>
-          <Button disabled={selected.length === 0} onClick={() => setModal('delete')}>Delete</Button>
+          <Button disabled={selected.length === 0 || attachedSelected} onClick={() => setModal('delete')}>Delete</Button>
           <Button variant="primary" onClick={() => setModal('create')}>Create network interface</Button>
         </SpaceBetween>
       }
@@ -146,7 +152,23 @@ export function EC2NetworkInterfaces() {
           { id: 'vpc', header: 'VPC ID', cell: (item) => text(item.vpcId) },
           { id: 'privateIp', header: 'Private IPv4', cell: (item) => text(item.privateIp) },
           { id: 'type', header: 'Interface type', cell: (item) => text(item.interfaceType) },
-          { id: 'instance', header: 'Attached instance', cell: (item) => text(item.attachment?.instanceId) },
+          {
+            id: 'groups',
+            header: 'Security groups',
+            cell: (item) => item.groups?.map((group) => group.name || group.id).join(', ') || '\u2014',
+          },
+          {
+            id: 'instance',
+            header: 'Attached instance',
+            cell: (item) =>
+              item.attachment?.instanceId ? (
+                <Link onFollow={() => navigate(`/ec2/instances/${encodeURIComponent(item.attachment.instanceId)}?region=${region}`)}>
+                  {item.attachment.instanceId}
+                </Link>
+              ) : (
+                '\u2014'
+              ),
+          },
           {
             id: 'actions',
             header: '',
@@ -155,7 +177,10 @@ export function EC2NetworkInterfaces() {
               const only = item.attachment?.instanceId
                 ? (attachedCounts[item.attachment.instanceId] || 0) <= 1
                 : false
-              const blocked = primary || only
+              const attachedInstance = item.attachment?.instanceId ? instanceById[item.attachment.instanceId] : null
+              const running = attachedInstance && ['running', 'pending', 'stopping'].includes(String(attachedInstance.state || '').toLowerCase())
+              const blocked = primary || only || running
+              const reason = primary ? 'Primary interface' : only ? 'Only interface' : running ? `Instance ${attachedInstance.state}` : ''
               return (
                 <SpaceBetween direction="horizontal" size="xs">
                   <Button
@@ -165,9 +190,7 @@ export function EC2NetworkInterfaces() {
                   >
                     Detach
                   </Button>
-                  {blocked && item.attachment?.id && (
-                    <Box color="text-body-secondary">{primary ? 'Primary interface' : 'Only interface'}</Box>
-                  )}
+                  {blocked && item.attachment?.id && <Box color="text-body-secondary">{reason}</Box>}
                 </SpaceBetween>
               )
             },

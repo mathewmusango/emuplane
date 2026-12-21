@@ -1,10 +1,11 @@
 // Standalone instance connection page: opened in a new tab, without the console shell.
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import Button from '@cloudscape-design/components/button'
 import CopyToClipboard from '@cloudscape-design/components/copy-to-clipboard'
 import SpaceBetween from '@cloudscape-design/components/space-between'
 import StatusIndicator from '@cloudscape-design/components/status-indicator'
+import { api } from '../api'
 import { useSession } from '../context'
 import { consoleUrl } from '../consoleUrl'
 import { parseInstances } from './ec2Data'
@@ -18,6 +19,8 @@ const stateType = (state) => {
   return 'info'
 }
 
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
 export function EC2Connect() {
   const { id: rawId } = useParams()
   const id = decodeURIComponent(rawId || '')
@@ -26,8 +29,13 @@ export function EC2Connect() {
   const { account, region: sessionRegion } = useSession()
   const region = params.get('region') || sessionRegion
   const [instance, setInstance] = useState(null)
+  const [managed, setManaged] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [lines, setLines] = useState([])
+  const [command, setCommand] = useState('')
+  const [running, setRunning] = useState(false)
+  const outputRef = useRef(null)
 
   const load = useCallback(async () => {
     if (!account || !id) return
@@ -42,6 +50,20 @@ export function EC2Connect() {
         setInstance(found)
         setError(found ? '' : `Instance ${id} was not found.`)
       }
+      const ssm = await api.exec(
+        { account, region, service: 'ssm', operation: 'describe-instance-information', params: {} },
+        { keepErrors: true },
+      )
+      if (ssm?.ok) {
+        try {
+          const data = JSON.parse(ssm.body || '{}')
+          setManaged((data.InstanceInformationList || []).some((entry) => entry.InstanceId === id))
+        } catch {
+          setManaged(false)
+        }
+      } else {
+        setManaged(false)
+      }
     } catch (err) {
       setError(err.message)
     } finally {
@@ -52,6 +74,67 @@ export function EC2Connect() {
   useEffect(() => {
     load()
   }, [load])
+
+  useEffect(() => {
+    if (outputRef.current) outputRef.current.scrollTop = outputRef.current.scrollHeight
+  }, [lines])
+
+  const run = async () => {
+    const entry = command.trim()
+    if (!entry || running) return
+    setCommand('')
+    setLines((all) => [...all, { kind: 'command', text: entry }])
+    setRunning(true)
+    try {
+      const sent = await api.exec(
+        {
+          account,
+          region,
+          service: 'ssm',
+          operation: 'send-command',
+          params: { InstanceIds: id, Commands: entry },
+        },
+        { keepErrors: true },
+      )
+      if (!sent?.ok) throw new Error(sent?.error || 'SSM SendCommand failed')
+      const commandId = JSON.parse(sent.body || '{}')?.Command?.CommandId
+      if (!commandId) throw new Error('SSM returned no command ID')
+      let invocation = null
+      for (let attempt = 0; attempt < 80; attempt += 1) {
+        await sleep(150)
+        const polled = await api.exec(
+          {
+            account,
+            region,
+            service: 'ssm',
+            operation: 'get-command-invocation',
+            params: { CommandId: commandId, InstanceId: id },
+          },
+          { keepErrors: true },
+        )
+        if (!polled?.ok) continue
+        const data = JSON.parse(polled.body || '{}')
+        if (['Pending', 'InProgress', 'Delayed'].includes(data.Status)) continue
+        invocation = data
+        break
+      }
+      if (!invocation) throw new Error('The command did not finish in time.')
+      const out = invocation.StandardOutputContent || ''
+      const err = invocation.StandardErrorContent || ''
+      if (out) setLines((all) => [...all, { kind: 'output', text: out.replace(/\n$/, '') }])
+      if (err) setLines((all) => [...all, { kind: 'error', text: err.replace(/\n$/, '') }])
+      if (!out && !err) {
+        setLines((all) => [...all, { kind: 'output', text: '(no output)' }])
+      }
+      if (Number(invocation.ResponseCode) !== 0) {
+        setLines((all) => [...all, { kind: 'error', text: `exit code ${invocation.ResponseCode}` }])
+      }
+    } catch (err) {
+      setLines((all) => [...all, { kind: 'error', text: err.message }])
+    } finally {
+      setRunning(false)
+    }
+  }
 
   const host = instance?.publicIp || instance?.privateIp || ''
   const user = /ubuntu/i.test(instance?.name || '') ? 'ubuntu' : 'ec2-user'
@@ -150,11 +233,91 @@ export function EC2Connect() {
                   )}
                 </div>
 
-                <div style={{ color: '#8b949e', fontSize: '13px', lineHeight: 1.5 }}>
-                  The emulator keeps the instance record and its launch metadata; it does not run an SSH
-                  daemon or a serial console for emulated instances. Use the details above as you would
-                  with a real instance, or attach your own client integration.
-                </div>
+                {managed ? (
+                  <div style={{ borderTop: '1px solid #30363d', paddingTop: '12px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                      <div style={{ color: '#8b949e', fontSize: '12px' }}>
+                        Browser shell · SSM Run Command
+                      </div>
+                      <Button
+                        onClick={() => setLines([])}
+                        disabled={running || lines.length === 0}
+                      >
+                        Clear
+                      </Button>
+                    </div>
+                    <div
+                      ref={outputRef}
+                      style={{
+                        maxHeight: '340px',
+                        overflowY: 'auto',
+                        padding: '12px',
+                        background: '#0d1117',
+                        border: '1px solid #30363d',
+                        borderRadius: '4px',
+                        whiteSpace: 'pre-wrap',
+                        fontSize: '13px',
+                        lineHeight: 1.45,
+                      }}
+                    >
+                      {lines.length === 0 && (
+                        <div style={{ color: '#8b949e' }}>
+                          Connected to the instance box with SSM Run Command. Each command runs in a fresh
+                          non-interactive shell. Try <code>uname -a</code> or <code>ls /</code>.
+                        </div>
+                      )}
+                      {lines.map((line, index) => (
+                        <div
+                          key={index}
+                          style={{
+                            color: line.kind === 'error' ? '#ff7b72' : line.kind === 'command' ? '#79c0ff' : '#e6edf3',
+                            marginBottom: '4px',
+                          }}
+                        >
+                          {line.kind === 'command' ? `$ ${line.text}` : line.text}
+                        </div>
+                      ))}
+                      {running && <div style={{ color: '#8b949e' }}>Running…</div>}
+                    </div>
+                    <form
+                      onSubmit={(event) => {
+                        event.preventDefault()
+                        run()
+                      }}
+                      style={{ display: 'flex', gap: '8px', marginTop: '8px' }}
+                    >
+                      <input
+                        value={command}
+                        onChange={(event) => setCommand(event.target.value)}
+                        placeholder="Type a command and press Enter"
+                        aria-label="Instance command"
+                        disabled={running}
+                        style={{
+                          flex: 1,
+                          padding: '8px 10px',
+                          background: '#0d1117',
+                          color: '#e6edf3',
+                          border: '1px solid #30363d',
+                          borderRadius: '4px',
+                          fontFamily: 'inherit',
+                        }}
+                      />
+                      <Button variant="primary" loading={running} disabled={!command.trim() || running}>
+                        Run
+                      </Button>
+                    </form>
+                  </div>
+                ) : (
+                  <div style={{ borderTop: '1px solid #30363d', paddingTop: '12px', color: '#8b949e', fontSize: '13px' }}>
+                    No browser shell is available for this instance. The emulated instance is metadata-only:
+                    MiniStack has no guest OS or SSH server behind it. A browser shell (SSM Run Command) is
+                    available when an instance runs from an AMI registered with a container image reference.
+                    <div style={{ marginTop: '8px' }}>
+                      Public and private addresses on emulated instances are placeholders, not routed endpoints
+                      reachable from outside this deployment.
+                    </div>
+                  </div>
+                )}
               </SpaceBetween>
             </div>
           )}

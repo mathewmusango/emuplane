@@ -70,6 +70,25 @@ def _json(service, target, names=(), build=None, ok=(200,)):
     return run
 
 
+def _ssm_send_command_body(params):
+    raw_commands = params.get("Commands")
+    if isinstance(raw_commands, (list, tuple)):
+        commands = [str(entry) for entry in raw_commands if str(entry).strip()]
+    else:
+        command = str(raw_commands or "").strip()
+        commands = [command] if command else []
+    raw_ids = params.get("InstanceIds")
+    if isinstance(raw_ids, (list, tuple)):
+        instance_ids = [str(entry).strip() for entry in raw_ids if str(entry).strip()]
+    else:
+        instance_ids = [part.strip() for part in re.split(r"[,\n]", str(raw_ids or "")) if part.strip()]
+    return {
+        "DocumentName": "AWS-RunShellScript",
+        "InstanceIds": instance_ids,
+        "Parameters": {"commands": commands},
+    }
+
+
 def _s3(method, path, body="", quote_params=()):
     def run(params, account, region, call, rest):
         # A request line cannot carry a raw key: percent-encode the path values, keeping "/" literal.
@@ -10033,7 +10052,7 @@ CATALOGUE: dict[str, dict] = {
         ],
     },
     "ssm": {
-        "description": "Parameter Store.",
+        "description": "Parameter Store and Run Command.",
         "operations": [
             {
                 "id": "describe-parameters",
@@ -10078,6 +10097,30 @@ CATALOGUE: dict[str, dict] = {
                 "destructive": True,
                 "params": [field("Name", "Name", True)],
                 "run": _json("ssm", "AmazonSSM.DeleteParameter", names=("Name",)),
+            },
+            {
+                "id": "describe-instance-information",
+                "label": "Describe instance information",
+                "cli": "aws ssm describe-instance-information",
+                "params": [],
+                "run": _json("ssm", "AmazonSSM.DescribeInstanceInformation", build=lambda p: {}),
+            },
+            {
+                "id": "send-command",
+                "label": "Send command",
+                "cli": "aws ssm send-command --document-name AWS-RunShellScript --instance-ids <id> --parameters commands=<command>",
+                "params": [
+                    field("InstanceIds", "Instance IDs", True),
+                    field("Commands", "Commands", True, kind="textarea"),
+                ],
+                "run": _json("ssm", "AmazonSSM.SendCommand", build=_ssm_send_command_body),
+            },
+            {
+                "id": "get-command-invocation",
+                "label": "Get command invocation",
+                "cli": "aws ssm get-command-invocation --command-id <id> --instance-id <id>",
+                "params": [field("CommandId", "Command ID", True), field("InstanceId", "Instance ID", True)],
+                "run": _json("ssm", "AmazonSSM.GetCommandInvocation", names=("CommandId", "InstanceId")),
             },
         ],
     },

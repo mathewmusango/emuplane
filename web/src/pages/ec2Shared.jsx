@@ -87,6 +87,26 @@ export function userDataError(value) {
   return ''
 }
 
+export async function ensurePrimaryNetworkInterface(account, region, instance) {
+  if (!instance?.id || !instance?.subnetId) return ''
+  if (['terminated', 'shutting-down'].includes(String(instance.state || '').toLowerCase())) return ''
+  const sgIds = (instance.securityGroups || []).map((group) => group.id).filter(Boolean)
+  const answer = await ec2Call(account, region, 'create-network-interface', {
+    SubnetId: instance.subnetId,
+    Description: `Primary network interface for ${instance.id}`,
+    ...(sgIds.length ? { SecurityGroupIds: sgIds.join(',') } : {}),
+  })
+  if (!answer.ok) return ''
+  const eniId = firstOf(answer.result?.networkInterfaceId)
+  if (!eniId) return ''
+  const attached = await ec2Call(account, region, 'attach-network-interface', {
+    NetworkInterfaceId: eniId,
+    InstanceId: instance.id,
+    DeviceIndex: '0',
+  })
+  return attached.ok ? eniId : ''
+}
+
 export async function listIamInstanceProfiles(account, region) {
   const answer = await api.exec(
     { account, region, service: 'iam', operation: 'list-instance-profiles', params: {} },

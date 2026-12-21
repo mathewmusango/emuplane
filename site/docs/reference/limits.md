@@ -138,15 +138,25 @@ The terminal runs a PTY in the console pod as the container user with a minimal 
   launch-only fields stay on the wire. The emulator's `RunInstances` does not create
   a network interface, so the console creates and attaches a primary network interface
   for an instance it launches; a client launching directly gets no interface of its own.
-- **Network interfaces cannot be detached from the only attachment.** The emulator's
+- **Network interfaces are guarded by the console.** The emulator's
   `DetachNetworkInterface` accepts any attachment, including an instance's primary or
-  only interface; the Network interfaces page refuses that action and labels the
-  interface Primary or Only interface. A client calling the API directly can still
-  detach it.
-- **Connect opens a standalone page, not an SSH session.** The console's Connect button
-  opens a new tab with the instance's connection details and an SSH command, outside
-  the console shell. MiniStack instances keep launch metadata only and run no SSH
-  daemon or serial console, so the page shows the details rather than a live terminal.
+  only interface and one attached to a running instance, and does not stop an attached
+  interface being attached elsewhere. The Network interfaces page disables detach for a
+  primary, only or running-instance interface and disables attach and delete for an
+  attached one; a client calling the API directly can still bypass those checks.
+- **Connect opens a standalone page, and the browser shell needs a guest.** The
+  console's Connect button opens a new tab outside the console shell with the instance's
+  connection details and an SSH command. For an instance backed by a container (an AMI
+  registered with a container image reference), the page also offers a browser shell over
+  SSM Run Command (`send-command` / `get-command-invocation`), one command per invocation.
+  Metadata-only instances have no guest OS, SSH daemon or serial console, so the page says
+  so. Instance public and private addresses are placeholders and are not routed or
+  reachable from outside the deployment.
+- **Network interfaces belong to the launch, not to the emulator.** `RunInstances` in
+  MiniStack records the instance without an interface. The console creates and attaches a
+  primary interface for instances it launches, and fills in a missing primary interface when
+  an instance detail page is opened; an instance created directly through the API still has
+  none until one is created and attached.
 - **Destructive confirmations require typed wording.** Delete, terminate, deregister and
   detach confirmations in the EC2/VPC pages require typing `delete` or `confirm` in the
   confirmation box before the action button enables.
@@ -197,8 +207,9 @@ The terminal runs a PTY in the console pod as the container user with a minimal 
 - **Spot requests and capacity reservations are read-only.** The emulator implements
   `DescribeSpotInstanceRequests` and `DescribeCapacityReservations` without their
   create or cancel counterparts, so the pages list what exists and say so in an alert
-  at the top. Fleets can be created and listed; an instant fleet launches its instances
-  immediately, and there is no cancel or delete fleet action.
+  at the top. The emulator implements `CreateFleet` and `DescribeFleets` without a
+  delete or cancel action, so the Fleets page is hidden for now to avoid leaving
+  records the console cannot clean up; `CreateFleet` remains reachable over the API.
 - **Verified Access and Transit Gateways are control plane only.** Verified Access
   stores instances, trust providers, groups, endpoints, policies and logging
   configuration, but evaluates no access and parses no Cedar policy; Transit Gateway

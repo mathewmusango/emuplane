@@ -105,7 +105,7 @@ const EC2LaunchInstance = lazy(() => import('./pages/EC2').then((m) => ({ defaul
 const EC2InstanceTypes = lazy(() => import('./pages/EC2').then((m) => ({ default: m.EC2InstanceTypes })))
 const EC2SpotRequests = lazy(() => import('./pages/EC2').then((m) => ({ default: m.EC2SpotRequests })))
 const EC2CapacityReservations = lazy(() => import('./pages/EC2').then((m) => ({ default: m.EC2CapacityReservations })))
-const EC2Fleets = lazy(() => import('./pages/EC2').then((m) => ({ default: m.EC2Fleets })))
+
 const EC2LaunchTemplates = lazy(() => import('./pages/EC2').then((m) => ({ default: m.EC2LaunchTemplates })))
 const EC2LaunchTemplateDetail = lazy(() => import('./pages/EC2').then((m) => ({ default: m.EC2LaunchTemplateDetail })))
 const EC2AMIs = lazy(() => import('./pages/EC2').then((m) => ({ default: m.EC2AMIs })))
@@ -251,7 +251,6 @@ export default function App() {
         <Route path="/ec2/instance-types" element={<EC2InstanceTypes />} />
         <Route path="/ec2/spot-requests" element={<EC2SpotRequests />} />
         <Route path="/ec2/capacity-reservations" element={<EC2CapacityReservations />} />
-        <Route path="/ec2/fleets" element={<EC2Fleets />} />
         <Route path="/ec2/launch-templates" element={<EC2LaunchTemplates />} />
         <Route path="/ec2/launch-templates/:id" element={<EC2LaunchTemplateDetail />} />
         <Route path="/ec2/amis" element={<EC2AMIs />} />
@@ -260,6 +259,10 @@ export default function App() {
 
         <Route path="/ec2/settings" element={<EC2Settings />} />
         <Route path="/ec2/network-interfaces" element={<EC2NetworkInterfaces />} />
+        <Route path="/ec2/security-groups" element={<EC2SecurityGroups />} />
+        <Route path="/ec2/security-groups/:id" element={<EC2SecurityGroupDetail />} />
+        <Route path="/ec2/elastic-ips" element={<EC2ElasticIPs />} />
+        <Route path="/ec2/elastic-ips/:id" element={<VpcResourceDetail kind="elastic-ips" />} />
         {/* VPC: the dashboard, VPCs, subnets, routing, gateways, security, endpoints, VPN, Transit Gateways and Verified Access. */}
         <Route path="/vpc/home" element={<VPCDashboard />} />
         <Route path="/vpc/vpcs" element={<EC2Vpcs />} />
