@@ -12732,6 +12732,6 @@ def run_action(service, operation, params, account, region, call, s3):
         "ok": ok,
         "status": status,
         "cli": op.get("cli", ""),
-        "body": body[:200000],
+        "body": body,
         "error": "" if ok else _error_message(body, status),
     }
