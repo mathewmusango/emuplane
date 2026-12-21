@@ -10,14 +10,17 @@ for. Jobs whose tool is not installed are skipped with the reason printed, unles
     python3 scripts/checks/ci_local.py --changed       # only what this branch touches
     python3 scripts/checks/ci_local.py --list
     python3 scripts/checks/ci_local.py --runtime       # also the podman jobs
+    python3 scripts/checks/ci_local.py --pre-push      # the check run before a pull request push
 
 The Python suite needs the emulator source at the window's ceiling:
 
     EP_EMULATOR_SRC=/tmp/ministack python3 scripts/checks/ci_local.py python
 
-What is not simulated: CodeQL, Semgrep, Trivy, ZAP, Dependency Review and the
-release/tag workflows. They need GitHub's runners or the registry, and a local
-guess at them would be worse than the honest skip.
+OSV-Scanner (the `osv / osv-scan` job) follows advisory data, not the commit, so it is
+kept out of the default and `--changed` sets: run `--pre-push` (or name `osv`) before
+pushing a pull request branch. What is not simulated: CodeQL, Semgrep, Trivy, ZAP,
+Dependency Review and the release/tag workflows. They need GitHub's runners or the
+registry, and a local guess at them would be worse than the honest skip.
 """
 
 from __future__ import annotations
@@ -51,6 +54,8 @@ class Job:
     env: dict[str, str] = field(default_factory=dict)
     # Needs a container runtime and a live emulator; kept out of the default set.
     runtime: bool = False
+    # Run only before pushing a pull request branch; never in the default or --changed sets.
+    pre_push: bool = False
 
 
 def _worktree() -> tuple[str, ...]:
@@ -215,6 +220,29 @@ JOBS: tuple[Job, ...] = (
         paths=("site/**", "CHANGELOG.md"),
     ),
     Job(
+        name="osv",
+        workflow=".github/workflows/security.yml",
+        # The image the workflow pins; the scan reads every lockfile in the worktree.
+        commands=(
+            (
+                "podman",
+                "run",
+                "--rm",
+                "-v",
+                f"{ROOT}:/src:ro",
+                "-w",
+                "/src",
+                "ghcr.io/google/osv-scanner:v2.7.1",
+                "scan",
+                "-r",
+                "./",
+            ),
+        ),
+        needs=("podman",),
+        paths=("**/package-lock.json", "requirements.txt", "**/requirements*.txt"),
+        pre_push=True,
+    ),
+    Job(
         name="role-smoke",
         workflow=".github/workflows/role-smoke.yml",
         commands=(("bash", "scripts/role_smoke.sh"),),
@@ -284,6 +312,7 @@ def select(args: argparse.Namespace, changed: list[str] | None) -> list[Job]:
             chosen.append(BY_NAME[name])
         return chosen
     chosen = [job for job in JOBS if args.runtime or not job.runtime]
+    chosen = [job for job in chosen if job.pre_push == args.pre_push]
     if changed is not None:
         chosen = [job for job in chosen if not job.paths or any(matches(p, job.paths) for p in changed)]
     return chosen
@@ -297,12 +326,19 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--base", default="origin/main", help="base for --changed (default: origin/main)")
     parser.add_argument("--strict", action="store_true", help="a missing tool fails instead of skipping")
     parser.add_argument("--runtime", action="store_true", help="also run the podman jobs")
+    parser.add_argument(
+        "--pre-push",
+        action="store_true",
+        help="only the checks run before pushing a pull request branch",
+    )
     args = parser.parse_args(argv)
 
     if args.list:
         print("job          workflow                         command")
         for job in JOBS:
             suffix = " [runtime]" if job.runtime else ""
+            if job.pre_push:
+                suffix += " [pre-push]"
             print(describe(job) + suffix)
         return 0
 
@@ -315,6 +351,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if not args.jobs and not any(job.name == "python" for job in jobs):
         print("note: the python job did not run; set EP_EMULATOR_SRC to a ceiling checkout to run it")
+    if not args.jobs and not args.pre_push and any(job.pre_push for job in JOBS):
+        print("note: pre-push jobs did not run; run `ci_local.py --pre-push` before pushing a pull request")
 
     results: list[tuple[str, str, float]] = []
     for job in jobs:
