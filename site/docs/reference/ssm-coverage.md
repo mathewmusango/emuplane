@@ -23,7 +23,7 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 *Part of the [coverage map](../coverage/index.md).*
 
 - Operations upstream advertises: **24**
-- Console actions (`/api/exec`, the create page): **4**
+- Console actions (`/api/exec`, the create page): **7**
 - Operations with an emuplane test: **24**
 - Operations blocked on a dependant: **0**
 - Operations shown in the console: **0**
@@ -33,7 +33,7 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 - Operations with no emuplane test: **0**
 - **Coverage journey**: GUI 🔴 Not started (0/24) · CLI 🟢 Complete (24/24)
 
-- Group: **Extended** · operations: **24** · Console actions: **4**
+- Group: **Extended** · operations: **24** · Console actions: **7**
 
 
 
