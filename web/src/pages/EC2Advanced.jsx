@@ -92,6 +92,14 @@ export function EC2NetworkInterfaces() {
 
   const interfaceRow = selected[0]
   const instanceOptions = instances.map((instance) => ({ label: `${instance.name || instance.id} · ${instance.state}`, value: instance.id }))
+  const attachedCounts = useMemo(() => {
+    const counts = {}
+    for (const row of rows) {
+      const instanceId = row.attachment?.instanceId
+      if (instanceId) counts[instanceId] = (counts[instanceId] || 0) + 1
+    }
+    return counts
+  }, [rows])
 
   return (
     <Ec2Page
@@ -142,15 +150,27 @@ export function EC2NetworkInterfaces() {
           {
             id: 'actions',
             header: '',
-            cell: (item) => (
-              <Button
-                variant="inline-link"
-                disabled={busy || !item.attachment?.id}
-                onClick={() => act('detach-network-interface', { AttachmentId: item.attachment.id }, 'detach the network interface')}
-              >
-                Detach
-              </Button>
-            ),
+            cell: (item) => {
+              const primary = item.attachment?.deviceIndex === '0'
+              const only = item.attachment?.instanceId
+                ? (attachedCounts[item.attachment.instanceId] || 0) <= 1
+                : false
+              const blocked = primary || only
+              return (
+                <SpaceBetween direction="horizontal" size="xs">
+                  <Button
+                    variant="inline-link"
+                    disabled={busy || !item.attachment?.id || blocked}
+                    onClick={() => act('detach-network-interface', { AttachmentId: item.attachment.id }, 'detach the network interface')}
+                  >
+                    Detach
+                  </Button>
+                  {blocked && item.attachment?.id && (
+                    <Box color="text-body-secondary">{primary ? 'Primary interface' : 'Only interface'}</Box>
+                  )}
+                </SpaceBetween>
+              )
+            },
           },
         ]}
         header={<Header counter={`(${rows.length})`}>Network interfaces</Header>}
@@ -167,7 +187,7 @@ export function EC2NetworkInterfaces() {
             { name: 'Description', label: 'Description' },
             { name: 'SecurityGroupIds', label: 'Security groups', placeholder: 'sg-…, sg-…' },
             { name: 'PrivateIpAddress', label: 'Private IPv4 address' },
-            { name: 'Tags', label: 'Tags' },
+            { name: 'Tags', label: 'Tags', type: 'tags' },
           ]}
           onDismiss={() => setModal('')}
           onSubmit={async (values) => {
@@ -287,7 +307,7 @@ export function EC2TransitGateways() {
             { name: 'DefaultRouteTableAssociation', label: 'Default route table association', type: 'select', options: optionsOf(['enable', 'disable']), default: 'enable' },
             { name: 'DefaultRouteTablePropagation', label: 'Default route table propagation', type: 'select', options: optionsOf(['enable', 'disable']), default: 'enable' },
             { name: 'DnsSupport', label: 'DNS support', type: 'select', options: optionsOf(['enable', 'disable']), default: 'enable' },
-            { name: 'Tags', label: 'Tags' },
+            { name: 'Tags', label: 'Tags', type: 'tags' },
           ]}
           onDismiss={() => setModal('')}
           onSubmit={async (values) => {
@@ -1240,7 +1260,7 @@ export function EC2VerifiedAccess() {
           fields={[
             { name: 'Description', label: 'Description' },
             { name: 'FIPSEnabled', label: 'FIPS enabled', type: 'checkbox' },
-            { name: 'Tags', label: 'Tags' },
+            { name: 'Tags', label: 'Tags', type: 'tags' },
           ]}
           onDismiss={() => setModal('')}
           onSubmit={async (values) => {
@@ -1349,7 +1369,7 @@ export function EC2VerifiedAccess() {
             { name: 'Scope', label: 'Scope', default: 'openid' },
             { name: 'TenantId', label: 'Device tenant ID' },
             { name: 'PublicSigningKeyUrl', label: 'Public signing key URL' },
-            { name: 'Tags', label: 'Tags' },
+            { name: 'Tags', label: 'Tags', type: 'tags' },
           ]}
           onDismiss={() => setModal('')}
           onSubmit={async (values) => {
@@ -1367,7 +1387,7 @@ export function EC2VerifiedAccess() {
             { name: 'VerifiedAccessInstanceId', label: 'Verified Access instance', type: 'select', required: true, options: instanceOptions },
             { name: 'Description', label: 'Description' },
             { name: 'PolicyDocument', label: 'Policy document', type: 'policy' },
-            { name: 'Tags', label: 'Tags' },
+            { name: 'Tags', label: 'Tags', type: 'tags' },
           ]}
           onDismiss={() => setModal('')}
           onSubmit={async (values) => {
@@ -1393,7 +1413,7 @@ export function EC2VerifiedAccess() {
             { name: 'NetworkInterfacePort', label: 'Port' },
             { name: 'SecurityGroupIds', label: 'Security group IDs', required: true, placeholder: 'sg-…' },
             { name: 'Description', label: 'Description' },
-            { name: 'Tags', label: 'Tags' },
+            { name: 'Tags', label: 'Tags', type: 'tags' },
           ]}
           onDismiss={() => setModal('')}
           onSubmit={async (values) => {

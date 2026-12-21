@@ -11,11 +11,14 @@ import Flashbar from '@cloudscape-design/components/flashbar'
 import FormField from '@cloudscape-design/components/form-field'
 import Header from '@cloudscape-design/components/header'
 import Input from '../components/SuggestionInput'
+import TextInput from '@cloudscape-design/components/input'
 import Modal from '@cloudscape-design/components/modal'
+import Multiselect from '@cloudscape-design/components/multiselect'
 import Select from '@cloudscape-design/components/select'
 import SpaceBetween from '@cloudscape-design/components/space-between'
 import Table from '@cloudscape-design/components/table'
 import Textarea from '@cloudscape-design/components/textarea'
+import TokenGroup from '@cloudscape-design/components/token-group'
 import { api } from '../api'
 import { PolicyEditor } from '../components/PolicyEditor'
 import { Shell } from '../components/Shell'
@@ -67,6 +70,39 @@ export function cidr4Error(value) {
 export function ipv4Error(value) {
   if (!String(value || '').trim()) return ''
   return ipv4(value) ? '' : 'Enter an IPv4 address, such as 203.0.113.9.'
+}
+
+export const USER_DATA_EXAMPLE = '#cloud-config\npackage_update: true\npackages:\n  - nginx\n'
+
+export function userDataError(value) {
+  const text = String(value || '')
+  if (!text) return ''
+  if (new TextEncoder().encode(text).length > 16384) return 'User data must be 16 KB or smaller.'
+  for (const char of text) {
+    const code = char.charCodeAt(0)
+    if ((code < 32 && ![9, 10, 13].includes(code)) || code === 127) {
+      return 'User data contains control characters.'
+    }
+  }
+  return ''
+}
+
+export async function listIamInstanceProfiles(account, region) {
+  const answer = await api.exec(
+    { account, region, service: 'iam', operation: 'list-instance-profiles', params: {} },
+    { keepErrors: true },
+  )
+  if (!answer?.ok) return []
+  const doc = new DOMParser().parseFromString(String(answer.body || ''), 'application/xml')
+  if (doc.getElementsByTagName('parsererror').length) return []
+  const box = doc.getElementsByTagName('InstanceProfiles')[0]
+  if (!box) return []
+  return Array.from(box.children)
+    .map((member) => ({
+      name: member.getElementsByTagName('InstanceProfileName')[0]?.textContent || '',
+      arn: member.getElementsByTagName('Arn')[0]?.textContent || '',
+    }))
+    .filter((profile) => profile.arn)
 }
 
 export function stamp(value) {
@@ -145,10 +181,14 @@ export function ConfirmModal({
   header,
   children,
   confirmLabel = 'Confirm',
+  confirmText = '',
   busy = false,
   onConfirm,
   onDismiss,
 }) {
+  const [typed, setTyped] = useState('')
+  const accepted = (confirmText ? [confirmText] : ['delete', 'confirm']).map((word) => word.toLowerCase())
+  const confirmed = accepted.includes(typed.trim().toLowerCase())
   return (
     <Modal
       visible
@@ -160,14 +200,28 @@ export function ConfirmModal({
             <Button variant="link" onClick={onDismiss}>
               Cancel
             </Button>
-            <Button variant="primary" loading={busy} onClick={onConfirm}>
+            <Button variant="primary" loading={busy} disabled={!confirmed} onClick={onConfirm}>
               {confirmLabel}
             </Button>
           </SpaceBetween>
         </Box>
       }
     >
-      <Box>{children}</Box>
+      <SpaceBetween size="m">
+        <Box>{children}</Box>
+        <FormField
+          label="Confirmation"
+          description={`Type ${accepted.join(' or ')} to confirm this action.`}
+          constraintText="Required"
+        >
+          <TextInput
+            value={typed}
+            onChange={({ detail }) => setTyped(detail.value)}
+            placeholder={accepted[0]}
+            ariaLabel="Confirmation"
+          />
+        </FormField>
+      </SpaceBetween>
     </Modal>
   )
 }
@@ -176,7 +230,72 @@ function defaultValue(field) {
   if (field.default !== undefined) return field.default
   if (field.type === 'checkbox') return false
   if (field.type === 'select') return field.options?.[0]?.value ?? ''
+  if (field.type === 'multiselect') return []
   return ''
+}
+
+const listOf = (value) =>
+  Array.isArray(value)
+    ? value
+    : String(value || '')
+        .split(',')
+        .map((entry) => entry.trim())
+        .filter(Boolean)
+
+export function TagsEditor({ value, onChange, label = 'Tags' }) {
+  const [draft, setDraft] = useState({ key: '', value: '' })
+  const tags = useMemo(
+    () =>
+      String(value || '')
+        .split(/[,\n]/)
+        .map((part) => part.trim())
+        .filter(Boolean)
+        .map((part) => {
+          const [key, ...rest] = part.split('=')
+          return { key: key.trim(), value: rest.join('=').trim() }
+        })
+        .filter((tag) => tag.key),
+    [value],
+  )
+  const write = (next) => onChange(next.map((tag) => (tag.value ? `${tag.key}=${tag.value}` : tag.key)).join(', '))
+  const add = () => {
+    const key = draft.key.trim()
+    if (!key) return
+    write([...tags.filter((tag) => tag.key !== key), { key, value: draft.value.trim() }])
+    setDraft({ key: '', value: '' })
+  }
+  return (
+    <SpaceBetween size="xs">
+      {tags.length > 0 ? (
+        <TokenGroup
+          items={tags.map((tag) => ({
+            label: tag.value ? `${tag.key}=${tag.value}` : tag.key,
+            dismissLabel: `Remove tag ${tag.key}`,
+          }))}
+          onDismiss={({ detail }) => write(tags.filter((_, index) => index !== detail.itemIndex))}
+        />
+      ) : (
+        <Box color="text-body-secondary">No tags. Add a key and value below.</Box>
+      )}
+      <SpaceBetween direction="horizontal" size="xs" alignItems="end">
+        <TextInput
+          value={draft.key}
+          onChange={({ detail }) => setDraft((current) => ({ ...current, key: detail.value }))}
+          placeholder="Key"
+          ariaLabel={`${label} key`}
+        />
+        <TextInput
+          value={draft.value}
+          onChange={({ detail }) => setDraft((current) => ({ ...current, value: detail.value }))}
+          placeholder="Value"
+          ariaLabel={`${label} value`}
+        />
+        <Button onClick={add} disabled={!draft.key.trim()}>
+          Add tag
+        </Button>
+      </SpaceBetween>
+    </SpaceBetween>
+  )
 }
 
 export function CreateModal({ header, fields = [], initial = {}, submitLabel = 'Create', busy = false, onDismiss, onSubmit }) {
@@ -191,9 +310,18 @@ export function CreateModal({ header, fields = [], initial = {}, submitLabel = '
   )
   const [values, setValues] = useState(start)
   const setValue = (name, value) => setValues((current) => ({ ...current, [name]: value }))
-  const missing = fields.filter((field) => field.required && !String(values[field.name] ?? '').trim())
+  const visibleFields = fields.filter((field) => !field.when || field.when(values))
+  const missing = visibleFields.filter((field) => {
+    const raw = values[field.name]
+    const empty = Array.isArray(raw) ? raw.length === 0 : !String(raw ?? '').trim()
+    return field.required && empty
+  })
   const problemOf = (field) => (field.validate ? field.validate(String(values[field.name] ?? '')) : '')
-  const invalid = fields.filter((field) => problemOf(field))
+  const invalid = visibleFields.filter((field) => problemOf(field))
+  const submit = () => {
+    const visible = new Set(visibleFields.map((field) => field.name))
+    onSubmit(Object.fromEntries(Object.entries(values).filter(([name]) => visible.has(name))))
+  }
 
   return (
     <Modal
@@ -210,7 +338,7 @@ export function CreateModal({ header, fields = [], initial = {}, submitLabel = '
               variant="primary"
               loading={busy}
               disabled={missing.length > 0 || invalid.length > 0}
-              onClick={() => onSubmit(values)}
+              onClick={submit}
             >
               {submitLabel}
             </Button>
@@ -219,7 +347,7 @@ export function CreateModal({ header, fields = [], initial = {}, submitLabel = '
       }
     >
       <SpaceBetween size="m">
-        {fields.map((field) => (
+        {visibleFields.map((field) => (
           <FormField
             key={field.name}
             label={field.label || field.name}
@@ -227,7 +355,24 @@ export function CreateModal({ header, fields = [], initial = {}, submitLabel = '
             constraintText={field.required ? 'Required' : field.constraintText}
             errorText={problemOf(field) || undefined}
           >
-            {field.type === 'policy' ? (
+            {field.type === 'tags' ? (
+              <TagsEditor
+                value={String(values[field.name] ?? '')}
+                onChange={(next) => setValue(field.name, next)}
+                label={field.label || field.name}
+              />
+            ) : field.type === 'multiselect' ? (
+              <Multiselect
+                selectedOptions={listOf(values[field.name])
+                  .map((entry) => optionFor(field.options || [], entry))
+                  .filter(Boolean)}
+                options={field.options || []}
+                placeholder={field.placeholder || 'Choose options'}
+                onChange={({ detail }) =>
+                  setValue(field.name, detail.selectedOptions.map((option) => option.value))
+                }
+              />
+            ) : field.type === 'policy' ? (
               <PolicyEditor
                 value={String(values[field.name] ?? '')}
                 onChange={(next) => setValue(field.name, next)}
@@ -256,7 +401,6 @@ export function CreateModal({ header, fields = [], initial = {}, submitLabel = '
                 options={field.options || []}
                 placeholder={field.placeholder || 'Choose an option'}
                 onChange={({ detail }) => setValue(field.name, detail.selectedOption?.value ?? '')}
-                ariaLabel={field.label || field.name}
               />
             ) : (
               <Input

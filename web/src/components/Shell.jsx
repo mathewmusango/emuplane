@@ -578,7 +578,6 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
             { type: 'link', text: 'Key pairs', href: '/ec2/key-pairs' },
           ],
         },
-        { type: 'link', text: 'Tags', href: '/ec2/tags' },
         { type: 'link', text: 'Settings', href: '/ec2/settings' },
         { type: 'divider' },
         { type: 'link', text: 'All services', href: '/services' },
@@ -908,7 +907,11 @@ export function ShellHost({ children }) {
         : { activeHref: next.activeHref, breadcrumbs: next.breadcrumbs },
     )
   }, [])
-  if (location.pathname === '/login' || location.pathname === '/signin') {
+  if (
+    location.pathname === '/login' ||
+    location.pathname === '/signin' ||
+    (location.pathname.startsWith('/ec2/instances/') && location.pathname.endsWith('/connect'))
+  ) {
     return <>{children}</>
   }
   return (

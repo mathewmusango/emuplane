@@ -100,6 +100,7 @@ const VPCDashboard = lazy(() => import('./pages/VPC').then((m) => ({ default: m.
 const VPCSettings = lazy(() => import('./pages/VPC').then((m) => ({ default: m.VPCSettings })))
 const EC2Instances = lazy(() => import('./pages/EC2').then((m) => ({ default: m.EC2Instances })))
 const EC2InstanceDetail = lazy(() => import('./pages/EC2').then((m) => ({ default: m.EC2InstanceDetail })))
+const EC2Connect = lazy(() => import('./pages/EC2Connect').then((m) => ({ default: m.EC2Connect })))
 const EC2LaunchInstance = lazy(() => import('./pages/EC2').then((m) => ({ default: m.EC2LaunchInstance })))
 const EC2InstanceTypes = lazy(() => import('./pages/EC2').then((m) => ({ default: m.EC2InstanceTypes })))
 const EC2SpotRequests = lazy(() => import('./pages/EC2').then((m) => ({ default: m.EC2SpotRequests })))
@@ -113,7 +114,7 @@ const EC2SecurityGroupDetail = lazy(() => import('./pages/EC2').then((m) => ({ d
 const EC2ElasticIPs = lazy(() => import('./pages/EC2').then((m) => ({ default: m.EC2ElasticIPs })))
 const EC2PlacementGroups = lazy(() => import('./pages/EC2').then((m) => ({ default: m.EC2PlacementGroups })))
 const EC2KeyPairs = lazy(() => import('./pages/EC2').then((m) => ({ default: m.EC2KeyPairs })))
-const EC2Tags = lazy(() => import('./pages/EC2').then((m) => ({ default: m.EC2Tags })))
+
 const EC2Settings = lazy(() => import('./pages/EC2').then((m) => ({ default: m.EC2Settings })))
 const EC2Vpcs = lazy(() => import('./pages/EC2Network').then((m) => ({ default: m.EC2Vpcs })))
 const EC2VpcDetail = lazy(() => import('./pages/EC2Network').then((m) => ({ default: m.EC2VpcDetail })))
@@ -245,6 +246,7 @@ export default function App() {
         <Route path="/ec2/home" element={<EC2Dashboard />} />
         <Route path="/ec2/instances" element={<EC2Instances />} />
         <Route path="/ec2/instances/:id" element={<EC2InstanceDetail />} />
+        <Route path="/ec2/instances/:id/connect" element={<EC2Connect />} />
         <Route path="/ec2/launch-instance" element={<EC2LaunchInstance />} />
         <Route path="/ec2/instance-types" element={<EC2InstanceTypes />} />
         <Route path="/ec2/spot-requests" element={<EC2SpotRequests />} />
@@ -255,7 +257,7 @@ export default function App() {
         <Route path="/ec2/amis" element={<EC2AMIs />} />
         <Route path="/ec2/placement-groups" element={<EC2PlacementGroups />} />
         <Route path="/ec2/key-pairs" element={<EC2KeyPairs />} />
-        <Route path="/ec2/tags" element={<EC2Tags />} />
+
         <Route path="/ec2/settings" element={<EC2Settings />} />
         <Route path="/ec2/network-interfaces" element={<EC2NetworkInterfaces />} />
         {/* VPC: the dashboard, VPCs, subnets, routing, gateways, security, endpoints, VPN, Transit Gateways and Verified Access. */}

@@ -135,7 +135,21 @@ The terminal runs a PTY in the console pod as the container user with a minimal 
   Docker box) behind the instance. The console's Launch instance form sends the AMI,
   instance type, key pair, subnet, security groups, IAM instance profile, user data
   and tags the emulator accepts; termination protection, EBS optimisation and other
-  launch-only fields stay on the wire.
+  launch-only fields stay on the wire. The emulator's `RunInstances` does not create
+  a network interface, so the console creates and attaches a primary network interface
+  for an instance it launches; a client launching directly gets no interface of its own.
+- **Network interfaces cannot be detached from the only attachment.** The emulator's
+  `DetachNetworkInterface` accepts any attachment, including an instance's primary or
+  only interface; the Network interfaces page refuses that action and labels the
+  interface Primary or Only interface. A client calling the API directly can still
+  detach it.
+- **Connect opens a standalone page, not an SSH session.** The console's Connect button
+  opens a new tab with the instance's connection details and an SSH command, outside
+  the console shell. MiniStack instances keep launch metadata only and run no SSH
+  daemon or serial console, so the page shows the details rather than a live terminal.
+- **Destructive confirmations require typed wording.** Delete, terminate, deregister and
+  detach confirmations in the EC2/VPC pages require typing `delete` or `confirm` in the
+  confirmation box before the action button enables.
 - **A new VPC provisions its defaults.** `CreateVpc` creates the default route table,
   network ACL and security group, which the VPC page shows and the route-table and
   network-ACL pages act on. `CreateVpc` does not create a subnet; add one from the
@@ -182,8 +196,9 @@ The terminal runs a PTY in the console pod as the container user with a minimal 
   providers and groups enforce their attachments server-side).
 - **Spot requests and capacity reservations are read-only.** The emulator implements
   `DescribeSpotInstanceRequests` and `DescribeCapacityReservations` without their
-  create or cancel counterparts, so the pages list what exists. Fleets can be created
-  and listed; there is no cancel or delete fleet action.
+  create or cancel counterparts, so the pages list what exists and say so in an alert
+  at the top. Fleets can be created and listed; an instant fleet launches its instances
+  immediately, and there is no cancel or delete fleet action.
 - **Verified Access and Transit Gateways are control plane only.** Verified Access
   stores instances, trust providers, groups, endpoints, policies and logging
   configuration, but evaluates no access and parses no Cedar policy; Transit Gateway
