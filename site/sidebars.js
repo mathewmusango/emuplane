@@ -47,6 +47,7 @@ module.exports = {
         'concepts/architecture',
         'concepts/tenancy',
         'concepts/extensions',
+        'concepts/service-map',
       ],
     },
     {
