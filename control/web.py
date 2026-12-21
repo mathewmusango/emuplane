@@ -571,6 +571,10 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
             account["account_id"],
             principal.get("role", "root"),
         )
+        try:
+            ensure_default_vpc_route(account["account_id"])
+        except Exception:  # noqa: BLE001 - a new account must not fail because the emulator is away
+            pass
         session = new_session(
             principal["username"],
             account["account_id"],

@@ -7,34 +7,25 @@
   "console_service": "ec2",
   "intro": [
     "Every EC2 operation the emulator advertises, and what Emuplane does with it.",
-    "The console page is read-only today; the instance lifecycle actions (describe,",
-    "launch, start, stop and terminate) are catalogue entries reachable through",
-    "`/api/exec`, while the rest of the surface (VPCs, security groups, key pairs,",
-    "addresses, route tables and Verified Access) is reachable over the wire and is",
-    "exercised by the API tests."
+    "The service speaks the Query protocol and returns XML, signed with the `ec2` credential",
+    "scope, and the console has its own EC2 pages: the dashboard, instances and one",
+    "instance's details, status and alarms, monitoring, security, networking, storage and",
+    "tags, the Launch instance form, instance types, launch templates, spot requests,",
+    "capacity reservations and fleets, AMIs with launch permissions, security groups and",
+    "their rules, key pairs, placement groups, Elastic IPs, the tag editor and settings,",
+    "and the network pages (VPCs, subnets, route tables, internet and egress-only internet",
+    "gateways, NAT gateways, network ACLs, network interfaces, peering connections, DHCP",
+    "option sets, endpoints, prefix lists, VPN and customer gateways, flow logs, Transit",
+    "Gateways and Verified Access). Every GUI-capable operation is a console action and is",
+    "exercised from the console path and over the signed wire.",
+    "",
+    "Instances are metadata-only by default: a launch records the instance, and only",
+    "RegisterImage with a container image location starts a real container. VPC creation",
+    "provisions the default route table, network ACL and security group; Verified Access and",
+    "Transit Gateways are control plane only (no access evaluation or data plane), and",
+    "DescribeInstanceMaintenanceOptions and DescribeInstanceAutoRecoveryAttribute are",
+    "advertised but unrouted."
   ],
-  "action_operations": {
-    "describe-instances": [
-      "DescribeInstances"
-    ],
-    "run-instances": [
-      "RunInstances"
-    ],
-    "start-instances": [
-      "StartInstances"
-    ],
-    "stop-instances": [
-      "StopInstances"
-    ],
-    "terminate-instances": [
-      "TerminateInstances"
-    ]
-  },
-  "not_console": {
-    "DescribeInstanceTopology": "not a console action",
-    "DescribeVpcClassicLink": "not a console action",
-    "DescribeVpcClassicLinkDnsSupport": "not a console action"
-  },
   "covered": {
     "RunInstances": "tests/control/test_ec2_operations.py",
     "DescribeInstances": "tests/control/test_ec2_operations.py",
@@ -216,181 +207,718 @@
     "SearchTransitGatewayRoutes": "tests/control/test_ec2_operations.py"
   },
   "blocked": {
-    "DescribeInstanceMaintenanceOptions": "advertised by v1.5.40, absent from its dispatcher (400 InvalidAction)",
-    "DescribeInstanceAutoRecoveryAttribute": "advertised by v1.5.40, absent from its dispatcher (400 InvalidAction)"
+    "DescribeInstanceMaintenanceOptions": "advertised by v1.6.0, absent from its dispatcher (400 InvalidAction)",
+    "DescribeInstanceAutoRecoveryAttribute": "advertised by v1.6.0, absent from its dispatcher (400 InvalidAction)"
   },
-  "pending_gui": {
-    "DescribeInstanceAttribute": "not covered yet",
-    "DescribeInstanceTypes": "not covered yet",
-    "DescribeVpcAttribute": "not covered yet",
-    "RebootInstances": "not covered yet",
-    "AssociateIamInstanceProfile": "not covered yet",
-    "DescribeIamInstanceProfileAssociations": "not covered yet",
-    "DisassociateIamInstanceProfile": "not covered yet",
-    "ReplaceIamInstanceProfileAssociation": "not covered yet",
-    "DescribeImages": "not covered yet",
-    "RegisterImage": "not covered yet",
-    "DeregisterImage": "not covered yet",
-    "ModifyImageAttribute": "not covered yet",
-    "DescribeImageAttribute": "not covered yet",
-    "ResetImageAttribute": "not covered yet",
-    "CreateSecurityGroup": "not covered yet",
-    "DeleteSecurityGroup": "not covered yet",
-    "DescribeSecurityGroups": "not covered yet",
-    "AuthorizeSecurityGroupIngress": "not covered yet",
-    "RevokeSecurityGroupIngress": "not covered yet",
-    "AuthorizeSecurityGroupEgress": "not covered yet",
-    "RevokeSecurityGroupEgress": "not covered yet",
-    "DescribeSecurityGroupRules": "not covered yet",
-    "CreateKeyPair": "not covered yet",
-    "DeleteKeyPair": "not covered yet",
-    "DescribeKeyPairs": "not covered yet",
-    "ImportKeyPair": "not covered yet",
-    "CreatePlacementGroup": "not covered yet",
-    "DeletePlacementGroup": "not covered yet",
-    "DescribePlacementGroups": "not covered yet",
-    "CreateVpc": "not covered yet",
-    "DeleteVpc": "not covered yet",
-    "DescribeVpcs": "not covered yet",
-    "ModifyVpcAttribute": "not covered yet",
-    "CreateSubnet": "not covered yet",
-    "DeleteSubnet": "not covered yet",
-    "DescribeSubnets": "not covered yet",
-    "ModifySubnetAttribute": "not covered yet",
-    "CreateInternetGateway": "not covered yet",
-    "DeleteInternetGateway": "not covered yet",
-    "DescribeInternetGateways": "not covered yet",
-    "AttachInternetGateway": "not covered yet",
-    "DetachInternetGateway": "not covered yet",
-    "CreateRouteTable": "not covered yet",
-    "DeleteRouteTable": "not covered yet",
-    "DescribeRouteTables": "not covered yet",
-    "AssociateRouteTable": "not covered yet",
-    "DisassociateRouteTable": "not covered yet",
-    "ReplaceRouteTableAssociation": "not covered yet",
-    "CreateRoute": "not covered yet",
-    "ReplaceRoute": "not covered yet",
-    "DeleteRoute": "not covered yet",
-    "CreateNetworkInterface": "not covered yet",
-    "DeleteNetworkInterface": "not covered yet",
-    "DescribeNetworkInterfaces": "not covered yet",
-    "AttachNetworkInterface": "not covered yet",
-    "DetachNetworkInterface": "not covered yet",
-    "CreateVpcEndpoint": "not covered yet",
-    "DeleteVpcEndpoints": "not covered yet",
-    "DescribeVpcEndpoints": "not covered yet",
-    "ModifyVpcEndpoint": "not covered yet",
-    "DescribePrefixLists": "not covered yet",
-    "DescribeAvailabilityZones": "not covered yet",
-    "AllocateAddress": "not covered yet",
-    "ReleaseAddress": "not covered yet",
-    "AssociateAddress": "not covered yet",
-    "DisassociateAddress": "not covered yet",
-    "DescribeAddresses": "not covered yet",
-    "DescribeAddressesAttribute": "not covered yet",
-    "CreateTags": "not covered yet",
-    "DeleteTags": "not covered yet",
-    "DescribeTags": "not covered yet",
-    "CreateNatGateway": "not covered yet",
-    "DescribeNatGateways": "not covered yet",
-    "DeleteNatGateway": "not covered yet",
-    "CreateNetworkAcl": "not covered yet",
-    "DescribeNetworkAcls": "not covered yet",
-    "DeleteNetworkAcl": "not covered yet",
-    "CreateNetworkAclEntry": "not covered yet",
-    "DeleteNetworkAclEntry": "not covered yet",
-    "ReplaceNetworkAclEntry": "not covered yet",
-    "ReplaceNetworkAclAssociation": "not covered yet",
-    "CreateFlowLogs": "not covered yet",
-    "DescribeFlowLogs": "not covered yet",
-    "DeleteFlowLogs": "not covered yet",
-    "CreateVpcPeeringConnection": "not covered yet",
-    "AcceptVpcPeeringConnection": "not covered yet",
-    "DescribeVpcPeeringConnections": "not covered yet",
-    "DeleteVpcPeeringConnection": "not covered yet",
-    "CreateDhcpOptions": "not covered yet",
-    "AssociateDhcpOptions": "not covered yet",
-    "DescribeDhcpOptions": "not covered yet",
-    "DeleteDhcpOptions": "not covered yet",
-    "CreateEgressOnlyInternetGateway": "not covered yet",
-    "DescribeEgressOnlyInternetGateways": "not covered yet",
-    "DeleteEgressOnlyInternetGateway": "not covered yet",
-    "CreateManagedPrefixList": "not covered yet",
-    "DescribeManagedPrefixLists": "not covered yet",
-    "GetManagedPrefixListEntries": "not covered yet",
-    "ModifyManagedPrefixList": "not covered yet",
-    "DeleteManagedPrefixList": "not covered yet",
-    "CreateVpnGateway": "not covered yet",
-    "DescribeVpnGateways": "not covered yet",
-    "AttachVpnGateway": "not covered yet",
-    "DetachVpnGateway": "not covered yet",
-    "DeleteVpnGateway": "not covered yet",
-    "EnableVgwRoutePropagation": "not covered yet",
-    "DisableVgwRoutePropagation": "not covered yet",
-    "CreateCustomerGateway": "not covered yet",
-    "DescribeCustomerGateways": "not covered yet",
-    "DeleteCustomerGateway": "not covered yet",
-    "DescribeInstanceCreditSpecifications": "not covered yet",
-    "DescribeInstanceMaintenanceOptions": "not covered yet",
-    "DescribeInstanceAutoRecoveryAttribute": "not covered yet",
-    "ModifyInstanceMaintenanceOptions": "not covered yet",
-    "DescribeSpotInstanceRequests": "not covered yet",
-    "DescribeCapacityReservations": "not covered yet",
-    "DescribeInstanceStatus": "not covered yet",
-    "CreateLaunchTemplate": "not covered yet",
-    "CreateLaunchTemplateVersion": "not covered yet",
-    "DescribeLaunchTemplates": "not covered yet",
-    "DescribeLaunchTemplateVersions": "not covered yet",
-    "ModifyLaunchTemplate": "not covered yet",
-    "DeleteLaunchTemplate": "not covered yet",
-    "CreateFleet": "not covered yet",
-    "DescribeFleets": "not covered yet",
-    "CreateVerifiedAccessInstance": "not covered yet",
-    "DescribeVerifiedAccessInstances": "not covered yet",
-    "ModifyVerifiedAccessInstance": "not covered yet",
-    "DeleteVerifiedAccessInstance": "not covered yet",
-    "CreateVerifiedAccessTrustProvider": "not covered yet",
-    "DescribeVerifiedAccessTrustProviders": "not covered yet",
-    "ModifyVerifiedAccessTrustProvider": "not covered yet",
-    "DeleteVerifiedAccessTrustProvider": "not covered yet",
-    "AttachVerifiedAccessTrustProvider": "not covered yet",
-    "DetachVerifiedAccessTrustProvider": "not covered yet",
-    "ModifyVerifiedAccessInstanceLoggingConfiguration": "not covered yet",
-    "DescribeVerifiedAccessInstanceLoggingConfigurations": "not covered yet",
-    "CreateVerifiedAccessGroup": "not covered yet",
-    "DescribeVerifiedAccessGroups": "not covered yet",
-    "ModifyVerifiedAccessGroup": "not covered yet",
-    "DeleteVerifiedAccessGroup": "not covered yet",
-    "GetVerifiedAccessGroupPolicy": "not covered yet",
-    "ModifyVerifiedAccessGroupPolicy": "not covered yet",
-    "CreateVerifiedAccessEndpoint": "not covered yet",
-    "DescribeVerifiedAccessEndpoints": "not covered yet",
-    "ModifyVerifiedAccessEndpoint": "not covered yet",
-    "DeleteVerifiedAccessEndpoint": "not covered yet",
-    "GetVerifiedAccessEndpointPolicy": "not covered yet",
-    "ModifyVerifiedAccessEndpointPolicy": "not covered yet",
-    "AssociateTransitGatewayRouteTable": "not covered yet",
-    "AssociateVpcCidrBlock": "not covered yet",
-    "CreateTransitGateway": "not covered yet",
-    "CreateTransitGatewayRoute": "not covered yet",
-    "CreateTransitGatewayRouteTable": "not covered yet",
-    "CreateTransitGatewayVpcAttachment": "not covered yet",
-    "DeleteTransitGateway": "not covered yet",
-    "DeleteTransitGatewayRoute": "not covered yet",
-    "DeleteTransitGatewayRouteTable": "not covered yet",
-    "DeleteTransitGatewayVpcAttachment": "not covered yet",
-    "DescribeTransitGatewayAttachments": "not covered yet",
-    "DescribeTransitGatewayRouteTables": "not covered yet",
-    "DescribeTransitGatewayVpcAttachments": "not covered yet",
-    "DescribeTransitGateways": "not covered yet",
-    "DisableTransitGatewayRouteTablePropagation": "not covered yet",
-    "DisassociateTransitGatewayRouteTable": "not covered yet",
-    "DisassociateVpcCidrBlock": "not covered yet",
-    "EnableTransitGatewayRouteTablePropagation": "not covered yet",
-    "GetTransitGatewayRouteTableAssociations": "not covered yet",
-    "GetTransitGatewayRouteTablePropagations": "not covered yet",
-    "ModifyTransitGateway": "not covered yet",
-    "ModifyTransitGatewayVpcAttachment": "not covered yet",
-    "SearchTransitGatewayRoutes": "not covered yet"
+  "not_console": {
+    "DescribeInstanceTopology": "not a console action",
+    "DescribeVpcClassicLink": "not a console action",
+    "DescribeVpcClassicLinkDnsSupport": "not a console action",
+    "DescribeInstanceMaintenanceOptions": "not a console action (blocked: advertised by v1.6.0, absent from its dispatcher)",
+    "DescribeInstanceAutoRecoveryAttribute": "not a console action (blocked: advertised by v1.6.0, absent from its dispatcher)"
+  },
+  "action_operations": {
+    "describe-instances": [
+      "DescribeInstances"
+    ],
+    "run-instances": [
+      "RunInstances"
+    ],
+    "start-instances": [
+      "StartInstances"
+    ],
+    "stop-instances": [
+      "StopInstances"
+    ],
+    "terminate-instances": [
+      "TerminateInstances"
+    ],
+    "reboot-instances": [
+      "RebootInstances"
+    ],
+    "describe-instance-attribute": [
+      "DescribeInstanceAttribute"
+    ],
+    "describe-instance-types": [
+      "DescribeInstanceTypes"
+    ],
+    "describe-instance-status": [
+      "DescribeInstanceStatus"
+    ],
+    "describe-instance-credit-specifications": [
+      "DescribeInstanceCreditSpecifications"
+    ],
+    "modify-instance-maintenance-options": [
+      "ModifyInstanceMaintenanceOptions"
+    ],
+    "describe-spot-instance-requests": [
+      "DescribeSpotInstanceRequests"
+    ],
+    "describe-capacity-reservations": [
+      "DescribeCapacityReservations"
+    ],
+    "associate-iam-instance-profile": [
+      "AssociateIamInstanceProfile"
+    ],
+    "describe-iam-instance-profile-associations": [
+      "DescribeIamInstanceProfileAssociations"
+    ],
+    "disassociate-iam-instance-profile": [
+      "DisassociateIamInstanceProfile"
+    ],
+    "replace-iam-instance-profile-association": [
+      "ReplaceIamInstanceProfileAssociation"
+    ],
+    "describe-images": [
+      "DescribeImages"
+    ],
+    "register-image": [
+      "RegisterImage"
+    ],
+    "deregister-image": [
+      "DeregisterImage"
+    ],
+    "modify-image-attribute": [
+      "ModifyImageAttribute"
+    ],
+    "describe-image-attribute": [
+      "DescribeImageAttribute"
+    ],
+    "reset-image-attribute": [
+      "ResetImageAttribute"
+    ],
+    "create-security-group": [
+      "CreateSecurityGroup"
+    ],
+    "delete-security-group": [
+      "DeleteSecurityGroup"
+    ],
+    "describe-security-groups": [
+      "DescribeSecurityGroups"
+    ],
+    "authorize-security-group-ingress": [
+      "AuthorizeSecurityGroupIngress"
+    ],
+    "revoke-security-group-ingress": [
+      "RevokeSecurityGroupIngress"
+    ],
+    "authorize-security-group-egress": [
+      "AuthorizeSecurityGroupEgress"
+    ],
+    "revoke-security-group-egress": [
+      "RevokeSecurityGroupEgress"
+    ],
+    "describe-security-group-rules": [
+      "DescribeSecurityGroupRules"
+    ],
+    "create-key-pair": [
+      "CreateKeyPair"
+    ],
+    "delete-key-pair": [
+      "DeleteKeyPair"
+    ],
+    "describe-key-pairs": [
+      "DescribeKeyPairs"
+    ],
+    "import-key-pair": [
+      "ImportKeyPair"
+    ],
+    "create-placement-group": [
+      "CreatePlacementGroup"
+    ],
+    "delete-placement-group": [
+      "DeletePlacementGroup"
+    ],
+    "describe-placement-groups": [
+      "DescribePlacementGroups"
+    ],
+    "create-vpc": [
+      "CreateVpc"
+    ],
+    "delete-vpc": [
+      "DeleteVpc"
+    ],
+    "describe-vpcs": [
+      "DescribeVpcs"
+    ],
+    "modify-vpc-attribute": [
+      "ModifyVpcAttribute"
+    ],
+    "describe-vpc-attribute": [
+      "DescribeVpcAttribute"
+    ],
+    "associate-vpc-cidr-block": [
+      "AssociateVpcCidrBlock"
+    ],
+    "disassociate-vpc-cidr-block": [
+      "DisassociateVpcCidrBlock"
+    ],
+    "create-subnet": [
+      "CreateSubnet"
+    ],
+    "delete-subnet": [
+      "DeleteSubnet"
+    ],
+    "describe-subnets": [
+      "DescribeSubnets"
+    ],
+    "modify-subnet-attribute": [
+      "ModifySubnetAttribute"
+    ],
+    "create-internet-gateway": [
+      "CreateInternetGateway"
+    ],
+    "delete-internet-gateway": [
+      "DeleteInternetGateway"
+    ],
+    "describe-internet-gateways": [
+      "DescribeInternetGateways"
+    ],
+    "attach-internet-gateway": [
+      "AttachInternetGateway"
+    ],
+    "detach-internet-gateway": [
+      "DetachInternetGateway"
+    ],
+    "create-route-table": [
+      "CreateRouteTable"
+    ],
+    "delete-route-table": [
+      "DeleteRouteTable"
+    ],
+    "describe-route-tables": [
+      "DescribeRouteTables"
+    ],
+    "associate-route-table": [
+      "AssociateRouteTable"
+    ],
+    "disassociate-route-table": [
+      "DisassociateRouteTable"
+    ],
+    "replace-route-table-association": [
+      "ReplaceRouteTableAssociation"
+    ],
+    "create-route": [
+      "CreateRoute"
+    ],
+    "replace-route": [
+      "ReplaceRoute"
+    ],
+    "delete-route": [
+      "DeleteRoute"
+    ],
+    "create-network-interface": [
+      "CreateNetworkInterface"
+    ],
+    "delete-network-interface": [
+      "DeleteNetworkInterface"
+    ],
+    "describe-network-interfaces": [
+      "DescribeNetworkInterfaces"
+    ],
+    "attach-network-interface": [
+      "AttachNetworkInterface"
+    ],
+    "detach-network-interface": [
+      "DetachNetworkInterface"
+    ],
+    "create-vpc-endpoint": [
+      "CreateVpcEndpoint"
+    ],
+    "delete-vpc-endpoints": [
+      "DeleteVpcEndpoints"
+    ],
+    "describe-vpc-endpoints": [
+      "DescribeVpcEndpoints"
+    ],
+    "modify-vpc-endpoint": [
+      "ModifyVpcEndpoint"
+    ],
+    "describe-prefix-lists": [
+      "DescribePrefixLists"
+    ],
+    "create-managed-prefix-list": [
+      "CreateManagedPrefixList"
+    ],
+    "describe-managed-prefix-lists": [
+      "DescribeManagedPrefixLists"
+    ],
+    "get-managed-prefix-list-entries": [
+      "GetManagedPrefixListEntries"
+    ],
+    "modify-managed-prefix-list": [
+      "ModifyManagedPrefixList"
+    ],
+    "delete-managed-prefix-list": [
+      "DeleteManagedPrefixList"
+    ],
+    "describe-availability-zones": [
+      "DescribeAvailabilityZones"
+    ],
+    "allocate-address": [
+      "AllocateAddress"
+    ],
+    "release-address": [
+      "ReleaseAddress"
+    ],
+    "associate-address": [
+      "AssociateAddress"
+    ],
+    "disassociate-address": [
+      "DisassociateAddress"
+    ],
+    "describe-addresses": [
+      "DescribeAddresses"
+    ],
+    "describe-addresses-attribute": [
+      "DescribeAddressesAttribute"
+    ],
+    "create-tags": [
+      "CreateTags"
+    ],
+    "delete-tags": [
+      "DeleteTags"
+    ],
+    "describe-tags": [
+      "DescribeTags"
+    ],
+    "create-nat-gateway": [
+      "CreateNatGateway"
+    ],
+    "describe-nat-gateways": [
+      "DescribeNatGateways"
+    ],
+    "delete-nat-gateway": [
+      "DeleteNatGateway"
+    ],
+    "create-network-acl": [
+      "CreateNetworkAcl"
+    ],
+    "describe-network-acls": [
+      "DescribeNetworkAcls"
+    ],
+    "delete-network-acl": [
+      "DeleteNetworkAcl"
+    ],
+    "create-network-acl-entry": [
+      "CreateNetworkAclEntry"
+    ],
+    "delete-network-acl-entry": [
+      "DeleteNetworkAclEntry"
+    ],
+    "replace-network-acl-entry": [
+      "ReplaceNetworkAclEntry"
+    ],
+    "replace-network-acl-association": [
+      "ReplaceNetworkAclAssociation"
+    ],
+    "create-flow-logs": [
+      "CreateFlowLogs"
+    ],
+    "describe-flow-logs": [
+      "DescribeFlowLogs"
+    ],
+    "delete-flow-logs": [
+      "DeleteFlowLogs"
+    ],
+    "create-vpc-peering-connection": [
+      "CreateVpcPeeringConnection"
+    ],
+    "accept-vpc-peering-connection": [
+      "AcceptVpcPeeringConnection"
+    ],
+    "describe-vpc-peering-connections": [
+      "DescribeVpcPeeringConnections"
+    ],
+    "delete-vpc-peering-connection": [
+      "DeleteVpcPeeringConnection"
+    ],
+    "create-dhcp-options": [
+      "CreateDhcpOptions"
+    ],
+    "associate-dhcp-options": [
+      "AssociateDhcpOptions"
+    ],
+    "describe-dhcp-options": [
+      "DescribeDhcpOptions"
+    ],
+    "delete-dhcp-options": [
+      "DeleteDhcpOptions"
+    ],
+    "create-egress-only-internet-gateway": [
+      "CreateEgressOnlyInternetGateway"
+    ],
+    "describe-egress-only-internet-gateways": [
+      "DescribeEgressOnlyInternetGateways"
+    ],
+    "delete-egress-only-internet-gateway": [
+      "DeleteEgressOnlyInternetGateway"
+    ],
+    "create-vpn-gateway": [
+      "CreateVpnGateway"
+    ],
+    "describe-vpn-gateways": [
+      "DescribeVpnGateways"
+    ],
+    "attach-vpn-gateway": [
+      "AttachVpnGateway"
+    ],
+    "detach-vpn-gateway": [
+      "DetachVpnGateway"
+    ],
+    "delete-vpn-gateway": [
+      "DeleteVpnGateway"
+    ],
+    "enable-vgw-route-propagation": [
+      "EnableVgwRoutePropagation"
+    ],
+    "disable-vgw-route-propagation": [
+      "DisableVgwRoutePropagation"
+    ],
+    "create-customer-gateway": [
+      "CreateCustomerGateway"
+    ],
+    "describe-customer-gateways": [
+      "DescribeCustomerGateways"
+    ],
+    "delete-customer-gateway": [
+      "DeleteCustomerGateway"
+    ],
+    "create-launch-template": [
+      "CreateLaunchTemplate"
+    ],
+    "create-launch-template-version": [
+      "CreateLaunchTemplateVersion"
+    ],
+    "describe-launch-templates": [
+      "DescribeLaunchTemplates"
+    ],
+    "describe-launch-template-versions": [
+      "DescribeLaunchTemplateVersions"
+    ],
+    "modify-launch-template": [
+      "ModifyLaunchTemplate"
+    ],
+    "delete-launch-template": [
+      "DeleteLaunchTemplate"
+    ],
+    "create-fleet": [
+      "CreateFleet"
+    ],
+    "describe-fleets": [
+      "DescribeFleets"
+    ],
+    "create-verified-access-instance": [
+      "CreateVerifiedAccessInstance"
+    ],
+    "describe-verified-access-instances": [
+      "DescribeVerifiedAccessInstances"
+    ],
+    "modify-verified-access-instance": [
+      "ModifyVerifiedAccessInstance"
+    ],
+    "delete-verified-access-instance": [
+      "DeleteVerifiedAccessInstance"
+    ],
+    "create-verified-access-trust-provider": [
+      "CreateVerifiedAccessTrustProvider"
+    ],
+    "describe-verified-access-trust-providers": [
+      "DescribeVerifiedAccessTrustProviders"
+    ],
+    "modify-verified-access-trust-provider": [
+      "ModifyVerifiedAccessTrustProvider"
+    ],
+    "delete-verified-access-trust-provider": [
+      "DeleteVerifiedAccessTrustProvider"
+    ],
+    "attach-verified-access-trust-provider": [
+      "AttachVerifiedAccessTrustProvider"
+    ],
+    "detach-verified-access-trust-provider": [
+      "DetachVerifiedAccessTrustProvider"
+    ],
+    "modify-verified-access-instance-logging-configuration": [
+      "ModifyVerifiedAccessInstanceLoggingConfiguration"
+    ],
+    "describe-verified-access-instance-logging-configurations": [
+      "DescribeVerifiedAccessInstanceLoggingConfigurations"
+    ],
+    "create-verified-access-group": [
+      "CreateVerifiedAccessGroup"
+    ],
+    "describe-verified-access-groups": [
+      "DescribeVerifiedAccessGroups"
+    ],
+    "modify-verified-access-group": [
+      "ModifyVerifiedAccessGroup"
+    ],
+    "delete-verified-access-group": [
+      "DeleteVerifiedAccessGroup"
+    ],
+    "get-verified-access-group-policy": [
+      "GetVerifiedAccessGroupPolicy"
+    ],
+    "modify-verified-access-group-policy": [
+      "ModifyVerifiedAccessGroupPolicy"
+    ],
+    "create-verified-access-endpoint": [
+      "CreateVerifiedAccessEndpoint"
+    ],
+    "describe-verified-access-endpoints": [
+      "DescribeVerifiedAccessEndpoints"
+    ],
+    "modify-verified-access-endpoint": [
+      "ModifyVerifiedAccessEndpoint"
+    ],
+    "delete-verified-access-endpoint": [
+      "DeleteVerifiedAccessEndpoint"
+    ],
+    "get-verified-access-endpoint-policy": [
+      "GetVerifiedAccessEndpointPolicy"
+    ],
+    "modify-verified-access-endpoint-policy": [
+      "ModifyVerifiedAccessEndpointPolicy"
+    ],
+    "create-transit-gateway": [
+      "CreateTransitGateway"
+    ],
+    "describe-transit-gateways": [
+      "DescribeTransitGateways"
+    ],
+    "modify-transit-gateway": [
+      "ModifyTransitGateway"
+    ],
+    "delete-transit-gateway": [
+      "DeleteTransitGateway"
+    ],
+    "create-transit-gateway-route-table": [
+      "CreateTransitGatewayRouteTable"
+    ],
+    "describe-transit-gateway-route-tables": [
+      "DescribeTransitGatewayRouteTables"
+    ],
+    "delete-transit-gateway-route-table": [
+      "DeleteTransitGatewayRouteTable"
+    ],
+    "create-transit-gateway-vpc-attachment": [
+      "CreateTransitGatewayVpcAttachment"
+    ],
+    "describe-transit-gateway-vpc-attachments": [
+      "DescribeTransitGatewayVpcAttachments"
+    ],
+    "modify-transit-gateway-vpc-attachment": [
+      "ModifyTransitGatewayVpcAttachment"
+    ],
+    "delete-transit-gateway-vpc-attachment": [
+      "DeleteTransitGatewayVpcAttachment"
+    ],
+    "describe-transit-gateway-attachments": [
+      "DescribeTransitGatewayAttachments"
+    ],
+    "associate-transit-gateway-route-table": [
+      "AssociateTransitGatewayRouteTable"
+    ],
+    "disassociate-transit-gateway-route-table": [
+      "DisassociateTransitGatewayRouteTable"
+    ],
+    "enable-transit-gateway-route-table-propagation": [
+      "EnableTransitGatewayRouteTablePropagation"
+    ],
+    "disable-transit-gateway-route-table-propagation": [
+      "DisableTransitGatewayRouteTablePropagation"
+    ],
+    "get-transit-gateway-route-table-associations": [
+      "GetTransitGatewayRouteTableAssociations"
+    ],
+    "get-transit-gateway-route-table-propagations": [
+      "GetTransitGatewayRouteTablePropagations"
+    ],
+    "create-transit-gateway-route": [
+      "CreateTransitGatewayRoute"
+    ],
+    "delete-transit-gateway-route": [
+      "DeleteTransitGatewayRoute"
+    ],
+    "search-transit-gateway-routes": [
+      "SearchTransitGatewayRoutes"
+    ]
+  },
+  "gui": {
+    "DescribeInstances": "EC2 page › Instances",
+    "RunInstances": "EC2 page › Launch instance › Launch instance",
+    "StartInstances": "EC2 page › Instances › Instance state › Start instance",
+    "StopInstances": "EC2 page › Instances › Instance state › Stop instance",
+    "TerminateInstances": "EC2 page › Instances › Instance state › Terminate instance",
+    "RebootInstances": "EC2 page › Instances › Instance state › Reboot instance",
+    "DescribeInstanceAttribute": "EC2 page › Instance › Details",
+    "DescribeInstanceTypes": "EC2 page › Instance types",
+    "DescribeInstanceStatus": "EC2 page › Instance › Status and alarms",
+    "DescribeInstanceCreditSpecifications": "EC2 page › Instance › Status and alarms",
+    "ModifyInstanceMaintenanceOptions": "EC2 page › Instance › Status and alarms › Edit maintenance options",
+    "DescribeSpotInstanceRequests": "EC2 page › Spot requests",
+    "DescribeCapacityReservations": "EC2 page › Capacity reservations",
+    "AssociateIamInstanceProfile": "EC2 page › Instance › Security › Associate IAM role",
+    "DescribeIamInstanceProfileAssociations": "EC2 page › Instance › Security › IAM role",
+    "DisassociateIamInstanceProfile": "EC2 page › Instance › Security › Disassociate",
+    "ReplaceIamInstanceProfileAssociation": "EC2 page › Instance › Security › Replace",
+    "DescribeImages": "EC2 page › AMIs",
+    "RegisterImage": "EC2 page › AMIs › Register AMI",
+    "DeregisterImage": "EC2 page › AMIs › Deregister AMI",
+    "ModifyImageAttribute": "EC2 page › AMIs › Launch permissions",
+    "DescribeImageAttribute": "EC2 page › AMIs › Launch permissions",
+    "ResetImageAttribute": "EC2 page › AMIs › Launch permissions › Reset launch permissions",
+    "CreateSecurityGroup": "EC2 page › Security groups › Create security group",
+    "DeleteSecurityGroup": "EC2 page › Security groups › Delete security group",
+    "DescribeSecurityGroups": "EC2 page › Security groups",
+    "AuthorizeSecurityGroupIngress": "EC2 page › Security group › Inbound rules › Add inbound rule",
+    "RevokeSecurityGroupIngress": "EC2 page › Security group › Inbound rules › Delete rule",
+    "AuthorizeSecurityGroupEgress": "EC2 page › Security group › Outbound rules › Add outbound rule",
+    "RevokeSecurityGroupEgress": "EC2 page › Security group › Outbound rules › Delete rule",
+    "DescribeSecurityGroupRules": "EC2 page › Security group › Inbound rules / Outbound rules",
+    "CreateKeyPair": "EC2 page › Key pairs › Create key pair",
+    "DeleteKeyPair": "EC2 page › Key pairs › Delete key pair",
+    "DescribeKeyPairs": "EC2 page › Key pairs",
+    "ImportKeyPair": "EC2 page › Key pairs › Import key pair",
+    "CreatePlacementGroup": "EC2 page › Placement groups › Create placement group",
+    "DeletePlacementGroup": "EC2 page › Placement groups › Delete placement group",
+    "DescribePlacementGroups": "EC2 page › Placement groups",
+    "CreateVpc": "EC2 page › VPCs › Create VPC",
+    "DeleteVpc": "EC2 page › VPCs › Delete VPC",
+    "DescribeVpcs": "EC2 page › VPCs",
+    "ModifyVpcAttribute": "EC2 page › VPC › Details › Edit DNS settings",
+    "DescribeVpcAttribute": "EC2 page › VPC › Details",
+    "AssociateVpcCidrBlock": "EC2 page › VPC › CIDR blocks › Associate IPv4 CIDR block",
+    "DisassociateVpcCidrBlock": "EC2 page › VPC › CIDR blocks › Disassociate",
+    "CreateSubnet": "EC2 page › Subnets › Create subnet",
+    "DeleteSubnet": "EC2 page › Subnets › Delete subnet",
+    "DescribeSubnets": "EC2 page › Subnets",
+    "ModifySubnetAttribute": "EC2 page › Subnets › Edit subnet settings",
+    "CreateInternetGateway": "EC2 page › Internet gateways › Create internet gateway",
+    "DeleteInternetGateway": "EC2 page › Internet gateways › Delete internet gateway",
+    "DescribeInternetGateways": "EC2 page › Internet gateways",
+    "AttachInternetGateway": "EC2 page › Internet gateways › Attach to VPC",
+    "DetachInternetGateway": "EC2 page › Internet gateways › Detach from VPC",
+    "CreateRouteTable": "EC2 page › Route tables › Create route table",
+    "DeleteRouteTable": "EC2 page › Route tables › Delete route table",
+    "DescribeRouteTables": "EC2 page › Route tables",
+    "AssociateRouteTable": "EC2 page › Route table › Associations › Associate subnet",
+    "DisassociateRouteTable": "EC2 page › Route table › Associations › Disassociate",
+    "ReplaceRouteTableAssociation": "EC2 page › Route table › Associations › Replace association",
+    "CreateRoute": "EC2 page › Route table › Routes › Add route",
+    "ReplaceRoute": "EC2 page › Route table › Routes › Edit route",
+    "DeleteRoute": "EC2 page › Route table › Routes › Delete route",
+    "CreateNetworkInterface": "EC2 page › Network interfaces › Create network interface",
+    "DeleteNetworkInterface": "EC2 page › Network interfaces › Delete network interfaces",
+    "DescribeNetworkInterfaces": "EC2 page › Network interfaces",
+    "AttachNetworkInterface": "EC2 page › Network interfaces › Attach",
+    "DetachNetworkInterface": "EC2 page › Network interfaces › Detach",
+    "CreateVpcEndpoint": "EC2 page › Endpoints › Create VPC endpoint",
+    "DeleteVpcEndpoints": "EC2 page › Endpoints › Delete VPC endpoints",
+    "DescribeVpcEndpoints": "EC2 page › Endpoints",
+    "ModifyVpcEndpoint": "EC2 page › Endpoints › Edit",
+    "DescribePrefixLists": "EC2 page › Prefix lists",
+    "CreateManagedPrefixList": "EC2 page › Prefix lists › Create prefix list",
+    "DescribeManagedPrefixLists": "EC2 page › Prefix lists",
+    "GetManagedPrefixListEntries": "EC2 page › Prefix lists › View entries",
+    "ModifyManagedPrefixList": "EC2 page › Prefix lists › Edit",
+    "DeleteManagedPrefixList": "EC2 page › Prefix lists › Delete",
+    "DescribeAvailabilityZones": "EC2 page › Dashboard and Subnets › Availability Zone",
+    "AllocateAddress": "EC2 page › Elastic IPs › Allocate Elastic IP address",
+    "ReleaseAddress": "EC2 page › Elastic IPs › Release",
+    "AssociateAddress": "EC2 page › Elastic IPs › Associate",
+    "DisassociateAddress": "EC2 page › Elastic IPs › Disassociate",
+    "DescribeAddresses": "EC2 page › Elastic IPs",
+    "DescribeAddressesAttribute": "EC2 page › Elastic IPs › Reverse DNS",
+    "CreateTags": "EC2 page › Tags › Add tags",
+    "DeleteTags": "EC2 page › Tags › Delete tag",
+    "DescribeTags": "EC2 page › Tags",
+    "CreateNatGateway": "EC2 page › NAT gateways › Create NAT gateway",
+    "DescribeNatGateways": "EC2 page › NAT gateways",
+    "DeleteNatGateway": "EC2 page › NAT gateways › Delete NAT gateway",
+    "CreateNetworkAcl": "EC2 page › Network ACLs › Create network ACL",
+    "DescribeNetworkAcls": "EC2 page › Network ACLs",
+    "DeleteNetworkAcl": "EC2 page › Network ACLs › Delete network ACL",
+    "CreateNetworkAclEntry": "EC2 page › Network ACL › Entries › Add rule",
+    "DeleteNetworkAclEntry": "EC2 page › Network ACL › Entries › Delete rule",
+    "ReplaceNetworkAclEntry": "EC2 page › Network ACL › Entries › Edit rule",
+    "ReplaceNetworkAclAssociation": "EC2 page › Network ACL › Associations › Replace association",
+    "CreateFlowLogs": "EC2 page › Flow logs › Create flow log",
+    "DescribeFlowLogs": "EC2 page › Flow logs",
+    "DeleteFlowLogs": "EC2 page › Flow logs › Delete flow log",
+    "CreateVpcPeeringConnection": "EC2 page › Peering connections › Create peering connection",
+    "AcceptVpcPeeringConnection": "EC2 page › Peering connections › Accept",
+    "DescribeVpcPeeringConnections": "EC2 page › Peering connections",
+    "DeleteVpcPeeringConnection": "EC2 page › Peering connections › Delete peering connection",
+    "CreateDhcpOptions": "EC2 page › DHCP option sets › Create DHCP option set",
+    "AssociateDhcpOptions": "EC2 page › DHCP option sets › Associate",
+    "DescribeDhcpOptions": "EC2 page › DHCP option sets",
+    "DeleteDhcpOptions": "EC2 page › DHCP option sets › Delete",
+    "CreateEgressOnlyInternetGateway": "EC2 page › Egress-only internet gateways › Create egress-only internet gateway",
+    "DescribeEgressOnlyInternetGateways": "EC2 page › Egress-only internet gateways",
+    "DeleteEgressOnlyInternetGateway": "EC2 page › Egress-only internet gateways › Delete egress-only internet gateway",
+    "CreateVpnGateway": "EC2 page › VPN gateways › Create VPN gateway",
+    "DescribeVpnGateways": "EC2 page › VPN gateways",
+    "AttachVpnGateway": "EC2 page › VPN gateways › Attach to VPC",
+    "DetachVpnGateway": "EC2 page › VPN gateways › Detach from VPC",
+    "DeleteVpnGateway": "EC2 page › VPN gateways › Delete VPN gateway",
+    "EnableVgwRoutePropagation": "EC2 page › Route table › Route propagation › Enable VPN gateway propagation",
+    "DisableVgwRoutePropagation": "EC2 page › Route table › Route propagation › Disable VPN gateway propagation",
+    "CreateCustomerGateway": "EC2 page › Customer gateways › Create customer gateway",
+    "DescribeCustomerGateways": "EC2 page › Customer gateways",
+    "DeleteCustomerGateway": "EC2 page › Customer gateways › Delete customer gateway",
+    "CreateLaunchTemplate": "EC2 page › Launch templates › Create launch template",
+    "CreateLaunchTemplateVersion": "EC2 page › Launch template › Versions › Create version",
+    "DescribeLaunchTemplates": "EC2 page › Launch templates",
+    "DescribeLaunchTemplateVersions": "EC2 page › Launch template › Versions",
+    "ModifyLaunchTemplate": "EC2 page › Launch template › Versions › Set default version",
+    "DeleteLaunchTemplate": "EC2 page › Launch templates › Delete launch template",
+    "CreateFleet": "EC2 page › Fleets › Create fleet",
+    "DescribeFleets": "EC2 page › Fleets",
+    "CreateVerifiedAccessInstance": "EC2 page › Verified Access › Instances › Create Verified Access instance",
+    "DescribeVerifiedAccessInstances": "EC2 page › Verified Access › Instances",
+    "ModifyVerifiedAccessInstance": "EC2 page › Verified Access › Instances › Edit",
+    "DeleteVerifiedAccessInstance": "EC2 page › Verified Access › Instances › Delete",
+    "CreateVerifiedAccessTrustProvider": "EC2 page › Verified Access › Trust providers › Create Verified Access trust provider",
+    "DescribeVerifiedAccessTrustProviders": "EC2 page › Verified Access › Trust providers",
+    "ModifyVerifiedAccessTrustProvider": "EC2 page › Verified Access › Trust providers › Edit",
+    "DeleteVerifiedAccessTrustProvider": "EC2 page › Verified Access › Trust providers › Delete",
+    "AttachVerifiedAccessTrustProvider": "EC2 page › Verified Access › Instances › Attach trust provider",
+    "DetachVerifiedAccessTrustProvider": "EC2 page › Verified Access › Instances › Detach trust provider",
+    "ModifyVerifiedAccessInstanceLoggingConfiguration": "EC2 page › Verified Access › Logging configurations › Edit",
+    "DescribeVerifiedAccessInstanceLoggingConfigurations": "EC2 page › Verified Access › Logging configurations",
+    "CreateVerifiedAccessGroup": "EC2 page › Verified Access › Groups › Create Verified Access group",
+    "DescribeVerifiedAccessGroups": "EC2 page › Verified Access › Groups",
+    "ModifyVerifiedAccessGroup": "EC2 page › Verified Access › Groups › Edit",
+    "DeleteVerifiedAccessGroup": "EC2 page › Verified Access › Groups › Delete",
+    "GetVerifiedAccessGroupPolicy": "EC2 page › Verified Access › Groups › Policy",
+    "ModifyVerifiedAccessGroupPolicy": "EC2 page › Verified Access › Groups › Edit policy",
+    "CreateVerifiedAccessEndpoint": "EC2 page › Verified Access › Endpoints › Create Verified Access endpoint",
+    "DescribeVerifiedAccessEndpoints": "EC2 page › Verified Access › Endpoints",
+    "ModifyVerifiedAccessEndpoint": "EC2 page › Verified Access › Endpoints › Edit",
+    "DeleteVerifiedAccessEndpoint": "EC2 page › Verified Access › Endpoints › Delete",
+    "GetVerifiedAccessEndpointPolicy": "EC2 page › Verified Access › Endpoints › Policy",
+    "ModifyVerifiedAccessEndpointPolicy": "EC2 page › Verified Access › Endpoints › Edit policy",
+    "CreateTransitGateway": "EC2 page › Transit Gateways › Create Transit Gateway",
+    "DescribeTransitGateways": "EC2 page › Transit Gateways",
+    "ModifyTransitGateway": "EC2 page › Transit Gateway › Details › Edit description",
+    "DeleteTransitGateway": "EC2 page › Transit Gateways › Delete Transit Gateway",
+    "CreateTransitGatewayRouteTable": "EC2 page › Transit Gateway › Route tables › Create route table",
+    "DescribeTransitGatewayRouteTables": "EC2 page › Transit Gateway › Route tables",
+    "DeleteTransitGatewayRouteTable": "EC2 page › Transit Gateway › Route tables › Delete route table",
+    "CreateTransitGatewayVpcAttachment": "EC2 page › Transit Gateway › Attachments › Create VPC attachment",
+    "DescribeTransitGatewayVpcAttachments": "EC2 page › Transit Gateway › Attachments",
+    "ModifyTransitGatewayVpcAttachment": "EC2 page › Transit Gateway › Attachments › Edit subnets",
+    "DeleteTransitGatewayVpcAttachment": "EC2 page › Transit Gateway › Attachments › Delete attachment",
+    "DescribeTransitGatewayAttachments": "EC2 page › Transit Gateway › Attachments",
+    "AssociateTransitGatewayRouteTable": "EC2 page › Transit Gateway › Route tables › Associations › Associate",
+    "DisassociateTransitGatewayRouteTable": "EC2 page › Transit Gateway › Route tables › Associations › Disassociate",
+    "EnableTransitGatewayRouteTablePropagation": "EC2 page › Transit Gateway › Route tables › Propagations › Enable",
+    "DisableTransitGatewayRouteTablePropagation": "EC2 page › Transit Gateway › Route tables › Propagations › Disable",
+    "GetTransitGatewayRouteTableAssociations": "EC2 page › Transit Gateway › Route tables › Associations",
+    "GetTransitGatewayRouteTablePropagations": "EC2 page › Transit Gateway › Route tables › Propagations",
+    "CreateTransitGatewayRoute": "EC2 page › Transit Gateway › Route tables › Routes › Create route",
+    "DeleteTransitGatewayRoute": "EC2 page › Transit Gateway › Route tables › Routes › Delete route",
+    "SearchTransitGatewayRoutes": "EC2 page › Transit Gateway › Route tables › Routes"
   }
 }

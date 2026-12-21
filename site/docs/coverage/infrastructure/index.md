@@ -22,7 +22,7 @@ registries and the control planes that manage them.
 | Cognito | 🔴 Not started | 🟡 In progress | 104 | 104 | 0 | [cognito-coverage](../../reference/cognito-coverage.md) |
 | DocumentDB | 🔴 Not started | 🔴 Not started | 15 | 15 | 0 | [documentdb-coverage](../../reference/documentdb-coverage.md) |
 | EBS | 🔴 Not started | 🟢 Complete | 17 | 17 | 0 | [ebs-coverage](../../reference/ebs-coverage.md) |
-| EC2 | 🔴 Not started | 🟢 Complete | 180 | 178 | 2 | [ec2-coverage](../../reference/ec2-coverage.md) |
+| EC2 | 🟢 Complete | 🟢 Complete | 180 | 178 | 2 | [ec2-coverage](../../reference/ec2-coverage.md) |
 | ECR | 🟢 Complete | 🟢 Complete | 26 | 26 | 0 | [ecr-coverage](../../reference/ecr-coverage.md) |
 | ECS | 🔴 Not started | 🔴 Not started | 62 | 62 | 0 | [ecs-coverage](../../reference/ecs-coverage.md) |
 | EFS | 🔴 Not started | 🔴 Not started | 28 | 28 | 0 | [efs-coverage](../../reference/efs-coverage.md) |

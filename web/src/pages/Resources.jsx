@@ -9,7 +9,7 @@ import CopyToClipboard from '@cloudscape-design/components/copy-to-clipboard'
 import Flashbar from '@cloudscape-design/components/flashbar'
 import FormField from '@cloudscape-design/components/form-field'
 import Header from '@cloudscape-design/components/header'
-import Input from '@cloudscape-design/components/input'
+import Input from '../components/SuggestionInput'
 import Modal from '@cloudscape-design/components/modal'
 import SpaceBetween from '@cloudscape-design/components/space-between'
 

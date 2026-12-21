@@ -1,0 +1,467 @@
+// Shared pieces for the EC2 pages: the Query call helper, the page frame, the
+// generic create/confirm modals and the tag panel used by several resources.
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import Alert from '@cloudscape-design/components/alert'
+import Box from '@cloudscape-design/components/box'
+import Button from '@cloudscape-design/components/button'
+import Checkbox from '@cloudscape-design/components/checkbox'
+import ColumnLayout from '@cloudscape-design/components/column-layout'
+import ContentLayout from '@cloudscape-design/components/content-layout'
+import Flashbar from '@cloudscape-design/components/flashbar'
+import FormField from '@cloudscape-design/components/form-field'
+import Header from '@cloudscape-design/components/header'
+import Input from '../components/SuggestionInput'
+import Modal from '@cloudscape-design/components/modal'
+import Select from '@cloudscape-design/components/select'
+import SpaceBetween from '@cloudscape-design/components/space-between'
+import Table from '@cloudscape-design/components/table'
+import Textarea from '@cloudscape-design/components/textarea'
+import { api } from '../api'
+import { PolicyEditor } from '../components/PolicyEditor'
+import { Shell } from '../components/Shell'
+import { useSession } from '../context'
+import { execResult, first, items } from './ec2Xml'
+
+export const SERVICE = 'ec2'
+
+// A refusal from the emulator is a result on these pages: read `ok` rather than catching the status.
+export const run = (payload) => api.exec(payload, { keepErrors: true })
+
+export async function ec2Call(account, region, operation, params = {}) {
+  const answer = await run({ account, region, service: SERVICE, operation, params })
+  return execResult(answer)
+}
+
+export function text(value, fallback = '\u2014') {
+  return value === undefined || value === null || value === '' ? fallback : String(value)
+}
+
+export function firstOf(value, fallback = '') {
+  const resolved = first(value, fallback)
+  return typeof resolved === 'object' ? fallback : resolved
+}
+
+const OCTET = /^(0|[1-9][0-9]{0,2})$/
+
+export function ipv4(value) {
+  const parts = String(value || '').trim().split('.')
+  return parts.length === 4 && parts.every((part) => OCTET.test(part) && Number(part) <= 255)
+}
+
+export function cidr4(value) {
+  const [ip, prefix, ...rest] = String(value || '').trim().split('/')
+  if (rest.length || !ipv4(ip) || !/^[0-9]{1,2}$/.test(prefix || '')) return false
+  const bits = Number(prefix)
+  if (bits > 32) return false
+  const octets = ip.split('.').map(Number)
+  const number = ((octets[0] << 24) | (octets[1] << 16) | (octets[2] << 8) | octets[3]) >>> 0
+  const size = bits === 0 ? 2 ** 32 : 2 ** (32 - bits)
+  return number % size === 0
+}
+
+export function cidr4Error(value) {
+  if (!String(value || '').trim()) return ''
+  return cidr4(value) ? '' : 'Enter a canonical IPv4 CIDR block, such as 10.0.0.0/16.'
+}
+
+export function ipv4Error(value) {
+  if (!String(value || '').trim()) return ''
+  return ipv4(value) ? '' : 'Enter an IPv4 address, such as 203.0.113.9.'
+}
+
+export function stamp(value) {
+  if (!value) return '\u2014'
+  const numeric = Number(value)
+  const date = Number.isFinite(numeric) && numeric > 0 ? new Date(numeric < 1e12 ? numeric * 1000 : numeric) : new Date(value)
+  if (Number.isNaN(date.getTime())) return String(value)
+  return `${date.toISOString().replace('T', ' ').slice(0, 19)} UTC`
+}
+
+export function optionsOf(values, labelOf = (value) => value) {
+  return (values || []).map((value) => ({
+    label: typeof value === 'string' ? labelOf(value) : value.label || value.value,
+    value: typeof value === 'string' ? value : value.value,
+  }))
+}
+
+export function optionFor(options, value) {
+  if (!value) return null
+  return options.find((option) => option.value === value) || { label: value, value }
+}
+
+export function useFlash() {
+  const [flash, setFlash] = useState([])
+  const add = useCallback((type, content) => {
+    const id = `flash-${Date.now()}-${Math.random().toString(16).slice(2)}`
+    setFlash((all) => [
+      ...all,
+      {
+        id,
+        type,
+        content,
+        dismissible: true,
+        onDismiss: () => setFlash((current) => current.filter((item) => item.id !== id)),
+      },
+    ])
+  }, [])
+  return [flash, add]
+}
+
+export function ec2Breadcrumbs(region, ...rest) {
+  const home = `/ec2/home?region=${region}`
+  return [{ text: 'EC2', href: home }, ...rest]
+}
+
+export function vpcBreadcrumbs(region, ...rest) {
+  const home = `/vpc/home?region=${region}`
+  return [{ text: 'VPC', href: home }, ...rest]
+}
+
+export function Ec2Page({ activeHref, breadcrumbs, title, description, actions, flash, error, errorHeader, children }) {
+  return (
+    <Shell activeHref={activeHref} breadcrumbs={breadcrumbs}>
+      <ContentLayout
+        header={
+          <Header variant="h1" description={description} actions={actions}>
+            {title}
+          </Header>
+        }
+      >
+        <SpaceBetween size="l">
+          {flash && flash.length > 0 && <Flashbar items={flash} />}
+          {error && (
+            <Alert type="error" header={errorHeader || `Could not read ${title}`}>
+              {error}
+            </Alert>
+          )}
+          {children}
+        </SpaceBetween>
+      </ContentLayout>
+    </Shell>
+  )
+}
+
+export function ConfirmModal({
+  header,
+  children,
+  confirmLabel = 'Confirm',
+  busy = false,
+  onConfirm,
+  onDismiss,
+}) {
+  return (
+    <Modal
+      visible
+      onDismiss={onDismiss}
+      header={header}
+      footer={
+        <Box float="right">
+          <SpaceBetween direction="horizontal" size="xs">
+            <Button variant="link" onClick={onDismiss}>
+              Cancel
+            </Button>
+            <Button variant="primary" loading={busy} onClick={onConfirm}>
+              {confirmLabel}
+            </Button>
+          </SpaceBetween>
+        </Box>
+      }
+    >
+      <Box>{children}</Box>
+    </Modal>
+  )
+}
+
+function defaultValue(field) {
+  if (field.default !== undefined) return field.default
+  if (field.type === 'checkbox') return false
+  if (field.type === 'select') return field.options?.[0]?.value ?? ''
+  return ''
+}
+
+export function CreateModal({ header, fields = [], initial = {}, submitLabel = 'Create', busy = false, onDismiss, onSubmit }) {
+  const start = useMemo(
+    () => ({
+      ...Object.fromEntries(fields.map((field) => [field.name, defaultValue(field)])),
+      ...initial,
+    }),
+    // The form is mounted per open: one snapshot is the starting state.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  )
+  const [values, setValues] = useState(start)
+  const setValue = (name, value) => setValues((current) => ({ ...current, [name]: value }))
+  const missing = fields.filter((field) => field.required && !String(values[field.name] ?? '').trim())
+  const problemOf = (field) => (field.validate ? field.validate(String(values[field.name] ?? '')) : '')
+  const invalid = fields.filter((field) => problemOf(field))
+
+  return (
+    <Modal
+      visible
+      onDismiss={onDismiss}
+      header={header}
+      footer={
+        <Box float="right">
+          <SpaceBetween direction="horizontal" size="xs">
+            <Button variant="link" onClick={onDismiss}>
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              loading={busy}
+              disabled={missing.length > 0 || invalid.length > 0}
+              onClick={() => onSubmit(values)}
+            >
+              {submitLabel}
+            </Button>
+          </SpaceBetween>
+        </Box>
+      }
+    >
+      <SpaceBetween size="m">
+        {fields.map((field) => (
+          <FormField
+            key={field.name}
+            label={field.label || field.name}
+            description={field.description}
+            constraintText={field.required ? 'Required' : field.constraintText}
+            errorText={problemOf(field) || undefined}
+          >
+            {field.type === 'policy' ? (
+              <PolicyEditor
+                value={String(values[field.name] ?? '')}
+                onChange={(next) => setValue(field.name, next)}
+                label={field.label || 'Policy document (JSON)'}
+                description={field.description}
+                rows={8}
+                mode="resource"
+              />
+            ) : field.type === 'textarea' ? (
+              <Textarea
+                value={String(values[field.name] ?? '')}
+                placeholder={field.placeholder}
+                onChange={({ detail }) => setValue(field.name, detail.value)}
+                ariaLabel={field.label || field.name}
+              />
+            ) : field.type === 'checkbox' ? (
+              <Checkbox
+                checked={Boolean(values[field.name])}
+                onChange={({ detail }) => setValue(field.name, detail.checked)}
+              >
+                {field.checkboxLabel || field.label || field.name}
+              </Checkbox>
+            ) : field.type === 'select' ? (
+              <Select
+                selectedOption={optionFor(field.options || [], values[field.name])}
+                options={field.options || []}
+                placeholder={field.placeholder || 'Choose an option'}
+                onChange={({ detail }) => setValue(field.name, detail.selectedOption?.value ?? '')}
+                ariaLabel={field.label || field.name}
+              />
+            ) : (
+              <Input
+                type={field.type === 'number' ? 'number' : 'text'}
+                value={String(values[field.name] ?? '')}
+                placeholder={field.placeholder}
+                onChange={({ detail }) => setValue(field.name, detail.value)}
+                ariaLabel={field.label || field.name}
+              />
+            )}
+          </FormField>
+        ))}
+      </SpaceBetween>
+    </Modal>
+  )
+}
+
+export function useAsyncList(operation, parse) {
+  const { account, region } = useSession()
+  const [rows, setRows] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const load = useCallback(async () => {
+    if (!account) return
+    setLoading(true)
+    try {
+      const answer = await ec2Call(account, region, operation)
+      if (!answer.ok) {
+        setError(answer.error)
+        setRows([])
+      } else {
+        setError('')
+        setRows(parse(answer.result))
+      }
+    } catch (err) {
+      setError(err.message)
+      setRows([])
+    } finally {
+      setLoading(false)
+    }
+  }, [account, region, operation, parse])
+  useEffect(() => {
+    load()
+  }, [load])
+  return { account, region, rows, loading, error, load }
+}
+
+export function TagsPanel({ account, region, resourceId, tags = [], reload, addFlash }) {
+  const [draft, setDraft] = useState({ key: '', value: '' })
+  const [busy, setBusy] = useState(false)
+  const add = async () => {
+    const key = draft.key.trim()
+    if (!key) return
+    setBusy(true)
+    try {
+      const answer = await ec2Call(account, region, 'create-tags', {
+        ResourceIds: resourceId,
+        Tags: `${key}=${draft.value}`,
+      })
+      if (answer.ok) {
+        addFlash('success', `Tag ${key} added.`)
+        setDraft({ key: '', value: '' })
+        await reload()
+      } else {
+        addFlash('error', `Could not add the tag: ${answer.error}.`)
+      }
+    } finally {
+      setBusy(false)
+    }
+  }
+  const remove = async (tag) => {
+    setBusy(true)
+    try {
+      const answer = await ec2Call(account, region, 'delete-tags', {
+        ResourceIds: resourceId,
+        Tags: `${tag.Key}=${tag.Value}`,
+      })
+      if (answer.ok) {
+        addFlash('success', `Tag ${tag.Key} removed.`)
+        await reload()
+      } else {
+        addFlash('error', `Could not remove the tag: ${answer.error}.`)
+      }
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <SpaceBetween size="m">
+      <Table
+        columnDefinitions={[
+          { id: 'key', header: 'Key', cell: (item) => item.Key },
+          { id: 'value', header: 'Value', cell: (item) => item.Value || '\u2014' },
+          {
+            id: 'actions',
+            header: '',
+            cell: (item) => (
+              <Button variant="inline-link" disabled={busy} onClick={() => remove(item)}>
+                Remove
+              </Button>
+            ),
+          },
+        ]}
+        items={tags}
+        trackBy={(item) => item.Key}
+        empty={<Box textAlign="center">No tags are associated with the resource.</Box>}
+        header={<Header counter={`(${tags.length})`}>Tags</Header>}
+      />
+      <ColumnLayout columns={3}>
+        <FormField label="Key">
+          <Input
+            value={draft.key}
+            onChange={({ detail }) => setDraft((current) => ({ ...current, key: detail.value }))}
+            ariaLabel="Tag key"
+          />
+        </FormField>
+        <FormField label="Value">
+          <Input
+            value={draft.value}
+            onChange={({ detail }) => setDraft((current) => ({ ...current, value: detail.value }))}
+            ariaLabel="Tag value"
+          />
+        </FormField>
+        <FormField label=" ">
+          <Button loading={busy} disabled={!draft.key.trim()} onClick={add}>
+            Add tag
+          </Button>
+        </FormField>
+      </ColumnLayout>
+    </SpaceBetween>
+  )
+}
+
+export function TagsActionButton({ account, region, selected, reload, addFlash }) {
+  const [open, setOpen] = useState(false)
+  const item = selected.length === 1 ? selected[0] : null
+  return (
+    <>
+      <Button disabled={!item} onClick={() => setOpen(true)}>
+        Edit tags
+      </Button>
+      {open && item && (
+        <Modal
+          visible
+          onDismiss={() => setOpen(false)}
+          header={`Edit tags · ${item.id}`}
+          footer={
+            <Box float="right">
+              <Button variant="primary" onClick={() => setOpen(false)}>
+                Close
+              </Button>
+            </Box>
+          }
+        >
+          <TagsPanel
+            account={account}
+            region={region}
+            resourceId={item.id}
+            tags={item.tags || []}
+            reload={reload}
+            addFlash={addFlash}
+          />
+        </Modal>
+      )}
+    </>
+  )
+}
+
+export function useResource(operation, parse) {
+  const list = useAsyncList(operation, parse)
+  const [flash, addFlash] = useFlash()
+  const [selected, setSelected] = useState([])
+  const [busy, setBusy] = useState(false)
+  const { account, region } = useSession()
+  const reload = list.load
+  const act = useCallback(
+    async (op, params, what) => {
+      setBusy(true)
+      try {
+        const answer = await ec2Call(account, region, op, params)
+        if (answer.ok) {
+          addFlash('success', `${String(what || 'done').replace(/^./, (char) => char.toUpperCase())}.`)
+          await reload()
+          return answer
+        }
+        addFlash('error', `Could not ${what}: ${answer.error}.`)
+        return answer
+      } finally {
+        setBusy(false)
+      }
+    },
+    [account, region, reload, addFlash],
+  )
+  return { ...list, flash, addFlash, selected, setSelected, act, busy, account, region }
+}
+
+export function flatten(result, key, listKey) {
+  return items(result?.[key] ?? result).flatMap((entry) => items(entry?.[listKey]))
+}
+
+export function valueOf(node, ...keys) {
+  let current = node
+  for (const key of keys) {
+    if (current === undefined || current === null) return ''
+    current = current[key]
+  }
+  return first(current)
+}

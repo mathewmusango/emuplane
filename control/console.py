@@ -4947,6 +4947,1012 @@ def _kms(action, build=None, names=()):
     return _json("kms", KMS_TARGET + action, names=names, build=build)
 
 
+# --- EC2 console builders: Query protocol, Action + query params in the body. ---
+
+EC2_VERSION = "2016-11-15"
+
+
+def _ec2_items(value):
+    """A list from one form field: a JSON array, or comma- or newline-separated values."""
+    if isinstance(value, (list, tuple)):
+        items = list(value)
+    else:
+        raw = str(value or "").strip()
+        if not raw:
+            return []
+        items = json.loads(raw) if raw.startswith("[") else re.split(r"[,\n]", raw)
+    return [str(item).strip() for item in items if str(item).strip()]
+
+
+def _ec2_tag_pairs(value):
+    """EC2 tags from `key=value` text, a JSON object or a list of tag objects."""
+    if isinstance(value, str):
+        raw = value.strip()
+        if raw.startswith("{") or raw.startswith("["):
+            value = json.loads(raw)
+        else:
+            pairs = []
+            for part in re.split(r"[,\n]", raw):
+                if part.strip():
+                    key, _, val = part.partition("=")
+                    pairs.append((key.strip(), val.strip()))
+            return [{"Key": key, "Value": val} for key, val in pairs if key]
+    if isinstance(value, dict):
+        pairs = [(str(key).strip(), str(val).strip()) for key, val in value.items()]
+    elif isinstance(value, (list, tuple)):
+        pairs = []
+        for item in value:
+            if isinstance(item, dict):
+                key = str(item.get("Key") or item.get("key") or "").strip()
+                val = str(item.get("Value") or item.get("value") or "").strip()
+                pairs.append((key, val))
+            else:
+                key, _, val = str(item).partition("=")
+                pairs.append((key.strip(), val.strip()))
+    else:
+        pairs = []
+    return [{"Key": key, "Value": val} for key, val in pairs if key]
+
+
+def _ec2_filter_params(value):
+    """`Filter.N.Name` / `Filter.N.Value.M` from a JSON array, a JSON object or `name=a,b` lines."""
+    if isinstance(value, str):
+        raw = value.strip()
+        if not raw:
+            return {}
+        if raw.startswith("["):
+            parsed = json.loads(raw)
+        elif raw.startswith("{"):
+            parsed = [
+                {"Name": key, "Values": val if isinstance(val, list) else [val]}
+                for key, val in json.loads(raw).items()
+            ]
+        else:
+            parsed = []
+            for line in raw.splitlines():
+                if "=" not in line:
+                    continue
+                name, _, values = line.partition("=")
+                parsed.append({"Name": name.strip(), "Values": _ec2_items(values)})
+        value = parsed
+    sent = {}
+    for index, item in enumerate(value or [], 1):
+        name = str((item or {}).get("Name") or (item or {}).get("name") or "").strip()
+        if not name:
+            continue
+        sent[f"Filter.{index}.Name"] = name
+        values = (item or {}).get("Values", (item or {}).get("values", []))
+        if isinstance(values, (str, int)):
+            values = [values]
+        for position, entry in enumerate(values, 1):
+            sent[f"Filter.{index}.Value.{position}"] = str(entry)
+    return sent
+
+
+def _ec2_bool(value):
+    return "true" if str(value).lower() in ("true", "1", "yes", "on") else "false"
+
+
+def _ec2_text(params, name):
+    value = params.get(name, "")
+    return str(value).strip() if value is not None else ""
+
+
+def _ec2_field_value(params, name):
+    value = params.get(name)
+    if value in (None, "") and name.endswith("s"):
+        value = params.get(name[:-1])
+    return value
+
+
+def _ec2_query(action, scalars=(), lists=(), filters=False, tags="", tag_specs=None, build=None, ok=(200,)):
+    """One EC2 Query call: scalars pass through, list fields become `Name.N`, filters expand."""
+    def run(params, account, region, call, s3):
+        sent = {}
+        for name in scalars:
+            value = _ec2_text(params, name)
+            if value:
+                sent[name] = value
+        for entry in lists:
+            param_name, query_name = entry if isinstance(entry, tuple) else (entry, entry)
+            for index, item in enumerate(_ec2_items(_ec2_field_value(params, param_name)), 1):
+                sent[f"{query_name}.{index}"] = item
+        if filters:
+            sent.update(_ec2_filter_params(params.get("Filters")))
+        if tags:
+            for index, pair in enumerate(_ec2_tag_pairs(params.get("Tags")), 1):
+                sent[f"{tags}.{index}.Key"] = pair["Key"]
+                sent[f"{tags}.{index}.Value"] = pair["Value"]
+        if tag_specs:
+            specs = tag_specs(params) if callable(tag_specs) else [(tag_specs, _ec2_tag_pairs(params.get("Tags")))]
+            for index, (resource_type, pairs) in enumerate(specs, 1):
+                if not pairs:
+                    continue
+                sent[f"TagSpecification.{index}.ResourceType"] = resource_type
+                for position, pair in enumerate(pairs, 1):
+                    sent[f"TagSpecification.{index}.Tag.{position}.Key"] = pair["Key"]
+                    sent[f"TagSpecification.{index}.Tag.{position}.Value"] = pair["Value"]
+        if build:
+            sent.update({key: value for key, value in (build(params) or {}).items() if value not in ("", None)})
+        status, body = call(account, region, "ec2", action=action, params=sent, version=EC2_VERSION)
+        return status in ok, status, body
+
+    return run
+
+
+def _ec2_profile_fields(params):
+    sent = {}
+    for param, key in (
+        ("IamInstanceProfileArn", "IamInstanceProfile.Arn"),
+        ("IamInstanceProfileName", "IamInstanceProfile.Name"),
+    ):
+        value = _ec2_text(params, param)
+        if value:
+            sent[key] = value
+    return sent
+
+
+def _ec2_run_instances(params):
+    sent = {}
+    for name in (
+        "ImageId", "InstanceType", "MinCount", "MaxCount", "KeyName", "UserData",
+        "SubnetId", "PrivateIpAddress", "Monitoring",
+    ):
+        value = _ec2_text(params, name)
+        if value:
+            sent[name] = value
+    for name in ("DisableApiTermination", "EbsOptimized"):
+        value = _ec2_text(params, name)
+        if value:
+            sent[name] = _ec2_bool(value)
+    sent.update(_ec2_profile_fields(params))
+    for index, item in enumerate(_ec2_items(_ec2_field_value(params, "SecurityGroupIds")), 1):
+        sent[f"SecurityGroupId.{index}"] = item
+    return sent
+
+
+def _ec2_profile_association(params):
+    sent = {}
+    for name in ("InstanceId", "AssociationId"):
+        value = _ec2_text(params, name)
+        if value:
+            sent[name] = value
+    sent.update(_ec2_profile_fields(params))
+    return sent
+
+
+def _ec2_sg_rule(params, revoke=False):
+    sent = {}
+    group = _ec2_text(params, "GroupId")
+    if group:
+        sent["GroupId"] = group
+    if revoke:
+        rule_ids = _ec2_items(_ec2_field_value(params, "SecurityGroupRuleIds"))
+        if rule_ids:
+            for index, rule_id in enumerate(rule_ids, 1):
+                sent[f"SecurityGroupRuleId.{index}"] = rule_id
+            return sent
+    protocol = _ec2_text(params, "IpProtocol")
+    if not protocol:
+        return sent
+    sent["IpPermissions.1.IpProtocol"] = protocol
+    for name in ("FromPort", "ToPort"):
+        value = _ec2_text(params, name)
+        if value:
+            sent[f"IpPermissions.1.{name}"] = value
+    cidr = _ec2_text(params, "CidrIp")
+    if cidr:
+        sent["IpPermissions.1.IpRanges.1.CidrIp"] = cidr
+        description = _ec2_text(params, "Description")
+        if description:
+            sent["IpPermissions.1.IpRanges.1.Description"] = description
+    cidr6 = _ec2_text(params, "CidrIpv6")
+    if cidr6:
+        sent["IpPermissions.1.Ipv6Ranges.1.CidrIpv6"] = cidr6
+    source = _ec2_text(params, "SourceSecurityGroupId")
+    if source:
+        sent["IpPermissions.1.UserIdGroupPairs.1.GroupId"] = source
+    prefix = _ec2_text(params, "PrefixListId")
+    if prefix:
+        sent["IpPermissions.1.PrefixListIds.1.PrefixListId"] = prefix
+    return sent
+
+
+def _ec2_image_attribute(params):
+    sent = {}
+    for name in ("ImageId", "Attribute", "OperationType", "Value"):
+        value = _ec2_text(params, name)
+        if value:
+            sent[name] = value
+    if _ec2_text(params, "Description"):
+        sent["Description.Value"] = _ec2_text(params, "Description")
+    if _ec2_text(params, "ImdsSupport"):
+        sent["ImdsSupport.Value"] = _ec2_text(params, "ImdsSupport")
+    operation = "Add" if (_ec2_text(params, "OperationType") or "add").lower() == "add" else "Remove"
+    index = 1
+    for user in _ec2_items(_ec2_field_value(params, "UserIds")):
+        sent[f"LaunchPermission.{operation}.{index}.UserId"] = user
+        index += 1
+    for group in _ec2_items(_ec2_field_value(params, "UserGroups")):
+        sent[f"LaunchPermission.{operation}.{index}.Group"] = group
+        index += 1
+    return sent
+
+
+def _ec2_vpc_attribute(params):
+    sent = {}
+    vpc_id = _ec2_text(params, "VpcId")
+    if vpc_id:
+        sent["VpcId"] = vpc_id
+    for name in ("EnableDnsSupport", "EnableDnsHostnames", "EnableNetworkAddressUsageMetrics"):
+        value = _ec2_text(params, name)
+        if value:
+            sent[f"{name}.Value"] = _ec2_bool(value)
+    return sent
+
+
+def _ec2_subnet_attribute(params):
+    sent = {}
+    subnet_id = _ec2_text(params, "SubnetId")
+    if subnet_id:
+        sent["SubnetId"] = subnet_id
+    for name in ("MapPublicIpOnLaunch", "EnableDns64", "EnableResourceNameDnsARecordOnLaunch",
+                 "EnableResourceNameDnsAAAARecordOnLaunch"):
+        value = _ec2_text(params, name)
+        if value:
+            sent[f"{name}.Value"] = _ec2_bool(value)
+    hostname_type = _ec2_text(params, "PrivateDnsHostnameTypeOnLaunch")
+    if hostname_type:
+        sent["PrivateDnsHostnameTypeOnLaunch"] = hostname_type
+    return sent
+
+
+def _ec2_route(params):
+    sent = {}
+    for name in ("RouteTableId", "DestinationCidrBlock", "DestinationIpv6CidrBlock",
+                 "DestinationPrefixListId", "GatewayId", "InstanceId", "NatGatewayId",
+                 "TransitGatewayId", "VpcPeeringConnectionId", "NetworkInterfaceId",
+                 "EgressOnlyInternetGatewayId", "VpcEndpointId"):
+        value = _ec2_text(params, name)
+        if value:
+            sent[name] = value
+    return sent
+
+
+def _ec2_create_eni(params):
+    sent = {}
+    for name in ("SubnetId", "Description", "PrivateIpAddress", "InterfaceType",
+                 "SecondaryPrivateIpAddressCount"):
+        value = _ec2_text(params, name)
+        if value:
+            sent[name] = value
+    for index, sg in enumerate(_ec2_items(_ec2_field_value(params, "SecurityGroupIds")), 1):
+        sent[f"SecurityGroupId.{index}"] = sg
+    return sent
+
+
+def _ec2_vpc_endpoint(params):
+    sent = {}
+    for name in ("VpcId", "ServiceName", "VpcEndpointType", "PolicyDocument"):
+        value = _ec2_text(params, name)
+        if value:
+            sent[name] = value
+    for param, query in (
+        ("RouteTableIds", "RouteTableId"),
+        ("SubnetIds", "SubnetId"),
+        ("SecurityGroupIds", "SecurityGroupId"),
+    ):
+        for index, item in enumerate(_ec2_items(_ec2_field_value(params, param)), 1):
+            sent[f"{query}.{index}"] = item
+    value = _ec2_text(params, "PrivateDnsEnabled")
+    if value:
+        sent["PrivateDnsEnabled"] = _ec2_bool(value)
+    return sent
+
+
+def _ec2_modify_vpc_endpoint(params):
+    sent = {}
+    for name in ("VpcEndpointId", "PolicyDocument"):
+        value = _ec2_text(params, name)
+        if value:
+            sent[name] = value
+    for param, query in (
+        ("AddRouteTableIds", "AddRouteTableId"),
+        ("RemoveRouteTableIds", "RemoveRouteTableId"),
+        ("AddSubnetIds", "AddSubnetId"),
+        ("RemoveSubnetIds", "RemoveSubnetId"),
+        ("AddSecurityGroupIds", "AddSecurityGroupId"),
+        ("RemoveSecurityGroupIds", "RemoveSecurityGroupId"),
+    ):
+        for index, item in enumerate(_ec2_items(_ec2_field_value(params, param)), 1):
+            sent[f"{query}.{index}"] = item
+    for name in ("ResetPolicy", "PrivateDnsEnabled"):
+        value = _ec2_text(params, name)
+        if value:
+            sent[name] = _ec2_bool(value)
+    return sent
+
+
+def _ec2_prefix_entries(value):
+    entries = []
+    for item in _ec2_items(value):
+        cidr, _, description = item.partition("|")
+        if cidr.strip():
+            entries.append((cidr.strip(), description.strip()))
+    return entries
+
+
+def _ec2_prefix_list(params):
+    sent = {}
+    for name in ("PrefixListName", "AddressFamily", "MaxEntries"):
+        value = _ec2_text(params, name)
+        if value:
+            sent[name] = value
+    for index, (cidr, description) in enumerate(_ec2_prefix_entries(params.get("Entries")), 1):
+        sent[f"Entry.{index}.Cidr"] = cidr
+        if description:
+            sent[f"Entry.{index}.Description"] = description
+    return sent
+
+
+def _ec2_modify_prefix_list(params):
+    sent = {}
+    for name in ("PrefixListId", "PrefixListName", "MaxEntries"):
+        value = _ec2_text(params, name)
+        if value:
+            sent[name] = value
+    for index, (cidr, description) in enumerate(_ec2_prefix_entries(params.get("AddEntries")), 1):
+        sent[f"AddEntry.{index}.Cidr"] = cidr
+        if description:
+            sent[f"AddEntry.{index}.Description"] = description
+    for index, (cidr, description) in enumerate(_ec2_prefix_entries(params.get("RemoveEntries")), 1):
+        sent[f"RemoveEntry.{index}.Cidr"] = cidr
+        if description:
+            sent[f"RemoveEntry.{index}.Description"] = description
+    return sent
+
+
+def _ec2_dhcp_options(params):
+    sent = {}
+    configs = params.get("DhcpConfigurations")
+    if isinstance(configs, str):
+        raw = configs.strip()
+        if raw.startswith("["):
+            configs = json.loads(raw)
+        elif raw.startswith("{"):
+            configs = [
+                {"Key": key, "Values": val if isinstance(val, list) else [val]}
+                for key, val in json.loads(raw).items()
+            ]
+        else:
+            configs = []
+            for line in raw.splitlines():
+                name, _, values = line.partition("=")
+                configs.append({"Key": name.strip(), "Values": _ec2_items(values)})
+    for index, config in enumerate(configs or [], 1):
+        key = str((config or {}).get("Key") or (config or {}).get("key") or "").strip()
+        if not key:
+            continue
+        sent[f"DhcpConfiguration.{index}.Key"] = key
+        values = (config or {}).get("Values", (config or {}).get("values", []))
+        if isinstance(values, str):
+            values = [values]
+        for position, entry in enumerate(values, 1):
+            sent[f"DhcpConfiguration.{index}.Value.{position}"] = str(entry)
+    return sent
+
+
+def _ec2_flow_logs(params):
+    sent = {}
+    for name in ("ResourceType", "TrafficType", "LogDestinationType", "LogDestination",
+                 "LogGroupName", "DeliverLogsPermissionArn", "DeliverCrossAccountRole",
+                 "MaxAggregationInterval", "LogFormat"):
+        value = _ec2_text(params, name)
+        if value:
+            sent[name] = value
+    for index, resource in enumerate(_ec2_items(_ec2_field_value(params, "ResourceIds")), 1):
+        sent[f"ResourceId.{index}"] = resource
+    return sent
+
+
+def _ec2_nacl_entry(params):
+    sent = {}
+    for name in ("NetworkAclId", "RuleNumber", "Protocol", "RuleAction", "CidrBlock", "Ipv6CidrBlock"):
+        value = _ec2_text(params, name)
+        if value:
+            sent[name] = value
+    egress = _ec2_text(params, "Egress")
+    if egress:
+        sent["Egress"] = _ec2_bool(egress)
+    for param, query in (("IcmpCode", "Icmp.Code"), ("IcmpType", "Icmp.Type"),
+                         ("PortFrom", "PortRange.From"), ("PortTo", "PortRange.To")):
+        value = _ec2_text(params, param)
+        if value:
+            sent[query] = value
+    return sent
+
+
+def _ec2_launch_template(params):
+    sent = {}
+    for name in ("LaunchTemplateId", "LaunchTemplateName", "VersionDescription", "SourceVersion"):
+        value = _ec2_text(params, name)
+        if value:
+            sent[name] = value
+    for param, key in (
+        ("ImageId", "LaunchTemplateData.ImageId"),
+        ("InstanceType", "LaunchTemplateData.InstanceType"),
+        ("KeyName", "LaunchTemplateData.KeyName"),
+        ("UserData", "LaunchTemplateData.UserData"),
+        ("IamInstanceProfileArn", "LaunchTemplateData.IamInstanceProfile.Arn"),
+        ("IamInstanceProfileName", "LaunchTemplateData.IamInstanceProfile.Name"),
+    ):
+        value = _ec2_text(params, param)
+        if value:
+            sent[key] = value
+    for index, sg in enumerate(_ec2_items(_ec2_field_value(params, "SecurityGroupIds")), 1):
+        sent[f"LaunchTemplateData.SecurityGroupId.{index}"] = sg
+    return sent
+
+
+def _ec2_create_fleet(params):
+    sent = {}
+    for name in ("Type", "TargetCapacity"):
+        value = _ec2_text(params, name)
+        if value:
+            sent[name] = value
+    for param, key in (
+        ("TotalTargetCapacity", "TargetCapacitySpecification.TotalTargetCapacity"),
+        ("DefaultTargetCapacityType", "TargetCapacitySpecification.DefaultTargetCapacityType"),
+        ("OnDemandTargetCapacity", "TargetCapacitySpecification.OnDemandTargetCapacity"),
+        ("SpotTargetCapacity", "TargetCapacitySpecification.SpotTargetCapacity"),
+        ("TargetCapacityUnitType", "TargetCapacitySpecification.TargetCapacityUnitType"),
+        ("LaunchTemplateId", "LaunchTemplateConfigs.1.LaunchTemplateSpecification.LaunchTemplateId"),
+        ("LaunchTemplateName", "LaunchTemplateConfigs.1.LaunchTemplateSpecification.LaunchTemplateName"),
+        ("LaunchTemplateVersion", "LaunchTemplateConfigs.1.LaunchTemplateSpecification.Version"),
+    ):
+        value = _ec2_text(params, param)
+        if value:
+            sent[key] = value
+    return sent
+
+
+def _ec2_va_trust_provider(params):
+    sent = {}
+    for name in ("TrustProviderType", "UserTrustProviderType", "DeviceTrustProviderType",
+                 "PolicyReferenceName", "Description"):
+        value = _ec2_text(params, name)
+        if value:
+            sent[name] = value
+    for param, key in (
+        ("Issuer", "OidcOptions.Issuer"),
+        ("AuthorizationEndpoint", "OidcOptions.AuthorizationEndpoint"),
+        ("TokenEndpoint", "OidcOptions.TokenEndpoint"),
+        ("UserInfoEndpoint", "OidcOptions.UserInfoEndpoint"),
+        ("ClientId", "OidcOptions.ClientId"),
+        ("ClientSecret", "OidcOptions.ClientSecret"),
+        ("Scope", "OidcOptions.Scope"),
+        ("TenantId", "DeviceOptions.TenantId"),
+        ("PublicSigningKeyUrl", "DeviceOptions.PublicSigningKeyUrl"),
+    ):
+        value = _ec2_text(params, param)
+        if value:
+            sent[key] = value
+    return sent
+
+
+def _ec2_va_logging(params):
+    sent = {}
+    instance = _ec2_text(params, "VerifiedAccessInstanceId")
+    if instance:
+        sent["VerifiedAccessInstanceId"] = instance
+    for param, key in (
+        ("IncludeTrustContext", "AccessLogs.IncludeTrustContext"),
+        ("LogVersion", "AccessLogs.LogVersion"),
+        ("S3Enabled", "AccessLogs.S3.Enabled"),
+        ("S3BucketName", "AccessLogs.S3.BucketName"),
+        ("S3Prefix", "AccessLogs.S3.Prefix"),
+        ("S3BucketOwner", "AccessLogs.S3.BucketOwner"),
+        ("CloudWatchEnabled", "AccessLogs.CloudWatchLogs.Enabled"),
+        ("CloudWatchLogGroup", "AccessLogs.CloudWatchLogs.LogGroup"),
+        ("FirehoseEnabled", "AccessLogs.KinesisDataFirehose.Enabled"),
+        ("FirehoseDeliveryStream", "AccessLogs.KinesisDataFirehose.DeliveryStream"),
+    ):
+        value = _ec2_text(params, param)
+        if value:
+            sent[key] = _ec2_bool(value) if param.endswith("Enabled") or param == "IncludeTrustContext" else value
+    return sent
+
+
+def _ec2_va_endpoint(params):
+    sent = {}
+    for name in ("VerifiedAccessEndpointId", "VerifiedAccessGroupId", "EndpointType", "AttachmentType",
+                 "DomainCertificateArn", "ApplicationDomain", "EndpointDomainPrefix", "Description",
+                 "PolicyDocument"):
+        value = _ec2_text(params, name)
+        if value:
+            sent[name] = value
+    for index, sg in enumerate(_ec2_items(_ec2_field_value(params, "SecurityGroupIds")), 1):
+        sent[f"SecurityGroupId.{index}"] = sg
+    for param, key in (
+        ("NetworkInterfaceId", "NetworkInterfaceOptions.NetworkInterfaceId"),
+        ("NetworkInterfaceProtocol", "NetworkInterfaceOptions.Protocol"),
+        ("NetworkInterfacePort", "NetworkInterfaceOptions.Port"),
+        ("LoadBalancerArn", "LoadBalancerOptions.LoadBalancerArn"),
+        ("LoadBalancerProtocol", "LoadBalancerOptions.Protocol"),
+        ("LoadBalancerPort", "LoadBalancerOptions.Port"),
+    ):
+        value = _ec2_text(params, param)
+        if value:
+            sent[key] = value
+    return sent
+
+
+def _ec2_tgw(params):
+    sent = {}
+    for name in ("TransitGatewayId", "Description"):
+        value = _ec2_text(params, name)
+        if value:
+            sent[name] = value
+    for name in ("AmazonSideAsn", "AutoAcceptSharedAttachments", "DefaultRouteTableAssociation",
+                 "DefaultRouteTablePropagation", "VpnEcmpSupport", "DnsSupport",
+                 "MulticastSupport", "SecurityGroupReferencingSupport"):
+        value = _ec2_text(params, name)
+        if value:
+            sent[f"Options.{name}"] = value
+    return sent
+
+
+def _ec2_tgw_attachment(params):
+    sent = {}
+    for name in ("TransitGatewayId", "VpcId", "TransitGatewayAttachmentId"):
+        value = _ec2_text(params, name)
+        if value:
+            sent[name] = value
+    for param, query in (("SubnetIds", "SubnetIds"), ("AddSubnetIds", "AddSubnetIds"),
+                         ("RemoveSubnetIds", "RemoveSubnetIds")):
+        for index, item in enumerate(_ec2_items(_ec2_field_value(params, param)), 1):
+            sent[f"{query}.{index}"] = item
+    return sent
+
+
+def _ec2_label(operation):
+    spaced = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", operation)
+    return spaced[:1].upper() + spaced[1:]
+
+
+def _ec2_op(operation, action_id=None, *, scalars=(), lists=(), filters=False, tags="",
+            tag_specs=None, build=None, fields=None, required=(), destructive=False, cli=None):
+    param_names = list(scalars) + [entry[0] if isinstance(entry, tuple) else entry for entry in lists]
+    params = fields if fields is not None else [
+        field(name, _ec2_label(name), name in required) for name in param_names
+    ]
+    if fields is None and filters:
+        params = [*params, field("Filters", "Filters (JSON)", False, placeholder='[{"Name": "…", "Values": ["…"]}]')]
+    entry = {
+        "id": action_id or re.sub(r"(?<!^)(?=[A-Z])", "-", operation).lower(),
+        "label": _ec2_label(operation),
+        "cli": cli or "aws ec2 " + re.sub(r"(?<!^)(?=[A-Z])", "-", operation).lower(),
+        "params": params,
+        "run": _ec2_query(
+            operation, scalars=scalars, lists=lists, filters=filters, tags=tags,
+            tag_specs=tag_specs, build=build,
+        ),
+    }
+    if destructive:
+        entry["destructive"] = True
+    return entry
+
+
+def _ec2_operations():
+    op = _ec2_op
+    return [
+        # Instances
+        op("DescribeInstances", scalars=(), lists=[("InstanceIds", "InstanceId")], filters=True),
+        op("RunInstances", build=_ec2_run_instances, tag_specs="instance", fields=[
+            field("ImageId", "AMI", True, placeholder="ami-12345678"),
+            field("InstanceType", "Instance type", False, default="t3.micro"),
+            field("MinCount", "Min count", False, kind="number", default="1"),
+            field("MaxCount", "Max count", False, kind="number", default="1"),
+            field("KeyName", "Key pair name"),
+            field("SubnetId", "Subnet ID"),
+            field("SecurityGroupIds", "Security group IDs", False, placeholder="sg-…, sg-…"),
+            field("IamInstanceProfileArn", "IAM instance profile ARN"),
+            field("UserData", "User data", False, kind="textarea"),
+            field("Tags", "Tags", False, placeholder="Name=web, env=dev"),
+        ]),
+        op("StartInstances", lists=[("InstanceIds", "InstanceId")]),
+        op("StopInstances", lists=[("InstanceIds", "InstanceId")]),
+        op("TerminateInstances", lists=[("InstanceIds", "InstanceId")], destructive=True),
+        op("RebootInstances", lists=[("InstanceIds", "InstanceId")]),
+        op("DescribeInstanceAttribute", scalars=("InstanceId", "Attribute"), required=("InstanceId", "Attribute"),
+           fields=[field("InstanceId", "Instance ID", True), field("Attribute", "Attribute", True, default="instanceType")]),
+        op("DescribeInstanceTypes", lists=[("InstanceTypes", "InstanceType")], filters=True),
+        op("DescribeInstanceStatus", scalars=("IncludeAllInstances",), lists=[("InstanceIds", "InstanceId")], filters=True),
+        op("DescribeInstanceCreditSpecifications", lists=[("InstanceIds", "InstanceId")], filters=True),
+        op("ModifyInstanceMaintenanceOptions", scalars=("InstanceId", "AutoRecovery", "RebootMigration"),
+           required=("InstanceId",)),
+        op("DescribeSpotInstanceRequests", filters=True),
+        op("DescribeCapacityReservations", filters=True),
+        op("AssociateIamInstanceProfile", build=_ec2_profile_association,
+           fields=[field("InstanceId", "Instance ID", True), field("IamInstanceProfileArn", "Instance profile ARN"),
+                   field("IamInstanceProfileName", "Instance profile name")]),
+        op("DescribeIamInstanceProfileAssociations", lists=[("AssociationIds", "AssociationId")], filters=True),
+        op("DisassociateIamInstanceProfile", scalars=("AssociationId",), required=("AssociationId",)),
+        op("ReplaceIamInstanceProfileAssociation", build=_ec2_profile_association,
+           fields=[field("AssociationId", "Association ID", True), field("IamInstanceProfileArn", "Instance profile ARN"),
+                   field("IamInstanceProfileName", "Instance profile name")]),
+        # Images
+        op("DescribeImages", lists=[("ImageIds", "ImageId"), ("Owners", "Owner"), ("ExecutableUsers", "ExecutableBy")],
+           filters=True),
+        op("RegisterImage", scalars=("Name", "Description", "Architecture", "ImageLocation", "RootDeviceName",
+                                     "VirtualizationType", "EnaSupport"), required=("Name",), tag_specs="image"),
+        op("DeregisterImage", scalars=("ImageId",), required=("ImageId",), destructive=True),
+        op("ModifyImageAttribute", build=_ec2_image_attribute,
+           fields=[field("ImageId", "Image ID", True), field("Attribute", "Attribute", False, default="launchPermission"),
+                   field("OperationType", "Operation", False, default="add", placeholder="add or remove"),
+                   field("Description", "Description"), field("ImdsSupport", "IMDS support"),
+                   field("UserIds", "Account IDs", False, placeholder="111122223333, 444455556666"),
+                   field("UserGroups", "Groups", False, placeholder="all")]),
+        op("DescribeImageAttribute", scalars=("ImageId", "Attribute"), required=("ImageId", "Attribute")),
+        op("ResetImageAttribute", scalars=("ImageId", "Attribute"), required=("ImageId", "Attribute")),
+        # Security groups
+        op("CreateSecurityGroup", scalars=("GroupName", "GroupDescription", "VpcId"),
+           required=("GroupName",), tag_specs="security-group"),
+        op("DeleteSecurityGroup", scalars=("GroupId", "GroupName"), destructive=True),
+        op("DescribeSecurityGroups", lists=[("GroupIds", "GroupId"), ("GroupNames", "GroupName")], filters=True),
+        op("AuthorizeSecurityGroupIngress", build=lambda p: _ec2_sg_rule(p),
+           fields=[field("GroupId", "Security group ID", True), field("IpProtocol", "Protocol", False, default="tcp"),
+                   field("FromPort", "From port"), field("ToPort", "To port"),
+                   field("CidrIp", "CIDR"), field("CidrIpv6", "IPv6 CIDR"),
+                   field("SourceSecurityGroupId", "Source security group"),
+                   field("PrefixListId", "Prefix list"), field("Description", "Description")]),
+        op("RevokeSecurityGroupIngress", build=lambda p: _ec2_sg_rule(p, revoke=True),
+           fields=[field("GroupId", "Security group ID", True),
+                   field("SecurityGroupRuleIds", "Rule IDs", False, placeholder="sgr-…, sgr-…"),
+                   field("IpProtocol", "Protocol"), field("FromPort", "From port"), field("ToPort", "To port"),
+                   field("CidrIp", "CIDR"), field("SourceSecurityGroupId", "Source security group")]),
+        op("AuthorizeSecurityGroupEgress", build=lambda p: _ec2_sg_rule(p),
+           fields=[field("GroupId", "Security group ID", True), field("IpProtocol", "Protocol", False, default="tcp"),
+                   field("FromPort", "From port"), field("ToPort", "To port"),
+                   field("CidrIp", "CIDR"), field("CidrIpv6", "IPv6 CIDR"),
+                   field("PrefixListId", "Prefix list"), field("Description", "Description")]),
+        op("RevokeSecurityGroupEgress", build=lambda p: _ec2_sg_rule(p, revoke=True),
+           fields=[field("GroupId", "Security group ID", True),
+                   field("SecurityGroupRuleIds", "Rule IDs", False, placeholder="sgr-…, sgr-…"),
+                   field("IpProtocol", "Protocol"), field("FromPort", "From port"), field("ToPort", "To port"),
+                   field("CidrIp", "CIDR")]),
+        op("DescribeSecurityGroupRules", lists=[("SecurityGroupRuleIds", "SecurityGroupRuleId"),
+                                                ("SecurityGroupIds", "SecurityGroupId")], filters=True),
+        # Key pairs and placement groups
+        op("CreateKeyPair", scalars=("KeyName", "KeyType"), required=("KeyName",), tag_specs="key-pair"),
+        op("DeleteKeyPair", scalars=("KeyName",), required=("KeyName",), destructive=True),
+        op("DescribeKeyPairs", scalars=("IncludePublicKey",), lists=[("KeyNames", "KeyName")], filters=True),
+        op("ImportKeyPair", scalars=("KeyName", "PublicKeyMaterial"), required=("KeyName", "PublicKeyMaterial"),
+           tag_specs="key-pair"),
+        op("CreatePlacementGroup", scalars=("GroupName", "Strategy", "PartitionCount", "SpreadLevel"),
+           required=("GroupName",), tag_specs="placement-group"),
+        op("DeletePlacementGroup", scalars=("GroupName",), required=("GroupName",), destructive=True),
+        op("DescribePlacementGroups", lists=[("GroupNames", "GroupName"), ("GroupIds", "GroupId")], filters=True),
+        # VPC and subnets
+        op("CreateVpc", scalars=("CidrBlock", "InstanceTenancy", "AmazonProvidedIpv6CidrBlock"),
+           required=("CidrBlock",), tag_specs="vpc"),
+        op("DeleteVpc", scalars=("VpcId",), required=("VpcId",), destructive=True),
+        op("DescribeVpcs", lists=[("VpcIds", "VpcId")], filters=True),
+        op("ModifyVpcAttribute", build=_ec2_vpc_attribute,
+           fields=[field("VpcId", "VPC ID", True), field("EnableDnsSupport", "DNS support"),
+                   field("EnableDnsHostnames", "DNS hostnames"),
+                   field("EnableNetworkAddressUsageMetrics", "Network address usage metrics")]),
+        op("DescribeVpcAttribute", scalars=("VpcId", "Attribute"), required=("VpcId", "Attribute")),
+        op("AssociateVpcCidrBlock", scalars=("VpcId", "CidrBlock"), required=("VpcId", "CidrBlock")),
+        op("DisassociateVpcCidrBlock", scalars=("AssociationId",), required=("AssociationId",)),
+        op("CreateSubnet", scalars=("VpcId", "CidrBlock", "AvailabilityZone", "AvailabilityZoneId"),
+           required=("VpcId", "CidrBlock"), tag_specs="subnet"),
+        op("DeleteSubnet", scalars=("SubnetId",), required=("SubnetId",), destructive=True),
+        op("DescribeSubnets", lists=[("SubnetIds", "SubnetId")], filters=True),
+        op("ModifySubnetAttribute", build=_ec2_subnet_attribute,
+           fields=[field("SubnetId", "Subnet ID", True), field("MapPublicIpOnLaunch", "Auto-assign public IPv4"),
+                   field("EnableDns64", "DNS64"), field("PrivateDnsHostnameTypeOnLaunch", "Private DNS hostname type"),
+                   field("EnableResourceNameDnsARecordOnLaunch", "DNS A record"),
+                   field("EnableResourceNameDnsAAAARecordOnLaunch", "DNS AAAA record")]),
+        # Gateways and route tables
+        op("CreateInternetGateway", tag_specs="internet-gateway"),
+        op("DeleteInternetGateway", scalars=("InternetGatewayId",), required=("InternetGatewayId",), destructive=True),
+        op("DescribeInternetGateways", lists=[("InternetGatewayIds", "InternetGatewayId")], filters=True),
+        op("AttachInternetGateway", scalars=("InternetGatewayId", "VpcId"), required=("InternetGatewayId", "VpcId")),
+        op("DetachInternetGateway", scalars=("InternetGatewayId", "VpcId"), required=("InternetGatewayId", "VpcId")),
+        op("CreateRouteTable", scalars=("VpcId",), required=("VpcId",), tag_specs="route-table"),
+        op("DeleteRouteTable", scalars=("RouteTableId",), required=("RouteTableId",), destructive=True),
+        op("DescribeRouteTables", lists=[("RouteTableIds", "RouteTableId")], filters=True),
+        op("AssociateRouteTable", scalars=("RouteTableId", "SubnetId"), required=("RouteTableId", "SubnetId")),
+        op("DisassociateRouteTable", scalars=("AssociationId",), required=("AssociationId",)),
+        op("ReplaceRouteTableAssociation", scalars=("AssociationId", "RouteTableId"),
+           required=("AssociationId", "RouteTableId")),
+        op("CreateRoute", build=_ec2_route, fields=[
+            field("RouteTableId", "Route table ID", True), field("DestinationCidrBlock", "Destination CIDR"),
+            field("DestinationIpv6CidrBlock", "Destination IPv6 CIDR"),
+            field("DestinationPrefixListId", "Destination prefix list"), field("GatewayId", "Internet gateway"),
+            field("InstanceId", "Instance"), field("NatGatewayId", "NAT gateway"),
+            field("TransitGatewayId", "Transit gateway"), field("VpcPeeringConnectionId", "Peering connection"),
+            field("NetworkInterfaceId", "Network interface"), field("VpcEndpointId", "VPC endpoint")]),
+        op("ReplaceRoute", build=_ec2_route, fields=[
+            field("RouteTableId", "Route table ID", True), field("DestinationCidrBlock", "Destination CIDR"),
+            field("DestinationIpv6CidrBlock", "Destination IPv6 CIDR"), field("GatewayId", "Internet gateway"),
+            field("InstanceId", "Instance"), field("NatGatewayId", "NAT gateway"),
+            field("TransitGatewayId", "Transit gateway"), field("VpcPeeringConnectionId", "Peering connection"),
+            field("NetworkInterfaceId", "Network interface")]),
+        op("DeleteRoute", build=_ec2_route, fields=[
+            field("RouteTableId", "Route table ID", True), field("DestinationCidrBlock", "Destination CIDR"),
+            field("DestinationIpv6CidrBlock", "Destination IPv6 CIDR")]),
+        # Network interfaces
+        op("CreateNetworkInterface", build=_ec2_create_eni, tag_specs="network-interface", fields=[
+            field("SubnetId", "Subnet ID", True), field("Description", "Description"),
+            field("SecurityGroupIds", "Security groups", False, placeholder="sg-…, sg-…"),
+            field("PrivateIpAddress", "Private IPv4"), field("InterfaceType", "Interface type")]),
+        op("DeleteNetworkInterface", scalars=("NetworkInterfaceId",), required=("NetworkInterfaceId",),
+           destructive=True),
+        op("DescribeNetworkInterfaces", lists=[("NetworkInterfaceIds", "NetworkInterfaceId")], filters=True),
+        op("AttachNetworkInterface", scalars=("NetworkInterfaceId", "InstanceId", "DeviceIndex"),
+           required=("NetworkInterfaceId", "InstanceId")),
+        op("DetachNetworkInterface", scalars=("AttachmentId",), required=("AttachmentId",)),
+        # VPC endpoints and prefix lists
+        op("CreateVpcEndpoint", build=_ec2_vpc_endpoint, tag_specs="vpc-endpoint", fields=[
+            field("VpcId", "VPC ID", True), field("ServiceName", "Service name", True),
+            field("VpcEndpointType", "Endpoint type", False, default="Gateway"),
+            field("RouteTableIds", "Route tables"), field("SubnetIds", "Subnets"),
+            field("SecurityGroupIds", "Security groups"), field("PolicyDocument", "Policy", False, kind="textarea"),
+            field("PrivateDnsEnabled", "Private DNS")]),
+        op("DeleteVpcEndpoints", lists=[("VpcEndpointIds", "VpcEndpointId")], destructive=True),
+        op("DescribeVpcEndpoints", lists=[("VpcEndpointIds", "VpcEndpointId")], filters=True),
+        op("ModifyVpcEndpoint", build=_ec2_modify_vpc_endpoint, fields=[
+            field("VpcEndpointId", "VPC endpoint ID", True), field("AddRouteTableIds", "Add route tables"),
+            field("RemoveRouteTableIds", "Remove route tables"), field("AddSubnetIds", "Add subnets"),
+            field("RemoveSubnetIds", "Remove subnets"), field("AddSecurityGroupIds", "Add security groups"),
+            field("RemoveSecurityGroupIds", "Remove security groups"), field("ResetPolicy", "Reset policy"),
+            field("PolicyDocument", "Policy", False, kind="textarea"), field("PrivateDnsEnabled", "Private DNS")]),
+        op("DescribePrefixLists", lists=[("PrefixListIds", "PrefixListId")], filters=True),
+        op("CreateManagedPrefixList", build=_ec2_prefix_list, tag_specs="prefix-list", fields=[
+            field("PrefixListName", "Prefix list name", True), field("AddressFamily", "Address family", False,
+                                                                     default="IPv4"),
+            field("MaxEntries", "Max entries", False, kind="number"),
+            field("Entries", "Entries", False, kind="textarea", placeholder="10.0.0.0/24|web")]),
+        op("DescribeManagedPrefixLists", lists=[("PrefixListIds", "PrefixListId")], filters=True),
+        op("GetManagedPrefixListEntries", scalars=("PrefixListId",), required=("PrefixListId",)),
+        op("ModifyManagedPrefixList", build=_ec2_modify_prefix_list, fields=[
+            field("PrefixListId", "Prefix list ID", True), field("PrefixListName", "Prefix list name"),
+            field("MaxEntries", "Max entries", False, kind="number"), field("AddEntries", "Add entries"),
+            field("RemoveEntries", "Remove entries")]),
+        op("DeleteManagedPrefixList", scalars=("PrefixListId",), required=("PrefixListId",), destructive=True),
+        op("DescribeAvailabilityZones", lists=[("ZoneNames", "ZoneName")], filters=True),
+        # Elastic IPs and tags
+        op("AllocateAddress", scalars=("Domain", "Address", "PublicIpv4Pool", "NetworkBorderGroup"),
+           tag_specs="elastic-ip"),
+        op("ReleaseAddress", scalars=("AllocationId",), required=("AllocationId",), destructive=True),
+        op("AssociateAddress", scalars=("AllocationId", "InstanceId", "NetworkInterfaceId", "PrivateIpAddress"),
+           required=("AllocationId",)),
+        op("DisassociateAddress", scalars=("AssociationId",), required=("AssociationId",)),
+        op("DescribeAddresses", lists=[("AllocationIds", "AllocationId"), ("PublicIps", "PublicIp")], filters=True),
+        op("DescribeAddressesAttribute", lists=[("AllocationIds", "AllocationId")]),
+        op("CreateTags", lists=[("ResourceIds", "ResourceId")], tags="Tag",
+           fields=[field("ResourceIds", "Resource IDs", True, placeholder="i-…, vpc-…"),
+                   field("Tags", "Tags", True, placeholder="env=dev")]),
+        op("DeleteTags", lists=[("ResourceIds", "ResourceId")], tags="Tag", destructive=True,
+           fields=[field("ResourceIds", "Resource IDs", True), field("Tags", "Tags", True)]),
+        op("DescribeTags", filters=True),
+        # NAT gateways, ACLs, flow logs, peering, DHCP, egress-only gateways
+        op("CreateNatGateway", scalars=("SubnetId", "AllocationId", "ConnectivityType", "PrivateIpAddress"),
+           required=("SubnetId",), tags="Tag", tag_specs="natgateway"),
+        op("DescribeNatGateways", lists=[("NatGatewayIds", "NatGatewayId")], filters=True),
+        op("DeleteNatGateway", scalars=("NatGatewayId",), required=("NatGatewayId",), destructive=True),
+        op("CreateNetworkAcl", scalars=("VpcId",), required=("VpcId",), tags="Tag", tag_specs="network-acl"),
+        op("DescribeNetworkAcls", lists=[("NetworkAclIds", "NetworkAclId")], filters=True),
+        op("DeleteNetworkAcl", scalars=("NetworkAclId",), required=("NetworkAclId",), destructive=True),
+        op("CreateNetworkAclEntry", build=_ec2_nacl_entry, fields=[
+            field("NetworkAclId", "Network ACL ID", True), field("RuleNumber", "Rule number", True),
+            field("Protocol", "Protocol", False, default="-1"), field("RuleAction", "Action", False, default="allow"),
+            field("Egress", "Egress"), field("CidrBlock", "CIDR"), field("Ipv6CidrBlock", "IPv6 CIDR"),
+            field("IcmpCode", "ICMP code"), field("IcmpType", "ICMP type"), field("PortFrom", "Port from"),
+            field("PortTo", "Port to")]),
+        op("DeleteNetworkAclEntry", scalars=("NetworkAclId", "RuleNumber", "Egress"),
+           required=("NetworkAclId", "RuleNumber")),
+        op("ReplaceNetworkAclEntry", build=_ec2_nacl_entry, fields=[
+            field("NetworkAclId", "Network ACL ID", True), field("RuleNumber", "Rule number", True),
+            field("Protocol", "Protocol", False, default="-1"), field("RuleAction", "Action", False, default="allow"),
+            field("Egress", "Egress"), field("CidrBlock", "CIDR"), field("Ipv6CidrBlock", "IPv6 CIDR")]),
+        op("ReplaceNetworkAclAssociation", scalars=("AssociationId", "NetworkAclId"),
+           required=("AssociationId", "NetworkAclId")),
+        op("CreateFlowLogs", build=_ec2_flow_logs, tag_specs="flow-log", fields=[
+            field("ResourceIds", "Resource IDs", True, placeholder="vpc-…, eni-…, subnet-…"),
+            field("ResourceType", "Resource type", True, default="VPC"), field("TrafficType", "Traffic type", True,
+                                                                              default="ALL"),
+            field("LogDestinationType", "Destination type", False, default="cloud-watch-logs"),
+            field("LogDestination", "Log destination"), field("LogGroupName", "Log group")]),
+        op("DescribeFlowLogs", lists=[("FlowLogIds", "FlowLogId")], filters=True),
+        op("DeleteFlowLogs", lists=[("FlowLogIds", "FlowLogId")], destructive=True),
+        op("CreateVpcPeeringConnection", scalars=("VpcId", "PeerVpcId", "PeerOwnerId", "PeerRegion"),
+           required=("VpcId", "PeerVpcId"), tag_specs="vpc-peering-connection"),
+        op("AcceptVpcPeeringConnection", scalars=("VpcPeeringConnectionId",), required=("VpcPeeringConnectionId",)),
+        op("DescribeVpcPeeringConnections", lists=[("VpcPeeringConnectionIds", "VpcPeeringConnectionId")], filters=True),
+        op("DeleteVpcPeeringConnection", scalars=("VpcPeeringConnectionId",), required=("VpcPeeringConnectionId",),
+           destructive=True),
+        op("CreateDhcpOptions", build=_ec2_dhcp_options, tags="Tag", tag_specs="dhcp-options", fields=[
+            field("DhcpConfigurations", "DHCP configurations", False, kind="textarea",
+                  placeholder="domain-name=example.com\ndomain-name-servers=10.0.0.2")]),
+        op("AssociateDhcpOptions", scalars=("DhcpOptionsId", "VpcId"), required=("DhcpOptionsId", "VpcId")),
+        op("DescribeDhcpOptions", lists=[("DhcpOptionsIds", "DhcpOptionsId")], filters=True),
+        op("DeleteDhcpOptions", scalars=("DhcpOptionsId",), required=("DhcpOptionsId",), destructive=True),
+        op("CreateEgressOnlyInternetGateway", scalars=("VpcId",), required=("VpcId",), tags="Tag",
+           tag_specs="egress-only-internet-gateway"),
+        op("DescribeEgressOnlyInternetGateways", lists=[
+            ("EgressOnlyInternetGatewayIds", "EgressOnlyInternetGatewayId")], filters=True),
+        op("DeleteEgressOnlyInternetGateway", scalars=("EgressOnlyInternetGatewayId",),
+           required=("EgressOnlyInternetGatewayId",), destructive=True),
+        # VPN and customer gateways
+        op("CreateVpnGateway", scalars=("Type", "AvailabilityZone", "AmazonSideAsn"), tags="Tag",
+           tag_specs="vpn-gateway"),
+        op("DescribeVpnGateways", lists=[("VpnGatewayIds", "VpnGatewayId")], filters=True),
+        op("AttachVpnGateway", scalars=("VpnGatewayId", "VpcId"), required=("VpnGatewayId", "VpcId")),
+        op("DetachVpnGateway", scalars=("VpnGatewayId", "VpcId"), required=("VpnGatewayId", "VpcId")),
+        op("DeleteVpnGateway", scalars=("VpnGatewayId",), required=("VpnGatewayId",), destructive=True),
+        op("EnableVgwRoutePropagation", scalars=("GatewayId", "RouteTableId"), required=("GatewayId", "RouteTableId")),
+        op("DisableVgwRoutePropagation", scalars=("GatewayId", "RouteTableId"),
+           required=("GatewayId", "RouteTableId")),
+        op("CreateCustomerGateway", scalars=("Type", "BgpAsn", "IpAddress", "PublicIp", "DeviceName",
+                                            "CertificateArn", "BgpAsnExtended"), required=("Type",), tags="Tag",
+           tag_specs="customer-gateway"),
+        op("DescribeCustomerGateways", lists=[("CustomerGatewayIds", "CustomerGatewayId")], filters=True),
+        op("DeleteCustomerGateway", scalars=("CustomerGatewayId",), required=("CustomerGatewayId",),
+           destructive=True),
+        # Launch templates and fleets
+        op("CreateLaunchTemplate", build=_ec2_launch_template, tag_specs="launch-template", fields=[
+            field("LaunchTemplateName", "Launch template name", True), field("VersionDescription", "Version description"),
+            field("ImageId", "AMI", True), field("InstanceType", "Instance type"),
+            field("KeyName", "Key pair"), field("SecurityGroupIds", "Security groups"),
+            field("UserData", "User data", False, kind="textarea"), field("Tags", "Tags")]),
+        op("CreateLaunchTemplateVersion", build=_ec2_launch_template, fields=[
+            field("LaunchTemplateId", "Launch template ID"), field("LaunchTemplateName", "Launch template name"),
+            field("SourceVersion", "Source version"), field("VersionDescription", "Version description"),
+            field("ImageId", "AMI"), field("InstanceType", "Instance type"), field("KeyName", "Key pair"),
+            field("SecurityGroupIds", "Security groups")]),
+        op("DescribeLaunchTemplates", lists=[("LaunchTemplateIds", "LaunchTemplateId"),
+                                             ("LaunchTemplateNames", "LaunchTemplateName")], filters=True),
+        op("DescribeLaunchTemplateVersions", scalars=("LaunchTemplateId", "LaunchTemplateName"),
+           lists=[("Versions", "LaunchTemplateVersion")], filters=True),
+        op("ModifyLaunchTemplate", scalars=("LaunchTemplateId", "LaunchTemplateName", "SetDefaultVersion")),
+        op("DeleteLaunchTemplate", scalars=("LaunchTemplateId", "LaunchTemplateName"), destructive=True),
+        op("CreateFleet", build=_ec2_create_fleet, fields=[
+            field("Type", "Fleet type", False, default="instant", placeholder="instant, maintain or request"),
+            field("TotalTargetCapacity", "Total target capacity", False, default="1"),
+            field("DefaultTargetCapacityType", "Default target capacity type", False, default="on-demand"),
+            field("OnDemandTargetCapacity", "On-demand target capacity"),
+            field("SpotTargetCapacity", "Spot target capacity"),
+            field("LaunchTemplateId", "Launch template ID"), field("LaunchTemplateName", "Launch template name"),
+            field("LaunchTemplateVersion", "Launch template version", False, default="$Default")]),
+        op("DescribeFleets", lists=[("FleetIds", "FleetId")], filters=True),
+        # Verified Access
+        op("CreateVerifiedAccessInstance", scalars=("Description", "FIPSEnabled"),
+           tag_specs="verified-access-instance"),
+        op("DescribeVerifiedAccessInstances", lists=[("VerifiedAccessInstanceIds", "VerifiedAccessInstanceId")],
+           filters=True),
+        op("ModifyVerifiedAccessInstance", scalars=("VerifiedAccessInstanceId", "Description"),
+           required=("VerifiedAccessInstanceId",)),
+        op("DeleteVerifiedAccessInstance", scalars=("VerifiedAccessInstanceId",),
+           required=("VerifiedAccessInstanceId",), destructive=True),
+        op("CreateVerifiedAccessTrustProvider", build=_ec2_va_trust_provider,
+           tag_specs="verified-access-trust-provider", fields=[
+            field("TrustProviderType", "Trust provider type", True, placeholder="user or device"),
+            field("UserTrustProviderType", "User trust provider type", False, placeholder="oidc"),
+            field("DeviceTrustProviderType", "Device trust provider type", False, placeholder="jumpcloud"),
+            field("PolicyReferenceName", "Policy reference name", True),
+            field("Description", "Description"), field("Issuer", "OIDC issuer"),
+            field("AuthorizationEndpoint", "Authorization endpoint"), field("TokenEndpoint", "Token endpoint"),
+            field("UserInfoEndpoint", "User info endpoint"), field("ClientId", "Client ID"),
+            field("ClientSecret", "Client secret"), field("Scope", "Scope", False, default="openid"),
+            field("TenantId", "Device tenant ID"), field("PublicSigningKeyUrl", "Public signing key URL")]),
+        op("DescribeVerifiedAccessTrustProviders", lists=[
+            ("VerifiedAccessTrustProviderIds", "VerifiedAccessTrustProviderId")], filters=True),
+        op("ModifyVerifiedAccessTrustProvider", scalars=("VerifiedAccessTrustProviderId", "Description"),
+           required=("VerifiedAccessTrustProviderId",)),
+        op("DeleteVerifiedAccessTrustProvider", scalars=("VerifiedAccessTrustProviderId",),
+           required=("VerifiedAccessTrustProviderId",), destructive=True),
+        op("AttachVerifiedAccessTrustProvider", scalars=("VerifiedAccessInstanceId", "VerifiedAccessTrustProviderId"),
+           required=("VerifiedAccessInstanceId", "VerifiedAccessTrustProviderId")),
+        op("DetachVerifiedAccessTrustProvider", scalars=("VerifiedAccessInstanceId", "VerifiedAccessTrustProviderId"),
+           required=("VerifiedAccessInstanceId", "VerifiedAccessTrustProviderId")),
+        op("ModifyVerifiedAccessInstanceLoggingConfiguration", build=_ec2_va_logging, fields=[
+            field("VerifiedAccessInstanceId", "Verified Access instance ID", True),
+            field("LogVersion", "Log version"), field("IncludeTrustContext", "Include trust context"),
+            field("S3Enabled", "S3 enabled"), field("S3BucketName", "S3 bucket name"),
+            field("S3Prefix", "S3 prefix"), field("S3BucketOwner", "S3 bucket owner"),
+            field("CloudWatchEnabled", "CloudWatch Logs enabled"), field("CloudWatchLogGroup", "Log group"),
+            field("FirehoseEnabled", "Firehose enabled"), field("FirehoseDeliveryStream", "Delivery stream")]),
+        op("DescribeVerifiedAccessInstanceLoggingConfigurations", lists=[
+            ("VerifiedAccessInstanceIds", "VerifiedAccessInstanceId")], filters=True),
+        op("CreateVerifiedAccessGroup", scalars=("VerifiedAccessInstanceId", "Description", "PolicyDocument"),
+           required=("VerifiedAccessInstanceId",), tag_specs="verified-access-group"),
+        op("DescribeVerifiedAccessGroups", lists=[("VerifiedAccessGroupIds", "VerifiedAccessGroupId")], filters=True),
+        op("ModifyVerifiedAccessGroup", scalars=("VerifiedAccessGroupId", "VerifiedAccessInstanceId", "Description"),
+           required=("VerifiedAccessGroupId",)),
+        op("DeleteVerifiedAccessGroup", scalars=("VerifiedAccessGroupId",), required=("VerifiedAccessGroupId",),
+           destructive=True),
+        op("GetVerifiedAccessGroupPolicy", scalars=("VerifiedAccessGroupId",), required=("VerifiedAccessGroupId",)),
+        op("ModifyVerifiedAccessGroupPolicy", scalars=("VerifiedAccessGroupId", "PolicyEnabled", "PolicyDocument"),
+           required=("VerifiedAccessGroupId",)),
+        op("CreateVerifiedAccessEndpoint", build=_ec2_va_endpoint, tag_specs="verified-access-endpoint", fields=[
+            field("VerifiedAccessGroupId", "Verified Access group ID", True), field("EndpointType", "Endpoint type", True),
+            field("AttachmentType", "Attachment type", True, default="vpc"),
+            field("DomainCertificateArn", "Domain certificate ARN", True),
+            field("ApplicationDomain", "Application domain", True),
+            field("EndpointDomainPrefix", "Endpoint domain prefix", True),
+            field("NetworkInterfaceId", "Network interface", True),
+            field("NetworkInterfaceProtocol", "Protocol", False, default="http"),
+            field("NetworkInterfacePort", "Port"), field("SecurityGroupIds", "Security groups", True),
+            field("Description", "Description"), field("PolicyDocument", "Policy", False, kind="textarea")]),
+        op("DescribeVerifiedAccessEndpoints", lists=[("VerifiedAccessEndpointIds", "VerifiedAccessEndpointId")],
+           filters=True),
+        op("ModifyVerifiedAccessEndpoint", build=_ec2_va_endpoint, fields=[
+            field("VerifiedAccessEndpointId", "Verified Access endpoint ID", True),
+            field("VerifiedAccessGroupId", "Verified Access group ID"), field("Description", "Description"),
+            field("NetworkInterfaceProtocol", "Protocol"), field("NetworkInterfacePort", "Port")]),
+        op("DeleteVerifiedAccessEndpoint", scalars=("VerifiedAccessEndpointId",),
+           required=("VerifiedAccessEndpointId",), destructive=True),
+        op("GetVerifiedAccessEndpointPolicy", scalars=("VerifiedAccessEndpointId",),
+           required=("VerifiedAccessEndpointId",)),
+        op("ModifyVerifiedAccessEndpointPolicy", build=lambda p: {
+            "VerifiedAccessEndpointId": _ec2_text(p, "VerifiedAccessEndpointId"),
+            "PolicyEnabled": _ec2_bool(p.get("PolicyEnabled")) if _ec2_text(p, "PolicyEnabled") else "",
+            "PolicyDocument": _ec2_text(p, "PolicyDocument"),
+        }, fields=[field("VerifiedAccessEndpointId", "Verified Access endpoint ID", True),
+                   field("PolicyEnabled", "Policy enabled"), field("PolicyDocument", "Policy", False, kind="textarea")]),
+        # Transit gateways
+        op("CreateTransitGateway", build=_ec2_tgw, tag_specs="transit-gateway"),
+        op("DescribeTransitGateways", lists=[("TransitGatewayIds", "TransitGatewayIds")], filters=True),
+        op("ModifyTransitGateway", build=_ec2_tgw, fields=[
+            field("TransitGatewayId", "Transit gateway ID", True), field("Description", "Description"),
+            field("AmazonSideAsn", "Amazon side ASN"), field("DnsSupport", "DNS support"),
+            field("DefaultRouteTableAssociation", "Default route table association"),
+            field("DefaultRouteTablePropagation", "Default route table propagation")]),
+        op("DeleteTransitGateway", scalars=("TransitGatewayId",), required=("TransitGatewayId",), destructive=True),
+        op("CreateTransitGatewayRouteTable", scalars=("TransitGatewayId",), required=("TransitGatewayId",),
+           tag_specs="transit-gateway-route-table"),
+        op("DescribeTransitGatewayRouteTables", lists=[
+            ("TransitGatewayRouteTableIds", "TransitGatewayRouteTableIds")], filters=True),
+        op("DeleteTransitGatewayRouteTable", scalars=("TransitGatewayRouteTableId",),
+           required=("TransitGatewayRouteTableId",), destructive=True),
+        op("CreateTransitGatewayVpcAttachment", build=_ec2_tgw_attachment,
+           fields=[field("TransitGatewayId", "Transit gateway ID", True), field("VpcId", "VPC ID", True),
+                   field("SubnetIds", "Subnets", True)]),
+        op("DescribeTransitGatewayVpcAttachments", lists=[
+            ("TransitGatewayAttachmentIds", "TransitGatewayAttachmentIds")], filters=True),
+        op("ModifyTransitGatewayVpcAttachment", build=_ec2_tgw_attachment, fields=[
+            field("TransitGatewayAttachmentId", "Attachment ID", True), field("AddSubnetIds", "Add subnets"),
+            field("RemoveSubnetIds", "Remove subnets")]),
+        op("DeleteTransitGatewayVpcAttachment", scalars=("TransitGatewayAttachmentId",),
+           required=("TransitGatewayAttachmentId",), destructive=True),
+        op("DescribeTransitGatewayAttachments", lists=[
+            ("TransitGatewayAttachmentIds", "TransitGatewayAttachmentIds")], filters=True),
+        op("AssociateTransitGatewayRouteTable", scalars=("TransitGatewayRouteTableId", "TransitGatewayAttachmentId"),
+           required=("TransitGatewayRouteTableId", "TransitGatewayAttachmentId")),
+        op("DisassociateTransitGatewayRouteTable", scalars=("TransitGatewayRouteTableId", "TransitGatewayAttachmentId"),
+           required=("TransitGatewayRouteTableId", "TransitGatewayAttachmentId")),
+        op("EnableTransitGatewayRouteTablePropagation", scalars=("TransitGatewayRouteTableId",
+                                                                 "TransitGatewayAttachmentId"),
+           required=("TransitGatewayRouteTableId", "TransitGatewayAttachmentId")),
+        op("DisableTransitGatewayRouteTablePropagation", scalars=("TransitGatewayRouteTableId",
+                                                                  "TransitGatewayAttachmentId"),
+           required=("TransitGatewayRouteTableId", "TransitGatewayAttachmentId")),
+        op("GetTransitGatewayRouteTableAssociations", scalars=("TransitGatewayRouteTableId",),
+           required=("TransitGatewayRouteTableId",)),
+        op("GetTransitGatewayRouteTablePropagations", scalars=("TransitGatewayRouteTableId",),
+           required=("TransitGatewayRouteTableId",)),
+        op("CreateTransitGatewayRoute", scalars=("TransitGatewayRouteTableId", "DestinationCidrBlock",
+                                                 "TransitGatewayAttachmentId", "Blackhole"),
+           required=("TransitGatewayRouteTableId", "DestinationCidrBlock")),
+        op("DeleteTransitGatewayRoute", scalars=("TransitGatewayRouteTableId", "DestinationCidrBlock"),
+           required=("TransitGatewayRouteTableId", "DestinationCidrBlock")),
+        op("SearchTransitGatewayRoutes", scalars=("TransitGatewayRouteTableId", "MaxResults"), filters=True),
+    ]
+
+
 CATALOGUE: dict[str, dict] = {
     "account": {
         "description": "The account the console is signed in to.",
@@ -5458,62 +6464,8 @@ CATALOGUE: dict[str, dict] = {
         ],
     },
     "ec2": {
-        "description": "Instance lifecycle. The emulator returns metadata-level instances.",
-        "operations": [
-            {
-                "id": "describe-instances",
-                "label": "Describe instances",
-                "cli": "aws ec2 describe-instances",
-                "params": [],
-                "run": _query("ec2", "DescribeInstances"),
-            },
-            {
-                "id": "run-instances",
-                "label": "Launch instance",
-                "cli": "aws ec2 run-instances --image-id … --instance-type …",
-                "params": [
-                    field("ImageId", "AMI", True, placeholder="ami-12345678"),
-                    field("InstanceType", "Instance type", False, default="t3.micro"),
-                    field("MinCount", "Min count", False, kind="number", default="1"),
-                    field("MaxCount", "Max count", False, kind="number", default="1"),
-                ],
-                "run": _query(
-                    "ec2", "RunInstances",
-                    names=("ImageId", "InstanceType", "MinCount", "MaxCount"),
-                ),
-            },
-            {
-                "id": "start-instances",
-                "label": "Start instance",
-                "cli": "aws ec2 start-instances --instance-ids <id>",
-                "params": [field("InstanceId", "Instance ID", True)],
-                "run": _query(
-                    "ec2", "StartInstances", names=("InstanceId",),
-                    transform=_instance_ids,
-                ),
-            },
-            {
-                "id": "stop-instances",
-                "label": "Stop instance",
-                "cli": "aws ec2 stop-instances --instance-ids <id>",
-                "params": [field("InstanceId", "Instance ID", True)],
-                "run": _query(
-                    "ec2", "StopInstances", names=("InstanceId",),
-                    transform=_instance_ids,
-                ),
-            },
-            {
-                "id": "terminate-instances",
-                "label": "Terminate instance",
-                "cli": "aws ec2 terminate-instances --instance-ids <id>",
-                "destructive": True,
-                "params": [field("InstanceId", "Instance ID", True)],
-                "run": _query(
-                    "ec2", "TerminateInstances", names=("InstanceId",),
-                    transform=_instance_ids,
-                ),
-            },
-        ],
+        "description": "Instances, images, VPCs, security, launch templates, Verified Access and transit gateways.",
+        "operations": _ec2_operations(),
     },
     "sqs": {
         "description": "Queues and messages.",

@@ -1262,6 +1262,83 @@ def iam_request(account_id: str, action: str, **params) -> tuple[bool, str]:
     return status == 200, body.decode(errors="replace")
 
 
+def ec2_request(account_id: str, action: str, **params) -> tuple[bool, str]:
+    """One EC2 call for an account, routed the way the control's other emulator calls are."""
+    node = primary_node()
+    if node is None:
+        return False, "emulator is not registered"
+    form = urlencode({"Action": action, "Version": "2010-05-08", **params}).encode()
+    status, body = node_request(
+        node,
+        "POST",
+        "/",
+        body=form,
+        timeout=10,
+        extra_headers={"Content-Type": "application/x-www-form-urlencoded"},
+        account=account_id,
+        service="ec2",
+    )
+    return status == 200, body.decode(errors="replace")
+
+
+def ensure_default_vpc_route(account_id: str) -> bool:
+    """AWS's default VPC routes 0.0.0.0/0 to its internet gateway.
+
+    The emulator creates a default VPC per account and Region on first use - with its
+    three default subnets, default security group, default network ACL, main route table
+    and an attached internet gateway - but that route table carries only the local route.
+    This adds the one missing 0.0.0.0/0 -> internet gateway route so the default VPC
+    behaves like AWS's; everything else is the emulator's own.
+    """
+    if not store_reachable():
+        return False
+    ok, vpcs = ec2_request(
+        account_id,
+        "DescribeVpcs",
+        **{"Filter.1.Name": "is-default", "Filter.1.Value.1": "true"},
+    )
+    vpc = re.search(r"<vpcId>([^<]+)</vpcId>", vpcs) if ok else None
+    if not vpc:
+        return False
+    vpc_id = vpc.group(1)
+    ok_tables, tables = ec2_request(
+        account_id,
+        "DescribeRouteTables",
+        **{
+            "Filter.1.Name": "vpc-id",
+            "Filter.1.Value.1": vpc_id,
+            "Filter.2.Name": "association.main",
+            "Filter.2.Value.1": "true",
+        },
+    )
+    table = re.search(r"<routeTableId>([^<]+)</routeTableId>", tables) if ok_tables else None
+    if not table:
+        return False
+    if "<destinationCidrBlock>0.0.0.0/0</destinationCidrBlock>" in tables:
+        return True
+    ok_gateways, gateways = ec2_request(
+        account_id,
+        "DescribeInternetGateways",
+        **{
+            "Filter.1.Name": "attachment.vpc-id",
+            "Filter.1.Value.1": vpc_id,
+            "Filter.2.Name": "attachment.state",
+            "Filter.2.Value.1": "available",
+        },
+    )
+    gateway = re.search(r"<internetGatewayId>([^<]+)</internetGatewayId>", gateways) if ok_gateways else None
+    if not gateway:
+        return False
+    ok_route, _ = ec2_request(
+        account_id,
+        "CreateRoute",
+        RouteTableId=table.group(1),
+        DestinationCidrBlock="0.0.0.0/0",
+        GatewayId=gateway.group(1),
+    )
+    return ok_route
+
+
 def _policy_grants_close(document: str) -> bool:
     """An Allow statement that names `account:CloseAccount`; a `*` wildcard does not count."""
     try:
@@ -2975,7 +3052,8 @@ def is_console_route(path: str) -> bool:
         return False
     if parts[0] in (
         "s3", "iam", "ecr", "dynamodb", "lambda", "logs", "monitoring", "elasticache",
-        "acm", "apigateway", "route53", "cloudfront", "secretsmanager", "kms",
+        "acm", "apigateway", "route53", "cloudfront", "secretsmanager", "kms", "ec2",
+        "vpc",
     ):
         return True
     return len(parts) == 2 and parts[1] in ("home", "create")
@@ -3258,6 +3336,47 @@ def _browse_region(service: str, account: str, region: str) -> list[dict]:
         _, pairs = aws_call(account, region, "ec2", action="DescribeKeyPairs")
         for key_name in re.findall(r"<keyName>([^<]+)</keyName>", pairs):
             rows.append({"name": key_name, "kind": "key pair", "detail": {}})
+        for action, tag, kind in (
+            ("DescribeRouteTables", "routeTableId", "route table"),
+            ("DescribeInternetGateways", "internetGatewayId", "internet gateway"),
+            ("DescribeEgressOnlyInternetGateways", "egressOnlyInternetGatewayId", "egress-only internet gateway"),
+            ("DescribeNatGateways", "natGatewayId", "nat gateway"),
+            ("DescribeNetworkAcls", "networkAclId", "network ACL"),
+            ("DescribeAddresses", "allocationId", "elastic IP"),
+            ("DescribeVpcEndpoints", "vpcEndpointId", "vpc endpoint"),
+            ("DescribeManagedPrefixLists", "prefixListId", "prefix list"),
+            ("DescribeTransitGateways", "transitGatewayId", "transit gateway"),
+            ("DescribeDhcpOptions", "dhcpOptionsId", "dhcp options"),
+            ("DescribeVpnGateways", "vpnGatewayId", "vpn gateway"),
+            ("DescribeCustomerGateways", "customerGatewayId", "customer gateway"),
+            ("DescribeNetworkInterfaces", "networkInterfaceId", "network interface"),
+        ):
+            _, xml = aws_call(account, region, "ec2", action=action)
+            for value in dict.fromkeys(re.findall(rf"<{tag}>([^<]+)</{tag}>", xml)):
+                rows.append({"name": value, "kind": kind, "detail": {}})
+        _, images = aws_call(account, region, "ec2", action="DescribeImages")
+        image_names = dict(
+            re.findall(
+                r"<imageId>([^<]+)</imageId>(?:(?!</item>).)*?<name>([^<]*)</name>",
+                images,
+                re.S,
+            )
+        )
+        for image_id in dict.fromkeys(re.findall(r"<imageId>([^<]+)</imageId>", images)):
+            detail = {"name": image_names.get(image_id, "")} if image_names.get(image_id) else {}
+            rows.append({"name": image_id, "kind": "image", "detail": detail})
+        _, templates = aws_call(account, region, "ec2", action="DescribeLaunchTemplates")
+        template_names = dict(
+            re.findall(
+                r"<launchTemplateId>([^<]+)</launchTemplateId>(?:(?!</item>).)*?"
+                r"<launchTemplateName>([^<]*)</launchTemplateName>",
+                templates,
+                re.S,
+            )
+        )
+        for template_id in dict.fromkeys(re.findall(r"<launchTemplateId>([^<]+)</launchTemplateId>", templates)):
+            detail = {"name": template_names.get(template_id, "")} if template_names.get(template_id) else {}
+            rows.append({"name": template_id, "kind": "launch template", "detail": detail})
         return rows
 
     if service == "dynamodb":
@@ -3570,6 +3689,32 @@ def _browse_region(service: str, account: str, region: str) -> list[dict]:
                 "detail": {"status": machine.get("status", "")},
             }
             for machine in machines
+        ]
+
+    if service == "kms":
+        _, body = aws_call(account, region, "kms", target="TrentService.ListKeys", body={})
+        keys = json.loads(body).get("Keys", []) if body.startswith("{") else []
+        return [
+            {
+                "name": key.get("KeyId", ""),
+                "kind": "key",
+                "detail": {"arn": key.get("KeyArn", "")},
+            }
+            for key in keys
+        ]
+
+    if service == "acm":
+        _, body = aws_call(
+            account, region, "acm", target="CertificateManager.ListCertificates", body={}
+        )
+        listed = json.loads(body).get("CertificateSummaryList", []) if body.startswith("{") else []
+        return [
+            {
+                "name": summary.get("DomainName", ""),
+                "kind": "certificate",
+                "detail": {"arn": summary.get("CertificateArn", "")},
+            }
+            for summary in listed
         ]
 
     return rows

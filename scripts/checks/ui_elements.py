@@ -128,6 +128,23 @@ ELEMENTS: tuple[Element, ...] = (
         ),
     ),
     Element(
+        name="suggestion-input",
+        description=(
+            "The console's text field: a plain Input unless the field's label names a resource "
+            "kind, then an autosuggest over the account's /api/browse values that still accepts "
+            "free text."
+        ),
+        sources=("web/src/components/SuggestionInput.jsx", "web/src/suggestions.js"),
+        symbols=("SuggestionInput", "resolveSource", "useSuggestionOptions"),
+        requirements=(
+            ("web/src/pages/EC2.jsx", "components/SuggestionInput"),
+            ("web/src/pages/LambdaCreate.jsx", "components/SuggestionInput"),
+            ("web/src/pages/DynamoDB.jsx", "components/SuggestionInput"),
+        ),
+        raw_textarea_labels=(),
+        forbidden=(),
+    ),
+    Element(
         name="table-layout",
         description=(
             "A horizontal-scroll wrapper and no-wrap action cell for tables inside narrow "
