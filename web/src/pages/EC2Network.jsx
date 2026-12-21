@@ -50,6 +50,7 @@ import {
   CreateModal,
   Ec2Page,
   TagsActionButton,
+  TagsEditor,
   TagsPanel,
   vpcBreadcrumbs,
   cidr4Error,
@@ -621,7 +622,7 @@ export function EC2Subnets() {
               type: 'select',
               options: zones.map((zone) => ({ label: `${zone.name} (${zone.id})`, value: zone.name })),
             },
-            { name: 'Tags', label: 'Tags', placeholder: 'Name=ops-subnet' },
+            { name: 'Tags', label: 'Tags', type: 'tags', placeholder: 'Name=ops-subnet' },
           ]}
           onDismiss={() => setModal('')}
           onSubmit={async (values) => {
@@ -1053,7 +1054,7 @@ export function EC2RouteTables() {
               required: true,
               options: vpcs.map((vpc) => ({ label: `${vpc.name || vpc.id} · ${vpc.cidr}`, value: vpc.id })),
             },
-            { name: 'Tags', label: 'Tags', placeholder: 'Name=ops-rtb' },
+            { name: 'Tags', label: 'Tags', type: 'tags', placeholder: 'Name=ops-rtb' },
           ]}
           onDismiss={() => setModal('')}
           onSubmit={async (values) => {
@@ -1566,7 +1567,7 @@ export function EC2InternetGateways() {
           busy={busy}
           fields={[
             { name: 'VpcId', label: 'VPC (optional)', type: 'select', options: [{ label: 'None', value: '' }, ...vpcOptions] },
-            { name: 'Tags', label: 'Tags', placeholder: 'Name=ops-igw' },
+            { name: 'Tags', label: 'Tags', type: 'tags', placeholder: 'Name=ops-igw' },
           ]}
           onDismiss={() => setModal('')}
           onSubmit={async (values) => {
@@ -1708,7 +1709,7 @@ export function EC2EgressOnlyInternetGateways() {
           busy={busy}
           fields={[
             { name: 'VpcId', label: 'VPC', type: 'select', required: true, options: vpcs.map((vpc) => ({ label: `${vpc.name || vpc.id} · ${vpc.cidr}`, value: vpc.id })) },
-            { name: 'Tags', label: 'Tags' },
+            { name: 'Tags', label: 'Tags', type: 'tags' },
           ]}
           onDismiss={() => setModal('')}
           onSubmit={async (values) => {
@@ -1819,7 +1820,7 @@ export function EC2NatGateways() {
               options: [{ label: 'None', value: '' }, ...addresses.map((address) => ({ label: `${address.publicIp} (${address.allocationId})`, value: address.allocationId }))],
             },
             { name: 'ConnectivityType', label: 'Connectivity type', type: 'select', options: optionsOf(['public', 'private']), default: 'public' },
-            { name: 'Tags', label: 'Tags', placeholder: 'Name=ops-nat' },
+            { name: 'Tags', label: 'Tags', type: 'tags', placeholder: 'Name=ops-nat' },
           ]}
           onDismiss={() => setModal('')}
           onSubmit={async (values) => {
@@ -1922,7 +1923,7 @@ export function EC2NetworkAcls() {
           busy={busy}
           fields={[
             { name: 'VpcId', label: 'VPC', type: 'select', required: true, options: vpcs.map((vpc) => ({ label: `${vpc.name || vpc.id} · ${vpc.cidr}`, value: vpc.id })) },
-            { name: 'Tags', label: 'Tags', placeholder: 'Name=ops-nacl' },
+            { name: 'Tags', label: 'Tags', type: 'tags', placeholder: 'Name=ops-nacl' },
           ]}
           onDismiss={() => setModal('')}
           onSubmit={async (values) => {
@@ -2314,7 +2315,7 @@ export function EC2PeeringConnections() {
             { name: 'PeerVpcId', label: 'Accepter VPC', type: 'select', required: true, options: vpcs.map((vpc) => ({ label: `${vpc.name || vpc.id} · ${vpc.cidr}`, value: vpc.id })) },
             { name: 'PeerOwnerId', label: 'Accepter owner account ID' },
             { name: 'PeerRegion', label: 'Accepter Region', default: region },
-            { name: 'Tags', label: 'Tags' },
+            { name: 'Tags', label: 'Tags', type: 'tags' },
           ]}
           onDismiss={() => setModal('')}
           onSubmit={async (values) => {
@@ -2417,7 +2418,7 @@ export function EC2DhcpOptions() {
             { name: 'NetBiosNameServers', label: 'NetBIOS name servers', placeholder: '10.0.0.4' },
             { name: 'NetBiosNodeType', label: 'NetBIOS node type', placeholder: '2' },
             { name: 'Ipv6AddressPreferredLeaseTime', label: 'IPv6 address preferred lease time', placeholder: '3600' },
-            { name: 'Tags', label: 'Tags', placeholder: 'Name=corp-dhcp, env=dev' },
+            { name: 'Tags', label: 'Tags', type: 'tags', placeholder: 'Name=corp-dhcp, env=dev' },
           ]}
           onDismiss={() => setModal('')}
           onSubmit={async (values) => {
@@ -2553,7 +2554,7 @@ export function EC2VpcEndpoints() {
             { name: 'SecurityGroupIds', label: 'Security group IDs', placeholder: 'sg-…' },
             { name: 'PolicyDocument', label: 'Policy document', type: 'policy' },
             { name: 'PrivateDnsEnabled', label: 'Enable private DNS', type: 'checkbox' },
-            { name: 'Tags', label: 'Tags' },
+            { name: 'Tags', label: 'Tags', type: 'tags' },
           ]}
           onDismiss={() => setModal('')}
           onSubmit={async (values) => {
@@ -2731,7 +2732,7 @@ export function EC2PrefixLists() {
             { name: 'AddressFamily', label: 'Address family', type: 'select', options: optionsOf(['IPv4', 'IPv6']), default: 'IPv4' },
             { name: 'MaxEntries', label: 'Max entries', type: 'number', default: '10' },
             { name: 'Entries', label: 'Entries', type: 'textarea', description: 'One CIDR per line, optionally cidr|description.', placeholder: '10.0.0.0/24|web' },
-            { name: 'Tags', label: 'Tags' },
+            { name: 'Tags', label: 'Tags', type: 'tags' },
           ]}
           onDismiss={() => setModal('')}
           onSubmit={async (values) => {
@@ -2952,12 +2953,11 @@ export function EC2VpnConnections() {
                 onChange={({ detail }) => setForm((current) => ({ ...current, routing: detail.selectedOption?.value || 'false' }))}
               />
             </FormField>
-            <FormField label="Tags" description="key=value, separated by commas.">
-              <Input
+            <FormField label="Tags" description="Click a tag to remove it, or add a key and value.">
+              <TagsEditor
                 value={form.tags}
-                onChange={({ detail }) => setForm((current) => ({ ...current, tags: detail.value }))}
-                placeholder="Name=branch-vpn, env=dev"
-                ariaLabel="Tags"
+                onChange={(next) => setForm((current) => ({ ...current, tags: next }))}
+                label="Tags"
               />
             </FormField>
           </SpaceBetween>
@@ -3231,7 +3231,7 @@ export function EC2VpnGateways() {
             { name: 'Type', label: 'Type', type: 'select', options: optionsOf(['ipsec.1']), default: 'ipsec.1' },
             { name: 'AvailabilityZone', label: 'Availability Zone' },
             { name: 'AmazonSideAsn', label: 'Amazon side ASN', default: '64512' },
-            { name: 'Tags', label: 'Tags' },
+            { name: 'Tags', label: 'Tags', type: 'tags' },
           ]}
           onDismiss={() => setModal('')}
           onSubmit={async (values) => {
@@ -3380,7 +3380,7 @@ export function EC2CustomerGateways() {
             { name: 'IpAddress', label: 'IP address', required: true, placeholder: '203.0.113.9', validate: ipv4Error },
             { name: 'DeviceName', label: 'Device name' },
             { name: 'CertificateArn', label: 'Certificate ARN' },
-            { name: 'Tags', label: 'Tags' },
+            { name: 'Tags', label: 'Tags', type: 'tags' },
           ]}
           onDismiss={() => setModal('')}
           onSubmit={async (values) => {
@@ -3482,7 +3482,7 @@ export function EC2FlowLogs() {
             { name: 'LogDestination', label: 'Log destination' },
             { name: 'LogGroupName', label: 'Log group name' },
             { name: 'DeliverLogsPermissionArn', label: 'Delivery role ARN' },
-            { name: 'Tags', label: 'Tags' },
+            { name: 'Tags', label: 'Tags', type: 'tags' },
           ]}
           onDismiss={() => setModal('')}
           onSubmit={async (values) => {

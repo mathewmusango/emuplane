@@ -138,12 +138,12 @@ const NAV_ICONS = {
   '/ec2/launch-templates': Files,
   '/ec2/spot-requests': Zap,
   '/ec2/capacity-reservations': Archive,
-  '/ec2/fleets': LayoutGrid,
   '/ec2/amis': Package,
   '/ec2/key-pairs': KeyRound,
   '/ec2/placement-groups': Layers,
   '/ec2/network-interfaces': Plug,
-  '/ec2/tags': FileBadge,
+  '/ec2/security-groups': Shield,
+  '/ec2/elastic-ips': Globe,
   '/ec2/settings': Settings,
   '/vpc/home': LayoutDashboard,
   '/vpc/vpcs': Network,
@@ -561,7 +561,6 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
             { type: 'link', text: 'Launch templates', href: '/ec2/launch-templates' },
             { type: 'link', text: 'Spot requests', href: '/ec2/spot-requests' },
             { type: 'link', text: 'Capacity reservations', href: '/ec2/capacity-reservations' },
-            { type: 'link', text: 'Fleets', href: '/ec2/fleets' },
           ],
         },
         {
@@ -574,11 +573,12 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
           text: 'Network & security',
           items: [
             { type: 'link', text: 'Network interfaces', href: '/ec2/network-interfaces' },
+            { type: 'link', text: 'Security groups', href: '/ec2/security-groups' },
+            { type: 'link', text: 'Elastic IPs', href: '/ec2/elastic-ips' },
             { type: 'link', text: 'Placement groups', href: '/ec2/placement-groups' },
             { type: 'link', text: 'Key pairs', href: '/ec2/key-pairs' },
           ],
         },
-        { type: 'link', text: 'Tags', href: '/ec2/tags' },
         { type: 'link', text: 'Settings', href: '/ec2/settings' },
         { type: 'divider' },
         { type: 'link', text: 'All services', href: '/services' },
@@ -908,7 +908,11 @@ export function ShellHost({ children }) {
         : { activeHref: next.activeHref, breadcrumbs: next.breadcrumbs },
     )
   }, [])
-  if (location.pathname === '/login' || location.pathname === '/signin') {
+  if (
+    location.pathname === '/login' ||
+    location.pathname === '/signin' ||
+    (location.pathname.startsWith('/ec2/instances/') && location.pathname.endsWith('/connect'))
+  ) {
     return <>{children}</>
   }
   return (

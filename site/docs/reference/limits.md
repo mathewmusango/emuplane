@@ -135,7 +135,31 @@ The terminal runs a PTY in the console pod as the container user with a minimal 
   Docker box) behind the instance. The console's Launch instance form sends the AMI,
   instance type, key pair, subnet, security groups, IAM instance profile, user data
   and tags the emulator accepts; termination protection, EBS optimisation and other
-  launch-only fields stay on the wire.
+  launch-only fields stay on the wire. The emulator's `RunInstances` does not create
+  a network interface, so the console creates and attaches a primary network interface
+  for an instance it launches; a client launching directly gets no interface of its own.
+- **Network interfaces are guarded by the console.** The emulator's
+  `DetachNetworkInterface` accepts any attachment, including an instance's primary or
+  only interface and one attached to a running instance, and does not stop an attached
+  interface being attached elsewhere. The Network interfaces page disables detach for a
+  primary, only or running-instance interface and disables attach and delete for an
+  attached one; a client calling the API directly can still bypass those checks.
+- **Connect opens a standalone page, and the browser shell needs a guest.** The
+  console's Connect button opens a new tab outside the console shell with the instance's
+  connection details and an SSH command. For an instance backed by a container (an AMI
+  registered with a container image reference), the page also offers a browser shell over
+  SSM Run Command (`send-command` / `get-command-invocation`), one command per invocation.
+  Metadata-only instances have no guest OS, SSH daemon or serial console, so the page says
+  so. Instance public and private addresses are placeholders and are not routed or
+  reachable from outside the deployment.
+- **Network interfaces belong to the launch, not to the emulator.** `RunInstances` in
+  MiniStack records the instance without an interface. The console creates and attaches a
+  primary interface for instances it launches, and fills in a missing primary interface when
+  an instance detail page is opened; an instance created directly through the API still has
+  none until one is created and attached.
+- **Destructive confirmations require typed wording.** Delete, terminate, deregister and
+  detach confirmations in the EC2/VPC pages require typing `delete` or `confirm` in the
+  confirmation box before the action button enables.
 - **A new VPC provisions its defaults.** `CreateVpc` creates the default route table,
   network ACL and security group, which the VPC page shows and the route-table and
   network-ACL pages act on. `CreateVpc` does not create a subnet; add one from the
@@ -182,8 +206,10 @@ The terminal runs a PTY in the console pod as the container user with a minimal 
   providers and groups enforce their attachments server-side).
 - **Spot requests and capacity reservations are read-only.** The emulator implements
   `DescribeSpotInstanceRequests` and `DescribeCapacityReservations` without their
-  create or cancel counterparts, so the pages list what exists. Fleets can be created
-  and listed; there is no cancel or delete fleet action.
+  create or cancel counterparts, so the pages list what exists and say so in an alert
+  at the top. The emulator implements `CreateFleet` and `DescribeFleets` without a
+  delete or cancel action, so the Fleets page is hidden for now to avoid leaving
+  records the console cannot clean up; `CreateFleet` remains reachable over the API.
 - **Verified Access and Transit Gateways are control plane only.** Verified Access
   stores instances, trust providers, groups, endpoints, policies and logging
   configuration, but evaluates no access and parses no Cedar policy; Transit Gateway

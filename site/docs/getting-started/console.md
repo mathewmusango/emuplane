@@ -391,9 +391,16 @@ console exposes no database inventory. See the [limits page](../reference/limits
 The EC2 dashboard, instances and their detail tabs (Details, Status and alarms,
 Monitoring, Security, Networking, Storage and Tags), the Launch instance form,
 instance types, launch templates and versions, spot requests, capacity reservations,
-fleets, AMIs with launch permissions, key pairs, placement groups, network
-interfaces, the tag editor and settings. Instances are metadata-only by default; see
-the [limits page](../reference/limits.md).
+AMIs with launch permissions, key pairs, placement groups, network interfaces,
+security groups, Elastic IPs and settings. Launch and create forms choose live AMIs, instance types,
+key pairs, security groups and IAM instance profiles from dropdowns, edit tags as
+clickable chips, validate user data, and confirm destructive actions by typing
+delete or confirm. Connect opens a standalone instance tab outside the console
+shell and offers a browser shell over SSM Run Command for container-backed
+instances; the EC2 tag editor and Fleets pages are hidden for now. Launching an
+instance attaches a primary network interface, and an instance detail page fills
+one in when it is missing. Instances are metadata-only by default; see the
+[limits page](../reference/limits.md).
 
 ### VPC
 

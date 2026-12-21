@@ -1,7 +1,7 @@
 // The EC2 pages: dashboard, instances, launch flows, images, security, networking,
 // Transit Gateways and Verified Access, all driven through the Query/XML exec stub.
 
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from '../../web/src/App'
@@ -113,6 +113,10 @@ const MEGA = wrap(
     ]),
     list('keySet', [
       `<keyName>${KEY}</keyName><keyFingerprint>aa:bb:cc</keyFingerprint><keyPairId>key-0123456789abcdef0</keyPairId><keyType>ed25519</keyType><createTime>2026-01-01T00:00:00Z</createTime><publicKey>ssh-ed25519 AAAA</publicKey>${tagSet([['env', 'dev']])}`,
+    ]),
+    list('InstanceProfiles', [
+      `<InstanceProfileName>app</InstanceProfileName><InstanceProfileId>AIP123</InstanceProfileId><Arn>arn:aws:iam::111111111111:instance-profile/app</Arn>`,
+      `<InstanceProfileName>app2</InstanceProfileName><InstanceProfileId>AIP456</InstanceProfileId><Arn>arn:aws:iam::111111111111:instance-profile/app2</Arn>`,
     ]),
     list('placementGroupSet', [
       `<groupId>${PG}</groupId><groupName>ops-pg</groupName><state>available</state><strategy>spread</strategy><partitionCount>0</partitionCount><spreadLevel>rack</spreadLevel><groupArn>arn:aws:ec2:us-east-1:111111111111:placement-group/ops-pg</groupArn>${tagSet([])}`,
@@ -282,6 +286,7 @@ const OPERATION_TAGS = {
   'describe-security-groups': ['securityGroupInfo'],
   'describe-security-group-rules': ['securityGroupRuleSet'],
   'describe-key-pairs': ['keySet'],
+  'list-instance-profiles': ['InstanceProfiles'],
   'describe-placement-groups': ['placementGroupSet'],
   'describe-vpcs': ['vpcSet'],
   'describe-vpc-attribute': [
@@ -371,7 +376,7 @@ function setup(overrides = {}) {
       posts.push(sent)
       const custom = overrides[sent.operation]
       if (custom) return custom(sent, posts)
-      const body = /^(describe|get|search)-/.test(sent.operation)
+      const body = /^(describe|get|search|list)-/.test(sent.operation)
         ? operationXml(sent.operation)
         : CREATED
       return { ok: true, status: 200, body }
@@ -392,6 +397,8 @@ async function inModal(label, value, button) {
 
 async function submitModal() {
   const dialog = await modal()
+  const confirmation = within(dialog).queryByLabelText('Confirmation')
+  if (confirmation) fireEvent.change(confirmation, { target: { value: 'delete' } })
   const buttons = within(dialog).getAllByRole('button')
   fireEvent.click(buttons[buttons.length - 1])
 }
@@ -412,14 +419,14 @@ describe('ec2 pages', () => {
     ['/ec2/instance-types?region=us-east-1', 'Instance types'],
     ['/ec2/spot-requests?region=us-east-1', 'Spot requests'],
     ['/ec2/capacity-reservations?region=us-east-1', 'Capacity Reservations'],
-    ['/ec2/fleets?region=us-east-1', 'Fleets'],
     ['/ec2/launch-templates?region=us-east-1', 'Launch templates'],
     ['/ec2/amis?region=us-east-1', 'AMIs'],
     ['/vpc/security-groups?region=us-east-1', 'Security Groups'],
     ['/vpc/elastic-ips?region=us-east-1', 'Elastic IPs'],
     ['/ec2/placement-groups?region=us-east-1', 'Placement groups'],
     ['/ec2/key-pairs?region=us-east-1', 'Key pairs'],
-    ['/ec2/tags?region=us-east-1', 'Tags'],
+    ['/ec2/security-groups?region=us-east-1', 'Security Groups'],
+    ['/ec2/elastic-ips?region=us-east-1', 'Elastic IPs'],
     ['/ec2/settings?region=us-east-1', 'EC2 console preferences'],
     ['/vpc/vpcs?region=us-east-1', 'Your VPCs'],
     ['/vpc/subnets?region=us-east-1', 'Subnets'],
@@ -472,10 +479,13 @@ describe('ec2 pages', () => {
     const user = userEvent.setup()
     renderAt(<App />, [`/ec2/instances/${I1}?region=us-east-1`])
     await screen.findByText(/web-1 \(i-0123456789abcdef0\)/)
+    const opened = vi.spyOn(window, 'open').mockImplementation(() => null)
     await user.click(screen.getByRole('button', { name: 'Connect' }))
-    const connectDialog = await modal()
-    expect(within(connectDialog).getByText('Connect to instance')).toBeTruthy()
-    fireEvent.click(within(connectDialog).getAllByRole('button')[0])
+    expect(opened).toHaveBeenCalledWith(
+      expect.stringContaining(`/ec2/instances/${I1}/connect?region=us-east-1`),
+      '_blank',
+      'noopener',
+    )
 
     await user.click(screen.getByRole('button', { name: 'Instance state' }))
     await user.click(await screen.findByRole('menuitem', { name: 'Stop instance' }))
@@ -493,7 +503,7 @@ describe('ec2 pages', () => {
 
     await user.click(screen.getByRole('button', { name: 'Instance state' }))
     await user.click(await screen.findByRole('menuitem', { name: 'Terminate instance' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Terminate' }))
+    await submitModal()
     await waitFor(() =>
       expect(posts.some((post) => post.operation === 'terminate-instances')).toBe(true),
     )
@@ -506,7 +516,10 @@ describe('ec2 pages', () => {
     await screen.findByText(/web-1 \(i-0123456789abcdef0\)/)
     await user.click(screen.getByRole('tab', { name: 'Security' }))
     await user.click(await screen.findByRole('button', { name: 'Replace' }))
-    await inModal('Instance profile ARN', 'arn:aws:iam::111111111111:instance-profile/app2', 'Replace')
+    const replaceDialog = await modal()
+    await user.click(within(replaceDialog).getByRole('button', { name: /Instance profile ARN/ }))
+    await user.click(await screen.findByRole('option', { name: /app2/ }))
+    fireEvent.click(within(replaceDialog).getByRole('button', { name: 'Replace' }))
     await waitFor(() =>
       expect(posts.some((post) => post.operation === 'replace-iam-instance-profile-association')).toBe(true),
     )
@@ -525,7 +538,53 @@ describe('ec2 pages', () => {
       expect(launch.params.ImageId).toBe(AMI)
       expect(launch.params.MinCount).toBe('2')
       expect(launch.params.Tags).toContain('Name=web-new')
+      expect(launch.params.IamInstanceProfileArn).toBe('arn:aws:iam::111111111111:instance-profile/app')
+      expect(posts.some((post) => post.operation === 'create-network-interface')).toBe(true)
+      expect(posts.some((post) => post.operation === 'attach-network-interface')).toBe(true)
     })
+  })
+
+  it('opens the standalone connection page without the console shell', async () => {
+    setup()
+    renderAt(<App />, [`/ec2/instances/${I1}/connect?region=us-east-1`])
+    expect(await screen.findByText('Instance connection')).toBeTruthy()
+    expect(await screen.findByText(/ssh -i ops-key\.pem ec2-user@203\.0\.113\.10/)).toBeTruthy()
+    expect(screen.queryByText('All services')).toBeNull()
+  })
+
+  it('runs a command in the browser shell for a managed instance', async () => {
+    const posts = setup({
+      'describe-instance-information': () => ({
+        ok: true,
+        status: 200,
+        body: JSON.stringify({ InstanceInformationList: [{ InstanceId: I1 }] }),
+      }),
+      'send-command': () => ({
+        ok: true,
+        status: 200,
+        body: JSON.stringify({ Command: { CommandId: 'cmd-1' } }),
+      }),
+      'get-command-invocation': () => ({
+        ok: true,
+        status: 200,
+        body: JSON.stringify({
+          CommandId: 'cmd-1',
+          InstanceId: I1,
+          Status: 'Success',
+          ResponseCode: 0,
+          StandardOutputContent: 'Linux test\n',
+          StandardErrorContent: '',
+        }),
+      }),
+    })
+    renderAt(<App />, [`/ec2/instances/${I1}/connect?region=us-east-1`])
+    expect(await screen.findByText('Browser shell · SSM Run Command')).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Instance command'), { target: { value: 'uname -a' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Run' }))
+    expect(await screen.findByText('Linux test')).toBeTruthy()
+    const sent = posts.find((post) => post.operation === 'send-command')
+    expect(sent.service).toBe('ssm')
+    expect(sent.params.Commands).toBe('uname -a')
   })
 
   it('lists instances and drives the list actions', async () => {
@@ -537,16 +596,6 @@ describe('ec2 pages', () => {
     expect(screen.getAllByText('t3.micro').length).toBeGreaterThan(0)
   })
 
-  it('creates a fleet from the fleets page', async () => {
-    const posts = setup()
-    const user = userEvent.setup()
-    renderAt(<App />, ['/ec2/fleets?region=us-east-1'])
-    await heading('Fleets')
-    await user.click(screen.getByRole('button', { name: 'Create fleet' }))
-    const dialog = await modal()
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Create fleet' }))
-    await waitFor(() => expect(posts.some((post) => post.operation === 'create-fleet')).toBe(true))
-  })
 
   it('shows a launch template and manages its versions', async () => {
     const posts = setup()
@@ -554,7 +603,7 @@ describe('ec2 pages', () => {
     renderAt(<App />, [`/ec2/launch-templates/${LT}?region=us-east-1`])
     expect(await heading('ops-template')).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Create new version' }))
-    await inModal('AMI', AMI, 'Create version')
+    await inModal(null, null, 'Create version')
     await waitFor(() =>
       expect(posts.some((post) => post.operation === 'create-launch-template-version')).toBe(true),
     )
@@ -566,7 +615,11 @@ describe('ec2 pages', () => {
     renderAt(<App />, ['/ec2/amis?region=us-east-1'])
     expect(await screen.findByText('ubuntu-console')).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Register AMI' }))
-    await inModal('Name', 'console-ami', 'Register AMI')
+    const registerDialog = await modal()
+    fireEvent.change(within(registerDialog).getByLabelText('Name'), { target: { value: 'console-ami' } })
+    expect(within(registerDialog).getByRole('button', { name: 'Register AMI' }).disabled).toBe(true)
+    fireEvent.change(within(registerDialog).getByLabelText('Image location'), { target: { value: 'nginx:latest' } })
+    fireEvent.click(within(registerDialog).getByRole('button', { name: 'Register AMI' }))
     await waitFor(() => expect(posts.some((post) => post.operation === 'register-image')).toBe(true))
 
     fireEvent.click(screen.getAllByRole('checkbox')[0])
@@ -633,6 +686,9 @@ describe('ec2 pages', () => {
     const privateDialog = await modal()
     expect(within(privateDialog).getByText('Private key created')).toBeTruthy()
     await user.click(within(privateDialog).getAllByRole('button')[0])
+    await chooseRow(KEY)
+    expect(screen.getByRole('button', { name: /Actions · Import key pair/ }).disabled).toBe(true)
+    await chooseRow(KEY)
     await user.click(screen.getByRole('button', { name: /Actions · Import key pair/ }))
     const dialog = await modal()
     fireEvent.change(within(dialog).getByLabelText('Key pair name'), { target: { value: 'imported-key' } })
@@ -641,17 +697,6 @@ describe('ec2 pages', () => {
     await waitFor(() => expect(posts.some((post) => post.operation === 'import-key-pair')).toBe(true))
   })
 
-  it('adds a tag from the tag editor', async () => {
-    const posts = setup()
-    const user = userEvent.setup()
-    renderAt(<App />, ['/ec2/tags?region=us-east-1'])
-    expect(await screen.findByText('ops-vpc')).toBeTruthy()
-    await user.click(screen.getByRole('button', { name: 'Manage tags' }))
-    const dialog = await modal()
-    fireEvent.change(within(dialog).getByLabelText('Resource IDs'), { target: { value: VPC } })
-    fireEvent.change(within(dialog).getByLabelText('Tags'), { target: { value: 'env=dev' } })
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Add tag' }))
-  })
 
   it('renders the VPC detail page and edits DNS settings', async () => {
     const posts = setup()
@@ -681,6 +726,33 @@ describe('ec2 pages', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create VPC' }))
     await waitFor(() => expect(posts.some((post) => post.operation === 'create-vpc')).toBe(true))
     await waitFor(() => expect(posts.some((post) => post.operation === 'create-subnet')).toBe(true))
+  })
+
+  it('blocks detaching the only or primary network interface', async () => {
+    setup()
+    renderAt(<App />, ['/ec2/network-interfaces?region=us-east-1'])
+    await screen.findByText(ENI)
+    expect(screen.getByText('Only interface')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Detach' }).disabled).toBe(true)
+    await chooseRow(ENI)
+    expect(screen.getByRole('button', { name: 'Attach' }).disabled).toBe(true)
+    expect(screen.getByRole('button', { name: 'Delete' }).disabled).toBe(true)
+  })
+
+  it('adds a primary network interface to an instance that has none', async () => {
+    const posts = setup({
+      'describe-network-interfaces': () => ({
+        ok: true,
+        status: 200,
+        body: wrap(list('networkInterfaceSet', [])),
+      }),
+    })
+    renderAt(<App />, [`/ec2/instances/${I1}?region=us-east-1`])
+    expect(await screen.findByText(/web-1 \(i-0123456789abcdef0\)/)).toBeTruthy()
+    await waitFor(() =>
+      expect(posts.some((post) => post.operation === 'create-network-interface')).toBe(true),
+    )
+    expect(posts.some((post) => post.operation === 'attach-network-interface')).toBe(true)
   })
 
   it('opens the VPC dashboard without an EC2 launch action', async () => {
@@ -1224,10 +1296,13 @@ describe('ec2 pages', () => {
     let view = renderAt(<App />, ['/ec2/instances?region=us-east-1'])
     await screen.findByText('web-1')
     await chooseRow('web-1')
+    const opened = vi.spyOn(window, 'open').mockImplementation(() => null)
     fireEvent.click(screen.getByRole('button', { name: 'Connect' }))
-    const connectDialog = await modal()
-    expect(within(connectDialog).getByText(/Connect to web-1/)).toBeTruthy()
-    fireEvent.click(within(connectDialog).getAllByRole('button')[0])
+    expect(opened).toHaveBeenCalledWith(
+      expect.stringContaining(`/ec2/instances/${I1}/connect?region=us-east-1`),
+      '_blank',
+      'noopener',
+    )
     fireEvent.click(screen.getAllByRole('button', { name: 'Instance state' })[0])
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Stop instance' }))
     await waitFor(() => expect(posts.some((post) => post.operation === 'stop-instances')).toBe(true))
@@ -1315,7 +1390,6 @@ describe('ec2 pages', () => {
     fireEvent.change(within(createTemplate).getByLabelText('Launch template name'), {
       target: { value: 'console-template' },
     })
-    fireEvent.change(within(createTemplate).getByLabelText(/AMI/), { target: { value: AMI } })
     fireEvent.click(within(createTemplate).getByRole('button', { name: 'Create launch template' }))
     await waitFor(() =>
       expect(posts.some((post) => post.operation === 'create-launch-template')).toBe(true),
@@ -1339,7 +1413,9 @@ describe('ec2 pages', () => {
     const createDialog = await modal()
     const createButton = within(createDialog).getByRole('button', { name: 'Create VPN connection' })
     await waitFor(() => expect(createButton.disabled).toBe(false))
-    fireEvent.change(within(createDialog).getByLabelText('Tags'), { target: { value: 'Name=branch-vpn' } })
+    fireEvent.change(within(createDialog).getByLabelText('Tags key'), { target: { value: 'Name' } })
+    fireEvent.change(within(createDialog).getByLabelText('Tags value'), { target: { value: 'branch-vpn' } })
+    fireEvent.click(within(createDialog).getByRole('button', { name: 'Add tag' }))
     fireEvent.click(createButton)
     await waitFor(() => expect(posts.some((post) => post.operation === 'create-vpn-connection')).toBe(true))
     const created = posts.find((post) => post.operation === 'create-vpn-connection')
@@ -1355,8 +1431,7 @@ describe('ec2 pages', () => {
     expect(within(tagDialog).getByText(`Edit tags · ${VPN}`)).toBeTruthy()
     fireEvent.click(within(tagDialog).getByRole('button', { name: 'Close' }))
     fireEvent.click(screen.getByRole('button', { name: 'Delete VPN connection' }))
-    const deleteDialog = await modal()
-    fireEvent.click(within(deleteDialog).getByRole('button', { name: 'Delete' }))
+    await submitModal()
     await waitFor(() => expect(posts.some((post) => post.operation === 'delete-vpn-connection')).toBe(true))
     view.unmount()
 
@@ -1388,8 +1463,7 @@ describe('ec2 pages', () => {
     expect(within(tagsDialog).getByText(`Edit tags · ${TGW}`)).toBeTruthy()
     fireEvent.click(within(tagsDialog).getByRole('button', { name: 'Close' }))
     fireEvent.click(screen.getByRole('button', { name: 'Delete Transit Gateway' }))
-    const confirmDialog = await modal()
-    fireEvent.click(within(confirmDialog).getByRole('button', { name: 'Delete Transit Gateway' }))
+    await submitModal()
     expect(await screen.findByText(/Cannot delete:.*attachments: tgw-attach-0123456789abcdef0/)).toBeTruthy()
     expect(posts.some((post) => post.operation === 'delete-transit-gateway')).toBe(false)
     view.unmount()
@@ -1405,8 +1479,7 @@ describe('ec2 pages', () => {
     expect(await screen.findByText(TGW)).toBeTruthy()
     await chooseRow(TGW)
     fireEvent.click(screen.getByRole('button', { name: 'Delete Transit Gateway' }))
-    const cleanDialog = await modal()
-    fireEvent.click(within(cleanDialog).getByRole('button', { name: 'Delete Transit Gateway' }))
+    await submitModal()
     await waitFor(() => expect(cleanPosts.some((post) => post.operation === 'delete-transit-gateway')).toBe(true))
     view.unmount()
   })

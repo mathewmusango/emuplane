@@ -176,11 +176,11 @@ def test_every_ec2_page_is_a_console_route(control):
         "/ec2/home",
         "/ec2/instances",
         "/ec2/instances/i-0123456789abcdef0",
+        "/ec2/instances/i-0123456789abcdef0/connect",
         "/ec2/launch-instance",
         "/ec2/instance-types",
         "/ec2/spot-requests",
         "/ec2/capacity-reservations",
-        "/ec2/fleets",
         "/ec2/launch-templates",
         "/ec2/launch-templates/lt-0123456789abcdef0",
         "/ec2/amis",
@@ -191,7 +191,8 @@ def test_every_ec2_page_is_a_console_route(control):
         "/vpc/elastic-ips",
         "/ec2/placement-groups",
         "/ec2/key-pairs",
-        "/ec2/tags",
+        "/ec2/security-groups",
+        "/ec2/elastic-ips",
         "/ec2/settings",
         "/vpc/vpcs",
         "/vpc/vpcs/vpc-0123456789abcdef0",
@@ -1373,3 +1374,18 @@ def test_verified_access_from_console(console, s3_endpoint):
     action(console, "delete-security-group", GroupId=group_security)
     action(console, "delete-subnet", SubnetId=subnet_id)
     action(console, "delete-vpc", VpcId=vpc_id)
+
+
+def test_the_ssm_run_command_console_actions_are_wired():
+    import console as console_module
+
+    ids = {op["id"] for op in console_module.CATALOGUE["ssm"]["operations"]}
+    assert {"describe-instance-information", "send-command", "get-command-invocation"} <= ids
+    body = console_module._ssm_send_command_body(
+        {"InstanceIds": "i-0123456789abcdef0, i-0fedcba9876543210", "Commands": "uname -a"}
+    )
+    assert body == {
+        "DocumentName": "AWS-RunShellScript",
+        "InstanceIds": ["i-0123456789abcdef0", "i-0fedcba9876543210"],
+        "Parameters": {"commands": ["uname -a"]},
+    }

@@ -1,7 +1,7 @@
 // Amazon EC2: the dashboard, instances and their detail tabs, Launch instance,
 // instance types, launch templates, AMIs, security groups, addresses and tags.
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import Alert from '@cloudscape-design/components/alert'
 import Box from '@cloudscape-design/components/box'
 import Button from '@cloudscape-design/components/button'
@@ -39,6 +39,7 @@ import {
   parseKeyPairs,
   parseLaunchTemplates,
   parseLaunchTemplateVersions,
+  parseNetworkInterfaces,
   parsePlacementGroups,
   parseSecurityGroupRules,
   parseSecurityGroups,
@@ -52,18 +53,24 @@ import {
   CreateModal,
   Ec2Page,
   TagsActionButton,
+  TagsEditor,
   TagsPanel,
+  USER_DATA_EXAMPLE,
   ec2Breadcrumbs,
   vpcBreadcrumbs,
   ec2Call,
+  ensurePrimaryNetworkInterface,
   firstOf,
+  listIamInstanceProfiles,
   optionFor,
   optionsOf,
   stamp,
   text,
   useFlash,
   useResource,
+  userDataError,
 } from './ec2Shared'
+import { consoleUrl } from '../consoleUrl'
 import { blockedDelete } from './vpcDelete'
 
 
@@ -239,8 +246,8 @@ export function EC2Instances() {
     parseInstances,
   )
   const [statuses, setStatuses] = useState({})
+  const [interfaces, setInterfaces] = useState([])
   const [modal, setModal] = useState('')
-  const [connect, setConnect] = useState(null)
 
   const loadStatuses = useCallback(async () => {
     if (!account) return
@@ -250,13 +257,21 @@ export function EC2Instances() {
     }
   }, [account, region])
 
+  const loadInterfaces = useCallback(async () => {
+    if (!account) return
+    const answer = await ec2Call(account, region, 'describe-network-interfaces')
+    if (answer.ok) setInterfaces(parseNetworkInterfaces(answer.result))
+  }, [account, region])
+
   useEffect(() => {
     loadStatuses()
-  }, [loadStatuses, rows.length])
+    loadInterfaces()
+  }, [loadStatuses, loadInterfaces, rows.length])
 
   const refresh = async () => {
     await load()
     await loadStatuses()
+    await loadInterfaces()
   }
 
   const ids = selected.map((item) => item.id)
@@ -293,7 +308,13 @@ export function EC2Instances() {
           <Button
             iconName="external"
             disabled={selected.length !== 1}
-            onClick={() => setConnect(selected[0])}
+            onClick={() =>
+              window.open(
+                consoleUrl(`/ec2/instances/${encodeURIComponent(selected[0].id)}/connect?region=${region}`),
+                '_blank',
+                'noopener',
+              )
+            }
           >
             Connect
           </Button>
@@ -366,6 +387,14 @@ export function EC2Instances() {
           { id: 'az', header: 'Availability Zone', cell: (item) => text(item.az), sortingField: 'az' },
           { id: 'public', header: 'Public IPv4', cell: (item) => text(item.publicIp) },
           { id: 'private', header: 'Private IPv4', cell: (item) => text(item.privateIp) },
+          {
+            id: 'nics',
+            header: 'Network interfaces',
+            cell: (item) => {
+              const attached = interfaces.filter((entry) => entry.attachment?.instanceId === item.id)
+              return attached.length ? attached.map((entry) => entry.id).join(', ') : 'None'
+            },
+          },
         ]}
         header={<Header counter={`(${rows.length})`}>Instances</Header>}
         empty={
@@ -399,42 +428,7 @@ export function EC2Instances() {
         </ConfirmModal>
       )}
 
-      {connect && (
-        <Modal visible onDismiss={() => setConnect(null)} header={`Connect to ${connect.name || connect.id}`}>
-          <SpaceBetween size="m">
-            <Box>
-              Use the instance's public or private address with your key pair, or connect through
-              Session Manager where an SSM agent is installed.
-            </Box>
-            <ColumnLayout columns={2} variant="text-grid">
-              <div>
-                <Box variant="awsui-key-label">Instance ID</Box>
-                <CopyToClipboard copyButtonAriaLabel="Copy instance ID" textToCopy={connect.id} />
-              </div>
-              <div>
-                <Box variant="awsui-key-label">State</Box>
-                <StatusIndicator type={stateType(connect.state)}>{text(connect.state)}</StatusIndicator>
-              </div>
-              <div>
-                <Box variant="awsui-key-label">Public IPv4</Box>
-                <Box>{text(connect.publicIp)}</Box>
-              </div>
-              <div>
-                <Box variant="awsui-key-label">Private IPv4</Box>
-                <Box>{text(connect.privateIp)}</Box>
-              </div>
-              <div>
-                <Box variant="awsui-key-label">Key pair</Box>
-                <Box>{text(connect.keyName)}</Box>
-              </div>
-              <div>
-                <Box variant="awsui-key-label">VPC</Box>
-                <Box>{text(connect.vpcId)}</Box>
-              </div>
-            </ColumnLayout>
-          </SpaceBetween>
-        </Modal>
-      )}
+
     </Ec2Page>
   )
 }
@@ -460,6 +454,8 @@ export function EC2InstanceDetail() {
   const [credit, setCredit] = useState(null)
   const [associations, setAssociations] = useState([])
   const [attributes, setAttributes] = useState({})
+  const [networkInterfaces, setNetworkInterfaces] = useState([])
+  const [profiles, setProfiles] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -472,22 +468,25 @@ export function EC2InstanceDetail() {
     setLoading(true)
     try {
       const attributeNames = ['instanceType', 'disableApiTermination', 'disableApiStop', 'userData', 'instanceInitiatedShutdownBehavior']
-      const [described, statusAnswer, creditAnswer, assocAnswer, ...attributeAnswers] = await Promise.all([
+      const [described, statusAnswer, creditAnswer, assocAnswer, interfaceAnswer, profileList, ...attributeAnswers] = await Promise.all([
         ec2Call(account, region, 'describe-instances', { InstanceIds: id }),
         ec2Call(account, region, 'describe-instance-status', { InstanceIds: id, IncludeAllInstances: true }),
         ec2Call(account, region, 'describe-instance-credit-specifications', { InstanceIds: id }),
         ec2Call(account, region, 'describe-iam-instance-profile-associations', {
           Filters: JSON.stringify([{ Name: 'instance-id', Values: [id] }]),
         }),
+        ec2Call(account, region, 'describe-network-interfaces'),
+        listIamInstanceProfiles(account, region),
         ...attributeNames.map((attribute) =>
           ec2Call(account, region, 'describe-instance-attribute', { InstanceId: id, Attribute: attribute }),
         ),
       ])
+      let found = null
       if (!described.ok) {
         setError(described.error)
         setInstance(null)
       } else {
-        const found = parseInstances(described.result)[0] || null
+        found = parseInstances(described.result)[0] || null
         setInstance(found)
         setRecovery(found?.maintenanceOptions?.autoRecovery || 'default')
         setError(found ? '' : `Instance ${id} was not found.`)
@@ -495,6 +494,21 @@ export function EC2InstanceDetail() {
       setStatus(statusAnswer.ok ? parseInstanceStatuses(statusAnswer.result)[0] || null : null)
       setCredit(creditAnswer.ok ? parseInstanceCreditSpecifications(creditAnswer.result)[0] || null : null)
       setAssociations(assocAnswer.ok ? parseIamProfileAssociations(assocAnswer.result) : [])
+      const attached = interfaceAnswer.ok
+        ? parseNetworkInterfaces(interfaceAnswer.result).filter((entry) => entry.attachment?.instanceId === id)
+        : []
+      if (found && attached.length === 0) {
+        const created = await ensurePrimaryNetworkInterface(account, region, found)
+        const refreshed = created ? await ec2Call(account, region, 'describe-network-interfaces') : null
+        setNetworkInterfaces(
+          refreshed?.ok
+            ? parseNetworkInterfaces(refreshed.result).filter((entry) => entry.attachment?.instanceId === id)
+            : [],
+        )
+      } else {
+        setNetworkInterfaces(attached)
+      }
+      setProfiles(profileList || [])
       setAttributes(
         Object.fromEntries(
           attributeNames.map((attribute, index) => [
@@ -562,7 +576,13 @@ export function EC2InstanceDetail() {
           <Button
             iconName="external"
             disabled={!instance}
-            onClick={() => setModal('connect')}
+            onClick={() =>
+              window.open(
+                consoleUrl(`/ec2/instances/${encodeURIComponent(id)}/connect?region=${region}`),
+                '_blank',
+                'noopener',
+              )
+            }
           >
             Connect
           </Button>
@@ -767,7 +787,7 @@ export function EC2InstanceDetail() {
                           id: 'view',
                           header: '',
                           cell: (group) => (
-                            <Link onFollow={() => navigate(`/vpc/security-groups/${encodeURIComponent(group.id)}?region=${region}`)}>
+                            <Link onFollow={() => navigate(`/ec2/security-groups/${encodeURIComponent(group.id)}?region=${region}`)}>
                               View rules
                             </Link>
                           ),
@@ -845,38 +865,96 @@ export function EC2InstanceDetail() {
               id: 'networking',
               label: 'Networking',
               content: (
-                <Container header={<Header variant="h2">Networking</Header>}>
-                  <ColumnLayout columns={3} variant="text-grid">
-                    <div>
-                      <Box variant="awsui-key-label">VPC ID</Box>
-                      <Box>{text(instance.vpcId)}</Box>
-                    </div>
-                    <div>
-                      <Box variant="awsui-key-label">Subnet ID</Box>
-                      <Box>{text(instance.subnetId)}</Box>
-                    </div>
-                    <div>
-                      <Box variant="awsui-key-label">Availability Zone</Box>
-                      <Box>{text(instance.az)}</Box>
-                    </div>
-                    <div>
-                      <Box variant="awsui-key-label">Private IPv4</Box>
-                      <Box>{text(instance.privateIp)}</Box>
-                    </div>
-                    <div>
-                      <Box variant="awsui-key-label">Public IPv4</Box>
-                      <Box>{text(instance.publicIp)}</Box>
-                    </div>
-                    <div>
-                      <Box variant="awsui-key-label">Private DNS</Box>
-                      <Box>{text(instance.privateDnsName)}</Box>
-                    </div>
-                    <div>
-                      <Box variant="awsui-key-label">Public DNS</Box>
-                      <Box>{text(instance.publicDns)}</Box>
-                    </div>
-                  </ColumnLayout>
-                </Container>
+                <SpaceBetween size="l">
+                  <Container header={<Header variant="h2">Networking</Header>}>
+                    <ColumnLayout columns={3} variant="text-grid">
+                      <div>
+                        <Box variant="awsui-key-label">VPC ID</Box>
+                        <Box>{text(instance.vpcId)}</Box>
+                      </div>
+                      <div>
+                        <Box variant="awsui-key-label">Subnet ID</Box>
+                        <Box>{text(instance.subnetId)}</Box>
+                      </div>
+                      <div>
+                        <Box variant="awsui-key-label">Availability Zone</Box>
+                        <Box>{text(instance.az)}</Box>
+                      </div>
+                      <div>
+                        <Box variant="awsui-key-label">Private IPv4</Box>
+                        <Box>{text(instance.privateIp)}</Box>
+                      </div>
+                      <div>
+                        <Box variant="awsui-key-label">Public IPv4</Box>
+                        <Box>{text(instance.publicIp)}</Box>
+                      </div>
+                      <div>
+                        <Box variant="awsui-key-label">Private DNS</Box>
+                        <Box>{text(instance.privateDnsName)}</Box>
+                      </div>
+                      <div>
+                        <Box variant="awsui-key-label">Public DNS</Box>
+                        <Box>{text(instance.publicDns)}</Box>
+                      </div>
+                    </ColumnLayout>
+                  </Container>
+                  <Container
+                    header={
+                      <Header
+                        variant="h2"
+                        counter={`(${networkInterfaces.length})`}
+                        actions={
+                          <SpaceBetween direction="horizontal" size="xs">
+                            {networkInterfaces.length === 0 && (
+                              <Button
+                                loading={busy}
+                                onClick={async () => {
+                                  setBusy(true)
+                                  try {
+                                    const created = await ensurePrimaryNetworkInterface(account, region, instance)
+                                    if (created) addFlash('success', 'Primary network interface attached.')
+                                    else addFlash('error', 'Could not create a primary network interface.')
+                                    await load()
+                                  } finally {
+                                    setBusy(false)
+                                  }
+                                }}
+                              >
+                                Create primary network interface
+                              </Button>
+                            )}
+                            <Link onFollow={() => navigate(`/ec2/network-interfaces?region=${region}`)}>
+                              Manage network interfaces
+                            </Link>
+                          </SpaceBetween>
+                        }
+                      >
+                        Network interfaces
+                      </Header>
+                    }
+                  >
+                    <ConsoleTable
+                      tableId="ec2-instance-network-interfaces"
+                      items={networkInterfaces}
+                      itemNoun="network interfaces"
+                      trackBy={(item) => item.id}
+                      columnDefinitions={[
+                        { id: 'id', header: 'Network interface ID', cell: (item) => item.id },
+                        { id: 'privateIp', header: 'Private IPv4', cell: (item) => text(item.privateIp) },
+                        { id: 'subnet', header: 'Subnet ID', cell: (item) => text(item.subnetId) },
+                        { id: 'mac', header: 'MAC address', cell: (item) => text(item.mac) },
+                        { id: 'device', header: 'Device index', cell: (item) => text(item.attachment?.deviceIndex) },
+                        { id: 'status', header: 'Status', cell: (item) => text(item.status) },
+                      ]}
+                      empty={
+                        <Box textAlign="center">
+                          No network interface is attached. The emulator does not create one when an
+                          instance is launched; create and attach one from Network interfaces.
+                        </Box>
+                      }
+                    />
+                  </Container>
+                </SpaceBetween>
               ),
             },
             {
@@ -939,28 +1017,7 @@ export function EC2InstanceDetail() {
         </ConfirmModal>
       )}
 
-      {modal === 'connect' && (
-        <Modal visible onDismiss={() => setModal('')} header="Connect to instance">
-          <ColumnLayout columns={2} variant="text-grid">
-            <div>
-              <Box variant="awsui-key-label">Instance ID</Box>
-              <Box>{id}</Box>
-            </div>
-            <div>
-              <Box variant="awsui-key-label">Public IPv4</Box>
-              <Box>{text(instance?.publicIp)}</Box>
-            </div>
-            <div>
-              <Box variant="awsui-key-label">Private IPv4</Box>
-              <Box>{text(instance?.privateIp)}</Box>
-            </div>
-            <div>
-              <Box variant="awsui-key-label">Key pair</Box>
-              <Box>{text(instance?.keyName)}</Box>
-            </div>
-          </ColumnLayout>
-        </Modal>
-      )}
+
 
       {modal === 'maintenance' && (
         <Modal
@@ -1006,7 +1063,18 @@ export function EC2InstanceDetail() {
           busy={busy}
           initial={{ IamInstanceProfileArn: profileArn }}
           fields={[
-            { name: 'IamInstanceProfileArn', label: 'Instance profile ARN', required: true, placeholder: 'arn:aws:iam::111122223333:instance-profile/role' },
+            profiles.length > 0
+              ? {
+                  name: 'IamInstanceProfileArn',
+                  label: 'Instance profile ARN',
+                  required: true,
+                  type: 'select',
+                  options: profiles.map((profile) => ({
+                    label: `${profile.name} · ${profile.arn}`,
+                    value: profile.arn,
+                  })),
+                }
+              : { name: 'IamInstanceProfileArn', label: 'Instance profile ARN', required: true, placeholder: 'arn:aws:iam::111122223333:instance-profile/role' },
           ]}
           onDismiss={() => setModal('')}
           onSubmit={(values) =>
@@ -1026,7 +1094,18 @@ export function EC2InstanceDetail() {
           busy={busy}
           initial={{ IamInstanceProfileArn: profileArn }}
           fields={[
-            { name: 'IamInstanceProfileArn', label: 'Instance profile ARN', required: true },
+            profiles.length > 0
+              ? {
+                  name: 'IamInstanceProfileArn',
+                  label: 'Instance profile ARN',
+                  required: true,
+                  type: 'select',
+                  options: profiles.map((profile) => ({
+                    label: `${profile.name} · ${profile.arn}`,
+                    value: profile.arn,
+                  })),
+                }
+              : { name: 'IamInstanceProfileArn', label: 'Instance profile ARN', required: true },
           ]}
           onDismiss={() => setModal('')}
           onSubmit={(values) => {
@@ -1061,13 +1140,16 @@ export function EC2LaunchInstance() {
   const [vpcs, setVpcs] = useState([])
   const [subnets, setSubnets] = useState([])
   const [groups, setGroups] = useState([])
+  const [profiles, setProfiles] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [modal, setModal] = useState('')
+  const [privateKey, setPrivateKey] = useState('')
   const [form, setForm] = useState({
     name: '',
     imageId: '',
-    instanceType: 't3.micro',
+    instanceType: '',
     keyName: '',
     vpcId: '',
     subnetId: '',
@@ -1082,13 +1164,14 @@ export function EC2LaunchInstance() {
     if (!account) return
     setLoading(true)
     try {
-      const [imageAnswer, typeAnswer, keyAnswer, vpcAnswer, subnetAnswer, sgAnswer] = await Promise.all([
+      const [imageAnswer, typeAnswer, keyAnswer, vpcAnswer, subnetAnswer, sgAnswer, profileList] = await Promise.all([
         ec2Call(account, region, 'describe-images'),
         ec2Call(account, region, 'describe-instance-types'),
         ec2Call(account, region, 'describe-key-pairs'),
         ec2Call(account, region, 'describe-vpcs'),
         ec2Call(account, region, 'describe-subnets'),
         ec2Call(account, region, 'describe-security-groups'),
+        listIamInstanceProfiles(account, region),
       ])
       const firstError = [imageAnswer, typeAnswer, keyAnswer, vpcAnswer, subnetAnswer, sgAnswer].find((answer) => !answer.ok)
       setError(firstError ? firstError.error : '')
@@ -1098,20 +1181,30 @@ export function EC2LaunchInstance() {
       const nextVpcs = vpcAnswer.ok ? parseVpcs(vpcAnswer.result) : []
       const nextSubnets = subnetAnswer.ok ? parseSubnets(subnetAnswer.result) : []
       const nextGroups = sgAnswer.ok ? parseSecurityGroups(sgAnswer.result) : []
+      const nextProfiles = profileList || []
       setImages(nextImages)
       setTypes(nextTypes)
       setKeyPairs(nextKeys)
       setVpcs(nextVpcs)
       setSubnets(nextSubnets)
       setGroups(nextGroups)
-      setForm((current) => ({
-        ...current,
-        imageId: current.imageId || nextImages[0]?.id || '',
-        instanceType: current.instanceType || nextTypes[0]?.instanceType || 't3.micro',
-        keyName: current.keyName || nextKeys[0]?.name || '',
-        vpcId: current.vpcId || nextVpcs[0]?.id || '',
-        subnetId: current.subnetId || nextSubnets[0]?.id || '',
-      }))
+      setProfiles(nextProfiles)
+      setForm((current) => {
+        const vpcId = current.vpcId || nextVpcs[0]?.id || ''
+        const vpcSubnets = nextSubnets.filter((subnet) => !vpcId || subnet.vpcId === vpcId)
+        const vpcGroups = nextGroups.filter((group) => !vpcId || group.vpcId === vpcId)
+        const defaultGroup = vpcGroups.find((group) => group.groupName === 'default') || vpcGroups[0]
+        return {
+          ...current,
+          imageId: current.imageId || nextImages[0]?.id || '',
+          instanceType: current.instanceType || nextTypes.find((entry) => entry.instanceType === 't3.micro')?.instanceType || nextTypes[0]?.instanceType || 't3.micro',
+          keyName: current.keyName || nextKeys[0]?.name || '',
+          vpcId,
+          subnetId: current.subnetId || vpcSubnets[0]?.id || nextSubnets[0]?.id || '',
+          securityGroupIds: current.securityGroupIds.length ? current.securityGroupIds : defaultGroup ? [defaultGroup.id] : [],
+          iamInstanceProfileArn: current.iamInstanceProfileArn || nextProfiles[0]?.arn || '',
+        }
+      })
     } catch (err) {
       setError(err.message)
     } finally {
@@ -1147,9 +1240,17 @@ export function EC2LaunchInstance() {
         .map((group) => ({ label: `${group.groupName} (${group.id})`, value: group.id })),
     [groups, form.vpcId],
   )
+  const profileOptions = useMemo(
+    () => [
+      { label: 'No instance profile', value: '' },
+      ...profiles.map((profile) => ({ label: `${profile.name} · ${profile.arn}`, value: profile.arn })),
+    ],
+    [profiles],
+  )
 
   const selectedImage = images.find((image) => image.id === form.imageId)
   const selectedType = types.find((entry) => entry.instanceType === form.instanceType)
+  const userDataProblem = userDataError(form.userData)
 
   const setField = (name, value) => setForm((current) => ({ ...current, [name]: value }))
   const toggleGroup = (id) =>
@@ -1160,9 +1261,34 @@ export function EC2LaunchInstance() {
         : [...current.securityGroupIds, id],
     }))
 
+  const changeVpc = (vpcId) =>
+    setForm((current) => {
+      const vpcSubnets = subnets.filter((subnet) => !vpcId || subnet.vpcId === vpcId)
+      const vpcGroups = groups.filter((group) => !vpcId || group.vpcId === vpcId)
+      const defaultGroup = vpcGroups.find((group) => group.groupName === 'default') || vpcGroups[0]
+      return {
+        ...current,
+        vpcId,
+        subnetId: vpcSubnets[0]?.id || '',
+        securityGroupIds: defaultGroup ? [defaultGroup.id] : [],
+      }
+    })
+
   const launch = async () => {
     if (!form.imageId) {
       addFlash('error', 'Choose an AMI before launching.')
+      return
+    }
+    if (!form.subnetId) {
+      addFlash('error', 'Choose a subnet before launching.')
+      return
+    }
+    if (form.securityGroupIds.length === 0) {
+      addFlash('error', 'Choose at least one security group before launching.')
+      return
+    }
+    if (userDataProblem) {
+      addFlash('error', userDataProblem)
       return
     }
     setBusy(true)
@@ -1186,6 +1312,21 @@ export function EC2LaunchInstance() {
       }
       const created = parseInstancesAnswer(answer.result)
       const createdId = created[0] || ''
+      if (createdId && form.subnetId) {
+        const eniAnswer = await ec2Call(account, region, 'create-network-interface', {
+          SubnetId: form.subnetId,
+          Description: `Primary network interface for ${createdId}`,
+          SecurityGroupIds: form.securityGroupIds.join(','),
+        })
+        const eniId = eniAnswer.ok ? firstOf(eniAnswer.result?.networkInterfaceId) : ''
+        if (eniId) {
+          await ec2Call(account, region, 'attach-network-interface', {
+            NetworkInterfaceId: eniId,
+            InstanceId: createdId,
+            DeviceIndex: '0',
+          })
+        }
+      }
       if (createdId) {
         navigate(`/ec2/instances/${encodeURIComponent(createdId)}?region=${region}`, {
           state: { flash: `Instance ${createdId} launched.` },
@@ -1226,8 +1367,8 @@ export function EC2LaunchInstance() {
               <FormField label="Name" description="A Name tag for the instance.">
                 <Input value={form.name} onChange={({ detail }) => setField('name', detail.value)} placeholder="My web server" ariaLabel="Name" />
               </FormField>
-              <FormField label="Additional tags" description="key=value, separated by commas.">
-                <Input value={form.tags} onChange={({ detail }) => setField('tags', detail.value)} placeholder="env=dev, team=platform" ariaLabel="Additional tags" />
+              <FormField label="Additional tags" description="Click a tag to remove it, or add a key and value.">
+                <TagsEditor value={form.tags} onChange={(next) => setField('tags', next)} label="Additional tags" />
               </FormField>
             </SpaceBetween>
           </Container>
@@ -1268,8 +1409,8 @@ export function EC2LaunchInstance() {
                   ariaLabel="Key pair name"
                 />
               </FormField>
-              <Button variant="link" onClick={() => navigate(`/ec2/key-pairs?region=${region}`)}>
-                Create key pair in a new tab
+              <Button variant="link" onClick={() => setModal('key-pair')}>
+                Create key pair
               </Button>
             </SpaceBetween>
           </Container>
@@ -1280,12 +1421,12 @@ export function EC2LaunchInstance() {
                 <Select
                   selectedOption={optionFor(vpcOptions, form.vpcId)}
                   options={vpcOptions}
-                  onChange={({ detail }) => setForm((current) => ({ ...current, vpcId: detail.selectedOption?.value || '', subnetId: '', securityGroupIds: [] }))}
+                  onChange={({ detail }) => changeVpc(detail.selectedOption?.value || '')}
                   placeholder="Choose a VPC"
                   ariaLabel="VPC"
                 />
               </FormField>
-              <FormField label="Subnet">
+              <FormField label="Subnet" constraintText="Required">
                 <Select
                   selectedOption={optionFor(subnetOptions, form.subnetId)}
                   options={subnetOptions}
@@ -1294,7 +1435,7 @@ export function EC2LaunchInstance() {
                   ariaLabel="Subnet"
                 />
               </FormField>
-              <FormField label="Security groups" description="Choose the firewalls that allow traffic to the instance.">
+              <FormField label="Security groups" description="Choose the firewalls that allow traffic to the instance." constraintText="Required">
                 <SpaceBetween size="xs">
                   {groupOptions.map((group) => (
                     <Checkbox
@@ -1306,6 +1447,9 @@ export function EC2LaunchInstance() {
                     </Checkbox>
                   ))}
                   {groupOptions.length === 0 && <Box color="text-body-secondary">No security groups in this VPC.</Box>}
+                  <Button variant="link" onClick={() => setModal('security-group')}>
+                    Create security group
+                  </Button>
                 </SpaceBetween>
               </FormField>
               <FormField label="Number of instances">
@@ -1316,11 +1460,28 @@ export function EC2LaunchInstance() {
 
           <Container header={<Header variant="h2">Advanced details</Header>}>
             <SpaceBetween size="m">
-              <FormField label="IAM instance profile ARN" description="Optional. The role the instance assumes.">
-                <Input value={form.iamInstanceProfileArn} onChange={({ detail }) => setField('iamInstanceProfileArn', detail.value)} placeholder="arn:aws:iam::111122223333:instance-profile/role" ariaLabel="IAM instance profile ARN" />
+              <FormField label="IAM instance profile ARN" description="Optional. The role the instance assumes. The list is read from IAM.">
+                <Select
+                  selectedOption={optionFor(profileOptions, form.iamInstanceProfileArn)}
+                  options={profileOptions}
+                  onChange={({ detail }) => setField('iamInstanceProfileArn', detail.selectedOption?.value || '')}
+                  placeholder="Choose an instance profile"
+                  ariaLabel="IAM instance profile ARN"
+                />
               </FormField>
-              <FormField label="User data" description="Cloud-init script or commands run at launch.">
-                <Textarea value={form.userData} onChange={({ detail }) => setField('userData', detail.value)} rows={4} ariaLabel="User data" />
+              <FormField
+                label="User data"
+                description="Cloud-init script or commands run at launch."
+                constraintText="Up to 16 KB"
+                errorText={userDataProblem || undefined}
+              >
+                <Textarea
+                  value={form.userData}
+                  onChange={({ detail }) => setField('userData', detail.value)}
+                  placeholder={USER_DATA_EXAMPLE}
+                  rows={6}
+                  ariaLabel="User data"
+                />
               </FormField>
             </SpaceBetween>
           </Container>
@@ -1355,6 +1516,89 @@ export function EC2LaunchInstance() {
           </ColumnLayout>
         </Container>
       </SpaceBetween>
+
+      {modal === 'key-pair' && (
+        <CreateModal
+          header="Create key pair"
+          submitLabel="Create key pair"
+          busy={busy}
+          fields={[
+            { name: 'KeyName', label: 'Key pair name', required: true },
+            { name: 'KeyType', label: 'Key type', type: 'select', options: optionsOf(['rsa', 'ed25519']), default: 'rsa' },
+          ]}
+          onDismiss={() => setModal('')}
+          onSubmit={async (values) => {
+            setBusy(true)
+            try {
+              const answer = await ec2Call(account, region, 'create-key-pair', values)
+              if (!answer.ok) {
+                addFlash('error', `Could not create the key pair: ${answer.error}.`)
+                return
+              }
+              const refreshed = await ec2Call(account, region, 'describe-key-pairs')
+              if (refreshed.ok) setKeyPairs(parseKeyPairs(refreshed.result))
+              setField('keyName', values.KeyName)
+              const material = firstOf(answer.result?.keyMaterial)
+              setPrivateKey(material || '')
+              setModal(material ? 'private-key' : '')
+              addFlash('success', 'Key pair created.')
+            } finally {
+              setBusy(false)
+            }
+          }}
+        />
+      )}
+
+      {modal === 'private-key' && (
+        <Modal visible onDismiss={() => setModal('')} header="Private key created">
+          <SpaceBetween size="m">
+            <Alert type="warning" header="Save this private key">
+              This is the only time the private key is shown. Download or copy it now.
+            </Alert>
+            <Textarea value={privateKey} readOnly rows={10} ariaLabel="Private key" />
+            <CopyToClipboard copyButtonAriaLabel="Copy private key" textToCopy={privateKey} />
+          </SpaceBetween>
+        </Modal>
+      )}
+
+      {modal === 'security-group' && (
+        <CreateModal
+          header="Create security group"
+          submitLabel="Create security group"
+          busy={busy}
+          initial={{ VpcId: form.vpcId }}
+          fields={[
+            { name: 'GroupName', label: 'Security group name', required: true },
+            { name: 'GroupDescription', label: 'Description', description: 'Optional; the emulator uses the group name when empty.' },
+            { name: 'VpcId', label: 'VPC', type: 'select', required: true, options: vpcOptions },
+            { name: 'Tags', label: 'Tags', type: 'tags' },
+          ]}
+          onDismiss={() => setModal('')}
+          onSubmit={async (values) => {
+            setBusy(true)
+            try {
+              const answer = await ec2Call(account, region, 'create-security-group', values)
+              if (!answer.ok) {
+                addFlash('error', `Could not create the security group: ${answer.error}.`)
+                return
+              }
+              const createdId = firstOf(answer.result?.groupId)
+              const refreshed = await ec2Call(account, region, 'describe-security-groups')
+              if (refreshed.ok) setGroups(parseSecurityGroups(refreshed.result))
+              if (createdId) {
+                setForm((current) => ({
+                  ...current,
+                  securityGroupIds: [...new Set([...current.securityGroupIds, createdId])],
+                }))
+              }
+              setModal('')
+              addFlash('success', 'Security group created.')
+            } finally {
+              setBusy(false)
+            }
+          }}
+        />
+      )}
     </Ec2Page>
   )
 }
@@ -1425,24 +1669,31 @@ export function EC2SpotRequests() {
       errorHeader="Could not read Spot requests"
       actions={<Button iconName="refresh" ariaLabel="Refresh" loading={loading} onClick={load} />}
     >
-      <ConsoleTable
-        tableId="ec2-spot-requests"
-        items={rows}
-        paginated
-        itemNoun="Spot requests"
-        loading={loading}
-        trackBy={(item) => item.id}
-        columnDefinitions={[
-          { id: 'id', header: 'Request ID', cell: (item) => item.id },
-          { id: 'type', header: 'Request type', cell: (item) => item.type },
-          { id: 'instanceType', header: 'Instance type', cell: (item) => item.instanceType },
-          { id: 'state', header: 'State', cell: (item) => item.state },
-          { id: 'status', header: 'Status', cell: (item) => item.status },
-          { id: 'created', header: 'Created', cell: (item) => stamp(item.created) },
-        ]}
-        empty={<Box textAlign="center">You currently have no Spot Instance requests in this Region.</Box>}
-        header={<Header counter={`(${rows.length})`}>Spot requests</Header>}
-      />
+      <SpaceBetween size="l">
+        <Alert type="info" header="Read-only in this emulator">
+          The emulator implements DescribeSpotInstanceRequests. Spot Instance requests are listed when
+          they exist, but launching a Spot request or cancelling one is not available here; use the
+          Fleets page to launch Spot capacity through a fleet.
+        </Alert>
+        <ConsoleTable
+          tableId="ec2-spot-requests"
+          items={rows}
+          paginated
+          itemNoun="Spot requests"
+          loading={loading}
+          trackBy={(item) => item.id}
+          columnDefinitions={[
+            { id: 'id', header: 'Request ID', cell: (item) => item.id },
+            { id: 'type', header: 'Request type', cell: (item) => item.type },
+            { id: 'instanceType', header: 'Instance type', cell: (item) => item.instanceType },
+            { id: 'state', header: 'State', cell: (item) => item.state },
+            { id: 'status', header: 'Status', cell: (item) => item.status },
+            { id: 'created', header: 'Created', cell: (item) => stamp(item.created) },
+          ]}
+          empty={<Box textAlign="center">You currently have no Spot Instance requests in this Region.</Box>}
+          header={<Header counter={`(${rows.length})`}>Spot requests</Header>}
+        />
+      </SpaceBetween>
     </Ec2Page>
   )
 }
@@ -1461,24 +1712,30 @@ export function EC2CapacityReservations() {
       errorHeader="Could not read Capacity Reservations"
       actions={<Button iconName="refresh" ariaLabel="Refresh" loading={loading} onClick={load} />}
     >
-      <ConsoleTable
-        tableId="ec2-capacity-reservations"
-        items={rows}
-        paginated
-        itemNoun="Capacity Reservations"
-        loading={loading}
-        trackBy={(item) => item.id}
-        columnDefinitions={[
-          { id: 'id', header: 'Capacity Reservation ID', cell: (item) => item.id },
-          { id: 'type', header: 'Instance type', cell: (item) => item.instanceType },
-          { id: 'az', header: 'Availability Zone', cell: (item) => item.az },
-          { id: 'total', header: 'Total', cell: (item) => item.total },
-          { id: 'available', header: 'Available', cell: (item) => item.available },
-          { id: 'state', header: 'State', cell: (item) => item.state },
-        ]}
-        empty={<Box textAlign="center">No Capacity Reservations in this Region.</Box>}
-        header={<Header counter={`(${rows.length})`}>Capacity Reservations</Header>}
-      />
+      <SpaceBetween size="l">
+        <Alert type="info" header="Read-only in this emulator">
+          The emulator implements DescribeCapacityReservations. Existing reservations are listed, but
+          creating or editing a Capacity Reservation is not available here.
+        </Alert>
+        <ConsoleTable
+          tableId="ec2-capacity-reservations"
+          items={rows}
+          paginated
+          itemNoun="Capacity Reservations"
+          loading={loading}
+          trackBy={(item) => item.id}
+          columnDefinitions={[
+            { id: 'id', header: 'Capacity Reservation ID', cell: (item) => item.id },
+            { id: 'type', header: 'Instance type', cell: (item) => item.instanceType },
+            { id: 'az', header: 'Availability Zone', cell: (item) => item.az },
+            { id: 'total', header: 'Total', cell: (item) => item.total },
+            { id: 'available', header: 'Available', cell: (item) => item.available },
+            { id: 'state', header: 'State', cell: (item) => item.state },
+          ]}
+          empty={<Box textAlign="center">No Capacity Reservations in this Region.</Box>}
+          header={<Header counter={`(${rows.length})`}>Capacity Reservations</Header>}
+        />
+      </SpaceBetween>
     </Ec2Page>
   )
 }
@@ -1509,24 +1766,31 @@ export function EC2Fleets() {
         </SpaceBetween>
       }
     >
-      <ConsoleTable
-        tableId="ec2-fleets"
-        items={rows}
-        paginated
-        itemNoun="fleets"
-        loading={loading}
-        trackBy={(item) => item.id}
-        columnDefinitions={[
-          { id: 'id', header: 'Fleet ID', cell: (item) => item.id },
-          { id: 'state', header: 'State', cell: (item) => <StatusIndicator type={stateType(item.state)}>{text(item.state)}</StatusIndicator> },
-          { id: 'type', header: 'Type', cell: (item) => item.type },
-          { id: 'target', header: 'Target capacity', cell: (item) => `${text(item.fulfilledCapacity)} of ${text(item.totalTarget)}` },
-          { id: 'instances', header: 'Instances', cell: (item) => item.instances.map((entry) => entry.instanceId).join(', ') || '\u2014' },
-          { id: 'created', header: 'Created', cell: (item) => stamp(item.createTime) },
-        ]}
-        empty={<Box textAlign="center">No fleets in this Region.</Box>}
-        header={<Header counter={`(${rows.length})`}>Fleets</Header>}
-      />
+      <SpaceBetween size="l">
+        <Alert type="info" header="How fleets work here">
+          Fleets launch instances from a launch template. CreateFleet and DescribeFleets are available;
+          an instant fleet launches its instances immediately and they appear on the Instances page. The
+          emulator has no DeleteFleet, so a fleet record stays after its instances are terminated.
+        </Alert>
+        <ConsoleTable
+          tableId="ec2-fleets"
+          items={rows}
+          paginated
+          itemNoun="fleets"
+          loading={loading}
+          trackBy={(item) => item.id}
+          columnDefinitions={[
+            { id: 'id', header: 'Fleet ID', cell: (item) => item.id },
+            { id: 'state', header: 'State', cell: (item) => <StatusIndicator type={stateType(item.state)}>{text(item.state)}</StatusIndicator> },
+            { id: 'type', header: 'Type', cell: (item) => item.type },
+            { id: 'target', header: 'Target capacity', cell: (item) => `${text(item.fulfilledCapacity)} of ${text(item.totalTarget)}` },
+            { id: 'instances', header: 'Instances', cell: (item) => item.instances.map((entry) => entry.instanceId).join(', ') || '\u2014' },
+            { id: 'created', header: 'Created', cell: (item) => stamp(item.createTime) },
+          ]}
+          empty={<Box textAlign="center">No fleets in this Region.</Box>}
+          header={<Header counter={`(${rows.length})`}>Fleets</Header>}
+        />
+      </SpaceBetween>
       {modal === 'create' && (
         <CreateModal
           header="Create fleet"
@@ -1557,11 +1821,42 @@ export function EC2Fleets() {
 
 export function EC2LaunchTemplates() {
   const navigate = useNavigate()
-  const { region, rows, loading, error, load, flash, selected, setSelected, act, busy } = useResource(
+  const { account, region, rows, loading, error, load, flash, selected, setSelected, act, busy } = useResource(
     'describe-launch-templates',
     parseLaunchTemplates,
   )
   const [modal, setModal] = useState('')
+  const [images, setImages] = useState([])
+  const [types, setTypes] = useState([])
+  const [keyPairs, setKeyPairs] = useState([])
+  const [groups, setGroups] = useState([])
+  useEffect(() => {
+    if (!account) return
+    Promise.all([
+      ec2Call(account, region, 'describe-images'),
+      ec2Call(account, region, 'describe-instance-types'),
+      ec2Call(account, region, 'describe-key-pairs'),
+      ec2Call(account, region, 'describe-security-groups'),
+    ]).then(([imageAnswer, typeAnswer, keyAnswer, sgAnswer]) => {
+      if (imageAnswer.ok) setImages(parseImages(imageAnswer.result))
+      if (typeAnswer.ok) setTypes(parseInstanceTypes(typeAnswer.result))
+      if (keyAnswer.ok) setKeyPairs(parseKeyPairs(keyAnswer.result))
+      if (sgAnswer.ok) setGroups(parseSecurityGroups(sgAnswer.result))
+    })
+  }, [account, region])
+  const imageOptions = useMemo(
+    () => images.map((image) => ({ label: `${image.name || image.id} · ${image.architecture || 'x86_64'}`, value: image.id })),
+    [images],
+  )
+  const typeOptions = useMemo(
+    () => types.map((entry) => ({ label: `${entry.instanceType} · ${entry.vcpus} vCPU · ${entry.memory} MiB`, value: entry.instanceType })),
+    [types],
+  )
+  const keyOptions = useMemo(() => keyPairs.map((pair) => ({ label: pair.name, value: pair.name })), [keyPairs])
+  const groupOptions = useMemo(
+    () => groups.map((group) => ({ label: `${group.groupName} (${group.id}) · ${group.vpcId}`, value: group.id })),
+    [groups],
+  )
   return (
     <Ec2Page
       activeHref="/ec2/launch-templates"
@@ -1632,15 +1927,20 @@ export function EC2LaunchTemplates() {
           header="Create launch template"
           submitLabel="Create launch template"
           busy={busy}
+          initial={{
+            ImageId: images[0]?.id || '',
+            InstanceType: types.find((entry) => entry.instanceType === 't3.micro')?.instanceType || types[0]?.instanceType || 't3.micro',
+            KeyName: keyPairs[0]?.name || '',
+          }}
           fields={[
             { name: 'LaunchTemplateName', label: 'Launch template name', required: true },
             { name: 'VersionDescription', label: 'Version description' },
-            { name: 'ImageId', label: 'Application and OS Images (AMI)', required: true, placeholder: 'ami-…' },
-            { name: 'InstanceType', label: 'Instance type', default: 't3.micro' },
-            { name: 'KeyName', label: 'Key pair name' },
-            { name: 'SecurityGroupIds', label: 'Security group IDs', placeholder: 'sg-…, sg-…' },
-            { name: 'UserData', label: 'User data', type: 'textarea' },
-            { name: 'Tags', label: 'Tags', placeholder: 'env=dev' },
+            { name: 'ImageId', label: 'Application and OS Images (AMI)', type: 'select', required: true, options: imageOptions, placeholder: 'Choose an AMI' },
+            { name: 'InstanceType', label: 'Instance type', type: 'select', options: typeOptions, placeholder: 'Choose an instance type' },
+            { name: 'KeyName', label: 'Key pair name', type: 'select', options: keyOptions, placeholder: 'Choose a key pair' },
+            { name: 'SecurityGroupIds', label: 'Security groups', type: 'multiselect', options: groupOptions, placeholder: 'Choose security groups' },
+            { name: 'UserData', label: 'User data', type: 'textarea', placeholder: USER_DATA_EXAMPLE, validate: userDataError },
+            { name: 'Tags', label: 'Tags', type: 'tags' },
           ]}
           onDismiss={() => setModal('')}
           onSubmit={async (values) => {
@@ -1670,6 +1970,40 @@ export function EC2LaunchTemplateDetail() {
   const [busy, setBusy] = useState(false)
   const [modal, setModal] = useState('')
   const [defaultVersion, setDefaultVersion] = useState('')
+  const [images, setImages] = useState([])
+  const [types, setTypes] = useState([])
+  const [keyPairs, setKeyPairs] = useState([])
+  const [groups, setGroups] = useState([])
+
+  useEffect(() => {
+    if (!account) return
+    Promise.all([
+      ec2Call(account, region, 'describe-images'),
+      ec2Call(account, region, 'describe-instance-types'),
+      ec2Call(account, region, 'describe-key-pairs'),
+      ec2Call(account, region, 'describe-security-groups'),
+    ]).then(([imageAnswer, typeAnswer, keyAnswer, sgAnswer]) => {
+      if (imageAnswer.ok) setImages(parseImages(imageAnswer.result))
+      if (typeAnswer.ok) setTypes(parseInstanceTypes(typeAnswer.result))
+      if (keyAnswer.ok) setKeyPairs(parseKeyPairs(keyAnswer.result))
+      if (sgAnswer.ok) setGroups(parseSecurityGroups(sgAnswer.result))
+    })
+  }, [account, region])
+
+  const imageOptions = useMemo(
+    () => images.map((image) => ({ label: `${image.name || image.id} · ${image.architecture || 'x86_64'}`, value: image.id })),
+    [images],
+  )
+  const typeOptions = useMemo(
+    () => types.map((entry) => ({ label: `${entry.instanceType} · ${entry.vcpus} vCPU · ${entry.memory} MiB`, value: entry.instanceType })),
+    [types],
+  )
+  const keyOptions = useMemo(() => keyPairs.map((pair) => ({ label: pair.name, value: pair.name })), [keyPairs])
+  const groupOptions = useMemo(
+    () => groups.map((group) => ({ label: `${group.groupName} (${group.id}) · ${group.vpcId}`, value: group.id })),
+    [groups],
+  )
+  const defaultData = versions.find((entry) => entry.defaultVersion)?.data || {}
 
   const load = useCallback(async () => {
     if (!account || !id) return
@@ -1824,11 +2158,19 @@ export function EC2LaunchTemplateDetail() {
           header="Create launch template version"
           submitLabel="Create version"
           busy={busy}
+          initial={{
+            ImageId: firstOf(defaultData.imageId) || images[0]?.id || '',
+            InstanceType: firstOf(defaultData.instanceType) || types.find((entry) => entry.instanceType === 't3.micro')?.instanceType || types[0]?.instanceType || 't3.micro',
+            KeyName: firstOf(defaultData.keyName) || keyPairs[0]?.name || '',
+          }}
           fields={[
-            { name: 'SourceVersion', label: 'Source version', default: template?.defaultVersion || '1' },
+            { name: 'SourceVersion', label: 'Source version', type: 'select', options: optionsOf(versions.map((entry) => entry.versionNumber)), default: template?.defaultVersion || '1' },
             { name: 'VersionDescription', label: 'Version description' },
-            { name: 'ImageId', label: 'AMI', required: true, placeholder: 'ami-…' },
-            { name: 'InstanceType', label: 'Instance type', default: 't3.micro' },
+            { name: 'ImageId', label: 'Application and OS Images (AMI)', type: 'select', required: true, options: imageOptions, placeholder: 'Choose an AMI' },
+            { name: 'InstanceType', label: 'Instance type', type: 'select', options: typeOptions, placeholder: 'Choose an instance type' },
+            { name: 'KeyName', label: 'Key pair name', type: 'select', options: keyOptions, placeholder: 'Choose a key pair' },
+            { name: 'SecurityGroupIds', label: 'Security groups', type: 'multiselect', options: groupOptions, placeholder: 'Choose security groups' },
+            { name: 'UserData', label: 'User data', type: 'textarea', placeholder: USER_DATA_EXAMPLE, validate: userDataError },
           ]}
           onDismiss={() => setModal('')}
           onSubmit={(values) => act('create-launch-template-version', { ...values, LaunchTemplateId: id }, 'create the launch template version')}
@@ -1935,11 +2277,11 @@ export function EC2AMIs() {
           fields={[
             { name: 'Name', label: 'Name', required: true },
             { name: 'Description', label: 'Description' },
-            { name: 'ImageLocation', label: 'Image location', placeholder: 'container-reference or bucket/key' },
+            { name: 'ImageLocation', label: 'Image location', required: true, description: 'The image reference: a container image or a bucket/key. Required to register an AMI.', placeholder: 'container-reference or bucket/key' },
             { name: 'Architecture', label: 'Architecture', type: 'select', options: optionsOf(['x86_64', 'arm64']), default: 'x86_64' },
             { name: 'RootDeviceName', label: 'Root device name', default: '/dev/xvda' },
             { name: 'VirtualizationType', label: 'Virtualization type', type: 'select', options: optionsOf(['hvm', 'paravirtual']), default: 'hvm' },
-            { name: 'Tags', label: 'Tags', placeholder: 'name=my-image' },
+            { name: 'Tags', label: 'Tags', type: 'tags' },
           ]}
           onDismiss={() => setModal('')}
           onSubmit={async (values) => {
@@ -2086,6 +2428,8 @@ function SecurityRuleTable({ tableId, rows, direction, onRevoke, busy }) {
 
 export function EC2SecurityGroups() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const base = location.pathname.startsWith('/ec2/') ? '/ec2' : '/vpc'
   const { account, region, rows, loading, error, load, flash, addFlash, selected, setSelected, act, busy } = useResource(
     'describe-security-groups',
     parseSecurityGroups,
@@ -2101,8 +2445,12 @@ export function EC2SecurityGroups() {
 
   return (
     <Ec2Page
-      activeHref="/vpc/security-groups"
-      breadcrumbs={vpcBreadcrumbs(region, { text: 'Security groups', href: `/vpc/security-groups?region=${region}` })}
+      activeHref={`${base}/security-groups`}
+      breadcrumbs={
+        base === '/ec2'
+          ? ec2Breadcrumbs(region, { text: 'Security groups', href: `/ec2/security-groups?region=${region}` })
+          : vpcBreadcrumbs(region, { text: 'Security groups', href: `/vpc/security-groups?region=${region}` })
+      }
       title="Security Groups"
       description={`Security groups in ${region}.`}
       flash={flash}
@@ -2143,7 +2491,7 @@ export function EC2SecurityGroups() {
             id: 'name',
             header: 'Name',
             cell: (item) => (
-              <Link onFollow={() => navigate(`/vpc/security-groups/${encodeURIComponent(item.id)}?region=${region}`)}>
+              <Link onFollow={() => navigate(`${base}/security-groups/${encodeURIComponent(item.id)}?region=${region}`)}>
                 {item.groupName}
               </Link>
             ),
@@ -2172,7 +2520,7 @@ export function EC2SecurityGroups() {
               required: true,
               options: vpcs.map((vpc) => ({ label: `${vpc.name || vpc.id} · ${vpc.cidr}`, value: vpc.id })),
             },
-            { name: 'Tags', label: 'Tags', placeholder: 'Name=web-sg, env=dev' },
+            { name: 'Tags', label: 'Tags', type: 'tags' },
           ]}
           onDismiss={() => setModal('')}
           onSubmit={async (values) => {
@@ -2189,6 +2537,8 @@ export function EC2SecurityGroupDetail() {
   const { id: rawId } = useParams()
   const id = decodeURIComponent(rawId || '')
   const navigate = useNavigate()
+  const location = useLocation()
+  const base = location.pathname.startsWith('/ec2/') ? '/ec2' : '/vpc'
   const { account, region } = useSession()
   const [flash, addFlash] = useFlash()
   const [group, setGroup] = useState(null)
@@ -2261,12 +2611,20 @@ export function EC2SecurityGroupDetail() {
 
   return (
     <Ec2Page
-      activeHref="/vpc/security-groups"
-      breadcrumbs={vpcBreadcrumbs(
-        region,
-        { text: 'Security groups', href: `/vpc/security-groups?region=${region}` },
-        { text: group?.groupName || id, href: `/vpc/security-groups/${encodeURIComponent(id)}?region=${region}` },
-      )}
+      activeHref={`${base}/security-groups`}
+      breadcrumbs={
+        base === '/ec2'
+          ? ec2Breadcrumbs(
+              region,
+              { text: 'Security groups', href: `/ec2/security-groups?region=${region}` },
+              { text: group?.groupName || id, href: `/ec2/security-groups/${encodeURIComponent(id)}?region=${region}` },
+            )
+          : vpcBreadcrumbs(
+              region,
+              { text: 'Security groups', href: `/vpc/security-groups?region=${region}` },
+              { text: group?.groupName || id, href: `/vpc/security-groups/${encodeURIComponent(id)}?region=${region}` },
+            )
+      }
       title={group ? `${group.groupName} (${group.id})` : id}
       description="Inbound and outbound rules, details and tags."
       flash={flash}
@@ -2431,7 +2789,7 @@ export function EC2SecurityGroupDetail() {
           onDismiss={() => setModal('')}
           onConfirm={async () => {
             const answer = await act('delete-security-group', { GroupId: id }, 'delete the security group')
-            if (answer?.ok) navigate(`/vpc/security-groups?region=${region}`)
+            if (answer?.ok) navigate(`${base}/security-groups?region=${region}`)
           }}
         >
           Delete security group {group?.groupName || id}? Instances using it lose these rules.
@@ -2447,6 +2805,8 @@ export function EC2SecurityGroupDetail() {
 
 export function EC2ElasticIPs() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const base = location.pathname.startsWith('/ec2/') ? '/ec2' : '/vpc'
   const { account, region, rows, loading, error, load, flash, addFlash, selected, setSelected, act, busy } = useResource(
     'describe-addresses',
     parseAddresses,
@@ -2483,8 +2843,12 @@ export function EC2ElasticIPs() {
 
   return (
     <Ec2Page
-      activeHref="/vpc/elastic-ips"
-      breadcrumbs={vpcBreadcrumbs(region, { text: 'Elastic IPs', href: `/vpc/elastic-ips?region=${region}` })}
+      activeHref={`${base}/elastic-ips`}
+      breadcrumbs={
+        base === '/ec2'
+          ? ec2Breadcrumbs(region, { text: 'Elastic IPs', href: `/ec2/elastic-ips?region=${region}` })
+          : vpcBreadcrumbs(region, { text: 'Elastic IPs', href: `/vpc/elastic-ips?region=${region}` })
+      }
       title="Elastic IPs"
       description={`Elastic IP addresses in ${region}.`}
       flash={flash}
@@ -2543,7 +2907,7 @@ export function EC2ElasticIPs() {
             id: 'publicIp',
             header: 'Public IP address',
             cell: (item) => (
-              <Link onFollow={() => navigate(`/vpc/elastic-ips/${encodeURIComponent(item.allocationId)}?region=${region}`)}>
+              <Link onFollow={() => navigate(`${base}/elastic-ips/${encodeURIComponent(item.allocationId)}?region=${region}`)}>
                 {item.publicIp}
               </Link>
             ),
@@ -2567,7 +2931,7 @@ export function EC2ElasticIPs() {
           busy={busy}
           fields={[
             { name: 'Domain', label: 'Network Border Group', type: 'select', options: optionsOf(['vpc']), default: 'vpc' },
-            { name: 'Tags', label: 'Tags', placeholder: 'Name=web-ip' },
+            { name: 'Tags', label: 'Tags', type: 'tags' },
           ]}
           onDismiss={() => setModal('')}
           onSubmit={async (values) => {
@@ -2663,8 +3027,8 @@ export function EC2PlacementGroups() {
           fields={[
             { name: 'GroupName', label: 'Name', required: true },
             { name: 'Strategy', label: 'Placement strategy', type: 'select', options: optionsOf(['cluster', 'spread', 'partition']), default: 'cluster' },
-            { name: 'PartitionCount', label: 'Partition count', type: 'number', default: '0' },
-            { name: 'SpreadLevel', label: 'Spread level', type: 'select', options: optionsOf(['', 'host', 'rack']), default: '' },
+            { name: 'PartitionCount', label: 'Partition count', type: 'number', default: '2', required: true, when: (values) => values.Strategy === 'partition' },
+            { name: 'SpreadLevel', label: 'Spread level', type: 'select', options: optionsOf(['host', 'rack']), default: 'host', when: (values) => values.Strategy === 'spread' },
           ]}
           onDismiss={() => setModal('')}
           onSubmit={async (values) => {
@@ -2707,7 +3071,7 @@ export function EC2KeyPairs() {
           >
             Delete
           </Button>
-          <Button onClick={() => setModal('import')}>Actions · Import key pair</Button>
+          <Button disabled={selected.length > 0} onClick={() => setModal('import')}>Actions · Import key pair</Button>
           <Button variant="primary" onClick={() => setModal('create')}>Create key pair</Button>
         </SpaceBetween>
       }
@@ -2852,7 +3216,7 @@ export function EC2Tags() {
           busy={busy}
           fields={[
             { name: 'ResourceIds', label: 'Resource IDs', required: true, placeholder: 'i-…, vpc-…' },
-            { name: 'Tags', label: 'Tags', required: true, placeholder: 'env=dev, team=platform' },
+            { name: 'Tags', label: 'Tags', type: 'tags', required: true },
           ]}
           onDismiss={() => setModal('')}
           onSubmit={async (values) => {

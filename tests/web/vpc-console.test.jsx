@@ -103,7 +103,10 @@ const chooseRow = (text) => fireEvent.click(within(rowOf(text)).getByRole('check
 const lastButton = (dialog) => within(dialog).getAllByRole('button').slice(-1)[0]
 
 async function submitModal() {
-  fireEvent.click(lastButton(await modal()))
+  const dialog = await modal()
+  const confirmation = within(dialog).queryByLabelText('Confirmation')
+  if (confirmation) fireEvent.change(confirmation, { target: { value: 'delete' } })
+  fireEvent.click(lastButton(dialog))
 }
 
 describe('the VPC console', () => {
