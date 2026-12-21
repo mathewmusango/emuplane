@@ -19,6 +19,7 @@ registries and the control planes that manage them.
 | Batch | 🔴 Not started | 🔴 Not started | 10 | 10 | 0 | [batch-coverage](../../reference/batch-coverage.md) |
 | Cloud Map | 🔴 Not started | 🔴 Not started | 29 | 29 | 0 | [cloud-map-coverage](../../reference/cloud-map-coverage.md) |
 | CodeBuild | 🔴 Not started | 🔴 Not started | 11 | 11 | 0 | [codebuild-coverage](../../reference/codebuild-coverage.md) |
+| CodeDeploy | 🔴 Not started | 🔴 Not started | 5 | 5 | 0 | [codedeploy-coverage](../../reference/codedeploy-coverage.md) |
 | Cognito | 🔴 Not started | 🟡 In progress | 104 | 104 | 0 | [cognito-coverage](../../reference/cognito-coverage.md) |
 | DocumentDB | 🔴 Not started | 🔴 Not started | 15 | 15 | 0 | [documentdb-coverage](../../reference/documentdb-coverage.md) |
 | EBS | 🔴 Not started | 🟢 Complete | 17 | 17 | 0 | [ebs-coverage](../../reference/ebs-coverage.md) |
@@ -31,7 +32,7 @@ registries and the control planes that manage them.
 | EMR | 🔴 Not started | 🔴 Not started | 22 | 22 | 0 | [emr-coverage](../../reference/emr-coverage.md) |
 | EventBridge Scheduler | 🔴 Not started | 🔴 Not started | 12 | 12 | 0 | [eventbridge-scheduler-coverage](../../reference/eventbridge-scheduler-coverage.md) |
 | Firehose | 🔴 Not started | 🔴 Not started | 12 | 12 | 0 | [firehose-coverage](../../reference/firehose-coverage.md) |
-| Glue | 🔴 Not started | 🔴 Not started | 88 | 88 | 0 | [glue-coverage](../../reference/glue-coverage.md) |
+| Glue | 🔴 Not started | 🔴 Not started | 89 | 89 | 0 | [glue-coverage](../../reference/glue-coverage.md) |
 | IoT Core | 🔴 Not started | 🔴 Not started | 75 | 75 | 0 | [iot-coverage](../../reference/iot-coverage.md) |
 | IoT Jobs | 🔴 Not started | 🔴 Not started | 20 | 20 | 0 | [iot-jobs-coverage](../../reference/iot-jobs-coverage.md) |
 | IoT Wireless | 🔴 Not started | 🔴 Not started | 1 | 1 | 0 | [iot-wireless-coverage](../../reference/iot-wireless-coverage.md) |

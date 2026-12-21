@@ -207,15 +207,15 @@
     "SearchTransitGatewayRoutes": "tests/control/test_ec2_operations.py"
   },
   "blocked": {
-    "DescribeInstanceMaintenanceOptions": "advertised by v1.6.0, absent from its dispatcher (400 InvalidAction)",
-    "DescribeInstanceAutoRecoveryAttribute": "advertised by v1.6.0, absent from its dispatcher (400 InvalidAction)"
+    "DescribeInstanceMaintenanceOptions": "advertised by v1.6.1, absent from its dispatcher (400 InvalidAction)",
+    "DescribeInstanceAutoRecoveryAttribute": "advertised by v1.6.1, absent from its dispatcher (400 InvalidAction)"
   },
   "not_console": {
     "DescribeInstanceTopology": "not a console action",
     "DescribeVpcClassicLink": "not a console action",
     "DescribeVpcClassicLinkDnsSupport": "not a console action",
-    "DescribeInstanceMaintenanceOptions": "not a console action (blocked: advertised by v1.6.0, absent from its dispatcher)",
-    "DescribeInstanceAutoRecoveryAttribute": "not a console action (blocked: advertised by v1.6.0, absent from its dispatcher)"
+    "DescribeInstanceMaintenanceOptions": "not a console action (blocked: advertised by v1.6.1, absent from its dispatcher)",
+    "DescribeInstanceAutoRecoveryAttribute": "not a console action (blocked: advertised by v1.6.1, absent from its dispatcher)"
   },
   "action_operations": {
     "describe-instances": [

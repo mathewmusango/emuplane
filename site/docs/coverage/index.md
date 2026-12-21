@@ -19,7 +19,7 @@ npm run coverage   # regenerates this map and every service page
 
 <!-- coverage-index:begin -->
 
-**93 services** · 2806 operations · 2804 tested · 2 blocked. Each page names the test behind every operation it counts.
+**94 services** · 2812 operations · 2810 tested · 2 blocked. Each page names the test behind every operation it counts.
 
 **Coverage journey**: GUI — 🟢 every non-CLI operation is shown in the console, 🟡 started, 🔴 not started. CLI — 🟢 every operation has a CLI, catalogue or GUI path, 🟡 started, 🔴 not started.
 
@@ -27,7 +27,7 @@ npm run coverage   # regenerates this map and every service page
 | --- | ---: | ---: | ---: | ---: | --- | --- |
 | [Core](core/index.md) | 45 | 1317 | 1317 | 0 | 🟡 In progress — 🟢 10 · 🟡 5 · 🔴 30 | 🟡 In progress — 🟢 19 · 🟡 0 · 🔴 26 |
 | [Extended](extended/index.md) | 6 | 198 | 198 | 0 | 🔴 Not started — 🟢 0 · 🟡 0 · 🔴 6 | 🟡 In progress — 🟢 2 · 🟡 0 · 🔴 4 |
-| [Infrastructure](infrastructure/index.md) | 37 | 1267 | 1265 | 2 | 🟡 In progress — 🟢 6 · 🟡 1 · 🔴 30 | 🟡 In progress — 🟢 9 · 🟡 1 · 🔴 27 |
+| [Infrastructure](infrastructure/index.md) | 38 | 1273 | 1271 | 2 | 🟡 In progress — 🟢 6 · 🟡 1 · 🔴 31 | 🟡 In progress — 🟢 9 · 🟡 1 · 🔴 28 |
 | [CloudFormation](cloudformation/index.md) | 5 | 24 | 24 | 0 | 🔴 Not started — 🟢 0 · 🟡 0 · 🔴 5 | 🔴 Not started — 🟢 0 · 🟡 0 · 🔴 5 |
 
 <!-- coverage-index:end -->

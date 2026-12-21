@@ -63,7 +63,7 @@ compose file names the pinned tag it runs. A release also publishes the role ima
 `https://mathewmusango.github.io/emuplane/charts`.
 
 Or bring the emulator along: `docker-compose.all.yml` with
-`.env.all.example` runs MiniStack (`ministackorg/ministack:1.6.0-full`), the
+`.env.all.example` runs MiniStack (`ministackorg/ministack:1.6.1-full`), the
 first-setup job and the control as one stack; `docker-compose.socket.yml` is the same
 stack with the container runtime's socket mounted into the emulator, for the services
 that start sibling containers (ECS, RDS, DocumentDB, EKS).

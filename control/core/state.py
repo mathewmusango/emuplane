@@ -319,7 +319,7 @@ SERVICE_GROUPS: list[tuple[str, set[str]]] = [
         "glue", "s3tables", "athena", "firehose", "route53", "ec2",
         "elasticfilesystem", "elasticmapreduce", "cognito-idp",
         "cognito-identity", "ecr", "appconfig", "appconfigdata",
-        "servicediscovery", "autoscaling", "codebuild", "scheduler", "iot",
+        "servicediscovery", "autoscaling", "codebuild", "codedeploy", "scheduler", "iot",
         "iot-data", "iot-jobs-data", "iotwireless", "eks", "opensearch",
         "opensearchserverless", "organizations", "account", "signer",
         "batch", "s3files", "transfer", "airflow",

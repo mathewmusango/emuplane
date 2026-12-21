@@ -20,7 +20,7 @@ from urllib.parse import urlencode
 
 import pytest
 import signed
-from conftest import ACCOUNT, requires
+from conftest import ACCOUNT, at_least, requires
 
 REGION = "us-east-1"
 VERSION = "2016-11-15"
@@ -81,6 +81,25 @@ def launch(endpoint, count: int = 1, **extra) -> list[str]:
     found = ids(text, "instanceId")
     assert len(found) == count, text[:400]
     return found
+
+
+def test_describe_instances_filters_by_instance_id_and_address(s3_endpoint):
+    instance_id = launch(s3_endpoint, 1, **tagged("instance", "ops-ec2-filter"))[0]
+    filtered = ok(
+        s3_endpoint,
+        "DescribeInstances",
+        **{"Filter.1.Name": "instance-id", "Filter.1.Value.1": instance_id},
+    )
+    if at_least("1.6.1"):
+        assert ids(filtered, "instanceId") == [instance_id]
+        missing = ok(
+            s3_endpoint,
+            "DescribeInstances",
+            **{"Filter.1.Name": "private-ip-address", "Filter.1.Value.1": "198.51.100.77"},
+        )
+        assert ids(missing, "instanceId") == []
+    else:
+        assert instance_id in ids(filtered, "instanceId")
 
 
 # ---------------------------------------------------------------------------

@@ -42,6 +42,7 @@
     "BatchDeletePartition": "tests/control/test_glue_operations.py",
     "CreatePartitionIndex": "tests/control/test_glue_operations.py",
     "GetPartitionIndexes": "tests/control/test_glue_operations.py",
+    "DeletePartitionIndex": "tests/control/test_glue_operations.py",
     "GetColumnStatisticsForTable": "tests/control/test_glue_operations.py",
     "UpdateColumnStatisticsForTable": "tests/control/test_glue_operations.py",
     "DeleteColumnStatisticsForTable": "tests/control/test_glue_operations.py",

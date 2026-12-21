@@ -111,6 +111,7 @@ def s3_endpoint(emulator):
         "budgets": "budgets",
         "firehose": "firehose",
         "codebuild": "codebuild",
+        "codedeploy": "codedeploy",
         "scheduler": "scheduler",
         "es": "opensearch",
         "opensearch": "opensearch",

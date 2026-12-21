@@ -358,6 +358,7 @@ flowchart TB
 | **Batch** | Compute environment (EC2 or ECS, IAM roles, subnets, security groups), job queue, job definition (ECR image, IAM role); optional EFS and S3 mounts. | Step Functions, event-driven job submission. |
 | **Cloud Map** | A namespace and service; optional VPC. | ECS service discovery, EKS service discovery, clients resolving instances. |
 | **CodeBuild** | A project with an IAM service role, source (S3, ECR, GitHub, CodeCommit), artifacts destination (S3), optional VPC, KMS and CloudWatch Logs. | S3 artifacts, ECR images, CloudFormation, CodePipeline not applicable. |
+| **CodeDeploy** | An application and a deployment group, created by CloudFormation (`AWS::CodeDeploy::Application`, `AWS::CodeDeploy::DeploymentGroup` or a SAM `DeploymentPreference`), with an IAM service role; a Lambda alias with a `CodeDeployLambdaAliasUpdate` update policy for a deployment. | Lambda aliases whose traffic a deployment shifts; CloudFormation stack events. |
 | **Cognito** | A user pool or identity pool, app client, optional Lambda triggers and identity providers. | API Gateway authorizers, AppSync auth, ALB authentication, Amplify, clients. |
 | **DocumentDB** | A subnet group, security group, VPC, optional KMS key and Secrets Manager secret. | Lambda, ECS, EC2 clients. |
 | **EBS** | An availability zone; optional KMS key. | EC2 root and data volumes, AMIs from snapshots, Backup. |

@@ -1,0 +1,24 @@
+{
+  "service": "CodeDeploy",
+  "title": "CodeDeploy coverage",
+  "page": "site/docs/reference/codedeploy-coverage.md",
+  "ledger": "CodeDeploy.md",
+  "group": "Infrastructure",
+  "console_service": "",
+  "intro": [
+    "Every CodeDeploy operation the emulator advertises, and what Emuplane does with it.",
+    "Requests are JSON with an `X-Amz-Target` naming the action, signed with the `codedeploy`",
+    "credential scope; there is no console action. Applications and deployment groups come",
+    "from CloudFormation (`AWS::CodeDeploy::Application`, `AWS::CodeDeploy::DeploymentGroup`",
+    "and a SAM `DeploymentPreference`), and an `AWS::Lambda::Alias` with a",
+    "`CodeDeployLambdaAliasUpdate` update policy moves the alias through a recorded",
+    "deployment (`AllAtOnce`, `Canary` or `Linear`); traffic hooks are not run."
+  ],
+  "covered": {
+    "GetApplication": "tests/control/test_codedeploy_operations.py",
+    "ListDeploymentGroups": "tests/control/test_codedeploy_operations.py",
+    "GetDeploymentGroup": "tests/control/test_codedeploy_operations.py",
+    "ListDeployments": "tests/control/test_codedeploy_operations.py",
+    "GetDeployment": "tests/control/test_codedeploy_operations.py"
+  }
+}

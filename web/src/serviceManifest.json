@@ -1,5 +1,5 @@
 {
-  "emulator": "1.6.0",
+  "emulator": "1.6.1",
   "source": "https://github.com/ministackorg/ministack#supported-services",
   "services": [
     {"name": "Account", "group": "Infrastructure", "api": "account", "catalogue": true, "browse": false, "icon": "account", "tests": null, "coverage": "reference/account-coverage", "gui": "complete", "cli": "complete"},
@@ -35,6 +35,7 @@
     {"name": "CloudWatch Logs", "group": "Core", "api": "logs", "catalogue": true, "browse": true, "icon": "logs", "tests": "tests/control/test_logs_operations.py", "coverage": "reference/logs-coverage", "gui": "progress", "cli": "complete"},
     {"name": "CloudWatch Metrics", "group": "Extended", "api": "monitoring", "catalogue": true, "browse": true, "icon": "monitoring", "tests": "tests/control/test_cloudwatch_metrics_operations.py", "coverage": "reference/cloudwatch-metrics-coverage", "gui": "complete", "cli": "complete"},
     {"name": "CodeBuild", "group": "Infrastructure", "api": null, "catalogue": false, "browse": false, "icon": "codebuild", "tests": "tests/control/test_codebuild_operations.py", "coverage": "reference/codebuild-coverage", "gui": "none", "cli": "none"},
+    {"name": "CodeDeploy", "group": "Infrastructure", "api": null, "catalogue": false, "browse": false, "icon": null, "tests": "tests/control/test_codedeploy_operations.py", "coverage": "reference/codedeploy-coverage", "gui": "none", "cli": "none"},
     {"name": "Cognito", "group": "Infrastructure", "api": null, "catalogue": false, "browse": false, "icon": "cognito-idp", "tests": "tests/control/test_cognito_operations.py", "coverage": "reference/cognito-coverage", "gui": "none", "cli": "progress"},
     {"name": "Conditions", "group": "CloudFormation", "api": null, "catalogue": false, "browse": false, "icon": "cloudformation", "tests": null, "coverage": null, "gui": null, "cli": null},
     {"name": "Cost & Usage Reports", "group": "Extended", "api": null, "catalogue": false, "browse": false, "icon": "cur", "tests": "tests/control/test_cur_operations.py", "coverage": "reference/cost-usage-reports-coverage", "gui": "none", "cli": "none"},

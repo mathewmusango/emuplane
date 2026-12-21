@@ -524,7 +524,7 @@ The terminal runs a PTY in the console pod as the container user with a minimal 
   key/value JSON is encoded as a binary secret rather than a string when any row is
   marked Base64.
 - **`CancelRotateSecret` needs MiniStack 1.5.45 or newer.** It arrived above the
-  window floor (1.5.44), so on the floor the cancel button shows the emulator's
+  window floor (1.5.45), so on the floor the cancel button shows the emulator's
   refusal.
 - **Replication needs a second enabled Region.** A Region the account does not have
   enabled is refused; stop replication from the replica's own Region to leave it a
@@ -600,12 +600,18 @@ console uses the same calls as a client.
 
 ## The emulator
 
-- **Only MiniStack is tested**, pinned to `1.6.0-full`. The
+- **Only MiniStack is tested**, pinned to `1.6.1-full`. The
   [supported window](compatibility.md) names every tested release; older is
   deprecated, newer is unproven. The backend profile table keeps `generic` and
   `ministack`; other emulators are unverified.
 - **The emulator is a local lab.** Nothing here replaces a real AWS account, and no
   credential leaves the host.
+- **CodeDeploy resources come from CloudFormation only.** The emulator answers the
+  five CodeDeploy reads; an application and its deployment groups are created by
+  `AWS::CodeDeploy::Application`, `AWS::CodeDeploy::DeploymentGroup` or a SAM
+  `DeploymentPreference`, and a deployment is recorded when an `AWS::Lambda::Alias`
+  with a `CodeDeployLambdaAliasUpdate` update policy moves versions. There is no
+  create route for an application or a deployment, and traffic hooks are not run.
 - **TLS verification to the emulator is off by default.** MiniStack's certificate is
   self-signed, so `EP_BACKEND_TLS_VERIFY` defaults to `off`; set it to `on` for a
   trusted certificate (chart: `global.backend.ssl.verify`).
