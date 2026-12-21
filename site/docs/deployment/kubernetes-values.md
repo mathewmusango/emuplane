@@ -234,7 +234,7 @@ cluster or a node without AppArmor. `global.hostUsers` defaults to `false`; set 
 | `ministack.extraEnv` | `[]` |
 | `ministack.extraEnvFrom` | `[]` |
 | `ministack.image.repository` | `"docker.io/ministackorg/ministack"` |
-| `ministack.image.tag` | `"1.6.0-full"` |
+| `ministack.image.tag` | `"1.6.1-full"` |
 | `ministack.image.digest` | `""` |
 | `ministack.image.pullPolicy` | `"IfNotPresent"` |
 | `ministack.auth.enabled` | `true` |

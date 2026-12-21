@@ -48,6 +48,7 @@ MATRIX = {
     "cloudtrail": ("DescribeTrails", {}),
     "cloudwatch": ("ListMetrics", {}),
     "codebuild": ("ListProjects", {}),
+    "codedeploy": ("ListDeployments", {}),
     "cognito-idp": ("ListUserPools", {"MaxResults": 10}),
     "config": ("DescribeConfigRules", {}),
     "cur": ("DescribeReportDefinitions", {}),
@@ -111,6 +112,7 @@ MATRIX = {
 # A service whose first release is newer than the window floor: the compat key and a read.
 GATED = {
     "amplifygen3": ("amplifygen3", "ListApps"),
+    "codedeploy": ("codedeploy", "ListDeployments"),
     "application-autoscaling": ("application-autoscaling", "DescribeScalableTargets"),
     "lambda-web": ("lambda-web", "ListWebFunctions"),
     "sagemaker": ("sagemaker", "ListFeatureGroups"),

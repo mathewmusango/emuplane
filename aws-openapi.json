@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Emuplane emulated AWS API",
-    "version": "1.6.0",
+    "version": "1.6.1",
     "description": "The advertised operations of the emulated AWS surface, generated from coverage/*.json by scripts/docs/aws_openapi.py. The paths and methods are a coarse index, not wire paths: AWS JSON and query services send calls to POST / with an X-Amz-Target or Action, and S3 uses bucket and object paths with query subresources. Request and response schemas are not described."
   },
   "servers": [
@@ -156,6 +156,10 @@
       "description": "11 advertised operations."
     },
     {
+      "name": "CodeDeploy",
+      "description": "5 advertised operations."
+    },
+    {
       "name": "Cognito",
       "description": "101 advertised operations."
     },
@@ -245,7 +249,7 @@
     },
     {
       "name": "Glue",
-      "description": "88 advertised operations."
+      "description": "89 advertised operations."
     },
     {
       "name": "IAM",
@@ -15280,6 +15284,91 @@
         }
       }
     },
+    "/codedeploy/get-application": {
+      "get": {
+        "tags": [
+          "CodeDeploy"
+        ],
+        "operationId": "codedeploy_get_application",
+        "summary": "CodeDeploy GetApplication",
+        "description": "The GetApplication operation the coverage ledger advertises for CodeDeploy. This path is a coarse index, not a wire path.",
+        "x-aws-service": "CodeDeploy",
+        "x-aws-operation": "GetApplication",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/codedeploy/get-deployment": {
+      "get": {
+        "tags": [
+          "CodeDeploy"
+        ],
+        "operationId": "codedeploy_get_deployment",
+        "summary": "CodeDeploy GetDeployment",
+        "description": "The GetDeployment operation the coverage ledger advertises for CodeDeploy. This path is a coarse index, not a wire path.",
+        "x-aws-service": "CodeDeploy",
+        "x-aws-operation": "GetDeployment",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/codedeploy/get-deployment-group": {
+      "get": {
+        "tags": [
+          "CodeDeploy"
+        ],
+        "operationId": "codedeploy_get_deployment_group",
+        "summary": "CodeDeploy GetDeploymentGroup",
+        "description": "The GetDeploymentGroup operation the coverage ledger advertises for CodeDeploy. This path is a coarse index, not a wire path.",
+        "x-aws-service": "CodeDeploy",
+        "x-aws-operation": "GetDeploymentGroup",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/codedeploy/list-deployment-groups": {
+      "get": {
+        "tags": [
+          "CodeDeploy"
+        ],
+        "operationId": "codedeploy_list_deployment_groups",
+        "summary": "CodeDeploy ListDeploymentGroups",
+        "description": "The ListDeploymentGroups operation the coverage ledger advertises for CodeDeploy. This path is a coarse index, not a wire path.",
+        "x-aws-service": "CodeDeploy",
+        "x-aws-operation": "ListDeploymentGroups",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/codedeploy/list-deployments": {
+      "get": {
+        "tags": [
+          "CodeDeploy"
+        ],
+        "operationId": "codedeploy_list_deployments",
+        "summary": "CodeDeploy ListDeployments",
+        "description": "The ListDeployments operation the coverage ledger advertises for CodeDeploy. This path is a coarse index, not a wire path.",
+        "x-aws-service": "CodeDeploy",
+        "x-aws-operation": "ListDeployments",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
     "/cognito/add-user-pool-client-secret": {
       "post": {
         "tags": [
@@ -27479,6 +27568,23 @@
         "description": "The DeletePartition operation the coverage ledger advertises for Glue. This path is a coarse index, not a wire path.",
         "x-aws-service": "Glue",
         "x-aws-operation": "DeletePartition",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/glue/delete-partition-index": {
+      "delete": {
+        "tags": [
+          "Glue"
+        ],
+        "operationId": "glue_delete_partition_index",
+        "summary": "Glue DeletePartitionIndex",
+        "description": "The DeletePartitionIndex operation the coverage ledger advertises for Glue. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Glue",
+        "x-aws-operation": "DeletePartitionIndex",
         "responses": {
           "200": {
             "description": "The emulator's answer."

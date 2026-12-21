@@ -175,8 +175,8 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 | `DescribeCustomerGateways` | describe-customer-gateways | EC2 page › Customer gateways | tests/control/test_ec2_operations.py |
 | `DeleteCustomerGateway` | delete-customer-gateway | EC2 page › Customer gateways › Delete customer gateway | tests/control/test_ec2_operations.py |
 | `DescribeInstanceCreditSpecifications` | describe-instance-credit-specifications | EC2 page › Instance › Status and alarms | tests/control/test_ec2_operations.py |
-| `DescribeInstanceMaintenanceOptions` | N/A | not a console action (blocked: advertised by v1.6.0, absent from its dispatcher) | blocked — advertised by v1.6.0, absent from its dispatcher (400 InvalidAction) |
-| `DescribeInstanceAutoRecoveryAttribute` | N/A | not a console action (blocked: advertised by v1.6.0, absent from its dispatcher) | blocked — advertised by v1.6.0, absent from its dispatcher (400 InvalidAction) |
+| `DescribeInstanceMaintenanceOptions` | N/A | not a console action (blocked: advertised by v1.6.1, absent from its dispatcher) | blocked — advertised by v1.6.1, absent from its dispatcher (400 InvalidAction) |
+| `DescribeInstanceAutoRecoveryAttribute` | N/A | not a console action (blocked: advertised by v1.6.1, absent from its dispatcher) | blocked — advertised by v1.6.1, absent from its dispatcher (400 InvalidAction) |
 | `ModifyInstanceMaintenanceOptions` | modify-instance-maintenance-options | EC2 page › Instance › Status and alarms › Edit maintenance options | tests/control/test_ec2_operations.py |
 | `DescribeInstanceTopology` | N/A | not a console action | tests/control/test_ec2_operations.py |
 | `DescribeSpotInstanceRequests` | describe-spot-instance-requests | EC2 page › Spot requests | tests/control/test_ec2_operations.py |

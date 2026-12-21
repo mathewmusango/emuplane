@@ -20,7 +20,7 @@ import secrets
 from urllib.parse import urlencode
 
 import signed
-from conftest import ACCOUNT, requires
+from conftest import ACCOUNT, at_least, requires
 
 REGION = "us-east-1"
 JSON_TYPE = {"Content-Type": "application/x-amz-json-1.1"}
@@ -875,7 +875,77 @@ def test_create_partition_index_answers_it(endpoint):
     ]
     created_index = next(index for index in indexes if index["IndexName"] == "ops_glue_index")
     assert created_index["IndexStatus"] == "ACTIVE"
-    assert created_index["Keys"] == [{"Name": "dt"}]
+    # 1.6.1 types each key from the table's partition keys.
+    expected = [{"Name": "dt", "Type": "string"}] if at_least("1.6.1") else [{"Name": "dt"}]
+    assert created_index["Keys"] == expected
+
+
+def test_create_partition_index_refuses_a_repeated_name(endpoint):
+    requires("glue", "DeletePartitionIndex")
+    ensure_database(endpoint)
+    ensure_partition_index(endpoint)
+    status, text = call_status(
+        endpoint,
+        "CreatePartitionIndex",
+        DatabaseName=DB,
+        TableName=PART_TABLE,
+        PartitionIndex={"IndexName": "ops_glue_index", "Keys": ["dt"]},
+    )
+    assert status == 400
+    assert json.loads(text)["__type"] == "AlreadyExistsException"
+
+
+def test_create_partition_index_refuses_a_key_that_is_not_a_partition_key(endpoint):
+    requires("glue", "DeletePartitionIndex")
+    ensure_database(endpoint)
+    status, text = call_status(
+        endpoint,
+        "CreatePartitionIndex",
+        DatabaseName=DB,
+        TableName=PART_TABLE,
+        PartitionIndex={"IndexName": f"ops_glue_index_bad_{RUN}", "Keys": ["id"]},
+    )
+    assert status == 400
+    error = json.loads(text)
+    assert error["__type"] == "InvalidInputException"
+    assert error["message"] == "IndexKeys not a part of PartitionColumns. Verify the indexKeys : [id]"
+
+
+def test_delete_partition_index_removes_the_index_it_created(endpoint):
+    requires("glue", "DeletePartitionIndex")
+    ensure_database(endpoint)
+    name = f"ops_glue_index_doomed_{RUN}"
+    ok(
+        endpoint,
+        "CreatePartitionIndex",
+        DatabaseName=DB,
+        TableName=PART_TABLE,
+        PartitionIndex={"IndexName": name, "Keys": ["dt"]},
+    )
+    ok(endpoint, "DeletePartitionIndex", DatabaseName=DB, TableName=PART_TABLE, IndexName=name)
+    names = {
+        index["IndexName"]
+        for index in ok(endpoint, "GetPartitionIndexes", DatabaseName=DB, TableName=PART_TABLE)[
+            "PartitionIndexDescriptorList"
+        ]
+    }
+    assert name not in names
+
+
+def test_delete_partition_index_refuses_an_unknown_index(endpoint):
+    requires("glue", "DeletePartitionIndex")
+    ensure_database(endpoint)
+    status, text = call_status(
+        endpoint,
+        "DeletePartitionIndex",
+        DatabaseName=DB,
+        TableName=PART_TABLE,
+        IndexName=f"ops_glue_index_none_{RUN}",
+    )
+    assert status == 400
+    error = json.loads(text)
+    assert error["__type"] == "EntityNotFoundException"
+    assert error["message"] == f"Index with the given indexName : ops_glue_index_none_{RUN} does not exist."
 
 
 def test_get_partition_indexes_lists_it(endpoint):

@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 
 import signed
-from conftest import ACCOUNT
+from conftest import ACCOUNT, at_least
 
 REGION = "us-east-1"
 TARGET = "DynamoDB_20120810."
@@ -276,6 +276,35 @@ def test_transact_write_items_writes_every_item_in_the_transaction(s3_endpoint):
     for item_id, payload in (("one", "first"), ("two", "second")):
         item = ok(s3_endpoint, "GetItem", TableName=table, Key={"id": {"S": item_id}})["Item"]
         assert item["payload"] == {"S": payload}
+
+
+def test_transact_write_items_refuses_an_empty_expression_map(s3_endpoint):
+    table = "ops-dynamodb-transact-empty"
+    create(s3_endpoint, table)
+    status, text = call(
+        s3_endpoint,
+        "TransactWriteItems",
+        TransactItems=[
+            {
+                "Put": {
+                    "TableName": table,
+                    "Item": {"id": {"S": "empty-values"}},
+                    "ExpressionAttributeValues": {},
+                }
+            }
+        ],
+    )
+    if at_least("1.6.1"):
+        assert status == 400, text[:300]
+        error = json.loads(text)
+        assert error["__type"].endswith("ValidationException")
+        assert error["message"] == "ExpressionAttributeValues must not be empty"
+        assert "Item" not in ok(
+            s3_endpoint, "GetItem", TableName=table, Key={"id": {"S": "empty-values"}}
+        )
+    else:
+        assert status == 200, text[:300]
+        ok(s3_endpoint, "DeleteItem", TableName=table, Key={"id": {"S": "empty-values"}})
 
 
 def test_transact_get_items_answers_in_request_order(s3_endpoint):

@@ -1,11 +1,12 @@
 {
   "window": 5,
-  "ceiling": "1.6.0",
-  "versions": ["1.5.44", "1.5.45", "1.5.46", "1.5.47", "1.6.0"],
+  "ceiling": "1.6.1",
+  "versions": ["1.5.45", "1.5.46", "1.5.47", "1.6.0", "1.6.1"],
   "services": {
     "amplifygen3": {"name": "Amplify Gen 3"},
     "application-autoscaling": {"name": "Application Auto Scaling"},
     "cognito": {"name": "Cognito"},
+    "codedeploy": {"name": "CodeDeploy"},
     "ec2": {"name": "EC2"},
     "ecr": {"name": "ECR"},
     "ecs": {"name": "ECS"},
@@ -439,6 +440,39 @@
         "SNS Subscribe matches Protocol case-insensitively and answers InvalidParameter for an unknown protocol",
         "ELBv2 CreateRule and SetRulePriorities refuse a priority another rule on the listener holds with PriorityInUse",
         "The full image runs Node.js 24, not Debian's Node.js 20"
+      ]
+    },
+    "1.6.1": {
+      "added": [
+        "codedeploy:GetApplication",
+        "codedeploy:ListDeploymentGroups",
+        "codedeploy:GetDeploymentGroup",
+        "codedeploy:ListDeployments",
+        "codedeploy:GetDeployment",
+        "glue:DeletePartitionIndex"
+      ],
+      "advertised": [],
+      "removed": [],
+      "changed": [
+        "CodeDeploy applications and deployment groups come from CloudFormation AWS::CodeDeploy::Application and AWS::CodeDeploy::DeploymentGroup, and an AWS::Lambda::Alias with a CodeDeployLambdaAliasUpdate update policy shifts the alias's traffic through a recorded AllAtOnce, Canary or Linear deployment, with traffic hooks not run",
+        "Glue CreateTable creates the PartitionIndexes it names, refusing more than 3 indexes, a repeated name or a key that is not a partition key",
+        "Glue CreatePartitionIndex answers EntityNotFoundException for a missing database or table, InvalidInputException for a key that is not a partition key, ResourceNumberLimitExceededException for a fourth index and AlreadyExistsException for a repeated name, and GetPartitionIndexes types each key from the table's partition keys",
+        "ELBv2 target groups list the load balancer whose rules or default actions forward to them and drop it once nothing forwards, and DeleteLoadBalancer deletes its listeners and rules",
+        "ELBv2 an ip target that is one of a Network Load Balancer's addresses goes through that load balancer's listener on the target's port",
+        "Step Functions applies a definition's top-level TimeoutSeconds: a Standard execution ends TIMED_OUT with States.Timeout",
+        "SNS GetSubscriptionAttributes, SetSubscriptionAttributes and Unsubscribe on a gone subscription of another account's topic answer 404 NotFound or succeed under the caller's identity policy, with the message Subscription does not exist",
+        "EC2 DescribeInstances filters private-ip-address, ip-address, network-interface.addresses.private-ip-address, instance-id, private-dns-name, dns-name, vpc-id, subnet-id, availability-zone, key-name, architecture and instance-state-code with * and ? wildcards",
+        "EC2 a stopped instance releases its public address and a start assigns a new one unless an Elastic IP is associated, a terminated instance reports no addresses, subnet or vpc, and DNS names carry the region outside us-east-1",
+        "DynamoDB TransactWriteItems refuses an empty ExpressionAttributeValues or ExpressionAttributeNames with ValidationException and writes nothing",
+        "S3 sets s3:if-none-match, s3:if-match and s3:ObjectCreationOperation condition keys under AUTH=true, and PutObject with If-Match is checked as s3:GetObject",
+        "ECR runs a held image by inflating layers in chunks to temporary files and streaming the docker load archive from disk",
+        "S3 Tables s3.endpoint in /iceberg/v1/config and LoadTable comes from the request's Host",
+        "SES SendEmail carries ses:FromAddress, ses:FromDisplayName, ses:Recipients, ses:FeedbackAddress and ses:ApiVersion, and a v2 Raw send is authorized as ses:SendRawEmail",
+        "SES CreateEmailIdentityPolicy, GetEmailIdentityPolicies, UpdateEmailIdentityPolicy and DeleteEmailIdentityPolicy answer instead of unknown routes",
+        "SES tenant calls are authorized on the tenant's ARN, and SendEmail refuses an unknown configuration set or tenant with NotFoundException",
+        "Cognito managed login sets the cognito session cookie, and /oauth2/token refresh gives the pre token generation trigger the user's attributes and groups",
+        "Lambda validates MemorySize on create and update (128 to 10240, 10241 to 32768 refused) and gives a Docker function container its MemorySize as its memory limit",
+        "Athena reads a GLUE catalog with another account's catalog-id from that account's Glue catalog, and a table's data from the account owning its LOCATION bucket"
       ]
     }
   }

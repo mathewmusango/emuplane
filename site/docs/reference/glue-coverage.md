@@ -31,17 +31,17 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 
 *Part of the [coverage map](../coverage/index.md).*
 
-- Operations upstream advertises: **88**
+- Operations upstream advertises: **89**
 - Console actions (`/api/exec`, the create page): **0**
-- Operations with an emuplane test: **88**
+- Operations with an emuplane test: **89**
 - Operations blocked on a dependant: **0**
 - Operations shown in the console: **0**
 - Operations that are not console actions: **0**
 - GET operations (Get/List/Head/Describe) shown in the console: **0** of **33**
 - Operations with no emuplane test: **0**
-- **Coverage journey**: GUI 🔴 Not started (0/88) · CLI 🔴 Not started (0/88)
+- **Coverage journey**: GUI 🔴 Not started (0/89) · CLI 🔴 Not started (0/89)
 
-- Group: **Infrastructure** · operations: **88** · Console actions: **0**
+- Group: **Infrastructure** · operations: **89** · Console actions: **0**
 
 
 
@@ -71,6 +71,7 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 | `BatchDeletePartition` | N/A | not yet | tests/control/test_glue_operations.py |
 | `CreatePartitionIndex` | N/A | not yet | tests/control/test_glue_operations.py |
 | `GetPartitionIndexes` | N/A | not yet | tests/control/test_glue_operations.py |
+| `DeletePartitionIndex` | N/A | not yet | tests/control/test_glue_operations.py |
 | `GetColumnStatisticsForTable` | N/A | not yet | tests/control/test_glue_operations.py |
 | `UpdateColumnStatisticsForTable` | N/A | not yet | tests/control/test_glue_operations.py |
 | `DeleteColumnStatisticsForTable` | N/A | not yet | tests/control/test_glue_operations.py |

@@ -283,6 +283,34 @@ def test_update_function_configuration_applies_the_settings(s3_endpoint):
     assert answer["Timeout"] == 5
 
 
+def test_memory_size_is_validated(s3_endpoint):
+    name = create(s3_endpoint, "ops-lambda-memory")
+    low, low_text = call(
+        s3_endpoint,
+        "PUT",
+        f"/2015-03-31/functions/{name}/configuration",
+        json.dumps({"MemorySize": 64}),
+    )
+    high, high_text = call(
+        s3_endpoint,
+        "PUT",
+        f"/2015-03-31/functions/{name}/configuration",
+        json.dumps({"MemorySize": 20000}),
+    )
+    if at_least("1.6.1"):
+        assert low == 400 and "greater than or equal to 128" in low_text, low_text[:300]
+        assert high == 400 and "less than or equal to 10240" in high_text, high_text[:300]
+    else:
+        assert low == 200, low_text[:300]
+        assert high == 200, high_text[:300]
+    ok(
+        s3_endpoint,
+        "PUT",
+        f"/2015-03-31/functions/{name}/configuration",
+        json.dumps({"MemorySize": 256}),
+    )
+
+
 def test_add_permission_records_a_statement(s3_endpoint):
     name = create(s3_endpoint, "ops-lambda-permitted")
     ok(
