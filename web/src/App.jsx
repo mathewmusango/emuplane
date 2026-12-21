@@ -95,6 +95,50 @@ const CloudFrontPolicies = lazy(() => import('./pages/CloudFront').then((m) => (
 const SecretsManagerSecrets = lazy(() => import('./pages/SecretsManager').then((m) => ({ default: m.SecretsManagerSecrets })))
 const SecretsManagerCreate = lazy(() => import('./pages/SecretsManager').then((m) => ({ default: m.SecretsManagerCreate })))
 const SecretsManagerSecret = lazy(() => import('./pages/SecretsManager').then((m) => ({ default: m.SecretsManagerSecret })))
+const EC2Dashboard = lazy(() => import('./pages/EC2').then((m) => ({ default: m.EC2Dashboard })))
+const VPCDashboard = lazy(() => import('./pages/VPC').then((m) => ({ default: m.VPCDashboard })))
+const VPCSettings = lazy(() => import('./pages/VPC').then((m) => ({ default: m.VPCSettings })))
+const EC2Instances = lazy(() => import('./pages/EC2').then((m) => ({ default: m.EC2Instances })))
+const EC2InstanceDetail = lazy(() => import('./pages/EC2').then((m) => ({ default: m.EC2InstanceDetail })))
+const EC2LaunchInstance = lazy(() => import('./pages/EC2').then((m) => ({ default: m.EC2LaunchInstance })))
+const EC2InstanceTypes = lazy(() => import('./pages/EC2').then((m) => ({ default: m.EC2InstanceTypes })))
+const EC2SpotRequests = lazy(() => import('./pages/EC2').then((m) => ({ default: m.EC2SpotRequests })))
+const EC2CapacityReservations = lazy(() => import('./pages/EC2').then((m) => ({ default: m.EC2CapacityReservations })))
+const EC2Fleets = lazy(() => import('./pages/EC2').then((m) => ({ default: m.EC2Fleets })))
+const EC2LaunchTemplates = lazy(() => import('./pages/EC2').then((m) => ({ default: m.EC2LaunchTemplates })))
+const EC2LaunchTemplateDetail = lazy(() => import('./pages/EC2').then((m) => ({ default: m.EC2LaunchTemplateDetail })))
+const EC2AMIs = lazy(() => import('./pages/EC2').then((m) => ({ default: m.EC2AMIs })))
+const EC2SecurityGroups = lazy(() => import('./pages/EC2').then((m) => ({ default: m.EC2SecurityGroups })))
+const EC2SecurityGroupDetail = lazy(() => import('./pages/EC2').then((m) => ({ default: m.EC2SecurityGroupDetail })))
+const EC2ElasticIPs = lazy(() => import('./pages/EC2').then((m) => ({ default: m.EC2ElasticIPs })))
+const EC2PlacementGroups = lazy(() => import('./pages/EC2').then((m) => ({ default: m.EC2PlacementGroups })))
+const EC2KeyPairs = lazy(() => import('./pages/EC2').then((m) => ({ default: m.EC2KeyPairs })))
+const EC2Tags = lazy(() => import('./pages/EC2').then((m) => ({ default: m.EC2Tags })))
+const EC2Settings = lazy(() => import('./pages/EC2').then((m) => ({ default: m.EC2Settings })))
+const EC2Vpcs = lazy(() => import('./pages/EC2Network').then((m) => ({ default: m.EC2Vpcs })))
+const EC2VpcDetail = lazy(() => import('./pages/EC2Network').then((m) => ({ default: m.EC2VpcDetail })))
+const EC2Subnets = lazy(() => import('./pages/EC2Network').then((m) => ({ default: m.EC2Subnets })))
+const EC2SubnetDetail = lazy(() => import('./pages/EC2Network').then((m) => ({ default: m.EC2SubnetDetail })))
+const CreateVpcWizard = lazy(() => import('./pages/VpcWizard').then((m) => ({ default: m.CreateVpcWizard })))
+const EC2RouteTables = lazy(() => import('./pages/EC2Network').then((m) => ({ default: m.EC2RouteTables })))
+const EC2RouteTableDetail = lazy(() => import('./pages/EC2Network').then((m) => ({ default: m.EC2RouteTableDetail })))
+const EC2InternetGateways = lazy(() => import('./pages/EC2Network').then((m) => ({ default: m.EC2InternetGateways })))
+const EC2EgressOnlyInternetGateways = lazy(() => import('./pages/EC2Network').then((m) => ({ default: m.EC2EgressOnlyInternetGateways })))
+const EC2NatGateways = lazy(() => import('./pages/EC2Network').then((m) => ({ default: m.EC2NatGateways })))
+const EC2NetworkAcls = lazy(() => import('./pages/EC2Network').then((m) => ({ default: m.EC2NetworkAcls })))
+const EC2NetworkAclDetail = lazy(() => import('./pages/EC2Network').then((m) => ({ default: m.EC2NetworkAclDetail })))
+const EC2PeeringConnections = lazy(() => import('./pages/EC2Network').then((m) => ({ default: m.EC2PeeringConnections })))
+const EC2DhcpOptions = lazy(() => import('./pages/EC2Network').then((m) => ({ default: m.EC2DhcpOptions })))
+const EC2VpcEndpoints = lazy(() => import('./pages/EC2Network').then((m) => ({ default: m.EC2VpcEndpoints })))
+const EC2PrefixLists = lazy(() => import('./pages/EC2Network').then((m) => ({ default: m.EC2PrefixLists })))
+const EC2VpnGateways = lazy(() => import('./pages/EC2Network').then((m) => ({ default: m.EC2VpnGateways })))
+const EC2CustomerGateways = lazy(() => import('./pages/EC2Network').then((m) => ({ default: m.EC2CustomerGateways })))
+const EC2FlowLogs = lazy(() => import('./pages/EC2Network').then((m) => ({ default: m.EC2FlowLogs })))
+const EC2NetworkInterfaces = lazy(() => import('./pages/EC2Advanced').then((m) => ({ default: m.EC2NetworkInterfaces })))
+const VpcResourceDetail = lazy(() => import('./pages/VpcDetail').then((m) => ({ default: m.VpcResourceDetail })))
+const EC2TransitGateways = lazy(() => import('./pages/EC2Advanced').then((m) => ({ default: m.EC2TransitGateways })))
+const EC2TransitGatewayDetail = lazy(() => import('./pages/EC2Advanced').then((m) => ({ default: m.EC2TransitGatewayDetail })))
+const EC2VerifiedAccess = lazy(() => import('./pages/EC2Advanced').then((m) => ({ default: m.EC2VerifiedAccess })))
 
 /** The console's service path is `/<service>/home?region=<region>`; the old `/resources/<service>` path redirects into it. */
 function ServiceRedirect() {
@@ -195,6 +239,71 @@ export default function App() {
         <Route path="/secretsmanager/home" element={<SecretsManagerSecrets />} />
         <Route path="/secretsmanager/create" element={<SecretsManagerCreate />} />
         <Route path="/secretsmanager/secrets/:name" element={<SecretsManagerSecret />} />
+        {/* EC2: instances, launch flows, images, key pairs and network interfaces. */}
+        <Route path="/ec2/home" element={<EC2Dashboard />} />
+        <Route path="/ec2/instances" element={<EC2Instances />} />
+        <Route path="/ec2/instances/:id" element={<EC2InstanceDetail />} />
+        <Route path="/ec2/launch-instance" element={<EC2LaunchInstance />} />
+        <Route path="/ec2/instance-types" element={<EC2InstanceTypes />} />
+        <Route path="/ec2/spot-requests" element={<EC2SpotRequests />} />
+        <Route path="/ec2/capacity-reservations" element={<EC2CapacityReservations />} />
+        <Route path="/ec2/fleets" element={<EC2Fleets />} />
+        <Route path="/ec2/launch-templates" element={<EC2LaunchTemplates />} />
+        <Route path="/ec2/launch-templates/:id" element={<EC2LaunchTemplateDetail />} />
+        <Route path="/ec2/amis" element={<EC2AMIs />} />
+        <Route path="/ec2/placement-groups" element={<EC2PlacementGroups />} />
+        <Route path="/ec2/key-pairs" element={<EC2KeyPairs />} />
+        <Route path="/ec2/tags" element={<EC2Tags />} />
+        <Route path="/ec2/settings" element={<EC2Settings />} />
+        <Route path="/ec2/network-interfaces" element={<EC2NetworkInterfaces />} />
+        {/* VPC: the dashboard, VPCs, subnets, routing, gateways, security, endpoints, VPN, Transit Gateways and Verified Access. */}
+        <Route path="/vpc/home" element={<VPCDashboard />} />
+        <Route path="/vpc/vpcs" element={<EC2Vpcs />} />
+        <Route path="/vpc/vpcs/:id" element={<EC2VpcDetail />} />
+        <Route path="/vpc/create" element={<CreateVpcWizard />} />
+        <Route path="/vpc/subnets" element={<EC2Subnets />} />
+        <Route path="/vpc/subnets/:id" element={<EC2SubnetDetail />} />
+        <Route path="/vpc/route-tables" element={<EC2RouteTables />} />
+        <Route path="/vpc/route-tables/:id" element={<EC2RouteTableDetail />} />
+        <Route path="/vpc/internet-gateways" element={<EC2InternetGateways />} />
+
+        <Route path="/vpc/internet-gateways/:id" element={<VpcResourceDetail kind="internet-gateways" />} />
+        <Route path="/vpc/egress-only-internet-gateways" element={<EC2EgressOnlyInternetGateways />} />
+
+        <Route path="/vpc/egress-only-internet-gateways/:id" element={<VpcResourceDetail kind="egress-only-internet-gateways" />} />
+        <Route path="/vpc/nat-gateways" element={<EC2NatGateways />} />
+
+        <Route path="/vpc/nat-gateways/:id" element={<VpcResourceDetail kind="nat-gateways" />} />
+        <Route path="/vpc/network-acls" element={<EC2NetworkAcls />} />
+        <Route path="/vpc/network-acls/:id" element={<EC2NetworkAclDetail />} />
+        <Route path="/vpc/peering-connections" element={<EC2PeeringConnections />} />
+
+        <Route path="/vpc/peering-connections/:id" element={<VpcResourceDetail kind="peering-connections" />} />
+        <Route path="/vpc/dhcp-options" element={<EC2DhcpOptions />} />
+
+        <Route path="/vpc/dhcp-options/:id" element={<VpcResourceDetail kind="dhcp-options" />} />
+        <Route path="/vpc/elastic-ips" element={<EC2ElasticIPs />} />
+
+        <Route path="/vpc/elastic-ips/:id" element={<VpcResourceDetail kind="elastic-ips" />} />
+        <Route path="/vpc/prefix-lists" element={<EC2PrefixLists />} />
+
+        <Route path="/vpc/prefix-lists/:id" element={<VpcResourceDetail kind="prefix-lists" />} />
+        <Route path="/vpc/flow-logs" element={<EC2FlowLogs />} />
+        <Route path="/vpc/security-groups" element={<EC2SecurityGroups />} />
+        <Route path="/vpc/security-groups/:id" element={<EC2SecurityGroupDetail />} />
+        <Route path="/vpc/endpoints" element={<EC2VpcEndpoints />} />
+
+        <Route path="/vpc/endpoints/:id" element={<VpcResourceDetail kind="endpoints" />} />
+        <Route path="/vpc/vpn-gateways" element={<EC2VpnGateways />} />
+
+        <Route path="/vpc/vpn-gateways/:id" element={<VpcResourceDetail kind="vpn-gateways" />} />
+        <Route path="/vpc/customer-gateways" element={<EC2CustomerGateways />} />
+
+        <Route path="/vpc/customer-gateways/:id" element={<VpcResourceDetail kind="customer-gateways" />} />
+        <Route path="/vpc/transit-gateways" element={<EC2TransitGateways />} />
+        <Route path="/vpc/transit-gateways/:id" element={<EC2TransitGatewayDetail />} />
+        <Route path="/vpc/verified-access" element={<EC2VerifiedAccess />} />
+        <Route path="/vpc/settings" element={<VPCSettings />} />
         {/* CloudWatch Logs: the groups, and one group's streams and events. */}
         <Route path="/logs/home" element={<LogGroups />} />
         <Route path="/logs/groups/:name" element={<LogGroup />} />

@@ -184,6 +184,7 @@ const DESCRIPTION = {
   ses: 'Email sending and receiving',
   acm: 'Provision and manage TLS certificates',
   ec2: 'Virtual servers in the cloud',
+  vpc: 'Isolated cloud resources',
   ecs: 'Run and manage containers',
   eks: 'Managed Kubernetes service',
   ecr: 'Container image registry',

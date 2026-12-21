@@ -109,8 +109,9 @@ adds on top of the emulator.
   each service answers.
 - **A generic service page's resource table is read-only.** Dedicated action controls
   belong to S3 (and S3 Tables/S3 Files), IAM, ECR, DynamoDB, Lambda, CloudWatch Logs,
-  CloudWatch Metrics, ElastiCache, ACM, KMS, CloudFront, API Gateway and Route 53; other
-  services' catalogue entries are reachable through `/api/exec` only.
+  CloudWatch Metrics, ElastiCache, ACM, KMS, CloudFront, API Gateway, Route 53,
+  Secrets Manager, EC2 and VPC; other services' catalogue entries are reachable
+  through `/api/exec` only.
 - **The ECR page covers private repositories and their images** — repositories,
   images, policies, tags, scan on push and the registry. The docker client's push,
   pull and layer upload are over the wire only, and so is the public registry.
@@ -118,6 +119,81 @@ adds on top of the emulator.
 ## CloudShell
 
 The terminal runs a PTY in the console pod as the container user with a minimal environment and no service secrets. Sessions are process-local (a second console replica needs a new session), end after one hour or 15 idle minutes, and are capped at two per sign-in and sixteen per process. The STS credentials are not renewed, so the session ends when they expire. The session survives navigating to other console pages while the browser stays open and is shown in the footer or opened as a panel from the footer on any page; it is not shared between browser tabs or restored after a reload or a console restart, and each session starts in a fresh temporary directory that is removed when it ends. File upload and download are limited to plain file names in that home directory and 64 MB per file. The `web` image carries the AWS CLI; the `gateway` and `bootstrap` images do not.
+
+## The EC2 and VPC consoles
+
+- **VPC is the EC2 API's network surface under its own menu.** The VPC dashboard
+  and its pages (VPCs, subnets, route tables, gateways, network ACLs, security
+  groups, elastic IPs, endpoints, prefix lists, flow logs, VPN gateways, Transit
+  Gateways and Verified Access) run the `ec2` operations; the console keeps the
+  coverage page under [EC2](ec2-coverage.md). VPC encryption control, Block public
+  access and console experiments are not emulated, so the Settings page lists the
+  Zones only.
+- **Instances are metadata-only by default.** A launch records the instance, its
+  tags and its configuration, and `DescribeInstances` reads it back; only
+  `RegisterImage` with a container image location starts a real container (a real
+  Docker box) behind the instance. The console's Launch instance form sends the AMI,
+  instance type, key pair, subnet, security groups, IAM instance profile, user data
+  and tags the emulator accepts; termination protection, EBS optimisation and other
+  launch-only fields stay on the wire.
+- **A new VPC provisions its defaults.** `CreateVpc` creates the default route table,
+  network ACL and security group, which the VPC page shows and the route-table and
+  network-ACL pages act on. `CreateVpc` does not create a subnet; add one from the
+  Subnets page.
+- **A new account starts with the emulator's default VPC.** On the first EC2 call
+  for an account and Region the emulator creates a default VPC (`172.31.0.0/16`),
+  its three default subnets, default security group, default network ACL, main
+  route table and an attached internet gateway. Its main route table carries only
+  the local route; Emuplane adds the `0.0.0.0/0` internet gateway route when the
+  account is created (see [Extensions](../concepts/extensions.md)).
+- **Internet gateways: one per VPC is a console rule.** The emulator refuses to
+  attach one internet gateway to two VPCs (`Resource.AlreadyAssociated`) but does
+  not refuse a second internet gateway on the same VPC; AWS allows one. The
+  Internet gateways page prechecks the VPC's existing gateway and names it.
+- **Elastic IP addresses are placeholders.** `AllocateAddress` mints an AWS-shaped
+  `52.x` address; nothing routes it and no traffic reaches it from outside the lab.
+  Allocation, association, release and tags work as API objects only.
+- **Flow logs are records, not delivery.** `CreateFlowLogs` stores an `ACTIVE`
+  flow log record and never delivers entries to CloudWatch Logs or S3; the page
+  shows the record's details and says so.
+- **Some CIDR and IP fields are stored as sent.** The emulator validates a VPC
+  CIDR block's format (`InvalidParameterValue`) and a subnet range outside the VPC
+  (`InvalidSubnet.Range`), but `CreateSubnet` treats a malformed CIDR as inside the
+  VPC and accepts it; route destinations, network ACL CIDR blocks,
+  customer-gateway IP addresses and prefix-list entries are also accepted
+  unvalidated. The console validates the fields it owns.
+- **VPN connections and prefix lists are records.** Gateways, customer gateways,
+  VPN connections and prefix lists are created, listed and deleted; no tunnel is
+  established and no route is evaluated. AWS's `ModifyVpnConnection` is not routed
+  by the emulator.
+- **EC2 and VPC calls are not authorised against IAM policies.** The emulator
+  evaluates no IAM policy for EC2 and VPC operations: a call signed for the
+  account succeeds whatever the principal's policies say.
+- **Delete prechecks are the console's.** Before deleting a VPC, subnet, internet
+  gateway, egress-only internet gateway, route table, network ACL, security group
+  or DHCP option set the console reads its dependants and names them (subnets,
+  non-default security groups, attached gateways, network interfaces, VPC
+  endpoints, peering connections, NAT gateways, associations); the emulator's own
+  delete checks are narrower (subnets, non-default security groups and an attached
+  internet gateway for a VPC).
+- **Spot requests and capacity reservations are read-only.** The emulator implements
+  `DescribeSpotInstanceRequests` and `DescribeCapacityReservations` without their
+  create or cancel counterparts, so the pages list what exists. Fleets can be created
+  and listed; there is no cancel or delete fleet action.
+- **Verified Access and Transit Gateways are control plane only.** Verified Access
+  stores instances, trust providers, groups, endpoints, policies and logging
+  configuration, but evaluates no access and parses no Cedar policy; Transit Gateway
+  attachments, route tables, associations, propagations and routes are records with
+  no data plane. Transit Gateway and `AssociateVpcCidrBlock` require emulator 1.5.44
+  or later.
+- **Two advertised EC2 operations are unrouted.** `DescribeInstanceMaintenanceOptions`
+  and `DescribeInstanceAutoRecoveryAttribute` appear in the emulator's README but its
+  dispatcher answers `InvalidAction`; they are marked blocked in the
+  [EC2 coverage](ec2-coverage.md). `DescribeInstanceTopology`, `DescribeVpcClassicLink`
+  and `DescribeVpcClassicLinkDnsSupport` are not console actions.
+- **The console parses Query/XML in the browser.** `/api/exec` returns the emulator's
+  XML verbatim, so each page parses the document into its tables and forms. A refusal
+  is shown as an error alert rather than an empty table.
 
 ## The API Gateway console
 

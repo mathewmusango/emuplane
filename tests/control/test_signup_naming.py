@@ -247,3 +247,25 @@ def test_a_legacy_root_principal_is_named_root(control):
     account = control.ACCOUNTS.by_ref(account_id)
     assert account is not None
     assert account["users"]["root"]["username"] == "root"
+
+
+def test_signup_provisions_the_default_vpc(console, state):
+    assert _signup(console, "grace@example.com", "grace-account")[0] == 302
+    status, body = api(
+        console,
+        "POST",
+        "/api/auth/login",
+        {"mode": "root", "email": "grace@example.com", "password": PASSWORD},
+    )
+    assert status == 200, body
+    account = body["account"]
+
+    ok, vpcs = state.ec2_request(account, "DescribeVpcs")
+    assert ok, vpcs
+    assert "<cidrBlock>172.31.0.0/16</cidrBlock>" in vpcs
+    assert "<isDefault>true</isDefault>" in vpcs
+
+    ok, tables = state.ec2_request(account, "DescribeRouteTables")
+    assert ok, tables
+    assert "<destinationCidrBlock>0.0.0.0/0</destinationCidrBlock>" in tables
+    assert "<gatewayId>igw-" in tables

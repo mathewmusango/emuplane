@@ -61,6 +61,7 @@ import sts from './assets/aws/sts.svg'
 import transcribe from './assets/aws/transcribe.svg'
 import transfer from './assets/aws/transfer.svg'
 import translate from './assets/aws/translate.svg'
+import vpc from './assets/aws/vpc.svg'
 import waf from './assets/aws/waf.svg'
 import { Box as BoxIcon } from 'lucide-react'
 
@@ -143,6 +144,7 @@ const ICONS = {
   transcribe,
   transfer,
   translate,
+  vpc,
   waf,
   wafv2: waf,
   'elasticloadbalancing': ec2,

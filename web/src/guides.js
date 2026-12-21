@@ -29,6 +29,7 @@ const COVERAGE = {
   ssm: 'ssm-coverage',
   states: 'stepfunctions-coverage',
   sts: 'sts-coverage',
+  vpc: 'ec2-coverage',
 }
 
 // A page that documents this service beyond the console guide.
@@ -50,6 +51,7 @@ const EXTRA_LABEL = {
 const ANCHOR = {
   acm: '#acm',
   apigateway: '#api-gateway',
+  ec2: '#ec2',
   ecr: '#ecr',
   elasticache: '#elasticache',
   cloudfront: '#cloudfront',
@@ -59,6 +61,7 @@ const ANCHOR = {
   lambda: '#lambda',
   route53: '#route-53',
   secretsmanager: '#secrets-manager',
+  vpc: '#vpc',
 }
 
 /** A service's guide, or `null` when the path is not a resource page. */

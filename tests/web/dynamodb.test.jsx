@@ -540,7 +540,7 @@ describe('creating a DynamoDB table', () => {
     })
     fireEvent.click(screen.getByRole('switch', { name: 'Deletion protection' }))
     await user.click(screen.getByRole('radio', { name: 'Customer managed key' }))
-    fireEvent.change(screen.getByRole('textbox', { name: 'KMS key ID' }), {
+    fireEvent.change(screen.getByRole('combobox', { name: 'KMS key ID' }), {
       target: { value: 'alias/custom' },
     })
     fireEvent.click(screen.getByRole('switch', { name: 'DynamoDB stream' }))

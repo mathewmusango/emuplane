@@ -18,6 +18,8 @@ export const SERVICE_ROUTES = {
   cloudfront: '/cloudfront/home',
   secretsmanager: '/secretsmanager/home',
   kms: '/kms/home',
+  ec2: '/ec2/home',
+  vpc: '/vpc/home',
 }
 
 export function serviceHref(name) {

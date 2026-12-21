@@ -20,7 +20,7 @@ account menu in reach. `Alt+S` focuses the service search.
 | Part | What it does |
 | --- | --- |
 | **Region menu** (top bar) | Sets the region every page acts in and follows into the URL, so a visible page is bookmarkable. |
-| **Navigation** | Services down the side, only those with a page behind them: S3 and its sub-pages (including S3 Tables and S3 Files), IAM's, ECR's, DynamoDB's, Lambda's, CloudWatch Logs', CloudWatch Metrics', ElastiCache's, ACM's, KMS's, CloudFront's, API Gateway's, Route 53's and Secrets Manager's sections, and the resource list every other service opens. **Collapse navigation** turns the sidebar into an icon rail; the state follows you between pages. |
+| **Navigation** | Services down the side, only those with a page behind them: S3 and its sub-pages (including S3 Tables and S3 Files), IAM's, ECR's, DynamoDB's, Lambda's, CloudWatch Logs', CloudWatch Metrics', ElastiCache's, ACM's, KMS's, CloudFront's, API Gateway's, Route 53's, Secrets Manager's, EC2's and VPC's sections, and the resource list every other service opens. **Collapse navigation** turns the sidebar into an icon rail; the state follows you between pages. |
 | **Account menu** | Account ID, name, colour and alias, **Icon size** (Small, Medium, Large), the **Service documentation** switch, links to Account, Organization (About) and Security credentials, multi-session switching, and Sign out. |
 | **Footer** (bottom bar) | A persistent bar pinned below the scrolling content area, carrying the **Request inspector** (`/console/traffic`), **CloudShell** (opens the terminal panel on any page; its full page is `/console/shell`) and **Take the tour** entries and the running version. |
 
@@ -30,6 +30,14 @@ that service only. The account menu's **Service documentation** switch turns eve
 guide off and on; **All services** and the **Service catalogue** carry the same switch
 in their header. A guide dismissed on its own page stays dismissed when the global
 switch is turned back on.
+
+**Text fields suggest existing values.** A field whose label names a resource kind —
+VPC ID, subnet, security group, key pair, AMI, instance, role, policy, bucket, table,
+queue, topic, function, log group, secret, KMS key, certificate, parameter and so on —
+is a text box with a dropdown listing the account's values for that kind, read from
+`/api/browse`. Any value can still be typed; the dropdown is a shortcut, not a
+restriction. Confirmation fields, free-form text and JSON document boxes stay plain
+text boxes.
 
 ## Guided tour
 
@@ -69,9 +77,9 @@ Services Emuplane has not built for are reachable over the wire only; the
 That leaves twenty-four entries. Each opens a **resource list** — buckets, instances,
 queues, functions, users, repositories, log groups, and so on, one *kind* per row.
 S3 (with S3 Tables and S3 Files), IAM, ECR, DynamoDB, Lambda, CloudWatch Logs,
-CloudWatch Metrics, ElastiCache, ACM, KMS, CloudFront, API Gateway, Route 53 and
-Secrets Manager carry their own actions; every other page stays read-only until
-its actions land. S3 Tables and S3 Files open their
+CloudWatch Metrics, ElastiCache, ACM, KMS, CloudFront, API Gateway, Route 53,
+Secrets Manager, EC2 and VPC carry their own actions; every other page stays read-only
+until its actions land. S3 Tables and S3 Files open their
 own S3 pages; a function opens on configuration, versions, aliases, triggers, tags
 and a test event; a log group opens on its streams and a bounded window of events.
 
@@ -83,7 +91,7 @@ dedicated test module and coverage page. It changes nothing about the menu.
 <Figure
   src="/img/services-menu.png"
   alt="All services: the twenty-four entries, each with an official mark, and the compact service documentation switch in the header"
-  caption="Twenty-three entries, grouped by kind. Each one has an official mark and a page behind it; a service the emulator answers but Emuplane has not built for is not offered here."
+  caption="Twenty-four entries, grouped by kind. Each one has an official mark and a page behind it; a service the emulator answers but Emuplane has not built for is not offered here."
 />
 
 ```mermaid
@@ -155,7 +163,7 @@ and out of the session's home directory.
 
 ## Built-out service pages
 
-Sixteen services carry pages of their own, with actions and tabs; the rest of the menu
+Seventeen services carry pages of their own, with actions and tabs; the rest of the menu
 opens the read-only resource list.
 
 | Service | Guide | Coverage |
@@ -174,6 +182,8 @@ opens the read-only resource list.
 | **API Gateway** | — | [API Gateway v1](../reference/apigateway-v1-coverage.md) · [API Gateway v2](../reference/apigateway-v2-coverage.md) |
 | **Route 53** | [Route 53 and custom domains](../guides/route53.md) | [Route 53](../reference/route53-coverage.md) |
 | **Secrets Manager** | — | [Secrets Manager](../reference/secretsmanager-coverage.md) |
+| **EC2** | — | [EC2](../reference/ec2-coverage.md) |
+| **VPC** | — | [EC2](../reference/ec2-coverage.md) |
 
 ### S3
 
@@ -376,10 +386,40 @@ secrets need a partner integration the emulator does not have; the RDS, Document
 and Redshift types store their credentials without attaching a database because the
 console exposes no database inventory. See the [limits page](../reference/limits.md).
 
+### EC2
+
+The EC2 dashboard, instances and their detail tabs (Details, Status and alarms,
+Monitoring, Security, Networking, Storage and Tags), the Launch instance form,
+instance types, launch templates and versions, spot requests, capacity reservations,
+fleets, AMIs with launch permissions, key pairs, placement groups, network
+interfaces, the tag editor and settings. Instances are metadata-only by default; see
+the [limits page](../reference/limits.md).
+
+### VPC
+
+The VPC dashboard and its resources: VPCs and their detail tabs (Details, CIDRs, Flow
+logs, Tags and the DNS and CIDR actions), subnets (with a detail page, **Edit name**
+and **Edit subnet settings**), route tables (routes, the **Edit subnet associations**
+multi-select and gateway propagation), internet and egress-only internet gateways,
+NAT gateways, network ACLs, peering connections, DHCP option sets, endpoints, managed
+prefix lists, elastic IPs and flow logs (the details show the record and note that no
+entries are delivered), with security groups and their rules under Security. Customer
+gateways and virtual private gateways sit under VPN, with Transit Gateways, Verified
+Access and a Settings page whose Zones tab lists the Availability Zones. Each resource
+list opens its detail page from the first column, and tag editing is available on the
+resource pages. Creating a VPC opens the wizard — *VPC only*, or *VPC and more* with Availability Zones, public
+and private subnets, an internet gateway, route tables, NAT gateways and the S3
+gateway endpoint. Deleting a VPC or its resources prechecks the dependants first and
+names them in the refusal, one internet gateway per VPC is checked before attaching,
+and CIDR and IP fields are validated in the form. These are the EC2 API's VPC
+operations; the resource list stays on the
+[EC2 coverage](../reference/ec2-coverage.md) page. See the
+[limits page](../reference/limits.md).
+
 ### Read-only resource lists
 
 The other menu entries read the emulator's resources for the region: **Kinesis**,
-**SNS**, **SQS**, **Step Functions**, **EC2** and **SSM**. Each
+**SNS**, **SQS**, **Step Functions** and **SSM**. Each
 opens the same list — kind, name, region, detail — with search, refresh and ARN copy,
 and stays read-only.
 
@@ -388,7 +428,6 @@ and stays read-only.
 <Figure src="/img/console/sns.png" alt="SNS resource list" caption="SNS." />
 <Figure src="/img/console/sqs.png" alt="SQS resource list" caption="SQS." />
 <Figure src="/img/console/stepfunctions.png" alt="Step Functions resource list" caption="Step Functions." />
-<Figure src="/img/console/ec2.png" alt="EC2 resource list" caption="EC2." />
 <Figure src="/img/console/ssm.png" alt="SSM resource list" caption="SSM." />
 </div>
 

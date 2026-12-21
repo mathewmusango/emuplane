@@ -1203,7 +1203,7 @@ describe('ElastiCache snapshots and events', () => {
     await openWith(user, 'Create snapshot')
     const createModal = await dialog('Create snapshot')
     await user.type(within(createModal).getByRole('textbox', { name: 'Snapshot name' }), 'adhoc')
-    await user.type(within(createModal).getByRole('textbox', { name: 'Cache cluster ID' }), 'analytics')
+    await user.type(within(createModal).getByRole('combobox', { name: 'Cache cluster ID' }), 'analytics')
     await user.click(within(createModal).getByRole('button', { name: 'Create snapshot' }))
     await waitFor(() => expect(posts.some((post) => post.operation === 'create-snapshot')).toBe(true))
     expect(posts.find((post) => post.operation === 'create-snapshot').params).toMatchObject({

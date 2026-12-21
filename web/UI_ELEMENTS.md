@@ -18,6 +18,7 @@ Sources: `web/src/policy.js`, `web/src/components/PolicyEditor.jsx`
 | `web/src/pages/BucketDetail.jsx` | PolicyEditor |
 | `web/src/pages/CreateAccessPoint.jsx` | PolicyEditor |
 | `web/src/pages/DynamoDB.jsx` | PolicyEditor |
+| `web/src/pages/EC2Advanced.jsx` | PolicyEditor |
 | `web/src/pages/ECR.jsx` | policyStatements, PolicyEditor, PolicyStatements |
 | `web/src/pages/IAMDetail.jsx` | prettyDocument, PolicyEditor, PolicyView |
 | `web/src/pages/IAMSection.jsx` | policyProblem, prettyDocument, PolicyEditor, PolicyView |
@@ -27,6 +28,7 @@ Sources: `web/src/policy.js`, `web/src/components/PolicyEditor.jsx`
 | `web/src/pages/S3Files.jsx` | PolicyEditor |
 | `web/src/pages/S3Tables.jsx` | PolicyEditor |
 | `web/src/pages/SecretsManager.jsx` | PolicyEditor |
+| `web/src/pages/ec2Shared.jsx` | PolicyEditor |
 
 ## resource-picker
 
@@ -39,6 +41,8 @@ Sources: `web/src/components/ResourcePicker.jsx`
 | `web/src/pages/APIGateway.jsx` | useBrowseRows, ResourceSelect |
 | `web/src/pages/CreateAccessPoint.jsx` | useBrowseRows, vpcOptions, ResourceSelect |
 | `web/src/pages/DynamoDB.jsx` | useBrowseRows, streamOptions, ResourceArnPicker |
+| `web/src/pages/EC2.jsx` | vpcOptions, subnetOptions |
+| `web/src/pages/EC2Network.jsx` | vpcOptions |
 | `web/src/pages/ECR.jsx` | useBrowseRows, roleOptions, secretOptions, ResourceArnPicker |
 | `web/src/pages/ElastiCache.jsx` | useBrowseRows, vpcOptions, subnetOptions, securityGroupOptions, ResourceSelect, ResourceMultiSelect |
 | `web/src/pages/KMS.jsx` | useBrowseRows |
@@ -47,6 +51,46 @@ Sources: `web/src/components/ResourcePicker.jsx`
 | `web/src/pages/Route53.jsx` | useBrowseRows, vpcOptions, ResourceSelect |
 | `web/src/pages/S3Files.jsx` | useBrowseRows, subnetOptions, securityGroupOptions, ResourceSelect, ResourceMultiSelect |
 | `web/src/pages/S3Section.jsx` | useBrowseRows, roleOptions, ResourceSelect |
+
+## suggestion-input
+
+The console's text field: a plain Input unless the field's label names a resource kind, then an autosuggest over the account's /api/browse values that still accepts free text.
+
+Sources: `web/src/components/SuggestionInput.jsx`, `web/src/suggestions.js`
+
+| Consumer | Symbols |
+| --- | --- |
+| `web/src/pages/ACM.jsx` | SuggestionInput |
+| `web/src/pages/APIGateway.jsx` | SuggestionInput |
+| `web/src/pages/AccessPoints.jsx` | SuggestionInput |
+| `web/src/pages/Account.jsx` | SuggestionInput |
+| `web/src/pages/BucketDetail.jsx` | SuggestionInput |
+| `web/src/pages/CloudFront.jsx` | SuggestionInput |
+| `web/src/pages/CreateAccessPoint.jsx` | SuggestionInput |
+| `web/src/pages/CreateBucket.jsx` | SuggestionInput |
+| `web/src/pages/DynamoDB.jsx` | SuggestionInput |
+| `web/src/pages/EC2.jsx` | SuggestionInput |
+| `web/src/pages/EC2Advanced.jsx` | SuggestionInput |
+| `web/src/pages/EC2Network.jsx` | SuggestionInput |
+| `web/src/pages/ECR.jsx` | SuggestionInput |
+| `web/src/pages/ElastiCache.jsx` | SuggestionInput |
+| `web/src/pages/IAMDashboard.jsx` | SuggestionInput |
+| `web/src/pages/IAMDetail.jsx` | SuggestionInput |
+| `web/src/pages/IAMSection.jsx` | SuggestionInput |
+| `web/src/pages/KMS.jsx` | SuggestionInput |
+| `web/src/pages/Lambda.jsx` | SuggestionInput |
+| `web/src/pages/LambdaCreate.jsx` | SuggestionInput |
+| `web/src/pages/LambdaFunction.jsx` | SuggestionInput |
+| `web/src/pages/Logs.jsx` | SuggestionInput |
+| `web/src/pages/Resources.jsx` | SuggestionInput |
+| `web/src/pages/Route53.jsx` | SuggestionInput |
+| `web/src/pages/S3Files.jsx` | SuggestionInput |
+| `web/src/pages/S3Section.jsx` | SuggestionInput |
+| `web/src/pages/S3Tables.jsx` | SuggestionInput |
+| `web/src/pages/SecretsManager.jsx` | SuggestionInput |
+| `web/src/pages/SecurityCredentials.jsx` | SuggestionInput |
+| `web/src/pages/VpcWizard.jsx` | SuggestionInput |
+| `web/src/pages/ec2Shared.jsx` | SuggestionInput |
 
 ## table-layout
 

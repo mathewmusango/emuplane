@@ -12,14 +12,14 @@ describe('generic service page', () => {
     installFetch({
       '/api/actions': {
         services: {
-          ec2: { description: 'Virtual servers in the cloud.', operations: [] },
+          sqs: { description: 'Queues and messages.', operations: [] },
         },
-        groups: [{ label: 'Infrastructure', services: ['ec2'] }],
+        groups: [{ label: 'Extended', services: ['sqs'] }],
       },
     })
-    renderAt(<App />, ['/ec2/home?region=us-east-1'])
+    renderAt(<App />, ['/sqs/home?region=us-east-1'])
 
-    expect(await screen.findByText('vpc-0123456789abcdef0')).toBeTruthy()
+    expect(await screen.findByText('ops-queue')).toBeTruthy()
     expect(screen.queryByRole('heading', { name: 'Actions' })).toBeNull()
     expect(screen.queryByText('Choose an action')).toBeNull()
     expect(screen.queryByText('Choose a service')).toBeNull()

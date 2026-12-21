@@ -131,6 +131,40 @@ const NAV_ICONS = {
   '/kms/shared': Users,
   '/kms/custom-key-stores/cloudhsm': Database,
   '/kms/custom-key-stores/external': Settings,
+  '/ec2/home': LayoutDashboard,
+  '/ec2/instances': Activity,
+  '/ec2/launch-instance': Plus,
+  '/ec2/instance-types': Table2,
+  '/ec2/launch-templates': Files,
+  '/ec2/spot-requests': Zap,
+  '/ec2/capacity-reservations': Archive,
+  '/ec2/fleets': LayoutGrid,
+  '/ec2/amis': Package,
+  '/ec2/key-pairs': KeyRound,
+  '/ec2/placement-groups': Layers,
+  '/ec2/network-interfaces': Plug,
+  '/ec2/tags': FileBadge,
+  '/ec2/settings': Settings,
+  '/vpc/home': LayoutDashboard,
+  '/vpc/vpcs': Network,
+  '/vpc/subnets': Network,
+  '/vpc/route-tables': Share2,
+  '/vpc/internet-gateways': Globe,
+  '/vpc/egress-only-internet-gateways': Globe,
+  '/vpc/nat-gateways': Network,
+  '/vpc/network-acls': Shield,
+  '/vpc/peering-connections': Share2,
+  '/vpc/dhcp-options': SlidersHorizontal,
+  '/vpc/elastic-ips': Globe,
+  '/vpc/prefix-lists': ScrollText,
+  '/vpc/flow-logs': FileText,
+  '/vpc/security-groups': Shield,
+  '/vpc/endpoints': Plug,
+  '/vpc/vpn-gateways': Lock,
+  '/vpc/customer-gateways': Lock,
+  '/vpc/transit-gateways': GitBranch,
+  '/vpc/verified-access': Shield,
+  '/vpc/settings': Settings,
 }
 
 const navIcon = (href) => {
@@ -225,7 +259,7 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
   // On `/<service>/home` the sidebar is the service's own; S3 hangs more pages off that nav (create, bucket types, files tabs).
   const serviceHome = (() => {
     const parts = location.pathname.split('/').filter(Boolean)
-    if (['s3', 'iam', 'ecr', 'dynamodb', 'lambda', 'logs', 'monitoring', 'elasticache', 'acm', 'apigateway', 'route53', 'cloudfront', 'secretsmanager', 'kms'].includes(parts[0])) return parts[0]
+    if (['s3', 'iam', 'ecr', 'dynamodb', 'lambda', 'logs', 'monitoring', 'elasticache', 'acm', 'apigateway', 'route53', 'cloudfront', 'secretsmanager', 'kms', 'ec2', 'vpc'].includes(parts[0])) return parts[0]
     return parts.length === 2 && (parts[1] === 'home' || parts[1] === 'create')
       ? parts[0]
       : ''
@@ -240,6 +274,8 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
     secretsmanager: 'Secrets',
     kms: 'Keys',
     route53: 'Hosted zones',
+    ec2: 'Instances',
+    vpc: 'VPCs',
   }[serviceHome] || 'Resources'
   const serviceBase =
     serviceHome === 'iam'
@@ -279,7 +315,7 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
     if (serviceHome === 'route53') {
       return location.pathname === '/route53/create' ? '/route53/create' : serviceBase
     }
-    if (serviceHome === 'kms') {
+    if (serviceHome === 'kms' || serviceHome === 'ec2' || serviceHome === 'vpc') {
       return activeHref || location.pathname
     }
     if (serviceHome === 'iam') {
@@ -511,6 +547,102 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
         ...accountItems(),
       ]
     }
+    if (serviceHome === 'ec2') {
+      return [
+        { type: 'link', text: 'Dashboard', href: '/ec2/home' },
+        {
+          type: 'section',
+          text: 'Instances',
+          items: [
+            { type: 'link', text: 'Instances', href: '/ec2/instances' },
+            { type: 'link', text: 'Launch instance', href: '/ec2/launch-instance' },
+            { type: 'link', text: 'Instance types', href: '/ec2/instance-types' },
+            { type: 'link', text: 'Launch templates', href: '/ec2/launch-templates' },
+            { type: 'link', text: 'Spot requests', href: '/ec2/spot-requests' },
+            { type: 'link', text: 'Capacity reservations', href: '/ec2/capacity-reservations' },
+            { type: 'link', text: 'Fleets', href: '/ec2/fleets' },
+          ],
+        },
+        {
+          type: 'section',
+          text: 'Images',
+          items: [{ type: 'link', text: 'AMIs', href: '/ec2/amis' }],
+        },
+        {
+          type: 'section',
+          text: 'Network & security',
+          items: [
+            { type: 'link', text: 'Network interfaces', href: '/ec2/network-interfaces' },
+            { type: 'link', text: 'Placement groups', href: '/ec2/placement-groups' },
+            { type: 'link', text: 'Key pairs', href: '/ec2/key-pairs' },
+          ],
+        },
+        { type: 'link', text: 'Tags', href: '/ec2/tags' },
+        { type: 'link', text: 'Settings', href: '/ec2/settings' },
+        { type: 'divider' },
+        { type: 'link', text: 'All services', href: '/services' },
+        { type: 'divider' },
+        ...accountItems(),
+      ]
+    }
+    if (serviceHome === 'vpc') {
+      return [
+        { type: 'link', text: 'VPC dashboard', href: '/vpc/home' },
+        {
+          type: 'section',
+          text: 'Virtual private cloud',
+          items: [
+            { type: 'link', text: 'Your VPCs', href: '/vpc/vpcs' },
+            { type: 'link', text: 'Subnets', href: '/vpc/subnets' },
+            { type: 'link', text: 'Route tables', href: '/vpc/route-tables' },
+            { type: 'link', text: 'Internet gateways', href: '/vpc/internet-gateways' },
+            { type: 'link', text: 'Egress-only internet gateways', href: '/vpc/egress-only-internet-gateways' },
+            { type: 'link', text: 'DHCP option sets', href: '/vpc/dhcp-options' },
+            { type: 'link', text: 'Elastic IPs', href: '/vpc/elastic-ips' },
+            { type: 'link', text: 'Managed prefix lists', href: '/vpc/prefix-lists' },
+            { type: 'link', text: 'NAT gateways', href: '/vpc/nat-gateways' },
+            { type: 'link', text: 'Peering connections', href: '/vpc/peering-connections' },
+            { type: 'link', text: 'Flow logs', href: '/vpc/flow-logs' },
+          ],
+        },
+        {
+          type: 'section',
+          text: 'Security',
+          items: [
+            { type: 'link', text: 'Network ACLs', href: '/vpc/network-acls' },
+            { type: 'link', text: 'Security groups', href: '/vpc/security-groups' },
+          ],
+        },
+        {
+          type: 'section',
+          text: 'PrivateLink and Lattice',
+          items: [{ type: 'link', text: 'Endpoints', href: '/vpc/endpoints' }],
+        },
+        {
+          type: 'section',
+          text: 'Virtual private network (VPN)',
+          items: [
+            { type: 'link', text: 'Customer gateways', href: '/vpc/customer-gateways' },
+            { type: 'link', text: 'Virtual private gateways', href: '/vpc/vpn-gateways' },
+          ],
+        },
+        {
+          type: 'section',
+          text: 'AWS Verified Access',
+          items: [{ type: 'link', text: 'Verified Access', href: '/vpc/verified-access' }],
+        },
+        {
+          type: 'section',
+          text: 'Transit gateways',
+          items: [{ type: 'link', text: 'Transit gateways', href: '/vpc/transit-gateways' }],
+        },
+        { type: 'link', text: 'Settings', href: '/vpc/settings' },
+        { type: 'divider' },
+        { type: 'link', text: 'All services', href: '/services' },
+        { type: 'divider' },
+        ...accountItems(),
+      ]
+    }
     if (serviceHome === 'elasticache') {
       return [
         {
@@ -577,6 +709,13 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
     /^\/cloudfront\/functions\/[^/]+$/,
     /^\/secretsmanager\/secrets\/[^/]+$/,
     /^\/kms\/keys\/[^/]+$/,
+    /^\/ec2\/instances\/[^/]+$/,
+    /^\/ec2\/launch-templates\/[^/]+$/,
+    /^\/vpc\/vpcs\/[^/]+$/,
+    /^\/vpc\/route-tables\/[^/]+$/,
+    /^\/vpc\/network-acls\/[^/]+$/,
+    /^\/vpc\/security-groups\/[^/]+$/,
+    /^\/vpc\/transit-gateways\/[^/]+$/,
   ]
   const exploreTable = new URLSearchParams(location.search).get('table')
   const regionFixed =
