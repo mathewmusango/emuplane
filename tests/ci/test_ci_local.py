@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import sys
+import types
 from pathlib import Path
 
 import pytest
@@ -63,3 +64,26 @@ def test_a_root_level_file_matches_a_double_star_pattern():
     assert module.matches("setup.py", ("**/*.py",))
     assert module.matches("control/app.py", ("**/*.py",))
     assert not module.matches("web/src/app.js", ("**/*.py",))
+
+
+def _selected(module, *, jobs=(), pre_push=False, runtime=False):
+    args = types.SimpleNamespace(jobs=list(jobs), list=False, runtime=runtime, pre_push=pre_push)
+    return [job.name for job in module.select(args, None)]
+
+
+def test_the_osv_scan_runs_only_before_a_pull_request_push():
+    module = _local()
+    osv = module.BY_NAME["osv"]
+    assert osv.pre_push and osv.workflow == ".github/workflows/security.yml"
+    assert "osv" not in _selected(module)
+    assert "osv" not in _selected(module, runtime=True)
+    assert _selected(module, pre_push=True) == ["osv"]
+    assert "osv" in _selected(module, jobs=["osv"])
+
+
+def test_the_osv_job_runs_the_scanner_the_workflow_pins():
+    module = _local()
+    workflow = (ROOT / ".github" / "workflows" / "security.yml").read_text(encoding="utf-8")
+    assert "google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@" in workflow
+    assert "# v2.7.1" in workflow
+    assert "ghcr.io/google/osv-scanner:v2.7.1" in " ".join(module.BY_NAME["osv"].commands[0])

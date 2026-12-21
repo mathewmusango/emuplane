@@ -76,6 +76,7 @@ review, and nobody pushes to it, including the owner.
 # The Python suite reads the emulator's source; point it at a checkout of the tag under test.
 export EP_EMULATOR_SRC=/tmp/ministack
 python3 scripts/checks/ci_local.py --changed   # every workflow job this box can reproduce
+python3 scripts/checks/ci_local.py --pre-push  # the OSV dependency scan, before pushing a PR branch
 python3 scripts/checks/ci_local.py --list      # each job and the workflow it mirrors
 ```
 
@@ -84,8 +85,11 @@ shellcheck, the YAML parse, actionlint, the compose config, the Python suite, th
 console's typecheck and tests, the chart checks and the docs build — and skips a job
 whose tool is not installed, naming it, unless `--strict` is given. `--changed`
 narrows the set to the paths this branch touches, the way the workflows' path filters
-do, so a pull request is not the first place a check runs. CodeQL, Semgrep, Trivy,
-ZAP and the release workflows are not approximated; its docstring says so.
+do, so a pull request is not the first place a check runs. The OSV dependency scan
+(`--pre-push`, or name `osv`) runs the workflow's OSV-Scanner image over the
+lockfiles; it is kept out of the default set because advisory data moves without a
+commit. CodeQL, Semgrep, Trivy, ZAP and the release workflows are not approximated;
+its docstring says so.
 
 The three headline gates on their own are [the QA check][qa], [the console's
 TypeScript and tests][web] and the [documentation build][docs-site]. The last is the
