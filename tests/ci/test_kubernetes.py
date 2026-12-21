@@ -669,6 +669,57 @@ def test_the_umbrella_gateway_exposure_routes_one_host():
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_an_inline_metrics_token_creates_a_secret_and_mounts_it_on_both_roles():
+    documents = _umbrella("--set", "monitoring.metrics.token=secret-token")
+    secret = next(
+        document
+        for document in documents
+        if document["kind"] == "Secret" and document["metadata"]["name"] == "emuplane-metrics-token"
+    )
+    assert secret["stringData"] == {"token": "secret-token"}
+    for name in ("emuplane-web", "emuplane-gateway"):
+        deployment = _deployment(documents, name)
+        assert _env(deployment)["EP_METRICS_TOKEN_FILE"] == "/var/run/secrets/emuplane/metrics/token"
+        pod = deployment["spec"]["template"]["spec"]
+        assert {
+            "name": "metrics-token",
+            "secret": {
+                "secretName": "emuplane-metrics-token",
+                "items": [{"key": "token", "path": "token"}],
+            },
+        } in pod["volumes"]
+        assert {
+            "name": "metrics-token",
+            "mountPath": "/var/run/secrets/emuplane/metrics",
+            "readOnly": True,
+        } in pod["containers"][0]["volumeMounts"]
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_an_existing_metrics_token_secret_is_mounted_by_key():
+    documents = _umbrella(
+        "--set",
+        "monitoring.metrics.tokenSecret=my-metrics",
+        "--set",
+        "monitoring.metrics.tokenKey=metrics-password",
+    )
+    assert not any(
+        document["kind"] == "Secret" and document["metadata"]["name"].endswith("metrics-token")
+        for document in documents
+    )
+    deployment = _deployment(documents, "emuplane-web")
+    assert _env(deployment)["EP_METRICS_TOKEN_FILE"] == "/var/run/secrets/emuplane/metrics/token"
+    pod = deployment["spec"]["template"]["spec"]
+    assert {
+        "name": "metrics-token",
+        "secret": {
+            "secretName": "my-metrics",
+            "items": [{"key": "metrics-password", "path": "token"}],
+        },
+    } in pod["volumes"]
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
 def test_the_gateway_matches_the_account_prefixed_host():
     """S3 Control addresses `{account}.{host}`; the wildcard is what Terraform's call reaches."""
     documents = _umbrella_exposure("--set", "exposure.tls.enabled=true")
@@ -2549,15 +2600,15 @@ def test_otel_metrics_values_render_into_the_shared_configmap():
     default = next(document for document in _umbrella() if document["kind"] == "ConfigMap")
     assert "OTEL_EXPORTER_OTLP_ENDPOINT" not in default["data"]
     documents = _umbrella(
-        "--set", "global.otel.endpoint=http://collector:4318",
-        "--set", "global.otel.metricsEndpoint=http://collector:4318/custom",
-        "--set", "global.otel.protocol=http/json",
-        "--set", "global.otel.metricsProtocol=http/json",
-        "--set", "global.otel.serviceName=emuplane-test",
-        "--set", "global.otel.headers=Authorization=Bearer test",
-        "--set", "global.otel.resourceAttributes=deployment.environment=dev",
-        "--set", "global.otel.exportIntervalMillis=15000",
-        "--set", "global.otel.timeoutMillis=5000",
+        "--set", "monitoring.otel.endpoint=http://collector:4318",
+        "--set", "monitoring.otel.metricsEndpoint=http://collector:4318/custom",
+        "--set", "monitoring.otel.protocol=http/json",
+        "--set", "monitoring.otel.metricsProtocol=http/json",
+        "--set", "monitoring.otel.serviceName=emuplane-test",
+        "--set", "monitoring.otel.headers=Authorization=Bearer test",
+        "--set", "monitoring.otel.resourceAttributes=deployment.environment=dev",
+        "--set", "monitoring.otel.exportIntervalMillis=15000",
+        "--set", "monitoring.otel.timeoutMillis=5000",
     )
     config = next(document for document in documents if document["kind"] == "ConfigMap")
     assert config["data"]["OTEL_SERVICE_NAME"] == "emuplane-test"
@@ -2573,7 +2624,7 @@ def test_otel_metrics_values_render_into_the_shared_configmap():
     assert config["data"]["OTEL_RESOURCE_ATTRIBUTES"] == "deployment.environment=dev"
     disabled = next(
         document
-        for document in _umbrella("--set", "global.otel.sdkDisabled=true")
+        for document in _umbrella("--set", "monitoring.otel.sdkDisabled=true")
         if document["kind"] == "ConfigMap"
     )
     assert disabled["data"]["OTEL_SDK_DISABLED"] == "true"

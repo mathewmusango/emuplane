@@ -73,11 +73,17 @@ to `mode: auto` (the Job writes `<release>-api-token` / `<release>-control-token
 
 ### Metrics and OpenTelemetry
 
-Each `emuplane-web` and `emuplane-gateway` pod serves Prometheus text at `/metrics`. The
-optional OTLP/HTTP JSON push is configured by `global.otel`: `endpoint`, `metricsEndpoint`,
+Each `emuplane-web` and `emuplane-gateway` pod serves Prometheus text at `/metrics` only.
+Metrics belong to the cluster's infra admins and are never routed through the Gateway or
+Ingress; scrapers such as Alloy and Prometheus use the pod-local `/metrics`, and the chart
+ships no Collector or Operator. Set `monitoring.metrics.token` (creates
+`<release>-metrics-token`) or `monitoring.metrics.tokenSecret` (+ `tokenKey`, default
+`token`) to require a Bearer or Basic token; leave both empty for unauthenticated metrics.
+The optional OTLP/HTTP JSON push (to a separate Collector on port `4318`, not gRPC `4317`)
+is configured by `monitoring.otel`: `endpoint`, `metricsEndpoint`,
 `protocol`, `metricsProtocol`, `serviceName`, `metricsExporter`, `sdkDisabled`, `headers`,
 `resourceAttributes`, `exportIntervalMillis` and `timeoutMillis`. An empty endpoint starts no
-exporter (the `/metrics` endpoint stays available); `global.otel.sdkDisabled=true` disables it
+exporter (the `/metrics` endpoint stays available); `monitoring.otel.sdkDisabled=true` disables it
 explicitly. No collector is shipped — add its egress to the workload `networkPolicy` and keep
 collector credentials in `extraEnvFrom`.
 

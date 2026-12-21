@@ -113,10 +113,11 @@ deployment usually sets:
 | `global.mail.password` | `""`; an inline password creates `<release>-smtp-password` | emuplane |
 | `global.mail.passwordSecret` / `existingSecret` | `""`; your own Secret, e.g. `<release>-smtp-password` / `<release>-smtp` | emuplane |
 | `global.networkPolicy.enabled` | `false` | emuplane |
-| `global.otel.endpoint` / `global.otel.metricsEndpoint` | `""` (OTLP push off; `/metrics` still served) | emuplane |
-| `global.otel.serviceName` / `protocol` / `metricsProtocol` | `emuplane` / `http/json` / `""` | emuplane |
-| `global.otel.metricsExporter` / `sdkDisabled` | `otlp` / `false` | emuplane |
-| `global.otel.headers` / `resourceAttributes` / `exportIntervalMillis` / `timeoutMillis` | `""` / `""` / `60000` / `10000` | emuplane |
+| `monitoring.metrics.token` / `tokenSecret` / `tokenKey` | `""` / `""` / `token` (opt-in `/metrics` auth) | emuplane |
+| `monitoring.otel.endpoint` / `monitoring.otel.metricsEndpoint` | `""` (OTLP push off; `/metrics` still served on the pods) | emuplane |
+| `monitoring.otel.serviceName` / `protocol` / `metricsProtocol` | `emuplane` / `http/json` / `""` | emuplane |
+| `monitoring.otel.metricsExporter` / `sdkDisabled` | `otlp` / `false` | emuplane |
+| `monitoring.otel.headers` / `resourceAttributes` / `exportIntervalMillis` / `timeoutMillis` | `""` / `""` / `60000` / `10000` | emuplane |
 | `ministack.auth.enabled` | `true` | ministack |
 | `exposure.type` | `none` (`none`, `loadBalancer`, `gateway`, `ingress`; ClusterIP by default) | emuplane, ministack |
 | `web.service.type` / `gateway.service.type` | `ClusterIP` | emuplane |
@@ -129,10 +130,12 @@ deployment usually sets:
 | `ministack.persistence.size` | `2Gi` | ministack |
 | `bootstrap.job.backoffLimit` | `10` | emuplane |
 
-Setting `global.otel.endpoint` (or `metricsEndpoint`) adds the standard `OTEL_*` variables to
-the shared ConfigMap; `global.otel.sdkDisabled=true` keeps the exporter off explicitly. No
-collector is shipped: add its address to the `web`/`gateway` `networkPolicy` egress, and put
-collector credentials in `extraEnvFrom` rather than `global.otel.headers`.
+`monitoring` is for the cluster's infra admins; the pods serve `/metrics` only and the chart
+never routes it through the Gateway or Ingress. Setting `monitoring.otel.endpoint` (or
+`metricsEndpoint`, OTLP/HTTP on 4318) adds the standard `OTEL_*` variables to the shared
+ConfigMap; `monitoring.otel.sdkDisabled=true` keeps the exporter off explicitly. No collector
+or Operator is shipped: add its address to the `web`/`gateway` `networkPolicy` egress, and put
+collector credentials in `extraEnvFrom` rather than `monitoring.otel.headers`.
 
 `networkPolicy.ingress` / `egress` are rule lists, with the least-privilege defaults in
 each workload's block. `global.networkPolicy` is the control's baseline (DNS egress,

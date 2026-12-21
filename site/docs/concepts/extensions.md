@@ -30,7 +30,7 @@ knows nothing about it, so the rule is Emuplane's to keep and to document.
 | **Public data-plane pass-through** | gateway | API Gateway execute-api, Lambda Function URLs, AppSync GraphQL, ALB listeners, CloudFront viewers, OpenSearch Serverless collections and their host names reach the emulator unsigned; the emulator's own IAM, authorizer or API-key rules decide, and management API calls stay gated |
 | **Returned service URLs** | gateway + console | SQS, ECR, API Gateway v2, Lambda, AppSync GraphQL, OpenSearch Serverless and ALB responses name the gateway's path forms; CloudFront `DomainName` stays the identity and the console shows the `/_emuplane/cloudfront/<label>/` viewer URL |
 | Bootstrap stack | control | `bootstrap/` applies the `emuplane` CloudFormation stack that creates the tables |
-| **Metrics** | control + gateway | process-local Prometheus text at `/metrics` and optional OTLP/HTTP JSON push from the standard `OTEL_*` variables (chart `global.otel`); `/metrics` is unauthenticated and the `metrics` name is reserved |
+| **Metrics** | control + gateway | process-local Prometheus text at `/metrics` on every image, optional OTLP/HTTP JSON push from the standard `OTEL_*` variables (chart `monitoring.otel`), opt-in Bearer/Basic auth (`EP_METRICS_TOKEN`, chart `monitoring.metrics`); for infra admins only, never exposed through the Gateway/Ingress; the `metrics` name is reserved |
 
 ## MFA delete, worked through
 

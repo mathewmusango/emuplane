@@ -67,21 +67,6 @@ global:
   store:
     account: "111111111111"
     region: us-east-1
-  # OpenTelemetry metrics push via OTLP/HTTP JSON; `/metrics` is always served on the pods.
-  otel:
-    endpoint: ""
-    # endpoint: http://otel-collector.observability.svc.cluster.local:4318
-    metricsEndpoint: ""
-    protocol: http/json
-    metricsProtocol: ""
-    serviceName: emuplane
-    metricsExporter: otlp
-    sdkDisabled: false
-    resourceAttributes: ""
-    # Put collector credentials in extraEnvFrom/extraEnv, not in a committed values file.
-    headers: ""
-    exportIntervalMillis: 60000
-    timeoutMillis: 10000
   # Closing an account suspends it now and deletes it after this many days.
   account:
     closeDays: 60
@@ -442,6 +427,36 @@ bootstrap:
     name: ""
     # name: emuplane-bootstrap
     annotations: {}
+
+# Monitoring belongs to the cluster's infra admins, not system users: pods serve `/metrics`
+# only on their own port and nothing here is routed through the Gateway or Ingress. Add new
+# signals (traces, logs, profiles) under this block as they arrive.
+monitoring:
+  metrics:
+    # Opt-in authentication for `/metrics`; leave both empty for an unauthenticated endpoint.
+    # `token` creates `<release>-metrics-token`, or `tokenSecret` names a Secret you manage.
+    # Clients send `Authorization: Bearer <token>` or HTTP Basic with the token as the password.
+    token: ""
+    tokenSecret: ""
+    # tokenSecret: emuplane-metrics-token
+    tokenKey: token
+  # OpenTelemetry metrics push over OTLP/HTTP JSON (`/metrics` stays served on the pods).
+  # The endpoint is the OTLP/HTTP base URL (port 4318, not the gRPC port 4317); the exporter
+  # posts to `<endpoint>/v1/metrics`. No collector is shipped.
+  otel:
+    endpoint: ""
+    # endpoint: http://otel-collector.observability.svc.cluster.local:4318
+    metricsEndpoint: ""
+    protocol: http/json
+    metricsProtocol: ""
+    serviceName: emuplane
+    metricsExporter: otlp
+    sdkDisabled: false
+    resourceAttributes: ""
+    # Put collector credentials in extraEnvFrom/extraEnv, not in a committed values file.
+    headers: ""
+    exportIntervalMillis: 60000
+    timeoutMillis: 10000
 
 # How clients reach the console (:4570) and gateway (:4571): none, loadBalancer, gateway, or ingress.
 # Service annotations and the LoadBalancer policy live under `web.service` / `gateway.service`.

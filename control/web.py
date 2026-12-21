@@ -98,8 +98,16 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         if self.command != "HEAD":
             self.wfile.write(payload)
 
-    def _metrics(self) -> None:
-        self._bytes(metrics.render_prometheus().encode(), metrics.PROMETHEUS_CONTENT_TYPE)
+    def _send_metrics(self) -> None:
+        status, headers, payload = metrics.http_response(self.headers.get("Authorization", ""))
+        self.send_response(status)
+        self.send_header("x-amzn-requestid", self._console_request_id())
+        for key, value in headers:
+            self.send_header(key, value)
+        self.send_header("Content-Length", str(len(payload)))
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(payload)
 
     def _spa(self) -> None:
         payload = spa_index()
@@ -1091,7 +1099,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                 },
             )
         if path == "/metrics":
-            return self._metrics()
+            return self._send_metrics()
         if path == "/signup":
             return self._page(self._signup_page())
         if path == "/forgot":

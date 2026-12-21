@@ -87,11 +87,13 @@ adds on top of the emulator.
 
 ## Metrics
 
-- **Metrics are process-local and unauthenticated.** Each web and gateway replica counts
-  only the requests it served; a restart starts the counters at zero. `/metrics` serves
-  the Prometheus text view on the console and gateway roles (the monolith on the console
-  side) and carries no credential, account id, path or body. The name `metrics` is
-  reserved like `api` and `console`.
+- **Metrics are process-local and unauthenticated by default.** Each web and gateway replica
+  counts only the requests it served; a restart starts the counters at zero. Every image
+  serves the Prometheus text view at `/metrics` and carries no credential, account id, path
+  or body. The name `metrics` is reserved like `api` and `console`. Metrics are for infra
+  admins: the pods answer only `/metrics`, the chart never routes it through the Gateway or
+  Ingress, and auth is opt-in (`EP_METRICS_TOKEN` or `EP_METRICS_TOKEN_FILE` requires a Bearer
+  or Basic token).
 - **Only metrics are emitted; there are no spans or log records.** The OTLP exporter
   speaks OTLP/HTTP JSON only, pushes every `OTEL_METRIC_EXPORT_INTERVAL` milliseconds
   and does nothing unless an endpoint is set. No collector is shipped; a collector

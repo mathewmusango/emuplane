@@ -30,6 +30,8 @@ x-emuplane: &emuplane
   EP_API_TOKEN: "${EP_API_TOKEN:-}"
   # The secret the gateway's control keys are derived from; empty takes a generated one.
   EP_CONTROL_TOKEN: "${EP_CONTROL_TOKEN:-}"
+  # Opt-in token for /metrics; empty leaves it open.
+  EP_METRICS_TOKEN: "${EP_METRICS_TOKEN:-}"
   # Mail for the reset link; an empty host turns mail off.
   EP_MAIL_HOST: "${EP_MAIL_HOST:-}"
   EP_MAIL_PORT: "${EP_MAIL_PORT:-587}"

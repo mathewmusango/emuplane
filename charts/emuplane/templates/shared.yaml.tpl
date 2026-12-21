@@ -26,7 +26,7 @@ data:
   EP_STARTUP_WAIT_SECONDS: {{ .Values.global.startupWaitSeconds | quote }}
   EP_POLL_SECONDS: {{ .Values.global.pollSeconds | quote }}
   TZ: {{ .Values.global.timezone | quote }}
-{{- $otel := .Values.global.otel | default dict }}
+{{- $otel := dig "otel" (dict) (.Values.monitoring | default dict) }}
 {{- $otelEndpoint := dig "endpoint" "" $otel }}
 {{- $otelMetricsEndpoint := dig "metricsEndpoint" "" $otel }}
 {{- $otelDisabled := dig "sdkDisabled" false $otel }}

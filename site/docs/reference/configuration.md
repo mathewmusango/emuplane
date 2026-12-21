@@ -70,10 +70,12 @@ Helm chart mounts its Secret without putting a value in the environment.
 
 ## OpenTelemetry metrics
 
-The control and gateway expose process-local metrics at `/metrics` in Prometheus text
-format. The same meters can also be pushed to an OpenTelemetry collector as OTLP/HTTP
-JSON; no collector is shipped, and an empty endpoint leaves the exporter off. The
-Helm chart sets these from `global.otel`, and compose passes them from `.env`.
+Every control role (and the monolith) exposes process-local metrics at `/metrics` in
+Prometheus text format. The pods serve only `/metrics`; it is for infra-admin scrapers, not
+system users, and the chart does not route it through the Gateway or Ingress. The same
+meters can also be pushed to an OpenTelemetry collector as OTLP/HTTP JSON; no collector is
+shipped, and an empty endpoint leaves the exporter off. The Helm chart sets these from
+`monitoring.otel`, and compose passes them from `.env`.
 
 | Variable | Default | What it does |
 | --- | --- | --- |
@@ -87,11 +89,14 @@ Helm chart sets these from `global.otel`, and compose passes them from `.env`.
 | `OTEL_EXPORTER_OTLP_HEADERS` | empty | comma-separated `key=value` headers for the collector; keep secrets in a deployment secret |
 | `OTEL_METRIC_EXPORT_INTERVAL` | `60000` | milliseconds between exports |
 | `OTEL_EXPORTER_OTLP_TIMEOUT` | `10000` | milliseconds before one export is abandoned |
+| `EP_METRICS_TOKEN` | empty | opt-in token protecting `/metrics` and its role paths; clients send `Authorization: Bearer <token>` or HTTP Basic with the token as the password. Empty leaves them unauthenticated; `EP_METRICS_TOKEN_FILE` reads a mounted file instead |
 
 `/metrics` serves `emuplane_http_requests_total`,
 `emuplane_http_request_duration_seconds`, `emuplane_http_in_flight_requests` and
-`emuplane_info`, split by `surface`, `service`, `method` and `status`. It is
-unauthenticated and carries no credential or account id.
+`emuplane_info`, split by `surface`, `service`, `method` and `status`. It carries no
+credential or account id. Auth is opt-in: setting `EP_METRICS_TOKEN` (or
+`EP_METRICS_TOKEN_FILE`, or the chart's `monitoring.metrics.token`/`tokenSecret`) requires the
+token on `/metrics` and fails closed when a configured file cannot be read. `OTEL_EXPORTER_OTLP_ENDPOINT` is the OTLP/HTTP base URL (`:4318`, protocol `http/json`); `:4317` is the gRPC port this stdlib-only exporter does not speak. Run a Collector separately and send telemetry to it.
 
 Two tokens have two jobs. `EP_API_TOKEN` is the control API's bearer token: at startup the
 control hashes it into `settings/admin_token`, so the store stays the single source of truth

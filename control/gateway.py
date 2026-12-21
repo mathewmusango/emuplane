@@ -1106,14 +1106,8 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
         if urlsplit(internal).path == "/metrics":
             self._skip_traffic = True
             self._skip_metrics = True
-            self._send(
-                200,
-                [
-                    ("Content-Type", metrics.PROMETHEUS_CONTENT_TYPE),
-                    ("Cache-Control", "no-store"),
-                ],
-                metrics.render_prometheus().encode(),
-            )
+            status, headers, payload = metrics.http_response(self.headers.get("Authorization", ""))
+            self._send(status, headers, payload)
             return
         if urlsplit(internal).path == traffic.INTERNAL_PATH:
             self._skip_traffic = True

@@ -92,14 +92,15 @@ else the instance answers is reachable over the wire.
 | Console | `http://localhost:4570/console/` | `http://emuplane:4570/console/` | `EP_CONSOLE_URL` |
 | Control API | `http://localhost:4570/api/…` | `http://emuplane:4570/api/…` | `EP_GATEWAY_URL/api/…` |
 | AWS gateway (emulator) | `http://localhost:4570` | `http://emuplane:4570` | `EP_GATEWAY_URL` |
-| Metrics (Prometheus) | `http://localhost:4570/metrics` | `http://emuplane:4570/metrics` | `EP_GATEWAY_URL/metrics` |
+| Metrics (Prometheus, infra) | `http://localhost:4570/metrics` | `http://emuplane:4570/metrics` | scrape the pod/Service directly |
 
 The compose file serves all three on `:4570`. The Helm charts can split the console
 and the gateway into their own services, and the gateway then keeps `:4571`.
 
-`/metrics` is unauthenticated Prometheus text on the console and gateway; set
-`OTEL_EXPORTER_OTLP_ENDPOINT` (or `global.otel.endpoint` in Helm) to push the same meters as
-OTLP/HTTP JSON. No collector is shipped.
+`/metrics` is Prometheus text on the console and gateway, unauthenticated by default; set
+`EP_METRICS_TOKEN` (or `monitoring.metrics.token` in Helm) to require a Bearer or Basic token.
+Set `OTEL_EXPORTER_OTLP_ENDPOINT` (or `monitoring.otel.endpoint` in Helm, OTLP/HTTP on 4318) to
+push the same meters as OTLP/HTTP JSON. No collector is shipped.
 
 ```bash
 export AWS_ENDPOINT_URL=http://localhost:4570
