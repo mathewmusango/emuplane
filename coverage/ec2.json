@@ -15,9 +15,9 @@
     "their rules, key pairs, placement groups, Elastic IPs, the tag editor and settings,",
     "and the network pages (VPCs, subnets, route tables, internet and egress-only internet",
     "gateways, NAT gateways, network ACLs, network interfaces, peering connections, DHCP",
-    "option sets, endpoints, prefix lists, VPN and customer gateways, flow logs, Transit",
-    "Gateways and Verified Access). Every GUI-capable operation is a console action and is",
-    "exercised from the console path and over the signed wire.",
+    "option sets, endpoints, prefix lists, Site-to-Site VPN connections, VPN and customer",
+    "gateways, flow logs, Transit Gateways and Verified Access). Every GUI-capable operation",
+    "is a console action and is exercised from the console path and over the signed wire.",
     "",
     "Instances are metadata-only by default: a launch records the instance, and only",
     "RegisterImage with a container image location starts a real container. VPC creation",
@@ -584,6 +584,21 @@
     "delete-customer-gateway": [
       "DeleteCustomerGateway"
     ],
+    "create-vpn-connection": [
+      "CreateVpnConnection"
+    ],
+    "describe-vpn-connections": [
+      "DescribeVpnConnections"
+    ],
+    "delete-vpn-connection": [
+      "DeleteVpnConnection"
+    ],
+    "create-vpn-connection-route": [
+      "CreateVpnConnectionRoute"
+    ],
+    "delete-vpn-connection-route": [
+      "DeleteVpnConnectionRoute"
+    ],
     "create-launch-template": [
       "CreateLaunchTemplate"
     ],
@@ -867,6 +882,11 @@
     "CreateCustomerGateway": "EC2 page › Customer gateways › Create customer gateway",
     "DescribeCustomerGateways": "EC2 page › Customer gateways",
     "DeleteCustomerGateway": "EC2 page › Customer gateways › Delete customer gateway",
+    "CreateVpnConnection": "EC2 page › VPN connections › Create VPN connection",
+    "DescribeVpnConnections": "EC2 page › VPN connections",
+    "DeleteVpnConnection": "EC2 page › VPN connections › Delete VPN connection",
+    "CreateVpnConnectionRoute": "EC2 page › VPN connection › Static routes › Add route",
+    "DeleteVpnConnectionRoute": "EC2 page › VPN connection › Static routes › Delete route",
     "CreateLaunchTemplate": "EC2 page › Launch templates › Create launch template",
     "CreateLaunchTemplateVersion": "EC2 page › Launch template › Versions › Create version",
     "DescribeLaunchTemplates": "EC2 page › Launch templates",
@@ -920,5 +940,37 @@
     "CreateTransitGatewayRoute": "EC2 page › Transit Gateway › Route tables › Routes › Create route",
     "DeleteTransitGatewayRoute": "EC2 page › Transit Gateway › Route tables › Routes › Delete route",
     "SearchTransitGatewayRoutes": "EC2 page › Transit Gateway › Route tables › Routes"
-  }
+  },
+  "extra_operations": [
+    {
+      "name": "CreateVpnConnection",
+      "action": "create-vpn-connection",
+      "gui": "EC2 page › VPN connections › Create VPN connection",
+      "test": "tests/control/test_ec2_console.py"
+    },
+    {
+      "name": "DescribeVpnConnections",
+      "action": "describe-vpn-connections",
+      "gui": "EC2 page › VPN connections",
+      "test": "tests/control/test_ec2_console.py"
+    },
+    {
+      "name": "DeleteVpnConnection",
+      "action": "delete-vpn-connection",
+      "gui": "EC2 page › VPN connections › Delete VPN connection",
+      "test": "tests/control/test_ec2_console.py"
+    },
+    {
+      "name": "CreateVpnConnectionRoute",
+      "action": "create-vpn-connection-route",
+      "gui": "EC2 page › VPN connection › Static routes › Add route",
+      "test": "tests/control/test_ec2_console.py"
+    },
+    {
+      "name": "DeleteVpnConnectionRoute",
+      "action": "delete-vpn-connection-route",
+      "gui": "EC2 page › VPN connection › Static routes › Delete route",
+      "test": "tests/control/test_ec2_console.py"
+    }
+  ]
 }

@@ -209,6 +209,8 @@ def test_every_ec2_page_is_a_console_route(control):
         "/vpc/prefix-lists",
         "/vpc/vpn-gateways",
         "/vpc/customer-gateways",
+        "/vpc/vpn-connections",
+        "/vpc/vpn-connections/vpn-0123456789abcdef0",
         "/vpc/flow-logs",
         "/ec2/network-interfaces",
         "/vpc/transit-gateways",
@@ -809,9 +811,17 @@ def test_addresses_peering_and_dhcp_from_console(console, s3_endpoint):
         action(
             console,
             "create-dhcp-options",
-            DhcpConfigurations="domain-name=console.internal\ndomain-name-servers=10.72.0.2",
+            DomainName="console.internal",
+            DomainNameServers="10.72.0.2, 10.72.0.3",
+            NtpServers="10.72.0.4",
         ),
         "dhcpOptionsId",
+    )
+    assert "<key>domain-name</key>" in action(
+        console, "describe-dhcp-options", DhcpOptionsIds=options_id
+    )
+    assert "console.internal" in wire_ok(
+        s3_endpoint, "DescribeDhcpOptions", **{"DhcpOptionsId.1": options_id}
     )
     assert options_id in action(console, "describe-dhcp-options", DhcpOptionsIds=options_id)
     action(console, "associate-dhcp-options", DhcpOptionsId=options_id, VpcId=first_vpc)
@@ -875,8 +885,6 @@ def test_vpn_and_customer_gateways_from_console(console, s3_endpoint):
     assert f"<gatewayId>{vpn_id}</gatewayId>" not in wire_ok(
         s3_endpoint, "DescribeRouteTables", **{"RouteTableId.1": table_id}
     )
-    action(console, "detach-vpn-gateway", VpnGatewayId=vpn_id, VpcId=vpc_id)
-    action(console, "delete-vpn-gateway", VpnGatewayId=vpn_id)
 
     customer_id = field(
         action(
@@ -891,7 +899,46 @@ def test_vpn_and_customer_gateways_from_console(console, s3_endpoint):
     assert customer_id in action(
         console, "describe-customer-gateways", CustomerGatewayIds=customer_id
     )
+    connection_id = field(
+        action(
+            console,
+            "create-vpn-connection",
+            CustomerGatewayId=customer_id,
+            VpnGatewayId=vpn_id,
+            Type="ipsec.1",
+            StaticRoutesOnly="true",
+            Tags="Name=console-vpn",
+        ),
+        "vpnConnectionId",
+    )
+    listed = action(console, "describe-vpn-connections", VpnConnectionIds=connection_id)
+    assert connection_id in listed and "console-vpn" in listed
+    assert "<staticRoutesOnly>true</staticRoutesOnly>" in wire_ok(
+        s3_endpoint, "DescribeVpnConnections", **{"VpnConnectionId.1": connection_id}
+    )
+    action(
+        console,
+        "create-vpn-connection-route",
+        VpnConnectionId=connection_id,
+        DestinationCidrBlock="10.80.0.0/16",
+    )
+    assert "10.80.0.0/16" in action(
+        console, "describe-vpn-connections", VpnConnectionIds=connection_id
+    )
+    action(
+        console,
+        "delete-vpn-connection-route",
+        VpnConnectionId=connection_id,
+        DestinationCidrBlock="10.80.0.0/16",
+    )
+    assert "10.80.0.0/16" not in action(
+        console, "describe-vpn-connections", VpnConnectionIds=connection_id
+    )
+    action(console, "delete-vpn-connection", VpnConnectionId=connection_id)
+    assert connection_id not in action(console, "describe-vpn-connections")
     action(console, "delete-customer-gateway", CustomerGatewayId=customer_id)
+    action(console, "detach-vpn-gateway", VpnGatewayId=vpn_id, VpcId=vpc_id)
+    action(console, "delete-vpn-gateway", VpnGatewayId=vpn_id)
     action(console, "delete-route-table", RouteTableId=table_id)
     action(console, "delete-vpc", VpcId=vpc_id)
 
@@ -1002,6 +1049,10 @@ def test_transit_gateway_from_console(console, s3_endpoint):
         "transitGatewayId",
     )
     assert gateway_id in action(console, "describe-transit-gateways", TransitGatewayIds=gateway_id)
+    action(console, "create-tags", ResourceIds=gateway_id, Tags="env=console-tagged")
+    assert "console-tagged" in action(
+        console, "describe-transit-gateways", TransitGatewayIds=gateway_id
+    )
     action(
         console,
         "modify-transit-gateway",
@@ -1141,6 +1192,12 @@ def test_verified_access_from_console(console, s3_endpoint):
         console, "describe-verified-access-instances",
         VerifiedAccessInstanceIds=va_instance,
     )
+    action(console, "create-tags", ResourceIds=va_instance, Tags="env=console-tagged")
+    assert "console-tagged" in action(
+        console, "describe-verified-access-instances",
+        VerifiedAccessInstanceIds=va_instance,
+    )
+    action(console, "delete-tags", ResourceIds=va_instance, Tags="env=console-tagged")
     action(
         console,
         "modify-verified-access-instance",

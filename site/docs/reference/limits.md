@@ -163,19 +163,23 @@ The terminal runs a PTY in the console pod as the container user with a minimal 
   customer-gateway IP addresses and prefix-list entries are also accepted
   unvalidated. The console validates the fields it owns.
 - **VPN connections and prefix lists are records.** Gateways, customer gateways,
-  VPN connections and prefix lists are created, listed and deleted; no tunnel is
-  established and no route is evaluated. AWS's `ModifyVpnConnection` is not routed
-  by the emulator.
+  VPN connections with their static routes, and prefix lists are created, listed,
+  changed where the API allows and deleted; no tunnel is established and no route is
+  evaluated. AWS's `ModifyVpnConnection` is not routed by the emulator, so the
+  console edits a connection's routes rather than its tunnel options.
 - **EC2 and VPC calls are not authorised against IAM policies.** The emulator
   evaluates no IAM policy for EC2 and VPC operations: a call signed for the
   account succeeds whatever the principal's policies say.
 - **Delete prechecks are the console's.** Before deleting a VPC, subnet, internet
-  gateway, egress-only internet gateway, route table, network ACL, security group
-  or DHCP option set the console reads its dependants and names them (subnets,
-  non-default security groups, attached gateways, network interfaces, VPC
-  endpoints, peering connections, NAT gateways, associations); the emulator's own
-  delete checks are narrower (subnets, non-default security groups and an attached
-  internet gateway for a VPC).
+  gateway, egress-only internet gateway, route table, network ACL, security group,
+  DHCP option set or Transit Gateway the console reads its dependants and names
+  them (subnets, non-default security groups, attached gateways, network
+  interfaces, VPC endpoints, peering connections, NAT gateways, associations,
+  Transit Gateway attachments). Verified Access instances, trust providers and
+  groups are prechecked the same way against endpoints and attachments. The
+  emulator's own delete checks are narrower (subnets, non-default security groups
+  and an attached internet gateway for a VPC; Verified Access instances, trust
+  providers and groups enforce their attachments server-side).
 - **Spot requests and capacity reservations are read-only.** The emulator implements
   `DescribeSpotInstanceRequests` and `DescribeCapacityReservations` without their
   create or cancel counterparts, so the pages list what exists. Fleets can be created

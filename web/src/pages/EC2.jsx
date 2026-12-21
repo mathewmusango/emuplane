@@ -1141,8 +1141,11 @@ export function EC2LaunchInstance() {
     [subnets, form.vpcId],
   )
   const groupOptions = useMemo(
-    () => groups.map((group) => ({ label: `${group.groupName} (${group.id})`, value: group.id })),
-    [groups],
+    () =>
+      groups
+        .filter((group) => !form.vpcId || group.vpcId === form.vpcId)
+        .map((group) => ({ label: `${group.groupName} (${group.id})`, value: group.id })),
+    [groups, form.vpcId],
   )
 
   const selectedImage = images.find((image) => image.id === form.imageId)
@@ -1277,7 +1280,7 @@ export function EC2LaunchInstance() {
                 <Select
                   selectedOption={optionFor(vpcOptions, form.vpcId)}
                   options={vpcOptions}
-                  onChange={({ detail }) => setForm((current) => ({ ...current, vpcId: detail.selectedOption?.value || '', subnetId: '' }))}
+                  onChange={({ detail }) => setForm((current) => ({ ...current, vpcId: detail.selectedOption?.value || '', subnetId: '', securityGroupIds: [] }))}
                   placeholder="Choose a VPC"
                   ariaLabel="VPC"
                 />

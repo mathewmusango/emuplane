@@ -38,9 +38,11 @@ import {
   parseRouteTables,
   parseSecurityGroups,
   parseSubnets,
+  parseTransitGateways,
   parseVpcEndpoints,
   parseVpcPeeringConnections,
   parseVpcs,
+  parseVpnConnections,
   parseVpnGateways,
 } from './ec2Data'
 import {
@@ -2409,11 +2411,21 @@ export function EC2DhcpOptions() {
           submitLabel="Create"
           busy={busy}
           fields={[
-            { name: 'DhcpConfigurations', label: 'Configurations', type: 'textarea', required: true, description: 'One key=value list per line.', placeholder: 'domain-name=example.com\ndomain-name-servers=10.0.0.2' },
-            { name: 'Tags', label: 'Tags' },
+            { name: 'DomainName', label: 'Domain name', placeholder: 'example.com' },
+            { name: 'DomainNameServers', label: 'Domain name servers', placeholder: '10.0.0.2, 10.0.0.3' },
+            { name: 'NtpServers', label: 'NTP servers', placeholder: '169.254.169.123' },
+            { name: 'NetBiosNameServers', label: 'NetBIOS name servers', placeholder: '10.0.0.4' },
+            { name: 'NetBiosNodeType', label: 'NetBIOS node type', placeholder: '2' },
+            { name: 'Ipv6AddressPreferredLeaseTime', label: 'IPv6 address preferred lease time', placeholder: '3600' },
+            { name: 'Tags', label: 'Tags', placeholder: 'Name=corp-dhcp, env=dev' },
           ]}
           onDismiss={() => setModal('')}
           onSubmit={async (values) => {
+            const configured = Object.entries(values).some(([name, value]) => name !== 'Tags' && String(value || '').trim())
+            if (!configured) {
+              addFlash('error', 'Enter at least one DHCP configuration option.')
+              return
+            }
             const answer = await act('create-dhcp-options', values, 'create the DHCP option set')
             if (answer?.ok) setModal('')
           }}
@@ -2596,7 +2608,7 @@ export function EC2VpcEndpoints() {
 
 export function EC2PrefixLists() {
   const navigate = useNavigate()
-  const { account, region, rows, loading, error, load, flash, addFlash, act, busy } = useResource('describe-managed-prefix-lists', parsePrefixLists)
+  const { account, region, rows, loading, error, load, flash, addFlash, selected, setSelected, act, busy } = useResource('describe-managed-prefix-lists', parsePrefixLists)
   const [classic, setClassic] = useState([])
   const [modal, setModal] = useState('')
   const [active, setActive] = useState(null)
@@ -2646,6 +2658,7 @@ export function EC2PrefixLists() {
       actions={
         <SpaceBetween direction="horizontal" size="xs">
           <Button iconName="refresh" ariaLabel="Refresh" loading={loading} onClick={async () => { await load(); await loadClassic() }} />
+          <TagsActionButton account={account} region={region} selected={selected} reload={async () => { await load(); await loadClassic() }} addFlash={addFlash} />
           <Button variant="primary" onClick={() => setModal('create')}>Create prefix list</Button>
         </SpaceBetween>
       }
@@ -2656,6 +2669,9 @@ export function EC2PrefixLists() {
         itemNoun="prefix lists"
         loading={loading}
         trackBy={(item) => item.id}
+        selectionType="multi"
+        selectedItems={selected}
+        onSelectionChange={({ detail }) => setSelected(detail.selectedItems)}
         columnDefinitions={[
           {
             id: 'id',
@@ -2755,6 +2771,378 @@ export function EC2PrefixLists() {
           ]}
           onDismiss={() => setModal('')}
           onSubmit={(values) => act('modify-managed-prefix-list', { ...values, PrefixListId: active.id }, 'modify the prefix list')}
+        />
+      )}
+    </Ec2Page>
+  )
+}
+
+export function EC2VpnConnections() {
+  const navigate = useNavigate()
+  const { account, region, rows, loading, error, load, flash, addFlash, selected, setSelected, act, busy } = useResource('describe-vpn-connections', parseVpnConnections)
+  const [customerGateways, setCustomerGateways] = useState([])
+  const [vpnGateways, setVpnGateways] = useState([])
+  const [transitGateways, setTransitGateways] = useState([])
+  const [modal, setModal] = useState('')
+  const [form, setForm] = useState({ customerGatewayId: '', targetType: 'vpn', targetId: '', routing: 'false', tags: '' })
+  useEffect(() => {
+    if (!account) return
+    Promise.all([
+      ec2Call(account, region, 'describe-customer-gateways'),
+      ec2Call(account, region, 'describe-vpn-gateways'),
+      ec2Call(account, region, 'describe-transit-gateways'),
+    ]).then(([customerAnswer, vpnAnswer, transitAnswer]) => {
+      if (customerAnswer.ok) setCustomerGateways(parseCustomerGateways(customerAnswer.result))
+      if (vpnAnswer.ok) setVpnGateways(parseVpnGateways(vpnAnswer.result))
+      if (transitAnswer.ok) setTransitGateways(parseTransitGateways(transitAnswer.result))
+    })
+  }, [account, region])
+
+  const customerOptions = customerGateways.map((entry) => ({ label: entry.name ? `${entry.name} (${entry.id})` : entry.id, value: entry.id }))
+  const targetTypeOptions = [
+    { label: 'Virtual private gateway', value: 'vpn' },
+    { label: 'Transit gateway', value: 'transit' },
+  ]
+  const targetOptions = (form.targetType === 'vpn' ? vpnGateways : transitGateways).map((entry) => ({
+    label: entry.name ? `${entry.name} (${entry.id})` : entry.id,
+    value: entry.id,
+  }))
+  const routingOptions = [
+    { label: 'Dynamic (BGP)', value: 'false' },
+    { label: 'Static', value: 'true' },
+  ]
+
+  const openCreate = () => {
+    const targetType = vpnGateways.length || !transitGateways.length ? 'vpn' : 'transit'
+    setForm({
+      customerGatewayId: customerGateways[0]?.id || '',
+      targetType,
+      targetId: (targetType === 'vpn' ? vpnGateways[0]?.id : transitGateways[0]?.id) || '',
+      routing: 'false',
+      tags: '',
+    })
+    setModal('create')
+  }
+
+  useEffect(() => {
+    if (modal !== 'create') return
+    setForm((current) => {
+      const targetList = current.targetType === 'vpn' ? vpnGateways : transitGateways
+      const customerGatewayId = current.customerGatewayId || customerGateways[0]?.id || ''
+      const targetId = current.targetId || targetList[0]?.id || ''
+      if (customerGatewayId === current.customerGatewayId && targetId === current.targetId) return current
+      return { ...current, customerGatewayId, targetId }
+    })
+  }, [modal, customerGateways, vpnGateways, transitGateways])
+
+  const create = async () => {
+    const params = {
+      CustomerGatewayId: form.customerGatewayId,
+      Type: 'ipsec.1',
+      StaticRoutesOnly: form.routing,
+      Tags: form.tags,
+    }
+    if (form.targetType === 'vpn') params.VpnGatewayId = form.targetId
+    else params.TransitGatewayId = form.targetId
+    const answer = await act('create-vpn-connection', params, 'create the VPN connection')
+    if (answer?.ok) setModal('')
+  }
+
+  return (
+    <Ec2Page
+      activeHref="/vpc/vpn-connections"
+      breadcrumbs={vpcBreadcrumbs(region, { text: 'VPN connections', href: `/vpc/vpn-connections?region=${region}` })}
+      title="VPN connections"
+      description={`Site-to-Site VPN connections in ${region}.`}
+      flash={flash}
+      error={error}
+      errorHeader="Could not read VPN connections"
+      actions={
+        <SpaceBetween direction="horizontal" size="xs">
+          <Button iconName="refresh" ariaLabel="Refresh" loading={loading} onClick={load} />
+          <TagsActionButton account={account} region={region} selected={selected} reload={load} addFlash={addFlash} />
+          <Button disabled={selected.length === 0} onClick={() => setModal('delete')}>Delete VPN connection</Button>
+          <Button variant="primary" onClick={openCreate}>Create VPN connection</Button>
+        </SpaceBetween>
+      }
+    >
+      <ConsoleTable
+        tableId="ec2-vpn-connections"
+        items={rows}
+        itemNoun="VPN connections"
+        loading={loading}
+        trackBy={(item) => item.id}
+        selectionType="multi"
+        selectedItems={selected}
+        onSelectionChange={({ detail }) => setSelected(detail.selectedItems)}
+        columnDefinitions={[
+          {
+            id: 'id',
+            header: 'VPN connection ID',
+            cell: (item) => (
+              <Link onFollow={() => navigate(`/vpc/vpn-connections/${encodeURIComponent(item.id)}?region=${region}`)}>
+                {item.id}
+              </Link>
+            ),
+          },
+          { id: 'name', header: 'Name', cell: (item) => item.name || '\u2014' },
+          { id: 'state', header: 'State', cell: (item) => <StatusIndicator type={stateType(item.state)}>{text(item.state)}</StatusIndicator> },
+          { id: 'type', header: 'Type', cell: (item) => text(item.type) },
+          { id: 'customer', header: 'Customer gateway', cell: (item) => text(item.customerGatewayId) },
+          { id: 'target', header: 'Target gateway', cell: (item) => text(item.transitGatewayId || item.vpnGatewayId) },
+          { id: 'routing', header: 'Routing', cell: (item) => (item.staticRoutesOnly ? 'Static' : 'Dynamic') },
+          { id: 'category', header: 'Category', cell: (item) => text(item.category) },
+        ]}
+        header={<Header counter={`(${rows.length})`}>VPN connections</Header>}
+        empty={<Box textAlign="center">No VPN connections in this Region.</Box>}
+      />
+      {modal === 'create' && (
+        <Modal
+          visible
+          onDismiss={() => setModal('')}
+          header="Create VPN connection"
+          footer={
+            <Box float="right">
+              <SpaceBetween direction="horizontal" size="xs">
+                <Button variant="link" onClick={() => setModal('')}>Cancel</Button>
+                <Button variant="primary" loading={busy} disabled={!form.customerGatewayId || !form.targetId} onClick={create}>
+                  Create VPN connection
+                </Button>
+              </SpaceBetween>
+            </Box>
+          }
+        >
+          <SpaceBetween size="m">
+            <FormField label="Customer gateway" description="The on-premises gateway at the other end of the tunnel." constraintText="Required">
+              <Select
+                selectedOption={optionFor(customerOptions, form.customerGatewayId)}
+                options={customerOptions}
+                placeholder="Choose a customer gateway"
+                empty="No customer gateways in this Region. Create one first."
+                onChange={({ detail }) => setForm((current) => ({ ...current, customerGatewayId: detail.selectedOption?.value || '' }))}
+              />
+            </FormField>
+            <FormField label="Target gateway type">
+              <Select
+                selectedOption={optionFor(targetTypeOptions, form.targetType)}
+                options={targetTypeOptions}
+                onChange={({ detail }) => {
+                  const targetType = detail.selectedOption?.value || 'vpn'
+                  setForm((current) => ({
+                    ...current,
+                    targetType,
+                    targetId: (targetType === 'vpn' ? vpnGateways[0]?.id : transitGateways[0]?.id) || '',
+                  }))
+                }}
+              />
+            </FormField>
+            <FormField label={form.targetType === 'vpn' ? 'Virtual private gateway' : 'Transit gateway'} constraintText="Required">
+              <Select
+                selectedOption={optionFor(targetOptions, form.targetId)}
+                options={targetOptions}
+                placeholder="Choose a target gateway"
+                empty={form.targetType === 'vpn' ? 'No virtual private gateways in this Region.' : 'No Transit Gateways in this Region.'}
+                onChange={({ detail }) => setForm((current) => ({ ...current, targetId: detail.selectedOption?.value || '' }))}
+              />
+            </FormField>
+            <FormField label="Routing options" description="Dynamic routing uses BGP; static routing needs routes added on the connection.">
+              <Select
+                selectedOption={optionFor(routingOptions, form.routing)}
+                options={routingOptions}
+                onChange={({ detail }) => setForm((current) => ({ ...current, routing: detail.selectedOption?.value || 'false' }))}
+              />
+            </FormField>
+            <FormField label="Tags" description="key=value, separated by commas.">
+              <Input
+                value={form.tags}
+                onChange={({ detail }) => setForm((current) => ({ ...current, tags: detail.value }))}
+                placeholder="Name=branch-vpn, env=dev"
+                ariaLabel="Tags"
+              />
+            </FormField>
+          </SpaceBetween>
+        </Modal>
+      )}
+      {modal === 'delete' && (
+        <ConfirmModal
+          header="Delete VPN connection"
+          confirmLabel="Delete"
+          destructive
+          busy={busy}
+          onDismiss={() => setModal('')}
+          onConfirm={async () => {
+            let ok = true
+            for (const item of selected) {
+              const answer = await act('delete-vpn-connection', { VpnConnectionId: item.id }, 'delete the VPN connection')
+              if (!answer?.ok) ok = false
+            }
+            if (ok) {
+              setSelected([])
+              setModal('')
+            }
+          }}
+        >
+          Delete {selected.length} selected VPN connection(s)?
+        </ConfirmModal>
+      )}
+    </Ec2Page>
+  )
+}
+
+export function EC2VpnConnectionDetail() {
+  const { id: rawId } = useParams()
+  const id = decodeURIComponent(rawId || '')
+  const { account, region } = useSession()
+  const [flash, addFlash] = useFlash()
+  const [connection, setConnection] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [modal, setModal] = useState('')
+
+  const load = useCallback(async () => {
+    if (!account || !id) return
+    setLoading(true)
+    try {
+      const answer = await ec2Call(account, region, 'describe-vpn-connections', { VpnConnectionIds: id })
+      if (!answer.ok) {
+        setError(answer.error)
+        setConnection(null)
+      } else {
+        const found = parseVpnConnections(answer.result)[0] || null
+        setConnection(found)
+        setError(found ? '' : `${id} was not found in ${region}.`)
+      }
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setLoading(false)
+    }
+  }, [account, region, id])
+
+  useEffect(() => {
+    load()
+  }, [load])
+
+  const act = async (operation, params, what) => {
+    setBusy(true)
+    try {
+      const answer = await ec2Call(account, region, operation, params)
+      if (answer.ok) {
+        addFlash('success', `${cap(what)}.`)
+        setModal('')
+        await load()
+        return answer
+      }
+      addFlash('error', `Could not ${what}: ${answer.error}.`)
+      return answer
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Ec2Page
+      activeHref="/vpc/vpn-connections"
+      breadcrumbs={vpcBreadcrumbs(
+        region,
+        { text: 'VPN connections', href: `/vpc/vpn-connections?region=${region}` },
+        { text: connection?.name || id, href: `/vpc/vpn-connections/${encodeURIComponent(id)}?region=${region}` },
+      )}
+      title={connection ? (connection.name ? `${connection.name} (${connection.id})` : connection.id) : id}
+      description="A Site-to-Site VPN connection's gateways, routing and static routes."
+      flash={flash}
+      error={error}
+      errorHeader="Could not read the VPN connection"
+      actions={
+        <SpaceBetween direction="horizontal" size="xs">
+          <Button iconName="refresh" ariaLabel="Refresh" loading={loading} onClick={load} />
+          <Button variant="primary" disabled={!connection} onClick={() => setModal('add-route')}>Add route</Button>
+        </SpaceBetween>
+      }
+    >
+      {connection ? (
+        <SpaceBetween size="l">
+          <Container header={<Header variant="h2">Details</Header>}>
+            <ColumnLayout columns={3} variant="text-grid">
+              <div>
+                <Box variant="awsui-key-label">VPN connection ID</Box>
+                <Box>{connection.id}</Box>
+              </div>
+              <div>
+                <Box variant="awsui-key-label">Name</Box>
+                <Box>{text(connection.name)}</Box>
+              </div>
+              <div>
+                <Box variant="awsui-key-label">State</Box>
+                <StatusIndicator type={stateType(connection.state)}>{text(connection.state)}</StatusIndicator>
+              </div>
+              <div>
+                <Box variant="awsui-key-label">Type</Box>
+                <Box>{text(connection.type)}</Box>
+              </div>
+              <div>
+                <Box variant="awsui-key-label">Category</Box>
+                <Box>{text(connection.category)}</Box>
+              </div>
+              <div>
+                <Box variant="awsui-key-label">Customer gateway</Box>
+                <Box>{text(connection.customerGatewayId)}</Box>
+              </div>
+              <div>
+                <Box variant="awsui-key-label">Virtual private gateway</Box>
+                <Box>{text(connection.vpnGatewayId)}</Box>
+              </div>
+              <div>
+                <Box variant="awsui-key-label">Transit gateway</Box>
+                <Box>{text(connection.transitGatewayId)}</Box>
+              </div>
+              <div>
+                <Box variant="awsui-key-label">Routing</Box>
+                <Box>{connection.staticRoutesOnly ? 'Static' : 'Dynamic'}</Box>
+              </div>
+            </ColumnLayout>
+          </Container>
+          <ConsoleTable
+            tableId="ec2-vpn-connection-routes"
+            items={connection.routes}
+            itemNoun="routes"
+            trackBy={(item) => item.cidr}
+            header={<Header counter={`(${connection.routes.length})`}>Static routes</Header>}
+            columnDefinitions={[
+              { id: 'cidr', header: 'Destination CIDR block', cell: (item) => item.cidr },
+              { id: 'state', header: 'State', cell: (item) => <StatusIndicator type={stateType(item.state)}>{text(item.state)}</StatusIndicator> },
+              {
+                id: 'actions',
+                header: '',
+                cell: (item) => (
+                  <Button
+                    variant="inline-link"
+                    disabled={busy}
+                    onClick={() => act('delete-vpn-connection-route', { VpnConnectionId: connection.id, DestinationCidrBlock: item.cidr }, 'delete the VPN route')}
+                  >
+                    Delete
+                  </Button>
+                ),
+              },
+            ]}
+            empty={<Box textAlign="center">No static routes on this VPN connection.</Box>}
+          />
+          <Container header={<Header variant="h2">Tags</Header>}>
+            <TagsPanel account={account} region={region} resourceId={connection.id} tags={connection.tags || []} reload={load} addFlash={addFlash} />
+          </Container>
+        </SpaceBetween>
+      ) : (
+        <Box>{loading ? 'Reading the VPN connection…' : 'The VPN connection could not be read.'}</Box>
+      )}
+      {modal === 'add-route' && connection && (
+        <CreateModal
+          header="Add static route"
+          submitLabel="Add route"
+          busy={busy}
+          fields={[{ name: 'DestinationCidrBlock', label: 'Destination CIDR block', required: true, placeholder: '10.0.0.0/16', validate: cidr4Error }]}
+          onDismiss={() => setModal('')}
+          onSubmit={(values) => act('create-vpn-connection-route', { VpnConnectionId: connection.id, DestinationCidrBlock: values.DestinationCidrBlock }, 'create the VPN route')}
         />
       )}
     </Ec2Page>

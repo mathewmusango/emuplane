@@ -63,7 +63,7 @@ const DEFAULT_BODIES = {
   'describe-vpc-peering-connections': list('vpcPeeringConnectionSet', []),
   'describe-network-interfaces': list('networkInterfaceSet', []),
   'describe-network-acls': list('networkAclSet', [aclXml()]),
-  'describe-security-groups': list('groupSet', [sgXml()]),
+  'describe-security-groups': list('securityGroupInfo', [sgXml()]),
   'describe-vpn-gateways': list('vpnGatewaySet', []),
   'describe-flow-logs': list('flowLogSet', [flowLogXml()]),
   'describe-availability-zones': list('availabilityZoneInfo', ['<zoneName>us-east-1a</zoneName><zoneId>use1-az1</zoneId><zoneState>available</zoneState><regionName>us-east-1</regionName>']),
@@ -202,7 +202,7 @@ describe('the VPC console', () => {
     posts = setup({
       'describe-vpcs': () => ({ ok: true, status: 200, body: wrap(list('vpcSet', [vpcXml()])) }),
       'describe-subnets': () => ({ ok: true, status: 200, body: wrap(list('subnetSet', [])) }),
-      'describe-security-groups': () => ({ ok: true, status: 200, body: wrap(list('groupSet', [])) }),
+      'describe-security-groups': () => ({ ok: true, status: 200, body: wrap(list('securityGroupInfo', [])) }),
       'describe-internet-gateways': () => ({ ok: true, status: 200, body: wrap(list('internetGatewaySet', [])) }),
     })
     view = renderAt(<App />, ['/vpc/vpcs?region=us-east-1'])
@@ -247,7 +247,7 @@ describe('the VPC console', () => {
   it('accepts an optional description, lists a created group and blocks deleting a referenced one', async () => {
     const groups = [sgXml()]
     const posts = setup({
-      'describe-security-groups': () => ({ ok: true, status: 200, body: wrap(list('groupSet', groups)) }),
+      'describe-security-groups': () => ({ ok: true, status: 200, body: wrap(list('securityGroupInfo', groups)) }),
       'describe-network-interfaces': () => ({
         ok: true,
         status: 200,

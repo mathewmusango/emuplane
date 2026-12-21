@@ -132,6 +132,8 @@ const EC2DhcpOptions = lazy(() => import('./pages/EC2Network').then((m) => ({ de
 const EC2VpcEndpoints = lazy(() => import('./pages/EC2Network').then((m) => ({ default: m.EC2VpcEndpoints })))
 const EC2PrefixLists = lazy(() => import('./pages/EC2Network').then((m) => ({ default: m.EC2PrefixLists })))
 const EC2VpnGateways = lazy(() => import('./pages/EC2Network').then((m) => ({ default: m.EC2VpnGateways })))
+const EC2VpnConnections = lazy(() => import('./pages/EC2Network').then((m) => ({ default: m.EC2VpnConnections })))
+const EC2VpnConnectionDetail = lazy(() => import('./pages/EC2Network').then((m) => ({ default: m.EC2VpnConnectionDetail })))
 const EC2CustomerGateways = lazy(() => import('./pages/EC2Network').then((m) => ({ default: m.EC2CustomerGateways })))
 const EC2FlowLogs = lazy(() => import('./pages/EC2Network').then((m) => ({ default: m.EC2FlowLogs })))
 const EC2NetworkInterfaces = lazy(() => import('./pages/EC2Advanced').then((m) => ({ default: m.EC2NetworkInterfaces })))
@@ -297,6 +299,8 @@ export default function App() {
         <Route path="/vpc/vpn-gateways" element={<EC2VpnGateways />} />
 
         <Route path="/vpc/vpn-gateways/:id" element={<VpcResourceDetail kind="vpn-gateways" />} />
+        <Route path="/vpc/vpn-connections" element={<EC2VpnConnections />} />
+        <Route path="/vpc/vpn-connections/:id" element={<EC2VpnConnectionDetail />} />
         <Route path="/vpc/customer-gateways" element={<EC2CustomerGateways />} />
 
         <Route path="/vpc/customer-gateways/:id" element={<VpcResourceDetail kind="customer-gateways" />} />
