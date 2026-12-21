@@ -244,6 +244,31 @@ def test_console_refuses_a_missing_required_parameter(console):
     assert "CidrBlock" in payload["error"]
 
 
+def test_a_large_describe_response_is_not_truncated():
+    from console import run_action
+
+    items = "".join(
+        f"<item><instanceId>i-{index:017x}</instanceId><vpcId>vpc-00000000000000001</vpcId></item>"
+        for index in range(4000)
+    )
+    body = (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        "<DescribeInstancesResponse><reservationSet><item>"
+        f"<instancesSet>{items}</instancesSet>"
+        "</item></reservationSet></DescribeInstancesResponse>"
+    )
+    assert len(body) > 200000
+
+    def call(account, region, service, **kwargs):
+        assert service == "ec2"
+        return 200, body
+
+    result = run_action("ec2", "describe-instances", {}, ACCOUNT, REGION, call, None)
+    assert result["ok"]
+    assert result["body"] == body
+    assert result["body"].endswith("</DescribeInstancesResponse>")
+
+
 # ---------------------------------------------------------------------------
 # Instances
 # ---------------------------------------------------------------------------
