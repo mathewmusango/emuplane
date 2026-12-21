@@ -161,6 +161,7 @@ const NAV_ICONS = {
   '/vpc/security-groups': Shield,
   '/vpc/endpoints': Plug,
   '/vpc/vpn-gateways': Lock,
+  '/vpc/vpn-connections': Lock,
   '/vpc/customer-gateways': Lock,
   '/vpc/transit-gateways': GitBranch,
   '/vpc/verified-access': Shield,
@@ -624,6 +625,7 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
           items: [
             { type: 'link', text: 'Customer gateways', href: '/vpc/customer-gateways' },
             { type: 'link', text: 'Virtual private gateways', href: '/vpc/vpn-gateways' },
+            { type: 'link', text: 'Site-to-Site VPN connections', href: '/vpc/vpn-connections' },
           ],
         },
         {

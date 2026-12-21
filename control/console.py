@@ -5312,6 +5312,16 @@ def _ec2_modify_prefix_list(params):
     return sent
 
 
+DHCP_OPTION_FIELDS = (
+    ("DomainName", "domain-name"),
+    ("DomainNameServers", "domain-name-servers"),
+    ("NtpServers", "ntp-servers"),
+    ("NetBiosNameServers", "netbios-name-servers"),
+    ("NetBiosNodeType", "netbios-node-type"),
+    ("Ipv6AddressPreferredLeaseTime", "ipv6-address-preferred-lease-time"),
+)
+
+
 def _ec2_dhcp_options(params):
     sent = {}
     configs = params.get("DhcpConfigurations")
@@ -5329,6 +5339,12 @@ def _ec2_dhcp_options(params):
             for line in raw.splitlines():
                 name, _, values = line.partition("=")
                 configs.append({"Key": name.strip(), "Values": _ec2_items(values)})
+    if not configs:
+        configs = []
+        for param, key in DHCP_OPTION_FIELDS:
+            value = _ec2_text(params, param)
+            if value:
+                configs.append({"Key": key, "Values": _ec2_items(value)})
     for index, config in enumerate(configs or [], 1):
         key = str((config or {}).get("Key") or (config or {}).get("key") or "").strip()
         if not key:
@@ -5512,6 +5528,18 @@ def _ec2_tgw_attachment(params):
                          ("RemoveSubnetIds", "RemoveSubnetIds")):
         for index, item in enumerate(_ec2_items(_ec2_field_value(params, param)), 1):
             sent[f"{query}.{index}"] = item
+    return sent
+
+
+def _ec2_vpn_connection(params):
+    sent = {}
+    for name in ("Type", "CustomerGatewayId", "VpnGatewayId", "TransitGatewayId"):
+        value = _ec2_text(params, name)
+        if value:
+            sent[name] = value
+    static = _ec2_text(params, "StaticRoutesOnly")
+    if static:
+        sent["Options.StaticRoutesOnly"] = _ec2_bool(static)
     return sent
 
 
@@ -5775,8 +5803,13 @@ def _ec2_operations():
         op("DeleteVpcPeeringConnection", scalars=("VpcPeeringConnectionId",), required=("VpcPeeringConnectionId",),
            destructive=True),
         op("CreateDhcpOptions", build=_ec2_dhcp_options, tags="Tag", tag_specs="dhcp-options", fields=[
-            field("DhcpConfigurations", "DHCP configurations", False, kind="textarea",
-                  placeholder="domain-name=example.com\ndomain-name-servers=10.0.0.2")]),
+            field("DomainName", "Domain name", placeholder="example.com"),
+            field("DomainNameServers", "Domain name servers", placeholder="10.0.0.2, 10.0.0.3"),
+            field("NtpServers", "NTP servers", placeholder="169.254.169.123"),
+            field("NetBiosNameServers", "NetBIOS name servers", placeholder="10.0.0.4"),
+            field("NetBiosNodeType", "NetBIOS node type", placeholder="2"),
+            field("Ipv6AddressPreferredLeaseTime", "IPv6 address preferred lease time", placeholder="3600"),
+            field("Tags", "Tags")]),
         op("AssociateDhcpOptions", scalars=("DhcpOptionsId", "VpcId"), required=("DhcpOptionsId", "VpcId")),
         op("DescribeDhcpOptions", lists=[("DhcpOptionsIds", "DhcpOptionsId")], filters=True),
         op("DeleteDhcpOptions", scalars=("DhcpOptionsId",), required=("DhcpOptionsId",), destructive=True),
@@ -5802,6 +5835,20 @@ def _ec2_operations():
         op("DescribeCustomerGateways", lists=[("CustomerGatewayIds", "CustomerGatewayId")], filters=True),
         op("DeleteCustomerGateway", scalars=("CustomerGatewayId",), required=("CustomerGatewayId",),
            destructive=True),
+        op("CreateVpnConnection", build=_ec2_vpn_connection, tags="Tag", fields=[
+            field("CustomerGatewayId", "Customer gateway ID", True),
+            field("VpnGatewayId", "Virtual private gateway ID"),
+            field("TransitGatewayId", "Transit gateway ID"),
+            field("Type", "Type", False, default="ipsec.1"),
+            field("StaticRoutesOnly", "Static routes only", False, placeholder="true or false"),
+            field("Tags", "Tags")]),
+        op("DescribeVpnConnections", lists=[("VpnConnectionIds", "VpnConnectionId")], filters=True),
+        op("DeleteVpnConnection", scalars=("VpnConnectionId",), required=("VpnConnectionId",),
+           destructive=True),
+        op("CreateVpnConnectionRoute", scalars=("VpnConnectionId", "DestinationCidrBlock"),
+           required=("VpnConnectionId", "DestinationCidrBlock")),
+        op("DeleteVpnConnectionRoute", scalars=("VpnConnectionId", "DestinationCidrBlock"),
+           required=("VpnConnectionId", "DestinationCidrBlock")),
         # Launch templates and fleets
         op("CreateLaunchTemplate", build=_ec2_launch_template, tag_specs="launch-template", fields=[
             field("LaunchTemplateName", "Launch template name", True), field("VersionDescription", "Version description"),
@@ -6464,7 +6511,7 @@ CATALOGUE: dict[str, dict] = {
         ],
     },
     "ec2": {
-        "description": "Instances, images, VPCs, security, launch templates, Verified Access and transit gateways.",
+        "description": "Instances, images, VPCs, security, launch templates, Verified Access, transit gateways and Site-to-Site VPN connections.",
         "operations": _ec2_operations(),
     },
     "sqs": {

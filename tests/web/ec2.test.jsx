@@ -31,6 +31,7 @@ const VPCE = 'vpce-0123456789abcdef0'
 const PL = 'pl-0123456789abcdef0'
 const VGW = 'vgw-0123456789abcdef0'
 const CGW = 'cgw-0123456789abcdef0'
+const VPN = 'vpn-0123456789abcdef0'
 const FL = 'fl-0123456789abcdef0'
 const TGW = 'tgw-0123456789abcdef0'
 const TGWRTB = 'tgwrtb-0123456789abcdef0'
@@ -104,7 +105,7 @@ const MEGA = wrap(
     list('imagesSet', [
       `<imageId>${AMI}</imageId><name>ubuntu-console</name><description>Console test image</description><imageState>available</imageState><imageOwnerId>111111111111</imageOwnerId><isPublic>false</isPublic><architecture>x86_64</architecture><platform>Linux/UNIX</platform><platformDetails>Linux/UNIX</platformDetails><rootDeviceType>ebs</rootDeviceType><rootDeviceName>/dev/xvda</rootDeviceName><virtualizationType>hvm</virtualizationType><imageType>machine</imageType><creationDate>2026-01-01T00:00:00Z</creationDate>${tagSet([['Name', 'ubuntu-console']])}`,
     ]),
-    list('groupSet', [
+    list('securityGroupInfo', [
       `<groupId>${SG}</groupId><groupName>web</groupName><groupDescription>Web traffic</groupDescription><vpcId>${VPC}</vpcId><ownerId>111111111111</ownerId>${list('ipPermissions', [`<ipProtocol>tcp</ipProtocol><fromPort>80</fromPort><toPort>80</toPort>${list('ipRanges', ['<cidrIp>0.0.0.0/0</cidrIp><description>web</description>'])}<ipv6Ranges/><prefixListIds/><groups/>`])}${list('ipPermissionsEgress', [`<ipProtocol>-1</ipProtocol>${list('ipRanges', ['<cidrIp>0.0.0.0/0</cidrIp>'])}<ipv6Ranges/><prefixListIds/><groups/>`])}${tagSet([['Name', 'web-sg']])}`,
     ]),
     list('securityGroupRuleSet', [
@@ -170,6 +171,9 @@ const MEGA = wrap(
     ]),
     list('customerGatewaySet', [
       `<customerGatewayId>${CGW}</customerGatewayId><bgpAsn>65000</bgpAsn><ipAddress>203.0.113.9</ipAddress><type>ipsec.1</type><state>available</state><deviceName>branch</deviceName><certificateArn>arn:aws:acm:us-east-1:111111111111:certificate/1</certificateArn><bgpAsnExtended>65000</bgpAsnExtended>${tagSet([['Name', 'ops-cgw']])}`,
+    ]),
+    list('vpnConnectionSet', [
+      `<vpnConnectionId>${VPN}</vpnConnectionId><state>available</state><type>ipsec.1</type><customerGatewayId>${CGW}</customerGatewayId><vpnGatewayId>${VGW}</vpnGatewayId><category>VPN</category><options><staticRoutesOnly>true</staticRoutesOnly></options><routes>${item('<destinationCidrBlock>10.90.0.0/16</destinationCidrBlock><state>available</state>')}</routes>${tagSet([['Name', 'ops-vpn']])}`,
     ]),
     list('launchTemplates', [
       `<launchTemplateId>${LT}</launchTemplateId><launchTemplateName>ops-template</launchTemplateName><createTime>2026-01-01T00:00:00Z</createTime><createdBy>arn:aws:iam::111111111111:root</createdBy><defaultVersionNumber>2</defaultVersionNumber><latestVersionNumber>2</latestVersionNumber>${tagSet([['env', 'dev']])}`,
@@ -275,7 +279,7 @@ const OPERATION_TAGS = {
   'describe-iam-instance-profile-associations': ['iamInstanceProfileAssociationSet'],
   'describe-images': ['imagesSet'],
   'describe-image-attribute': ['imageId', 'launchPermission', 'description', 'imdsSupport'],
-  'describe-security-groups': ['groupSet'],
+  'describe-security-groups': ['securityGroupInfo'],
   'describe-security-group-rules': ['securityGroupRuleSet'],
   'describe-key-pairs': ['keySet'],
   'describe-placement-groups': ['placementGroupSet'],
@@ -305,6 +309,7 @@ const OPERATION_TAGS = {
   'get-managed-prefix-list-entries': ['entrySet'],
   'describe-vpn-gateways': ['vpnGatewaySet'],
   'describe-customer-gateways': ['customerGatewaySet'],
+  'describe-vpn-connections': ['vpnConnectionSet'],
   'describe-launch-templates': ['launchTemplates'],
   'describe-launch-template-versions': ['launchTemplateVersionSet'],
   'describe-fleets': ['fleetSet'],
@@ -428,6 +433,7 @@ describe('ec2 pages', () => {
     ['/vpc/endpoints?region=us-east-1', 'Endpoints'],
     ['/vpc/prefix-lists?region=us-east-1', 'Prefix lists'],
     ['/vpc/vpn-gateways?region=us-east-1', 'VPN gateways'],
+    ['/vpc/vpn-connections?region=us-east-1', 'VPN connections'],
     ['/vpc/customer-gateways?region=us-east-1', 'Customer gateways'],
     ['/vpc/flow-logs?region=us-east-1', 'Flow logs'],
     ['/ec2/network-interfaces?region=us-east-1', 'Network interfaces'],
@@ -927,11 +933,13 @@ describe('ec2 pages', () => {
     view = renderAt(<App />, ['/vpc/dhcp-options?region=us-east-1'])
     await screen.findByText(DOPT)
     fireEvent.click(screen.getByRole('button', { name: 'Create DHCP option set' }))
-    fireEvent.change(within(await modal()).getByLabelText('Configurations'), {
-      target: { value: 'domain-name=example.internal' },
+    fireEvent.change(within(await modal()).getByLabelText('Domain name'), {
+      target: { value: 'example.internal' },
     })
     await submitModal()
     await waitFor(() => expect(posts.some((post) => post.operation === 'create-dhcp-options')).toBe(true))
+    const dhcp = posts.find((post) => post.operation === 'create-dhcp-options')
+    expect(dhcp.params.DomainName).toBe('example.internal')
     await chooseRow(DOPT)
     fireEvent.click(screen.getByRole('button', { name: 'Associate with VPC' }))
     await submitModal()
@@ -955,6 +963,11 @@ describe('ec2 pages', () => {
 
     view = renderAt(<App />, ['/vpc/prefix-lists?region=us-east-1'])
     await screen.findByText('ops-pl')
+    await chooseRow('ops-pl')
+    fireEvent.click(screen.getByRole('button', { name: 'Edit tags' }))
+    const tagDialog = await modal()
+    expect(within(tagDialog).getByText(`Edit tags · ${PL}`)).toBeTruthy()
+    fireEvent.click(within(tagDialog).getByRole('button', { name: 'Close' }))
     fireEvent.click(within(rowOf('ops-pl')).getByRole('button', { name: 'View entries' }))
     const entries = await modal()
     expect(within(entries).getByText('10.50.0.0/16')).toBeTruthy()
@@ -1130,9 +1143,12 @@ describe('ec2 pages', () => {
       expect(posts.some((post) => post.operation === 'modify-verified-access-instance-logging-configuration')).toBe(true),
     )
     fireEvent.click(within(rowOf(VAI)).getByRole('button', { name: 'Delete' }))
-    await waitFor(() =>
-      expect(posts.some((post) => post.operation === 'delete-verified-access-instance')).toBe(true),
-    )
+    expect(await screen.findByText(/^Cannot delete: endpoints: vae-0123456789abcdef0; trust providers: vatp-0123456789abcdef0\.$/)).toBeTruthy()
+    expect(posts.some((post) => post.operation === 'delete-verified-access-instance')).toBe(false)
+    fireEvent.click(within(rowOf(VAI)).getByRole('button', { name: 'Edit tags' }))
+    const instanceTags = await modal()
+    expect(within(instanceTags).getByText(`Edit tags · ${VAI}`)).toBeTruthy()
+    fireEvent.click(within(instanceTags).getByRole('button', { name: 'Close' }))
 
     fireEvent.click(screen.getByRole('tab', { name: 'Trust providers' }))
     await screen.findByText(VATP)
@@ -1149,9 +1165,12 @@ describe('ec2 pages', () => {
       expect(posts.some((post) => post.operation === 'modify-verified-access-trust-provider')).toBe(true),
     )
     fireEvent.click(within(rowOf(VATP)).getByRole('button', { name: 'Delete' }))
-    await waitFor(() =>
-      expect(posts.some((post) => post.operation === 'delete-verified-access-trust-provider')).toBe(true),
-    )
+    expect(await screen.findByText(/^Cannot delete: attached instances: vai-0123456789abcdef0\.$/)).toBeTruthy()
+    expect(posts.some((post) => post.operation === 'delete-verified-access-trust-provider')).toBe(false)
+    fireEvent.click(within(rowOf(VATP)).getByRole('button', { name: 'Edit tags' }))
+    const providerTags = await modal()
+    expect(within(providerTags).getByText(`Edit tags · ${VATP}`)).toBeTruthy()
+    fireEvent.click(within(providerTags).getByRole('button', { name: 'Close' }))
 
     fireEvent.click(screen.getByRole('tab', { name: 'Groups' }))
     await screen.findByText(VAG)
@@ -1171,9 +1190,12 @@ describe('ec2 pages', () => {
       expect(posts.some((post) => post.operation === 'modify-verified-access-group')).toBe(true),
     )
     fireEvent.click(within(rowOf(VAG)).getByRole('button', { name: 'Delete' }))
-    await waitFor(() =>
-      expect(posts.some((post) => post.operation === 'delete-verified-access-group')).toBe(true),
-    )
+    expect(await screen.findByText(/^Cannot delete: endpoints: vae-0123456789abcdef0\.$/)).toBeTruthy()
+    expect(posts.some((post) => post.operation === 'delete-verified-access-group')).toBe(false)
+    fireEvent.click(within(rowOf(VAG)).getByRole('button', { name: 'Edit tags' }))
+    const groupTags = await modal()
+    expect(within(groupTags).getByText(`Edit tags · ${VAG}`)).toBeTruthy()
+    fireEvent.click(within(groupTags).getByRole('button', { name: 'Close' }))
 
     fireEvent.click(screen.getByRole('tab', { name: 'Endpoints' }))
     await screen.findByText(VAE)
@@ -1187,6 +1209,10 @@ describe('ec2 pages', () => {
     await waitFor(() =>
       expect(posts.some((post) => post.operation === 'modify-verified-access-endpoint')).toBe(true),
     )
+    fireEvent.click(within(rowOf(VAE)).getByRole('button', { name: 'Edit tags' }))
+    const endpointTags = await modal()
+    expect(within(endpointTags).getByText(`Edit tags · ${VAE}`)).toBeTruthy()
+    fireEvent.click(within(endpointTags).getByRole('button', { name: 'Close' }))
     fireEvent.click(within(rowOf(VAE)).getByRole('button', { name: 'Delete' }))
     await waitFor(() =>
       expect(posts.some((post) => post.operation === 'delete-verified-access-endpoint')).toBe(true),
@@ -1302,5 +1328,159 @@ describe('ec2 pages', () => {
     await chooseRow('ops-template')
     fireEvent.click(await screen.findByRole('button', { name: 'Delete selected launch templates' }))
     await waitFor(() => expect(posts.some((post) => post.operation === 'delete-launch-template')).toBe(true))
+  })
+
+  it('creates, tags, opens and deletes a VPN connection and its static routes', async () => {
+    const posts = setup()
+    const user = userEvent.setup()
+    let view = renderAt(<App />, ['/vpc/vpn-connections?region=us-east-1'])
+    expect(await screen.findByText(VPN)).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Create VPN connection' }))
+    const createDialog = await modal()
+    const createButton = within(createDialog).getByRole('button', { name: 'Create VPN connection' })
+    await waitFor(() => expect(createButton.disabled).toBe(false))
+    fireEvent.change(within(createDialog).getByLabelText('Tags'), { target: { value: 'Name=branch-vpn' } })
+    fireEvent.click(createButton)
+    await waitFor(() => expect(posts.some((post) => post.operation === 'create-vpn-connection')).toBe(true))
+    const created = posts.find((post) => post.operation === 'create-vpn-connection')
+    expect(created.params.CustomerGatewayId).toBe(CGW)
+    expect(created.params.VpnGatewayId).toBe(VGW)
+    expect(created.params.Type).toBe('ipsec.1')
+    expect(created.params.StaticRoutesOnly).toBe('false')
+    expect(created.params.Tags).toBe('Name=branch-vpn')
+
+    await chooseRow(VPN)
+    fireEvent.click(screen.getByRole('button', { name: 'Edit tags' }))
+    const tagDialog = await modal()
+    expect(within(tagDialog).getByText(`Edit tags · ${VPN}`)).toBeTruthy()
+    fireEvent.click(within(tagDialog).getByRole('button', { name: 'Close' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete VPN connection' }))
+    const deleteDialog = await modal()
+    fireEvent.click(within(deleteDialog).getByRole('button', { name: 'Delete' }))
+    await waitFor(() => expect(posts.some((post) => post.operation === 'delete-vpn-connection')).toBe(true))
+    view.unmount()
+
+    view = renderAt(<App />, [`/vpc/vpn-connections/${VPN}?region=us-east-1`])
+    expect(await screen.findByText(/ops-vpn \(vpn-0123456789abcdef0\)/, {}, { timeout: 30000 })).toBeTruthy()
+    expect(screen.getByText('10.90.0.0/16')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Add route' }))
+    const routeDialog = await modal()
+    fireEvent.change(within(routeDialog).getByLabelText('Destination CIDR block'), { target: { value: '10.91.0.0/16' } })
+    fireEvent.click(within(routeDialog).getByRole('button', { name: 'Add route' }))
+    await waitFor(() => expect(posts.some((post) => post.operation === 'create-vpn-connection-route')).toBe(true))
+    fireEvent.click(within(rowOf('10.90.0.0/16')).getByRole('button', { name: 'Delete' }))
+    await waitFor(() => expect(posts.some((post) => post.operation === 'delete-vpn-connection-route')).toBe(true))
+    fireEvent.change(screen.getByLabelText('Tag key'), { target: { value: 'env' } })
+    fireEvent.change(screen.getByLabelText('Tag value'), { target: { value: 'dev' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add tag' }))
+    await waitFor(() => expect(posts.some((post) => post.operation === 'create-tags')).toBe(true))
+    view.unmount()
+  })
+
+  it('tags a Transit Gateway and blocks deleting one with attachments', async () => {
+    const posts = setup()
+    const user = userEvent.setup()
+    let view = renderAt(<App />, ['/vpc/transit-gateways?region=us-east-1'])
+    expect(await screen.findByText(TGW)).toBeTruthy()
+    await chooseRow(TGW)
+    fireEvent.click(screen.getByRole('button', { name: 'Edit tags' }))
+    const tagsDialog = await modal()
+    expect(within(tagsDialog).getByText(`Edit tags · ${TGW}`)).toBeTruthy()
+    fireEvent.click(within(tagsDialog).getByRole('button', { name: 'Close' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Transit Gateway' }))
+    const confirmDialog = await modal()
+    fireEvent.click(within(confirmDialog).getByRole('button', { name: 'Delete Transit Gateway' }))
+    expect(await screen.findByText(/Cannot delete:.*attachments: tgw-attach-0123456789abcdef0/)).toBeTruthy()
+    expect(posts.some((post) => post.operation === 'delete-transit-gateway')).toBe(false)
+    view.unmount()
+
+    const cleanPosts = setup({
+      'describe-transit-gateway-attachments': () => ({
+        ok: true,
+        status: 200,
+        body: wrap(list('transitGatewayAttachmentSet', [`<transitGatewayAttachmentId>${TGWATT}</transitGatewayAttachmentId><transitGatewayId>${TGW}</transitGatewayId><state>deleted</state>`])),
+      }),
+    })
+    view = renderAt(<App />, ['/vpc/transit-gateways?region=us-east-1'])
+    expect(await screen.findByText(TGW)).toBeTruthy()
+    await chooseRow(TGW)
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Transit Gateway' }))
+    const cleanDialog = await modal()
+    fireEvent.click(within(cleanDialog).getByRole('button', { name: 'Delete Transit Gateway' }))
+    await waitFor(() => expect(cleanPosts.some((post) => post.operation === 'delete-transit-gateway')).toBe(true))
+    view.unmount()
+  })
+
+  it('deletes Verified Access resources once their dependants are gone', async () => {
+    const posts = setup({
+      'describe-verified-access-instances': () => ({
+        ok: true,
+        status: 200,
+        body: wrap(list('verifiedAccessInstanceSet', [`<verifiedAccessInstanceId>${VAI}</verifiedAccessInstanceId><description>empty</description><fipsEnabled>false</fipsEnabled>${list('verifiedAccessTrustProviderSet', [])}${tagSet([])}`])),
+      }),
+      'describe-verified-access-trust-providers': () => ({
+        ok: true,
+        status: 200,
+        body: wrap(list('verifiedAccessTrustProviderSet', [`<verifiedAccessTrustProviderId>${VATP}</verifiedAccessTrustProviderId><trustProviderType>user</trustProviderType><policyReferenceName>ops_va</policyReferenceName>${tagSet([])}`])),
+      }),
+      'describe-verified-access-groups': () => ({
+        ok: true,
+        status: 200,
+        body: wrap(list('verifiedAccessGroupSet', [`<verifiedAccessGroupId>${VAG}</verifiedAccessGroupId><verifiedAccessInstanceId>${VAI}</verifiedAccessInstanceId>${tagSet([])}`])),
+      }),
+      'describe-verified-access-endpoints': () => ({ ok: true, status: 200, body: wrap(list('verifiedAccessEndpointSet', [])) }),
+    })
+    const view = renderAt(<App />, ['/vpc/verified-access?region=us-east-1'])
+    expect(await screen.findByText(VAI)).toBeTruthy()
+    fireEvent.click(within(rowOf(VAI)).getByRole('button', { name: 'Delete' }))
+    await waitFor(() =>
+      expect(posts.some((post) => post.operation === 'delete-verified-access-instance')).toBe(true),
+    )
+    fireEvent.click(screen.getByRole('tab', { name: 'Trust providers' }))
+    await screen.findByText(VATP)
+    fireEvent.click(within(rowOf(VATP)).getByRole('button', { name: 'Delete' }))
+    await waitFor(() =>
+      expect(posts.some((post) => post.operation === 'delete-verified-access-trust-provider')).toBe(true),
+    )
+    fireEvent.click(screen.getByRole('tab', { name: 'Groups' }))
+    await screen.findByText(VAG)
+    fireEvent.click(within(rowOf(VAG)).getByRole('button', { name: 'Delete' }))
+    await waitFor(() =>
+      expect(posts.some((post) => post.operation === 'delete-verified-access-group')).toBe(true),
+    )
+    view.unmount()
+  })
+
+  it('offers only the selected VPC security groups on the Launch instance form', async () => {
+    const first = 'sg-0123456789abcdef0'
+    const other = 'sg-0fedcba9876543210'
+    setup({
+      'describe-vpcs': () => ({
+        ok: true,
+        status: 200,
+        body: wrap(list('vpcSet', [
+          `<vpcId>${VPC}</vpcId><state>available</state><cidrBlock>10.0.0.0/16</cidrBlock><isDefault>false</isDefault><dhcpOptionsId>${DOPT}</dhcpOptionsId><instanceTenancy>default</instanceTenancy><ownerId>111111111111</ownerId>${tagSet([['Name', 'launch-vpc']])}`,
+          `<vpcId>${VPC2}</vpcId><state>available</state><cidrBlock>10.1.0.0/16</cidrBlock><isDefault>false</isDefault><dhcpOptionsId>${DOPT}</dhcpOptionsId><instanceTenancy>default</instanceTenancy><ownerId>111111111111</ownerId>${tagSet([['Name', 'other-vpc']])}`,
+        ])),
+      }),
+      'describe-security-groups': () => ({
+        ok: true,
+        status: 200,
+        body: wrap(list('securityGroupInfo', [
+          `<groupId>${first}</groupId><groupName>launch-sg</groupName><groupDescription>Launch</groupDescription><vpcId>${VPC}</vpcId><ownerId>111111111111</ownerId>${list('ipPermissions', [])}${list('ipPermissionsEgress', [])}${tagSet([])}`,
+          `<groupId>${other}</groupId><groupName>other-sg</groupName><groupDescription>Other</groupDescription><vpcId>${VPC2}</vpcId><ownerId>111111111111</ownerId>${list('ipPermissions', [])}${list('ipPermissionsEgress', [])}${tagSet([])}`,
+        ])),
+      }),
+    })
+    const launchView = renderAt(<App />, ['/ec2/launch-instance?region=us-east-1'])
+    await heading('Launch an instance')
+    expect(await screen.findByText(`launch-sg (${first})`)).toBeTruthy()
+    expect(screen.queryByText(`other-sg (${other})`)).toBeNull()
+    launchView.unmount()
+
+    const groupsView = renderAt(<App />, ['/vpc/security-groups?region=us-east-1'])
+    expect(await screen.findByText('other-sg')).toBeTruthy()
+    expect(screen.getByText('launch-sg')).toBeTruthy()
+    groupsView.unmount()
   })
 })

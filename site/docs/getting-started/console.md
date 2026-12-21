@@ -401,18 +401,22 @@ The VPC dashboard and its resources: VPCs and their detail tabs (Details, CIDRs,
 logs, Tags and the DNS and CIDR actions), subnets (with a detail page, **Edit name**
 and **Edit subnet settings**), route tables (routes, the **Edit subnet associations**
 multi-select and gateway propagation), internet and egress-only internet gateways,
-NAT gateways, network ACLs, peering connections, DHCP option sets, endpoints, managed
-prefix lists, elastic IPs and flow logs (the details show the record and note that no
-entries are delivered), with security groups and their rules under Security. Customer
-gateways and virtual private gateways sit under VPN, with Transit Gateways, Verified
-Access and a Settings page whose Zones tab lists the Availability Zones. Each resource
+NAT gateways, network ACLs, peering connections, DHCP option sets (a form for the
+standard options: domain name, DNS, NTP and NetBIOS servers, node type and IPv6
+lease), endpoints, managed prefix lists, elastic IPs and flow logs (the details show
+the record and note that no entries are delivered), with security groups and their
+rules under Security. Customer gateways, virtual private gateways and Site-to-Site
+VPN connections (a detail page lists the connection's gateways and static routes)
+sit under VPN, with Transit Gateways, Verified Access and a Settings page whose Zones
+tab lists the Availability Zones. Each resource
 list opens its detail page from the first column, and tag editing is available on the
 resource pages. Creating a VPC opens the wizard — *VPC only*, or *VPC and more* with Availability Zones, public
 and private subnets, an internet gateway, route tables, NAT gateways and the S3
 gateway endpoint. Deleting a VPC or its resources prechecks the dependants first and
-names them in the refusal, one internet gateway per VPC is checked before attaching,
-and CIDR and IP fields are validated in the form. These are the EC2 API's VPC
-operations; the resource list stays on the
+names them in the refusal (Transit Gateways with attachments, and Verified Access
+instances, trust providers and groups), one internet gateway per VPC is checked
+before attaching, and CIDR and IP fields are validated in the form. These are the EC2
+API's VPC operations; the resource list stays on the
 [EC2 coverage](../reference/ec2-coverage.md) page. See the
 [limits page](../reference/limits.md).
 

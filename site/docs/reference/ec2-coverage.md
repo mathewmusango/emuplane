@@ -37,7 +37,7 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 *Part of the [coverage map](../coverage/index.md).*
 
 - Operations upstream advertises: **180**
-- Console actions (`/api/exec`, the create page): **175**
+- Console actions (`/api/exec`, the create page): **180**
 - Operations with an emuplane test: **178**
 - Operations blocked on a dependant: **2**
 - Operations shown in the console: **175**
@@ -46,7 +46,7 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 - Operations with no emuplane test: **0**
 - **Coverage journey**: GUI 🟢 Complete (175/175) · CLI 🟢 Complete (180/180)
 
-- Group: **Infrastructure** · operations: **180** · Console actions: **175**
+- Group: **Infrastructure** · operations: **180** · Console actions: **180**
 
 
 
@@ -237,5 +237,16 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 | `CreateTransitGatewayRoute` | create-transit-gateway-route | EC2 page › Transit Gateway › Route tables › Routes › Create route | tests/control/test_ec2_operations.py |
 | `DeleteTransitGatewayRoute` | delete-transit-gateway-route | EC2 page › Transit Gateway › Route tables › Routes › Delete route | tests/control/test_ec2_operations.py |
 | `SearchTransitGatewayRoutes` | search-transit-gateway-routes | EC2 page › Transit Gateway › Route tables › Routes | tests/control/test_ec2_operations.py |
+
+
+### Implemented beyond the advertised row
+
+| Operation | Console action | Shown in the console | Emuplane test |
+| --- | --- | --- | --- |
+| `CreateVpnConnection` | create-vpn-connection | EC2 page › VPN connections › Create VPN connection | tests/control/test_ec2_console.py |
+| `DescribeVpnConnections` | describe-vpn-connections | EC2 page › VPN connections | tests/control/test_ec2_console.py |
+| `DeleteVpnConnection` | delete-vpn-connection | EC2 page › VPN connections › Delete VPN connection | tests/control/test_ec2_console.py |
+| `CreateVpnConnectionRoute` | create-vpn-connection-route | EC2 page › VPN connection › Static routes › Add route | tests/control/test_ec2_console.py |
+| `DeleteVpnConnectionRoute` | delete-vpn-connection-route | EC2 page › VPN connection › Static routes › Delete route | tests/control/test_ec2_console.py |
 
 <!-- coverage:end -->

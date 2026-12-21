@@ -9,6 +9,7 @@ import {
   parseRouteTables,
   parseSecurityGroups,
   parseSubnets,
+  parseTransitGatewayAttachments,
   parseVpcEndpoints,
   parseVpcPeeringConnections,
   parseVpcs,
@@ -29,6 +30,7 @@ const DESCRIBE = {
   tables: ['describe-route-tables', parseRouteTables],
   vpcs: ['describe-vpcs', parseVpcs],
   vpnGateways: ['describe-vpn-gateways', parseVpnGateways],
+  tgwAttachments: ['describe-transit-gateway-attachments', parseTransitGatewayAttachments],
 }
 
 async function read(account, region, key) {
@@ -98,6 +100,34 @@ export async function vpcDeleteBlockers(account, region, kind, item) {
   } else if (kind === 'dhcp') {
     const vpcs = await read(account, region, 'vpcs')
     blocks.push(block('VPCs using it', vpcs.filter((vpc) => vpc.dhcpOptionsId === item.id)))
+  } else if (kind === 'tgw') {
+    const attachments = await read(account, region, 'tgwAttachments')
+    blocks.push(
+      block(
+        'attachments',
+        attachments.filter((entry) => entry.transitGatewayId === item.id && entry.state !== 'deleted'),
+      ),
+    )
+  }
+  return blocks.filter(Boolean)
+}
+
+export function verifiedAccessBlockers(kind, item, state) {
+  const blocks = []
+  if (kind === 'instance') {
+    blocks.push(block('endpoints', (state.endpoints || []).filter((entry) => entry.instanceId === item.id)))
+    blocks.push(block('trust providers', (item.trustProviders || []).map((entry) => ({ id: entry.id }))))
+  } else if (kind === 'provider') {
+    blocks.push(
+      block(
+        'attached instances',
+        (state.instances || []).filter((entry) =>
+          (entry.trustProviders || []).some((provider) => provider.id === item.id),
+        ),
+      ),
+    )
+  } else if (kind === 'group') {
+    blocks.push(block('endpoints', (state.endpoints || []).filter((entry) => entry.groupId === item.id)))
   }
   return blocks.filter(Boolean)
 }

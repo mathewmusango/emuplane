@@ -41,6 +41,8 @@ import {
   ConfirmModal,
   CreateModal,
   Ec2Page,
+  TagsActionButton,
+  TagsPanel,
   ec2Breadcrumbs,
   vpcBreadcrumbs,
   ec2Call,
@@ -51,6 +53,7 @@ import {
   useFlash as useStateFlash,
   useResource,
 } from './ec2Shared'
+import { blockedDelete, blockerText, verifiedAccessBlockers } from './vpcDelete'
 
 const stateType = (state) => {
   const value = String(state || '').toLowerCase()
@@ -221,7 +224,7 @@ export function EC2NetworkInterfaces() {
 
 export function EC2TransitGateways() {
   const navigate = useNavigate()
-  const { region, rows, loading, error, load, flash, selected, setSelected, act, busy } = useResource(
+  const { account, region, rows, loading, error, load, flash, addFlash, selected, setSelected, act, busy } = useResource(
     'describe-transit-gateways',
     parseTransitGateways,
   )
@@ -238,6 +241,7 @@ export function EC2TransitGateways() {
       actions={
         <SpaceBetween direction="horizontal" size="xs">
           <Button iconName="refresh" ariaLabel="Refresh" loading={loading} onClick={load} />
+          <TagsActionButton account={account} region={region} selected={selected} reload={load} addFlash={addFlash} />
           <Button disabled={selected.length === 0} onClick={() => setModal('delete')}>Delete Transit Gateway</Button>
           <Button variant="primary" onClick={() => setModal('create')}>Create Transit Gateway</Button>
         </SpaceBetween>
@@ -300,6 +304,7 @@ export function EC2TransitGateways() {
           busy={busy}
           onDismiss={() => setModal('')}
           onConfirm={async () => {
+            if (await blockedDelete(account, region, 'tgw', selected, addFlash)) return
             let ok = true
             for (const item of selected) {
               const answer = await act('delete-transit-gateway', { TransitGatewayId: item.id }, 'delete the Transit Gateway')
@@ -874,6 +879,7 @@ export function EC2VerifiedAccess() {
   const [activeInstance, setActiveInstance] = useState(null)
   const [activeGroup, setActiveGroup] = useState(null)
   const [activeEndpoint, setActiveEndpoint] = useState(null)
+  const [tagTarget, setTagTarget] = useState(null)
   const [policy, setPolicy] = useState({ PolicyEnabled: false, PolicyDocument: '' })
   const [attachProvider, setAttachProvider] = useState('')
 
@@ -927,6 +933,15 @@ export function EC2VerifiedAccess() {
   const providerOptions = providers.map((entry) => ({ label: `${entry.id} · ${entry.type}`, value: entry.id }))
   const groupOptions = groups.map((entry) => ({ label: entry.description || entry.id, value: entry.id }))
   const loggingByInstance = Object.fromEntries(logs.map((entry) => [entry.id, entry]))
+
+  const deleteWithPrecheck = async (kind, item, operation, params, what) => {
+    const blocks = verifiedAccessBlockers(kind, item, { instances, providers, groups, endpoints })
+    if (blocks.length) {
+      addFlash('error', `Cannot delete: ${blockerText(blocks)}.`)
+      return
+    }
+    await act(operation, params, what)
+  }
 
   const openPolicy = async (kind, record) => {
     const operation = kind === 'group' ? 'get-verified-access-group-policy' : 'get-verified-access-endpoint-policy'
@@ -989,6 +1004,9 @@ export function EC2VerifiedAccess() {
                     header: '',
                     cell: (item) => (
                       <SpaceBetween direction="horizontal" size="xs">
+                        <Button variant="inline-link" disabled={busy} onClick={() => setTagTarget(item)}>
+                          Edit tags
+                        </Button>
                         <Button variant="inline-link" disabled={busy} onClick={() => act('modify-verified-access-instance', { VerifiedAccessInstanceId: item.id, Description: item.description }, 'update the instance')}>
                           Edit description
                         </Button>
@@ -1024,7 +1042,13 @@ export function EC2VerifiedAccess() {
                         >
                           Logging
                         </Button>
-                        <Button variant="inline-link" disabled={busy} onClick={() => act('delete-verified-access-instance', { VerifiedAccessInstanceId: item.id }, 'delete the instance')}>
+                        <Button
+                          variant="inline-link"
+                          disabled={busy}
+                          onClick={() =>
+                            deleteWithPrecheck('instance', item, 'delete-verified-access-instance', { VerifiedAccessInstanceId: item.id }, 'delete the instance')
+                          }
+                        >
                           Delete
                         </Button>
                       </SpaceBetween>
@@ -1063,10 +1087,19 @@ export function EC2VerifiedAccess() {
                     header: '',
                     cell: (item) => (
                       <SpaceBetween direction="horizontal" size="xs">
+                        <Button variant="inline-link" disabled={busy} onClick={() => setTagTarget(item)}>
+                          Edit tags
+                        </Button>
                         <Button variant="inline-link" disabled={busy} onClick={() => act('modify-verified-access-trust-provider', { VerifiedAccessTrustProviderId: item.id, Description: item.description }, 'update the trust provider')}>
                           Edit description
                         </Button>
-                        <Button variant="inline-link" disabled={busy} onClick={() => act('delete-verified-access-trust-provider', { VerifiedAccessTrustProviderId: item.id }, 'delete the trust provider')}>
+                        <Button
+                          variant="inline-link"
+                          disabled={busy}
+                          onClick={() =>
+                            deleteWithPrecheck('provider', item, 'delete-verified-access-trust-provider', { VerifiedAccessTrustProviderId: item.id }, 'delete the trust provider')
+                          }
+                        >
                           Delete
                         </Button>
                       </SpaceBetween>
@@ -1105,10 +1138,19 @@ export function EC2VerifiedAccess() {
                     cell: (item) => (
                       <SpaceBetween direction="horizontal" size="xs">
                         <Button variant="inline-link" disabled={busy} onClick={() => openPolicy('group', item)}>Policy</Button>
+                        <Button variant="inline-link" disabled={busy} onClick={() => setTagTarget(item)}>
+                          Edit tags
+                        </Button>
                         <Button variant="inline-link" disabled={busy} onClick={() => act('modify-verified-access-group', { VerifiedAccessGroupId: item.id, Description: item.description }, 'update the group')}>
                           Edit description
                         </Button>
-                        <Button variant="inline-link" disabled={busy} onClick={() => act('delete-verified-access-group', { VerifiedAccessGroupId: item.id }, 'delete the group')}>
+                        <Button
+                          variant="inline-link"
+                          disabled={busy}
+                          onClick={() =>
+                            deleteWithPrecheck('group', item, 'delete-verified-access-group', { VerifiedAccessGroupId: item.id }, 'delete the group')
+                          }
+                        >
                           Delete
                         </Button>
                       </SpaceBetween>
@@ -1149,6 +1191,9 @@ export function EC2VerifiedAccess() {
                     cell: (item) => (
                       <SpaceBetween direction="horizontal" size="xs">
                         <Button variant="inline-link" disabled={busy} onClick={() => openPolicy('endpoint', item)}>Policy</Button>
+                        <Button variant="inline-link" disabled={busy} onClick={() => setTagTarget(item)}>
+                          Edit tags
+                        </Button>
                         <Button variant="inline-link" disabled={busy} onClick={() => act('modify-verified-access-endpoint', { VerifiedAccessEndpointId: item.id, Description: item.description }, 'update the endpoint')}>
                           Edit description
                         </Button>
@@ -1356,6 +1401,29 @@ export function EC2VerifiedAccess() {
             if (answer?.ok) setModal('')
           }}
         />
+      )}
+      {tagTarget && (
+        <Modal
+          visible
+          onDismiss={() => setTagTarget(null)}
+          header={`Edit tags · ${tagTarget.id}`}
+          footer={
+            <Box float="right">
+              <Button variant="primary" onClick={() => setTagTarget(null)}>
+                Close
+              </Button>
+            </Box>
+          }
+        >
+          <TagsPanel
+            account={account}
+            region={region}
+            resourceId={tagTarget.id}
+            tags={tagTarget.tags || []}
+            reload={load}
+            addFlash={addFlash}
+          />
+        </Modal>
       )}
       {(modal === 'group-policy' || modal === 'endpoint-policy') && (activeGroup || activeEndpoint) && (
         <Modal

@@ -234,7 +234,7 @@ export function parseImages(result) {
 }
 
 export function parseSecurityGroups(result) {
-  return items(result?.groupSet).map((entry) => {
+  return items(result?.securityGroupInfo ?? result?.groupSet).map((entry) => {
     const tags = tagsOf(entry)
     const ingress = parseSgPermissions(entry?.ipPermissions)
     const egress = parseSgPermissions(entry?.ipPermissionsEgress)
@@ -701,6 +701,29 @@ export function parseCustomerGateways(result) {
   })
 }
 
+export function parseVpnConnections(result) {
+  return items(result?.vpnConnectionSet).map((entry) => {
+    const tags = tagsOf(entry)
+    const options = entry?.options || {}
+    return {
+      id: text(entry?.vpnConnectionId),
+      state: text(entry?.state),
+      type: text(entry?.type),
+      category: text(entry?.category),
+      customerGatewayId: text(entry?.customerGatewayId),
+      vpnGatewayId: text(entry?.vpnGatewayId),
+      transitGatewayId: text(entry?.transitGatewayId),
+      staticRoutesOnly: text(options?.staticRoutesOnly) === 'true',
+      routes: items(entry?.routes).map((route) => ({
+        cidr: text(route?.destinationCidrBlock),
+        state: text(route?.state),
+      })),
+      tags,
+      name: tagValue(tags, 'Name'),
+    }
+  })
+}
+
 export function parseLaunchTemplates(result) {
   return items(result?.launchTemplates).map((entry) => {
     const tags = tagsOf(entry)
@@ -800,7 +823,7 @@ export function parseTransitGateways(result) {
 }
 
 export function parseTransitGatewayAttachments(result) {
-  return items(result?.transitGatewayAttachmentSet ?? result?.transitGatewayAttachments).map((entry) => ({
+  return items(result?.transitGatewayAttachmentSet ?? result?.transitGatewayAttachments ?? result?.transitGatewayVpcAttachments).map((entry) => ({
     id: text(entry?.transitGatewayAttachmentId),
     transitGatewayId: text(entry?.transitGatewayId),
     vpcId: text(entry?.vpcId ?? entry?.resourceId),

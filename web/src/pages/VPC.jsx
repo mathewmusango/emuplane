@@ -31,6 +31,7 @@ import {
   parseVpcEndpoints,
   parseVpcPeeringConnections,
   parseVpcs,
+  parseVpnConnections,
   parseVpnGateways,
 } from './ec2Data'
 import { Ec2Page, ec2Call, text, vpcBreadcrumbs } from './ec2Shared'
@@ -52,6 +53,7 @@ const CARDS = [
   { key: 'flowLogs', title: 'Flow logs', operation: 'describe-flow-logs', parse: parseFlowLogs, href: '/vpc/flow-logs' },
   { key: 'customerGateways', title: 'Customer gateways', operation: 'describe-customer-gateways', parse: parseCustomerGateways, href: '/vpc/customer-gateways' },
   { key: 'vpnGateways', title: 'Virtual private gateways', operation: 'describe-vpn-gateways', parse: parseVpnGateways, href: '/vpc/vpn-gateways' },
+  { key: 'vpnConnections', title: 'Site-to-Site VPN connections', operation: 'describe-vpn-connections', parse: parseVpnConnections, href: '/vpc/vpn-connections' },
   { key: 'transitGateways', title: 'Transit Gateways', operation: 'describe-transit-gateways', parse: parseTransitGateways, href: '/vpc/transit-gateways' },
 ]
 
