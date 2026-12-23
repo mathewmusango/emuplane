@@ -281,6 +281,17 @@ def exporter_settings() -> dict | None:
     }
 
 
+def resource_attributes() -> list[dict]:
+    """The OTLP resource attributes shared by metrics and logs."""
+    return _resource_attributes()
+
+
+def scope() -> dict:
+    """The OTLP instrumentation scope shared by metrics and logs."""
+    with _LOCK:
+        return {"name": "emuplane", "version": _INFO["version"]}
+
+
 def _resource_attributes() -> list[dict]:
     merged: dict[str, str] = {}
     for part in os.environ.get("OTEL_RESOURCE_ATTRIBUTES", "").split(","):

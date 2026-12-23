@@ -69,27 +69,28 @@ Mail is optional, for the password-reset link:
 Every `EP_MAIL_*` key also accepts a `_FILE` suffix naming a file to read, which is how the
 Helm chart mounts its Secret without putting a value in the environment.
 
-## OpenTelemetry metrics
+## OpenTelemetry (metrics and logs)
 
 Every control role (and the monolith) exposes process-local metrics at `/metrics` in
-Prometheus text format. The pods serve only `/metrics`; it is for infra-admin scrapers, not
-system users, and the chart does not route it through the Gateway or Ingress. The same
-meters can also be pushed to an OpenTelemetry collector as OTLP/HTTP JSON; no collector is
-shipped, and an empty endpoint leaves the exporter off. The Helm chart sets these from
-`monitoring.otel`, and compose passes them from `.env`.
+Prometheus text format and writes one JSON log line per event to stdout. The pods serve only
+`/metrics`; it is for infra-admin scrapers, not system users, and the chart does not route it
+through the Gateway or Ingress. Metrics and logs can also be pushed to an OpenTelemetry
+collector as OTLP/HTTP JSON; no collector is shipped, and an empty endpoint leaves the
+exporters off. Compose passes these from `.env`; the Helm chart sets the metrics push from
+`monitoring.otel`.
 
 | Variable | Default | What it does |
 | --- | --- | --- |
-| `OTEL_SDK_DISABLED` | empty | `true` disables the OTLP exporter |
-| `OTEL_METRICS_EXPORTER` | empty | `otlp` enables the push; `none` leaves it off |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | empty | collector base URL (`http://collector:4318`); the exporter posts to `<base>/v1/metrics` |
-| `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT` | empty | full metrics URL, overriding the base endpoint |
-| `OTEL_EXPORTER_OTLP_PROTOCOL` / `OTEL_EXPORTER_OTLP_METRICS_PROTOCOL` | `http/json` | OTLP/HTTP JSON is the supported protocol |
-| `OTEL_SERVICE_NAME` | `emuplane` | `service.name` on every exported metric |
+| `OTEL_SDK_DISABLED` | empty | `true` disables every OTLP exporter |
+| `OTEL_METRICS_EXPORTER` / `OTEL_LOGS_EXPORTER` | empty | `otlp` enables a signal's push; `none` leaves it off |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | empty | collector base URL (`http://collector:4318`); metrics and logs post to `<base>/v1/metrics` and `<base>/v1/logs` |
+| `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT` / `OTEL_EXPORTER_OTLP_LOGS_ENDPOINT` | empty | full signal URL, overriding the base endpoint |
+| `OTEL_EXPORTER_OTLP_PROTOCOL` (or per-signal `..._METRICS_PROTOCOL` / `..._LOGS_PROTOCOL`) | `http/json` | OTLP/HTTP JSON is the supported protocol |
+| `OTEL_SERVICE_NAME` | `emuplane` | `service.name` on every exported signal |
 | `OTEL_RESOURCE_ATTRIBUTES` | empty | extra comma-separated `key=value` resource attributes |
-| `OTEL_EXPORTER_OTLP_HEADERS` | empty | comma-separated `key=value` headers for the collector; keep secrets in a deployment secret |
-| `OTEL_METRIC_EXPORT_INTERVAL` | `60000` | milliseconds between exports |
-| `OTEL_EXPORTER_OTLP_TIMEOUT` | `10000` | milliseconds before one export is abandoned |
+| `OTEL_EXPORTER_OTLP_HEADERS` (or per-signal `..._METRICS_HEADERS` / `..._LOGS_HEADERS`) | empty | comma-separated `key=value` headers for the collector; keep secrets in a deployment secret |
+| `OTEL_METRIC_EXPORT_INTERVAL` / `OTEL_BLRP_SCHEDULE_DELAY` | `60000` / `5000` | milliseconds between metric and log exports |
+| `OTEL_EXPORTER_OTLP_TIMEOUT` (or per-signal `..._METRICS_TIMEOUT` / `..._LOGS_TIMEOUT`) | `10000` | milliseconds before one export is abandoned |
 | `EP_METRICS_TOKEN` | empty | opt-in token protecting `/metrics` and its role paths; clients send `Authorization: Bearer <token>` or HTTP Basic with the token as the password. Empty leaves them unauthenticated; `EP_METRICS_TOKEN_FILE` reads a mounted file instead |
 | `EP_LOG_STDOUT` | empty (on) | `off`/`0`/`false` suppresses the server's stdout diagnostics; log levels and other settings keep working |
 
@@ -98,7 +99,11 @@ shipped, and an empty endpoint leaves the exporter off. The Helm chart sets thes
 `emuplane_info`, split by `surface`, `service`, `method` and `status`. It carries no
 credential or account id. Auth is opt-in: setting `EP_METRICS_TOKEN` (or
 `EP_METRICS_TOKEN_FILE`, or the chart's `monitoring.metrics.token`/`tokenSecret`) requires the
-token on `/metrics` and fails closed when a configured file cannot be read. `OTEL_EXPORTER_OTLP_ENDPOINT` is the OTLP/HTTP base URL (`:4318`, protocol `http/json`); `:4317` is the gRPC port this stdlib-only exporter does not speak. Run a Collector separately and send telemetry to it.
+token on `/metrics` and fails closed when a configured file cannot be read. OTLP/HTTP is on
+`:4318` with `http/json`; `:4317` is the gRPC port this stdlib-only exporter does not speak.
+Logs stay one JSON line on stdout and also batch to `/v1/logs` (bounded queue, dropped when
+full, export failures never block a request). Run a Collector separately and send telemetry
+to it.
 
 Two tokens have two jobs. `EP_API_TOKEN` is the control API's bearer token: at startup the
 control hashes it into `settings/admin_token`, so the store stays the single source of truth
