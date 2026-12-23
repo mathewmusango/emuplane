@@ -127,7 +127,7 @@
             "image": {
               "properties": {
                 "digest": {
-                  "default": "",
+                  "default": "sha256:aa3df78ecf320f5fafdce71c659f1629e96e9de0968305fe1de670e0ca9176ce",
                   "type": "string"
                 },
                 "repository": {
@@ -232,7 +232,7 @@
         "image": {
           "properties": {
             "digest": {
-              "default": "",
+              "default": "sha256:3d355670333dadc00fc2611d6e2c8e41eff61bfcde8eae74784d4a6bdec9be3f",
               "type": "string"
             },
             "pullPolicy": {
@@ -252,6 +252,10 @@
         },
         "imagePullSecrets": {
           "type": "array"
+        },
+        "logLevel": {
+          "default": "INFO",
+          "type": "string"
         },
         "namespace": {
           "properties": {

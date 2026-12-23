@@ -42,6 +42,7 @@ UNIONS: dict[str, list[str]] = {
     "memory": ["integer", "string"],
     "minAvailable": ["integer", "string"],
     "maxUnavailable": ["integer", "string"],
+    "maxSurge": ["integer", "string"],
     "ttlSecondsAfterFinished": ["integer", "string"],
 }
 
@@ -99,7 +100,10 @@ def _merge(left: dict[str, Any] | None, right: dict[str, Any] | None) -> dict[st
     return merged
 
 
-def _scalar(value: Any) -> dict[str, Any]:
+NULLABLE_BOOLEANS = {"enabled", "stdout"}
+
+
+def _scalar(value: Any, key: str = "") -> dict[str, Any]:
     if isinstance(value, bool):
         return {"type": "boolean", "default": value}
     if isinstance(value, int):
@@ -108,7 +112,11 @@ def _scalar(value: Any) -> dict[str, Any]:
         return {"type": "number", "default": value}
     if isinstance(value, str):
         return {"type": "string", "default": value}
-    return {"type": "null"} if value is None else {}
+    if value is None:
+        if key in NULLABLE_BOOLEANS:
+            return {"type": ["boolean", "null"], "default": None}
+        return {"type": "null"}
+    return {}
 
 
 def _items(values: list[Any]) -> dict[str, Any]:
@@ -131,7 +139,7 @@ def _infer(value: Any, key: str) -> dict[str, Any]:
         if items:
             schema["items"] = items
         return schema
-    scalar = _scalar(value)
+    scalar = _scalar(value, key)
     if key in UNIONS and scalar.get("type") == "string":
         scalar["type"] = list(UNIONS[key])
     elif key in UNIONS and scalar.get("type") == "integer":

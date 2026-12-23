@@ -13,9 +13,27 @@
 {{- if contains "://" $host -}}
 {{- $host -}}
 {{- else -}}
-{{- $scheme := ternary "https" "http" (dig "ssl" "enabled" false $backend) -}}
+{{- $tls := include "emuplane.backendTls" . | fromJson -}}
+{{- $scheme := ternary "https" "http" $tls.enabled -}}
 {{- printf "%s://%s" $scheme $host -}}
 {{- end -}}
+{{- end }}
+
+{{/* Effective emulator TLS: `global.backend.tls` with legacy `ssl` (enabled/verify) aliases. */}}
+{{- define "emuplane.backendTls" -}}
+{{- $backend := dig "backend" (dict) (.Values.global | default dict) -}}
+{{- $tls := dig "tls" (dict) $backend -}}
+{{- $enabled := dig "enabled" false $tls -}}
+{{- $insecure := dig "insecure" true $tls -}}
+{{- if hasKey $backend "ssl" -}}
+{{- $ssl := dig "ssl" (dict) $backend -}}
+{{- if or (dig "enabled" false $tls) (not (dig "insecure" true $tls)) -}}
+{{- fail "global.backend.ssl is legacy; use global.backend.tls (enabled + insecure), not both" -}}
+{{- end -}}
+{{- $enabled = dig "enabled" false $ssl -}}
+{{- $insecure = not (dig "verify" false $ssl) -}}
+{{- end -}}
+{{- toJson (dict "enabled" $enabled "insecure" $insecure) -}}
 {{- end }}
 
 {{/* The one public host; the `exposure` block owns it. */}}
@@ -148,23 +166,48 @@ app.kubernetes.io/managed-by: Helm
 
 {{/* The optional metrics token Secret; inline `token` creates it, `tokenSecret` names one. */}}
 {{- define "emuplane.metricsSecretName" -}}
-{{- $metrics := dig "metrics" (dict) (.Values.monitoring | default dict) -}}
-{{- if dig "tokenSecret" "" $metrics -}}
-{{- dig "tokenSecret" "" $metrics -}}
-{{- else if dig "token" "" $metrics -}}
+{{- $monitoring := include "emuplane.monitoring" . | fromJson -}}
+{{- $pull := dig "metrics" "pull" (dict) $monitoring -}}
+{{- if dig "tokenSecret" "" $pull -}}
+{{- dig "tokenSecret" "" $pull -}}
+{{- else if dig "token" "" $pull -}}
 {{- printf "%s-metrics-token" .Release.Name -}}
 {{- end -}}
 {{- end }}
 
 {{- define "emuplane.metricsSecretKey" -}}
-{{- $metrics := dig "metrics" (dict) (.Values.monitoring | default dict) -}}
-{{- default "token" (dig "tokenKey" "" $metrics) -}}
+{{- $monitoring := include "emuplane.monitoring" . | fromJson -}}
+{{- default "token" (dig "metrics" "pull" "tokenKey" "" $monitoring) -}}
 {{- end }}
 
 {{- define "emuplane.metricsFileEnv" -}}
 {{- if include "emuplane.metricsSecretName" . }}
 - name: EP_METRICS_TOKEN_FILE
   value: /var/run/secrets/emuplane/metrics/token
+{{- end }}
+{{- end }}
+
+{{- define "emuplane.monitoringHeadersEnv" -}}
+{{- $monitoring := include "emuplane.monitoring" . | fromJson -}}
+{{- with (dig "headersSecret" "" $monitoring) }}
+- name: OTEL_EXPORTER_OTLP_HEADERS
+  valueFrom:
+    secretKeyRef:
+      name: {{ . }}
+      key: {{ dig "headersKey" "OTEL_EXPORTER_OTLP_HEADERS" $monitoring }}
+{{- end }}
+{{- $signals := list
+      (dict "env" "METRICS" "block" (dig "metrics" "push" (dict) $monitoring))
+      (dict "env" "LOGS" "block" (dig "logs" "otlp" (dict) $monitoring))
+      (dict "env" "TRACES" "block" (dig "traces" "otlp" (dict) $monitoring)) -}}
+{{- range $signal := $signals }}
+{{- with (dig "headersSecret" "" $signal.block) }}
+- name: OTEL_EXPORTER_OTLP_{{ $signal.env }}_HEADERS
+  valueFrom:
+    secretKeyRef:
+      name: {{ . }}
+      key: {{ dig "headersKey" "OTEL_EXPORTER_OTLP_HEADERS" $signal.block }}
+{{- end }}
 {{- end }}
 {{- end }}
 
@@ -250,12 +293,34 @@ emuplane-gateway
 {{- $namespace -}}
 {{- end }}
 
+{{/* Effective per-workload debug/log stdout: a boolean workload value overrides global; null inherits. */}}
+{{- define "emuplane.workload.debug" -}}
+{{- $global := dig "debug" "enabled" false (.root.Values.global | default dict) -}}
+{{- $local := dig "debug" "enabled" nil (.workload | default dict) -}}
+{{- $enabled := ternary $local $global (kindIs "bool" $local) -}}
+{{- ternary "true" "false" $enabled -}}
+{{- end }}
+
+{{- define "emuplane.workload.logStdout" -}}
+{{- $global := dig "logs" "stdout" true (.root.Values.global | default dict) -}}
+{{- $local := dig "logs" "stdout" nil (.workload | default dict) -}}
+{{- $stdout := ternary $local $global (kindIs "bool" $local) -}}
+{{- ternary "true" "false" $stdout -}}
+{{- end }}
+
 {{/* The Job name carries a hash of what shapes it, so a new release creates a new Job. */}}
 {{- define "emuplane.bootstrap.jobName" -}}
 {{- $bootstrap := .Values.bootstrap | default dict -}}
 {{- $config := include (print $.Template.BasePath "/shared.yaml.tpl") . | sha256sum -}}
 {{- $seed := printf "%s|%s/%s@%s|%s|%s|%s|%s|%v|%v|%s|%s" .Release.Name (dig "image" "repository" "" $bootstrap) (dig "image" "tag" "" $bootstrap) (dig "image" "digest" "" $bootstrap) (include "emuplane.backendUrl" .) (include "emuplane.configMapName" .) (dig "serviceAccount" "name" "emuplane-bootstrap" $bootstrap) (dig "appArmorProfile" "" (.Values.global | default dict)) (dig "extraEnv" list $bootstrap) (dig "job" "backoffLimit" 0 $bootstrap) (toJson (dig "podSecurityContext" dict $bootstrap)) (toJson (dig "containerSecurityContext" dict $bootstrap)) -}}
 {{- printf "emuplane-bootstrap-%s" (sha256sum (printf "%s|%s" $seed $config) | trunc 10) -}}
+{{- end }}
+
+{{/* Effective autoscaling: `global.autoscaling` with the workload block's keys over it. */}}
+{{- define "emuplane.autoscaling" -}}
+{{- $global := dig "autoscaling" dict (.root.Values.global | default dict) | default dict -}}
+{{- $workload := dig "autoscaling" dict .workload | default dict -}}
+{{- toJson (mergeOverwrite (dict) (deepCopy $global) (deepCopy $workload)) -}}
 {{- end }}
 
 {{/* The container image reference: a digest pins it, the tag stays as a comment. */}}

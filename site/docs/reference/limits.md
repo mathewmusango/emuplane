@@ -624,7 +624,7 @@ console uses the same calls as a client.
   create route for an application or a deployment, and traffic hooks are not run.
 - **TLS verification to the emulator is off by default.** MiniStack's certificate is
   self-signed, so `EP_BACKEND_TLS_VERIFY` defaults to `off`; set it to `on` for a
-  trusted certificate (chart: `global.backend.ssl.verify`).
+  trusted certificate (chart: `global.backend.tls.insecure: false`).
 - **The store is the emulator's PVC and nothing else.** Accounts, tables, buckets and
   objects live under `/var/lib/ministack/state` and `/var/lib/ministack/s3`. An
   upgrade or restart saves and reloads them, but the PVC is namespace-scoped: moving

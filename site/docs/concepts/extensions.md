@@ -33,7 +33,7 @@ knows nothing about it, so the rule is Emuplane's to keep and to document.
 | **Default VPC internet route** | control | when an account is created, the default VPC's main route table gets the `0.0.0.0/0` internet gateway route AWS's default VPC has; the rest of the default VPC (CIDR, subnets, security group, network ACL, gateway) is the emulator's own |
 | **Console delete prechecks and form validation** | console | deleting a VPC or its resources reads the dependants first and names them in the refusal; one internet gateway per VPC is checked before attaching; CIDR and IP fields the emulator leaves unvalidated are checked in the form; the security group description is optional (the emulator defaults it to the group name) |
 | **Create VPC wizard** | console | *VPC only* and *VPC and more* (Availability Zones, public and private subnets, internet gateway, route tables, NAT gateways and the S3 gateway endpoint) run the emulator's own EC2 operations in order |
-| **Metrics** | control + gateway | process-local Prometheus text at `/metrics` on every image, optional OTLP/HTTP JSON push from the standard `OTEL_*` variables (chart `monitoring.otel`), opt-in Bearer/Basic auth (`EP_METRICS_TOKEN`, chart `monitoring.metrics`); for infra admins only, never exposed through the Gateway/Ingress; the `metrics` name is reserved |
+| **Metrics** | control + gateway | process-local Prometheus text at `/metrics` on every image, optional OTLP/HTTP JSON push from the standard `OTEL_*` variables (chart `monitoring.endpoint` and the signal blocks), opt-in Bearer/Basic auth (`EP_METRICS_TOKEN`, chart `monitoring.metrics.pull`); for infra admins only, never exposed through the Gateway/Ingress; the `metrics` name is reserved |
 
 ## MFA delete, worked through
 

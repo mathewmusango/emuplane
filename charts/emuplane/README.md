@@ -73,19 +73,22 @@ to `mode: auto` (the Job writes `<release>-api-token` / `<release>-control-token
 
 ### Metrics and OpenTelemetry
 
-Each `emuplane-web` and `emuplane-gateway` pod serves Prometheus text at `/metrics` only.
-Metrics belong to the cluster's infra admins and are never routed through the Gateway or
-Ingress; scrapers such as Alloy and Prometheus use the pod-local `/metrics`, and the chart
-ships no Collector or Operator. Set `monitoring.metrics.token` (creates
-`<release>-metrics-token`) or `monitoring.metrics.tokenSecret` (+ `tokenKey`, default
-`token`) to require a Bearer or Basic token; leave both empty for unauthenticated metrics.
-The optional OTLP/HTTP JSON push (to a separate Collector on port `4318`, not gRPC `4317`)
-is configured by `monitoring.otel`: `endpoint`, `metricsEndpoint`,
-`protocol`, `metricsProtocol`, `serviceName`, `metricsExporter`, `sdkDisabled`, `headers`,
-`resourceAttributes`, `exportIntervalMillis` and `timeoutMillis`. An empty endpoint starts no
-exporter (the `/metrics` endpoint stays available); `monitoring.otel.sdkDisabled=true` disables it
-explicitly. No collector is shipped — add its egress to the workload `networkPolicy` and keep
-collector credentials in `extraEnvFrom`.
+Monitoring is signal-oriented. **Metrics pull** (`monitoring.metrics.pull.method`:
+`annotations`, `podMonitor` or `serviceMonitor`) scrapes `/metrics` from web and gateway;
+metrics belong to the cluster's infra admins and are never routed through the Gateway or
+Ingress. Set `monitoring.metrics.pull.token` (creates `<release>-metrics-token`) or
+`tokenSecret` (+ `tokenKey`, default `token`) to require a Bearer or Basic token.
+
+**Push** sends OTLP/HTTP JSON (to a Collector on `4318`, not gRPC `4317`): set
+`monitoring.endpoint` (base URL; signals derive `/v1/<signal>`) or a signal's own endpoint,
+then `monitoring.metrics.push.enabled`, `monitoring.logs.otlp.enabled` and
+`monitoring.traces.otlp.enabled` (traces beta). Shared keys: `serviceName`, `protocol`,
+`headers` (or `headersSecret`/`headersKey` for a Secret), `resourceAttributes`, `timeoutMillis`,
+`sdkDisabled`; per-signal `intervalMillis`;
+traces also take `sampler`/`samplerArg`. Log stdout stays on `global.logs.stdout` (with
+per-workload overrides) and is not duplicated under `monitoring.logs`. No collector is
+shipped — add its egress to the workload `networkPolicy` and keep credentials in `extraEnvFrom`.
+Full setup: https://mathewmusango.github.io/emuplane/docs/main/deployment/kubernetes-monitoring/
 
 ## Uninstall
 

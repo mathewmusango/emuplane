@@ -91,6 +91,8 @@ jobs:
           # the published charts from this lock.
           helm dependency update charts/emuplane
           # The values bump changes both derived artifacts, and the page is frozen below.
+          # A new tag never inherits the previous release's pinned digests.
+          python3 scripts/release/chart_digests.py --clear
           python3 scripts/release/chart_schema.py --write
           python3 scripts/release/chart_docs.py --write
           # The Argo CD installs apply the tag they ship with.

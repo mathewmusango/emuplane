@@ -1,4 +1,5 @@
-# The emulator and its workload settings.
+# MiniStack chart values: https://mathewmusango.github.io/emuplane/docs/main/deployment/kubernetes-values/
+# Guide: https://mathewmusango.github.io/emuplane/docs/main/deployment/kubernetes/
 ministack:
   # The AppArmor profile every pod asks for; empty omits the field.
   appArmorProfile: ""
@@ -9,10 +10,8 @@ ministack:
 
   # Merged over the default pod context (`seccompProfile: RuntimeDefault`), an escape hatch.
   podSecurityContext: {}
-  # podSecurityContext:
-  #   runAsNonRoot: true
-  # Merged over `allowPrivilegeEscalation: false`; an upstream image that runs as root
-  # ignores `runAsNonRoot`, so the rootless override is opt-in.
+  # Merged over the chart defaults; e.g. runAsNonRoot or readOnlyRootFilesystem for rootless images.
+  # More: https://mathewmusango.github.io/emuplane/docs/main/deployment/kubernetes-hardening/
   containerSecurityContext: {}
   # containerSecurityContext:
   #   readOnlyRootFilesystem: true
@@ -36,6 +35,7 @@ ministack:
   timezone: UTC
 
   # Default-deny per workload; the default admits the control in this namespace.
+  # More: https://mathewmusango.github.io/emuplane/docs/main/deployment/kubernetes/#pod-to-pod-traffic
   networkPolicy:
     enabled: false
     # `default` renders networking.k8s.io/v1; `cilium` renders cilium.io/v2 from `cilium`.
@@ -67,11 +67,8 @@ ministack:
             port: 53
           - protocol: TCP
             port: 53
-      # With `dind.enabled`, add the registry on 443 to the world.
-      # - ports:
-      #     - protocol: TCP
-      #       port: 443
-    # Cilium's shape, with the same baseline.
+      # With dind, add registry egress on 443: [{protocol: TCP, port: 443}]
+      # Cilium shape; https://mathewmusango.github.io/emuplane/docs/main/deployment/cilium-production/
     cilium:
       policyType: CiliumNetworkPolicy
       # policyType: CiliumClusterwideNetworkPolicy
@@ -106,20 +103,19 @@ ministack:
                   - matchPattern: "*"
 
   extraEnv: []
-  # extraEnv:
-  #   - name: EXAMPLE_FLAG
-  #     value: "1"
+  # e.g. [{name: EXAMPLE_FLAG, value: "1"}]
   extraEnvFrom: []
-  # extraEnvFrom:
-  #   - configMapRef:
-  #       name: extra
+  # e.g. [{configMapRef: {name: extra}}]
 
   image:
     repository: docker.io/ministackorg/ministack
     tag: 1.6.1-full
-    # Pin an immutable digest; the tag stays beside it as a comment.
-    digest: ""
+    # Digest pins the reference; the tag stays as its rendered comment.
+    digest: sha256:3d355670333dadc00fc2611d6e2c8e41eff61bfcde8eae74784d4a6bdec9be3f
     pullPolicy: IfNotPresent
+
+  # MiniStack log level: DEBUG, INFO, WARNING or ERROR (upstream LOG_LEVEL).
+  logLevel: INFO
 
   # The emulator authenticates every request; on because Emuplane fronts it.
   auth:
@@ -132,15 +128,14 @@ ministack:
     # secretName: ministack-tls
 
   # The emulator's claim (PVC) and the disk behind it (PV); both defaults keep data.
+  # More: https://mathewmusango.github.io/emuplane/docs/main/deployment/kubernetes/#the-emulators-store
   persistence:
     # The PVC's storage request; size it for what the emulator will hold.
     size: 2Gi
     # Which class the claim uses: one named here, the chart-created one, or the cluster
     # default when both this and `createStorageClass` are empty.
     storageClass: ""
-    # storageClass: standard
-    # `Retain` keeps the PV, the disk, when its PVC is deleted; `Delete` wipes it.
-    # Applies to the chart-created class; an existing class keeps its own policy.
+    # `Retain` keeps the disk; `Delete` wipes it. Applies to the chart-created class.
     reclaimPolicy: Retain
     createStorageClass: false
     # Provisioner the created class uses; required when `createStorageClass` is true.
@@ -201,25 +196,12 @@ ministack:
   # Linux-only image; add a node label to pin further.
   nodeSelector:
     kubernetes.io/os: linux
-    # kubernetes.io/arch: amd64                    # k8s sets this: amd64 / arm64
-    # disk: ssd                                    # your own label (kubectl label node ...)
-    # topology.kubernetes.io/zone: eu-west-1a      # or a zone/role label
+    # e.g. disk: ssd, topology.kubernetes.io/zone: eu-west-1a
   tolerations: []
-  # tolerations:
-  #   - key: dedicated
-  #     operator: Equal
-  #     value: emulator
-  #     effect: NoSchedule
+  # e.g. [{key: dedicated, operator: Equal, value: emulator, effect: NoSchedule}]
   affinity: {}
-  # affinity:
-  #   podAntiAffinity:
-  #     preferredDuringSchedulingIgnoredDuringExecution:
-  #       - weight: 100
-  #         podAffinityTerm:
-  #           topologyKey: kubernetes.io/hostname
-  #           labelSelector:
-  #             matchLabels:
-  #               app.kubernetes.io/name: ministack
+  # e.g. podAntiAffinity across kubernetes.io/hostname; see the Kubernetes guide.
+  # https://mathewmusango.github.io/emuplane/docs/main/deployment/kubernetes/
   priorityClassName: ""
   # priorityClassName: high-priority
 
@@ -238,16 +220,16 @@ ministack:
     podSecurityEnforce: privileged
 
   # A privileged Docker daemon for the container-backed services; needs `privileged`.
+  # More: https://mathewmusango.github.io/emuplane/docs/main/deployment/kubernetes/#what-does-not-work
   dind:
     enabled: false
     image:
       repository: docker
       tag: 27-dind
-      # Pin an immutable digest; the tag stays beside it as a comment.
-      digest: ""
-    # Registries the nested daemon may pull from when Cilium enforces policy: the chart
-    # adds them as a `toFQDNs` rule on 443 beside the L7 DNS rule. Extend for ECR or a
-    # private registry.
+      # Digest pins the reference; the tag stays as its rendered comment.
+      digest: sha256:aa3df78ecf320f5fafdce71c659f1629e96e9de0968305fe1de670e0ca9176ce
+    # Registries the dind daemon may pull from under Cilium (toFQDNs on 443).
+    # Extend for ECR or a private registry; https://mathewmusango.github.io/emuplane/docs/main/deployment/cilium-production/
     registryFQDNs:
       - registry-1.docker.io
       - auth.docker.io
@@ -295,9 +277,7 @@ exposure:
     className: cilium
     annotations: {}
     addresses: []
-    # addresses:
-    #   - type: IPAddress
-    #     value: 10.10.0.220
+    # e.g. [{type: IPAddress, value: 10.10.0.220}]
     allowedRoutes: {}
     parentRefs: []
   ingress:

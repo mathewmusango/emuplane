@@ -1,4 +1,5 @@
 {{- $v := .Values.bootstrap }}
+{{- $tls := include "emuplane.backendTls" . | fromJson }}
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -86,7 +87,7 @@ spec:
               import ssl, sys, time, urllib.request
               url = "{{ include "emuplane.backendUrl" . }}/_ministack/health"
               ctx = None
-              if url.startswith("https") and not {{ ternary "True" "False" (dig "backend" "ssl" "verify" false (.Values.global | default dict)) }}:
+              if url.startswith("https") and not {{ ternary "True" "False" (not $tls.insecure) }}:
                   ctx = ssl.create_default_context()
                   ctx.check_hostname = False
                   ctx.verify_mode = ssl.CERT_NONE

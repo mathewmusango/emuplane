@@ -24,7 +24,7 @@ The emulator chart (`ministack`) renders a pod `seccompProfile: RuntimeDefault`,
 | `global.appArmorProfile` / `ministack.appArmorProfile` | `RuntimeDefault` / `""` | Omitted when empty; a node without AppArmor rejects `RuntimeDefault`. |
 | `global.hostUsers` | `false` | `hostUsers: false` on control pods; `ministack.hostUsers` is `true` (dind cannot run in a user namespace). |
 | `podDisruptionBudget.enabled` | `false` | PDB per workload (`minAvailable`/`maxUnavailable`). |
-| `autoscaling.enabled` | `false` | CPU-utilisation HPA for the `web` and `gateway` microservice workloads only; the monolith has no HPA. `web` sessions and pending sign-in steps are store-backed, so replicas share them. |
+| `global.autoscaling.enabled` / `global.autoscaling.provider` | `false` / `hpa` | HPA or KEDA ScaledObject for the `web` and `gateway` microservice workloads only; the monolith has no HPA. Per-workload overrides live under `web.autoscaling` / `gateway.autoscaling`. See [Autoscaling](kubernetes-autoscaling.md). |
 | `topologySpreadConstraints` | `[]` | Spread across zones or nodes. |
 | `nodeSelector`, `tolerations`, `affinity` | Linux node selector / empty | Placement escape hatches. |
 | `image.digest` | `""` | Pins `repository@sha256:...` and renders the tag as a trailing comment. A rebuilt tag does not roll the workload until the digest changes. |

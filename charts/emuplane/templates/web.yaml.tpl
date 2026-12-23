@@ -1,4 +1,5 @@
 {{- $v := .Values.web }}
+{{- $autoscaling := include "emuplane.autoscaling" (dict "root" . "workload" $v) | fromJson }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -11,8 +12,12 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "2"
 spec:
-{{- if not $v.autoscaling.enabled }}
+{{- if not $autoscaling.enabled }}
   replicas: {{ $v.replicaCount }}
+{{- end }}
+{{- with $v.strategy }}
+  strategy:
+{{ toYaml . | indent 4 }}
 {{- end }}
   selector:
     matchLabels:
@@ -28,11 +33,15 @@ spec:
         {{ toYaml . | nindent 8 }}
         {{- end }}
         {{- include "emuplane.commonLabels" $ | nindent 8 }}
-      annotations:
-        checksum/config: {{ include (print $.Template.BasePath "/shared.yaml.tpl") . | sha256sum }}
-{{- with $v.podAnnotations }}
-{{ toYaml . | indent 8 }}
+{{- $annotations := dict }}
+{{- $monitoring := include "emuplane.monitoring" $ | fromJson }}
+{{- if eq (dig "metrics" "pull" "method" "" $monitoring) "annotations" }}
+{{- $annotations = mergeOverwrite $annotations (dict "prometheus.io/scrape" "true" "prometheus.io/path" "/metrics" "prometheus.io/port" "4570") }}
 {{- end }}
+{{- $annotations = mergeOverwrite $annotations (deepCopy (default dict $v.podAnnotations)) }}
+{{- $_ := set $annotations "checksum/config" (include (print $.Template.BasePath "/shared.yaml.tpl") . | sha256sum) }}
+      annotations:
+{{ toYaml $annotations | indent 8 }}
     spec:
       automountServiceAccountToken: {{ $v.automountServiceAccountToken }}
       serviceAccountName: {{ default "emuplane-web" $v.serviceAccount.name }}
@@ -121,6 +130,19 @@ spec:
 {{- end }}
 {{- with include "emuplane.metricsFileEnv" . }}
 {{ . | nindent 12 }}
+{{- end }}
+{{- with include "emuplane.monitoringHeadersEnv" . }}
+{{ . | nindent 12 }}
+{{- end }}
+{{- if eq (include "emuplane.workload.debug" (dict "root" $ "workload" $v)) "true" }}
+            - name: EP_DEBUG
+              value: "true"
+            - name: EP_LOG_LEVEL
+              value: "debug"
+{{- end }}
+{{- if ne (include "emuplane.workload.logStdout" (dict "root" $ "workload" $v)) "true" }}
+            - name: EP_LOG_STDOUT
+              value: "off"
 {{- end }}
 {{- with $v.extraEnv }}
 {{ toYaml . | indent 12 }}
