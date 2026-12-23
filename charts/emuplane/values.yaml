@@ -1,13 +1,9 @@
-# One file for every install value. The control and emulator charts meet at
-# `global.backend.host`; this chart renders the three control workloads.
+# Emuplane chart values: https://mathewmusango.github.io/emuplane/docs/main/deployment/kubernetes-values/
+# Guide: https://mathewmusango.github.io/emuplane/docs/main/deployment/kubernetes/
 
 global:
-  # At the top: the knobs that shape every workload in the release.
-  # Two independent tokens, each in its own Secret:
-  #   api      the control API's bearer token, hashed into the store on boot.
-  #   control  the secret the per-account gateway keys are derived from (console signs, gateway verifies).
-  # `mode: auto` has the tokens Job create `<release>-<name>-token` once (key `token`);
-  # `secretName`/`secretKey` mount a Secret you manage instead.
+  # `api` (API bearer) and `control` (gateway key derivation); `mode: auto` creates them.
+  # More: https://mathewmusango.github.io/emuplane/docs/main/deployment/kubernetes/#keep-the-two-tokens
   tokens:
     api:
       mode: auto
@@ -25,6 +21,14 @@ global:
       # secretName: emuplane-control-token
       secretKey: token
 
+  # Verbose control logs: renders EP_DEBUG=true and EP_LOG_LEVEL=debug.
+  debug:
+    enabled: false
+  # Server stdout logs; false renders EP_LOG_STDOUT=off while OTLP export runs.
+  # More: https://mathewmusango.github.io/emuplane/docs/main/deployment/kubernetes-monitoring/
+  logs:
+    stdout: true
+
   # The AppArmor profile every pod asks for; empty omits the field.
   appArmorProfile: RuntimeDefault
   # appArmorProfile: ""
@@ -32,8 +36,8 @@ global:
   # Pods run in their own user namespace; set true on a cluster that does not support them.
   hostUsers: false
 
-  # The ConfigMap every workload reads; an empty name is <release>-config.
-  # Set `create: false` to mount a ConfigMap you already created.
+  # The ConfigMap every workload reads (empty name: <release>-config); create: false mounts yours.
+  # More: https://mathewmusango.github.io/emuplane/docs/main/deployment/kubernetes/#use-a-configmap-you-already-created
   configMap:
     name: ""
     # name: emuplane-config
@@ -43,11 +47,11 @@ global:
   backend:
     host: ""
     # host: ministack.ministack.svc.cluster.local:4566
-    # The emulator serves HTTPS; verification stays off for MiniStack's self-signed cert.
-    ssl:
+    # HTTPS to the emulator; `insecure` skips verification for MiniStack's self-signed cert.
+    tls:
       enabled: false
-      verify: false
-      # verify: true
+      insecure: true
+      # insecure: false
 
   # Labels every resource carries, in addition to its own.
   commonLabels: {}
@@ -64,6 +68,23 @@ global:
   # imagePullSecrets:
   #   - name: regcred
 
+  # Autoscaling defaults for `web` and `gateway`; workload blocks override any key.
+  # More: https://mathewmusango.github.io/emuplane/docs/main/deployment/kubernetes-autoscaling/
+  autoscaling:
+    enabled: false
+    provider: hpa
+    minReplicas: 1
+    maxReplicas: 3
+    targetCPUUtilizationPercentage: 80
+    metrics: []
+    behavior: {}
+    keda:
+      pollingInterval: 30
+      cooldownPeriod: 300
+      triggers: []
+      # e.g. {type: prometheus, metadata: {serverAddress, query, threshold}}
+      advanced: {}
+
   store:
     account: "111111111111"
     region: us-east-1
@@ -76,6 +97,7 @@ global:
   timezone: UTC
 
   # The SMTP relay; pass the password at install time, never in a committed file.
+  # More: https://mathewmusango.github.io/emuplane/docs/main/deployment/kubernetes/#mail-credentials-and-their-secrets
   mail:
     host: ""
     # host: smtp.example.com
@@ -96,6 +118,7 @@ global:
     # existingSecret: <release>-smtp
 
   # Default-deny per workload: a direction with no rules denies it, then these apply.
+  # More: https://mathewmusango.github.io/emuplane/docs/main/deployment/kubernetes/#pod-to-pod-traffic
   networkPolicy:
     enabled: false
     # `default` renders networking.k8s.io/v1; `cilium` renders cilium.io/v2 from `cilium`.
@@ -113,10 +136,8 @@ global:
             port: 53
           - protocol: TCP
             port: 53
-    # Cilium's shape, with the same baseline; per-workload rules live on each workload.
-    # The DNS rule is an L7 rule so Cilium's proxy sees the query: a `toFQDNs`
-    # egress (an SMTP relay, for one) only matches once the proxy fills the FQDN
-    # cache. A bare port-53 rule lets the query through and still drops the peer.
+    # Cilium shape; the L7 DNS rule fills the FQDN cache for `toFQDNs`.
+    # More: https://mathewmusango.github.io/emuplane/docs/main/deployment/cilium-production/
     cilium:
       policyType: CiliumNetworkPolicy
       # policyType: CiliumClusterwideNetworkPolicy
@@ -133,6 +154,7 @@ global:
                   - matchPattern: "*"
 
 # The console; one of the three workloads this chart always renders.
+# More: https://mathewmusango.github.io/emuplane/docs/main/deployment/kubernetes/#workload-values
 web:
   # Per-workload pod labels merge over `global.podLabels`.
   podLabels: {}
@@ -142,17 +164,16 @@ web:
   # podAnnotations:
   #   reloader.stakater.com/auto: "true"
   extraEnv: []
-  # extraEnv:
-  #   - name: EXAMPLE_FLAG
-  #     value: "1"
+  # e.g. - {name: EXAMPLE_FLAG, value: "1"}
   extraEnvFrom: []
-  # extraEnvFrom:
-  #   - configMapRef:
-  #       name: extra
+  # e.g. - {configMapRef: {name: extra}}
+  # Per-workload overrides; null inherits global.debug / global.logs.
+  debug:
+    enabled: null
+  logs:
+    stdout: null
   networkPolicy:
-    # The console is reached on 4570 and calls the gateway on 4571. When
-    # `global.mail.host` is set, its policy also opens that relay: a toFQDNs rule
-    # under Cilium, a port rule under the default provider.
+    # Console 4570, gateway 4571; a configured mail host adds its egress rule.
     ingress:
       - ports:
           - protocol: TCP
@@ -185,9 +206,8 @@ web:
   image:
     repository: ghcr.io/mathewmusango/emuplane/web
     tag: 0.17.0
-    # An immutable digest; when set the reference is `repository@digest` and the
-    # tag stays beside it as a comment, like a pinned workflow action.
-    digest: ""
+    # Digest pins the reference; the tag stays as its rendered comment.
+    digest: "sha256:a4f9dd059b83a40f4e5b6ec03bed0aa4c353b4e4ae003557c68e655d71ab739f"
   resources:
     requests:
       cpu: 100m
@@ -204,12 +224,15 @@ web:
     enabled: false
     minAvailable: 1
     maxUnavailable: ""
-  autoscaling:
-    enabled: false
-    minReplicas: 1
-    maxReplicas: 3
-    targetCPUUtilizationPercentage: 80
+  # Overrides `global.autoscaling` per key, e.g. enabled: true, minReplicas: 2.
+  autoscaling: {}
   replicaCount: 1
+  # Rolling update: a new pod starts before the old one is removed.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
   terminationGracePeriodSeconds: 30
   preStopSleepSeconds: 0
   automountServiceAccountToken: false
@@ -218,33 +241,14 @@ web:
   # Linux-only images; add `kubernetes.io/arch` or a node label to pin further.
   nodeSelector:
     kubernetes.io/os: linux
-    # kubernetes.io/arch: amd64                    # k8s sets this: amd64 / arm64
-    # disk: ssd                                    # your own label (kubectl label node ...)
-    # topology.kubernetes.io/zone: eu-west-1a      # or a zone/role label
+    # e.g. disk: ssd, topology.kubernetes.io/zone: eu-west-1a
   tolerations: []
-  # tolerations:
-  #   - key: dedicated
-  #     operator: Equal
-  #     value: control
-  #     effect: NoSchedule
+  # e.g. [{key: dedicated, operator: Equal, value: control, effect: NoSchedule}]
   affinity: {}
-  # affinity:
-  #   podAntiAffinity:
-  #     preferredDuringSchedulingIgnoredDuringExecution:
-  #       - weight: 100
-  #         podAffinityTerm:
-  #           topologyKey: kubernetes.io/hostname
-  #           labelSelector:
-  #             matchLabels:
-  #               app.kubernetes.io/name: web
+  # e.g. podAntiAffinity across kubernetes.io/hostname; see the Kubernetes guide.
+  # https://mathewmusango.github.io/emuplane/docs/main/deployment/kubernetes/
   topologySpreadConstraints: []
-  # topologySpreadConstraints:
-  #   - maxSkew: 1
-  #     topologyKey: kubernetes.io/hostname
-  #     whenUnsatisfiable: ScheduleAnyway
-  #     labelSelector:
-  #       matchLabels:
-  #         app.kubernetes.io/name: web
+  # e.g. maxSkew 1, topologyKey kubernetes.io/hostname, labelSelector app.kubernetes.io/name=web
   priorityClassName: ""
   # priorityClassName: high-priority
   service:
@@ -256,6 +260,7 @@ web:
     loadBalancerSourceRanges: []
 
 # The SigV4 gateway in front of the emulator; always rendered.
+# More: https://mathewmusango.github.io/emuplane/docs/main/deployment/kubernetes/#workload-values
 gateway:
   # Per-workload pod labels merge over `global.podLabels`.
   podLabels: {}
@@ -265,13 +270,14 @@ gateway:
   # podAnnotations:
   #   reloader.stakater.com/auto: "true"
   extraEnv: []
-  # extraEnv:
-  #   - name: EXAMPLE_FLAG
-  #     value: "1"
+  # e.g. [{name: EXAMPLE_FLAG, value: "1"}]
   extraEnvFrom: []
-  # extraEnvFrom:
-  #   - configMapRef:
-  #       name: extra
+  # e.g. [{configMapRef: {name: extra}}]
+  # Per-workload overrides; null inherits global.debug / global.logs.
+  debug:
+    enabled: null
+  logs:
+    stdout: null
   networkPolicy:
     # The gateway is reached on 4571 and calls the emulator on 4566. The split
     # installs override the peer with the emulator's namespaceSelector.
@@ -308,8 +314,8 @@ gateway:
   image:
     repository: ghcr.io/mathewmusango/emuplane/gateway
     tag: 0.17.0
-    # Pin a digest when the registry tag can move; the tag stays as the comment.
-    digest: ""
+    # Digest pins the reference; the tag stays as its rendered comment.
+    digest: "sha256:dfd3450dd66f4ba51144ff879eb8d5af568d2ae11f88d98b07af0e08b7818921"
   resources:
     requests:
       cpu: 50m
@@ -326,12 +332,15 @@ gateway:
     enabled: false
     minAvailable: 1
     maxUnavailable: ""
-  autoscaling:
-    enabled: false
-    minReplicas: 1
-    maxReplicas: 3
-    targetCPUUtilizationPercentage: 80
+  # Overrides `global.autoscaling` per key, e.g. enabled: true, minReplicas: 2.
+  autoscaling: {}
   replicaCount: 1
+  # Rolling update: a new pod starts before the old one is removed.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
   terminationGracePeriodSeconds: 30
   preStopSleepSeconds: 0
   automountServiceAccountToken: false
@@ -364,17 +373,13 @@ bootstrap:
   image:
     repository: ghcr.io/mathewmusango/emuplane/bootstrap
     tag: 0.17.0
-    # Pin a digest when the registry tag can move; the tag stays as the comment.
-    digest: ""
+    # Digest pins the reference; the tag stays as its rendered comment.
+    digest: "sha256:7a1d0b103cb472e243a8c69f494717dab038667f0c6eb64df3c3b1e5e733fe31"
     pullPolicy: IfNotPresent
   extraEnv: []
-  # extraEnv:
-  #   - name: USE_SSL
-  #     value: "1"
+  # e.g. [{name: EXAMPLE_FLAG, value: "1"}]
   extraEnvFrom: []
-  # extraEnvFrom:
-  #   - configMapRef:
-  #       name: extra
+  # e.g. [{configMapRef: {name: extra}}]
   networkPolicy:
     # The Job opens no inbound port and only calls the emulator on 4566. The split
     # installs override the peer with the emulator's namespaceSelector.
@@ -428,35 +433,76 @@ bootstrap:
     # name: emuplane-bootstrap
     annotations: {}
 
-# Monitoring belongs to the cluster's infra admins, not system users: pods serve `/metrics`
-# only on their own port and nothing here is routed through the Gateway or Ingress. Add new
-# signals (traces, logs, profiles) under this block as they arrive.
+# Monitoring for infra admins: scrape `/metrics` (pull) or push OTLP/HTTP JSON.
+# Stdout logging lives under `global.logs.stdout` (per-workload overrides), not here.
+# More: https://mathewmusango.github.io/emuplane/docs/main/deployment/kubernetes-monitoring/
 monitoring:
+  # Shared OTLP/HTTP base URL (`OTEL_EXPORTER_OTLP_ENDPOINT`); each push derives /v1/<signal>.
+  # A signal's own endpoint overrides it; metrics pull ignores it (push stays off).
+  endpoint: ""
+  # endpoint: http://otel-collector.observability.svc.cluster.local:4318
   metrics:
-    # Opt-in authentication for `/metrics`; leave both empty for an unauthenticated endpoint.
-    # `token` creates `<release>-metrics-token`, or `tokenSecret` names a Secret you manage.
-    # Clients send `Authorization: Bearer <token>` or HTTP Basic with the token as the password.
-    token: ""
-    tokenSecret: ""
-    # tokenSecret: emuplane-metrics-token
-    tokenKey: token
-  # OpenTelemetry metrics push over OTLP/HTTP JSON (`/metrics` stays served on the pods).
-  # The endpoint is the OTLP/HTTP base URL (port 4318, not the gRPC port 4317); the exporter
-  # posts to `<endpoint>/v1/metrics`. No collector is shipped.
-  otel:
-    endpoint: ""
-    # endpoint: http://otel-collector.observability.svc.cluster.local:4318
-    metricsEndpoint: ""
-    protocol: http/json
-    metricsProtocol: ""
-    serviceName: emuplane
-    metricsExporter: otlp
-    sdkDisabled: false
-    resourceAttributes: ""
-    # Put collector credentials in extraEnvFrom/extraEnv, not in a committed values file.
-    headers: ""
-    exportIntervalMillis: 60000
-    timeoutMillis: 10000
+    # Pull: Prometheus scrapes `/metrics` on the pod port.
+    pull:
+      # Scrape method: annotations | podMonitor | serviceMonitor; empty disables pull.
+      method: ""
+      # Opt-in auth: empty is open; `token` creates the Secret, `tokenSecret` names one.
+      token: ""
+      tokenSecret: ""
+      # tokenSecret: emuplane-metrics-token
+      tokenKey: token
+      # Prometheus Operator scrape settings (podMonitor | serviceMonitor).
+      interval: 30s
+      scrapeTimeout: 10s
+      labels: {}
+    # Push: OTLP/HTTP JSON metrics to the base or this full URL.
+    push:
+      enabled: false
+      endpoint: ""
+      # endpoint: http://prometheus:9090/api/v1/otlp/v1/metrics
+      # (a shared base is the collector; signal URLs point at one backend)
+      intervalMillis: 60000
+      # Per-signal credentials; empty inherits the shared monitoring.headers* below.
+      headers: ""
+      headersSecret: ""
+      headersKey: ""
+  logs:
+    # OTLP/HTTP JSON log records; stdout stays on `global.logs.stdout`.
+    otlp:
+      enabled: false
+      endpoint: ""
+      # endpoint: http://loki:3100/otlp/v1/logs
+      intervalMillis: 5000
+      # Per-signal credentials; empty inherits monitoring.headers*.
+      headers: ""
+      headersSecret: ""
+      headersKey: ""
+  traces:
+    # Traces (beta: server spans only) over OTLP/HTTP JSON.
+    otlp:
+      enabled: false
+      endpoint: ""
+      # endpoint: http://tempo:4318/v1/traces
+      # (Tempo accepts traces only, so keep the shared base on the collector)
+      intervalMillis: 5000
+      # Per-signal credentials; empty inherits monitoring.headers*.
+      headers: ""
+      headersSecret: ""
+      headersKey: ""
+      sampler: parentbased_always_on
+      samplerArg: ""
+  # Shared OTLP settings for every pushed signal.
+  protocol: http/json
+  serviceName: emuplane
+  # Collector credentials: inline `headers` (`k=v,k2=v2`) or a Secret name + key.
+  headers: ""
+  # headers: "Authorization=Bearer <token>"
+  headersSecret: ""
+  # headersSecret: otel-headers
+  headersKey: OTEL_EXPORTER_OTLP_HEADERS
+  resourceAttributes: ""
+  timeoutMillis: 10000
+  sdkDisabled: false
 
 # How clients reach the console (:4570) and gateway (:4571): none, loadBalancer, gateway, or ingress.
 # Service annotations and the LoadBalancer policy live under `web.service` / `gateway.service`.
@@ -479,26 +525,11 @@ exposure:
     # Any installed GatewayClass: cilium, nginx, traefik, istio, envoy-gateway.
     annotations: {}
     addresses: []
-    # addresses:
-    #   - type: IPAddress
-    #     value: 10.10.0.230
+    # e.g. [{type: IPAddress, value: 10.10.0.230}]
     allowedRoutes: {}
-    # The control's namespace and the emulator's; `from: All` is looser.
-    # allowedRoutes:
-    #   namespaces:
-    #     from: Selector
-    #     selector:
-    #       matchExpressions:
-    #         - key: kubernetes.io/metadata.name
-    #           operator: In
-    #           values: [emuplane, ministack]
-    # Routes are served on `host`; the emulator answers `/` and the console its prefix.
+    # allowedRoutes e.g. namespaces.from: Selector on kubernetes.io/metadata.name [emuplane, ministack].
     parentRefs: []
-    # The parent Gateway may live in another namespace; its allowedRoutes must permit this one.
-    # parentRefs:
-    #   - name: shared-gateway
-    #     namespace: cilium-gateways
-    #     sectionName: https
+    # e.g. [{name: shared-gateway, namespace: cilium-gateways, sectionName: https}]
   ingress:
     # The IngressClass; empty takes the cluster default. Works with any controller.
     className: ""

@@ -12,8 +12,8 @@ Defaults for every published chart. Override with `-f values.yaml` or `--set`; t
 authoritative list is `helm show values <chart>`. In the umbrella, `global` sets a default
 for every component and a component key wins when set. `""` is omitted or derived.
 
-`global.backend.host` is the emulator's Service; `global.backend.ssl.enabled` makes the URL `https`
-and `global.backend.ssl.verify` verifies its certificate. `exposure.host` is the one public host:
+`global.backend.host` is the emulator's Service; `global.backend.tls.enabled` makes the URL `https`
+and `global.backend.tls.insecure` skips certificate verification. `exposure.host` is the one public host:
 the emulator owns `/` and `exposure.console.pathPrefix` mounts the console and the control API
 beneath it. A full URL in a host value is used as-is.
 
@@ -34,16 +34,29 @@ cluster or a node without AppArmor. `global.hostUsers` defaults to `false`; set 
 | `global.tokens.control.keySize` | `32` |
 | `global.tokens.control.secretName` | `""` |
 | `global.tokens.control.secretKey` | `"token"` |
+| `global.debug.enabled` | `false` |
+| `global.logs.stdout` | `true` |
 | `global.appArmorProfile` | `"RuntimeDefault"` |
 | `global.hostUsers` | `false` |
 | `global.configMap.name` | `""` |
 | `global.configMap.create` | `true` |
 | `global.backend.host` | `""` |
-| `global.backend.ssl.enabled` | `false` |
-| `global.backend.ssl.verify` | `false` |
+| `global.backend.tls.enabled` | `false` |
+| `global.backend.tls.insecure` | `true` |
 | `global.commonLabels` | `{}` |
 | `global.podLabels` | `{}` |
 | `global.imagePullSecrets` | `[]` |
+| `global.autoscaling.enabled` | `false` |
+| `global.autoscaling.provider` | `"hpa"` |
+| `global.autoscaling.minReplicas` | `1` |
+| `global.autoscaling.maxReplicas` | `3` |
+| `global.autoscaling.targetCPUUtilizationPercentage` | `80` |
+| `global.autoscaling.metrics` | `[]` |
+| `global.autoscaling.behavior` | `{}` |
+| `global.autoscaling.keda.pollingInterval` | `30` |
+| `global.autoscaling.keda.cooldownPeriod` | `300` |
+| `global.autoscaling.keda.triggers` | `[]` |
+| `global.autoscaling.keda.advanced` | `{}` |
 | `global.store.account` | `"111111111111"` |
 | `global.store.region` | `"us-east-1"` |
 | `global.account.closeDays` | `60` |
@@ -71,13 +84,15 @@ cluster or a node without AppArmor. `global.hostUsers` defaults to `false`; set 
 | `web.podAnnotations` | `{}` |
 | `web.extraEnv` | `[]` |
 | `web.extraEnvFrom` | `[]` |
+| `web.debug.enabled` | `null` |
+| `web.logs.stdout` | `null` |
 | `web.networkPolicy.ingress` | `[{"ports":[{"protocol":"TCP","port":4570}]}]` |
 | `web.networkPolicy.egress` | `[{"to":[{"podSelector":{"matchLabels":{"emuplane.io/role-gateway":"true","app.kubernetes.io/part-of":"emuplane"}}}],"ports":[{"protocol":"TCP","port":4571}]}]` |
 | `web.networkPolicy.cilium.ingress` | `[{"toPorts":[{"ports":[{"port":"4570","protocol":"TCP"}]}]}]` |
 | `web.networkPolicy.cilium.egress` | `[{"toEndpoints":[{"matchLabels":{"k8s:app.kubernetes.io/part-of":"emuplane","k8s:emuplane.io/role-gateway":"true"}}],"toPorts":[{"ports":[{"port":"4571","protocol":"TCP"}]}]}]` |
 | `web.image.repository` | `"ghcr.io/mathewmusango/emuplane/web"` |
 | `web.image.tag` | `"0.17.0"` |
-| `web.image.digest` | `""` |
+| `web.image.digest` | `"sha256:a4f9dd059b83a40f4e5b6ec03bed0aa4c353b4e4ae003557c68e655d71ab739f"` |
 | `web.resources.requests.cpu` | `"100m"` |
 | `web.resources.requests.memory` | `"128Mi"` |
 | `web.resources.limits.cpu` | `"500m"` |
@@ -88,11 +103,11 @@ cluster or a node without AppArmor. `global.hostUsers` defaults to `false`; set 
 | `web.podDisruptionBudget.enabled` | `false` |
 | `web.podDisruptionBudget.minAvailable` | `1` |
 | `web.podDisruptionBudget.maxUnavailable` | `""` |
-| `web.autoscaling.enabled` | `false` |
-| `web.autoscaling.minReplicas` | `1` |
-| `web.autoscaling.maxReplicas` | `3` |
-| `web.autoscaling.targetCPUUtilizationPercentage` | `80` |
+| `web.autoscaling` | `{}` |
 | `web.replicaCount` | `1` |
+| `web.strategy.type` | `"RollingUpdate"` |
+| `web.strategy.rollingUpdate.maxUnavailable` | `0` |
+| `web.strategy.rollingUpdate.maxSurge` | `1` |
 | `web.terminationGracePeriodSeconds` | `30` |
 | `web.preStopSleepSeconds` | `0` |
 | `web.automountServiceAccountToken` | `false` |
@@ -112,13 +127,15 @@ cluster or a node without AppArmor. `global.hostUsers` defaults to `false`; set 
 | `gateway.podAnnotations` | `{}` |
 | `gateway.extraEnv` | `[]` |
 | `gateway.extraEnvFrom` | `[]` |
+| `gateway.debug.enabled` | `null` |
+| `gateway.logs.stdout` | `null` |
 | `gateway.networkPolicy.ingress` | `[{"ports":[{"protocol":"TCP","port":4571}]}]` |
 | `gateway.networkPolicy.egress` | `[{"to":[{"podSelector":{"matchLabels":{"emuplane.io/role-emulator":"true","app.kubernetes.io/part-of":"ministack"}}}],"ports":[{"protocol":"TCP","port":4566}]}]` |
 | `gateway.networkPolicy.cilium.ingress` | `[{"toPorts":[{"ports":[{"port":"4571","protocol":"TCP"}]}]}]` |
 | `gateway.networkPolicy.cilium.egress` | `[{"toEndpoints":[{"matchLabels":{"k8s:app.kubernetes.io/part-of":"ministack","k8s:emuplane.io/role-emulator":"true"}}],"toPorts":[{"ports":[{"port":"4566","protocol":"TCP"}]}]}]` |
 | `gateway.image.repository` | `"ghcr.io/mathewmusango/emuplane/gateway"` |
 | `gateway.image.tag` | `"0.17.0"` |
-| `gateway.image.digest` | `""` |
+| `gateway.image.digest` | `"sha256:dfd3450dd66f4ba51144ff879eb8d5af568d2ae11f88d98b07af0e08b7818921"` |
 | `gateway.resources.requests.cpu` | `"50m"` |
 | `gateway.resources.requests.memory` | `"64Mi"` |
 | `gateway.resources.limits.cpu` | `"500m"` |
@@ -129,11 +146,11 @@ cluster or a node without AppArmor. `global.hostUsers` defaults to `false`; set 
 | `gateway.podDisruptionBudget.enabled` | `false` |
 | `gateway.podDisruptionBudget.minAvailable` | `1` |
 | `gateway.podDisruptionBudget.maxUnavailable` | `""` |
-| `gateway.autoscaling.enabled` | `false` |
-| `gateway.autoscaling.minReplicas` | `1` |
-| `gateway.autoscaling.maxReplicas` | `3` |
-| `gateway.autoscaling.targetCPUUtilizationPercentage` | `80` |
+| `gateway.autoscaling` | `{}` |
 | `gateway.replicaCount` | `1` |
+| `gateway.strategy.type` | `"RollingUpdate"` |
+| `gateway.strategy.rollingUpdate.maxUnavailable` | `0` |
+| `gateway.strategy.rollingUpdate.maxSurge` | `1` |
 | `gateway.terminationGracePeriodSeconds` | `30` |
 | `gateway.preStopSleepSeconds` | `0` |
 | `gateway.automountServiceAccountToken` | `false` |
@@ -153,7 +170,7 @@ cluster or a node without AppArmor. `global.hostUsers` defaults to `false`; set 
 | `bootstrap.podAnnotations` | `{}` |
 | `bootstrap.image.repository` | `"ghcr.io/mathewmusango/emuplane/bootstrap"` |
 | `bootstrap.image.tag` | `"0.17.0"` |
-| `bootstrap.image.digest` | `""` |
+| `bootstrap.image.digest` | `"sha256:7a1d0b103cb472e243a8c69f494717dab038667f0c6eb64df3c3b1e5e733fe31"` |
 | `bootstrap.image.pullPolicy` | `"IfNotPresent"` |
 | `bootstrap.extraEnv` | `[]` |
 | `bootstrap.extraEnvFrom` | `[]` |
@@ -179,20 +196,42 @@ cluster or a node without AppArmor. `global.hostUsers` defaults to `false`; set 
 | `bootstrap.serviceAccount.create` | `true` |
 | `bootstrap.serviceAccount.name` | `""` |
 | `bootstrap.serviceAccount.annotations` | `{}` |
-| `monitoring.metrics.token` | `""` |
-| `monitoring.metrics.tokenSecret` | `""` |
-| `monitoring.metrics.tokenKey` | `"token"` |
-| `monitoring.otel.endpoint` | `""` |
-| `monitoring.otel.metricsEndpoint` | `""` |
-| `monitoring.otel.protocol` | `"http/json"` |
-| `monitoring.otel.metricsProtocol` | `""` |
-| `monitoring.otel.serviceName` | `"emuplane"` |
-| `monitoring.otel.metricsExporter` | `"otlp"` |
-| `monitoring.otel.sdkDisabled` | `false` |
-| `monitoring.otel.resourceAttributes` | `""` |
-| `monitoring.otel.headers` | `""` |
-| `monitoring.otel.exportIntervalMillis` | `60000` |
-| `monitoring.otel.timeoutMillis` | `10000` |
+| `monitoring.endpoint` | `""` |
+| `monitoring.metrics.pull.method` | `""` |
+| `monitoring.metrics.pull.token` | `""` |
+| `monitoring.metrics.pull.tokenSecret` | `""` |
+| `monitoring.metrics.pull.tokenKey` | `"token"` |
+| `monitoring.metrics.pull.interval` | `"30s"` |
+| `monitoring.metrics.pull.scrapeTimeout` | `"10s"` |
+| `monitoring.metrics.pull.labels` | `{}` |
+| `monitoring.metrics.push.enabled` | `false` |
+| `monitoring.metrics.push.endpoint` | `""` |
+| `monitoring.metrics.push.intervalMillis` | `60000` |
+| `monitoring.metrics.push.headers` | `""` |
+| `monitoring.metrics.push.headersSecret` | `""` |
+| `monitoring.metrics.push.headersKey` | `""` |
+| `monitoring.logs.otlp.enabled` | `false` |
+| `monitoring.logs.otlp.endpoint` | `""` |
+| `monitoring.logs.otlp.intervalMillis` | `5000` |
+| `monitoring.logs.otlp.headers` | `""` |
+| `monitoring.logs.otlp.headersSecret` | `""` |
+| `monitoring.logs.otlp.headersKey` | `""` |
+| `monitoring.traces.otlp.enabled` | `false` |
+| `monitoring.traces.otlp.endpoint` | `""` |
+| `monitoring.traces.otlp.intervalMillis` | `5000` |
+| `monitoring.traces.otlp.headers` | `""` |
+| `monitoring.traces.otlp.headersSecret` | `""` |
+| `monitoring.traces.otlp.headersKey` | `""` |
+| `monitoring.traces.otlp.sampler` | `"parentbased_always_on"` |
+| `monitoring.traces.otlp.samplerArg` | `""` |
+| `monitoring.protocol` | `"http/json"` |
+| `monitoring.serviceName` | `"emuplane"` |
+| `monitoring.headers` | `""` |
+| `monitoring.headersSecret` | `""` |
+| `monitoring.headersKey` | `"OTEL_EXPORTER_OTLP_HEADERS"` |
+| `monitoring.resourceAttributes` | `""` |
+| `monitoring.timeoutMillis` | `10000` |
+| `monitoring.sdkDisabled` | `false` |
 | `exposure.type` | `"none"` |
 | `exposure.host` | `""` |
 | `exposure.wildcard` | `true` |
@@ -235,8 +274,9 @@ cluster or a node without AppArmor. `global.hostUsers` defaults to `false`; set 
 | `ministack.extraEnvFrom` | `[]` |
 | `ministack.image.repository` | `"docker.io/ministackorg/ministack"` |
 | `ministack.image.tag` | `"1.6.1-full"` |
-| `ministack.image.digest` | `""` |
+| `ministack.image.digest` | `"sha256:3d355670333dadc00fc2611d6e2c8e41eff61bfcde8eae74784d4a6bdec9be3f"` |
 | `ministack.image.pullPolicy` | `"IfNotPresent"` |
+| `ministack.logLevel` | `"INFO"` |
 | `ministack.auth.enabled` | `true` |
 | `ministack.ssl.enabled` | `false` |
 | `ministack.ssl.secretName` | `""` |
@@ -278,7 +318,7 @@ cluster or a node without AppArmor. `global.hostUsers` defaults to `false`; set 
 | `ministack.dind.enabled` | `false` |
 | `ministack.dind.image.repository` | `"docker"` |
 | `ministack.dind.image.tag` | `"27-dind"` |
-| `ministack.dind.image.digest` | `""` |
+| `ministack.dind.image.digest` | `"sha256:aa3df78ecf320f5fafdce71c659f1629e96e9de0968305fe1de670e0ca9176ce"` |
 | `ministack.dind.registryFQDNs` | `["registry-1.docker.io","auth.docker.io","production.cloudflare.docker.com","public.ecr.aws","ghcr.io","pkg-containers.githubusercontent.com","quay.io","registry.k8s.io"]` |
 | `ministack.dind.storageDriver` | `""` |
 | `ministack.dind.persistence.enabled` | `true` |

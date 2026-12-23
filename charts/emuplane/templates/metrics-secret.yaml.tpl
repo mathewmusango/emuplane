@@ -1,6 +1,7 @@
-{{- $metrics := dig "metrics" (dict) (.Values.monitoring | default dict) }}
+{{- $monitoring := include "emuplane.monitoring" . | fromJson }}
+{{- $pull := dig "metrics" "pull" (dict) $monitoring }}
 {{- $metricsSecret := include "emuplane.metricsSecretName" . }}
-{{- if and $metricsSecret (not (dig "tokenSecret" "" $metrics)) (dig "token" "" $metrics) }}
+{{- if and $metricsSecret (not (dig "tokenSecret" "" $pull)) (dig "token" "" $pull) }}
 apiVersion: v1
 kind: Secret
 metadata:
@@ -12,5 +13,5 @@ metadata:
     {{- include "emuplane.commonLabels" $ | nindent 4 }}
 type: Opaque
 stringData:
-  {{ include "emuplane.metricsSecretKey" . }}: {{ dig "token" "" $metrics | quote }}
+  {{ include "emuplane.metricsSecretKey" . }}: {{ dig "token" "" $pull | quote }}
 {{- end }}

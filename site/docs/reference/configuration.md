@@ -76,8 +76,9 @@ Prometheus text format and writes one JSON log line per event to stdout. The pod
 `/metrics`; it is for infra-admin scrapers, not system users, and the chart does not route it
 through the Gateway or Ingress. Metrics, logs and server spans can also be pushed to an
 OpenTelemetry collector as OTLP/HTTP JSON; no collector is shipped, and an empty endpoint
-leaves the exporters off. Compose passes these from `.env`; the Helm chart sets the metrics
-push from `monitoring.otel`.
+leaves the exporters off. Compose passes these from `.env`; the Helm chart sets the push
+from `monitoring.endpoint` and the `monitoring.metrics.push` / `monitoring.logs.otlp` /
+`monitoring.traces.otlp` blocks.
 
 | Variable | Default | What it does |
 | --- | --- | --- |
@@ -99,7 +100,7 @@ push from `monitoring.otel`.
 `emuplane_http_request_duration_seconds`, `emuplane_http_in_flight_requests` and
 `emuplane_info`, split by `surface`, `service`, `method` and `status`. It carries no
 credential or account id. Auth is opt-in: setting `EP_METRICS_TOKEN` (or
-`EP_METRICS_TOKEN_FILE`, or the chart's `monitoring.metrics.token`/`tokenSecret`) requires the
+`EP_METRICS_TOKEN_FILE`, or the chart's `monitoring.metrics.pull.token`/`tokenSecret`) requires the
 token on `/metrics` and fails closed when a configured file cannot be read. OTLP/HTTP is on
 `:4318` with `http/json`; `:4317` is the gRPC port this stdlib-only exporter does not speak.
 Logs stay one JSON line on stdout and also batch to `/v1/logs` (bounded queue, dropped when

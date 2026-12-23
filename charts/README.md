@@ -103,7 +103,7 @@ deployment usually sets:
 | Value | Default | Chart |
 | --- | --- | --- |
 | `global.backend.host` | `""` — required; a full URL is used as-is | emuplane |
-| `global.backend.ssl.enabled` / `global.backend.ssl.verify` | `false` / `false` | emuplane |
+| `global.backend.tls.enabled` / `global.backend.tls.insecure` | `false` / `true` | emuplane |
 | `global.commonLabels` / `global.podLabels` | `{}` / `{}` | emuplane |
 | `global.configMap.name` / `.create` | `""` → `<release>-config` / `true` | emuplane |
 | `global.appArmorProfile` | `""` (the field is omitted) | all |
@@ -113,15 +113,18 @@ deployment usually sets:
 | `global.mail.password` | `""`; an inline password creates `<release>-smtp-password` | emuplane |
 | `global.mail.passwordSecret` / `existingSecret` | `""`; your own Secret, e.g. `<release>-smtp-password` / `<release>-smtp` | emuplane |
 | `global.networkPolicy.enabled` | `false` | emuplane |
-| `monitoring.metrics.token` / `tokenSecret` / `tokenKey` | `""` / `""` / `token` (opt-in `/metrics` auth) | emuplane |
-| `monitoring.otel.endpoint` / `monitoring.otel.metricsEndpoint` | `""` (OTLP push off; `/metrics` still served on the pods) | emuplane |
-| `monitoring.otel.serviceName` / `protocol` / `metricsProtocol` | `emuplane` / `http/json` / `""` | emuplane |
-| `monitoring.otel.metricsExporter` / `sdkDisabled` | `otlp` / `false` | emuplane |
-| `monitoring.otel.headers` / `resourceAttributes` / `exportIntervalMillis` / `timeoutMillis` | `""` / `""` / `60000` / `10000` | emuplane |
+| `monitoring.metrics.pull.method` | `""` (off; `annotations`, `podMonitor` or `serviceMonitor`) | emuplane |
+| `monitoring.metrics.pull.token` / `tokenSecret` / `tokenKey` | `""` / `""` / `token` (opt-in `/metrics` auth) | emuplane |
+| `monitoring.endpoint` / `metrics.push.enabled` / `logs.otlp.enabled` / `traces.otlp.enabled` | `""` / `false` / `false` / `false` (OTLP/HTTP JSON push; `/metrics` still served) | emuplane |
+| `monitoring.serviceName` / `protocol` | `emuplane` / `http/json` | emuplane |
+| `monitoring.traces.otlp.sampler` / `samplerArg` | `parentbased_always_on` / `""` (traces beta) | emuplane |
+| `monitoring.headers` / `headersSecret` / `headersKey` | `""` / `""` / `OTEL_EXPORTER_OTLP_HEADERS` (shared, or per-signal `headers*` under each push block) | emuplane |
+| `monitoring.resourceAttributes` / `timeoutMillis` / `sdkDisabled` | `""` / `10000` / `false` | emuplane |
+| `monitoring.metrics.push.intervalMillis` / `logs.otlp.intervalMillis` / `traces.otlp.intervalMillis` | `60000` / `5000` / `5000` | emuplane |
 | `ministack.auth.enabled` | `true` | ministack |
 | `exposure.type` | `none` (`none`, `loadBalancer`, `gateway`, `ingress`; ClusterIP by default) | emuplane, ministack |
 | `web.service.type` / `gateway.service.type` | `ClusterIP` | emuplane |
-| `web.autoscaling.enabled` / `gateway.autoscaling.enabled` | `false` | emuplane |
+| `global.autoscaling.enabled` / `provider` | `false` / `hpa` (`hpa` or `keda`; per-workload overrides) | emuplane |
 | `web.podDisruptionBudget.enabled` / `gateway.*` | `false` | emuplane, ministack |
 | `web.image.repository` / `..tag` etc. | the role image at the release | emuplane |
 | `ministack.dind.enabled` | `false` (container-backed services stay records) | ministack |
@@ -130,12 +133,17 @@ deployment usually sets:
 | `ministack.persistence.size` | `2Gi` | ministack |
 | `bootstrap.job.backoffLimit` | `10` | emuplane |
 
-`monitoring` is for the cluster's infra admins; the pods serve `/metrics` only and the chart
-never routes it through the Gateway or Ingress. Setting `monitoring.otel.endpoint` (or
-`metricsEndpoint`, OTLP/HTTP on 4318) adds the standard `OTEL_*` variables to the shared
-ConfigMap; `monitoring.otel.sdkDisabled=true` keeps the exporter off explicitly. No collector
-or Operator is shipped: add its address to the `web`/`gateway` `networkPolicy` egress, and put
-collector credentials in `extraEnvFrom` rather than `monitoring.otel.headers`.
+`monitoring` is for the cluster's infra admins and is signal-oriented. **Metrics pull**
+(`monitoring.metrics.pull.method`: `annotations`, `podMonitor` or `serviceMonitor`) scrapes the
+pods' `/metrics` endpoint; the chart never routes `/metrics` through the Gateway or Ingress.
+**Push** sends OTLP/HTTP JSON to `monitoring.endpoint` (base URL) or a signal's own full
+endpoint: `monitoring.metrics.push.enabled`, `monitoring.logs.otlp.enabled` and
+`monitoring.traces.otlp.enabled` (traces beta) add the standard `OTEL_*` variables to the
+shared ConfigMap; `monitoring.sdkDisabled=true` keeps the exporters off explicitly. Log
+stdout is not duplicated here: `global.logs.stdout` (with per-workload overrides) controls it.
+No collector or Operator is shipped: add its address to the `web`/`gateway` `networkPolicy`
+egress, and put collector credentials in `extraEnvFrom` rather than `monitoring.headers`.
+Setup guide: https://mathewmusango.github.io/emuplane/docs/main/deployment/kubernetes-monitoring/
 
 `networkPolicy.ingress` / `egress` are rule lists, with the least-privilege defaults in
 each workload's block. `global.networkPolicy` is the control's baseline (DNS egress,

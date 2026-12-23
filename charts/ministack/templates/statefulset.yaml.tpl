@@ -78,6 +78,8 @@ spec:
               value: "4566"
             - name: AUTH
               value: {{ ternary "true" "false" $v.auth.enabled | quote }}
+            - name: LOG_LEVEL
+              value: {{ default "INFO" $v.logLevel | quote }}
 {{- $persist := $v.persist | default dict }}
 {{- $pOn := dig "enabled" true $persist }}
             - name: PERSIST_STATE

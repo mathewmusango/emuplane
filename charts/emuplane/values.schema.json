@@ -22,7 +22,7 @@
         "image": {
           "properties": {
             "digest": {
-              "default": "",
+              "default": "sha256:7a1d0b103cb472e243a8c69f494717dab038667f0c6eb64df3c3b1e5e733fe31",
               "type": "string"
             },
             "pullPolicy": {
@@ -369,27 +369,21 @@
           "type": "boolean"
         },
         "autoscaling": {
-          "properties": {
-            "enabled": {
-              "default": false,
-              "type": "boolean"
-            },
-            "maxReplicas": {
-              "default": 3,
-              "type": "integer"
-            },
-            "minReplicas": {
-              "default": 1,
-              "type": "integer"
-            },
-            "targetCPUUtilizationPercentage": {
-              "default": 80,
-              "type": "integer"
-            }
-          },
           "type": "object"
         },
         "containerSecurityContext": {
+          "type": "object"
+        },
+        "debug": {
+          "properties": {
+            "enabled": {
+              "default": null,
+              "type": [
+                "boolean",
+                "null"
+              ]
+            }
+          },
           "type": "object"
         },
         "extraEnv": {
@@ -401,7 +395,7 @@
         "image": {
           "properties": {
             "digest": {
-              "default": "",
+              "default": "sha256:dfd3450dd66f4ba51144ff879eb8d5af568d2ae11f88d98b07af0e08b7818921",
               "type": "string"
             },
             "repository": {
@@ -411,6 +405,18 @@
             "tag": {
               "default": "0.17.0",
               "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "logs": {
+          "properties": {
+            "stdout": {
+              "default": null,
+              "type": [
+                "boolean",
+                "null"
+              ]
             }
           },
           "type": "object"
@@ -731,6 +737,34 @@
           },
           "type": "object"
         },
+        "strategy": {
+          "properties": {
+            "rollingUpdate": {
+              "properties": {
+                "maxSurge": {
+                  "default": 1,
+                  "type": [
+                    "integer",
+                    "string"
+                  ]
+                },
+                "maxUnavailable": {
+                  "default": 0,
+                  "type": [
+                    "integer",
+                    "string"
+                  ]
+                }
+              },
+              "type": "object"
+            },
+            "type": {
+              "default": "RollingUpdate",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
         "terminationGracePeriodSeconds": {
           "default": 30,
           "type": "integer"
@@ -759,20 +793,70 @@
           "default": "RuntimeDefault",
           "type": "string"
         },
+        "autoscaling": {
+          "properties": {
+            "behavior": {
+              "type": "object"
+            },
+            "enabled": {
+              "default": false,
+              "type": "boolean"
+            },
+            "keda": {
+              "properties": {
+                "advanced": {
+                  "type": "object"
+                },
+                "cooldownPeriod": {
+                  "default": 300,
+                  "type": "integer"
+                },
+                "pollingInterval": {
+                  "default": 30,
+                  "type": "integer"
+                },
+                "triggers": {
+                  "type": "array"
+                }
+              },
+              "type": "object"
+            },
+            "maxReplicas": {
+              "default": 3,
+              "type": "integer"
+            },
+            "metrics": {
+              "type": "array"
+            },
+            "minReplicas": {
+              "default": 1,
+              "type": "integer"
+            },
+            "provider": {
+              "default": "hpa",
+              "type": "string"
+            },
+            "targetCPUUtilizationPercentage": {
+              "default": 80,
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        },
         "backend": {
           "properties": {
             "host": {
               "default": "",
               "type": "string"
             },
-            "ssl": {
+            "tls": {
               "properties": {
                 "enabled": {
                   "default": false,
                   "type": "boolean"
                 },
-                "verify": {
-                  "default": false,
+                "insecure": {
+                  "default": true,
                   "type": "boolean"
                 }
               },
@@ -797,12 +881,30 @@
           },
           "type": "object"
         },
+        "debug": {
+          "properties": {
+            "enabled": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
         "hostUsers": {
           "default": false,
           "type": "boolean"
         },
         "imagePullSecrets": {
           "type": "array"
+        },
+        "logs": {
+          "properties": {
+            "stdout": {
+              "default": true,
+              "type": "boolean"
+            }
+          },
+          "type": "object"
         },
         "mail": {
           "properties": {
@@ -1042,68 +1144,180 @@
     },
     "monitoring": {
       "properties": {
-        "metrics": {
+        "endpoint": {
+          "default": "",
+          "type": "string"
+        },
+        "headers": {
+          "default": "",
+          "type": "string"
+        },
+        "headersKey": {
+          "default": "OTEL_EXPORTER_OTLP_HEADERS",
+          "type": "string"
+        },
+        "headersSecret": {
+          "default": "",
+          "type": "string"
+        },
+        "logs": {
           "properties": {
-            "token": {
-              "default": "",
-              "type": "string"
-            },
-            "tokenKey": {
-              "default": "token",
-              "type": "string"
-            },
-            "tokenSecret": {
-              "default": "",
-              "type": "string"
+            "otlp": {
+              "properties": {
+                "enabled": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "endpoint": {
+                  "default": "",
+                  "type": "string"
+                },
+                "headers": {
+                  "default": "",
+                  "type": "string"
+                },
+                "headersKey": {
+                  "default": "",
+                  "type": "string"
+                },
+                "headersSecret": {
+                  "default": "",
+                  "type": "string"
+                },
+                "intervalMillis": {
+                  "default": 5000,
+                  "type": "integer"
+                }
+              },
+              "type": "object"
             }
           },
           "type": "object"
         },
-        "otel": {
+        "metrics": {
           "properties": {
-            "endpoint": {
-              "default": "",
-              "type": "string"
+            "pull": {
+              "properties": {
+                "interval": {
+                  "default": "30s",
+                  "type": "string"
+                },
+                "labels": {
+                  "type": "object"
+                },
+                "method": {
+                  "default": "",
+                  "type": "string"
+                },
+                "scrapeTimeout": {
+                  "default": "10s",
+                  "type": "string"
+                },
+                "token": {
+                  "default": "",
+                  "type": "string"
+                },
+                "tokenKey": {
+                  "default": "token",
+                  "type": "string"
+                },
+                "tokenSecret": {
+                  "default": "",
+                  "type": "string"
+                }
+              },
+              "type": "object"
             },
-            "exportIntervalMillis": {
-              "default": 60000,
-              "type": "integer"
-            },
-            "headers": {
-              "default": "",
-              "type": "string"
-            },
-            "metricsEndpoint": {
-              "default": "",
-              "type": "string"
-            },
-            "metricsExporter": {
-              "default": "otlp",
-              "type": "string"
-            },
-            "metricsProtocol": {
-              "default": "",
-              "type": "string"
-            },
-            "protocol": {
-              "default": "http/json",
-              "type": "string"
-            },
-            "resourceAttributes": {
-              "default": "",
-              "type": "string"
-            },
-            "sdkDisabled": {
-              "default": false,
-              "type": "boolean"
-            },
-            "serviceName": {
-              "default": "emuplane",
-              "type": "string"
-            },
-            "timeoutMillis": {
-              "default": 10000,
-              "type": "integer"
+            "push": {
+              "properties": {
+                "enabled": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "endpoint": {
+                  "default": "",
+                  "type": "string"
+                },
+                "headers": {
+                  "default": "",
+                  "type": "string"
+                },
+                "headersKey": {
+                  "default": "",
+                  "type": "string"
+                },
+                "headersSecret": {
+                  "default": "",
+                  "type": "string"
+                },
+                "intervalMillis": {
+                  "default": 60000,
+                  "type": "integer"
+                }
+              },
+              "type": "object"
+            }
+          },
+          "type": "object"
+        },
+        "protocol": {
+          "default": "http/json",
+          "type": "string"
+        },
+        "resourceAttributes": {
+          "default": "",
+          "type": "string"
+        },
+        "sdkDisabled": {
+          "default": false,
+          "type": "boolean"
+        },
+        "serviceName": {
+          "default": "emuplane",
+          "type": "string"
+        },
+        "timeoutMillis": {
+          "default": 10000,
+          "type": "integer"
+        },
+        "traces": {
+          "properties": {
+            "otlp": {
+              "properties": {
+                "enabled": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "endpoint": {
+                  "default": "",
+                  "type": "string"
+                },
+                "headers": {
+                  "default": "",
+                  "type": "string"
+                },
+                "headersKey": {
+                  "default": "",
+                  "type": "string"
+                },
+                "headersSecret": {
+                  "default": "",
+                  "type": "string"
+                },
+                "intervalMillis": {
+                  "default": 5000,
+                  "type": "integer"
+                },
+                "sampler": {
+                  "default": "parentbased_always_on",
+                  "type": "string"
+                },
+                "samplerArg": {
+                  "default": "",
+                  "type": "string"
+                }
+              },
+              "type": "object"
             }
           },
           "type": "object"
@@ -1121,27 +1335,21 @@
           "type": "boolean"
         },
         "autoscaling": {
-          "properties": {
-            "enabled": {
-              "default": false,
-              "type": "boolean"
-            },
-            "maxReplicas": {
-              "default": 3,
-              "type": "integer"
-            },
-            "minReplicas": {
-              "default": 1,
-              "type": "integer"
-            },
-            "targetCPUUtilizationPercentage": {
-              "default": 80,
-              "type": "integer"
-            }
-          },
           "type": "object"
         },
         "containerSecurityContext": {
+          "type": "object"
+        },
+        "debug": {
+          "properties": {
+            "enabled": {
+              "default": null,
+              "type": [
+                "boolean",
+                "null"
+              ]
+            }
+          },
           "type": "object"
         },
         "extraEnv": {
@@ -1153,7 +1361,7 @@
         "image": {
           "properties": {
             "digest": {
-              "default": "",
+              "default": "sha256:a4f9dd059b83a40f4e5b6ec03bed0aa4c353b4e4ae003557c68e655d71ab739f",
               "type": "string"
             },
             "repository": {
@@ -1163,6 +1371,18 @@
             "tag": {
               "default": "0.17.0",
               "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "logs": {
+          "properties": {
+            "stdout": {
+              "default": null,
+              "type": [
+                "boolean",
+                "null"
+              ]
             }
           },
           "type": "object"
@@ -1478,6 +1698,34 @@
             },
             "name": {
               "default": "",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "strategy": {
+          "properties": {
+            "rollingUpdate": {
+              "properties": {
+                "maxSurge": {
+                  "default": 1,
+                  "type": [
+                    "integer",
+                    "string"
+                  ]
+                },
+                "maxUnavailable": {
+                  "default": 0,
+                  "type": [
+                    "integer",
+                    "string"
+                  ]
+                }
+              },
+              "type": "object"
+            },
+            "type": {
+              "default": "RollingUpdate",
               "type": "string"
             }
           },

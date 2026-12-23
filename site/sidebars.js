@@ -32,6 +32,8 @@ module.exports = {
             {type: 'doc', id: 'deployment/kubernetes', label: 'Running Kubernetes'},
             {type: 'doc', id: 'deployment/kubernetes-values', label: 'Helm values'},
             {type: 'doc', id: 'deployment/kubernetes-hardening', label: 'Hardening'},
+            {type: 'doc', id: 'deployment/kubernetes-autoscaling', label: 'Autoscaling'},
+            {type: 'doc', id: 'deployment/kubernetes-monitoring', label: 'Monitoring'},
             {type: 'doc', id: 'deployment/cilium-production', label: 'Cilium in production'},
           ],
         },

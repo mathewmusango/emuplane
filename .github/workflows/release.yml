@@ -81,7 +81,7 @@ jobs:
           python3 scripts/release/changelog.py --version "$TAG" --check
 
   charts:
-    needs: guard
+    needs: [guard, image]
     permissions:
       contents: read
       packages: write
@@ -112,22 +112,34 @@ jobs:
           printf '%s\n' "$SIGNING_KEY" > "$RUNNER_TEMP/chart-signing-key.asc"
           printf '%s\n' "$SIGNING_PASSPHRASE" > "$RUNNER_TEMP/chart-signing.pass"
           chmod 600 "$RUNNER_TEMP/chart-signing-key.asc" "$RUNNER_TEMP/chart-signing.pass"
-      - name: Package the charts at this tag
-        env:
-          HELM_SIGN_KEYRING: ${{ runner.temp }}/chart-signing-key.asc
-          HELM_SIGN_PASSPHRASE_FILE: ${{ runner.temp }}/chart-signing.pass
-        run: python3 scripts/release/charts.py --no-merge --destination dist/charts
       - name: Sign in to the registry
         env:
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ACTOR: ${{ github.actor }}
         run: echo "$REGISTRY_TOKEN" | helm registry login ghcr.io -u "$ACTOR" --password-stdin
-      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       - name: Sign in with Docker so cosign can attach the signature
         env:
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ACTOR: ${{ github.actor }}
         run: echo "$REGISTRY_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+      - name: Pin the published image digests
+        # The chart ships the digests the tags just published resolve to.
+        env:
+          VERSION: ${{ needs.guard.outputs.version }}
+        run: |
+          set -euo pipefail
+          pins=()
+          for role in web gateway bootstrap; do
+            digest=$(docker buildx imagetools inspect "ghcr.io/${GITHUB_REPOSITORY}/$role:${VERSION}" --format '{{.Manifest.Digest}}')
+            pins+=(--pin "$role=$digest")
+          done
+          python3 scripts/release/chart_digests.py --version "${VERSION}" "${pins[@]}"
+      - name: Package the charts at this tag
+        env:
+          HELM_SIGN_KEYRING: ${{ runner.temp }}/chart-signing-key.asc
+          HELM_SIGN_PASSPHRASE_FILE: ${{ runner.temp }}/chart-signing.pass
+        run: python3 scripts/release/charts.py --no-merge --destination dist/charts
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       - name: Push and sign each chart
         # A version is written once: a re-run skips a tag that already exists but still signs it.
         run: |

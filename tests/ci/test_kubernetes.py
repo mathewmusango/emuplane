@@ -65,6 +65,17 @@ def _umbrella(*settings: str) -> list[dict]:
     return _helm_template(UMBRELLA, "emuplane", *BACKEND, *settings)
 
 
+def _umbrella_error(*settings: str) -> str:
+    """Render the control-plane chart expecting a values validation failure."""
+    result = subprocess.run(
+        [shutil.which("helm"), "template", "emuplane", str(UMBRELLA), *BACKEND, *settings],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode != 0, "expected helm template to fail"
+    return result.stderr
+
+
 def _deployment(documents: list[dict], name: str) -> dict:
     return next(
         document
@@ -670,7 +681,10 @@ def test_the_umbrella_gateway_exposure_routes_one_host():
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
 def test_an_inline_metrics_token_creates_a_secret_and_mounts_it_on_both_roles():
-    documents = _umbrella("--set", "monitoring.metrics.token=secret-token")
+    documents = _umbrella(
+        "--set", "monitoring.metrics.pull.method=annotations",
+        "--set", "monitoring.metrics.pull.token=secret-token",
+    )
     secret = next(
         document
         for document in documents
@@ -698,10 +712,9 @@ def test_an_inline_metrics_token_creates_a_secret_and_mounts_it_on_both_roles():
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
 def test_an_existing_metrics_token_secret_is_mounted_by_key():
     documents = _umbrella(
-        "--set",
-        "monitoring.metrics.tokenSecret=my-metrics",
-        "--set",
-        "monitoring.metrics.tokenKey=metrics-password",
+        "--set", "monitoring.metrics.pull.method=annotations",
+        "--set", "monitoring.metrics.pull.tokenSecret=my-metrics",
+        "--set", "monitoring.metrics.pull.tokenKey=metrics-password",
     )
     assert not any(
         document["kind"] == "Secret" and document["metadata"]["name"].endswith("metrics-token")
@@ -874,18 +887,236 @@ def test_ingress_exposure_needs_a_host():
 def test_an_autoscaled_deployment_leaves_replicas_to_the_hpa():
     """A Deployment that names `replicas` is reset by every apply, so the HPA must own it."""
     for block, name in (("web", "emuplane-web"), ("gateway", "emuplane-gateway")):
-        scaled = _deployment(_umbrella("--set", f"{block}.autoscaling.enabled=true"), name)
+        documents = _umbrella("--set", f"{block}.autoscaling.enabled=true")
+        scaled = _deployment(documents, name)
         assert "replicas" not in scaled["spec"], block
         plain = _deployment(_umbrella(), name)
         assert plain["spec"]["replicas"] == 1, block
         autoscaler = next(
             document
-            for document in _umbrella("--set", f"{block}.autoscaling.enabled=true")
+            for document in documents
             if document["kind"] == "HorizontalPodAutoscaler"
             and document["metadata"]["name"] == name
         )
         assert autoscaler["spec"]["scaleTargetRef"]["name"] == name, block
+        assert autoscaler["spec"]["minReplicas"] == 1, block
         assert autoscaler["spec"]["maxReplicas"] == 3, block
+        assert autoscaler["spec"]["metrics"] == [
+            {
+                "type": "Resource",
+                "resource": {
+                    "name": "cpu",
+                    "target": {"type": "Utilization", "averageUtilization": 80},
+                },
+            }
+        ], block
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_global_autoscaling_defaults_with_per_workload_overrides():
+    """`global.autoscaling` is the default; `web`/`gateway` override any key."""
+    documents = _umbrella(
+        "--set",
+        "global.autoscaling.enabled=true",
+        "--set",
+        "global.autoscaling.minReplicas=2",
+        "--set",
+        "global.autoscaling.maxReplicas=5",
+        "--set",
+        "global.autoscaling.targetCPUUtilizationPercentage=65",
+        "--set",
+        "global.autoscaling.behavior.scaleDown.stabilizationWindowSeconds=300",
+        "--set",
+        "web.autoscaling.maxReplicas=9",
+        "--set",
+        "web.autoscaling.behavior.scaleDown.stabilizationWindowSeconds=60",
+    )
+    autoscalers = {
+        document["metadata"]["name"]: document
+        for document in documents
+        if document["kind"] == "HorizontalPodAutoscaler"
+    }
+    assert set(autoscalers) == {"emuplane-web", "emuplane-gateway"}
+    web = autoscalers["emuplane-web"]["spec"]
+    gateway = autoscalers["emuplane-gateway"]["spec"]
+    assert web["minReplicas"] == 2 and gateway["minReplicas"] == 2
+    assert web["maxReplicas"] == 9 and gateway["maxReplicas"] == 5
+    assert web["metrics"][0]["resource"]["target"]["averageUtilization"] == 65
+    assert web["behavior"] == {"scaleDown": {"stabilizationWindowSeconds": 60}}
+    assert gateway["behavior"] == {"scaleDown": {"stabilizationWindowSeconds": 300}}
+    for name in ("emuplane-web", "emuplane-gateway"):
+        assert "replicas" not in _deployment(documents, name)["spec"], name
+
+    disabled = _umbrella(
+        "--set",
+        "global.autoscaling.enabled=true",
+        "--set",
+        "gateway.autoscaling.enabled=false",
+    )
+    assert [
+        document["metadata"]["name"]
+        for document in disabled
+        if document["kind"] == "HorizontalPodAutoscaler"
+    ] == ["emuplane-web"]
+    assert _deployment(disabled, "emuplane-gateway")["spec"]["replicas"] == 1
+    assert "replicas" not in _deployment(disabled, "emuplane-web")["spec"]
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_keda_provider_renders_a_scaledobject_instead_of_an_hpa():
+    """`provider: keda` renders ScaledObjects, omits `replicas` and maps behavior."""
+    triggers = [
+        {
+            "type": "prometheus",
+            "metadata": {
+                "serverAddress": "http://prometheus:9090",
+                "query": "up",
+                "threshold": "1",
+            },
+        }
+    ]
+    documents = _umbrella(
+        "--set",
+        "global.autoscaling.enabled=true",
+        "--set",
+        "global.autoscaling.provider=keda",
+        "--set",
+        "web.autoscaling.minReplicas=2",
+        "--set",
+        "web.autoscaling.maxReplicas=6",
+        "--set",
+        "gateway.autoscaling.behavior.scaleDown.stabilizationWindowSeconds=120",
+        "--set",
+        "gateway.autoscaling.keda.pollingInterval=15",
+        "--set-json",
+        f"gateway.autoscaling.keda.triggers={json.dumps(triggers)}",
+    )
+    assert not [
+        document for document in documents if document["kind"] == "HorizontalPodAutoscaler"
+    ]
+    scaled = {
+        document["metadata"]["name"]: document["spec"]
+        for document in documents
+        if document["kind"] == "ScaledObject"
+    }
+    assert set(scaled) == {"emuplane-web", "emuplane-gateway"}
+    web = scaled["emuplane-web"]
+    assert web["scaleTargetRef"] == {"name": "emuplane-web"}
+    assert web["minReplicaCount"] == 2 and web["maxReplicaCount"] == 6
+    assert web["pollingInterval"] == 30
+    assert web["cooldownPeriod"] == 300
+    assert web["triggers"] == [
+        {"type": "cpu", "metricType": "Utilization", "metadata": {"value": "80"}}
+    ]
+    gateway = scaled["emuplane-gateway"]
+    assert gateway["pollingInterval"] == 15
+    assert gateway["triggers"] == triggers
+    assert gateway["advanced"]["horizontalPodAutoscalerConfig"]["behavior"] == {
+        "scaleDown": {"stabilizationWindowSeconds": 120}
+    }
+    for name in ("emuplane-web", "emuplane-gateway"):
+        assert "replicas" not in _deployment(documents, name)["spec"], name
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_keda_scale_to_zero_requires_a_non_cpu_trigger():
+    base = [
+        shutil.which("helm"),
+        "template",
+        "emuplane",
+        str(UMBRELLA),
+        *BACKEND,
+        "--set",
+        "global.autoscaling.enabled=true",
+        "--set",
+        "global.autoscaling.provider=keda",
+        "--set",
+        "web.autoscaling.minReplicas=0",
+    ]
+    refused = subprocess.run(base, capture_output=True, text=True)
+    assert refused.returncode != 0
+    assert "non-CPU/memory trigger" in refused.stderr
+    triggers = json.dumps(
+        [
+            {
+                "type": "prometheus",
+                "metadata": {
+                    "serverAddress": "http://prometheus:9090",
+                    "query": "up",
+                    "threshold": "1",
+                },
+            }
+        ]
+    )
+    allowed = subprocess.run(
+        base + ["--set-json", f"web.autoscaling.keda.triggers={triggers}"],
+        capture_output=True,
+        text=True,
+    )
+    assert allowed.returncode == 0, allowed.stderr
+    assert "minReplicaCount: 0" in allowed.stdout
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_autoscaling_provider_can_be_overridden_per_workload():
+    documents = _umbrella(
+        "--set",
+        "global.autoscaling.enabled=true",
+        "--set",
+        "global.autoscaling.provider=keda",
+        "--set",
+        "gateway.autoscaling.provider=hpa",
+    )
+    assert [
+        document["metadata"]["name"]
+        for document in documents
+        if document["kind"] == "ScaledObject"
+    ] == ["emuplane-web"]
+    assert [
+        document["metadata"]["name"]
+        for document in documents
+        if document["kind"] == "HorizontalPodAutoscaler"
+    ] == ["emuplane-gateway"]
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_an_hpa_can_target_a_prometheus_metric_instead_of_cpu():
+    """`autoscaling.metrics` replaces the default CPU utilization target."""
+    metrics = [
+        {
+            "type": "Pods",
+            "pods": {
+                "metric": {"name": "emuplane_http_requests_per_second"},
+                "target": {"type": "AverageValue", "averageValue": "50"},
+            },
+        }
+    ]
+    documents = _umbrella(
+        "--set",
+        "gateway.autoscaling.enabled=true",
+        "--set-json",
+        f"gateway.autoscaling.metrics={json.dumps(metrics)}",
+    )
+    autoscaler = next(
+        document for document in documents if document["kind"] == "HorizontalPodAutoscaler"
+    )
+    assert autoscaler["metadata"]["name"] == "emuplane-gateway"
+    assert autoscaler["spec"]["metrics"] == metrics
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_rollouts_surge_one_pod_before_replacing_the_old_one():
+    """maxUnavailable 0 / maxSurge 1 keeps a replica serving while a rollout replaces it."""
+    for block, name in (("web", "emuplane-web"), ("gateway", "emuplane-gateway")):
+        plain = _deployment(_umbrella(), name)
+        assert plain["spec"]["strategy"] == {
+            "type": "RollingUpdate",
+            "rollingUpdate": {"maxUnavailable": 0, "maxSurge": 1},
+        }, block
+        percentage = _deployment(
+            _umbrella("--set", f"{block}.strategy.rollingUpdate.maxSurge=25%"), name
+        )
+        assert percentage["spec"]["strategy"]["rollingUpdate"]["maxSurge"] == "25%", block
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
@@ -1752,7 +1983,7 @@ def test_the_umbrella_has_one_emulator_address_for_every_component():
     """`global.backend.host` is the only store address; every workload reads it through one helper."""
     values = _load(UMBRELLA / "values.yaml")
     assert values["global"]["backend"]["host"] == ""
-    assert values["global"]["backend"]["ssl"] == {"enabled": False, "verify": False}
+    assert values["global"]["backend"]["tls"] == {"enabled": False, "insecure": True}
     for block in ("web", "gateway", "bootstrap"):
         assert "backend" not in values[block], f"{block} carries its own store address again"
         assert "backendUrl" not in values[block], f"{block} carries its own store address again"
@@ -1819,8 +2050,8 @@ def test_the_umbrella_derives_its_addresses_and_has_one_config_pair():
     assert {"configMapRef": {"name": "shared"}} in pod["containers"][-1]["envFrom"]
     assert not any(volume["name"] == "shared-secrets" for volume in pod.get("volumes", []))
 
-    # `global.backend.ssl.enabled` makes the URL https, and `global.backend.ssl.verify` turns verification on.
-    secure = render("--set", "global.backend.host=ministack:4566", "--set", "global.backend.ssl.enabled=true")
+    # `global.backend.tls.enabled` makes the URL https, and `insecure` controls verification.
+    secure = render("--set", "global.backend.host=ministack:4566", "--set", "global.backend.tls.enabled=true")
     config = next(document for document in secure if document["kind"] == "ConfigMap")
     assert config["data"]["EP_STORE_URL"] == "https://ministack:4566"
     assert config["data"]["EP_BACKEND_TLS_VERIFY"] == "off"
@@ -1828,12 +2059,28 @@ def test_the_umbrella_derives_its_addresses_and_has_one_config_pair():
         "--set",
         "global.backend.host=ministack:4566",
         "--set",
+        "global.backend.tls.enabled=true",
+        "--set",
+        "global.backend.tls.insecure=false",
+    )
+    config = next(document for document in checked if document["kind"] == "ConfigMap")
+    assert config["data"]["EP_BACKEND_TLS_VERIFY"] == "on"
+    legacy = render(
+        "--set",
+        "global.backend.host=ministack:4566",
+        "--set",
         "global.backend.ssl.enabled=true",
         "--set",
         "global.backend.ssl.verify=true",
     )
-    config = next(document for document in checked if document["kind"] == "ConfigMap")
+    config = next(document for document in legacy if document["kind"] == "ConfigMap")
+    assert config["data"]["EP_STORE_URL"] == "https://ministack:4566"
     assert config["data"]["EP_BACKEND_TLS_VERIFY"] == "on"
+    assert "not both" in _umbrella_error(
+        "--set", "global.backend.host=ministack:4566",
+        "--set", "global.backend.ssl.verify=true",
+        "--set", "global.backend.tls.enabled=true",
+    )
 
     missing = subprocess.run(
         [shutil.which("helm"), "template", "e", str(UMBRELLA)],
@@ -1922,6 +2169,8 @@ def test_an_image_digest_pins_the_reference_and_keeps_the_tag_as_a_comment():
     sha_dind = "sha256:" + "b" * 64
     gateway_tag = _load(UMBRELLA / "values.yaml")["gateway"]["image"]["tag"]
     bootstrap_tag = _load(UMBRELLA / "values.yaml")["bootstrap"]["image"]["tag"]
+    web_tag = _load(UMBRELLA / "values.yaml")["web"]["image"]["tag"]
+    web_digest = _load(UMBRELLA / "values.yaml")["web"]["image"]["digest"]
     emu_sha = "sha256:" + "c" * 64
     result = subprocess.run(
         [
@@ -1934,7 +2183,16 @@ def test_an_image_digest_pins_the_reference_and_keeps_the_tag_as_a_comment():
     assert result.returncode == 0, result.stderr
     assert f'image: "ghcr.io/mathewmusango/emuplane/gateway@{sha}" # {gateway_tag}' in result.stdout
     assert f'image: "ghcr.io/mathewmusango/emuplane/bootstrap@{emu_sha}" # {bootstrap_tag}' in result.stdout
-    assert f'image: "ghcr.io/mathewmusango/emuplane/web:{_load(UMBRELLA / "values.yaml")["web"]["image"]["tag"]}"' in result.stdout
+    assert f'image: "ghcr.io/mathewmusango/emuplane/web@{web_digest}" # {web_tag}' in result.stdout
+    fallback = subprocess.run(
+        [
+            shutil.which("helm"), "template", "emuplane", str(UMBRELLA), *BACKEND,
+            "--set-string", "web.image.digest=",
+        ],
+        capture_output=True, text=True,
+    )
+    assert fallback.returncode == 0, fallback.stderr
+    assert f'image: "ghcr.io/mathewmusango/emuplane/web:{web_tag}"' in fallback.stdout
     # A digest change must rename the immutable Job, so the first-setup runs again.
     def jobs(*settings):
         return sorted(d["metadata"]["name"] for d in _umbrella(*settings) if d["kind"] == "Job")
@@ -2558,6 +2816,276 @@ def test_the_exposure_block_is_the_only_public_host():
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_stdout_logging_is_global_and_per_service():
+    default = _umbrella()
+    for name in ("emuplane-web", "emuplane-gateway"):
+        assert "EP_LOG_STDOUT" not in _env(_deployment(default, name))
+    everyone = _umbrella("--set", "global.logs.stdout=false")
+    for name in ("emuplane-web", "emuplane-gateway"):
+        assert _env(_deployment(everyone, name))["EP_LOG_STDOUT"] == "off"
+    one = _umbrella("--set", "gateway.logs.stdout=false")
+    assert "EP_LOG_STDOUT" not in _env(_deployment(one, "emuplane-web"))
+    assert _env(_deployment(one, "emuplane-gateway"))["EP_LOG_STDOUT"] == "off"
+    restored = _umbrella(
+        "--set", "global.logs.stdout=false", "--set", "web.logs.stdout=true"
+    )
+    assert "EP_LOG_STDOUT" not in _env(_deployment(restored, "emuplane-web"))
+    assert _env(_deployment(restored, "emuplane-gateway"))["EP_LOG_STDOUT"] == "off"
+
+
+def test_pull_annotations_only_add_prometheus_annotations():
+    documents = _umbrella("--set", "monitoring.metrics.pull.method=annotations")
+    for name, port in (("emuplane-web", "4570"), ("emuplane-gateway", "4571")):
+        annotations = _deployment(documents, name)["spec"]["template"]["metadata"][
+            "annotations"
+        ]
+        assert annotations["prometheus.io/scrape"] == "true"
+        assert annotations["prometheus.io/path"] == "/metrics"
+        assert annotations["prometheus.io/port"] == port
+    assert not [document for document in documents if document["kind"] == "PodMonitor"]
+    assert not [document for document in documents if document["kind"] == "ServiceMonitor"]
+    plain = _umbrella()
+    for name in ("emuplane-web", "emuplane-gateway"):
+        annotations = _deployment(plain, name)["spec"]["template"]["metadata"][
+            "annotations"
+        ]
+        assert "prometheus.io/scrape" not in annotations
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_pull_pod_monitor_renders_one_monitor_per_workload():
+    documents = _umbrella(
+        "--set", "monitoring.metrics.pull.method=podMonitor",
+        "--set", "monitoring.metrics.pull.labels.release=monitoring",
+        "--set", "monitoring.metrics.pull.interval=15s",
+        "--set", "monitoring.metrics.pull.scrapeTimeout=5s",
+    )
+    monitors = {
+        document["metadata"]["name"]: document
+        for document in documents
+        if document["kind"] == "PodMonitor"
+    }
+    assert set(monitors) == {"emuplane-web", "emuplane-gateway"}
+    for workload in ("web", "gateway"):
+        monitor = monitors[f"emuplane-{workload}"]
+        assert monitor["spec"]["selector"]["matchLabels"] == {
+            "app.kubernetes.io/name": workload,
+            "app.kubernetes.io/part-of": "emuplane",
+        }
+        endpoint = monitor["spec"]["podMetricsEndpoints"][0]
+        assert endpoint["port"] == workload
+        assert endpoint["path"] == "/metrics"
+        assert endpoint["interval"] == "15s"
+        assert endpoint["scrapeTimeout"] == "5s"
+        assert "authorization" not in endpoint
+        assert monitor["metadata"]["labels"]["release"] == "monitoring"
+    for name in ("emuplane-web", "emuplane-gateway"):
+        annotations = _deployment(documents, name)["spec"]["template"]["metadata"][
+            "annotations"
+        ]
+        assert "prometheus.io/scrape" not in annotations
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_pull_service_monitor_renders_one_monitor_per_workload():
+    documents = _umbrella(
+        "--set", "monitoring.metrics.pull.method=serviceMonitor",
+        "--set", "monitoring.metrics.pull.labels.release=monitoring",
+        "--set", "monitoring.metrics.pull.interval=15s",
+        "--set", "monitoring.metrics.pull.scrapeTimeout=5s",
+    )
+    monitors = {
+        document["metadata"]["name"]: document
+        for document in documents
+        if document["kind"] == "ServiceMonitor"
+    }
+    assert set(monitors) == {"emuplane-web", "emuplane-gateway"}
+    for workload in ("web", "gateway"):
+        monitor = monitors[f"emuplane-{workload}"]
+        assert monitor["spec"]["selector"]["matchLabels"] == {
+            "app.kubernetes.io/name": workload,
+            "app.kubernetes.io/part-of": "emuplane",
+        }
+        endpoint = monitor["spec"]["endpoints"][0]
+        assert endpoint["port"] == workload
+        assert endpoint["path"] == "/metrics"
+        assert endpoint["interval"] == "15s"
+        assert endpoint["scrapeTimeout"] == "5s"
+        assert "authorization" not in endpoint
+        assert monitor["metadata"]["labels"]["release"] == "monitoring"
+    assert not [document for document in documents if document["kind"] == "PodMonitor"]
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_pull_requires_exactly_one_method():
+    assert "monitoring.metrics.pull.method must be" in _umbrella_error(
+        "--set", "monitoring.metrics.pull.method=both"
+    )
+    assert "cannot both be true" in _umbrella_error(
+        "--set", "monitoring.metrics.scrapeAnnotations=true",
+        "--set", "monitoring.metrics.podMonitor.enabled=true",
+    )
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_metrics_monitors_use_the_metrics_token():
+    for method, kind, key in (
+        ("podMonitor", "PodMonitor", "podMetricsEndpoints"),
+        ("serviceMonitor", "ServiceMonitor", "endpoints"),
+    ):
+        documents = _umbrella(
+            "--set", f"monitoring.metrics.pull.method={method}",
+            "--set", "monitoring.metrics.pull.token=secret-token",
+        )
+        monitor = next(document for document in documents if document["kind"] == kind)
+        assert monitor["spec"][key][0]["authorization"] == {
+            "type": "Bearer",
+            "credentials": {"name": "emuplane-metrics-token", "key": "token"},
+        }
+        custom = _umbrella(
+            "--set", f"monitoring.metrics.pull.method={method}",
+            "--set", "monitoring.metrics.pull.tokenSecret=my-token",
+            "--set", "monitoring.metrics.pull.tokenKey=metrics",
+        )
+        monitor = next(document for document in custom if document["kind"] == kind)
+        assert monitor["spec"][key][0]["authorization"]["credentials"] == {
+            "name": "my-token",
+            "key": "metrics",
+        }
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_pull_metrics_can_push_logs_and_traces():
+    documents = _umbrella(
+        "--set", "monitoring.metrics.pull.method=podMonitor",
+        "--set", "monitoring.endpoint=http://collector:4318",
+        "--set", "monitoring.logs.otlp.enabled=true",
+        "--set", "monitoring.traces.otlp.enabled=true",
+    )
+    data = next(document for document in documents if document["kind"] == "ConfigMap")["data"]
+    assert data["OTEL_METRICS_EXPORTER"] == "none"
+    assert data["OTEL_LOGS_EXPORTER"] == "otlp"
+    assert data["OTEL_TRACES_EXPORTER"] == "otlp"
+    assert [document for document in documents if document["kind"] == "PodMonitor"]
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_headers_come_from_a_secret_when_named():
+    documents = _umbrella(
+        "--set", "monitoring.endpoint=http://collector:4318",
+        "--set", "monitoring.logs.otlp.enabled=true",
+        "--set", "monitoring.headersSecret=otel-headers",
+        "--set", "monitoring.headersKey=creds",
+    )
+    data = next(document for document in documents if document["kind"] == "ConfigMap")["data"]
+    assert "OTEL_EXPORTER_OTLP_HEADERS" not in data
+    for name in ("emuplane-web", "emuplane-gateway"):
+        env = _deployment(documents, name)["spec"]["template"]["spec"]["containers"][0]["env"]
+        headers = next(item for item in env if item["name"] == "OTEL_EXPORTER_OTLP_HEADERS")
+        assert headers["valueFrom"] == {
+            "secretKeyRef": {"name": "otel-headers", "key": "creds"}
+        }
+    inline = _umbrella(
+        "--set", "monitoring.endpoint=http://collector:4318",
+        "--set", "monitoring.logs.otlp.enabled=true",
+        "--set", "monitoring.headers=Authorization=Bearer test",
+    )
+    data = next(document for document in inline if document["kind"] == "ConfigMap")["data"]
+    assert data["OTEL_EXPORTER_OTLP_HEADERS"] == "Authorization=Bearer test"
+    per_signal = _umbrella(
+        "--set", "monitoring.endpoint=http://collector:4318",
+        "--set", "monitoring.logs.otlp.enabled=true",
+        "--set", "monitoring.traces.otlp.enabled=true",
+        "--set", "monitoring.headers=Authorization=Bearer shared",
+        "--set", "monitoring.traces.otlp.headersSecret=tempo-headers",
+    )
+    data = next(document for document in per_signal if document["kind"] == "ConfigMap")["data"]
+    assert data["OTEL_EXPORTER_OTLP_HEADERS"] == "Authorization=Bearer shared"
+    assert "OTEL_EXPORTER_OTLP_TRACES_HEADERS" not in data
+    env = _deployment(per_signal, "emuplane-web")["spec"]["template"]["spec"]["containers"][0]["env"]
+    traces = next(item for item in env if item["name"] == "OTEL_EXPORTER_OTLP_TRACES_HEADERS")
+    assert traces["valueFrom"] == {
+        "secretKeyRef": {"name": "tempo-headers", "key": "OTEL_EXPORTER_OTLP_HEADERS"}
+    }
+    inline_signal = _umbrella(
+        "--set", "monitoring.endpoint=http://collector:4318",
+        "--set", "monitoring.logs.otlp.enabled=true",
+        "--set", "monitoring.logs.otlp.headers=X-Scope-OrgID=tenant",
+    )
+    data = next(document for document in inline_signal if document["kind"] == "ConfigMap")["data"]
+    assert data["OTEL_EXPORTER_OTLP_LOGS_HEADERS"] == "X-Scope-OrgID=tenant"
+    assert "cannot both be set" in _umbrella_error(
+        "--set", "monitoring.headers=Authorization=Bearer test",
+        "--set", "monitoring.headersSecret=otel-headers",
+    )
+    assert "cannot both be set" in _umbrella_error(
+        "--set", "monitoring.logs.otlp.headers=X-Scope-OrgID=tenant",
+        "--set", "monitoring.logs.otlp.headersSecret=loki-headers",
+    )
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_pull_metrics_ignores_the_shared_push_endpoint():
+    documents = _umbrella(
+        "--set", "monitoring.metrics.pull.method=annotations",
+        "--set", "monitoring.endpoint=http://collector:4318",
+        "--set", "monitoring.logs.otlp.enabled=true",
+    )
+    data = next(document for document in documents if document["kind"] == "ConfigMap")["data"]
+    assert data["OTEL_EXPORTER_OTLP_ENDPOINT"] == "http://collector:4318"
+    assert data["OTEL_METRICS_EXPORTER"] == "none"
+    assert "OTEL_EXPORTER_OTLP_METRICS_ENDPOINT" not in data
+    assert data["OTEL_LOGS_EXPORTER"] == "otlp"
+    assert data["OTEL_TRACES_EXPORTER"] == "none"
+    assert "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT" not in data
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_a_push_signal_requires_an_endpoint_and_http_json():
+    assert "monitoring.metrics.push is enabled but has no endpoint" in _umbrella_error(
+        "--set", "monitoring.metrics.push.enabled=true"
+    )
+    assert "monitoring.logs.otlp is enabled but has no endpoint" in _umbrella_error(
+        "--set", "monitoring.logs.otlp.enabled=true"
+    )
+    assert "monitoring.traces.otlp is enabled but has no endpoint" in _umbrella_error(
+        "--set", "monitoring.traces.otlp.enabled=true"
+    )
+    assert "monitoring.protocol must be http/json" in _umbrella_error(
+        "--set", "monitoring.endpoint=http://collector:4318",
+        "--set", "monitoring.metrics.push.enabled=true",
+        "--set", "monitoring.protocol=grpc",
+    )
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_legacy_monitoring_values_map_to_the_new_sections():
+    pull = _umbrella(
+        "--set", "monitoring.metrics.token=legacy-token",
+        "--set", "monitoring.metrics.podMonitor.enabled=true",
+    )
+    assert next(d for d in pull if d["kind"] == "PodMonitor")
+    secret = next(
+        d for d in pull if d["kind"] == "Secret" and d["metadata"]["name"] == "emuplane-metrics-token"
+    )
+    assert secret["stringData"] == {"token": "legacy-token"}
+    push = _umbrella(
+        "--set", "monitoring.otel.endpoint=http://collector:4318",
+    )
+    data = next(d for d in push if d["kind"] == "ConfigMap")["data"]
+    assert data["OTEL_EXPORTER_OTLP_ENDPOINT"] == "http://collector:4318"
+    assert data["OTEL_METRICS_EXPORTER"] == "otlp"
+    assert "monitoring.otel cannot be combined" in _umbrella_error(
+        "--set", "monitoring.otel.endpoint=http://collector:4318",
+        "--set", "monitoring.traces.otlp.enabled=true",
+    )
+    assert "legacy monitoring.metrics" in _umbrella_error(
+        "--set", "monitoring.metrics.token=legacy-token",
+        "--set", "monitoring.metrics.pull.method=annotations",
+    )
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
 def test_the_store_url_reaches_every_workload():
     """The shared ConfigMap carries EP_STORE_URL, and all three workloads mount it."""
     documents = _umbrella()
@@ -2594,38 +3122,130 @@ def test_the_emulator_auth_is_a_value():
     assert auth("--set", "ministack.auth.enabled=false") == "false"
 
 
+def test_ministack_log_level_is_a_value():
+    documents = _helm_template(MINISTACK, "ministack", "--namespace", "ministack")
+    statefulset = next(document for document in documents if document["kind"] == "StatefulSet")
+    env = {
+        item["name"]: item.get("value")
+        for item in statefulset["spec"]["template"]["spec"]["containers"][0]["env"]
+    }
+    assert env["LOG_LEVEL"] == "INFO"
+    debug = _helm_template(
+        MINISTACK, "ministack", "--namespace", "ministack", "--set", "ministack.logLevel=DEBUG"
+    )
+    statefulset = next(document for document in debug if document["kind"] == "StatefulSet")
+    env = {
+        item["name"]: item.get("value")
+        for item in statefulset["spec"]["template"]["spec"]["containers"][0]["env"]
+    }
+    assert env["LOG_LEVEL"] == "DEBUG"
+
+
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
-def test_otel_metrics_values_render_into_the_shared_configmap():
-    """OTel values reach the shared ConfigMap; the default leaves the standard names unset."""
+def test_debug_is_global_and_per_service():
+    default = _umbrella()
+    for name in ("emuplane-web", "emuplane-gateway"):
+        env = _env(_deployment(default, name))
+        assert "EP_DEBUG" not in env
+        assert "EP_LOG_LEVEL" not in env
+    everyone = _umbrella("--set", "global.debug.enabled=true")
+    for name in ("emuplane-web", "emuplane-gateway"):
+        env = _env(_deployment(everyone, name))
+        assert env["EP_DEBUG"] == "true"
+        assert env["EP_LOG_LEVEL"] == "debug"
+    one = _umbrella("--set", "web.debug.enabled=true")
+    assert _env(_deployment(one, "emuplane-web"))["EP_DEBUG"] == "true"
+    assert "EP_DEBUG" not in _env(_deployment(one, "emuplane-gateway"))
+    restored = _umbrella(
+        "--set", "global.debug.enabled=true", "--set", "gateway.debug.enabled=false"
+    )
+    assert _env(_deployment(restored, "emuplane-web"))["EP_DEBUG"] == "true"
+    assert "EP_DEBUG" not in _env(_deployment(restored, "emuplane-gateway"))
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_push_values_render_into_the_shared_configmap():
+    """Push values reach the shared ConfigMap; signals need a base or their own endpoint."""
     default = next(document for document in _umbrella() if document["kind"] == "ConfigMap")
     assert "OTEL_EXPORTER_OTLP_ENDPOINT" not in default["data"]
     documents = _umbrella(
-        "--set", "monitoring.otel.endpoint=http://collector:4318",
-        "--set", "monitoring.otel.metricsEndpoint=http://collector:4318/custom",
-        "--set", "monitoring.otel.protocol=http/json",
-        "--set", "monitoring.otel.metricsProtocol=http/json",
-        "--set", "monitoring.otel.serviceName=emuplane-test",
-        "--set", "monitoring.otel.headers=Authorization=Bearer test",
-        "--set", "monitoring.otel.resourceAttributes=deployment.environment=dev",
-        "--set", "monitoring.otel.exportIntervalMillis=15000",
-        "--set", "monitoring.otel.timeoutMillis=5000",
+        "--set", "monitoring.endpoint=http://collector:4318",
+        "--set", "monitoring.metrics.push.enabled=true",
+        "--set", "monitoring.logs.otlp.enabled=true",
+        "--set", "monitoring.traces.otlp.enabled=true",
+        "--set", "monitoring.protocol=http/json",
+        "--set", "monitoring.serviceName=emuplane-test",
+        "--set", "monitoring.headers=Authorization=Bearer test",
+        "--set", "monitoring.resourceAttributes=deployment.environment=dev",
+        "--set", "monitoring.metrics.push.intervalMillis=15000",
+        "--set", "monitoring.logs.otlp.intervalMillis=2000",
+        "--set", "monitoring.traces.otlp.intervalMillis=3000",
+        "--set", "monitoring.timeoutMillis=5000",
     )
-    config = next(document for document in documents if document["kind"] == "ConfigMap")
-    assert config["data"]["OTEL_SERVICE_NAME"] == "emuplane-test"
-    assert config["data"]["OTEL_SDK_DISABLED"] == "false"
-    assert config["data"]["OTEL_METRICS_EXPORTER"] == "otlp"
-    assert config["data"]["OTEL_EXPORTER_OTLP_ENDPOINT"] == "http://collector:4318"
-    assert config["data"]["OTEL_EXPORTER_OTLP_METRICS_ENDPOINT"] == "http://collector:4318/custom"
-    assert config["data"]["OTEL_EXPORTER_OTLP_PROTOCOL"] == "http/json"
-    assert config["data"]["OTEL_EXPORTER_OTLP_METRICS_PROTOCOL"] == "http/json"
-    assert config["data"]["OTEL_EXPORTER_OTLP_HEADERS"] == "Authorization=Bearer test"
-    assert config["data"]["OTEL_EXPORTER_OTLP_TIMEOUT"] == "5000"
-    assert config["data"]["OTEL_METRIC_EXPORT_INTERVAL"] == "15000"
-    assert config["data"]["OTEL_RESOURCE_ATTRIBUTES"] == "deployment.environment=dev"
+    data = next(document for document in documents if document["kind"] == "ConfigMap")["data"]
+    assert data["OTEL_SERVICE_NAME"] == "emuplane-test"
+    assert data["OTEL_SDK_DISABLED"] == "false"
+    assert data["OTEL_METRICS_EXPORTER"] == "otlp"
+    assert data["OTEL_LOGS_EXPORTER"] == "otlp"
+    assert data["OTEL_TRACES_EXPORTER"] == "otlp"
+    assert data["OTEL_EXPORTER_OTLP_ENDPOINT"] == "http://collector:4318"
+    assert "OTEL_EXPORTER_OTLP_METRICS_ENDPOINT" not in data
+    assert "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT" not in data
+    assert "OTEL_EXPORTER_OTLP_LOGS_ENDPOINT" not in data
+    assert data["OTEL_EXPORTER_OTLP_PROTOCOL"] == "http/json"
+    assert data["OTEL_EXPORTER_OTLP_HEADERS"] == "Authorization=Bearer test"
+    assert data["OTEL_EXPORTER_OTLP_TIMEOUT"] == "5000"
+    assert data["OTEL_METRIC_EXPORT_INTERVAL"] == "15000"
+    assert data["OTEL_BLRP_SCHEDULE_DELAY"] == "2000"
+    assert data["OTEL_BSP_SCHEDULE_DELAY"] == "3000"
+    assert data["OTEL_TRACES_SAMPLER"] == "parentbased_always_on"
+    assert "OTEL_TRACES_SAMPLER_ARG" not in data
+    assert data["OTEL_RESOURCE_ATTRIBUTES"] == "deployment.environment=dev"
+
+    def otel_env(*settings):
+        rendered = _umbrella(*settings)
+        return next(
+            document for document in rendered if document["kind"] == "ConfigMap"
+        )["data"]
+
+    signals = otel_env(
+        "--set", "monitoring.endpoint=http://collector:4318",
+        "--set", "monitoring.logs.otlp.enabled=true",
+        "--set", "monitoring.traces.otlp.enabled=true",
+        "--set", "monitoring.traces.otlp.sampler=parentbased_traceidratio",
+        "--set", "monitoring.traces.otlp.samplerArg=0.1",
+        "--set", "monitoring.metrics.push.endpoint=http://prometheus:9090/api/v1/otlp/v1/metrics",
+        "--set", "monitoring.traces.otlp.endpoint=http://tempo:4318/v1/traces",
+    )
+    assert signals["OTEL_METRICS_EXPORTER"] == "none"
+    assert signals["OTEL_LOGS_EXPORTER"] == "otlp"
+    assert signals["OTEL_TRACES_EXPORTER"] == "otlp"
+    assert signals["OTEL_EXPORTER_OTLP_ENDPOINT"] == "http://collector:4318"
+    assert signals["OTEL_EXPORTER_OTLP_METRICS_ENDPOINT"] == (
+        "http://prometheus:9090/api/v1/otlp/v1/metrics"
+    )
+    assert signals["OTEL_EXPORTER_OTLP_TRACES_ENDPOINT"] == "http://tempo:4318/v1/traces"
+    assert signals["OTEL_TRACES_SAMPLER"] == "parentbased_traceidratio"
+    assert signals["OTEL_TRACES_SAMPLER_ARG"] == "0.1"
+
+    logs_only = otel_env(
+        "--set", "monitoring.logs.otlp.enabled=true",
+        "--set", "monitoring.logs.otlp.endpoint=http://loki:3100/otlp/v1/logs",
+    )
+    assert logs_only["OTEL_LOGS_EXPORTER"] == "otlp"
+    assert logs_only["OTEL_EXPORTER_OTLP_LOGS_ENDPOINT"] == "http://loki:3100/otlp/v1/logs"
+    assert "OTEL_METRICS_EXPORTER" not in logs_only
+    assert "OTEL_TRACES_EXPORTER" not in logs_only
+    assert "OTEL_EXPORTER_OTLP_ENDPOINT" not in logs_only
+
     disabled = next(
         document
-        for document in _umbrella("--set", "monitoring.otel.sdkDisabled=true")
+        for document in _umbrella(
+            "--set", "monitoring.endpoint=http://collector:4318",
+            "--set", "monitoring.sdkDisabled=true",
+        )
         if document["kind"] == "ConfigMap"
     )
     assert disabled["data"]["OTEL_SDK_DISABLED"] == "true"
-    assert disabled["data"]["OTEL_METRICS_EXPORTER"] == "none"
+    for signal in ("METRICS", "TRACES", "LOGS"):
+        assert disabled["data"][f"OTEL_{signal}_EXPORTER"] == "none"

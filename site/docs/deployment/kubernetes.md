@@ -163,12 +163,12 @@ upgrading; the field is then omitted.
 
 ## Pin an image by digest
 
-`image.digest` on both charts pins an immutable reference: the rendered line becomes
-`repository@sha256:...` with the tag kept as a trailing comment, the same way a workflow
-action is pinned. The tag stays the readable version, but a rebuilt tag does not roll
-the workload until the digest in Git changes; then the new digest rolls it. Leave the
-field empty (`""`, the default) to keep the tag-only reference. The release's
-`IMAGE-DIGEST` asset lists the digest each published tag resolves to.
+Both charts default to an immutable digest: the rendered image is `repository@sha256:...`
+with the tag as a trailing comment, and a rebuilt tag does not roll a workload until the
+digest changes. Every image in the chart (`web`, `gateway`, `bootstrap`, `ministack` and
+`dind`) is pinned; release packaging writes each new release's digest from the published
+image before the chart is pushed. Leave `digest: ""` to fall back to the tag-only
+reference, or override it with the digest from the release's `IMAGE-DIGEST` asset.
 
 ```yaml
 gateway:
@@ -227,10 +227,10 @@ environment name:
 | `EP_POLL_SECONDS` | `10` |
 | `TZ` | `UTC` |
 
-When `monitoring.otel.endpoint` or `monitoring.otel.metricsEndpoint` is set (or `sdkDisabled` is true),
-the generated ConfigMap carries the standard `OTEL_*` keys from `monitoring.otel`; include the
-same keys in your own ConfigMap when `create: false`. The optional metrics token is a Secret
-(`monitoring.metrics.tokenSecret` or inline `monitoring.metrics.token`) mounted as
+When `monitoring.endpoint` is set (or `sdkDisabled` is true), the generated ConfigMap carries
+the standard `OTEL_*` keys from the `monitoring` block; include the same keys in your own
+ConfigMap when `create: false`. The optional metrics token is a Secret
+(`monitoring.metrics.pull.tokenSecret` or inline `monitoring.metrics.pull.token`) mounted as
 `EP_METRICS_TOKEN_FILE` on both control workloads; it is never a ConfigMap key.
 
 The console overrides `EP_STORE_URL` and `EP_BACKEND_URL` to empty and sets
@@ -379,59 +379,44 @@ ministack:
 The StatefulSet sets `enableServiceLinks: false`, so a Service named `gateway` cannot
 inject its own `GATEWAY_PORT` over the emulator's listen port.
 
-## Metrics and OpenTelemetry
+## Workload values
 
-Every `emuplane-web` and `emuplane-gateway` pod serves process-local metrics at `/metrics`
-in Prometheus text format; all three images expose only that path. Metrics carry no
-credential, account id, path or body. They are for the cluster's infra admins: the chart
-never routes `/metrics` through the Gateway or Ingress. Scrape the pods or Services
-directly (port `4570` or `4571`), add scrape annotations through `web.podAnnotations` /
-`gateway.podAnnotations`, or let your own ServiceMonitor/PodMonitor and OpenTelemetry
-Target Allocator discover them. Because the emulator owns `/` on a public gateway, the
-gateway role's `/metrics` is still answered there; protect it with the opt-in token below.
+`web`, `gateway` and `bootstrap` share most keys; every default is on
+[Helm values](kubernetes-values.md). The secondary knobs:
 
-Deploy the OpenTelemetry Collector separately from this chart (its Helm chart or the
-Operator); the chart ships no Collector and no Operator. Send container telemetry to the
-Collector over OTLP/HTTP (port `4318`); the Collector handles batching, retries, secret
-management and `k8sattributes`, and can scrape the pod-local `/metrics` with its Prometheus
-receiver/Target Allocator. `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317` is the gRPC
-default; this stdlib-only exporter speaks OTLP/HTTP JSON instead, so use the Collector's
-HTTP port (`4318`) and `http/json`.
+| Values | Effect |
+| --- | --- |
+| `resources` | CPU/memory requests and limits; `web` defaults to 100m CPU requested, `gateway` 50m. The CPU request is the HPA denominator. |
+| `strategy` | `RollingUpdate` with `maxUnavailable: 0` and `maxSurge: 1`; set `type: Recreate` and drop `rollingUpdate` to stop surging. |
+| `terminationGracePeriodSeconds` / `preStopSleepSeconds` | Graceful shutdown; the preStop sleep lets the proxy or Ingress stop sending new connections first. |
+| `podLabels` / `podAnnotations` | Merged over `global.podLabels`; use for scrape annotations, reloader, or pod metadata. |
+| `extraEnv` / `extraEnvFrom` | Extra env pairs and ConfigMap/Secret references; put credentials in a Secret (`secretRef`), never `extraEnv`. |
+| `serviceAccount.create` / `.name` / `.annotations` | Workload identity; `automountServiceAccountToken` is `false` by default. |
+| `podDisruptionBudget.enabled` / `minAvailable` / `maxUnavailable` | Availability during drains; a PDB cannot evict the last replica. |
+| `topologySpreadConstraints`, `nodeSelector`, `tolerations`, `affinity`, `priorityClassName` | Placement and scheduling; the hardening page lists the security contexts. |
+| `service.type` / `.annotations` / `.externalTrafficPolicy` / `.loadBalancer*` | Per-workload Service exposure; see [Reach the console and gateway](#reach-the-console-and-gateway). |
+| `replicaCount` | Used only when autoscaling is off; see [Autoscaling](kubernetes-autoscaling.md). |
+| `bootstrap.job.backoffLimit` / `ttlSecondsAfterFinished` | First-run Job retries and cleanup; its name hashes its inputs (see [Ordering](#ordering)). |
+| `global.store.account` / `.region`, `global.account.closeDays` | Default account and region for the bootstrap Job and control API; closing an account's expiry. |
+| `global.startupWaitSeconds` / `global.pollSeconds` / `global.timezone` | Startup waits, emulator health polling interval, and pod timezone. |
+| `global.commonLabels` / `global.podLabels` / `global.imagePullSecrets` | Release-wide labels and pull secrets. |
+| `global.debug.enabled`, `web.debug.enabled`, `gateway.debug.enabled` | Verbose control log events (`EP_DEBUG=true`, `EP_LOG_LEVEL=debug`); workload values override `global.debug.enabled`. MiniStack uses `ministack.logLevel` (`LOG_LEVEL`). |
+| `global.logs.stdout`, `web.logs.stdout`, `gateway.logs.stdout` | `false` renders `EP_LOG_STDOUT=off` on that workload; workload values override `global.logs.stdout`. OTLP log export still runs. |
+| `monitoring.*` | Per-signal scraping and OTLP/HTTP JSON push; see [Monitoring](kubernetes-monitoring.md). |
+| `exposure.*` | Domain, TLS, Gateway and Ingress shape (below). |
+| `web.podSecurityContext`, `containerSecurityContext`, `global.appArmorProfile`, `global.hostUsers` | Hardening; see [Hardening](kubernetes-hardening.md). |
 
-Metrics auth is opt-in: setting `monitoring.metrics.token` (creates `<release>-metrics-token`)
-or `monitoring.metrics.tokenSecret` (with `tokenKey`, default `token`) mounts the Secret and
-sets `EP_METRICS_TOKEN_FILE`; clients send `Authorization: Bearer <token>` or HTTP Basic
-with the token as the password. Leave both empty for an unauthenticated endpoint.
+## Monitoring
 
-The optional OTLP/HTTP JSON push is configured by `monitoring.otel`:
+Each `emuplane-web` and `emuplane-gateway` pod serves Prometheus metrics at `/metrics` and
+writes one JSON log line per event to stdout. Both are for the cluster's infra admins; the
+chart never routes `/metrics` through the Gateway or Ingress.
 
-```yaml
-global:
-  otel:
-    endpoint: http://otel-collector.observability.svc.cluster.local:4318
-    serviceName: emuplane
-    protocol: http/json
-```
-
-| Value | Default | What it sets |
-| --- | --- | --- |
-| `monitoring.otel.endpoint` | `""` | `OTEL_EXPORTER_OTLP_ENDPOINT`; the OTLP/HTTP base URL (port `4318`) receives `/v1/metrics` and turns the exporter on |
-| `monitoring.otel.metricsEndpoint` | `""` | `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT`; a full URL that overrides the base |
-| `monitoring.otel.protocol` / `monitoring.otel.metricsProtocol` | `http/json` / `""` | `OTEL_EXPORTER_OTLP_PROTOCOL` / `OTEL_EXPORTER_OTLP_METRICS_PROTOCOL`; `http/json` is supported |
-| `monitoring.otel.serviceName` | `emuplane` | `OTEL_SERVICE_NAME` |
-| `monitoring.otel.metricsExporter` / `monitoring.otel.sdkDisabled` | `otlp` / `false` | `OTEL_METRICS_EXPORTER` / `OTEL_SDK_DISABLED`; disabled renders `none` and `true` |
-| `monitoring.otel.headers` | `""` | `OTEL_EXPORTER_OTLP_HEADERS`; prefer `extraEnvFrom` for a secret |
-| `monitoring.otel.resourceAttributes` | `""` | `OTEL_RESOURCE_ATTRIBUTES` |
-| `monitoring.otel.exportIntervalMillis` / `monitoring.otel.timeoutMillis` | `60000` / `10000` | `OTEL_METRIC_EXPORT_INTERVAL` / `OTEL_EXPORTER_OTLP_TIMEOUT` |
-
-No collector or Operator is shipped. With `global.networkPolicy.enabled`, add an egress rule
-from the workload to the collector; put collector credentials in `extraEnvFrom` rather than a
-committed `monitoring.otel.headers` value. The chart's `monitoring.otel` values configure the
-metrics push; OTLP log and trace export is available through the standard `OTEL_*` variables
-in `extraEnv` or `global.configMap` (traces are beta and server spans only); see
-[Limits](../reference/limits.md#metrics). The ConfigMap key list
-below also applies when you manage the ConfigMap yourself: add the `OTEL_*` keys you need,
-and keep the metrics token Secret separate from the ConfigMap.
+Monitoring is signal-oriented: `monitoring.metrics` (pull scrape and/or OTLP push),
+`monitoring.logs.otlp` (OTLP log push; stdout stays `global.logs.stdout` with per-workload
+overrides) and `monitoring.traces.otlp` (beta server spans). No collector or Operator is
+shipped. See [Monitoring](kubernetes-monitoring.md) for values, the collector table and a
+setup example.
 
 ## Reach the console and gateway
 
@@ -591,7 +576,7 @@ namespace to the emulator's ingress.
 - **Emulator TLS:** `ministack.ssl.enabled=true` sets `USE_SSL=1`, so MiniStack serves
   HTTPS (self-signed, or `MINISTACK_SSL_CERT`/`MINISTACK_SSL_KEY` from
   `ministack.ssl.secretName`, a `kubernetes.io/tls` Secret). Set
-  `global.backend.ssl.enabled=true` and `global.backend.ssl.verify=true` (or
+  `global.backend.tls.enabled=true` and `global.backend.tls.insecure=false` (or
   `EP_BACKEND_URL=https://…` with `EP_BACKEND_TLS_VERIFY=on`) to reach it over HTTPS.
   dind listens on a unix socket, so `ssl` does not apply to it.
 - **At rest:** the store lives on the emulator's PVC; encrypt that volume.
