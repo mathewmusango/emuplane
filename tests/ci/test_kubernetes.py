@@ -2183,7 +2183,10 @@ def test_an_image_digest_pins_the_reference_and_keeps_the_tag_as_a_comment():
     assert result.returncode == 0, result.stderr
     assert f'image: "ghcr.io/mathewmusango/emuplane/gateway@{sha}" # {gateway_tag}' in result.stdout
     assert f'image: "ghcr.io/mathewmusango/emuplane/bootstrap@{emu_sha}" # {bootstrap_tag}' in result.stdout
-    assert f'image: "ghcr.io/mathewmusango/emuplane/web@{web_digest}" # {web_tag}' in result.stdout
+    if web_digest:
+        assert f'image: "ghcr.io/mathewmusango/emuplane/web@{web_digest}" # {web_tag}' in result.stdout
+    else:
+        assert f'image: "ghcr.io/mathewmusango/emuplane/web:{web_tag}"' in result.stdout
     fallback = subprocess.run(
         [
             shutil.which("helm"), "template", "emuplane", str(UMBRELLA), *BACKEND,
