@@ -13,7 +13,8 @@ Applications live in [`install/kubernetes/`](../install/kubernetes/).
 Kubernetes runs the microservices shape only. The three control workloads are templates in
 the `emuplane` chart (there is no all-in-one Deployment and no component chart to install
 separately). The emulator is always a separate chart: **one Helm release is one namespace**,
-so it cannot live in the umbrella.
+so it cannot live in the umbrella. Both charts declare `kubeVersion: ">=1.30.0-0"`; see
+[Kubernetes versions](../site/docs/deployment/kubernetes.md#kubernetes-versions).
 
 ## From the OCI registry
 
@@ -142,15 +143,17 @@ endpoint: `monitoring.metrics.push.enabled`, `monitoring.logs.otlp.enabled` and
 shared ConfigMap; `monitoring.sdkDisabled=true` keeps the exporters off explicitly. Log
 stdout is not duplicated here: `global.logs.stdout` (with per-workload overrides) controls it.
 No collector or Operator is shipped: add its address to the `web`/`gateway` `networkPolicy`
-egress, and put collector credentials in `extraEnvFrom` rather than `monitoring.headers`.
+egress (and a scrape ingress if you narrow the default), and put collector credentials in
+`headersSecret` (or `extraEnvFrom` for other env), never inline `monitoring.headers` in a
+committed values file.
 Setup guide: https://mathewmusango.github.io/emuplane/docs/main/deployment/kubernetes-monitoring/
 
 `networkPolicy.ingress` / `egress` are rule lists, with the least-privilege defaults in
 each workload's block. `global.networkPolicy` is the control's baseline (DNS egress,
 default-deny); each control workload adds its own rules under `<workload>.networkPolicy`.
 The emulator chart's single `ministack.networkPolicy` carries the control peers in its own
-namespace, in both provider shapes (the console reads the store directly); a split install
-adds the `namespaceSelector`. `provider: default` renders them as a `NetworkPolicy`,
+namespace, in both provider shapes (the gateway and bootstrap Job read the store directly;
+the console goes through the gateway); a split install adds the `namespaceSelector`. `provider: default` renders them as a `NetworkPolicy`,
 `provider: cilium` as the parallel `networkPolicy.cilium.*` rules in a
 `CiliumNetworkPolicy`; both ship the same defaults.
 

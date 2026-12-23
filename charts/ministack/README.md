@@ -11,8 +11,8 @@ The emulator runs `docker.io/ministackorg/ministack` at the tag the chart names 
 level. `ministack.auth.enabled` (default `true`) is the emulator's own request
 authentication, on because Emuplane's gateway fronts it. The `ministack.networkPolicy.ingress`
 defaults admit the control's gateway, bootstrap and console pods in the same namespace, in
-both the default and Cilium shapes; the console reads the store directly, while its client
-calls go through the gateway. A split install adds the `namespaceSelector`.
+both the default and Cilium shapes; the gateway and bootstrap Job read the store directly,
+while the console goes through the gateway. A split install adds the `namespaceSelector`.
 
 ## Exposure
 
@@ -24,7 +24,7 @@ API Gateway + HTTPRoute), or `ingress` (one Ingress, any controller). Each adds 
 
 ## Prerequisites
 
-- A Kubernetes cluster
+- A Kubernetes cluster, 1.30 or newer (`kubeVersion: ">=1.30.0-0"`)
 - Helm 3
 - A namespace that may run the `docker:dind` sidecar, when `ministack.dind.enabled=true`
 
@@ -55,6 +55,15 @@ adopts one that already exists.
 Every value, with an example beside each empty one, is in
 [`values.yaml`](https://github.com/mathewmusango/emuplane/blob/main/charts/ministack/values.yaml).
 The reference is [Helm values](https://mathewmusango.github.io/emuplane/docs/deployment/kubernetes-values/).
+
+## Uninstall
+
+```console
+helm uninstall ministack --namespace ministack
+```
+
+The StatefulSet's `data-ministack-0` PVC is retained; delete it (or the namespace) to
+discard the store.
 
 ## Documentation
 

@@ -71,6 +71,7 @@ data:
   OTEL_EXPORTER_OTLP_LOGS_ENDPOINT: {{ . | quote }}
 {{- end }}
   OTEL_EXPORTER_OTLP_PROTOCOL: {{ dig "protocol" "http/json" $monitoring | quote }}
+  EP_OTEL_TLS_VERIFY: {{ ternary "on" "off" (dig "tlsVerify" true $monitoring) | quote }}
 {{- if not (dig "headersSecret" "" $monitoring) }}
   OTEL_EXPORTER_OTLP_HEADERS: {{ dig "headers" "" $monitoring | quote }}
 {{- end }}

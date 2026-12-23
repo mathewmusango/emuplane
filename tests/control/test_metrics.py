@@ -6,6 +6,7 @@ import base64
 import http.client
 import json
 import os
+import ssl
 
 import pytest
 
@@ -235,11 +236,12 @@ def test_export_once_posts_the_otlp_json_and_returns_false_on_failure(monkeypatc
         def read(self):
             return b""
 
-    def fake_urlopen(request, timeout):
+    def fake_urlopen(request, timeout, context=None):
         sent["url"] = request.full_url
         sent["headers"] = {key.lower(): value for key, value in request.header_items()}
         sent["body"] = request.data
         sent["timeout"] = timeout
+        sent["context"] = context
         return Response()
 
     monkeypatch.setattr(metrics.urllib.request, "urlopen", fake_urlopen)
@@ -263,3 +265,17 @@ def test_export_once_posts_the_otlp_json_and_returns_false_on_failure(monkeypatc
     )
     assert metrics.export_once(settings) is False
     assert metrics.export_once(None) is False
+
+
+def test_the_otlp_tls_context_can_skip_verification(monkeypatch):
+    from core import net
+
+    monkeypatch.delenv("EP_OTEL_TLS_VERIFY", raising=False)
+    monkeypatch.delenv("OTEL_EXPORTER_OTLP_CERTIFICATE", raising=False)
+    assert net.otlp_tls_verify() is True
+    assert net.otlp_tls_context().verify_mode == ssl.CERT_REQUIRED
+    monkeypatch.setenv("EP_OTEL_TLS_VERIFY", "off")
+    assert net.otlp_tls_verify() is False
+    context = net.otlp_tls_context()
+    assert context.verify_mode == ssl.CERT_NONE
+    assert context.check_hostname is False

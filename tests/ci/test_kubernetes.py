@@ -189,6 +189,7 @@ def test_argo_cd_renders_the_control_and_the_emulator():
     assert spec["source"]["path"] == "charts/emuplane"
     labels = spec["syncPolicy"]["managedNamespaceMetadata"]["labels"]
     assert labels["pod-security.kubernetes.io/enforce"] == "baseline"
+    assert "ignoreDifferences" not in spec
     control_values = yaml.safe_load(spec["source"]["helm"]["values"])
     assert "emulator" not in control_values["global"]
     assert "microservices" not in control_values["global"]
@@ -1019,6 +1020,232 @@ def test_keda_provider_renders_a_scaledobject_instead_of_an_hpa():
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_keda_ca_bundle_adds_a_ca_trigger_auth():
+    triggers = [
+        {
+            "type": "prometheus",
+            "metadata": {
+                "serverAddress": "https://prometheus.example.com",
+                "query": "up",
+                "threshold": "1",
+            },
+        }
+    ]
+    documents = _umbrella(
+        "--set", "global.autoscaling.enabled=true",
+        "--set", "global.autoscaling.provider=keda",
+        "--set", "web.autoscaling.keda.caBundleSecret.name=internal-root-ca",
+        "--set", "web.autoscaling.keda.caBundleSecret.key=ca.crt",
+        "--set-json", f"web.autoscaling.keda.triggers={json.dumps(triggers)}",
+    )
+    auths = {
+        document["metadata"]["name"]: document
+        for document in documents
+        if document["kind"] == "TriggerAuthentication"
+    }
+    assert set(auths) == {"emuplane-web-prom-ca-auth"}
+    assert auths["emuplane-web-prom-ca-auth"]["spec"]["secretTargetRef"] == [
+        {"parameter": "ca", "name": "internal-root-ca", "key": "ca.crt"}
+    ]
+    scaled = next(
+        document
+        for document in documents
+        if document["kind"] == "ScaledObject"
+        and document["metadata"]["name"] == "emuplane-web"
+    )
+    trigger = scaled["spec"]["triggers"][0]
+    assert trigger["authenticationRef"] == {"name": "emuplane-web-prom-ca-auth"}
+    assert "unsafeSsl" not in trigger["metadata"]
+    assert not [document for document in documents if document["kind"] == "Secret"]
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_keda_insecure_skip_verify_marks_prometheus_and_builds_clickhouse_tls_auth():
+    triggers = [
+        {
+            "type": "prometheus",
+            "metadata": {
+                "serverAddress": "https://prometheus.example.com",
+                "query": "up",
+                "threshold": "1",
+            },
+        },
+        {
+            "type": "clickhouse",
+            "metadata": {
+                "host": "clickhouse.monitoring.svc.cluster.local",
+                "port": "9000",
+                "database": "otel",
+                "query": "SELECT 1",
+                "targetQueryValue": "50",
+            },
+        },
+    ]
+    documents = _umbrella(
+        "--set", "global.autoscaling.enabled=true",
+        "--set", "global.autoscaling.provider=keda",
+        "--set", "global.autoscaling.keda.insecureSkipVerify=true",
+        "--set-json", f"web.autoscaling.keda.triggers={json.dumps(triggers)}",
+    )
+    scaled = next(
+        document
+        for document in documents
+        if document["kind"] == "ScaledObject"
+        and document["metadata"]["name"] == "emuplane-web"
+    )
+    prometheus, clickhouse = scaled["spec"]["triggers"]
+    assert prometheus["metadata"]["unsafeSsl"] == "true"
+    assert "authenticationRef" not in prometheus
+    assert clickhouse["authenticationRef"] == {"name": "emuplane-web-ch-tls-auth"}
+    secret = next(
+        document
+        for document in documents
+        if document["kind"] == "Secret"
+        and document["metadata"]["name"] == "emuplane-web-ch-tls"
+    )
+    assert secret["stringData"] == {"tls": "true", "unsafeSsl": "true"}
+    auth = next(
+        document
+        for document in documents
+        if document["kind"] == "TriggerAuthentication"
+        and document["metadata"]["name"] == "emuplane-web-ch-tls-auth"
+    )
+    assert auth["spec"]["secretTargetRef"] == [
+        {"parameter": "tls", "name": "emuplane-web-ch-tls", "key": "tls"},
+        {"parameter": "unsafeSsl", "name": "emuplane-web-ch-tls", "key": "unsafeSsl"},
+    ]
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_keda_ca_bundle_takes_precedence_over_insecure_skip_verify():
+    triggers = [
+        {
+            "type": "prometheus",
+            "metadata": {
+                "serverAddress": "https://prometheus.example.com",
+                "query": "up",
+                "threshold": "1",
+            },
+        },
+        {
+            "type": "clickhouse",
+            "metadata": {
+                "host": "clickhouse.monitoring.svc.cluster.local",
+                "query": "SELECT 1",
+                "targetQueryValue": "50",
+            },
+        },
+    ]
+    documents = _umbrella(
+        "--set", "global.autoscaling.enabled=true",
+        "--set", "global.autoscaling.provider=keda",
+        "--set", "web.autoscaling.keda.insecureSkipVerify=true",
+        "--set", "web.autoscaling.keda.caBundleSecret.name=internal-root-ca",
+        "--set-json", f"web.autoscaling.keda.triggers={json.dumps(triggers)}",
+    )
+    scaled = next(
+        document
+        for document in documents
+        if document["kind"] == "ScaledObject"
+        and document["metadata"]["name"] == "emuplane-web"
+    )
+    prometheus, clickhouse = scaled["spec"]["triggers"]
+    assert "unsafeSsl" not in prometheus["metadata"]
+    assert prometheus["authenticationRef"] == {"name": "emuplane-web-prom-ca-auth"}
+    assert clickhouse["authenticationRef"] == {"name": "emuplane-web-ch-tls-auth"}
+    secret = next(
+        document
+        for document in documents
+        if document["kind"] == "Secret"
+        and document["metadata"]["name"] == "emuplane-web-ch-tls"
+    )
+    assert secret["stringData"] == {"tls": "true"}
+    auth = next(
+        document
+        for document in documents
+        if document["kind"] == "TriggerAuthentication"
+        and document["metadata"]["name"] == "emuplane-web-ch-tls-auth"
+    )
+    assert auth["spec"]["secretTargetRef"] == [
+        {"parameter": "tls", "name": "emuplane-web-ch-tls", "key": "tls"},
+        {"parameter": "ca", "name": "internal-root-ca", "key": "ca.crt"},
+    ]
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_keda_trigger_auths_and_fallback_render_once():
+    auths = [
+        {
+            "name": "metrics-auth",
+            "spec": {
+                "secretTargetRef": [
+                    {"parameter": "bearerToken", "name": "keda-prometheus", "key": "bearerToken"}
+                ]
+            },
+        }
+    ]
+    documents = _umbrella(
+        "--set", "global.autoscaling.enabled=true",
+        "--set", "global.autoscaling.provider=keda",
+        "--set-json", f"global.autoscaling.keda.triggerAuths={json.dumps(auths)}",
+        "--set-json", 'global.autoscaling.keda.fallback={"failureThreshold":3,"replicas":1}',
+    )
+    rendered = [
+        document for document in documents if document["kind"] == "TriggerAuthentication"
+    ]
+    assert [document["metadata"]["name"] for document in rendered] == ["metrics-auth"]
+    assert rendered[0]["spec"]["secretTargetRef"] == auths[0]["spec"]["secretTargetRef"]
+    for name in ("emuplane-web", "emuplane-gateway"):
+        scaled = next(
+            document
+            for document in documents
+            if document["kind"] == "ScaledObject" and document["metadata"]["name"] == name
+        )
+        assert scaled["spec"]["fallback"] == {"failureThreshold": 3, "replicas": 1}
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_keda_existing_trigger_auth_is_left_alone():
+    triggers = [
+        {
+            "type": "prometheus",
+            "metadata": {
+                "serverAddress": "https://prometheus.example.com",
+                "query": "up",
+                "threshold": "1",
+            },
+            "authenticationRef": {"name": "existing-prom"},
+        },
+        {
+            "type": "clickhouse",
+            "metadata": {
+                "host": "clickhouse.monitoring.svc.cluster.local",
+                "query": "SELECT 1",
+                "targetQueryValue": "50",
+            },
+            "authenticationRef": {"name": "existing-ch"},
+        },
+    ]
+    documents = _umbrella(
+        "--set", "global.autoscaling.enabled=true",
+        "--set", "global.autoscaling.provider=keda",
+        "--set", "web.autoscaling.keda.caBundleSecret.name=internal-root-ca",
+        "--set-json", f"web.autoscaling.keda.triggers={json.dumps(triggers)}",
+    )
+    assert not [
+        document for document in documents if document["kind"] == "TriggerAuthentication"
+    ]
+    assert not [document for document in documents if document["kind"] == "Secret"]
+    scaled = next(
+        document
+        for document in documents
+        if document["kind"] == "ScaledObject"
+        and document["metadata"]["name"] == "emuplane-web"
+    )
+    assert scaled["spec"]["triggers"] == triggers
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
 def test_keda_scale_to_zero_requires_a_non_cpu_trigger():
     base = [
         shutil.which("helm"),
@@ -1459,6 +1686,8 @@ def test_ministack_exposes_the_usual_helm_escape_hatches():
     assert values["ministack"]["imagePullSecrets"] == []
     assert values["ministack"]["extraEnv"] == []
     assert values["ministack"]["extraEnvFrom"] == []
+    assert values["ministack"]["extraVolumes"] == []
+    assert values["ministack"]["extraVolumeMounts"] == []
     assert values["ministack"]["nodeSelector"] == {"kubernetes.io/os": "linux"}
     assert values["ministack"]["podSecurityContext"] == {}
     assert values["ministack"]["containerSecurityContext"] == {}
@@ -1484,6 +1713,8 @@ def test_ministack_exposes_the_usual_helm_escape_hatches():
         "affinity",
         "extraEnvFrom",
         "extraEnv",
+        "extraVolumes",
+        "extraVolumeMounts",
         "image.pullPolicy",
     ):
         assert key in template, key
@@ -1738,6 +1969,10 @@ def test_ministack_renders_the_escape_hatches():
             "ministack.extraEnv[0].value=1",
             "--set",
             "ministack.extraEnvFrom[0].configMapRef.name=extra",
+            "--set-json",
+            'ministack.extraVolumes=[{"name":"ca","configMap":{"name":"internal-root-ca"}}]',
+            "--set-json",
+            'ministack.extraVolumeMounts=[{"name":"ca","mountPath":"/etc/ssl/emuplane","readOnly":true}]',
             "--set",
             "ministack.networkPolicy.enabled=true",
             "--set-json",
@@ -1758,6 +1993,12 @@ def test_ministack_renders_the_escape_hatches():
     assert {"configMapRef": {"name": "extra"}} in container["envFrom"]
     env = {item["name"]: item.get("value") for item in container["env"]}
     assert env["USE_SSL"] == "1"
+    assert {"name": "ca", "configMap": {"name": "internal-root-ca"}} in pod["volumes"]
+    assert {
+        "name": "ca",
+        "mountPath": "/etc/ssl/emuplane",
+        "readOnly": True,
+    } in container["volumeMounts"]
     policy = next(document for document in documents if document["kind"] == "NetworkPolicy")
     peers = [peer for rule in policy["spec"]["ingress"] for peer in rule.get("from", [])]
     assert {
@@ -2323,6 +2564,47 @@ def test_a_workload_takes_extra_env_and_the_job_takes_pod_annotations():
     assert job["spec"]["template"]["metadata"]["annotations"]["example.com/note"] == "setup"
 
 
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_every_workload_takes_extra_volumes_and_mounts():
+    for workload in ("web", "gateway", "bootstrap"):
+        documents = _umbrella(
+            "--set-json",
+            f'{workload}.extraVolumes=[{{"name":"ca","configMap":{{"name":"internal-root-ca"}}}}]',
+            "--set-json",
+            f'{workload}.extraVolumeMounts=[{{"name":"ca","mountPath":"/etc/ssl/emuplane","readOnly":true}}]',
+        )
+        if workload == "bootstrap":
+            pod = next(document for document in documents if document["kind"] == "Job")[
+                "spec"
+            ]["template"]["spec"]
+        else:
+            pod = _deployment(documents, f"emuplane-{workload}")["spec"]["template"]["spec"]
+        container = pod["containers"][-1]
+        assert {"name": "ca", "configMap": {"name": "internal-root-ca"}} in pod["volumes"]
+        assert {
+            "name": "ca",
+            "mountPath": "/etc/ssl/emuplane",
+            "readOnly": True,
+        } in container["volumeMounts"]
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_monitoring_tls_verify_renders_the_otlp_tls_gate():
+    base = (
+        "--set", "monitoring.endpoint=https://collector:4318",
+        "--set", "monitoring.logs.otlp.enabled=true",
+    )
+    config = next(
+        document for document in _umbrella(*base) if document["kind"] == "ConfigMap"
+    )
+    assert config["data"]["EP_OTEL_TLS_VERIFY"] == "on"
+    documents = _umbrella(*base, "--set", "monitoring.tlsVerify=false")
+    config = next(
+        document for document in documents if document["kind"] == "ConfigMap"
+    )
+    assert config["data"]["EP_OTEL_TLS_VERIFY"] == "off"
+
+
 def test_ministack_is_immune_to_the_gateway_service_links():
     """Kubernetes injects GATEWAY_PORT from the `gateway` Service; the emulator reads it."""
     sources = [
@@ -2340,6 +2622,12 @@ def test_the_chart_does_not_choose_its_namespace():
     assert "namespace" not in values
     assert "createNamespace" not in values
     assert not (UMBRELLA / "templates/namespace.yaml.tpl").exists()
+
+
+def test_every_chart_declares_the_supported_kubernetes_floor():
+    """The pod-level appArmorProfile field needs 1.30, and both charts move together."""
+    for chart in _charts():
+        assert _load(chart / "Chart.yaml")["kubeVersion"] == ">=1.30.0-0", chart
 
 
 def test_every_chart_carries_a_timezone():

@@ -218,11 +218,12 @@ def test_export_logs_once_posts_the_otlp_json_and_returns_false_on_failure(monke
         def read(self):
             return b""
 
-    def fake_urlopen(request, timeout):
+    def fake_urlopen(request, timeout, context=None):
         sent["url"] = request.full_url
         sent["headers"] = {key.lower(): value for key, value in request.header_items()}
         sent["body"] = request.data
         sent["timeout"] = timeout
+        sent["context"] = context
         return Response()
 
     monkeypatch.setattr(observability.urllib.request, "urlopen", fake_urlopen)

@@ -4,11 +4,11 @@ title: Monitoring
 ---
 
 Every `emuplane-web` and `emuplane-gateway` pod serves process-local metrics at `/metrics`
-in Prometheus text format; all three images expose only that path. Metrics carry no
-credential, account id, path or body. They are for the cluster's infra admins: the chart
-never routes `/metrics` through the Gateway or Ingress. Because the emulator owns `/` on a
-public gateway, the gateway role's `/metrics` is still answered there; protect it with the
-opt-in token below.
+in Prometheus text format; the web, gateway and all-in-one images expose only that path
+(the bootstrap image runs no server). Metrics carry no credential, account id, path or
+body. They are for the cluster's infra admins: the chart never routes `/metrics` through
+the Gateway or Ingress. Because the emulator owns `/` on a public gateway, the gateway
+role's `/metrics` is still answered there; protect it with the opt-in token below.
 
 Monitoring is organised by signal, and each signal is independent:
 
@@ -95,6 +95,7 @@ monitoring:
 | `monitoring.traces.otlp.enabled` / `.endpoint` / `.intervalMillis` | `false` / `""` / `5000` | traces exporter, full URL override, `OTEL_BSP_SCHEDULE_DELAY` |
 | `monitoring.traces.otlp.sampler` / `.samplerArg` | `parentbased_always_on` / `""` | `OTEL_TRACES_SAMPLER` / `OTEL_TRACES_SAMPLER_ARG` |
 | `monitoring.protocol` | `http/json` | `OTEL_EXPORTER_OTLP_PROTOCOL`; `http/json` is the supported protocol |
+| `monitoring.tlsVerify` | `true` | Verify HTTPS collector certificates; `false` sets `EP_OTEL_TLS_VERIFY=off` for a self-signed collector |
 | `monitoring.serviceName` | `emuplane` | `OTEL_SERVICE_NAME` |
 | `monitoring.headers` / `headersSecret` / `headersKey` | `""` / `""` / `OTEL_EXPORTER_OTLP_HEADERS` | shared inline `OTEL_EXPORTER_OTLP_HEADERS`, or a Secret key injected into both workloads |
 | `<signal>.{push,otlp}.headers` / `headersSecret` / `headersKey` | `""` (inherit shared) | per-signal credentials (`OTEL_EXPORTER_OTLP_<SIGNAL>_HEADERS`); key defaults to `monitoring.headersKey` |
@@ -109,7 +110,74 @@ lines (logger, request_id and fields as attributes) to `/v1/logs`; server spans 
 emulator spans). Stdout logging and `/metrics` stay unchanged either way, so existing log
 and scrape collectors keep working. See [Limits](../reference/limits.md#metrics).
 
-With `global.networkPolicy.enabled`, add an egress rule from the workload to the collector.
+With `global.networkPolicy.enabled`, add an egress rule from the workload to the collector:
+see [NetworkPolicy](#networkpolicy).
+
+## NetworkPolicy
+
+The default-deny policies allow DNS egress and the internal peers only. Monitoring adds
+two traffic paths, one for pull and one for push:
+
+- **Pull** reaches the pod port (`4570` web, `4571` gateway). The default `ingress` rules
+  open those ports from any source, so a scraper already reaches them; if you narrow
+  those rules to a gateway/Ingress peer, add the scraper so Prometheus or an OTel Target
+  Allocator can scrape.
+- **Push** connects to the collector's OTLP/HTTP port `4318`. The default egress allows
+  only DNS and the emulator, so this rule is required for any pushed signal (metrics,
+  logs and traces share the port).
+
+`networkPolicy.ingress` and `.egress` are lists: Helm merges maps, not lists, so a value
+file or `--set` that names one replaces that whole list. Keep the default entries beside
+the monitoring rule, as below, and mirror the block for `gateway` with port `4571` and its
+existing emulator egress. Cilium's shape takes the same rules under
+`networkPolicy.cilium.ingress`/`.egress` with `k8s:` label matches and `toPorts`; the
+commented examples in `charts/emuplane/values.yaml` show both shapes.
+
+```yaml
+web:
+  networkPolicy:
+    ingress:
+      - ports:
+          - protocol: TCP
+            port: 4570
+      - from:
+          - namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: monitoring
+            podSelector:
+              matchLabels:
+                app.kubernetes.io/name: prometheus
+        ports:
+          - protocol: TCP
+            port: 4570
+    egress:
+      - to:
+          - podSelector:
+              matchLabels:
+                emuplane.io/role-gateway: "true"
+                app.kubernetes.io/part-of: emuplane
+        ports:
+          - protocol: TCP
+            port: 4571
+      - to:
+          - namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: observability
+            podSelector:
+              matchLabels:
+                app: otel-collector
+        ports:
+          - protocol: TCP
+            port: 4318
+```
+
+The selectors are examples: Prometheus commonly carries
+`app.kubernetes.io/name: prometheus`, OTel Collector `app: otel-collector` and Alloy
+`app.kubernetes.io/name: alloy`; match your deployment. The second ingress entry only
+matters once you narrow the default rule — the default already opens the workload port to
+any source. If the collector is outside the cluster, a pod selector cannot match it: use
+an `ipBlock` (default provider) or `toCIDR`/`toFQDNs` (Cilium) for its address. The
+bootstrap Job and the emulator do not scrape or push, so they need no monitoring rules.
 
 ### Legacy values
 
@@ -212,9 +280,66 @@ spec:
 
 Pin `<version>` to a contrib release that has your exporters, and replace the exporter
 endpoints with your backends (`prometheusremotewrite` for Mimir or VictoriaMetrics,
-`clickhouse` for ClickHouse, `otlphttp` for Tempo and Loki). The Collector's Prometheus
-exporter (commonly `:8889`) is the KEDA/Prometheus Adapter source when scaling on OTel
-metrics.
+`clickhouse` for ClickHouse, `otlphttp` for Tempo and Loki). The Collector's `prometheus`
+exporter (commonly `:8889`) is a scrape endpoint, not a query API: Prometheus (or another
+scraper) reads it, and Prometheus Adapter or KEDA queries that Prometheus. For the
+scaling examples see [Autoscaling](kubernetes-autoscaling.md#keda).
+
+### Alloy (OTLP receiver)
+
+Grafana Alloy accepts the same OTLP/HTTP JSON on `4318`. This example receives metrics from
+the control pods and remote-writes them to a Prometheus-compatible backend; wire `logs`
+and `traces` to an `otelcol.exporter.otlphttp` of your choice when you send them.
+
+```alloy
+otelcol.receiver.otlp "emuplane" {
+  http {
+    endpoint = "0.0.0.0:4318"
+  }
+  output {
+    metrics = [otelcol.exporter.prometheus.default.input]
+  }
+}
+
+otelcol.exporter.prometheus "default" {
+  forward_to = [prometheus.remote_write.default.receiver]
+}
+
+prometheus.remote_write "default" {
+  endpoint {
+    url = "https://prometheus.example.com/api/v1/push"
+    // Authentication and TLS for the remote backend go here.
+  }
+}
+```
+
+If the collector or Alloy requires TLS or auth on the OTLP receiver, set
+`monitoring.endpoint: https://...:4318` and send the credential with
+`monitoring.headersSecret` (or a per-signal `headersSecret`); inline `monitoring.headers` is
+for non-secret values. HTTPS is verified against the container's CA bundle; for a private
+CA, mount it with `extraVolumes`/`extraVolumeMounts` and point
+`OTEL_EXPORTER_OTLP_CERTIFICATE` (or `SSL_CERT_FILE`) at the file through `extraEnv`.
+`monitoring.tlsVerify: false` skips verification for a self-signed collector; keep it for
+a test cluster only. The chart's egress rule must still allow the collector's port; see
+[NetworkPolicy](#networkpolicy).
+
+```yaml
+monitoring:
+  endpoint: https://otel-collector.observability.svc.cluster.local:4318
+web:
+  extraVolumes:
+    - name: collector-ca
+      configMap:
+        name: internal-root-ca
+  extraVolumeMounts:
+    - name: collector-ca
+      mountPath: /etc/ssl/emuplane
+      readOnly: true
+  extraEnv:
+    - name: OTEL_EXPORTER_OTLP_CERTIFICATE
+      value: /etc/ssl/emuplane/ca.crt
+# repeat the volumes/mount/env under gateway
+```
 
 Collector credentials and the metrics scrape token belong in Secrets, never committed
 values. The env-var names are the standard `OTEL_*` keys:

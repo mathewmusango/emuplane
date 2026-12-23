@@ -191,6 +191,9 @@ spec:
 {{- with include "emuplane.metricsVolumeMount" . }}
 {{ . | nindent 12 }}
 {{- end }}
+{{- with $v.extraVolumeMounts }}
+{{ toYaml . | indent 12 }}
+{{- end }}
             - name: tokens-api
               mountPath: {{ include "emuplane.token.apiMount" . }}
               readOnly: true
@@ -205,6 +208,9 @@ spec:
 {{- end }}
 {{- with include "emuplane.metricsVolume" . }}
 {{ . | nindent 8 }}
+{{- end }}
+{{- with $v.extraVolumes }}
+{{ toYaml . | indent 8 }}
 {{- end }}
         - name: tokens-api
           secret:

@@ -88,9 +88,10 @@ adds on top of the emulator.
 ## Metrics
 
 - **Metrics are process-local and unauthenticated by default.** Each web and gateway replica
-  counts only the requests it served; a restart starts the counters at zero. Every image
-  serves the Prometheus text view at `/metrics` and carries no credential, account id, path
-  or body. The name `metrics` is reserved like `api` and `console`. Metrics are for infra
+  counts only the requests it served; a restart starts the counters at zero. Every HTTP
+  role (the web, gateway and all-in-one images) serves the Prometheus text view at
+  `/metrics` and carries no credential, account id, path or body; the bootstrap image runs
+  no server. The name `metrics` is reserved like `api` and `console`. Metrics are for infra
   admins: the pods answer only `/metrics`, the chart never routes it through the Gateway or
   Ingress, and auth is opt-in (`EP_METRICS_TOKEN` or `EP_METRICS_TOKEN_FILE` requires a Bearer
   or Basic token).

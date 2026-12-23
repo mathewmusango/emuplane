@@ -126,6 +126,12 @@ spec:
           volumeMounts:
             - name: tmp
               mountPath: /tmp
+{{- with $v.extraVolumeMounts }}
+{{ toYaml . | indent 12 }}
+{{- end }}
       volumes:
         - name: tmp
           emptyDir: {}
+{{- with $v.extraVolumes }}
+{{ toYaml . | indent 8 }}
+{{- end }}

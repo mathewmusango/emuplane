@@ -27,6 +27,22 @@ def _tls_context() -> ssl.SSLContext:
     return context
 
 
+def otlp_tls_verify() -> bool:
+    """Whether OTLP/HTTP exports verify certificates; on unless EP_OTEL_TLS_VERIFY is off."""
+    value = os.environ.get("EP_OTEL_TLS_VERIFY", "on").strip().lower()
+    return value not in {"off", "0", "false", "no"}
+
+
+def otlp_tls_context() -> ssl.SSLContext:
+    """TLS context for OTLP/HTTP exports, with an optional OTEL_EXPORTER_OTLP_CERTIFICATE CA."""
+    cafile = os.environ.get("OTEL_EXPORTER_OTLP_CERTIFICATE", "").strip() or None
+    context = ssl.create_default_context(cafile=cafile)
+    if not otlp_tls_verify():
+        context.check_hostname = False
+        context.verify_mode = ssl.CERT_NONE
+    return context
+
+
 def connection(url, timeout: float) -> http.client.HTTPConnection:
     """One connection for a parsed URL: HTTPS when it says so, verified per `EP_BACKEND_TLS_VERIFY`."""
     if url.scheme == "https":

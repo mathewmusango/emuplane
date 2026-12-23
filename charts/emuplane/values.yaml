@@ -76,14 +76,84 @@ global:
     minReplicas: 1
     maxReplicas: 3
     targetCPUUtilizationPercentage: 80
+    # HPA-only: replaces the default CPU target when non-empty; ignored under KEDA.
     metrics: []
+    # metrics:
+    #   - type: Resource
+    #     resource:
+    #       name: memory
+    #       target:
+    #         type: Utilization
+    #         averageUtilization: 75
+    #   - type: Pods
+    #     pods:
+    #       metric:
+    #         name: emuplane_http_requests_per_second
+    #       target:
+    #         type: AverageValue
+    #         averageValue: "50"
+    # HPA spec.behavior; under KEDA merged into advanced.horizontalPodAutoscalerConfig.behavior.
     behavior: {}
+    # behavior:
+    #   scaleUp:
+    #     stabilizationWindowSeconds: 30
+    #     selectPolicy: Max
+    #     policies:
+    #       - type: Percent
+    #         value: 100
+    #         periodSeconds: 60
+    #       - type: Pods
+    #         value: 2
+    #         periodSeconds: 60
+    #   scaleDown:
+    #     stabilizationWindowSeconds: 300
+    #     selectPolicy: Min
+    #     policies:
+    #       - type: Percent
+    #         value: 25
+    #         periodSeconds: 60
     keda:
       pollingInterval: 30
       cooldownPeriod: 300
       triggers: []
-      # e.g. {type: prometheus, metadata: {serverAddress, query, threshold}}
+      # Prometheus/Mimir: serverAddress is a query API.
+      # Mimir adds customHeaders: "X-Scope-OrgID=emuplane" when multi-tenant is enabled.
+      # - type: prometheus
+      #   metadata:
+      #     serverAddress: http://prometheus.monitoring.svc:9090
+      #     query: sum(rate(emuplane_http_requests_total{surface="gateway"}[2m]))
+      #     threshold: "50"
+      # ClickHouse: host, port, query and targetQueryValue; password/TLS via triggerAuths.
+      # - type: clickhouse
+      #   metadata:
+      #     host: clickhouse.monitoring.svc.cluster.local
+      #     port: "9000"
+      #     database: otel
+      #     query: SELECT count() FROM otel_metrics_sum WHERE MetricName = 'emuplane_http_requests_total'
+      #     targetQueryValue: "50"
+      # TLS to the query endpoint; `caBundleSecret` wins over `insecureSkipVerify`.
+      insecureSkipVerify: false
+      caBundleSecret:
+        name: ""
+        # name: internal-root-ca
+        key: ca.crt
+      # TriggerAuthentication resources rendered once; add `ca` here for existing auth.
+      triggerAuths: []
+      # triggerAuths:
+      #   - name: metrics-auth
+      #     spec:
+      #       secretTargetRef:
+      #         - parameter: bearerToken
+      #           name: keda-prometheus
+      #           key: bearerToken
+      # Combined triggers: name each trigger, then combine under advanced.scalingModifiers.
+      fallback: {}
+      # fallback:
+      #   failureThreshold: 3
+      #   replicas: 1
       advanced: {}
+      # advanced:
+      #   scalingModifiers: {formula: "max(mimir_rps, ch_rps)", target: "50", metricType: AverageValue}
 
   store:
     account: "111111111111"
@@ -167,6 +237,10 @@ web:
   # e.g. - {name: EXAMPLE_FLAG, value: "1"}
   extraEnvFrom: []
   # e.g. - {configMapRef: {name: extra}}
+  extraVolumes: []
+  # e.g. - {name: ca, configMap: {name: internal-root-ca}}
+  extraVolumeMounts: []
+  # e.g. - {name: ca, mountPath: /etc/ssl/emuplane, readOnly: true}
   # Per-workload overrides; null inherits global.debug / global.logs.
   debug:
     enabled: null
@@ -178,6 +252,19 @@ web:
       - ports:
           - protocol: TCP
             port: 4570
+      # Monitoring scrape from another namespace (Prometheus, Alloy or an OTel Target
+      # Allocator): the default rule is open to any source on 4570; append this only
+      # when you narrow it or use a different peer.
+      # - from:
+      #     - namespaceSelector:
+      #         matchLabels:
+      #           kubernetes.io/metadata.name: monitoring
+      #       podSelector:
+      #         matchLabels:
+      #           app.kubernetes.io/name: prometheus
+      #   ports:
+      #     - protocol: TCP
+      #       port: 4570
     egress:
       - to:
           - podSelector:
@@ -187,6 +274,19 @@ web:
         ports:
           - protocol: TCP
             port: 4571
+      # OTLP push to a collector (OTel Collector or Alloy) in another namespace: append
+      # this rule for metrics, logs and traces on the OTLP/HTTP port (4318). Use the
+      # collector's pod labels (Alloy commonly `app.kubernetes.io/name: alloy`).
+      # - to:
+      #     - namespaceSelector:
+      #         matchLabels:
+      #           kubernetes.io/metadata.name: observability
+      #       podSelector:
+      #         matchLabels:
+      #           app: otel-collector
+      #   ports:
+      #     - protocol: TCP
+      #       port: 4318
     # Cilium's shape of the same rules; add more `toPorts`/`toEndpoints` here.
     cilium:
       ingress:
@@ -194,6 +294,17 @@ web:
             - ports:
                 - port: "4570"
                   protocol: TCP
+        # Monitoring scrape (Cilium): the default rule is open to any source on 4570;
+        # append this only when you narrow it or use a different peer (Alloy commonly
+        # `k8s:app.kubernetes.io/name: alloy`).
+        # - toEndpoints:
+        #     - matchLabels:
+        #         k8s:io.kubernetes.pod.namespace: monitoring
+        #         k8s:app.kubernetes.io/name: prometheus
+        #   toPorts:
+        #     - ports:
+        #         - port: "4570"
+        #           protocol: TCP
       egress:
         - toEndpoints:
             - matchLabels:
@@ -203,6 +314,16 @@ web:
             - ports:
                 - port: "4571"
                   protocol: TCP
+        # OTLP push (Cilium): append the collector's k8s: labels and port 4318
+        # (Alloy commonly `k8s:app.kubernetes.io/name: alloy`).
+        # - toEndpoints:
+        #     - matchLabels:
+        #         k8s:io.kubernetes.pod.namespace: observability
+        #         k8s:app: otel-collector
+        #   toPorts:
+        #     - ports:
+        #         - port: "4318"
+        #           protocol: TCP
   image:
     repository: ghcr.io/mathewmusango/emuplane/web
     tag: 0.17.0
@@ -273,6 +394,10 @@ gateway:
   # e.g. [{name: EXAMPLE_FLAG, value: "1"}]
   extraEnvFrom: []
   # e.g. [{configMapRef: {name: extra}}]
+  extraVolumes: []
+  # e.g. [{name: ca, configMap: {name: internal-root-ca}}]
+  extraVolumeMounts: []
+  # e.g. [{name: ca, mountPath: /etc/ssl/emuplane, readOnly: true}]
   # Per-workload overrides; null inherits global.debug / global.logs.
   debug:
     enabled: null
@@ -285,6 +410,19 @@ gateway:
       - ports:
           - protocol: TCP
             port: 4571
+      # Monitoring scrape from another namespace (Prometheus, Alloy or an OTel Target
+      # Allocator): the default rule is open to any source on 4571; append this only
+      # when you narrow it or use a different peer.
+      # - from:
+      #     - namespaceSelector:
+      #         matchLabels:
+      #           kubernetes.io/metadata.name: monitoring
+      #       podSelector:
+      #         matchLabels:
+      #           app.kubernetes.io/name: prometheus
+      #   ports:
+      #     - protocol: TCP
+      #       port: 4571
     egress:
       - to:
           - podSelector:
@@ -294,6 +432,19 @@ gateway:
         ports:
           - protocol: TCP
             port: 4566
+      # OTLP push to a collector (OTel Collector or Alloy) in another namespace: append
+      # this rule for metrics, logs and traces on the OTLP/HTTP port (4318). Use the
+      # collector's pod labels (Alloy commonly `app.kubernetes.io/name: alloy`).
+      # - to:
+      #     - namespaceSelector:
+      #         matchLabels:
+      #           kubernetes.io/metadata.name: observability
+      #       podSelector:
+      #         matchLabels:
+      #           app: otel-collector
+      #   ports:
+      #     - protocol: TCP
+      #       port: 4318
     # Cilium's shape of the same rules. Mail is sent by the console, not the gateway;
     # the console's policy adds `global.mail.host` automatically.
     cilium:
@@ -302,6 +453,17 @@ gateway:
             - ports:
                 - port: "4571"
                   protocol: TCP
+        # Monitoring scrape (Cilium): the default rule is open to any source on 4571;
+        # append this only when you narrow it or use a different peer (Alloy commonly
+        # `k8s:app.kubernetes.io/name: alloy`).
+        # - toEndpoints:
+        #     - matchLabels:
+        #         k8s:io.kubernetes.pod.namespace: monitoring
+        #         k8s:app.kubernetes.io/name: prometheus
+        #   toPorts:
+        #     - ports:
+        #         - port: "4571"
+        #           protocol: TCP
       egress:
         - toEndpoints:
             - matchLabels:
@@ -311,6 +473,16 @@ gateway:
             - ports:
                 - port: "4566"
                   protocol: TCP
+        # OTLP push (Cilium): append the collector's k8s: labels and port 4318
+        # (Alloy commonly `k8s:app.kubernetes.io/name: alloy`).
+        # - toEndpoints:
+        #     - matchLabels:
+        #         k8s:io.kubernetes.pod.namespace: observability
+        #         k8s:app: otel-collector
+        #   toPorts:
+        #     - ports:
+        #         - port: "4318"
+        #           protocol: TCP
   image:
     repository: ghcr.io/mathewmusango/emuplane/gateway
     tag: 0.17.0
@@ -380,6 +552,10 @@ bootstrap:
   # e.g. [{name: EXAMPLE_FLAG, value: "1"}]
   extraEnvFrom: []
   # e.g. [{configMapRef: {name: extra}}]
+  extraVolumes: []
+  # e.g. [{name: ca, configMap: {name: internal-root-ca}}]
+  extraVolumeMounts: []
+  # e.g. [{name: ca, mountPath: /etc/ssl/emuplane, readOnly: true}]
   networkPolicy:
     # The Job opens no inbound port and only calls the emulator on 4566. The split
     # installs override the peer with the emulator's namespaceSelector.
@@ -441,11 +617,19 @@ monitoring:
   # A signal's own endpoint overrides it; metrics pull ignores it (push stays off).
   endpoint: ""
   # endpoint: http://otel-collector.observability.svc.cluster.local:4318
+  # endpoint: http://alloy.observability.svc.cluster.local:4318
+  # endpoint: https://otel-collector.example.com:4318  # verified against the CA bundle
+  # Verify HTTPS collector certificates; false skips checks (self-signed, test clusters).
+  tlsVerify: true
+  # tlsVerify: false
   metrics:
     # Pull: Prometheus scrapes `/metrics` on the pod port.
     pull:
       # Scrape method: annotations | podMonitor | serviceMonitor; empty disables pull.
       method: ""
+      # method: podMonitor
+      # labels:
+      #   release: monitoring
       # Opt-in auth: empty is open; `token` creates the Secret, `tokenSecret` names one.
       token: ""
       tokenSecret: ""

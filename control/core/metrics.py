@@ -16,6 +16,7 @@ import uuid
 from pathlib import Path
 
 from core.log_gate import emit
+from core.net import otlp_tls_context
 
 PROMETHEUS_CONTENT_TYPE = "text/plain; version=0.0.4; charset=utf-8"
 EXCLUDED_PATHS = frozenset({"/health", "/readyz", "/metrics"})
@@ -434,7 +435,10 @@ def export_once(settings: dict | None = None) -> bool:
         settings["endpoint"], data=body, headers=headers, method="POST"
     )
     try:
-        with urllib.request.urlopen(request, timeout=settings["timeout"]) as response:
+        context = otlp_tls_context() if settings["endpoint"].startswith("https://") else None
+        with urllib.request.urlopen(
+            request, timeout=settings["timeout"], context=context
+        ) as response:
             response.read()
     except (OSError, urllib.error.URLError, ValueError) as exc:
         emit(f"metrics: OTLP export failed: {exc}")

@@ -174,6 +174,9 @@ spec:
             - name: docker-sock
               mountPath: /var/run
 {{- end }}
+{{- with $v.extraVolumeMounts }}
+{{ toYaml . | indent 12 }}
+{{- end }}
 {{- if $v.dind.enabled }}
         - name: dind
           image: "{{ include "ministack.imageRef" $v.dind.image }}"{{- if $v.dind.image.digest }} # {{ $v.dind.image.tag }}{{ end }}
@@ -215,11 +218,14 @@ spec:
 {{- if $v.dind.enabled }}
         - name: docker-sock
           emptyDir: {}
-{{- if and $v.dind.persistence.enabled $v.dind.persistence.existingClaim }}
+{{- if and $v.dind.enabled $v.dind.persistence.enabled $v.dind.persistence.existingClaim }}
         - name: dind-data
           persistentVolumeClaim:
             claimName: {{ $v.dind.persistence.existingClaim }}
 {{- end }}
+{{- end }}
+{{- with $v.extraVolumes }}
+{{ toYaml . | indent 8 }}
 {{- end }}
 {{- if or (not $v.persistence.existingClaim) (and $v.dind.enabled $v.dind.persistence.enabled (not $v.dind.persistence.existingClaim)) }}
   volumeClaimTemplates:

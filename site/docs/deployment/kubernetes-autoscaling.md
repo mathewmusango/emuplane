@@ -44,10 +44,15 @@ KEDA `ScaledObject` (the KEDA operator and its CRDs must be installed separately
 | `global.autoscaling.behavior` | `{}` | HPA `spec.behavior`; under KEDA it is merged into `advanced.horizontalPodAutoscalerConfig.behavior`. |
 | `global.autoscaling.keda.pollingInterval` / `cooldownPeriod` | `30` / `300` | KEDA ScaledObject polling and cooldown seconds. |
 | `global.autoscaling.keda.triggers` | `[]` | KEDA triggers; empty renders a CPU utilisation trigger from `targetCPUUtilizationPercentage`. |
+| `global.autoscaling.keda.insecureSkipVerify` | `false` | Inject `unsafeSsl: "true"` into Prometheus triggers and build the ClickHouse TLS auth; test clusters only. |
+| `global.autoscaling.keda.caBundleSecret.name` / `.key` | `""` / `ca.crt` | CA Secret in the release namespace; builds the CA TriggerAuthentication and wins over `insecureSkipVerify`. |
+| `global.autoscaling.keda.triggerAuths` | `[]` | Shared `TriggerAuthentication` resources (`name` + `spec`), rendered once in the release namespace. |
+| `global.autoscaling.keda.fallback` | `{}` | Passed to the ScaledObject `spec.fallback` verbatim. |
 | `global.autoscaling.keda.advanced` | `{}` | Passed to the ScaledObject `spec.advanced` verbatim. |
 
 Every key above can be set per workload by repeating it under `web.autoscaling` or
-`gateway.autoscaling`.
+`gateway.autoscaling`, except `triggerAuths`, which is shared from
+`global.autoscaling.keda.triggerAuths` and rendered once.
 
 The default target is CPU utilisation. A memory target is deliberately absent: Python retains
 its RSS, so memory utilisation does not fall after a spike and an HPA on it would not scale
@@ -114,8 +119,35 @@ The counter is process-local and resets when a replica restarts; `rate()` over a
 longer than the scrape interval handles that. Keep the adapter's `pod` and `namespace`
 labels as shown so `Pods` metrics resolve per replica. Add a CPU entry to the same list if
 you want both targets — the HPA acts on whichever asks for more replicas. The
-Metrics and OpenTelemetry section of [Running Kubernetes](kubernetes.md#metrics-and-opentelemetry)
-shows the scrape endpoint and its token.
+[Monitoring](kubernetes-monitoring.md) page shows the scrape endpoint and its token.
+
+## Scaling behavior
+
+`autoscaling.behavior` passes straight through to HPA `spec.behavior`: separate `scaleUp`
+and `scaleDown` rules with `stabilizationWindowSeconds`, `policies` and `selectPolicy`. An
+empty `{}` keeps Kubernetes defaults (fast scale-up, 300-second scale-down stabilization).
+Under `provider: keda` it is merged into `advanced.horizontalPodAutoscalerConfig.behavior`.
+`metrics` is HPA-only: under KEDA it is ignored in favour of `keda.triggers`, and
+`targetCPUUtilizationPercentage` only feeds the default CPU trigger.
+
+```yaml
+web:
+  autoscaling:
+    behavior:
+      scaleUp:
+        stabilizationWindowSeconds: 30
+        policies:
+          - type: Pods
+            value: 2
+            periodSeconds: 60
+      scaleDown:
+        stabilizationWindowSeconds: 300
+        selectPolicy: Min
+        policies:
+          - type: Percent
+            value: 25
+            periodSeconds: 60
+```
 
 ## What replicas share
 
@@ -189,6 +221,7 @@ gateway:
       triggers:
         - type: prometheus
           metadata:
+            # A Prometheus-compatible query API, not the OTel Collector's scrape endpoint.
             serverAddress: http://prometheus.monitoring.svc:9090
             query: sum(rate(emuplane_http_requests_total{surface="gateway"}[2m]))
             threshold: "50"
@@ -200,10 +233,193 @@ request on the container; the chart renders `ScaledObject`s only, never ScalingJ
 `minReplicas: 0` scales to zero only when at least one trigger is not CPU or memory (for
 example a `prometheus` trigger); a CPU-only ScaledObject is refused by the chart.
 `advanced` is passed through, with `behavior` merged into
-`advanced.horizontalPodAutoscalerConfig.behavior`. KEDA has no native OpenTelemetry scaler:
-scale on OTel metrics through its `prometheus` scaler, querying the OTel Collector's
-Prometheus exporter (commonly port `8889`) or a Prometheus OTLP receiver. `provider` can
-differ per workload: `gateway.autoscaling.provider: keda` with the rest on `hpa` is valid.
+`advanced.horizontalPodAutoscalerConfig.behavior`. KEDA has no native OpenTelemetry scaler,
+and its `prometheus` scaler queries the Prometheus HTTP API (`/api/v1/query`):
+`serverAddress` must be a Prometheus-compatible query service (Prometheus, Mimir, Thanos,
+VictoriaMetrics), never the OTel Collector's `/metrics` port `8889`, which only serves the
+Prometheus exposition format. The shortest path is the pull side already documented here:
+scrape the pods with `monitoring.metrics.pull` and point KEDA at that Prometheus. If you
+standardise on an OTLP pipeline, have the Collector `prometheusremotewrite` into a
+Prometheus-compatible backend (or scrape the Collector's `prometheus` exporter with
+Prometheus), then point `serverAddress` at that backend's query API. `provider` can differ
+per workload: `gateway.autoscaling.provider: keda` with the rest on `hpa` is valid.
+
+### Local Alloy or Collector with a remote Prometheus
+
+If Prometheus is remote and the cluster runs Alloy or an OpenTelemetry Collector, the local
+collector is the receiver, not a query API. How KEDA reaches the metric depends on where the
+query endpoint is:
+
+1. **Remote Prometheus reachable from KEDA**: Alloy or the Collector remote-writes to it (or
+   scrapes the pods and forwards there); KEDA points `serverAddress` at that Prometheus's
+   HTTPS URL with `authModes` and a `TriggerAuthentication` when it needs TLS or auth.
+2. **Remote Prometheus not reachable from KEDA**: run a local Prometheus, VictoriaMetrics or
+   Mimir querier in the cluster as the query backend; Alloy or the Collector remote-writes to
+   it (or to both); KEDA queries the local endpoint. Alloy and the Collector's `prometheus`
+   exporter (`:8889`) are scrape endpoints only and cannot be `serverAddress`.
+3. **No query backend**: stay on CPU or memory with metrics-server.
+
+TLS or auth on the **collector** concerns emuplane's push, not KEDA: set
+`monitoring.endpoint: https://...:4318` and `monitoring.headersSecret` (the OTLP/HTTP
+header, e.g. `Authorization=Bearer <token>`) and keep the collector port in the
+`networkPolicy` egress. KEDA's own auth is only for the Prometheus-compatible query API it
+queries. Put the TriggerAuthentication and its Secret in the ScaledObject's namespace (the
+release namespace, or use a ClusterTriggerAuthentication), and allow the KEDA operator's
+own egress to the query URL; the chart's NetworkPolicies select only emuplane's pods.
+
+```yaml
+apiVersion: keda.sh/v1alpha1
+kind: TriggerAuthentication
+metadata:
+  name: keda-prometheus
+  namespace: emuplane
+spec:
+  secretTargetRef:
+    - parameter: bearerToken
+      name: keda-prometheus
+      key: bearerToken
+    - parameter: ca
+      name: keda-prometheus
+      key: ca.crt
+---
+# Trigger in the ScaledObject:
+#   authenticationRef: {name: keda-prometheus}
+#   metadata:
+#     serverAddress: https://prometheus.example.com
+#     authModes: "bearer"
+#     query: ...
+#     threshold: "50"
+```
+
+`authModes` takes `bearer` (`bearerToken`), `basic` (`username`/`password`), `tls`
+(`cert`/`key` and `ca`) or `custom` (`customAuthHeader`/`customAuthValue`), and can be
+combined (`"tls,basic"`). `ca` is accepted without an auth mode too, for a private CA;
+prefer it over `unsafeSsl: "true"`, which skips verification and belongs only in a test
+cluster. Secret values follow the normal `data` base64 encoding. If Prometheus sits behind
+an auth proxy, give KEDA a credential that still has query permission.
+
+### Chart-managed TLS and auth
+
+The chart can render the TriggerAuthentication resources and ClickHouse TLS Secret for you:
+
+```yaml
+global:
+  autoscaling:
+    enabled: true
+    provider: keda
+    keda:
+      caBundleSecret:
+        name: internal-root-ca
+        key: ca.crt
+      triggerAuths:
+        - name: metrics-auth
+          spec:
+            secretTargetRef:
+              - parameter: bearerToken
+                name: keda-prometheus
+                key: bearerToken
+```
+
+- `caBundleSecret` creates `emuplane-<workload>-prom-ca-auth` (the `ca` parameter) for a
+  Prometheus trigger without an `authenticationRef`, and `emuplane-<workload>-ch-tls-auth`
+  with `tls` + `ca` for a ClickHouse trigger without one (`tls: "true"` comes from the
+  chart-generated `emuplane-<workload>-ch-tls` Secret). It wins over `insecureSkipVerify`.
+- `insecureSkipVerify: true` injects `unsafeSsl: "true"` into Prometheus triggers and,
+  for ClickHouse, generates the same Secret with `tls` + `unsafeSsl` and its auth. Use it
+  only in a test cluster; prefer `caBundleSecret`.
+- A trigger that already names its own `authenticationRef` is never rewritten. Add `ca`
+  (or `tls`/`unsafeSsl` for ClickHouse) to that entry in `triggerAuths` yourself, because
+  a KEDA trigger accepts only one `authenticationRef`.
+- `triggerAuths` entries are rendered once in the release namespace. Reference one with
+  `authenticationRef.name`; when Mimir is multi-tenant, set `customHeaders` in the trigger
+  metadata:
+
+```yaml
+global:
+  autoscaling:
+    keda:
+      triggers:
+        - type: prometheus
+          metadata:
+            serverAddress: https://mimir.monitoring.svc/prometheus
+            query: sum(rate(emuplane_http_requests_total{surface="gateway"}[2m]))
+            threshold: "50"
+            customHeaders: "X-Scope-OrgID=emuplane"
+```
+
+ClickHouse uses KEDA's own field names (`host`, `port` — `9440` with TLS — `database`,
+`query`, `targetQueryValue`), with the password in a `triggerAuths` entry:
+
+```yaml
+global:
+  autoscaling:
+    provider: keda
+    keda:
+      triggerAuths:
+        - name: clickhouse-auth
+          spec:
+            secretTargetRef:
+              - parameter: password
+                name: clickhouse-secret
+                key: password
+gateway:
+  autoscaling:
+    keda:
+      triggers:
+        - type: clickhouse
+          authenticationRef:
+            name: clickhouse-auth
+          metadata:
+            host: clickhouse.monitoring.svc.cluster.local
+            port: "9000"
+            database: otel
+            query: >-
+              SELECT count() / 120 FROM otel_metrics_sum
+              WHERE MetricName = 'emuplane_http_requests_total'
+                AND Attributes['surface'] = 'gateway'
+                AND TimeUnix >= now() - INTERVAL 2 MINUTE
+            targetQueryValue: "50"
+```
+
+Combining backends is the `advanced.scalingModifiers` formula; name each trigger and
+reference the names:
+
+```yaml
+global:
+  autoscaling:
+    keda:
+      triggers:
+        - type: prometheus
+          name: mimir_rps
+          metadata:
+            serverAddress: https://mimir.monitoring.svc/prometheus
+            query: sum(rate(emuplane_http_requests_total{surface="gateway"}[2m]))
+            threshold: "50"
+        - type: clickhouse
+          name: ch_rps
+          metadata:
+            host: clickhouse.monitoring.svc.cluster.local
+            query: SELECT count() / 120 FROM otel_metrics_sum
+            targetQueryValue: "50"
+      advanced:
+        scalingModifiers:
+          formula: "max(mimir_rps, ch_rps)"
+          target: "50"
+          metricType: AverageValue
+```
+
+`fallback` is passed through to the ScaledObject as well. When you enable autoscaling in
+an Argo CD Application, add `ignoreDifferences` for `/spec/replicas` so selfHeal does not
+reset the scaled replica count; the chart already omits `replicas` from the Deployment
+whenever autoscaling is enabled.
+
+```yaml
+ignoreDifferences:
+  - group: apps
+    kind: Deployment
+    jsonPointers:
+      - /spec/replicas
+```
 
 ## Troubleshooting
 
