@@ -32,6 +32,11 @@ x-emuplane: &emuplane
   EP_CONTROL_TOKEN: "${EP_CONTROL_TOKEN:-}"
   # Opt-in token for /metrics; empty leaves it open.
   EP_METRICS_TOKEN: "${EP_METRICS_TOKEN:-}"
+  # Suppress server stdout diagnostics; empty keeps them on.
+  EP_LOG_STDOUT: "${EP_LOG_STDOUT:-}"
+  # Verbose debug log events.
+  EP_DEBUG: "${EP_DEBUG:-}"
+  EP_LOG_LEVEL: "${EP_LOG_LEVEL:-}"
   # Mail for the reset link; an empty host turns mail off.
   EP_MAIL_HOST: "${EP_MAIL_HOST:-}"
   EP_MAIL_PORT: "${EP_MAIL_PORT:-587}"

@@ -84,6 +84,42 @@ def test_a_log_line_is_json_with_the_request_id(capsys):
     assert record["request_id"] == "req-1234"
 
 
+def test_server_diagnostics_follow_the_stdout_gate(monkeypatch, capsys):
+    monkeypatch.setenv("EP_LOG_STDOUT", "off")
+    observability.emit("hidden")
+    assert capsys.readouterr().out == ""
+    monkeypatch.setenv("EP_LOG_STDOUT", "on")
+    observability.emit("shown")
+    assert capsys.readouterr().out == "shown\n"
+
+
+def test_log_line_respects_the_stdout_gate(monkeypatch, capsys):
+    monkeypatch.setenv("EP_LOG_STDOUT", "off")
+    observability.log_line("gateway", "hidden")
+    assert capsys.readouterr().out == ""
+
+
+def test_debug_line_is_silent_unless_debug_is_enabled(monkeypatch, capsys):
+    monkeypatch.delenv("EP_DEBUG", raising=False)
+    monkeypatch.delenv("EP_LOG_LEVEL", raising=False)
+    assert observability.debug_enabled() is False
+    observability.debug_line("control", "hidden")
+    assert capsys.readouterr().out == ""
+    monkeypatch.setenv("EP_DEBUG", "true")
+    assert observability.debug_enabled() is True
+    observability.debug_line("control", "visible", answer=42)
+    record = json.loads(capsys.readouterr().out.strip())
+    assert record["level"] == "debug"
+    assert record["logger"] == "control"
+    assert record["message"] == "visible"
+    assert record["answer"] == 42
+    monkeypatch.delenv("EP_DEBUG")
+    monkeypatch.setenv("EP_LOG_LEVEL", "debug")
+    assert observability.debug_enabled() is True
+    monkeypatch.setenv("EP_LOG_LEVEL", "info")
+    assert observability.debug_enabled() is False
+
+
 def _clear_otel(monkeypatch) -> None:
     for name in [item for item in os.environ if item.startswith("OTEL_")]:
         monkeypatch.delenv(name, raising=False)
@@ -229,3 +265,16 @@ def test_log_line_queues_an_otlp_record_only_when_the_exporter_runs(monkeypatch,
     assert labels["answer"] == {"intValue": "42"}
     stdout = [json.loads(line) for line in capsys.readouterr().out.strip().splitlines()]
     assert [entry["message"] for entry in stdout] == ["plain", "shipped"]
+
+
+def test_debug_line_queues_a_debug_otlp_record_when_the_exporter_runs(monkeypatch, capsys):
+    while not observability._LOG_QUEUE.empty():
+        observability._LOG_QUEUE.get_nowait()
+    monkeypatch.setenv("EP_DEBUG", "true")
+    monkeypatch.setattr(observability, "_LOG_EXPORTER_STARTED", True)
+    observability.debug_line("control", "verbose", answer=42)
+    record = observability._LOG_QUEUE.get_nowait()
+    assert record["severityText"] == "DEBUG"
+    assert record["severityNumber"] == 5
+    assert record["body"] == {"stringValue": "verbose"}
+    assert json.loads(capsys.readouterr().out.strip())["level"] == "debug"

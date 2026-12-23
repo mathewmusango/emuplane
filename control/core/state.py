@@ -42,6 +42,7 @@ from core.net import (  # noqa: F401,E402  (re-exported)
 )
 from store import Store, StoreNotProvisioned  # noqa: E402
 from token_digest import digest as token_digest  # noqa: E402  (one keyed digest, shared with the token CLI)
+from core.log_gate import emit  # noqa: E402
 
 # No database file: control-plane documents live in the emulator's DynamoDB (control/store.py), whose tables Layer 0 creates.
 # The API bearer token is trusted only as a keyed digest in the settings store, never as a value.
@@ -985,7 +986,7 @@ class UserStore:
             self.db.put("users", new_key, json.dumps(row))
             changed = True
         if changed:
-            print("control: re-keyed the credential store by account", flush=True)
+            emit("control: re-keyed the credential store by account")
 
     def _save(self, account_id: str, username: str, record: dict) -> None:
         key = self._key(account_id, username)
@@ -997,7 +998,7 @@ class UserStore:
         try:
             self.users = self.db.payloads("users")
         except (OSError, DynamoError) as exc:
-            print(f"control: could not read users: {exc}", flush=True)
+            emit(f"control: could not read users: {exc}")
         return self.users
 
     def count(self) -> int:
@@ -1157,7 +1158,7 @@ class Settings:
             try:
                 self.db.put("settings", key, json.dumps(value))
             except (OSError, DynamoError) as exc:
-                print(f"control: could not persist setting {key}: {exc}", flush=True)
+                emit(f"control: could not persist setting {key}: {exc}")
 
 
 class Owners:
@@ -1185,7 +1186,7 @@ class Owners:
             try:
                 self.db.put("owners", key, json.dumps(entry))
             except (OSError, DynamoError) as exc:
-                print(f"control: could not persist ownership: {exc}", flush=True)
+                emit(f"control: could not persist ownership: {exc}")
 
     def get(self, account: str, service: str, name: str) -> dict:
         return self.entries.get(self._key(account, service, name)) or {}
@@ -1947,14 +1948,14 @@ def _put_session(key: str, info: dict) -> None:
     try:
         DB.put("sessions", key, json.dumps(info))
     except (OSError, DynamoError) as exc:
-        print(f"control: could not persist session: {exc}", flush=True)
+        emit(f"control: could not persist session: {exc}")
 
 
 def _read_session(key: str) -> dict | None:
     try:
         raw = DB.get("sessions", key)
     except (OSError, DynamoError) as exc:
-        print(f"control: could not read session: {exc}", flush=True)
+        emit(f"control: could not read session: {exc}")
         return None
     if not raw:
         return None
@@ -1969,7 +1970,7 @@ def _delete_session_row(key: str) -> None:
     try:
         DB.delete("sessions", key)
     except (OSError, DynamoError) as exc:
-        print(f"control: could not delete session: {exc}", flush=True)
+        emit(f"control: could not delete session: {exc}")
 
 
 def _cache_session(key: str, info: dict, seen: float) -> None:
@@ -1988,7 +1989,7 @@ def _session_rows() -> list[tuple[str, dict]]:
     try:
         rows = DB.items("sessions")
     except (OSError, DynamoError) as exc:
-        print(f"control: could not list sessions: {exc}", flush=True)
+        emit(f"control: could not list sessions: {exc}")
         return []
     found: list[tuple[str, dict]] = []
     for key, payload in rows:
@@ -2023,7 +2024,7 @@ def load_sessions() -> None:
             else:
                 DB.delete("sessions", key)
     if restored:
-        print(f"control: restored {restored} live session(s)", flush=True)
+        emit(f"control: restored {restored} live session(s)")
 
 
 def new_session(
@@ -2275,15 +2276,14 @@ def require_emulator_auth() -> None:
         conn.request("GET", "/?x-id=ListBuckets", headers=headers)
         status = conn.getresponse().status
     except OSError as exc:
-        print(f"control: cannot reach the emulator at {node['endpoint']}: {exc}", flush=True)
+        emit(f"control: cannot reach the emulator at {node['endpoint']}: {exc}")
         raise SystemExit(1)
     finally:
         conn.close()
     if 200 <= status < 300:
-        print(
+        emit(
             "control: the emulator accepted an unknown access key, so AUTH is off; "
-            "start it with AUTH=true (or set EP_REQUIRE_AUTH=0 to accept that)",
-            flush=True,
+            "start it with AUTH=true (or set EP_REQUIRE_AUTH=0 to accept that)"
         )
         raise SystemExit(1)
 
@@ -3852,7 +3852,7 @@ def wait_for_store(deadline_seconds: float | None = None) -> None:
             endpoint = getattr(getattr(DB, "dynamo", None), "endpoint", "") or "the store"
             line = f"control: waiting for {endpoint}: {_wait_reason(exc)}"
             if line != last:
-                print(line, flush=True)
+                emit(line)
                 last = line
             time.sleep(2)
 

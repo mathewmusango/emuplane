@@ -102,6 +102,9 @@ adds on top of the emulator.
   `networkPolicy`.
 - **Health probes and the metrics scrape are not counted,** nor is the split console's
   internal `/_emuplane/traffic` read.
+- **Server diagnostics follow a stdout gate and a debug level.** `EP_LOG_STDOUT=off`
+  silences the server's stdout lines; `EP_DEBUG=true` or `EP_LOG_LEVEL=debug` adds verbose
+  debug events.
 
 ## The console menu
 

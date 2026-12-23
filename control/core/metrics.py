@@ -15,6 +15,8 @@ import urllib.request
 import uuid
 from pathlib import Path
 
+from core.log_gate import emit
+
 PROMETHEUS_CONTENT_TYPE = "text/plain; version=0.0.4; charset=utf-8"
 EXCLUDED_PATHS = frozenset({"/health", "/readyz", "/metrics"})
 TOKEN_ENV = "EP_METRICS_TOKEN"
@@ -69,7 +71,7 @@ def _auth_config() -> tuple[bool, str]:
         with _LOCK:
             if path not in _TOKEN_FILE_WARNED:
                 _TOKEN_FILE_WARNED.add(path)
-                print(f"metrics: cannot read {TOKEN_FILE_ENV} at {path}: {exc}", flush=True)
+                emit(f"metrics: cannot read {TOKEN_FILE_ENV} at {path}: {exc}")
         return True, ""
 
 
@@ -435,7 +437,7 @@ def export_once(settings: dict | None = None) -> bool:
         with urllib.request.urlopen(request, timeout=settings["timeout"]) as response:
             response.read()
     except (OSError, urllib.error.URLError, ValueError) as exc:
-        print(f"metrics: OTLP export failed: {exc}", flush=True)
+        emit(f"metrics: OTLP export failed: {exc}")
         return False
     return True
 

@@ -14,6 +14,7 @@ import uuid
 from datetime import datetime, timezone
 
 from core import metrics
+from core.log_gate import debug_enabled, emit
 
 LOG_BATCH_SIZE = 256
 LOG_QUEUE_SIZE = 1000
@@ -67,7 +68,7 @@ def otlp_log_record(record: dict, observed_ns: int | None = None) -> dict:
 
 
 def _write_log_record(record: dict) -> None:
-    print(json.dumps(record, separators=(",", ":")), flush=True)
+    emit(json.dumps(record, separators=(",", ":")))
     if _LOG_EXPORTER_STARTED:
         try:
             _LOG_QUEUE.put_nowait(otlp_log_record(record))
@@ -78,6 +79,22 @@ def _write_log_record(record: dict) -> None:
 def log_line(logger: str, message: str, request_id: str = "", **fields) -> None:
     record = {
         "ts": datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+        "logger": logger,
+        "message": message,
+    }
+    if request_id:
+        record["request_id"] = request_id
+    record.update(fields)
+    _write_log_record(record)
+
+
+def debug_line(logger: str, message: str, request_id: str = "", **fields) -> None:
+    """Emit a debug log event only when debug logging is enabled."""
+    if not debug_enabled():
+        return
+    record = {
+        "ts": datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+        "level": "debug",
         "logger": logger,
         "message": message,
     }
@@ -178,7 +195,7 @@ def export_logs_once(settings: dict | None, records: list[dict]) -> bool:
         with urllib.request.urlopen(request, timeout=settings["timeout"]) as response:
             response.read()
     except (OSError, urllib.error.URLError, ValueError) as exc:
-        print(f"logs: OTLP export failed: {exc}", flush=True)
+        emit(f"logs: OTLP export failed: {exc}")
         return False
     return True
 
