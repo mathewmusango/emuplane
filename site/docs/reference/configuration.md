@@ -52,6 +52,7 @@ is silent:
 | `EP_IMAGE_SIZE_CACHE_SECONDS` | `0` | how long the control reuses the image sizes it read from a repository's manifests; **0 means no cache**, so a push shows its size on the next page load. A cached repository shows a new push once the entry expires |
 | `EP_RECENT_LIMIT` | `5` | services under **Recently visited** |
 | `EP_VERSION` | empty | overrides the version **About** reports. Leave it empty: the image is built with the newest CHANGELOG entry in `/app/VERSION` (a build may pass `--build-arg EP_VERSION=dev` to say it is a source build), so no deployment types it and none can go stale |
+| `EP_DEBUG` / `EP_LOG_LEVEL` | empty (info) | verbose debug log events (`EP_DEBUG=true` or `EP_LOG_LEVEL=debug`) |
 | `TZ` | `UTC` | zone the console renders timestamps in |
 
 Mail is optional, for the password-reset link:
@@ -90,6 +91,7 @@ shipped, and an empty endpoint leaves the exporter off. The Helm chart sets thes
 | `OTEL_METRIC_EXPORT_INTERVAL` | `60000` | milliseconds between exports |
 | `OTEL_EXPORTER_OTLP_TIMEOUT` | `10000` | milliseconds before one export is abandoned |
 | `EP_METRICS_TOKEN` | empty | opt-in token protecting `/metrics` and its role paths; clients send `Authorization: Bearer <token>` or HTTP Basic with the token as the password. Empty leaves them unauthenticated; `EP_METRICS_TOKEN_FILE` reads a mounted file instead |
+| `EP_LOG_STDOUT` | empty (on) | `off`/`0`/`false` suppresses the server's stdout diagnostics; log levels and other settings keep working |
 
 `/metrics` serves `emuplane_http_requests_total`,
 `emuplane_http_request_duration_seconds`, `emuplane_http_in_flight_requests` and

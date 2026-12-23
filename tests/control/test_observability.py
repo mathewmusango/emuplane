@@ -81,3 +81,39 @@ def test_a_log_line_is_json_with_the_request_id(capsys):
     assert record["logger"] == "gateway"
     assert record["message"] == "GET / 200"
     assert record["request_id"] == "req-1234"
+
+
+def test_server_diagnostics_follow_the_stdout_gate(monkeypatch, capsys):
+    monkeypatch.setenv("EP_LOG_STDOUT", "off")
+    observability.emit("hidden")
+    assert capsys.readouterr().out == ""
+    monkeypatch.setenv("EP_LOG_STDOUT", "on")
+    observability.emit("shown")
+    assert capsys.readouterr().out == "shown\n"
+
+
+def test_log_line_respects_the_stdout_gate(monkeypatch, capsys):
+    monkeypatch.setenv("EP_LOG_STDOUT", "off")
+    observability.log_line("gateway", "hidden")
+    assert capsys.readouterr().out == ""
+
+
+def test_debug_line_is_silent_unless_debug_is_enabled(monkeypatch, capsys):
+    monkeypatch.delenv("EP_DEBUG", raising=False)
+    monkeypatch.delenv("EP_LOG_LEVEL", raising=False)
+    assert observability.debug_enabled() is False
+    observability.debug_line("control", "hidden")
+    assert capsys.readouterr().out == ""
+    monkeypatch.setenv("EP_DEBUG", "true")
+    assert observability.debug_enabled() is True
+    observability.debug_line("control", "visible", answer=42)
+    record = json.loads(capsys.readouterr().out.strip())
+    assert record["level"] == "debug"
+    assert record["logger"] == "control"
+    assert record["message"] == "visible"
+    assert record["answer"] == 42
+    monkeypatch.delenv("EP_DEBUG")
+    monkeypatch.setenv("EP_LOG_LEVEL", "debug")
+    assert observability.debug_enabled() is True
+    monkeypatch.setenv("EP_LOG_LEVEL", "info")
+    assert observability.debug_enabled() is False
