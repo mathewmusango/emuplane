@@ -1,0 +1,32 @@
+# Accepted risk: domutils 2.x/3.x has no fixed release (fixed only in 4.1.0, which is
+# incompatible with the cheerio/htmlparser2 line Docusaurus 3 pulls in). The docs build
+# parses only committed Markdown; no untrusted HTML reaches these parsers.
+[[IgnoredVulns]]
+id = "GHSA-42h4-gpjh-8xhf"
+reason = "no fixed domutils 2.x/3.x release; build-time docs parsing of trusted input only"
+effectiveUntil = 2027-06-30
+
+[[IgnoredVulns]]
+id = "GHSA-5pwf-qwq7-cwxj"
+reason = "no fixed domutils 2.x/3.x release; build-time docs parsing of trusted input only"
+effectiveUntil = 2027-06-30
+
+[[IgnoredVulns]]
+id = "GHSA-67qx-9g9r-35qr"
+reason = "no fixed domutils 2.x/3.x release; build-time docs parsing of trusted input only"
+effectiveUntil = 2027-06-30
+
+[[IgnoredVulns]]
+id = "GHSA-f3vc-4w2g-4762"
+reason = "no fixed domutils 2.x/3.x release; build-time docs parsing of trusted input only"
+effectiveUntil = 2027-06-30
+
+[[IgnoredVulns]]
+id = "GHSA-pvqx-4ghw-x6gp"
+reason = "no fixed domutils 2.x/3.x release; build-time docs parsing of trusted input only"
+effectiveUntil = 2027-06-30
+
+[[IgnoredVulns]]
+id = "GHSA-qx47-vpjg-465w"
+reason = "no fixed domutils 2.x/3.x release; build-time docs parsing of trusted input only"
+effectiveUntil = 2027-06-30
