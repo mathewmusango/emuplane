@@ -12,9 +12,10 @@ from xml.etree import ElementTree
 from defusedxml import ElementTree as SafeElementTree
 from defusedxml.common import DefusedXmlException
 
-from core import metrics
+from core import metrics, traces
+from core.log_gate import emit
 from core.net import gateway_path_prefix, strip_path_prefix
-from core.observability import log_line, request_id_from_headers
+from core.observability import debug_line, log_line, request_id_from_headers
 from core.state import *  # noqa: F401,F403
 
 # A key minted after this process booted is not in the snapshot; re-read at most this often.
@@ -619,6 +620,9 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
                 self._verified_account,
                 self._verified_region or region,
             )
+        trace = traces.traceparent_header()
+        if trace:
+            headers["traceparent"] = trace
         headers["x-amzn-requestid"] = self._amzn_request_id
         return headers
 
@@ -883,12 +887,24 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
         tracked = internal_path not in ("/metrics", traffic.INTERNAL_PATH)
         if tracked:
             metrics.inc_in_flight("gateway")
+        span = (
+            traces.start_span("gateway", self.command, internal_path, self.headers)
+            if tracked
+            else None
+        )
         try:
             self._dispatch()
         finally:
             if tracked:
                 metrics.dec_in_flight("gateway")
             self._record(started)
+            traces.finish_span(
+                span,
+                status=self._response_status,
+                service=self._traffic_service or "other",
+                account=self._traffic_account,
+                region=self._traffic_region,
+            )
 
     def _record(self, started: float) -> None:
         if not self._skip_metrics:
@@ -899,6 +915,16 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
                 status=self._response_status,
                 duration=time.monotonic() - started,
             )
+        debug_line(
+            "gateway",
+            "request complete",
+            request_id=getattr(self, "_amzn_request_id", ""),
+            method=self.command,
+            path=self.path,
+            service=self._traffic_service or "other",
+            status=self._response_status,
+            duration_ms=round((time.monotonic() - started) * 1000, 3),
+        )
         if self._skip_traffic:
             return
         try:
@@ -919,7 +945,7 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
                 request_id=self._request_id,
             )
         except Exception as exc:  # the inspector must never fail a forwarded request
-            print(f"gateway: traffic record failed: {exc}", flush=True)
+            emit(f"gateway: traffic record failed: {exc}")
 
     def _credential(self) -> dict:
         """The SigV4 credential on this request: the header form, else a presigned query."""
@@ -1181,9 +1207,8 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
                     return
                 # A region in the catalogue is honoured as enabled on first use; one outside stays refused.
                 ACCOUNTS.enable_region(account, region)
-                print(
-                    f"gateway: enabled {region} for {owner.get('alias', account)} on first use",
-                    flush=True,
+                emit(
+                    f"gateway: enabled {region} for {owner.get('alias', account)} on first use"
                 )
 
         if public:

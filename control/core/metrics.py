@@ -15,6 +15,8 @@ import urllib.request
 import uuid
 from pathlib import Path
 
+from core.log_gate import emit
+
 PROMETHEUS_CONTENT_TYPE = "text/plain; version=0.0.4; charset=utf-8"
 EXCLUDED_PATHS = frozenset({"/health", "/readyz", "/metrics"})
 TOKEN_ENV = "EP_METRICS_TOKEN"
@@ -69,7 +71,7 @@ def _auth_config() -> tuple[bool, str]:
         with _LOCK:
             if path not in _TOKEN_FILE_WARNED:
                 _TOKEN_FILE_WARNED.add(path)
-                print(f"metrics: cannot read {TOKEN_FILE_ENV} at {path}: {exc}", flush=True)
+                emit(f"metrics: cannot read {TOKEN_FILE_ENV} at {path}: {exc}")
         return True, ""
 
 
@@ -279,6 +281,17 @@ def exporter_settings() -> dict | None:
     }
 
 
+def resource_attributes() -> list[dict]:
+    """The OTLP resource attributes shared by metrics and logs."""
+    return _resource_attributes()
+
+
+def scope() -> dict:
+    """The OTLP instrumentation scope shared by metrics and logs."""
+    with _LOCK:
+        return {"name": "emuplane", "version": _INFO["version"]}
+
+
 def _resource_attributes() -> list[dict]:
     merged: dict[str, str] = {}
     for part in os.environ.get("OTEL_RESOURCE_ATTRIBUTES", "").split(","):
@@ -424,7 +437,7 @@ def export_once(settings: dict | None = None) -> bool:
         with urllib.request.urlopen(request, timeout=settings["timeout"]) as response:
             response.read()
     except (OSError, urllib.error.URLError, ValueError) as exc:
-        print(f"metrics: OTLP export failed: {exc}", flush=True)
+        emit(f"metrics: OTLP export failed: {exc}")
         return False
     return True
 

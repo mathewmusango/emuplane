@@ -9,8 +9,9 @@ import threading
 from http.server import ThreadingHTTPServer
 
 from core.state import *  # noqa: F401,F403
-from core import metrics
-from core.observability import log_line
+from core import metrics, traces
+from core.log_gate import emit
+from core.observability import debug_line, log_exporter_settings, log_line, start_log_exporter
 import api_token
 import roles
 
@@ -91,25 +92,34 @@ def main() -> None:
         wait_for_store()
     except (OSError, DynamoError) as exc:
         endpoint = getattr(getattr(DB, "dynamo", None), "endpoint", "") or "the store"
-        print(f"control: cannot reach the store at {endpoint}: {exc}", flush=True)
+        emit(f"control: cannot reach the store at {endpoint}: {exc}")
         raise SystemExit(1)
     except StoreNotProvisioned as exc:
-        print(f"control: {exc}", flush=True)
+        emit(f"control: {exc}")
         raise SystemExit(1)
     rebound = reconcile_nodes()
     if rebound:
-        print(
-            f"control: re-bound {rebound} bucket claim(s) to {primary_node()['name']}",
-            flush=True,
+        emit(
+            f"control: re-bound {rebound} bucket claim(s) to {primary_node()['name']}"
         )
     if role != "web":
         require_emulator_auth()
     load_sessions()
     metrics.configure(role=role, version=product_version())
     metrics.start_exporter()
+    start_log_exporter()
+    traces.start_exporter()
+    debug_line(
+        "control",
+        "observability configured",
+        role=role,
+        metrics_export=metrics.exporter_settings() is not None,
+        logs_export=log_exporter_settings() is not None,
+        traces_export=traces.trace_exporter_settings() is not None,
+    )
     # Only a process that serves the control API hashes the bearer token; the gateway does not.
     if role != "gateway" and api_token.apply():
-        print("control: bearer token set from the deployment's setting", flush=True)
+        emit("control: bearer token set from the deployment's setting")
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     plan = endpoints(role)
     servers = [
@@ -129,7 +139,7 @@ def main() -> None:
                     refresh_registry()
                     expire_accounts()
                 except Exception as exc:  # keep the poller alive
-                    print(f"poller error: {exc}", flush=True)
+                    emit(f"poller error: {exc}")
                 time.sleep(POLL_SECONDS)
 
         threading.Thread(target=poller, daemon=True).start()
@@ -140,11 +150,11 @@ def main() -> None:
         f"{label} on :{server.server_address[1]}"
         for server, (label, _port, _handler) in zip(servers, plan)
     )
-    print(
+    emit(
         f"control: role {role} ({bound}), "
-        f"{len(NODES)} nodes, bearer token {api_token.banner()}",
-        flush=True,
+        f"{len(NODES)} nodes, bearer token {api_token.banner()}"
     )
+    debug_line("control", "listening", role=role, bound=bound, nodes=len(NODES))
     servers[0].serve_forever()
 
 

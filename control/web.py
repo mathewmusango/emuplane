@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from core.state import *  # noqa: F401,F403
 from core.state import _bucket_claim  # noqa: F401
-from core import metrics
-from core.observability import log_line, request_id_from_headers
+from core import metrics, traces
+from core.log_gate import emit
+from core.observability import debug_line, log_line, request_id_from_headers
 
 # The console's own modules live here, not in the shared layer, so a gateway-only image omits them.
 import accesspoints
@@ -784,9 +785,8 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         matches = USERS.all_by_email(email)
         if len(matches) > 1:
             # Two principals on one address is a store written before addresses had to be unique.
-            print(
-                f"control: {len(matches)} principals share an address; no reset mailed",
-                flush=True,
+            emit(
+                f"control: {len(matches)} principals share an address; no reset mailed"
             )
         user = matches[0] if len(matches) == 1 else None
         if user is not None:
@@ -812,7 +812,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                     logo=brand_logo_path(),
                 )
             except mail.MailError as exc:
-                print(f"control: could not send a reset mail: {exc}", flush=True)
+                emit(f"control: could not send a reset mail: {exc}")
                 return self._page(
                     self._forgot_page(
                         problem="The mail relay refused the message. Ask an "
@@ -4025,6 +4025,11 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         tracked = path not in metrics.EXCLUDED_PATHS
         if tracked:
             metrics.inc_in_flight("console")
+        span = (
+            traces.start_span("console", self.command, path, self.headers)
+            if tracked
+            else None
+        )
         try:
             return self._with_principal(handler)
         finally:
@@ -4037,6 +4042,20 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                     status=getattr(self, "_response_status", 0),
                     duration=time.monotonic() - started,
                 )
+            traces.finish_span(
+                span,
+                status=getattr(self, "_response_status", 0),
+                service="console",
+            )
+            debug_line(
+                "control",
+                "console request",
+                request_id=self._console_request_id(),
+                method=self.command,
+                path=path,
+                status=getattr(self, "_response_status", 0),
+                duration_ms=round((time.monotonic() - started) * 1000, 3),
+            )
 
     # ---------------------------------------------------------------- pages
 
