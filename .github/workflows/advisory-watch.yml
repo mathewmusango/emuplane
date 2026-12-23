@@ -1,0 +1,43 @@
+name: "OPS: Advisory watch"
+
+# Weekly: look for an upstream fix to the accepted-risk advisories in
+# site/osv-scanner.toml and alert Slack and email when one is reachable, when an
+# advisory is withdrawn, or when an ignore is within 30 days of expiring.
+# Repository secrets: SLACK_WEBHOOK_URL, SMTP_USER, SMTP_PASSWORD,
+# ALERT_EMAIL_FROM, ALERT_EMAIL_TO. Repository variables: SMTP_HOST, SMTP_PORT,
+# SMTP_SECURITY.
+on:
+  schedule:
+    # Monday 05:23 UTC (08:23 EAT), off the hour so the schedule queue is quiet.
+    - cron: "23 5 * * 1"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Check the ignored advisories for an upstream fix
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          SMTP_HOST: ${{ vars.SMTP_HOST }}
+          SMTP_PORT: ${{ vars.SMTP_PORT }}
+          SMTP_SECURITY: ${{ vars.SMTP_SECURITY }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          ALERT_EMAIL_FROM: ${{ secrets.ALERT_EMAIL_FROM }}
+          ALERT_EMAIL_TO: ${{ secrets.ALERT_EMAIL_TO }}
+        run: python3 scripts/checks/advisory_watch.py
