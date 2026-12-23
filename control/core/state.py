@@ -42,6 +42,7 @@ from core.net import (  # noqa: F401,E402  (re-exported)
 )
 from store import Store, StoreNotProvisioned  # noqa: E402
 from token_digest import digest as token_digest  # noqa: E402  (one keyed digest, shared with the token CLI)
+from core import traces  # noqa: E402  (outbound trace-context propagation)
 from core.log_gate import emit  # noqa: E402
 
 # No database file: control-plane documents live in the emulator's DynamoDB (control/store.py), whose tables Layer 0 creates.
@@ -2240,6 +2241,9 @@ def node_request(
             headers["Authorization"] = signed.authorization(
                 service, account or store_account(), store_region()
             )
+    trace = traces.traceparent_header()
+    if trace:
+        headers.setdefault("traceparent", trace)
     if extra_headers:
         headers.update(extra_headers)
     if body is not None:

@@ -12,7 +12,7 @@ from xml.etree import ElementTree
 from defusedxml import ElementTree as SafeElementTree
 from defusedxml.common import DefusedXmlException
 
-from core import metrics
+from core import metrics, traces
 from core.log_gate import emit
 from core.net import gateway_path_prefix, strip_path_prefix
 from core.observability import debug_line, log_line, request_id_from_headers
@@ -620,6 +620,9 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
                 self._verified_account,
                 self._verified_region or region,
             )
+        trace = traces.traceparent_header()
+        if trace:
+            headers["traceparent"] = trace
         headers["x-amzn-requestid"] = self._amzn_request_id
         return headers
 
@@ -884,12 +887,24 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
         tracked = internal_path not in ("/metrics", traffic.INTERNAL_PATH)
         if tracked:
             metrics.inc_in_flight("gateway")
+        span = (
+            traces.start_span("gateway", self.command, internal_path, self.headers)
+            if tracked
+            else None
+        )
         try:
             self._dispatch()
         finally:
             if tracked:
                 metrics.dec_in_flight("gateway")
             self._record(started)
+            traces.finish_span(
+                span,
+                status=self._response_status,
+                service=self._traffic_service or "other",
+                account=self._traffic_account,
+                region=self._traffic_region,
+            )
 
     def _record(self, started: float) -> None:
         if not self._skip_metrics:

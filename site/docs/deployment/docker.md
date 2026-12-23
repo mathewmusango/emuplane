@@ -20,7 +20,7 @@ The control serves Prometheus text at `http://localhost:4570/metrics`. Set
 `EP_METRICS_TOKEN` in `.env.all` to require a Bearer or Basic token (empty leaves it open).
 Set `OTEL_EXPORTER_OTLP_ENDPOINT`
 (with `OTEL_EXPORTER_OTLP_PROTOCOL=http/json`) to push OTLP/HTTP JSON to a collector;
-[Configuration](../reference/configuration.md#opentelemetry-metrics-and-logs) lists every variable,
+[Configuration](../reference/configuration.md#opentelemetry-metrics-traces-and-logs) lists every variable,
 and the metrics paths stay available without a collector.
 
 ## Authentication
