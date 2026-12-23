@@ -35,7 +35,7 @@ status. Every role answers `/metrics`; it is for infra-admin scrapers and is nev
 through the Gateway or Ingress. It is unauthenticated by default and process-local; a
 restart starts at zero. Set `EP_METRICS_TOKEN` (or `EP_METRICS_TOKEN_FILE`) to require a
 Bearer or Basic token, and set the `OTEL_*` variables in
-[Configuration](../reference/configuration.md#opentelemetry-metrics) to push the same meters
+[Configuration](../reference/configuration.md#opentelemetry-metrics-and-logs) to push the same meters
 over OTLP/HTTP JSON to a collector — none is shipped.
 
 ## Start
