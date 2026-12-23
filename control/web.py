@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from core.state import *  # noqa: F401,F403
 from core.state import _bucket_claim  # noqa: F401
-from core import metrics
+from core import metrics, traces
 from core.log_gate import emit
 from core.observability import debug_line, log_line, request_id_from_headers
 
@@ -4025,6 +4025,11 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         tracked = path not in metrics.EXCLUDED_PATHS
         if tracked:
             metrics.inc_in_flight("console")
+        span = (
+            traces.start_span("console", self.command, path, self.headers)
+            if tracked
+            else None
+        )
         try:
             return self._with_principal(handler)
         finally:
@@ -4037,6 +4042,11 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                     status=getattr(self, "_response_status", 0),
                     duration=time.monotonic() - started,
                 )
+            traces.finish_span(
+                span,
+                status=getattr(self, "_response_status", 0),
+                service="console",
+            )
             debug_line(
                 "control",
                 "console request",

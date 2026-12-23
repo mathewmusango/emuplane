@@ -94,11 +94,16 @@ adds on top of the emulator.
   admins: the pods answer only `/metrics`, the chart never routes it through the Gateway or
   Ingress, and auth is opt-in (`EP_METRICS_TOKEN` or `EP_METRICS_TOKEN_FILE` requires a Bearer
   or Basic token).
-- **Metrics and logs are emitted; there are no spans or traces yet.** The OTLP exporters
-  speak OTLP/HTTP JSON only and do nothing unless an endpoint is set. Metrics push every
-  `OTEL_METRIC_EXPORT_INTERVAL` milliseconds; logs stay one JSON line on stdout and also
-  batch to `/v1/logs` (bounded queue, dropped when full, export failures never block a
-  request). No collector is shipped; a collector outside the pod needs an egress rule from
+- **Metrics, logs and traces are emitted; traces are beta and server spans only.** The OTLP
+  exporters speak OTLP/HTTP JSON only and do nothing unless an endpoint is set. Metrics push
+  every `OTEL_METRIC_EXPORT_INTERVAL`; logs stay one JSON line on stdout (set
+  `EP_LOG_STDOUT=off` to suppress stdout while OTLP export continues) and also batch to
+  `/v1/logs`; traces export server spans for console and gateway requests (W3C `traceparent`
+  is parsed and carried across the console-to-gateway call and to the emulator) to
+  `/v1/traces`. There are no browser, emulator or bootstrap spans. Queues are bounded,
+  drops are silent and export failures never block a request. Sampling follows
+  `OTEL_TRACES_SAMPLER`/`OTEL_TRACES_SAMPLER_ARG` (default `parentbased_always_on`). No
+  collector is shipped; a collector outside the pod needs an egress rule from
   `networkPolicy`.
 - **Health probes and the metrics scrape are not counted,** nor is the split console's
   internal `/_emuplane/traffic` read.

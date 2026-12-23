@@ -13,7 +13,7 @@ import urllib.request
 import uuid
 from datetime import datetime, timezone
 
-from core import metrics
+from core import metrics, traces
 from core.log_gate import debug_enabled, emit
 
 LOG_BATCH_SIZE = 256
@@ -84,6 +84,10 @@ def log_line(logger: str, message: str, request_id: str = "", **fields) -> None:
     }
     if request_id:
         record["request_id"] = request_id
+    span = traces.current()
+    if span:
+        record.setdefault("trace_id", span["trace_id"])
+        record.setdefault("span_id", span["span_id"])
     record.update(fields)
     _write_log_record(record)
 
@@ -100,6 +104,10 @@ def debug_line(logger: str, message: str, request_id: str = "", **fields) -> Non
     }
     if request_id:
         record["request_id"] = request_id
+    span = traces.current()
+    if span:
+        record.setdefault("trace_id", span["trace_id"])
+        record.setdefault("span_id", span["span_id"])
     record.update(fields)
     _write_log_record(record)
 

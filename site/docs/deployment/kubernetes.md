@@ -427,8 +427,8 @@ global:
 No collector or Operator is shipped. With `global.networkPolicy.enabled`, add an egress rule
 from the workload to the collector; put collector credentials in `extraEnvFrom` rather than a
 committed `monitoring.otel.headers` value. The chart's `monitoring.otel` values configure the
-metrics push; OTLP log export is available through the standard `OTEL_*` variables in
-`extraEnv` or `global.configMap` (there are no spans or traces yet); see
+metrics push; OTLP log and trace export is available through the standard `OTEL_*` variables
+in `extraEnv` or `global.configMap` (traces are beta and server spans only); see
 [Limits](../reference/limits.md#metrics). The ConfigMap key list
 below also applies when you manage the ConfigMap yourself: add the `OTEL_*` keys you need,
 and keep the metrics token Secret separate from the ConfigMap.
