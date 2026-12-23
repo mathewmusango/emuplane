@@ -73,6 +73,16 @@ See [AppArmor](#apparmor) and [User namespaces](#user-namespaces).
 
 :::
 
+## Kubernetes versions
+
+Both charts require Kubernetes 1.30 or newer: `kubeVersion: ">=1.30.0-0"` in each
+`Chart.yaml`, so Helm refuses to install or upgrade below the floor. The floor is the
+pod-level `securityContext.appArmorProfile` field added in 1.30, which the control chart
+renders for the default `global.appArmorProfile: RuntimeDefault`; the emulator chart
+declares the same floor so the two releases move together. No upper bound is declared;
+the charts use stable APIs apart from the Gateway API CRDs that `exposure.type=gateway`
+already requires.
+
 ## Install
 
 Kubernetes runs the **Microservices** shape: the gateway, the console and the bootstrap
@@ -153,7 +163,8 @@ The Application installs the chart in `ministack` with dind, a headless Service,
 
 The control pods ask for `RuntimeDefault`. The pod-level
 `securityContext.appArmorProfile` needs Kubernetes 1.30+ with `AppArmorFields`
-enabled.
+enabled, which is why both charts declare `kubeVersion: ">=1.30.0-0"`
+([Kubernetes versions](#kubernetes-versions)).
 
 :::warning
 A node without AppArmor, or a cluster that does not support the pod-level AppArmor
@@ -217,6 +228,7 @@ environment name:
 | `EP_BACKEND_URL` | `http://ministack:4566` |
 | `EP_BACKEND_TLS_VERIFY` | `off` |
 | `EP_STORE_URL` | `http://ministack:4566` |
+| `EP_OTEL_TLS_VERIFY` | `on` |
 | `EP_STORE_ACCOUNT` | `111111111111` |
 | `EP_STORE_REGION` | `us-east-1` |
 | `EP_CONSOLE_URL` | `https://emuplane.example.com/console` |
@@ -351,8 +363,9 @@ global:
 ### ministack (emulator)
 
 The emulator chart generates **no ConfigMap and no Secret of its own**. Its values
-render directly into the StatefulSet's environment; `ministack.extraEnv` and
-`ministack.extraEnvFrom` are the only ways to add more:
+render directly into the StatefulSet's environment; `ministack.extraEnv`,
+`ministack.extraEnvFrom`, `ministack.extraVolumes` and `ministack.extraVolumeMounts` are
+the only ways to add more:
 
 | Env | From values |
 | --- | --- |
@@ -374,6 +387,14 @@ ministack:
   extraEnvFrom:
     - configMapRef:
         name: extra
+  extraVolumes:
+    - name: ca
+      configMap:
+        name: internal-root-ca
+  extraVolumeMounts:
+    - name: ca
+      mountPath: /etc/ssl/emuplane
+      readOnly: true
 ```
 
 The StatefulSet sets `enableServiceLinks: false`, so a Service named `gateway` cannot
@@ -390,7 +411,7 @@ inject its own `GATEWAY_PORT` over the emulator's listen port.
 | `strategy` | `RollingUpdate` with `maxUnavailable: 0` and `maxSurge: 1`; set `type: Recreate` and drop `rollingUpdate` to stop surging. |
 | `terminationGracePeriodSeconds` / `preStopSleepSeconds` | Graceful shutdown; the preStop sleep lets the proxy or Ingress stop sending new connections first. |
 | `podLabels` / `podAnnotations` | Merged over `global.podLabels`; use for scrape annotations, reloader, or pod metadata. |
-| `extraEnv` / `extraEnvFrom` | Extra env pairs and ConfigMap/Secret references; put credentials in a Secret (`secretRef`), never `extraEnv`. |
+| `extraEnv` / `extraEnvFrom` / `extraVolumes` / `extraVolumeMounts` | Extra env pairs, ConfigMap/Secret references, and volumes/mounts; put credentials in a Secret (`secretRef`), never `extraEnv`. |
 | `serviceAccount.create` / `.name` / `.annotations` | Workload identity; `automountServiceAccountToken` is `false` by default. |
 | `podDisruptionBudget.enabled` / `minAvailable` / `maxUnavailable` | Availability during drains; a PDB cannot evict the last replica. |
 | `topologySpreadConstraints`, `nodeSelector`, `tolerations`, `affinity`, `priorityClassName` | Placement and scheduling; the hardening page lists the security contexts. |
@@ -415,8 +436,9 @@ chart never routes `/metrics` through the Gateway or Ingress.
 Monitoring is signal-oriented: `monitoring.metrics` (pull scrape and/or OTLP push),
 `monitoring.logs.otlp` (OTLP log push; stdout stays `global.logs.stdout` with per-workload
 overrides) and `monitoring.traces.otlp` (beta server spans). No collector or Operator is
-shipped. See [Monitoring](kubernetes-monitoring.md) for values, the collector table and a
-setup example.
+shipped. See [Monitoring](kubernetes-monitoring.md) for values, the collector table, a
+setup example and the [NetworkPolicy rules](kubernetes-monitoring.md#networkpolicy) for
+scrape ingress and collector egress.
 
 ## Reach the console and gateway
 
@@ -567,7 +589,8 @@ port under the default provider); no mail host means no rule. The emulator chart
 `ministack.networkPolicy.ingress` admits the control's gateway and bootstrap pods in
 the same namespace in both provider shapes. A split install adds the emulator's
 `namespaceSelector` to the gateway's and bootstrap Job's egress and the control's
-namespace to the emulator's ingress.
+namespace to the emulator's ingress. Monitoring adds scrape ingress and collector egress
+on top of these defaults: see [NetworkPolicy](kubernetes-monitoring.md#networkpolicy).
 
 - **In transit:** WireGuard (or IPsec) at the CNI; for workload mTLS use a service mesh
   (Linkerd, Istio ambient) or app-level TLS.
@@ -591,6 +614,60 @@ gateway ([`EP_CLIENT_URL`](../reference/configuration.md)), signed with the cont
 derived from `EP_CONTROL_TOKEN`; only the gateway and the bootstrap Job hold a direct
 route. The token Job is `sync-wave: "1"` too, so the Secret the console and gateway
 mount exists before either pod starts.
+
+The bootstrap Job is a regular release resource, not a Helm hook. It mounts the generated
+ConfigMap and waits for tables the gateway needs: a `pre-install` hook would run before
+that ConfigMap exists, and a `post-install` hook would wait on a gateway that cannot
+become ready until the Job has created the tables. Helm therefore does not wait for the
+Job — check its status and logs — while Argo CD's sync wave holds the control back until
+it completes.
+
+## Uninstall
+
+Uninstall the control release first, then the emulator. Nothing needs deleting by hand,
+and neither removal drops the emulator's store.
+
+<Tabs groupId="k8s-method" defaultValue="helm">
+  <TabItem value="helm" label="Helm">
+
+```bash
+helm uninstall emuplane --namespace emuplane
+helm uninstall ministack --namespace ministack
+```
+
+`helm uninstall emuplane` removes the Deployments, Services, the bootstrap and token Jobs,
+the shared ConfigMap/Secret, ServiceAccounts and RBAC, PDBs, autoscalers, NetworkPolicies,
+any Gateway/Ingress the chart created and the release history. `helm uninstall ministack`
+removes the StatefulSet, its Services and policies.
+
+  </TabItem>
+  <TabItem value="argo-cd" label="Argo CD">
+
+```bash
+kubectl delete -f install/kubernetes/emuplane/argo-cd/application.yaml
+kubectl delete -f install/kubernetes/ministack/argo-cd/application.yaml
+```
+
+The Application's `resources-finalizer.argocd.argoproj.io` finalizer prunes what the
+Application manages. `CreateNamespace` leaves the namespace itself behind.
+
+  </TabItem>
+</Tabs>
+
+The emulator's whole store is its `data-ministack-0` PVC. The StatefulSet keeps the claim
+(`ministack.persistence.retentionPolicy` defaults to `Retain`), so uninstalling the
+emulator leaves the data on disk; the PV follows the StorageClass's `reclaimPolicy`
+(`Retain` for the chart-created class, `Delete` for k3s `local-path` by default).
+Deleting the PVC or the emulator's namespace discards it. The control tables are created
+by the bootstrap Job and survive both removals; to reset them without touching the rest of
+the store, run the bootstrap image with `--drop-tables` (`--delete` removes only the
+CloudFormation stack). [Upgrading](upgrading.md#rolling-back) covers the rollback path.
+
+Finished Jobs stay for inspection. The bootstrap Job's name hashes its inputs, so a new
+release creates a new Job and the old one is pruned by Argo CD or removed with the
+release; an unchanged release keeps it. `bootstrap.job.ttlSecondsAfterFinished` deletes a
+completed Job after the given seconds under Helm, but under Argo CD auto-sync with
+`selfHeal` a deleted Job is recreated from Git and runs again — leave it empty there.
 
 ## User namespaces
 

@@ -15,6 +15,7 @@ import urllib.request
 
 from core import metrics
 from core.log_gate import emit
+from core.net import otlp_tls_context
 
 SPAN_KIND_SERVER = 2
 TRACE_BATCH_SIZE = 256
@@ -249,7 +250,10 @@ def export_traces_once(settings: dict | None, spans: list[dict]) -> bool:
         settings["endpoint"], data=body, headers=headers, method="POST"
     )
     try:
-        with urllib.request.urlopen(request, timeout=settings["timeout"]) as response:
+        context = otlp_tls_context() if settings["endpoint"].startswith("https://") else None
+        with urllib.request.urlopen(
+            request, timeout=settings["timeout"], context=context
+        ) as response:
             response.read()
     except (OSError, urllib.error.URLError, ValueError) as exc:
         emit(f"traces: OTLP export failed: {exc}")

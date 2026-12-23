@@ -16,7 +16,7 @@ This package is an official package on
 
 ## Prerequisites
 
-- A Kubernetes cluster
+- A Kubernetes cluster, 1.30 or newer (`kubeVersion: ">=1.30.0-0"`)
 - Helm 3
 - The emulator reachable from the control namespace
 
@@ -40,8 +40,9 @@ Pin a version with `--version X.Y.Z`, or install from the Helm repository with
 `helm repo add emuplane https://mathewmusango.github.io/emuplane/charts`.
 
 `global.backend.host` is required; the chart has no emulator of its own. The shared
-ConfigMap sets `EP_STORE_URL` to that address, so the console and the bootstrap Job read
-their own tables directly instead of through the gateway.
+ConfigMap sets `EP_STORE_URL` to that address for the gateway and the bootstrap Job, the
+two workloads with a direct route; the console leaves it empty and reads through the
+gateway.
 
 ### Workloads
 
@@ -96,7 +97,8 @@ Full setup: https://mathewmusango.github.io/emuplane/docs/main/deployment/kubern
 helm uninstall emuplane --namespace emuplane
 ```
 
-The emulator's data lives in its own release and is not removed here.
+The emulator's data and the control tables live in the emulator release and are not
+removed here. Finished bootstrap and token Jobs are removed with the release.
 
 ## Documentation
 

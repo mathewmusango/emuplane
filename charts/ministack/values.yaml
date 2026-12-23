@@ -106,6 +106,10 @@ ministack:
   # e.g. [{name: EXAMPLE_FLAG, value: "1"}]
   extraEnvFrom: []
   # e.g. [{configMapRef: {name: extra}}]
+  extraVolumes: []
+  # e.g. [{name: ca, configMap: {name: internal-root-ca}}]
+  extraVolumeMounts: []
+  # e.g. [{name: ca, mountPath: /etc/ssl/emuplane, readOnly: true}]
 
   image:
     repository: docker.io/ministackorg/ministack

@@ -15,6 +15,7 @@ from datetime import datetime, timezone
 
 from core import metrics, traces
 from core.log_gate import debug_enabled, emit
+from core.net import otlp_tls_context
 
 LOG_BATCH_SIZE = 256
 LOG_QUEUE_SIZE = 1000
@@ -200,7 +201,10 @@ def export_logs_once(settings: dict | None, records: list[dict]) -> bool:
         settings["endpoint"], data=body, headers=headers, method="POST"
     )
     try:
-        with urllib.request.urlopen(request, timeout=settings["timeout"]) as response:
+        context = otlp_tls_context() if settings["endpoint"].startswith("https://") else None
+        with urllib.request.urlopen(
+            request, timeout=settings["timeout"], context=context
+        ) as response:
             response.read()
     except (OSError, urllib.error.URLError, ValueError) as exc:
         emit(f"logs: OTLP export failed: {exc}")

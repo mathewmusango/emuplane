@@ -19,6 +19,12 @@
         "extraEnvFrom": {
           "type": "array"
         },
+        "extraVolumeMounts": {
+          "type": "array"
+        },
+        "extraVolumes": {
+          "type": "array"
+        },
         "image": {
           "properties": {
             "digest": {
@@ -390,6 +396,12 @@
           "type": "array"
         },
         "extraEnvFrom": {
+          "type": "array"
+        },
+        "extraVolumeMounts": {
+          "type": "array"
+        },
+        "extraVolumes": {
           "type": "array"
         },
         "image": {
@@ -807,13 +819,36 @@
                 "advanced": {
                   "type": "object"
                 },
+                "caBundleSecret": {
+                  "properties": {
+                    "key": {
+                      "default": "ca.crt",
+                      "type": "string"
+                    },
+                    "name": {
+                      "default": "",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                },
                 "cooldownPeriod": {
                   "default": 300,
                   "type": "integer"
                 },
+                "fallback": {
+                  "type": "object"
+                },
+                "insecureSkipVerify": {
+                  "default": false,
+                  "type": "boolean"
+                },
                 "pollingInterval": {
                   "default": 30,
                   "type": "integer"
+                },
+                "triggerAuths": {
+                  "type": "array"
                 },
                 "triggers": {
                   "type": "array"
@@ -1280,6 +1315,10 @@
           "default": 10000,
           "type": "integer"
         },
+        "tlsVerify": {
+          "default": true,
+          "type": "boolean"
+        },
         "traces": {
           "properties": {
             "otlp": {
@@ -1356,6 +1395,12 @@
           "type": "array"
         },
         "extraEnvFrom": {
+          "type": "array"
+        },
+        "extraVolumeMounts": {
+          "type": "array"
+        },
+        "extraVolumes": {
           "type": "array"
         },
         "image": {

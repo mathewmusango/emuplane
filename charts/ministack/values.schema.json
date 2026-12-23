@@ -225,6 +225,12 @@
         "extraEnvFrom": {
           "type": "array"
         },
+        "extraVolumeMounts": {
+          "type": "array"
+        },
+        "extraVolumes": {
+          "type": "array"
+        },
         "hostUsers": {
           "default": true,
           "type": "boolean"

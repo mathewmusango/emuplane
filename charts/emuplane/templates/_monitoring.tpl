@@ -37,6 +37,7 @@
 {{- $base := dig "endpoint" "" $m -}}
 {{- $protocol := dig "protocol" "http/json" $m -}}
 {{- $serviceName := dig "serviceName" "emuplane" $m -}}
+{{- $tlsVerify := dig "tlsVerify" true $m -}}
 {{- $headers := dig "headers" "" $m -}}
 {{- $headersSecret := dig "headersSecret" "" $m -}}
 {{- $headersKey := default "OTEL_EXPORTER_OTLP_HEADERS" (dig "headersKey" "" $m) -}}
@@ -163,6 +164,7 @@
       "samplerArg" $samplerArg))
   "protocol" $protocol
   "serviceName" $serviceName
+  "tlsVerify" $tlsVerify
   "headers" $headers
   "headersSecret" $headersSecret
   "headersKey" $headersKey

@@ -56,6 +56,11 @@ cluster or a node without AppArmor. `global.hostUsers` defaults to `false`; set 
 | `global.autoscaling.keda.pollingInterval` | `30` |
 | `global.autoscaling.keda.cooldownPeriod` | `300` |
 | `global.autoscaling.keda.triggers` | `[]` |
+| `global.autoscaling.keda.insecureSkipVerify` | `false` |
+| `global.autoscaling.keda.caBundleSecret.name` | `""` |
+| `global.autoscaling.keda.caBundleSecret.key` | `"ca.crt"` |
+| `global.autoscaling.keda.triggerAuths` | `[]` |
+| `global.autoscaling.keda.fallback` | `{}` |
 | `global.autoscaling.keda.advanced` | `{}` |
 | `global.store.account` | `"111111111111"` |
 | `global.store.region` | `"us-east-1"` |
@@ -84,6 +89,8 @@ cluster or a node without AppArmor. `global.hostUsers` defaults to `false`; set 
 | `web.podAnnotations` | `{}` |
 | `web.extraEnv` | `[]` |
 | `web.extraEnvFrom` | `[]` |
+| `web.extraVolumes` | `[]` |
+| `web.extraVolumeMounts` | `[]` |
 | `web.debug.enabled` | `null` |
 | `web.logs.stdout` | `null` |
 | `web.networkPolicy.ingress` | `[{"ports":[{"protocol":"TCP","port":4570}]}]` |
@@ -127,6 +134,8 @@ cluster or a node without AppArmor. `global.hostUsers` defaults to `false`; set 
 | `gateway.podAnnotations` | `{}` |
 | `gateway.extraEnv` | `[]` |
 | `gateway.extraEnvFrom` | `[]` |
+| `gateway.extraVolumes` | `[]` |
+| `gateway.extraVolumeMounts` | `[]` |
 | `gateway.debug.enabled` | `null` |
 | `gateway.logs.stdout` | `null` |
 | `gateway.networkPolicy.ingress` | `[{"ports":[{"protocol":"TCP","port":4571}]}]` |
@@ -174,6 +183,8 @@ cluster or a node without AppArmor. `global.hostUsers` defaults to `false`; set 
 | `bootstrap.image.pullPolicy` | `"IfNotPresent"` |
 | `bootstrap.extraEnv` | `[]` |
 | `bootstrap.extraEnvFrom` | `[]` |
+| `bootstrap.extraVolumes` | `[]` |
+| `bootstrap.extraVolumeMounts` | `[]` |
 | `bootstrap.networkPolicy.ingress` | `[]` |
 | `bootstrap.networkPolicy.egress` | `[{"to":[{"podSelector":{"matchLabels":{"emuplane.io/role-emulator":"true","app.kubernetes.io/part-of":"ministack"}}}],"ports":[{"protocol":"TCP","port":4566}]}]` |
 | `bootstrap.networkPolicy.cilium.ingress` | `[]` |
@@ -197,6 +208,7 @@ cluster or a node without AppArmor. `global.hostUsers` defaults to `false`; set 
 | `bootstrap.serviceAccount.name` | `""` |
 | `bootstrap.serviceAccount.annotations` | `{}` |
 | `monitoring.endpoint` | `""` |
+| `monitoring.tlsVerify` | `true` |
 | `monitoring.metrics.pull.method` | `""` |
 | `monitoring.metrics.pull.token` | `""` |
 | `monitoring.metrics.pull.tokenSecret` | `""` |
@@ -272,6 +284,8 @@ cluster or a node without AppArmor. `global.hostUsers` defaults to `false`; set 
 | `ministack.networkPolicy.cilium.egress` | `[{"toPorts":[{"ports":[{"port":"53","protocol":"UDP"},{"port":"53","protocol":"TCP"}],"rules":{"dns":[{"matchPattern":"*"}]}}]}]` |
 | `ministack.extraEnv` | `[]` |
 | `ministack.extraEnvFrom` | `[]` |
+| `ministack.extraVolumes` | `[]` |
+| `ministack.extraVolumeMounts` | `[]` |
 | `ministack.image.repository` | `"docker.io/ministackorg/ministack"` |
 | `ministack.image.tag` | `"1.6.1-full"` |
 | `ministack.image.digest` | `"sha256:3d355670333dadc00fc2611d6e2c8e41eff61bfcde8eae74784d4a6bdec9be3f"` |

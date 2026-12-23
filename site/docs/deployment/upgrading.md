@@ -73,6 +73,17 @@ Under Argo CD, two Applications ship — the control in
 `install/kubernetes/emuplane/` and the emulator in `install/kubernetes/ministack/` — and
 nothing needs deleting before the first sync for the same reason.
 
+Values are checked before anything is applied: `values.schema.json` rejects a wrong type
+and the templates fail on conflicting legacy keys (a legacy `global.backend.ssl` beside
+`global.backend.tls` names the replacement). Use `helm upgrade ... --dry-run` to inspect
+the render. On the cluster the bootstrap Job is the upgrade check: it reconciles the
+`emuplane` CloudFormation stack to the chart's template, verifies every control table and
+exits non-zero if either fails. It is a hash-named regular Job, not a Helm hook, so
+`helm upgrade` does not wait for it — read its log and status; under Argo CD the
+`sync-wave: "1"` holds the gateway and console until it completes.
+
+To remove an installation, see [Uninstall](kubernetes.md#uninstall).
+
   </TabItem>
 </Tabs>
 
@@ -90,6 +101,8 @@ Three checks, in increasing cost:
 
 If any of the three fails, [Troubleshooting](../guides/troubleshooting.md) is
 indexed by the messages a failed upgrade produces.
+
+On Kubernetes the bootstrap Job is the upgrade check: `kubectl -n emuplane get job -l app.kubernetes.io/name=bootstrap` shows a completed Job, and its log ends `bootstrap: stack emuplane owns … tables under … — provisioned`.
 
 ## Rolling back
 

@@ -71,8 +71,9 @@ Helm chart mounts its Secret without putting a value in the environment.
 
 ## OpenTelemetry (metrics, traces and logs)
 
-Every control role (and the monolith) exposes process-local metrics at `/metrics` in
-Prometheus text format and writes one JSON log line per event to stdout. The pods serve only
+The web, gateway and all-in-one images expose process-local metrics at `/metrics` in
+Prometheus text format and write one JSON log line per event to stdout; the bootstrap image
+runs no server. The pods serve only
 `/metrics`; it is for infra-admin scrapers, not system users, and the chart does not route it
 through the Gateway or Ingress. Metrics, logs and server spans can also be pushed to an
 OpenTelemetry collector as OTLP/HTTP JSON; no collector is shipped, and an empty endpoint
@@ -93,7 +94,9 @@ from `monitoring.endpoint` and the `monitoring.metrics.push` / `monitoring.logs.
 | `OTEL_METRIC_EXPORT_INTERVAL` / `OTEL_BLRP_SCHEDULE_DELAY` / `OTEL_BSP_SCHEDULE_DELAY` | `60000` / `5000` / `5000` | milliseconds between metric, log and trace exports |
 | `OTEL_TRACES_SAMPLER` / `OTEL_TRACES_SAMPLER_ARG` | `parentbased_always_on` / empty | sampler name and its ratio argument (`traceidratio`, `parentbased_traceidratio`, `always_on`, `always_off`) |
 | `OTEL_EXPORTER_OTLP_TIMEOUT` (or per-signal `..._METRICS_TIMEOUT` etc.) | `10000` | milliseconds before one export is abandoned |
-| `EP_METRICS_TOKEN` | empty | opt-in token protecting `/metrics` and its role paths; clients send `Authorization: Bearer <token>` or HTTP Basic with the token as the password. Empty leaves them unauthenticated; `EP_METRICS_TOKEN_FILE` reads a mounted file instead |
+| `EP_OTEL_TLS_VERIFY` | `on` | verify HTTPS collector certificates; `off` skips checks (chart `monitoring.tlsVerify: false`) |
+| `OTEL_EXPORTER_OTLP_CERTIFICATE` | empty | path to a PEM CA certificate for the collector; `SSL_CERT_FILE` also works |
+| `EP_METRICS_TOKEN` | empty | opt-in token protecting `/metrics`; clients send `Authorization: Bearer <token>` or HTTP Basic with the token as the password. Empty leaves them unauthenticated; `EP_METRICS_TOKEN_FILE` reads a mounted file instead |
 | `EP_LOG_STDOUT` | empty (on) | `off`/`0`/`false` suppresses the server's stdout diagnostics; log levels and other settings keep working |
 
 `/metrics` serves `emuplane_http_requests_total`,
