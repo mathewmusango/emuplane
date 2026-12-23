@@ -10,7 +10,7 @@ from http.server import ThreadingHTTPServer
 
 from core.state import *  # noqa: F401,F403
 from core import metrics
-from core.observability import log_line
+from core.observability import log_line, start_log_exporter
 import api_token
 import roles
 
@@ -107,6 +107,7 @@ def main() -> None:
     load_sessions()
     metrics.configure(role=role, version=product_version())
     metrics.start_exporter()
+    start_log_exporter()
     # Only a process that serves the control API hashes the bearer token; the gateway does not.
     if role != "gateway" and api_token.apply():
         print("control: bearer token set from the deployment's setting", flush=True)
