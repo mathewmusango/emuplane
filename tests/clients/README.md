@@ -10,7 +10,11 @@ example that mattered (#632).
 | AWS SDK (botocore) | `test_sdk_s3.py`, `test_sdk_lambda_logs.py`, `test_sdk_dynamodb_cloudformation.py`, `test_sdk_dynamodb_lifecycle.py`, `test_sdk_dynamodb_operations.py`, `test_sdk_kms_ec2.py`, `test_sdk_kms_operations.py`, `test_sdk_acm_operations.py`, `test_sdk_cloudcontrol_operations.py`, `test_sdk_cloudtrail_operations.py`, `test_sdk_ebs_operations.py`, `test_sdk_route53_operations.py`, `test_sdk_signer_operations.py`, `test_sdk_iam_apigateway.py`, `test_sdk_apigateway_operations.py`, `test_sdk_cloudfront_headers.py`, `test_sdk_secretsmanager_operations.py`, `test_sdk_service_matrix.py` | yes |
 | Client request shapes | `test_client_shapes.py` | yes |
 | AWS CLI | `test_aws_cli.py` | when `aws` is installed |
-| Terraform | `test_terraform_apply.py` (bucket + tags, DynamoDB SSE/TTL) | lab only (gated) |
+| Terraform | `test_terraform_apply.py` (bucket + tags, DynamoDB SSE/TTL/GSI) | lab only (gated) |
+
+The services the provider has been applied against, and the endpoint key each one
+needs, are listed in `site/docs/guides/terraform.md` under *Verified services*; a
+new service adds a row there next to its client test.
 
 The client modules follow the paths a Terraform module drives, not just our own signer:
 KMS `DescribeKey` for the managed DynamoDB key, EC2 `DescribeAvailabilityZones`, the
