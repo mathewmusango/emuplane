@@ -72,6 +72,12 @@ An upgrade tour runs once when the console first opens the version that introduc
 API Gateway now have pages) and the Request inspector.
 
 <Figure
+  src="/img/console/tour.png"
+  alt="The welcome tour on Home: step 1 of 7, a card titled Service menu with Next, Skip tour and Don't show tours again, and the service menu button spotlit in the top bar"
+  caption="The welcome tour: one card per step over a spotlight on the target."
+/>
+
+<Figure
   src="/img/console/console-rail.png"
   alt="The console with its navigation collapsed to an icon rail beside the S3 page"
   caption="The navigation rail: collapsing the sidebar keeps every service's icon on screen, and the state follows you between pages."
@@ -336,6 +342,12 @@ enable, disable, schedule deletion, cancel deletion, delete imported material an
 replicate a Multi-Region primary key. The emulator models only the aws/s3 AWS
 managed key, and custom key stores and AWS RAM resource shares stay empty.
 
+<Figure
+  src="/img/console/kms.png"
+  alt="KMS Customer managed keys: the orders key with its alias, key ID, Enabled status, symmetric key type, spec and usage, and Create key"
+  caption="KMS › Customer managed keys."
+/>
+
 ### CloudFront
 
 Distributions (enable, disable, comment, delete, and General, Origins, Behaviors,
@@ -400,7 +412,13 @@ version), **Versions** (put a version and move or remove staging labels),
 **Rotation**, **Replication**, **Tags** and **Resource policy**. Managed external
 secrets need a partner integration the emulator does not have; the RDS, DocumentDB
 and Redshift types store their credentials without attaching a database because the
-console exposes no database inventory. See the [limits page](../reference/limits.md).
+the console exposes no database inventory. See the [limits page](../reference/limits.md).
+
+<Figure
+  src="/img/console/secretsmanager.png"
+  alt="Secrets Manager Secrets: the orders/db secret with its created-at time and the Create menu"
+  caption="Secrets Manager › Secrets."
+/>
 
 ### EC2
 
@@ -417,6 +435,12 @@ instances; the EC2 tag editor and Fleets pages are hidden for now. Launching an
 instance attaches a primary network interface, and an instance detail page fills
 one in when it is missing. Instances are metadata-only by default; see the
 [limits page](../reference/limits.md).
+
+<Figure
+  src="/img/console/ec2.png"
+  alt="The EC2 dashboard: resource counts, the Availability Zones table and the instance list, with Launch instance"
+  caption="EC2 › Dashboard."
+/>
 
 ### VPC
 
@@ -442,6 +466,12 @@ before attaching, and CIDR and IP fields are validated in the form. These are th
 API's VPC operations; the resource list stays on the
 [EC2 coverage](../reference/ec2-coverage.md) page. See the
 [limits page](../reference/limits.md).
+
+<Figure
+  src="/img/console/vpc.png"
+  alt="The VPC dashboard: resource counts per kind for the region (VPCs, subnets, route tables, internet gateways and the rest), with Create VPC"
+  caption="VPC › Dashboard."
+/>
 
 ### Read-only resource lists
 
