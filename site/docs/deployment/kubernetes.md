@@ -124,7 +124,9 @@ points `global.backend.host` at the emulator and pins the release tag.
 A one-replica StatefulSet with a PVC. The Service is headless by default, so an
 emulated EKS cluster's dynamic port is reachable from another pod.
 `ministack.dind.enabled` adds a privileged `docker:dind` sidecar for ECS, EKS, RDS,
-DocumentDB and ElastiCache; the namespace must be `privileged`. The emulator
+DocumentDB and ElastiCache; the namespace must be `privileged`. The sidecar clears a
+stale dockerd/containerd pid left in the shared `/var/run` before starting, so a
+container restart recovers. The emulator
 authenticates every request (`ministack.auth.enabled`, default `true`) because
 Emuplane fronts it; turn it off only for a bare install on a trusted network.
 

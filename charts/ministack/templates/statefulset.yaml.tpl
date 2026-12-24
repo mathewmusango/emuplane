@@ -180,12 +180,15 @@ spec:
 {{- if $v.dind.enabled }}
         - name: dind
           image: "{{ include "ministack.imageRef" $v.dind.image }}"{{- if $v.dind.image.digest }} # {{ $v.dind.image.tag }}{{ end }}
-          # `docker-init` reaps the nested shims, and running dockerd directly skips
-          # the image entrypoint's unauthenticated TCP 2375 listener.
+          # `docker-init` reaps the nested shims; the shell clears a stale pid left in the
+          # shared /var/run after a restart, and skips the entrypoint's TCP 2375 listener.
           command: ["docker-init"]
           args:
             - --
-            - dockerd
+            - sh
+            - -c
+            - 'rm -f /var/run/docker.pid /var/run/docker/containerd/containerd.pid; exec dockerd "$@"'
+            - sh
             - --host=unix:///var/run/docker.sock
 {{- if $v.dind.storageDriver }}
             - --storage-driver={{ $v.dind.storageDriver }}

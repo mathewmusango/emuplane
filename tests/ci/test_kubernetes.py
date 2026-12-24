@@ -1762,6 +1762,12 @@ def test_ministack_renders_the_dind_pod_and_the_headless_service():
         for container in statefulset["spec"]["template"]["spec"]["containers"]
     }
     assert containers["dind"]["securityContext"]["privileged"] is True
+    dind_args = containers["dind"]["args"]
+    assert dind_args[:3] == ["--", "sh", "-c"]
+    assert "/var/run/docker.pid" in dind_args[3]
+    assert "/var/run/docker/containerd/containerd.pid" in dind_args[3]
+    assert "exec dockerd" in dind_args[3]
+    assert dind_args[-2:] == ["sh", "--host=unix:///var/run/docker.sock"]
     env = {item["name"]: item.get("value") for item in containers["ministack"]["env"]}
     assert env["DOCKER_HOST"] == "unix:///var/run/docker.sock"
     # No exposure: the chart names the Service in the release namespace.
