@@ -55,6 +55,22 @@ what was already seen.
 
 The record lives in the browser, so each browser shows a tour once.
 
+The welcome tour is seven steps, in this order:
+
+| # | Step | Spotlights |
+| --- | --- | --- |
+| 1 | Service menu | The grid button in the top bar: "Open the grid to reach every service console this installation answers." |
+| 2 | Search | The search box: type a service name to jump to it, Enter opens the first match. |
+| 3 | Region | The region picker: the pages show the chosen region and every link carries it. |
+| 4 | Account menu | The account ID, icon size, documentation switch and multi-session support. |
+| 5 | CloudShell | The footer entry: a browser terminal signed as this account with short-lived credentials. |
+| 6 | Request inspector | The footer entry: every request the console makes, with the operation it reached. |
+| 7 | Take the tour again | The footer entry that replays this guide. |
+
+An upgrade tour runs once when the console first opens the version that introduced it;
+0.17.0's three steps point at CloudShell, the service menu (ACM, Route 53, CloudFront and
+API Gateway now have pages) and the Request inspector.
+
 <Figure
   src="/img/console/console-rail.png"
   alt="The console with its navigation collapsed to an icon rail beside the S3 page"
