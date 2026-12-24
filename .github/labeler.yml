@@ -21,7 +21,6 @@
           - "scripts/**"
           - "charts/**"
           - "install/**"
-          - "addons/**"
           - "Dockerfile"
           - "docker-compose*.yml"
           - "docker-compose*.yaml"

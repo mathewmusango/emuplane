@@ -421,6 +421,32 @@ ignoreDifferences:
       - /spec/replicas
 ```
 
+### Moving between HPA and KEDA
+
+`provider` is the only switch, and the chart renders one autoscaler or the other, never both:
+the chart HPA and the ScaledObject share the name `emuplane-<workload>`. A move is a values
+change, plus removing the autoscaler you are leaving.
+
+1. Install the KEDA operator and its CRDs before the ScaledObject is applied; a sync that
+   applies the ScaledObject without them fails. In Argo CD, keep the operator in its own
+   Application and sync it first (or give the ScaledObject a later `sync-wave`).
+2. Change `provider` to `keda` and move the metric list from `autoscaling.metrics` to
+   `autoscaling.keda.triggers`. `minReplicas`/`maxReplicas` become `minReplicaCount`/
+   `maxReplicaCount`, `behavior` is merged into KEDA's HPA behaviour, and
+   `targetCPUUtilizationPercentage` feeds the default CPU trigger when `triggers` is empty.
+3. Helm removes the chart HPA in the same upgrade that renders the ScaledObject; with Argo
+   CD pruning enabled the sync prunes it. `replicas` stays off the Deployment throughout, so
+   the running replica count does not reset — the first sync leaves it exactly as it was.
+4. KEDA creates its own `HorizontalPodAutoscaler` named `keda-hpa-emuplane-<workload>` and
+   owns it. Do not edit or delete it, and do not leave another HPA targeting the Deployment:
+   two autoscalers both write the Deployment's `scale` subresource.
+
+Going back to the chart HPA is the same move reversed: set `provider: hpa`, move the
+`triggers` back to `metrics`, and let the upgrade drop the ScaledObject (KEDA then deletes
+its HPA). If KEDA itself is uninstalled while `ScaledObject`s still exist, deleting the
+namespace can wait on their finalizer; KEDA's uninstall instructions clear it with
+`kubectl patch scaledobject <name> -p '{"metadata":{"finalizers":null}}' --type=merge`.
+
 ## Troubleshooting
 
 - **The HPA reports `<unknown>`** — metrics-server is missing, unready, or the container has
@@ -435,7 +461,30 @@ ignoreDifferences:
   leaves no pod to evict; scale to at least two replicas or relax the budget.
 - **No metrics under Cilium** — metrics-server scrapes kubelet on port 10250. A host
   firewall or a cluster-wide default-deny policy must allow that path; the chart's
-  NetworkPolicies only select Emuplane's own pods.
+  NetworkPolicies only select Emuplane's own pods. `kubectl -n kube-system logs
+  deploy/metrics-server` names the dropped address (`dial tcp <node>:10250: i/o timeout` or
+  `connection refused`). With Cilium's kube-proxy replacement, also confirm
+  `cilium-dbg status` reports the cluster healthy, and if node names do not resolve from the
+  pod, add `--kubelet-preferred-address-types=InternalIP` to the metrics-server args.
+- **The KEDA API service reports `FailedDiscoveryCheck`** — KEDA's metrics adapter backs
+  `v1beta1.external.metrics.k8s.io`; `kubectl get apiservice
+  v1beta1.external.metrics.k8s.io -o yaml` shows the condition and the address it tried.
+  With Istio, sidecar injection in the KEDA namespace intercepts the metrics-apiserver's
+  serving traffic: label the namespace `istio-injection=disabled` and reinstall KEDA there.
+  Without a mesh, the control plane cannot reach the metrics-apiserver on 6443 — a
+  default-deny policy in `kube-system`, a Cilium host firewall, a node proxy without the
+  service IPs in `no_proxy`, or a managed-cluster node security group. KEDA's admission
+  webhook listens on 9443 and must be reachable from the API server too: when it is not,
+  applying a `ScaledObject` times out (`context deadline exceeded`) instead of scaling.
+- **A `ScaledObject` shows `READY False` and nothing scales** — KEDA keeps the current
+  replica count when a scaler's upstream call fails unless `fallback` is set. Check
+  `kubectl -n emuplane get scaledobject` (READY/ACTIVE) and the operator logs, which name
+  the trigger and the upstream error; a paused ScaledObject reads the same way as one whose
+  metric never crossed the threshold.
+- **The ScaledObject and the chart HPA are both on the Deployment** — a half-finished
+  provider change leaves the old HPA in place (or a hand-made HPA still targets it) and the
+  two autoscalers overwrite each other's replica count. Delete the leftover HPA and keep one
+  owner; see *Moving between HPA and KEDA*.
 - **A custom metric is missing** — the HPA reports no metrics returned. Confirm the
   adapter's API service (`v1beta1.custom.metrics.k8s.io`) is ready, Prometheus holds the
   series, and the adapter rule keeps the `namespace` and `pod` labels.
@@ -443,4 +492,5 @@ ignoreDifferences:
   count toward the pod's utilisation; raise `resources.requests.cpu` accordingly.
 - **The ScaledObject does nothing** — confirm KEDA's CRDs and operator are installed and,
   for CPU/memory triggers, metrics-server; `kubectl -n emuplane describe scaledobject <name>`
-  shows the trigger error.
+  and the operator logs show the trigger error, a missing `authenticationRef` or an
+  incomplete trigger metadata field.
