@@ -33,6 +33,12 @@ sees it: the service name on a shared network, or `host.containers.internal` /
 [Deployment](../deployment/index.md) and
 [Configuration](../reference/configuration.md).
 
+<Figure
+  src="/img/console/about.png"
+  alt="About Emuplane: the Emuplane version, the emulator reachable row with the MiniStack version, services answering, uptime, signed-in method and the endpoints"
+  caption="About: the instance's own readings. The emulator row is the reachability check; `/health` alone does not prove it."
+/>
+
 **The page says "Console not built".** The control runs from a source checkout where
 `web/dist` does not exist. Build it with `npm install && npm run build` in `web/` and
 restart.

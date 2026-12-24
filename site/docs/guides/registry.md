@@ -34,6 +34,12 @@ changes the registry address, the push commands and the repository URIs together
 Nothing in the console or the docs names a deployment's domain, and a test keeps it
 that way.
 
+<Figure
+  src="/img/console/ecr-repositories.png"
+  alt="ECR Private repositories: the orders-api repository and its URI emuplane.example.com/111122223333/us-east-1/orders-api, with View push commands"
+  caption="ECR › Repositories: the repository URI is the registry address."
+/>
+
 ## Logging in
 
 The login names the **host** alone — there is no account to log in to, and no setting

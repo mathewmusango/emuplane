@@ -37,6 +37,12 @@ Credentials are the issued access key (`AWS_ACCESS_KEY_ID`,
 the gateway address is `http://localhost:4570` or the public host behind a
 proxy (`:4571` in the role split).
 
+<Figure
+  src="/img/console/security-credentials-created.png"
+  alt="Security credentials: the created access key id and a masked secret, with Download .csv"
+  caption="Security credentials › Access key created: the id and secret, shown once."
+/>
+
 **`s3_use_path_style = true` must be in the `provider "aws"` block.** Provider
 6.67.0 ignores `AWS_S3_USE_PATH_STYLE`; with only the environment variable a
 plan-time read addresses `{bucket}.<gateway-host>` and retries for minutes
