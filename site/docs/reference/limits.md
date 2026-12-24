@@ -416,6 +416,12 @@ The terminal runs a PTY in the console pod as the container user with a minimal 
   `ListMultipartUploads`, `ListParts`, `GetObjectAcl`, `PutObjectAcl`, the three
   website operations and the two ownership-controls operations — so they are named
   there instead of as rows.
+- **A table bucket is listed among the general-purpose buckets.** MiniStack creates a
+  backing S3 bucket under the table bucket's name, so `ListBuckets` — the console's
+  *General purpose buckets* and `aws s3 ls` — returns it; AWS keeps table buckets in a
+  separate namespace and never lists them there. **S3 › Table Buckets**
+  (`ListTableBuckets`) is the table-bucket inventory; the backing bucket is what the
+  emulator uses for the table's data-plane writes.
 
 ## The DynamoDB console
 
