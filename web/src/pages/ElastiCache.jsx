@@ -27,6 +27,7 @@ import Toggle from '@cloudscape-design/components/toggle'
 import { api } from '../api'
 import { copyText } from '../clipboard'
 import ConsoleTable from '../components/ConsoleTable'
+import CopyValue from '../components/CopyValue'
 import {
   ResourceMultiSelect,
   ResourceSelect,
@@ -514,7 +515,7 @@ export function ElastiCacheCaches() {
               {
                 id: 'endpoint',
                 header: 'Endpoint',
-                cell: (item) => endpointText(listOf(item, 'CacheNodes', 'CacheNode')[0]?.Endpoint),
+                cell: (item) => <CopyValue value={endpointText(listOf(item, 'CacheNodes', 'CacheNode')[0]?.Endpoint)} label="endpoint" />,
                 width: 200,
               },
             ]}
@@ -1626,7 +1627,7 @@ export function ElastiCacheCache() {
                           {
                             id: 'endpoint',
                             header: 'Endpoint',
-                            cell: (node) => endpointText(node.Endpoint),
+                            cell: (node) => <CopyValue value={endpointText(node.Endpoint)} label="endpoint" />,
                           },
                           {
                             id: 'az',
@@ -2452,7 +2453,7 @@ export function ElastiCacheReplicationGroup() {
                         </div>
                         <div>
                           <Box variant="awsui-key-label">Configuration endpoint</Box>
-                          <Box>{endpointText(group?.ConfigurationEndpoint)}</Box>
+                          <Box><CopyValue value={endpointText(group?.ConfigurationEndpoint)} label="configuration endpoint" /></Box>
                         </div>
                         <div>
                           <Box variant="awsui-key-label">Parameter group</Box>
@@ -2481,12 +2482,12 @@ export function ElastiCacheReplicationGroup() {
                           {
                             id: 'primary',
                             header: 'Primary endpoint',
-                            cell: (entry) => endpointText(entry.PrimaryEndpoint),
+                            cell: (entry) => <CopyValue value={endpointText(entry.PrimaryEndpoint)} label="primary endpoint" />,
                           },
                           {
                             id: 'reader',
                             header: 'Reader endpoint',
-                            cell: (entry) => endpointText(entry.ReaderEndpoint),
+                            cell: (entry) => <CopyValue value={endpointText(entry.ReaderEndpoint)} label="reader endpoint" />,
                           },
                           {
                             id: 'members',
@@ -2813,7 +2814,7 @@ export function ElastiCacheServerless() {
               {
                 id: 'endpoint',
                 header: 'Endpoint',
-                cell: (item) => endpointText(item.Endpoint),
+                cell: (item) => <CopyValue value={endpointText(item.Endpoint)} label="endpoint" />,
                 width: 200,
               },
             ]}
@@ -3026,11 +3027,11 @@ export function ElastiCacheServerlessCache() {
                       </div>
                       <div>
                         <Box variant="awsui-key-label">Endpoint</Box>
-                        <Box>{endpointText(cache?.Endpoint)}</Box>
+                        <Box><CopyValue value={endpointText(cache?.Endpoint)} label="endpoint" /></Box>
                       </div>
                       <div>
                         <Box variant="awsui-key-label">Reader endpoint</Box>
-                        <Box>{endpointText(cache?.ReaderEndpoint)}</Box>
+                        <Box><CopyValue value={endpointText(cache?.ReaderEndpoint)} label="reader endpoint" /></Box>
                       </div>
                       <div>
                         <Box variant="awsui-key-label">Connection type</Box>

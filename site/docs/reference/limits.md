@@ -16,7 +16,9 @@ adds on top of the emulator.
   API Gateway v2 `apiEndpoint`, Lambda `FunctionUrl`, AppSync `uris.GRAPHQL`,
   OpenSearch Serverless `collectionEndpoint`/`dashboardEndpoint` and ALB `DNSName`
   name the gateway's path forms when a response passes through the gateway; a client
-  reaching the emulator directly still sees the emulator's own endpoints. CloudFront
+  reaching the emulator directly still sees the emulator's own endpoints. The
+  gateway's URLs follow one pattern, `/_emuplane/<service>/…` ([Service URLs](service-urls.md)).
+  CloudFront
   `DomainName` is the distribution's identity and stays unchanged; the console shows
   the gateway's `/_emuplane/cloudfront/<label>/` viewer URL beside it.
 - **Public data-plane requests pass the gateway without a management-plane signature.**
@@ -244,7 +246,7 @@ The terminal runs a PTY in the console pod as the container user with a minimal 
   metrics stack's HTTP API shows its routes, each integration's Lambda function and
   the invoke URL for every stage.
 - **Invoke URLs are the gateway's path forms.** A v2 or v1 stage's URL is
-  `<gateway>/_aws/execute-api/<apiId>/<stage>` (the `$default` stage without the
+  `<gateway>/_emuplane/execute-api/<apiId>/<stage>` (the `$default` stage without the
   trailing stage), which the gateway forwards to the emulator's execute-api path.
 - **Authorizers are read-only.** The Authorization tab lists v2 JWT/REQUEST and v1
   TOKEN/REQUEST authorizers and the routes or methods that use them; create, update
@@ -291,7 +293,7 @@ The terminal runs a PTY in the console pod as the container user with a minimal 
   exposed. A read does not return the current checkpoint token, so state and
   checkpoint forms take the token the invocation or checkpoint returned.
 - **Function URLs are shown at the gateway's path.** A returned `FunctionUrl` is
-  rewritten to `<gateway>/_aws/lambda-url/<urlId>/`, which forwards to the function.
+  rewritten to `<gateway>/_emuplane/lambda-url/<urlId>/`, which forwards to the function.
 - **A response-stream invoke shows the framed stream** as one `PayloadChunk` followed
   by `InvokeComplete`, not progressively.
 

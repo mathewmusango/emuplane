@@ -14,6 +14,7 @@ them, with the test behind each operation it counts.
 | [Configuration](configuration.md) | every `EP_` setting, its default, and what it does |
 | [Backward compatibility](compatibility.md) | the MiniStack releases in the support window, and what changed between them |
 | [Emulated AWS API](aws-api.md) | the advertised operations as a coarse OpenAPI document |
+| [Service URLs](service-urls.md) | the gateway URL pattern every returned and console URL follows |
 | [Limits](limits.md) | what is deliberately not done, and what each gap costs |
 
 The control API's route table is generated from the control's dispatcher and sits

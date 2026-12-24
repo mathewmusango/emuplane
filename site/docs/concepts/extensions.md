@@ -28,7 +28,7 @@ knows nothing about it, so the rule is Emuplane's to keep and to document.
 | Control API and bearer token | control | the console and automation share one API; the token is minted inside the container |
 | **The ECR registry** | gateway | `/v2/…` is served at the gateway: the tenant and region are the first two path segments (`<account>/<region>/<repository>`), and the Basic credential is the password `aws ecr get-login-password` issues |
 | **Public data-plane pass-through** | gateway | API Gateway execute-api, Lambda Function URLs, AppSync GraphQL, ALB listeners, CloudFront viewers, OpenSearch Serverless collections and their host names reach the emulator unsigned; the emulator's own IAM, authorizer or API-key rules decide, and management API calls stay gated |
-| **Returned service URLs** | gateway + console | SQS, ECR, API Gateway v2, Lambda, AppSync GraphQL, OpenSearch Serverless and ALB responses name the gateway's path forms; CloudFront `DomainName` stays the identity and the console shows the `/_emuplane/cloudfront/<label>/` viewer URL |
+| **Returned service URLs** | gateway + console | SQS, ECR, API Gateway v2, Lambda, AppSync GraphQL, OpenSearch Serverless and ALB responses name the gateway's path forms; CloudFront `DomainName` stays the identity and the console shows the `/_emuplane/cloudfront/<label>/` viewer URL. The pattern is documented in [Service URLs](../reference/service-urls.md) |
 | Bootstrap stack | control | `bootstrap/` applies the `emuplane` CloudFormation stack that creates the tables |
 | **Default VPC internet route** | control | when an account is created, the default VPC's main route table gets the `0.0.0.0/0` internet gateway route AWS's default VPC has; the rest of the default VPC (CIDR, subnets, security group, network ACL, gateway) is the emulator's own |
 | **Console delete prechecks and form validation** | console | deleting a VPC or its resources reads the dependants first and names them in the refusal; one internet gateway per VPC is checked before attaching; CIDR and IP fields the emulator leaves unvalidated are checked in the form; the security group description is optional (the emulator defaults it to the group name) |
@@ -67,8 +67,9 @@ in `tests/control/test_parity.py` pins the premise.
 Public data-plane URLs are the same kind of addition: the emulator returns its own
 host names, so the gateway rewrites the destination fields (`QueueUrl`, `repositoryUri`,
 `apiEndpoint`, `FunctionUrl`, `uris.GRAPHQL`, OpenSearch Serverless endpoints, ALB
-`DNSName`) to the deployment's path forms, and maps `/_emuplane/cloudfront/<label>/`
-and `/_emuplane/aoss/<collection>/<region>/` to the upstream Host the emulator reads.
+`DNSName`) to the deployment's path forms. Every gateway path lives under
+`/_emuplane/<service>/…` and maps to the emulator route it names; the emulator's own
+`_aws`, `_alb` and GraphQL paths stay accepted as aliases ([Service URLs](../reference/service-urls.md)).
 The console computes the same forms from `meta.gateway` for the API Gateway stage
 URLs and the CloudFront viewer URL; `tests/control/test_gateway_public_urls.py` and
 `tests/web/apigateway.test.jsx` pin both sides.

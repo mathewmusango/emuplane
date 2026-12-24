@@ -172,6 +172,11 @@ def strip_empty_rhp_blocks(payload: bytes) -> bytes:
 
 
 # Public data-plane shapes the gateway lets through without a management-plane signature.
+EMUPLANE_EXECUTE_API = re.compile(r"^/_emuplane/execute-api/([^/]+)(/.*)?$")
+EMUPLANE_LAMBDA_URL = re.compile(r"^/_emuplane/lambda-url/([^/]+)(/.*)?$")
+EMUPLANE_LAMBDA_WEB = re.compile(r"^/_emuplane/lambda-web/([^/]+)(/.*)?$")
+EMUPLANE_APPSYNC = re.compile(r"^/_emuplane/appsync/([^/]+)/graphql$")
+EMUPLANE_ALB = re.compile(r"^/_emuplane/alb/([^/]+)(/.*)?$")
 EXECUTE_API_PATH = re.compile(r"^/_aws/execute-api/[^/]+(?:/|$)")
 LEGACY_EXECUTE_API_PATH = re.compile(r"^/restapis/[^/]+/[^/]+/_user_request_(?:/|$)")
 LAMBDA_URL_PATH = re.compile(r"^/_aws/lambda-url/[^/]+(?:/|$)")
@@ -213,16 +218,54 @@ def _with_query(path: str, query: str) -> str:
 def public_data_plane(path: str, host: str) -> dict | None:
     """The public data-plane target of a request, or None when it is a management call.
 
-    Path forms are the emulator's own compatibility routes; host shapes are the AWS-style
-    names a client uses when it resolves a returned service URL through the deployment.
-    CloudFront and OpenSearch Serverless have no emulator path form, so the gateway maps
-    their prefixes to the upstream Host the emulator reads.
+    Canonical paths are `/_emuplane/<service>/...`; the emulator's own `_aws`, `_alb` and
+    GraphQL path forms and the AWS host shapes stay accepted as aliases.
     """
     split = urlsplit(path)
     path_only = split.path or "/"
     query = split.query
     hostname = (host or "").split(":")[0].strip().lower()
 
+    match = EMUPLANE_EXECUTE_API.match(path_only)
+    if match:
+        return {
+            "service": "execute-api",
+            "region": None,
+            "path": _with_query(f"/_aws/execute-api/{match.group(1)}{match.group(2) or ''}", query),
+            "host": "",
+        }
+    match = EMUPLANE_LAMBDA_URL.match(path_only)
+    if match:
+        return {
+            "service": "lambda",
+            "region": None,
+            "path": _with_query(f"/_aws/lambda-url/{match.group(1)}{match.group(2) or ''}", query),
+            "host": "",
+        }
+    match = EMUPLANE_LAMBDA_WEB.match(path_only)
+    if match:
+        return {
+            "service": "lambda",
+            "region": None,
+            "path": _with_query(f"/_aws/lambda-web/{match.group(1)}{match.group(2) or ''}", query),
+            "host": "",
+        }
+    match = EMUPLANE_APPSYNC.match(path_only)
+    if match:
+        return {
+            "service": "appsync",
+            "region": None,
+            "path": _with_query(f"/v1/apis/{match.group(1)}/graphql", query),
+            "host": "",
+        }
+    match = EMUPLANE_ALB.match(path_only)
+    if match:
+        return {
+            "service": "elasticloadbalancing",
+            "region": None,
+            "path": _with_query(f"/_alb/{match.group(1)}{match.group(2) or ''}", query),
+            "host": "",
+        }
     match = CLOUDFRONT_PATH.match(path_only)
     if match:
         return {
@@ -390,7 +433,7 @@ def _rewrite_apigateway(payload: bytes, base: str) -> bytes:
         if not EXECUTE_API_HOST.match(parts.netloc):
             return value
         api_id = parts.netloc.split(".", 1)[0]
-        return f"{base}/_aws/execute-api/{api_id}"
+        return f"{base}/_emuplane/execute-api/{api_id}"
 
     return _rewrite_json(payload, change, None)
 
@@ -403,7 +446,7 @@ def _rewrite_lambda(payload: bytes, base: str) -> bytes:
         if not LAMBDA_URL_HOST.match(parts.netloc):
             return value
         url_id = parts.netloc.split(".", 1)[0]
-        return f"{base}/_aws/lambda-url/{url_id}/"
+        return f"{base}/_emuplane/lambda-url/{url_id}/"
 
     return _rewrite_json(payload, change, None)
 
@@ -427,7 +470,7 @@ def _rewrite_appsync(payload: bytes, base: str) -> bytes:
         if not APPSYNC_HOST.match(parts.netloc):
             return value
         api_id = parts.netloc.split(".", 1)[0]
-        return f"{base}/v1/apis/{api_id}/graphql"
+        return f"{base}/_emuplane/appsync/{api_id}/graphql"
 
     return _rewrite_json(payload, change, walk)
 
@@ -458,7 +501,7 @@ def _rewrite_alb(payload: bytes, base: str) -> bytes:
         if not names:
             return match.group(0)
         name = names[-1].decode("utf-8", "replace")
-        value = f"{host}/_alb/{name}".replace("&", "&amp;").replace("<", "&lt;")
+        value = f"{host}/_emuplane/alb/{name}".replace("&", "&amp;").replace("<", "&lt;")
         return b"<DNSName>" + value.encode("utf-8") + b"</DNSName>"
 
     return re.sub(rb"<DNSName>[^<]*</DNSName>", replace, payload)

@@ -521,6 +521,8 @@ describe('CloudFront distributions', () => {
     expect(
       screen.getByText('https://ministack.example.com/_emuplane/cloudfront/d111111abcdef8/'),
     ).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Copy viewer URL' })).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: 'Copy distribution domain name' }).length).toBeGreaterThan(0)
 
     await user.click(screen.getByRole('tab', { name: 'Origins' }))
     expect(await screen.findByText('site.s3.amazonaws.com')).toBeTruthy()

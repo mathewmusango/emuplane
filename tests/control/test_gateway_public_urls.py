@@ -64,13 +64,18 @@ def _rewritten(monkeypatch, gateway, service, method, path, payload, content_typ
 
 def test_public_data_plane_shapes_are_recognised(control):
     cases = [
+        ("/_emuplane/execute-api/abc123/prod/orders", "gateway.test", "execute-api", None),
+        ("/_emuplane/lambda-url/abcdef/orders", "gateway.test", "lambda", None),
+        ("/_emuplane/lambda-web/abcdef/tasks", "gateway.test", "lambda", None),
+        ("/_emuplane/appsync/abc123/graphql", "gateway.test", "appsync", None),
+        ("/_emuplane/alb/app-lb/orders", "gateway.test", "elasticloadbalancing", None),
+        ("/_emuplane/cloudfront/d123/index.html", "gateway.test", "cloudfront", None),
+        ("/_emuplane/aoss/coll1/us-east-1/_search", "gateway.test", "aoss", "us-east-1"),
         ("/_aws/execute-api/abc123/prod/orders", "gateway.test", "execute-api", None),
         ("/restapis/abc123/prod/_user_request_/orders", "gateway.test", "execute-api", None),
         ("/_aws/lambda-url/abcdef/orders", "gateway.test", "lambda", None),
         ("/v1/apis/abc123/graphql", "gateway.test", "appsync", None),
         ("/_alb/app-lb/orders", "gateway.test", "elasticloadbalancing", None),
-        ("/_emuplane/cloudfront/d123/index.html", "gateway.test", "cloudfront", None),
-        ("/_emuplane/aoss/coll1/us-east-1/_search", "gateway.test", "aoss", "us-east-1"),
         ("/prod/orders", "abcdef12.execute-api.us-east-1.emuplane.example.com", "execute-api", "us-east-1"),
         ("/orders", "abc.lambda-url.us-east-1.emuplane.example.com", "lambda", "us-east-1"),
         ("/graphql", "abc.appsync-api.us-east-1.emuplane.example.com", "appsync", "us-east-1"),
@@ -91,6 +96,8 @@ def test_management_requests_are_not_public_data_plane(control):
         ("/2015-03-31/functions/", "gateway.test"),
         ("/v1/apis/abc123", "gateway.test"),
         ("/v1/apis/abc123/datasources", "gateway.test"),
+        ("/_emuplane/traffic", "gateway.test"),
+        ("/_emuplane/console", "gateway.test"),
         ("/111111111111/orders", "gateway.test"),
         ("/", "sqs.us-east-1.amazonaws.com"),
     ]:
@@ -101,11 +108,34 @@ def test_an_unsigned_function_url_passes_the_sigv4_gate(monkeypatch, gateway):
     monkeypatch.setenv("EP_GATEWAY_AUTH", "on")
     calls = _upstream(monkeypatch, payload=b'{"ok":true}')
     status, _headers, body = _request(
-        "emuplane.example.com", gateway, "GET", "/_aws/lambda-url/abc123/orders/42"
+        "emuplane.example.com", gateway, "GET", "/_emuplane/lambda-url/abc123/orders/42"
     )
     assert status == 200, body
     assert calls[0]["path"] == "/_aws/lambda-url/abc123/orders/42"
     assert calls[0]["headers"]["Host"] == "emuplane.example.com"
+
+
+def test_the_emulator_path_aliases_still_reach_the_emulator(monkeypatch, gateway):
+    calls = _upstream(monkeypatch, payload=b'{"ok":true}')
+    for path, forwarded in [
+        ("/_aws/lambda-url/abc123/orders/42", "/_aws/lambda-url/abc123/orders/42"),
+        ("/_emuplane/execute-api/abc123/prod/orders?q=1", "/_aws/execute-api/abc123/prod/orders?q=1"),
+        ("/_emuplane/appsync/abc123/graphql", "/v1/apis/abc123/graphql"),
+        ("/_emuplane/alb/app-lb/orders", "/_alb/app-lb/orders"),
+    ]:
+        status, _headers, body = _request("emuplane.example.com", gateway, "GET", path)
+        assert status == 200, (path, body)
+        assert calls[-1]["path"] == forwarded
+
+
+def test_an_unsigned_execute_api_call_passes_the_sigv4_gate(monkeypatch, gateway):
+    monkeypatch.setenv("EP_GATEWAY_AUTH", "on")
+    calls = _upstream(monkeypatch, payload=b'{"ok":true}')
+    status, _headers, _body = _request(
+        "emuplane.example.com", gateway, "GET", "/_emuplane/execute-api/abc123/prod/orders"
+    )
+    assert status == 200
+    assert calls[0]["path"] == "/_aws/execute-api/abc123/prod/orders"
 
 
 def test_an_unsigned_host_shaped_request_passes_the_sigv4_gate(monkeypatch, gateway):
@@ -222,7 +252,7 @@ def test_api_gateway_lambda_and_appsync_urls_are_rewritten(monkeypatch, gateway)
         {"apiId": "abcdef12", "apiEndpoint": "https://abcdef12.execute-api.ministack:4566"}
     ).encode()
     data = json.loads(_rewritten(monkeypatch, gateway, "apigateway", "GET", "/v2/apis", api))
-    assert data["apiEndpoint"] == f"{BASE}/_aws/execute-api/abcdef12"
+    assert data["apiEndpoint"] == f"{BASE}/_emuplane/execute-api/abcdef12"
 
     function = json.dumps(
         {
@@ -231,7 +261,7 @@ def test_api_gateway_lambda_and_appsync_urls_are_rewritten(monkeypatch, gateway)
         }
     ).encode()
     data = json.loads(_rewritten(monkeypatch, gateway, "lambda", "GET", "/2015-03-31/functions", function))
-    assert data["FunctionUrl"] == f"{BASE}/_aws/lambda-url/abc123/"
+    assert data["FunctionUrl"] == f"{BASE}/_emuplane/lambda-url/abc123/"
     assert data["FunctionArn"] == "arn:aws:lambda:us-east-1:111111111111:function:orders"
 
     appsync = json.dumps(
@@ -244,7 +274,7 @@ def test_api_gateway_lambda_and_appsync_urls_are_rewritten(monkeypatch, gateway)
         }
     ).encode()
     data = json.loads(_rewritten(monkeypatch, gateway, "appsync", "GET", "/v1/apis/abc123", appsync))
-    assert data["uris"]["GRAPHQL"] == f"{BASE}/v1/apis/abc123/graphql"
+    assert data["uris"]["GRAPHQL"] == f"{BASE}/_emuplane/appsync/abc123/graphql"
     assert data["uris"]["REALTIME"].startswith("wss://abc123.appsync-realtime-api.")
 
 
@@ -276,5 +306,5 @@ def test_alb_dns_names_are_rewritten_with_their_load_balancer_name(monkeypatch, 
     body = _rewritten(
         monkeypatch, gateway, "elasticloadbalancing", "POST", "/", payload, "application/xml"
     )
-    assert b"<DNSName>gateway.test/_alb/app-lb</DNSName>" in body
+    assert b"<DNSName>gateway.test/_emuplane/alb/app-lb</DNSName>" in body
     assert b"<LoadBalancerName>app-lb</LoadBalancerName>" in body

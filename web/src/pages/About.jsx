@@ -10,6 +10,7 @@ import StatusIndicator from '@cloudscape-design/components/status-indicator'
 import { api } from '../api'
 import { useSession } from '../context'
 import { docUrl } from '../docs'
+import CopyValue from '../components/CopyValue'
 import { Shell } from '../components/Shell'
 
 
@@ -155,11 +156,11 @@ export default function About() {
               <SpaceBetween size="xs">
                 <Box>
                   <Box variant="awsui-key-label">Console</Box>
-                  <code>{meta?.console}</code>
+                  <CopyValue value={meta?.console} label="console URL" display={<code>{meta?.console}</code>} />
                 </Box>
                 <Box>
                   <Box variant="awsui-key-label">Emulator gateway</Box>
-                  <code>{meta?.gateway}</code>
+                  <CopyValue value={meta?.gateway} label="gateway URL" display={<code>{meta?.gateway}</code>} />
                 </Box>
                 <Box>
                   <Box variant="awsui-key-label">API</Box>
