@@ -18,8 +18,8 @@ def test_every_release_file_is_signed():
 
 def test_the_bundles_are_attached_to_the_release():
     text = RELEASE.read_text(encoding="utf-8")
-    assert "gh release upload" in text
-    upload = text[text.index("gh release upload"):]
+    artifacts = text[text.index("\n  artifacts:"):]
+    upload = artifacts[artifacts.index("gh release upload"):]
     assert "*.sigstore.json" in upload
 
 

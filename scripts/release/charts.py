@@ -3,13 +3,16 @@
 
     python3 scripts/release/charts.py --check
     python3 scripts/release/charts.py --destination site/static/charts
+    python3 scripts/release/charts.py --published
 
 `--check` is the gate: every published chart exists, is named for the repository
 rather than for a folder, and carries the release the docs serve. `--destination`
-packages each chart there and writes `index.yaml`. The packages the published
-index already lists are fetched into the same directory first, so an older release
-stays installable; one that can no longer be fetched, or that belongs to a chart
-this release retired, is dropped rather than left as a dangling entry.
+packages each chart there and writes `index.yaml`. `--published` writes no package
+of its own: it copies the signed packages the release attached, so a released
+version keeps the bytes and the pinned digests it shipped with. The packages the
+published index already lists are fetched into the same directory first, so an
+older release stays installable; one that can no longer be fetched, or that belongs
+to a chart this release retired, is dropped rather than left as a dangling entry.
 `artifacthub-repo.yml`
 is copied beside the index, which is where Artifact Hub reads the publisher claim,
 and so is the public signing key the provenance files name.
@@ -50,6 +53,7 @@ RETIRED = (
     "emuplane-web",
 )
 URL = "https://mathewmusango.github.io/emuplane/charts"
+RELEASES = "https://github.com/mathewmusango/emuplane/releases/download"
 
 NAME = re.compile(r"^name:[ \t]*(\S+)[ \t]*$", re.MULTILINE)
 VERSION = re.compile(r"^version:[ \t]*\"?(\d+\.\d+\.\d+)\"?[ \t]*$", re.MULTILINE)
@@ -258,19 +262,59 @@ def signing() -> list[str]:
     return flags
 
 
+def _clean(destination: Path) -> None:
+    """A package a retired chart left behind would be indexed again, so remove it."""
+    for pattern in ("*.tgz", "*.tgz.prov"):
+        for stale in destination.glob(pattern):
+            if stale.name.rsplit("-", 1)[0] not in PUBLISHED:
+                stale.unlink()
+
+
+def _index(destination: Path, url: str) -> None:
+    """Write the index from the files present, with the publisher claim and the public key."""
+    subprocess.run(["helm", "repo", "index", str(destination), "--url", url], check=True)
+    shutil.copyfile(METADATA, destination / METADATA.name)
+    shutil.copyfile(SIGNING_KEY, destination / SIGNING_KEY.name)
+
+
+def release_address(name: str, version: str) -> str:
+    """Where the release attached a chart package: one file per version."""
+    return f"{RELEASES}/v{version}/{name}-{version}.tgz"
+
+
+def released(destination: Path, url: str) -> int:
+    """Serve the packages the release attached, not a rebuild of a released version."""
+    destination.mkdir(parents=True, exist_ok=True)
+    _clean(destination)
+    version = release()
+    found = 0
+    for name in PUBLISHED:
+        address = release_address(name, version)
+        package = destination / address.rsplit("/", 1)[-1]
+        if not fetch(address, package):
+            print(
+                f"charts: {package.name} is not attached to release v{version}; not indexed",
+                file=sys.stderr,
+            )
+            continue
+        if not fetch(f"{address}.prov", destination / f"{package.name}.prov"):
+            print(
+                f"charts: {package.name}.prov is not attached to release v{version}",
+                file=sys.stderr,
+            )
+        found += 1
+    carried = carry_previous(url, destination)
+    _index(destination, url)
+    print(f"charts: {found} from release v{version}, {carried} carried over, index at {url}")
+    return 0
+
+
 def package(destination: Path, url: str, merge: bool) -> int:
     destination.mkdir(parents=True, exist_ok=True)
     # A stale vendored package would be rendered as a subchart and shipped inside the
     # umbrella, so a build never starts with one.
     shutil.rmtree(UMBRELLA / "charts", ignore_errors=True)
-    # A package left behind by a retired chart would be indexed again, so remove
-    # the ones this run no longer publishes before the index is written.
-    for stale in destination.glob("*.tgz"):
-        if stale.name.rsplit("-", 1)[0] not in PUBLISHED:
-            stale.unlink()
-    for stale in destination.glob("*.tgz.prov"):
-        if stale.name.rsplit("-", 1)[0] not in PUBLISHED:
-            stale.unlink()
+    _clean(destination)
     # The schema is checked before packaging; lint proves the values it describes render.
     # The umbrella has no emulator address of its own, so lint gets the same placeholder
     # every render test uses.
@@ -297,9 +341,7 @@ def package(destination: Path, url: str, merge: bool) -> int:
         )
     carried = carry_previous(url, destination) if merge else 0
     # Every file in the directory is indexed, so an entry can never outlive its package.
-    subprocess.run(["helm", "repo", "index", str(destination), "--url", url], check=True)
-    shutil.copyfile(METADATA, destination / METADATA.name)
-    shutil.copyfile(SIGNING_KEY, destination / SIGNING_KEY.name)
+    _index(destination, url)
     signed = ", signed" if sign else ""
     print(f"charts: {len(PUBLISHED)} packaged{signed}, {carried} carried over, index at {url}")
     return 0
@@ -311,6 +353,9 @@ def main() -> int:
     parser.add_argument("--destination", type=Path, default=ROOT / "site" / "static" / "charts")
     parser.add_argument("--url", default=URL, help="the address the index is served from")
     parser.add_argument("--no-merge", action="store_true", help="do not keep the published versions")
+    parser.add_argument(
+        "--published", action="store_true", help="serve the packages attached to the release"
+    )
     args = parser.parse_args()
 
     problems = check()
@@ -321,6 +366,8 @@ def main() -> int:
     if args.check:
         print(f"charts: {len(PUBLISHED)} published charts, all at {release()}")
         return 0
+    if args.published:
+        return released(args.destination, args.url)
     return package(args.destination, args.url, not args.no_merge)
 
 

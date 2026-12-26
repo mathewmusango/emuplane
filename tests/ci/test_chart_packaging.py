@@ -203,13 +203,72 @@ def test_packaging_serves_the_public_signing_key(tmp_path, monkeypatch):
     assert (tmp_path / charts.SIGNING_KEY.name).read_text() == charts.SIGNING_KEY.read_text()
 
 
-def test_the_chart_workflows_carry_the_signing_key():
-    """The docs deploy publishes the index and the release pushes OCI; both sign."""
+def test_the_release_signs_the_chart_packages_it_attaches():
+    """The release packages and signs the charts; the docs deploy serves those packages unchanged."""
     workflows = ROOT / ".github" / "workflows"
-    for name in ("docs.yml", "release.yml"):
-        text = (workflows / name).read_text(encoding="utf-8")
-        assert "secrets.CHART_SIGNING_KEY" in text, name
-        assert "secrets.CHART_SIGNING_PASSPHRASE" in text, name
-        assert "HELM_SIGN_KEYRING" in text, name
     release = (workflows / "release.yml").read_text(encoding="utf-8")
+    for name in ("secrets.CHART_SIGNING_KEY", "secrets.CHART_SIGNING_PASSPHRASE", "HELM_SIGN_KEYRING"):
+        assert name in release, name
     assert "the release publishes signed charts" in release
+    docs = (workflows / "docs.yml").read_text(encoding="utf-8")
+    assert "CHART_SIGNING_KEY" not in docs, "the docs deploy only copies the released packages"
+
+
+def test_the_repository_serves_the_released_packages(tmp_path, monkeypatch):
+    """The Helm repository copies the release's packages: a released version is never rebuilt."""
+    charts = _charts()
+    version = charts.release()
+    opened: list[str] = []
+
+    def fake_fetch(url: str, destination: Path) -> bool:
+        opened.append(url)
+        destination.write_bytes(b"package")
+        return True
+
+    def no_signing():
+        raise AssertionError("the repository must not sign packages of its own")
+
+    monkeypatch.setattr(charts, "fetch", fake_fetch)
+    monkeypatch.setattr(charts, "carry_previous", lambda url, destination: 0)
+    monkeypatch.setattr(charts, "signing", no_signing)
+    monkeypatch.setattr(
+        charts.subprocess, "run", lambda *args, **kwargs: subprocess.CompletedProcess(args, 0)
+    )
+    assert charts.released(tmp_path, charts.URL) == 0
+    for name in charts.PUBLISHED:
+        package = tmp_path / f"{name}-{version}.tgz"
+        assert package.read_bytes() == b"package", name
+        assert (tmp_path / f"{package.name}.prov").is_file(), name
+    assert opened == [
+        f"{charts.RELEASES}/v{version}/{name}-{version}.tgz{prov}"
+        for name in charts.PUBLISHED
+        for prov in ("", ".prov")
+    ]
+
+
+def test_a_release_without_chart_assets_indexes_no_package(tmp_path, monkeypatch, capsys):
+    """The assets land after the tag; the repository waits for them rather than rebuilding."""
+    charts = _charts()
+    version = charts.release()
+    monkeypatch.setattr(charts, "fetch", lambda url, destination: False)
+    monkeypatch.setattr(charts, "carry_previous", lambda url, destination: 0)
+    monkeypatch.setattr(
+        charts.subprocess, "run", lambda *args, **kwargs: subprocess.CompletedProcess(args, 0)
+    )
+    assert charts.released(tmp_path, charts.URL) == 0
+    assert list(tmp_path.glob("*.tgz")) == []
+    assert f"not attached to release v{version}" in capsys.readouterr().err
+
+
+def test_the_release_attaches_the_chart_packages_and_refreshes_the_docs():
+    """The same signed files serve OCI and the Helm repository, so the repository fetches them."""
+    release = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    job = release[release.index("\n  charts:") : release.index("\n  image:")]
+    assert "needs: [guard, image, release]" in job
+    assert "contents: write" in job
+    assert "gh release upload" in job
+    assert "dist/charts/*.tgz dist/charts/*.tgz.prov" in job
+    assert "gh workflow run docs.yml --ref main" in job
+    docs = (ROOT / ".github" / "workflows" / "docs.yml").read_text(encoding="utf-8")
+    assert "charts.py --published" in docs
+    assert "charts.py\n" not in docs

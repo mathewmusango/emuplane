@@ -83,7 +83,10 @@ flowchart LR
 Every versioned release file is `emuplane-vX.Y.Z-<name>.<ext>`: an SBOM per
 package (`all`, `web`, `gateway`, `bootstrap`), the `compose.tar.gz` bundle and
 `provenance.intoto.jsonl`. `SHA256SUMS`, `IMAGE-DIGEST` and the
-`<file>.sigstore.json` bundles stay unversioned.
+`<file>.sigstore.json` bundles stay unversioned. The two Helm chart packages are
+attached beside them as `emuplane-X.Y.Z.tgz` and `ministack-X.Y.Z.tgz`, each with a
+`.prov` provenance file; Helm names a package and its provenance after the chart, so
+the same files serve the OCI registry and the Helm repository.
 
 | Asset | What it is |
 | --- | --- |
@@ -93,6 +96,10 @@ package (`all`, `web`, `gateway`, `bootstrap`), the `compose.tar.gz` bundle and
 | `emuplane-vX.Y.Z-provenance.intoto.jsonl` | build provenance for the SBOMs, bundle, `SHA256SUMS` and `IMAGE-DIGEST` |
 | `SHA256SUMS` | SHA-256 digests of the four SBOMs and the compose bundle |
 | `IMAGE-DIGEST` | `<digest>  ghcr.io/mathewmusango/emuplane[/role]:X.Y.Z` per package |
+| `emuplane-X.Y.Z.tgz` | the control chart package the OCI registry and the Helm repository serve |
+| `emuplane-X.Y.Z.tgz.prov` | its Helm provenance, signed with the chart-signing key |
+| `ministack-X.Y.Z.tgz` | the emulator chart package the OCI registry and the Helm repository serve |
+| `ministack-X.Y.Z.tgz.prov` | its Helm provenance |
 | `*.sigstore.json` | a keyless cosign bundle for each signed file |
 
 ### Images
@@ -160,6 +167,7 @@ starts no workflow:
 | Image tags | GHCR `X.Y.Z`, `vX.Y.Z`, `latest` in each package | the image leaf, at the tag |
 | Image digest and signature | `IMAGE-DIGEST`, cosign keyless per digest | the artifacts job, at the tag |
 | Release assets | `emuplane-vX.Y.Z-<name>.<ext>` (`{all,web,gateway,bootstrap}.spdx.json`, `compose.tar.gz`, `provenance.intoto.jsonl`), `SHA256SUMS`, `IMAGE-DIGEST`, `*.sigstore.json` | the artifacts job, at the tag |
+| Chart packages | `emuplane-X.Y.Z.tgz`, `ministack-X.Y.Z.tgz` and their `.prov` files | the charts job, at the tag; the docs deploy serves them |
 
 `scripts/release/units.py --version vX.Y.Z --check` verifies the local units — the
 frozen docs compared byte for byte with `site/docs` — and fails naming what is missing:
