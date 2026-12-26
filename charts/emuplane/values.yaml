@@ -326,9 +326,9 @@ web:
         #           protocol: TCP
   image:
     repository: ghcr.io/mathewmusango/emuplane/web
-    tag: 0.17.0
+    tag: 0.18.0
     # Digest pins the reference; the tag stays as its rendered comment.
-    digest: "sha256:a4f9dd059b83a40f4e5b6ec03bed0aa4c353b4e4ae003557c68e655d71ab739f"
+    digest: ""
   resources:
     requests:
       cpu: 100m
@@ -485,9 +485,9 @@ gateway:
         #           protocol: TCP
   image:
     repository: ghcr.io/mathewmusango/emuplane/gateway
-    tag: 0.17.0
+    tag: 0.18.0
     # Digest pins the reference; the tag stays as its rendered comment.
-    digest: "sha256:dfd3450dd66f4ba51144ff879eb8d5af568d2ae11f88d98b07af0e08b7818921"
+    digest: ""
   resources:
     requests:
       cpu: 50m
@@ -544,9 +544,9 @@ bootstrap:
   #   example.com/note: value
   image:
     repository: ghcr.io/mathewmusango/emuplane/bootstrap
-    tag: 0.17.0
+    tag: 0.18.0
     # Digest pins the reference; the tag stays as its rendered comment.
-    digest: "sha256:7a1d0b103cb472e243a8c69f494717dab038667f0c6eb64df3c3b1e5e733fe31"
+    digest: ""
     pullPolicy: IfNotPresent
   extraEnv: []
   # e.g. [{name: EXAMPLE_FLAG, value: "1"}]
