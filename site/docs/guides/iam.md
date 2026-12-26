@@ -134,9 +134,9 @@ provider's metadata document can be edited in its window.
 
 ## Coverage
 
-Every IAM operation the emulator advertises is covered in both journeys: **GUI
-98/98** and **CLI 98/98** on the
-[IAM coverage page](../reference/iam-coverage.md). The journey pairs are separate
+Every IAM operation the emulator advertises is covered in both journeys — **GUI
+93/93** (93 shown in the console; 5 are not console actions) and **CLI 98/98** — on
+the [IAM coverage page](../reference/iam-coverage.md). The journey pairs are separate
 because every GUI action is a CLI operation, not the reverse: a green GUI always
 implies a green CLI, while a CLI can be green with the GUI still in progress.
 
