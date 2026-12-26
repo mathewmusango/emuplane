@@ -1289,7 +1289,10 @@ describe('the Configuration tab', () => {
       expect(posts.some((post) => post.operation === 'create-function-url')).toBe(true),
     )
     expect(
-      (await screen.findAllByText('https://ministack.example.com/_aws/lambda-url/abc123/')).length,
+      (await screen.findAllByText('https://ministack.example.com/_emuplane/lambda-url/abc123/')).length,
+    ).toBeGreaterThan(0)
+    expect(
+      screen.getAllByRole('button', { name: 'Copy function URL' }).length,
     ).toBeGreaterThan(0)
     await user.click(screen.getByRole('button', { name: 'Edit' }))
     const editUrlDialog = await screen.findByRole('dialog', { name: 'Edit the function URL' })

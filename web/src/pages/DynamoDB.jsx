@@ -31,6 +31,7 @@ import { useCollection } from '@cloudscape-design/collection-hooks'
 import { api } from '../api'
 import { copyText } from '../clipboard'
 import ConsoleTable from '../components/ConsoleTable'
+import CopyValue from '../components/CopyValue'
 import { PolicyEditor } from '../components/PolicyEditor'
 import { ResourceArnPicker, streamOptions, useBrowseRows } from '../components/ResourcePicker'
 import { Shell } from '../components/Shell'
@@ -5293,7 +5294,7 @@ export function DynamoDBSettings() {
               loadingText="Reading endpoints"
               trackBy={(endpoint) => endpoint.Address}
               columnDefinitions={[
-                { id: 'address', header: 'Address', cell: (endpoint) => <span className="mono">{endpoint.Address}</span> },
+                { id: 'address', header: 'Address', cell: (endpoint) => <CopyValue value={endpoint.Address} label="endpoint address" /> },
                 {
                   id: 'cache',
                   header: 'Cache period in minutes',
@@ -5464,7 +5465,7 @@ export function DynamoDBIntegrations() {
                   { id: 'engine', header: 'Engine', cell: (cluster) => cluster.Engine || '\u2014' },
                   { id: 'version', header: 'Engine version', cell: (cluster) => cluster.EngineVersion || '\u2014' },
                   { id: 'status', header: 'Status', cell: (cluster) => cluster.CacheClusterStatus || '\u2014' },
-                  { id: 'endpoint', header: 'Endpoint', cell: (cluster) => endpoint(cluster) },
+                  { id: 'endpoint', header: 'Endpoint', cell: (cluster) => <CopyValue value={endpoint(cluster)} label="endpoint" /> },
                 ]}
                 empty={
                   <Box textAlign="center">

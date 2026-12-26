@@ -21,6 +21,7 @@ import StatusIndicator from '@cloudscape-design/components/status-indicator'
 import Textarea from '@cloudscape-design/components/textarea'
 import { api } from '../api'
 import ConsoleTable from '../components/ConsoleTable'
+import CopyValue from '../components/CopyValue'
 import PasswordInput from '../components/PasswordInput'
 import { PolicyEditor, PolicyView } from '../components/PolicyEditor'
 import { useSession } from '../context'
@@ -2100,7 +2101,7 @@ function Providers() {
               </>
             ) : (
               <>
-                <Box>URL: {detail.url || '—'}</Box>
+                <Box>URL: <CopyValue value={detail.url} label="provider URL" /></Box>
                 <Box>Client IDs: {detail.clientIds?.join(', ') || '—'}</Box>
                 <Box>Thumbprints: {detail.thumbprints?.join(', ') || '—'}</Box>
               </>
