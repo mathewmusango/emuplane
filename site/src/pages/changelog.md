@@ -4,6 +4,12 @@ description: Every release, and what it changed.
 hide_table_of_contents: false
 ---
 
+## [v0.18.1] - 2026-12-26
+
+### Fixed
+
+- The Helm repository serves the signed chart packages attached to the release, so a version keeps its pinned image digests and its bytes. ([#896](https://github.com/mathewmusango/emuplane/issues/896)) ([c2cc57a](https://github.com/mathewmusango/emuplane/commit/c2cc57a9f01c1c396ae4452db9971362ae26ab4f))
+
 ## [v0.18.0] - 2026-12-26
 
 ### Added

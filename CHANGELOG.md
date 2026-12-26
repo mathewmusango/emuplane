@@ -17,6 +17,12 @@ under `main`, and are the only part of this file written by hand.
 
 - Deployment documentation follows the served release and the runtime the reader selected ([#511](https://github.com/mathewmusango/emuplane/issues/511))
 
+## [v0.18.1] - 2026-12-26
+
+### Fixed
+
+- The Helm repository serves the signed chart packages attached to the release, so a version keeps its pinned image digests and its bytes. ([#896](https://github.com/mathewmusango/emuplane/issues/896)) ([c2cc57a](https://github.com/mathewmusango/emuplane/commit/c2cc57a9f01c1c396ae4452db9971362ae26ab4f))
+
 ## [v0.18.0] - 2026-12-26
 
 ### Added

@@ -107,7 +107,7 @@ services:
 
   # First-setup job: applies bootstrap/template.yml as the `emuplane` stack.
   bootstrap:
-    image: "ghcr.io/mathewmusango/emuplane:0.18.0"
+    image: "ghcr.io/mathewmusango/emuplane:0.18.1"
     command: ["python", "/app/bootstrap/apply.py"]
     restart: "no"
     environment:
@@ -124,7 +124,7 @@ services:
       - no-new-privileges:true
 
   emuplane:
-    image: "ghcr.io/mathewmusango/emuplane:0.18.0"
+    image: "ghcr.io/mathewmusango/emuplane:0.18.1"
     restart: "no"
     depends_on:
       ministack:
