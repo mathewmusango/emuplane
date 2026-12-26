@@ -33,8 +33,9 @@ versions are published to the Helm repository at
 [mathewmusango.github.io/emuplane/charts](https://mathewmusango.github.io/emuplane/charts)
 and the [Artifact Hub](https://artifacthub.io/packages/search?repo=emuplane) listing,
 where [`emuplane`](https://artifacthub.io/packages/helm/emuplane/emuplane) is an official
-package (alongside the community `ministack` chart); OCI is primary. Pin a release with
-`--version X.Y.Z`.
+package (alongside the community `ministack` chart); OCI is primary. Both serve the same
+signed package: the Helm repository copies the chart packages attached to the release.
+Pin a release with `--version X.Y.Z`.
 
 ```bash
 helm repo add emuplane https://mathewmusango.github.io/emuplane/charts
@@ -180,8 +181,11 @@ Both charts default to an immutable digest: the rendered image is `repository@sh
 with the tag as a trailing comment, and a rebuilt tag does not roll a workload until the
 digest changes. Every image in the chart (`web`, `gateway`, `bootstrap`, `ministack` and
 `dind`) is pinned; release packaging writes each new release's digest from the published
-image before the chart is pushed. Leave `digest: ""` to fall back to the tag-only
-reference, or override it with the digest from the release's `IMAGE-DIGEST` asset.
+image before the chart is pushed. The chart in the repository tree leaves the three
+release digests empty until that packaging runs, which is why the generated values table
+shows `""` for them; the published chart carries them. Leave `digest: ""` to fall back to
+the tag-only reference, or override it with the digest from the release's `IMAGE-DIGEST`
+asset.
 
 ```yaml
 gateway:

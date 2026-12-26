@@ -87,8 +87,7 @@ jobs:
           # Artifact Hub reads the image list from the chart annotation, so the tags move with the release.
           sed -i -E "s~(image: ghcr\.io/mathewmusango/emuplane/(web|gateway|bootstrap):)[0-9]+\.[0-9]+\.[0-9]+~\1${tag#v}~g" charts/emuplane/Chart.yaml
           sed -i -E "s|^    version: [0-9]+\.[0-9]+\.[0-9]+|    version: ${tag#v}|" charts/emuplane/Chart.yaml
-          # The version bump changes the dependency digest, and the docs deploy builds
-          # the published charts from this lock.
+          # The chart carries no dependencies today; the bump still re-resolves any that return.
           helm dependency update charts/emuplane
           # The values bump changes both derived artifacts, and the page is frozen below.
           # A new tag never inherits the previous release's pinned digests.

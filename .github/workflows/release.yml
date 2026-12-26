@@ -81,11 +81,12 @@ jobs:
           python3 scripts/release/changelog.py --version "$TAG" --check
 
   charts:
-    needs: [guard, image]
+    needs: [guard, image, release]
     permissions:
-      contents: read
+      contents: write
       packages: write
       id-token: write
+      actions: write
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -157,6 +158,28 @@ jobs:
             fi
             cosign sign --yes "ghcr.io/${GITHUB_REPOSITORY_OWNER}/charts/$name:$version"
           done
+      - name: Attach the signed chart packages to the release
+        # Written once, like the OCI copy: a re-run keeps the package the version published.
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.guard.outputs.tag }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          existing="$(gh release view "$TAG" --json assets --jq '.assets[].name')"
+          for package in dist/charts/*.tgz dist/charts/*.tgz.prov; do
+            name="$(basename "$package")"
+            if grep -qx "$name" <<< "$existing"; then
+              echo "already attached: $name"
+              continue
+            fi
+            gh release upload "$TAG" "$package" --repo "$GITHUB_REPOSITORY"
+          done
+      - name: Refresh the docs so the Helm repository serves this release
+        # The docs build copies these packages into the index; the run at the merge raced it.
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run docs.yml --ref main
 
   image:
     needs: guard

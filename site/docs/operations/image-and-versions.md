@@ -40,7 +40,9 @@ see [Releasing and the changelog](releases.md#choosing-the-version).
 Every versioned release asset is `emuplane-vX.Y.Z-<name>.<ext>`: SBOMs for
 `all`/`web`/`gateway`/`bootstrap`, the `compose.tar.gz` bundle and
 `provenance.intoto.jsonl`. `SHA256SUMS`, `IMAGE-DIGEST` and each
-`<file>.sigstore.json` bundle stay unversioned. The
+`<file>.sigstore.json` bundle stay unversioned. The Helm chart packages
+`emuplane-X.Y.Z.tgz` and `ministack-X.Y.Z.tgz` ride the release too, with their `.prov`
+files; the OCI registry and the Helm repository serve those same files. The
 [releases page](releases.md#a-release) lists every file and how to verify it.
 
 `IMAGE-DIGEST` gives `<digest>  <reference>` for each package at its `X.Y.Z` tag.
