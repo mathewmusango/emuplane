@@ -114,7 +114,7 @@ Every image digest is signed keyless with Cosign at the tag, stored in GHCR besi
 the image:
 
 ```bash
-cosign verify ghcr.io/mathewmusango/emuplane:0.17.0 \
+cosign verify ghcr.io/mathewmusango/emuplane:0.18.0 \
   --certificate-identity-regexp "https://github.com/mathewmusango/emuplane/.*" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```

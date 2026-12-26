@@ -17,6 +17,37 @@ under `main`, and are the only part of this file written by hand.
 
 - Deployment documentation follows the served release and the runtime the reader selected ([#511](https://github.com/mathewmusango/emuplane/issues/511))
 
+## [v0.18.0] - 2026-12-26
+
+### Added
+
+- Secrets Manager console: full operation coverage and AWS-style pages ([#824](https://github.com/mathewmusango/emuplane/issues/824)) ([91dcfaa](https://github.com/mathewmusango/emuplane/commit/91dcfaa9ebbb0d5cb087a5e7a82655660fdee368))
+- Console: KMS keys, aliases, policies, rotation, imported material and grants ([#827](https://github.com/mathewmusango/emuplane/issues/827)) ([2b00edf](https://github.com/mathewmusango/emuplane/commit/2b00edfcea604b8b1c783601b63f514793a29f66))
+- observability: add OpenTelemetry metrics and a /metrics endpoint ([#832](https://github.com/mathewmusango/emuplane/issues/832)) ([450eb0a](https://github.com/mathewmusango/emuplane/commit/450eb0a9945ac19d97963bd805c662c6fc790109))
+- observability: opt-in metrics auth and a monitoring values block ([#834](https://github.com/mathewmusango/emuplane/issues/834)) ([dc9a84f](https://github.com/mathewmusango/emuplane/commit/dc9a84f39b0a762db8d18bc396bf7de7fdf58bd6))
+- console: add the EC2 and VPC pages with AWS-parity VPC behaviour ([#836](https://github.com/mathewmusango/emuplane/issues/836)) ([6801ef8](https://github.com/mathewmusango/emuplane/commit/6801ef845d350cb8c100b0db19e3f1a71b0e4e96))
+- console: close the VPC console follow-ups ([#838](https://github.com/mathewmusango/emuplane/issues/838)) ([7a9d793](https://github.com/mathewmusango/emuplane/commit/7a9d793beee191576754f27e82f2acd8220f3938))
+- console: EC2 and VPC follow-ups, browser shell and network interface guards ([#844](https://github.com/mathewmusango/emuplane/issues/844)) ([e35944e](https://github.com/mathewmusango/emuplane/commit/e35944eaeedab709785f31240b425121cadc80a7))
+- docs: add a service dependency map ([#845](https://github.com/mathewmusango/emuplane/issues/845)) ([b297204](https://github.com/mathewmusango/emuplane/commit/b29720467cdd650de391f4b74339b518cbc66928))
+- observability: export logs over OTLP/HTTP JSON ([#856](https://github.com/mathewmusango/emuplane/issues/856)) ([fe029bb](https://github.com/mathewmusango/emuplane/commit/fe029bbe6cc8669877df92b37c0915efc8b299fb))
+- observability: debug log events and a stdout gate ([#858](https://github.com/mathewmusango/emuplane/issues/858)) ([37c23c4](https://github.com/mathewmusango/emuplane/commit/37c23c41173cfa37abb99a92ccf007c2c5bf18ef))
+- observability: export request traces over OTLP/HTTP JSON ([#864](https://github.com/mathewmusango/emuplane/issues/864)) ([57e5cea](https://github.com/mathewmusango/emuplane/commit/57e5cea95a24aee0193be07037d2f426fd183831))
+- charts: signal-oriented monitoring, HPA/KEDA autoscaling and pinned image digests ([#866](https://github.com/mathewmusango/emuplane/issues/866)) ([a371c96](https://github.com/mathewmusango/emuplane/commit/a371c966e1e585fdc7233db658c00cf03623b2dc))
+- Standardize gateway service URLs under /_emuplane/<service>/ and make every console URL copyable ([#884](https://github.com/mathewmusango/emuplane/issues/884)) ([48b36fc](https://github.com/mathewmusango/emuplane/commit/48b36fce8b47c4d4a308de2aa7c2e5563d370675))
+
+### Changed
+
+- charts: Kubernetes docs follow-ups, KEDA TLS/auth and extra mounts ([#870](https://github.com/mathewmusango/emuplane/issues/870)) ([d8e9f38](https://github.com/mathewmusango/emuplane/commit/d8e9f386075ae586a6de396204b6ad3fe7c6cacf))
+
+### Fixed
+
+- IAM MFA: finish the flow on a real account (orphan devices, re-enrolment, recovery) ([#291](https://github.com/mathewmusango/emuplane/issues/291)) ([27b2bc7](https://github.com/mathewmusango/emuplane/commit/27b2bc7e330db3a93fc608781ae9009493759224))
+- release: compare the frozen docs by content, not only by file list ([#820](https://github.com/mathewmusango/emuplane/issues/820)) ([afcaff4](https://github.com/mathewmusango/emuplane/commit/afcaff4676beee4d21414ff47cf2559056b5be0d))
+- docs: refresh the README references and correct the 12-digit account-id key rule ([#829](https://github.com/mathewmusango/emuplane/issues/829)) ([ba21341](https://github.com/mathewmusango/emuplane/commit/ba213413a4aaabb92a9441bad053a9290b7ea880))
+- control: return the full /api/exec body so large XML parses ([#839](https://github.com/mathewmusango/emuplane/issues/839)) ([8bcd18d](https://github.com/mathewmusango/emuplane/commit/8bcd18d81be3f25085e26584f4d54d0109500651))
+- dind sidecar cannot restart after a container restart: stale dockerd and containerd pids in the shared /var/run ([#886](https://github.com/mathewmusango/emuplane/issues/886)) ([9409e9a](https://github.com/mathewmusango/emuplane/commit/9409e9adf8371693d28204383ab7580208304b58))
+- Changelog page fails MDX when an issue title contains an angle-bracket tag ([#888](https://github.com/mathewmusango/emuplane/issues/888)) ([28c8a82](https://github.com/mathewmusango/emuplane/commit/28c8a82d0eff4e9223ac354cbfd7b206c1624a0a))
+
 ## [v0.17.0] - 2026-12-19
 
 ### Added
