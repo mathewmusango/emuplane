@@ -85,19 +85,23 @@ def new_lb(endpoint) -> str:
 
 def new_rule(endpoint, listener_arn: str) -> str:
     tg = ensure_tg(endpoint)
-    text = ok(
-        endpoint,
-        "CreateRule",
-        ListenerArn=listener_arn,
-        Priority=str(int(time.time_ns() % 40000) + 1),
-        **{
-            "Conditions.member.1.Field": "path-pattern",
-            "Conditions.member.1.Values.member.1": "/ops",
-            "Actions.member.1.Type": "forward",
-            "Actions.member.1.TargetGroupArn": tg,
-        },
-    )
-    return field(text, "RuleArn")
+    params = {
+        "Conditions.member.1.Field": "path-pattern",
+        "Conditions.member.1.Values.member.1": "/ops",
+        "Actions.member.1.Type": "forward",
+        "Actions.member.1.TargetGroupArn": tg,
+    }
+    status, text = 0, ""
+    for attempt in range(8):
+        priority = str((time.time_ns() // 1000 + attempt * 7919) % 49000 + 2)
+        status, text = call(
+            endpoint, "CreateRule", ListenerArn=listener_arn, Priority=priority, **params
+        )
+        if status == 200:
+            return field(text, "RuleArn")
+        if "PriorityInUse" not in text:
+            break
+    raise AssertionError(f"CreateRule answered {status}: {text[:400]}")
 
 
 def ensure_certificate(endpoint) -> str:
