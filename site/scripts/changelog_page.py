@@ -19,6 +19,11 @@ hide_table_of_contents: false
 """
 
 
+def mdx_safe(text: str) -> str:
+    """Issue titles are plain text; MDX reads `<tag>` and `{expr}` as JSX."""
+    return text.replace("<", "&lt;").replace("{", "&#123;")
+
+
 def main() -> None:
     if not SOURCE.is_file():
         sys.exit(f"changelog_page: no {SOURCE}")
@@ -26,7 +31,7 @@ def main() -> None:
     # The page starts at the newest release: the file's title, its policy paragraph and the
     # `main` section are the repository's business, not the reader's.
     start = next((n for n, line in enumerate(lines) if line.startswith("## [v")), 0)
-    body = "\n".join(lines[start:]).strip() + "\n"
+    body = mdx_safe("\n".join(lines[start:]).strip()) + "\n"
     PAGE.parent.mkdir(parents=True, exist_ok=True)
     PAGE.write_text(FRONT_MATTER + "\n" + body, encoding="utf-8")
     headings = sum(1 for line in body.splitlines() if line.startswith("## ["))
