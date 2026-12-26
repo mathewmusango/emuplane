@@ -2,7 +2,7 @@ apiVersion: v2
 name: ministack
 description: MiniStack, the local AWS emulator Emuplane fronts
 type: application
-version: 0.18.0
+version: 0.18.1
 appVersion: "1.6.1"
 kubeVersion: ">=1.30.0-0"
 home: https://mathewmusango.github.io/emuplane/
