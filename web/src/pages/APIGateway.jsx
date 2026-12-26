@@ -25,6 +25,7 @@ import { ResourceSelect, useBrowseRows } from '../components/ResourcePicker'
 import { Shell } from '../components/Shell'
 import { useSession } from '../context'
 import { executeApiUrl } from '../gatewayUrls'
+import CopyValue from '../components/CopyValue'
 
 // A refusal from the emulator is a result on these pages: read `ok` rather than catching the status.
 const run = (payload) => api.exec(payload, { keepErrors: true })
@@ -364,9 +365,7 @@ export function APIGatewayApis() {
               {
                 id: 'endpoint',
                 header: 'Endpoint',
-                cell: (item) => (
-                  <span className="mono">{item.endpoint || '\u2014'}</span>
-                ),
+                cell: (item) => <CopyValue value={item.endpoint} label="endpoint URL" />,
                 sortingField: 'endpoint',
               },
               {
@@ -795,7 +794,7 @@ export function APIGatewayApi() {
                 </Box>
                 <Box>
                   <Box variant="awsui-key-label">Default endpoint</Box>
-                  <span className="mono">{endpoint}</span>
+                  <CopyValue value={endpoint} label="default endpoint URL" />
                 </Box>
                 <Box>
                   <Box variant="awsui-key-label">Description</Box>
@@ -1361,7 +1360,7 @@ function V2IntegrationsTab({ account, region, apiId, flash }) {
               const fn = functionName(item.integrationUri)
               return (
                 <SpaceBetween size="xxs">
-                  <span className="mono">{item.integrationUri || '\u2014'}</span>
+                  <CopyValue value={item.integrationUri} label="integration URI" />
                   {fn && <Box color="text-body-secondary">Lambda · {fn}</Box>}
                 </SpaceBetween>
               )
@@ -1604,8 +1603,12 @@ function V2AuthorizationTab({ account, region, apiId }) {
           {
             id: 'issuer',
             header: 'Issuer / URI',
-            cell: (item) =>
-              item.issuer?.join?.(', ') || item.issuer || item.authorizerUri || '\u2014',
+            cell: (item) => (
+              <CopyValue
+                value={item.issuer?.join?.(', ') || item.issuer || item.authorizerUri}
+                label="authorizer URI"
+              />
+            ),
           },
           {
             id: 'ttl',
@@ -1694,10 +1697,12 @@ function V1AuthorizationTab({ account, region, apiId }) {
           {
             id: 'uri',
             header: 'Authorizer URI / provider ARNs',
-            cell: (item) =>
-              item.authorizerUri ||
-              (item.providerARNs || []).join(', ') ||
-              '\u2014',
+            cell: (item) => (
+              <CopyValue
+                value={item.authorizerUri || (item.providerARNs || []).join(', ')}
+                label="authorizer URI"
+              />
+            ),
           },
           {
             id: 'ttl',
@@ -3206,7 +3211,7 @@ function V1ResourcesTab({ account, region, apiId, flash }) {
                 </Box>
                 <Box>
                   <Box variant="awsui-key-label">URI</Box>
-                  <span className="mono">{integration.uri || '\u2014'}</span>
+                  <CopyValue value={integration.uri} label="integration URI" />
                 </Box>
                 {functionName(integration.uri) && (
                   <Box>

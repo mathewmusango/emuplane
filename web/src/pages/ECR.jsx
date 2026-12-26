@@ -27,6 +27,7 @@ import { api } from '../api'
 import { copyText } from '../clipboard'
 import { consoleUrl } from '../consoleUrl'
 import ConsoleTable from '../components/ConsoleTable'
+import CopyValue from '../components/CopyValue'
 import { PolicyEditor, PolicyStatements } from '../components/PolicyEditor'
 import {
   ResourceArnPicker,
@@ -255,7 +256,7 @@ function SummaryTab({ name, row, uri, onChanged }) {
               wrapText={false}
             />
           </Box>
-          <Box><Box variant="awsui-key-label">Repository URI</Box><span className="mono">{uri}</span></Box>
+          <Box><Box variant="awsui-key-label">Repository URI</Box><CopyValue value={uri} label="repository URI" /></Box>
           <Box><Box variant="awsui-key-label">Tag mutability</Box>{mutabilityLabel(row?.detail?.tags)}</Box>
           <Box><Box variant="awsui-key-label">Tag mutability exclusions</Box>{'\u2014'}</Box>
           <Box><Box variant="awsui-key-label">Encryption type</Box>{row?.detail?.encryption || 'AES256'}</Box>
@@ -1233,11 +1234,20 @@ export function ECRRepositories() {
               // The cell's own wrapper is `nowrap` and `white-space` inherits, so the span re-enables
               // wrapping; the address has no spaces, so a zero-width space after each `/` gives it
               // somewhere sensible to break, at a size where a segment fits.
-              { id: 'uri', header: 'URI', width: 235, sortingValue: (item) => item.name, cell: (item) => (
-                <span className="mono" style={{ whiteSpace: 'normal', overflowWrap: 'anywhere', fontSize: '12px' }}>
-                  {`${registryFor(meta, account, region)}/${item.name}`.split('/').join('/\u200b')}
-                </span>
-              ) },
+              { id: 'uri', header: 'URI', width: 235, sortingValue: (item) => item.name, cell: (item) => {
+                const uri = `${registryFor(meta, account, region)}/${item.name}`
+                return (
+                  <CopyValue
+                    value={uri}
+                    label="repository URI"
+                    display={
+                      <span className="mono" style={{ whiteSpace: 'normal', overflowWrap: 'anywhere', fontSize: '12px' }}>
+                        {uri.split('/').join('/\u200b')}
+                      </span>
+                    }
+                  />
+                )
+              } },
               { id: 'created', header: 'Created at', width: 220, sortingValue: (item) => Number(item.detail?.created || 0), cell: (item) => stamp(item.detail?.created) },
               { id: 'immutability', header: 'Tag immutability', width: 185, sortingValue: (item) => item.detail?.tags, cell: (item) => mutabilityLabel(item.detail?.tags) },
               { id: 'encryption', header: 'Encryption type', width: 185, sortingValue: (item) => item.detail?.encryption || 'AES256', cell: (item) => item.detail?.encryption || 'AES256' },
@@ -1482,7 +1492,7 @@ export function ECRRepository() {
         header={
           <Header
             variant="h1"
-            description={<span className="mono">{uri}</span>}
+            description={<CopyValue value={uri} label="repository URI" />}
             actions={
               <SpaceBetween direction="horizontal" size="xs">
                 <Button onClick={() => setPushing(true)}>View push commands</Button>
@@ -1585,7 +1595,7 @@ function RegistryOverview() {
         ) : (
           <ColumnLayout columns={3} variant="text-grid">
             <Box><Box variant="awsui-key-label">Registry ID</Box><span className="mono">{registry?.registryId || '\u2014'}</span></Box>
-            <Box><Box variant="awsui-key-label">URI</Box><span className="mono">{registryFor(meta, account, region)}</span></Box>
+            <Box><Box variant="awsui-key-label">URI</Box><CopyValue value={registryFor(meta, account, region)} label="registry URI" /></Box>
             <Box><Box variant="awsui-key-label">Replication</Box>{rules.length ? `${rules.length} rule(s)` : 'Not configured'}</Box>
           </ColumnLayout>
         )}
@@ -1802,7 +1812,7 @@ function PullThroughCachePanel() {
           trackBy={(row) => row.ecrRepositoryPrefix}
           columnDefinitions={[
             { id: 'prefix', header: 'Repository prefix', cell: (row) => row.ecrRepositoryPrefix },
-            { id: 'url', header: 'Upstream registry URL', cell: (row) => <span className="mono">{row.upstreamRegistryUrl}</span> },
+            { id: 'url', header: 'Upstream registry URL', cell: (row) => <CopyValue value={row.upstreamRegistryUrl} label="upstream registry URL" /> },
             { id: 'registry', header: 'Upstream registry', cell: (row) => row.upstreamRegistry || '\u2014' },
             { id: 'created', header: 'Created at', cell: (row) => stamp(row.createdAt) },
             {

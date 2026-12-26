@@ -22,6 +22,7 @@ import Textarea from '@cloudscape-design/components/textarea'
 import { api } from '../api'
 import { consoleUrl } from '../consoleUrl'
 import ConsoleTable from '../components/ConsoleTable'
+import CopyValue from '../components/CopyValue'
 import { Shell } from '../components/Shell'
 import { useSession } from '../context'
 import { cloudFrontViewerUrl } from '../gatewayUrls'
@@ -280,7 +281,7 @@ export function CloudFrontDistributions() {
                 id: 'domain',
                 header: 'Domain name',
                 sortingField: 'DomainName',
-                cell: (item) => <span className="mono">{text(item.DomainName)}</span>,
+                cell: (item) => <CopyValue value={item.DomainName} label="domain name" />,
               },
               {
                 id: 'aliases',
@@ -411,7 +412,7 @@ function OriginsTab({ config }) {
       preferencesTitle="Origin preferences"
       columnDefinitions={[
         { id: 'id', header: 'Origin ID', alwaysVisible: true, sortingField: 'Id', cell: (item) => <span className="mono">{text(item.Id)}</span> },
-        { id: 'domain', header: 'Origin domain name', sortingField: 'DomainName', cell: (item) => <span className="mono">{text(item.DomainName)}</span> },
+        { id: 'domain', header: 'Origin domain name', sortingField: 'DomainName', cell: (item) => <CopyValue value={item.DomainName} label="origin domain name" /> },
         { id: 'path', header: 'Origin path', cell: (item) => text(item.OriginPath) },
         {
           id: 'type',
@@ -894,7 +895,7 @@ export function CloudFrontDistribution() {
         header={
           <Header
             variant="h1"
-            description={<span className="mono">{text(summary?.DomainName)}</span>}
+            description={<CopyValue value={summary?.DomainName} label="distribution domain name" />}
             actions={
               <SpaceBetween direction="horizontal" size="xs">
                 <Button iconName="refresh" ariaLabel="Refresh" onClick={reload} />
@@ -936,12 +937,13 @@ export function CloudFrontDistribution() {
               <Container>
                 <ColumnLayout columns={4} variant="text-grid">
                   <KeyValue label="Distribution domain name">
-                    <span className="mono">{summary.DomainName}</span>
+                    <CopyValue value={summary.DomainName} label="distribution domain name" />
                   </KeyValue>
                   <KeyValue label="Viewer URL">
-                    <span className="mono">
-                      {cloudFrontViewerUrl(meta, summary.DomainName) || '\u2014'}
-                    </span>
+                    <CopyValue
+                      value={cloudFrontViewerUrl(meta, summary.DomainName)}
+                      label="viewer URL"
+                    />
                   </KeyValue>
                   <KeyValue label="Status">
                     <EnabledStatus enabled={summary.Enabled} />

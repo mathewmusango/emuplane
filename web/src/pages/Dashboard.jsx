@@ -17,6 +17,7 @@ import { useSession } from '../context'
 import { useRecent } from '../prefs'
 import { useEmulatorRetry } from '../retry'
 import { Shell, loadCatalogue } from '../components/Shell'
+import CopyValue from '../components/CopyValue'
 import { ServiceIcon } from '../serviceIcons'
 import { serviceLabel } from '../serviceLabels'
 import { serviceHref } from '../serviceRoutes'
@@ -301,15 +302,39 @@ export default function Dashboard() {
                 <ColumnLayout columns={2} variant="text-grid">
                   <div>
                     <Box variant="awsui-key-label">Console</Box>
-                    <Link href={meta?.console} external>
-                      {meta?.console || '—'}
-                    </Link>
+                    {meta?.console ? (
+                      <CopyValue
+                        value={meta.console}
+                        label="console URL"
+                        display={
+                          <Link href={meta.console} external>
+                            {meta.console}
+                          </Link>
+                        }
+                      />
+                    ) : (
+                      <Link href={meta?.console} external>
+                        {meta?.console || '—'}
+                      </Link>
+                    )}
                   </div>
                   <div>
                     <Box variant="awsui-key-label">Gateway</Box>
-                    <Link href={meta?.gateway} external>
-                      {meta?.gateway || '—'}
-                    </Link>
+                    {meta?.gateway ? (
+                      <CopyValue
+                        value={meta.gateway}
+                        label="gateway URL"
+                        display={
+                          <Link href={meta.gateway} external>
+                            {meta.gateway}
+                          </Link>
+                        }
+                      />
+                    ) : (
+                      <Link href={meta?.gateway} external>
+                        {meta?.gateway || '—'}
+                      </Link>
+                    )}
                   </div>
                 </ColumnLayout>
               </Widget>

@@ -515,7 +515,10 @@ describe('the API Gateway console', () => {
     await user.click(screen.getByRole('tab', { name: 'Stages' }))
     expect(await screen.findByText('$default')).toBeTruthy()
     expect(
-      screen.getAllByText('https://ministack.example.com/_aws/execute-api/53apeemw4c').length,
+      screen.getAllByText('https://ministack.example.com/_emuplane/execute-api/53apeemw4c').length,
+    ).toBeGreaterThan(0)
+    expect(
+      screen.getAllByRole('button', { name: 'Copy invoke URL' }).length,
     ).toBeGreaterThan(0)
 
     await user.click(screen.getByRole('tab', { name: 'Authorization' }))
@@ -624,7 +627,7 @@ describe('the API Gateway console', () => {
     })
     expect(await screen.findByText('staging')).toBeTruthy()
     expect(
-      screen.getByText('https://ministack.example.com/_aws/execute-api/53apeemw4c/staging'),
+      screen.getByText('https://ministack.example.com/_emuplane/execute-api/53apeemw4c/staging'),
     ).toBeTruthy()
   })
 
@@ -657,7 +660,7 @@ describe('the API Gateway console', () => {
     await user.click(screen.getByRole('tab', { name: 'Stages' }))
     expect(await screen.findByText('prod')).toBeTruthy()
     expect(
-      screen.getByText('https://ministack.example.com/_aws/execute-api/restapi1/prod'),
+      screen.getByText('https://ministack.example.com/_emuplane/execute-api/restapi1/prod'),
     ).toBeTruthy()
 
     await user.click(screen.getByRole('tab', { name: 'Deployments' }))

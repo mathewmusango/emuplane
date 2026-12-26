@@ -23,6 +23,7 @@ import Tabs from '@cloudscape-design/components/tabs'
 import Textarea from '@cloudscape-design/components/textarea'
 import { api } from '../api'
 import ConsoleTable from '../components/ConsoleTable'
+import CopyValue from '../components/CopyValue'
 import { ResourceSelect, useBrowseRows, vpcOptions } from '../components/ResourcePicker'
 import { Shell } from '../components/Shell'
 import { consoleUrl } from '../consoleUrl'
@@ -1027,7 +1028,7 @@ function RecordSetsTab({ zone, onChanged }) {
               item.AliasTarget ? (
                 <SpaceBetween size="xxs">
                   <span>
-                    Alias to <span className="mono">{item.AliasTarget.DNSName}</span>
+                    Alias to <CopyValue value={item.AliasTarget.DNSName} label="alias domain name" />
                   </span>
                   <span className="mono" style={{ fontSize: '12px' }}>
                     {item.AliasTarget.HostedZoneId}

@@ -24,6 +24,7 @@ import Table from '@cloudscape-design/components/table'
 import Tabs from '@cloudscape-design/components/tabs'
 import Textarea from '@cloudscape-design/components/textarea'
 import { MetricChart, RANGES } from '../components/Monitoring'
+import CopyValue from '../components/CopyValue'
 import { PolicyEditor, PolicyStatements } from '../components/PolicyEditor'
 import {
   ResourceArnPicker,
@@ -1940,7 +1941,7 @@ function ConfigurationTab({
             <ColumnLayout columns={3} variant="text-grid">
               <Box>
                 <Box variant="awsui-key-label">Function URL</Box>
-                <span className="mono">{lambdaFunctionUrl(meta, url.FunctionUrl)}</span>
+                <CopyValue value={lambdaFunctionUrl(meta, url.FunctionUrl)} label="function URL" />
               </Box>
               <Box>
                 <Box variant="awsui-key-label">Auth type</Box>
@@ -1963,7 +1964,7 @@ function ConfigurationTab({
               items={urlConfigs}
               trackBy={(item) => item.FunctionUrl || item.FunctionArn}
               columnDefinitions={[
-                { id: 'url', header: 'Function URL', cell: (item) => <span className="mono">{lambdaFunctionUrl(meta, item.FunctionUrl)}</span> },
+                { id: 'url', header: 'Function URL', cell: (item) => <CopyValue value={lambdaFunctionUrl(meta, item.FunctionUrl)} label="function URL" /> },
                 { id: 'auth', header: 'Auth type', cell: (item) => item.AuthType, width: 120 },
                 { id: 'mode', header: 'Invoke mode', cell: (item) => item.InvokeMode || 'BUFFERED', width: 140 },
                 { id: 'created', header: 'Created', cell: (item) => stamp(item.CreationTime) },
