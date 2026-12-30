@@ -13,7 +13,7 @@ import uuid
 from urllib.parse import urlencode
 
 import signed
-from conftest import ACCOUNT, requires
+from conftest import ACCOUNT, at_least, requires
 
 REGION = "us-east-1"
 VERSION = "2012-11-05"
@@ -457,3 +457,64 @@ def test_list_dead_letter_source_queues_names_the_redriving_queue(s3_endpoint):
     dead_url, _, source_url, _ = redrive(s3_endpoint)
     text = ok(s3_endpoint, "ListDeadLetterSourceQueues", QueueUrl=dead_url)
     assert source_url.rsplit("/", 1)[-1] in text
+
+
+# --- Dead-letter queue allow policy (1.6.2) ----------------------------------
+
+
+def test_redrive_policy_refused_by_the_dead_letter_queues_allow_policy(s3_endpoint):
+    suffix = uuid.uuid4().hex[:8]
+    dead_url = queue(s3_endpoint, f"ops-redrive-guarded-{suffix}")
+    dead_arn = attributes(s3_endpoint, dead_url, "QueueArn")["QueueArn"]
+    allowed_url = queue_with(
+        s3_endpoint,
+        f"ops-redrive-allowed-{suffix}",
+        RedrivePolicy=json.dumps(
+            {"deadLetterTargetArn": dead_arn, "maxReceiveCount": 1}
+        ),
+    )
+    allowed_arn = attributes(s3_endpoint, allowed_url, "QueueArn")["QueueArn"]
+    ok(
+        s3_endpoint,
+        "SetQueueAttributes",
+        QueueUrl=dead_url,
+        **{
+            "Attribute.1.Name": "RedriveAllowPolicy",
+            "Attribute.1.Value": json.dumps(
+                {"redrivePermission": "byQueue", "sourceQueueArns": [allowed_arn]}
+            ),
+        },
+    )
+    refused_policy = json.dumps(
+        {"deadLetterTargetArn": dead_arn, "maxReceiveCount": 1}
+    )
+    status, text = call(
+        s3_endpoint,
+        "CreateQueue",
+        QueueName=f"ops-redrive-guarded-source-{suffix}",
+        **{
+            "Attribute.1.Name": "RedrivePolicy",
+            "Attribute.1.Value": refused_policy,
+        },
+    )
+    if at_least("1.6.2"):
+        assert status == 400, text[:300]
+        assert "InvalidParameterValue" in text
+        assert "RedriveAllowPolicy" in text
+    else:
+        assert status == 200, text[:300]
+    plain_url = queue(s3_endpoint, f"ops-redrive-plain-{suffix}")
+    status, text = call(
+        s3_endpoint,
+        "SetQueueAttributes",
+        QueueUrl=plain_url,
+        **{
+            "Attribute.1.Name": "RedrivePolicy",
+            "Attribute.1.Value": refused_policy,
+        },
+    )
+    if at_least("1.6.2"):
+        assert status == 400, text[:300]
+        assert "InvalidParameterValue" in text
+    else:
+        assert status == 200, text[:300]

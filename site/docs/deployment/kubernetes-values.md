@@ -288,7 +288,7 @@ cluster or a node without AppArmor. `global.hostUsers` defaults to `false`; set 
 | `ministack.extraVolumes` | `[]` |
 | `ministack.extraVolumeMounts` | `[]` |
 | `ministack.image.repository` | `"docker.io/ministackorg/ministack"` |
-| `ministack.image.tag` | `"1.6.1-full"` |
+| `ministack.image.tag` | `"1.6.2-full"` |
 | `ministack.image.digest` | `"sha256:3d355670333dadc00fc2611d6e2c8e41eff61bfcde8eae74784d4a6bdec9be3f"` |
 | `ministack.image.pullPolicy` | `"IfNotPresent"` |
 | `ministack.logLevel` | `"INFO"` |

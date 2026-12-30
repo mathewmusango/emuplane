@@ -14,7 +14,7 @@ import time
 from urllib.parse import urlencode
 
 import signed
-from conftest import ACCOUNT
+from conftest import ACCOUNT, at_least
 
 REGION = "us-east-1"
 VERSION = "2015-12-01"
@@ -348,6 +348,28 @@ def test_describe_target_health_reports_healthy(endpoint):
     text = ok(endpoint, "DescribeTargetHealth", TargetGroupArn=tg, **{"Targets.member.1.Id": target})
     assert f"<Id>{target}</Id>" in text
     assert "<State>healthy</State>" in text
+
+
+def test_a_lambda_target_group_holds_one_target(endpoint):
+    name = f"ops-lambda-tg-{time.time_ns() % 100000}"
+    created = ok(
+        endpoint,
+        "CreateTargetGroup",
+        Name=name,
+        TargetType="lambda",
+    )
+    tg = field(created, "TargetGroupArn")
+    first = f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:ops-first"
+    second = f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:ops-second"
+    ok(endpoint, "RegisterTargets", TargetGroupArn=tg, **{"Targets.member.1.Id": first})
+    status, text = call(
+        endpoint, "RegisterTargets", TargetGroupArn=tg, **{"Targets.member.1.Id": second}
+    )
+    if at_least("1.6.2"):
+        assert status == 400, text[:300]
+        assert "TooManyTargets" in text
+    else:
+        assert status == 200, text[:300]
 
 
 # ---------------------------------------------------------------------------

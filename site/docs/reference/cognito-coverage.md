@@ -30,16 +30,16 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 
 *Part of the [coverage map](../coverage/index.md).*
 
-- Operations upstream advertises: **104**
+- Operations upstream advertises: **107**
 - Console actions (`/api/exec`, the create page): **0**
-- Operations with an emuplane test: **104**
+- Operations with an emuplane test: **107**
 - Operations blocked on a dependant: **0**
 - Operations shown in the console: **0**
 - Operations that are not console actions: **0**
 - Operations pending a console action: **3**
-- GET operations (Get/List/Head/Describe) shown in the console: **0** of **32**
+- GET operations (Get/List/Head/Describe) shown in the console: **0** of **34**
 - Operations with no emuplane test: **0**
-- **Coverage journey**: GUI 🔴 Not started (0/104) · CLI 🟡 In progress (3/104)
+- **Coverage journey**: GUI 🔴 Not started (0/107) · CLI 🟡 In progress (3/107)
 
 
 
@@ -116,6 +116,9 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 | `SetUserPoolMfaConfig` | N/A | — | tests/control/test_cognito_operations.py |
 | `AssociateSoftwareToken` | N/A | — | tests/control/test_cognito_operations.py |
 | `VerifySoftwareToken` | N/A | — | tests/control/test_cognito_operations.py |
+| `GetUserAuthFactors` | N/A | — | tests/control/test_cognito_operations.py |
+| `AdminGetUserAuthFactors` | N/A | — | tests/control/test_cognito_operations.py |
+| `ListWebAuthnCredentials` | N/A | — | tests/control/test_cognito_operations.py |
 | `AdminSetUserMFAPreference` | N/A | — | tests/control/test_cognito_operations.py |
 | `SetUserMFAPreference` | N/A | — | tests/control/test_cognito_operations.py |
 | `CreateIdentityProvider` | N/A | — | tests/control/test_cognito_operations.py |
@@ -182,6 +185,8 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 - [ ] `DescribeManagedLoginBranding` — not shown
 - [ ] `DescribeManagedLoginBrandingByClient` — not shown
 - [ ] `GetUserPoolMfaConfig` — not shown
+- [ ] `GetUserAuthFactors` — not shown
+- [ ] `ListWebAuthnCredentials` — not shown
 - [ ] `DescribeIdentityProvider` — not shown
 - [ ] `ListIdentityProviders` — not shown
 - [ ] `GetIdentityProviderByIdentifier` — not shown

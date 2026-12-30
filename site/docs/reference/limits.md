@@ -542,9 +542,7 @@ The terminal runs a PTY in the console pod as the container user with a minimal 
 - **The key/value `Base64` type stores the whole secret as `SecretBinary`.** The
   key/value JSON is encoded as a binary secret rather than a string when any row is
   marked Base64.
-- **`CancelRotateSecret` needs MiniStack 1.5.45 or newer.** It arrived above the
-  window floor (1.5.45), so on the floor the cancel button shows the emulator's
-  refusal.
+
 - **Replication needs a second enabled Region.** A Region the account does not have
   enabled is refused; stop replication from the replica's own Region to leave it a
   standalone secret.
@@ -619,7 +617,7 @@ console uses the same calls as a client.
 
 ## The emulator
 
-- **Only MiniStack is tested**, pinned to `1.6.1-full`. The
+- **Only MiniStack is tested**, pinned to `1.6.2-full`. The
   [supported window](compatibility.md) names every tested release; older is
   deprecated, newer is unproven. The backend profile table keeps `generic` and
   `ministack`; other emulators are unverified.

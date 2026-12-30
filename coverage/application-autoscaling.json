@@ -23,6 +23,7 @@
     "DeregisterScalableTarget": "tests/control/test_application_autoscaling_operations.py",
     "PutScalingPolicy": "tests/control/test_application_autoscaling_operations.py",
     "DescribeScalingPolicies": "tests/control/test_application_autoscaling_operations.py",
-    "DeleteScalingPolicy": "tests/control/test_application_autoscaling_operations.py"
+    "DeleteScalingPolicy": "tests/control/test_application_autoscaling_operations.py",
+    "ListTagsForResource": "tests/control/test_application_autoscaling_operations.py"
   }
 }
