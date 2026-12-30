@@ -49,7 +49,7 @@ files; the OCI registry and the Helm repository serve those same files. The
 Pin a digest, or the tag's digest, not a floating tag.
 
 ```bash
-cosign verify ghcr.io/mathewmusango/emuplane:0.18.0 \
+cosign verify ghcr.io/mathewmusango/emuplane:0.18.1 \
   --certificate-identity-regexp "https://github.com/mathewmusango/emuplane/.*" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```

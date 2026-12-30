@@ -17,6 +17,16 @@ under `main`, and are the only part of this file written by hand.
 
 - Deployment documentation follows the served release and the runtime the reader selected ([#511](https://github.com/mathewmusango/emuplane/issues/511))
 
+## [v0.18.1] - 2026-12-30
+
+### Fixed
+
+- The Helm repository serves the signed chart packages attached to the release, so a version keeps its pinned image digests and its bytes. ([#896](https://github.com/mathewmusango/emuplane/issues/896)) ([c2cc57a](https://github.com/mathewmusango/emuplane/commit/c2cc57a9f01c1c396ae4452db9971362ae26ab4f))
+
+### Security
+
+- OSV-Scanner's dependency scan is clean again: minimatch is bumped and the html-minifier-terser advisories are recorded as an accepted build-time risk. ([#905](https://github.com/mathewmusango/emuplane/issues/905)) ([749f6ca](https://github.com/mathewmusango/emuplane/commit/749f6cadf609a4e69d24c88d976d513d6903a7a7))
+
 ## [v0.18.0] - 2026-12-26
 
 ### Added
