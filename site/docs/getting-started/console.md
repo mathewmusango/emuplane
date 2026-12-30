@@ -185,7 +185,7 @@ and out of the session's home directory.
 
 ## Built-out service pages
 
-Seventeen services carry pages of their own, with actions and tabs; the rest of the menu
+These services carry pages of their own, with actions and tabs; the rest of the menu
 opens the read-only resource list.
 
 | Service | Guide | Coverage |
@@ -204,6 +204,7 @@ opens the read-only resource list.
 | **API Gateway** | — | [API Gateway v1](../reference/apigateway-v1-coverage.md) · [API Gateway v2](../reference/apigateway-v2-coverage.md) |
 | **Route 53** | [Route 53 and custom domains](../guides/route53.md) | [Route 53](../reference/route53-coverage.md) |
 | **Secrets Manager** | — | [Secrets Manager](../reference/secretsmanager-coverage.md) |
+| **CloudFormation** | — | [Stack Operations](../reference/stack-operations-coverage.md) · [Change Sets](../reference/change-sets-coverage.md) · [Drift Detection](../reference/drift-detection-coverage.md) · [Exports](../reference/exports-coverage.md) · [StackSets](../reference/stacksets-coverage.md) |
 | **EC2** | — | [EC2](../reference/ec2-coverage.md) |
 | **VPC** | — | [EC2](../reference/ec2-coverage.md) |
 
@@ -418,6 +419,47 @@ the console exposes no database inventory. See the [limits page](../reference/li
   src="/img/console/secretsmanager.png"
   alt="Secrets Manager Secrets: the orders/db secret with its created-at time and the Create menu"
   caption="Secrets Manager › Secrets."
+/>
+
+### CloudFormation
+
+Stacks and the stack lifecycle. **Stacks** lists every stack that is not deleted, with
+its status, drift status and times, a status filter that reads the service's own
+filter, and a summary that names the stacks that failed, rolled back or are still in
+progress; **Create stack** takes a template body or an S3 URL, a name, parameters and
+tags as key and value rows with an add icon and a remove icon on every row, the
+capabilities the template needs and the stack failure option. An S3 URL is
+read from this account's S3: the bucket and key in the path are the template, whatever
+host the URL names. The Template URL field suggests the account's S3 buckets and the
+objects under the typed prefix, listing a bucket's or folder's children after a `/`,
+with a refresh button for a bucket or object created elsewhere; S3 sits under Related
+services below All services and opens in its own tab. A stack's page
+shows **Overview** (identity, status, drift, termination protection, tags),
+**Events**, **Resources** (with a resource detail modal and its own *Detect drift*),
+**Parameters**, **Outputs**, **Template** (Original or Processed, with a copy button),
+**Change sets** (list, create, describe, execute, delete) and **Drift** (detect the
+whole stack, read the detection status and list each drifted resource with its
+property differences). *Update stack* opens with the stack's current parameters and
+tags filled in, so a value, a tag or the template can change — removing every tag
+clears the stack's tags; *Rollback stack* and *Delete stack* open from the stack
+header too. **Template tools** validates a template and reads its summary, and
+**Exports** lists the values a stack publishes for `Fn::ImportValue` — an output in
+the template declares an `Export` name, and creating or updating the stack publishes
+it. **Stack sets** reads a set by the name an `AWS::CloudFormation::StackSet` resource
+declares, suggesting the sets the account's stacks declared, and lists its stack
+instances. A stack's page fixes the region, like a bucket's. See the
+[limits page](../reference/limits.md).
+
+<Figure
+  src="/img/console/cloudformation.png"
+  alt="CloudFormation Stacks: the account's stacks with status, drift status and times, with Template tools and Create stack"
+  caption="CloudFormation › Stacks."
+/>
+
+<Figure
+  src="/img/console/cloudformation-stack.png"
+  alt="A stack's page: its stack info, tags and tabs"
+  caption="CloudFormation › Stack."
 />
 
 ### EC2

@@ -2909,7 +2909,7 @@ AUTH_REVEAL_SCRIPT = """
 BROWSE_SERVICES = [
     "iam", "s3", "dynamodb", "sqs", "sns", "lambda", "logs", "monitoring",
     "secretsmanager", "ssm", "kinesis", "stepfunctions", "ecr", "ec2",
-    "elasticache", "events", "route53",
+    "elasticache", "events", "route53", "cloudformation",
 ]
 
 
@@ -3056,8 +3056,8 @@ def is_console_route(path: str) -> bool:
         return False
     if parts[0] in (
         "s3", "iam", "ecr", "dynamodb", "lambda", "logs", "monitoring", "elasticache",
-        "acm", "apigateway", "route53", "cloudfront", "secretsmanager", "kms", "ec2",
-        "vpc",
+        "acm", "apigateway", "route53", "cloudfront", "cloudformation", "secretsmanager",
+        "kms", "ec2", "vpc",
     ):
         return True
     return len(parts) == 2 and parts[1] in ("home", "create")
@@ -3720,6 +3720,41 @@ def _browse_region(service: str, account: str, region: str) -> list[dict]:
             }
             for summary in listed
         ]
+
+    if service == "cloudformation":
+        _, body = aws_call(
+            account, region, "cloudformation", action="ListStacks", version="2010-05-15"
+        )
+        for stack in xml_members(body, "StackSummaries"):
+            status = xml_value(stack, "StackStatus")
+            if status == "DELETE_COMPLETE":
+                continue
+            name = xml_value(stack, "StackName")
+            rows.append(
+                {
+                    "name": name,
+                    "kind": "stack",
+                    "detail": {"state": status, "id": xml_value(stack, "StackId")},
+                }
+            )
+            _, resources = aws_call(
+                account, region, "cloudformation",
+                action="ListStackResources",
+                params={"StackName": name},
+                version="2010-05-15",
+            )
+            for resource in xml_members(resources, "StackResourceSummaries"):
+                if xml_value(resource, "ResourceType") != "AWS::CloudFormation::StackSet":
+                    continue
+                if xml_value(resource, "ResourceStatus") == "DELETE_COMPLETE":
+                    continue
+                # PhysicalResourceId is `<set name>:<uuid>`; the name addresses DescribeStackSet.
+                set_name = xml_value(resource, "PhysicalResourceId").split(":")[0]
+                if set_name and not any(
+                    row["kind"] == "stack set" and row["name"] == set_name for row in rows
+                ):
+                    rows.append({"name": set_name, "kind": "stack set", "detail": {}})
+        return rows
 
     return rows
 

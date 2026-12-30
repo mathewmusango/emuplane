@@ -6019,6 +6019,158 @@ def _ec2_operations():
     ]
 
 
+# --- CloudFormation: the Query protocol (Action=…&Version=2010-05-15) ---------------------
+
+CFN_VERSION = "2010-05-15"
+
+
+def _cfn(action, names=(), build=None, ok=(200,)):
+    def run(params, account, region, call, s3):
+        sent = build(params) if build else {
+            name: params[name] for name in names if str(params.get(name, "")).strip()
+        }
+        status, body = call(
+            account, region, "cloudformation", action=action, params=sent, version=CFN_VERSION
+        )
+        return status in ok, status, body
+
+    return run
+
+
+def _cfn_lines(text):
+    """`key=value` lines from one textarea; a line with no `=` is ignored."""
+    for line in str(text or "").splitlines():
+        key, sep, value = line.partition("=")
+        if sep and key.strip():
+            yield key.strip(), value.strip()
+
+
+def _cfn_parameters(text):
+    sent = {}
+    for index, (key, value) in enumerate(_cfn_lines(text), 1):
+        sent[f"Parameters.member.{index}.ParameterKey"] = key
+        sent[f"Parameters.member.{index}.ParameterValue"] = value
+    return sent
+
+
+def _cfn_tag_members(text):
+    sent = {}
+    for index, (key, value) in enumerate(_cfn_lines(text), 1):
+        sent[f"Tags.member.{index}.Key"] = key
+        sent[f"Tags.member.{index}.Value"] = value
+    return sent
+
+
+def _cfn_strings(name, values):
+    """A comma-separated textarea as a numbered Query list."""
+    return {f"{name}.member.{index}": item for index, item in enumerate(_ec_csv(values), 1)}
+
+
+def _cfn_bool(sent, params, *names):
+    for name in names:
+        value = str(params.get(name, "")).strip().lower()
+        if value in ("true", "false"):
+            sent[name] = value
+    return sent
+
+
+def _cfn_template(params):
+    """The template fields every stack operation takes, whichever way the caller sent it."""
+    sent = {}
+    if str(params.get("TemplateBody") or "").strip():
+        sent["TemplateBody"] = params["TemplateBody"]
+    if str(params.get("TemplateURL") or "").strip():
+        sent["TemplateURL"] = str(params["TemplateURL"]).strip()
+    return sent
+
+
+def _cfn_create_stack(params):
+    sent = {"StackName": str(params.get("StackName") or "").strip()}
+    sent.update(_cfn_template(params))
+    sent.update(_cfn_parameters(params.get("Parameters")))
+    sent.update(_cfn_tag_members(params.get("Tags")))
+    sent.update(_cfn_strings("Capabilities", params.get("Capabilities")))
+    _cfn_bool(sent, params, "DisableRollback", "EnableTerminationProtection")
+    on_failure = str(params.get("OnFailure") or "").strip()
+    if on_failure:
+        sent["OnFailure"] = on_failure
+    return sent
+
+
+def _cfn_update_stack(params):
+    sent = {"StackName": str(params.get("StackName") or "").strip()}
+    sent.update(_cfn_template(params))
+    _cfn_bool(sent, params, "UsePreviousTemplate", "DisableRollback")
+    sent.update(_cfn_parameters(params.get("Parameters")))
+    sent.update(_cfn_tag_members(params.get("Tags")))
+    if "Tags" in params and not any(key.startswith("Tags.member.") for key in sent):
+        sent["Tags"] = ""  # an empty Tags list removes every tag the stack carries
+    sent.update(_cfn_strings("Capabilities", params.get("Capabilities")))
+    return sent
+
+
+def _cfn_delete_stack(params):
+    sent = {"StackName": str(params.get("StackName") or "").strip()}
+    sent.update(_cfn_strings("RetainResources", params.get("RetainResources")))
+    role = str(params.get("RoleARN") or "").strip()
+    if role:
+        sent["RoleARN"] = role
+    return sent
+
+
+def _cfn_list_stacks(params):
+    sent = _cfn_strings("StackStatusFilter", params.get("StackStatusFilter"))
+    token = str(params.get("NextToken") or "").strip()
+    if token:
+        sent["NextToken"] = token
+    return sent
+
+
+def _cfn_create_change_set(params):
+    sent = {
+        "StackName": str(params.get("StackName") or "").strip(),
+        "ChangeSetName": str(params.get("ChangeSetName") or "").strip(),
+    }
+    sent.update(_cfn_template(params))
+    for name in ("ChangeSetType", "Description", "OnStackFailure"):
+        value = str(params.get(name) or "").strip()
+        if value:
+            sent[name] = value
+    sent.setdefault("ChangeSetType", "UPDATE")
+    _cfn_bool(sent, params, "UsePreviousTemplate")
+    sent.update(_cfn_parameters(params.get("Parameters")))
+    sent.update(_cfn_tag_members(params.get("Tags")))
+    sent.update(_cfn_strings("Capabilities", params.get("Capabilities")))
+    return sent
+
+
+def _cfn_detect_stack_drift(params):
+    sent = {"StackName": str(params.get("StackName") or "").strip()}
+    sent.update(_cfn_strings("LogicalResourceIds", params.get("LogicalResourceIds")))
+    return sent
+
+
+def _cfn_describe_resource_drifts(params):
+    sent = {"StackName": str(params.get("StackName") or "").strip()}
+    sent.update(
+        _cfn_strings("StackResourceDriftStatusFilters", params.get("StackResourceDriftStatusFilters"))
+    )
+    for name in ("MaxResults", "NextToken"):
+        value = str(params.get(name) or "").strip()
+        if value:
+            sent[name] = value
+    return sent
+
+
+def _cfn_stack_set_instances(params):
+    sent = {"StackSetName": str(params.get("StackSetName") or "").strip()}
+    for name in ("StackInstanceAccount", "StackInstanceRegion", "MaxResults", "NextToken"):
+        value = str(params.get(name) or "").strip()
+        if value:
+            sent[name] = value
+    return sent
+
+
 CATALOGUE: dict[str, dict] = {
     "account": {
         "description": "The account the console is signed in to.",
@@ -12713,6 +12865,266 @@ CATALOGUE: dict[str, dict] = {
                     build=_cf_untag_body,
                     ok=(200, 204),
                 ),
+            },
+        ],
+    },
+    "cloudformation": {
+        "description": "Stacks, change sets, drift, exports and stack sets: deploy a template and read back what the deploy made.",
+        "operations": [
+            {
+                "id": "list-stacks",
+                "label": "List stacks",
+                "cli": "aws cloudformation list-stacks --stack-status-filter <status>",
+                "params": [
+                    field("StackStatusFilter", "Stack status filter", False, placeholder="CREATE_COMPLETE, UPDATE_COMPLETE"),
+                    field("NextToken", "Next token"),
+                ],
+                "run": _cfn("ListStacks", build=_cfn_list_stacks),
+            },
+            {
+                "id": "describe-stacks",
+                "label": "Describe stacks",
+                "cli": "aws cloudformation describe-stacks --stack-name <name>",
+                "params": [field("StackName", "Stack name")],
+                "run": _cfn("DescribeStacks", names=("StackName",)),
+            },
+            {
+                "id": "create-stack",
+                "label": "Create stack",
+                "cli": "aws cloudformation create-stack --stack-name <name> --template-body file://template.yaml",
+                "params": [
+                    field("StackName", "Stack name", True),
+                    field("TemplateBody", "Template body", False, kind="textarea", placeholder="{…} or YAML"),
+                    field("TemplateURL", "Template URL"),
+                    field("Parameters", "Parameters (key=value per line)", False, kind="textarea", placeholder="TopicName=my-topic"),
+                    field("Tags", "Tags (key=value per line)", False, kind="textarea", placeholder="owner=platform"),
+                    field("Capabilities", "Capabilities", False, placeholder="CAPABILITY_IAM, CAPABILITY_NAMED_IAM, CAPABILITY_AUTO_EXPAND"),
+                    field("OnFailure", "On failure", False, placeholder="ROLLBACK, DELETE, DO_NOTHING"),
+                    field("DisableRollback", "Disable rollback", False, kind="checkbox"),
+                    field("EnableTerminationProtection", "Termination protection", False, kind="checkbox"),
+                ],
+                "run": _cfn("CreateStack", build=_cfn_create_stack),
+            },
+            {
+                "id": "update-stack",
+                "label": "Update stack",
+                "cli": "aws cloudformation update-stack --stack-name <name> --template-body file://template.yaml",
+                "params": [
+                    field("StackName", "Stack name", True),
+                    field("TemplateBody", "Template body", False, kind="textarea"),
+                    field("TemplateURL", "Template URL"),
+                    field("UsePreviousTemplate", "Use previous template", False, kind="checkbox"),
+                    field("Parameters", "Parameters (key=value per line)", False, kind="textarea"),
+                    field("Tags", "Tags (key=value per line)", False, kind="textarea"),
+                    field("Capabilities", "Capabilities", False, placeholder="CAPABILITY_IAM, CAPABILITY_NAMED_IAM, CAPABILITY_AUTO_EXPAND"),
+                    field("DisableRollback", "Disable rollback", False, kind="checkbox"),
+                ],
+                "run": _cfn("UpdateStack", build=_cfn_update_stack),
+            },
+            {
+                "id": "delete-stack",
+                "label": "Delete stack",
+                "cli": "aws cloudformation delete-stack --stack-name <name>",
+                "destructive": True,
+                "params": [
+                    field("StackName", "Stack name", True),
+                    field("RetainResources", "Retain resources", False, placeholder="LogicalId1, LogicalId2"),
+                    field("RoleARN", "Role ARN"),
+                ],
+                "run": _cfn("DeleteStack", build=_cfn_delete_stack),
+            },
+            {
+                "id": "describe-stack-events",
+                "label": "Describe stack events",
+                "cli": "aws cloudformation describe-stack-events --stack-name <name>",
+                "params": [field("StackName", "Stack name", True), field("NextToken", "Next token")],
+                "run": _cfn("DescribeStackEvents", names=("StackName", "NextToken")),
+            },
+            {
+                "id": "describe-stack-resource",
+                "label": "Describe stack resource",
+                "cli": "aws cloudformation describe-stack-resource --stack-name <name> --logical-resource-id <id>",
+                "params": [
+                    field("StackName", "Stack name", True),
+                    field("LogicalResourceId", "Logical resource ID", True),
+                ],
+                "run": _cfn("DescribeStackResource", names=("StackName", "LogicalResourceId")),
+            },
+            {
+                "id": "describe-stack-resources",
+                "label": "Describe stack resources",
+                "cli": "aws cloudformation describe-stack-resources --stack-name <name>",
+                "params": [
+                    field("StackName", "Stack name", True),
+                    field("LogicalResourceId", "Logical resource ID"),
+                ],
+                "run": _cfn("DescribeStackResources", names=("StackName", "LogicalResourceId")),
+            },
+            {
+                "id": "get-template",
+                "label": "Get template",
+                "cli": "aws cloudformation get-template --stack-name <name>",
+                "params": [
+                    field("StackName", "Stack name", True),
+                    field("TemplateStage", "Template stage", False, placeholder="Original or Processed"),
+                ],
+                "run": _cfn("GetTemplate", names=("StackName", "TemplateStage")),
+            },
+            {
+                "id": "validate-template",
+                "label": "Validate template",
+                "cli": "aws cloudformation validate-template --template-body file://template.yaml",
+                "params": [
+                    field("TemplateBody", "Template body", False, kind="textarea"),
+                    field("TemplateURL", "Template URL"),
+                ],
+                "run": _cfn("ValidateTemplate", names=("TemplateBody", "TemplateURL")),
+            },
+            {
+                "id": "get-template-summary",
+                "label": "Get template summary",
+                "cli": "aws cloudformation get-template-summary --template-body file://template.yaml",
+                "params": [
+                    field("TemplateBody", "Template body", False, kind="textarea"),
+                    field("TemplateURL", "Template URL"),
+                    field("StackName", "Stack name"),
+                ],
+                "run": _cfn("GetTemplateSummary", names=("TemplateBody", "TemplateURL", "StackName")),
+            },
+            {
+                "id": "rollback-stack",
+                "label": "Rollback stack",
+                "cli": "aws cloudformation rollback-stack --stack-name <name>",
+                "params": [
+                    field("StackName", "Stack name", True),
+                    field("RoleARN", "Role ARN"),
+                    field("RetainExceptOnCreate", "Retain resources created by the rollback", False, kind="checkbox"),
+                ],
+                "run": _cfn("RollbackStack", names=("StackName", "RoleARN", "RetainExceptOnCreate")),
+            },
+            {
+                "id": "list-change-sets",
+                "label": "List change sets",
+                "cli": "aws cloudformation list-change-sets --stack-name <name>",
+                "params": [field("StackName", "Stack name", True), field("NextToken", "Next token")],
+                "run": _cfn("ListChangeSets", names=("StackName", "NextToken")),
+            },
+            {
+                "id": "describe-change-set",
+                "label": "Describe change set",
+                "cli": "aws cloudformation describe-change-set --change-set-name <name> --stack-name <stack>",
+                "params": [
+                    field("ChangeSetName", "Change set name", True),
+                    field("StackName", "Stack name"),
+                ],
+                "run": _cfn("DescribeChangeSet", names=("ChangeSetName", "StackName")),
+            },
+            {
+                "id": "create-change-set",
+                "label": "Create change set",
+                "cli": "aws cloudformation create-change-set --stack-name <name> --change-set-name <set> --template-body file://template.yaml",
+                "params": [
+                    field("StackName", "Stack name", True),
+                    field("ChangeSetName", "Change set name", True),
+                    field("ChangeSetType", "Change set type", False, placeholder="UPDATE, CREATE, IMPORT", default="UPDATE"),
+                    field("TemplateBody", "Template body", False, kind="textarea"),
+                    field("TemplateURL", "Template URL"),
+                    field("UsePreviousTemplate", "Use previous template", False, kind="checkbox"),
+                    field("Description", "Description"),
+                    field("Parameters", "Parameters (key=value per line)", False, kind="textarea"),
+                    field("Tags", "Tags (key=value per line)", False, kind="textarea"),
+                    field("Capabilities", "Capabilities", False, placeholder="CAPABILITY_IAM, CAPABILITY_NAMED_IAM, CAPABILITY_AUTO_EXPAND"),
+                    field("OnStackFailure", "On stack failure", False, placeholder="ROLLBACK, DELETE, DO_NOTHING"),
+                ],
+                "run": _cfn("CreateChangeSet", build=_cfn_create_change_set),
+            },
+            {
+                "id": "execute-change-set",
+                "label": "Execute change set",
+                "cli": "aws cloudformation execute-change-set --change-set-name <name> --stack-name <stack>",
+                "params": [
+                    field("ChangeSetName", "Change set name", True),
+                    field("StackName", "Stack name"),
+                    field("DisableRollback", "Disable rollback", False, kind="checkbox"),
+                ],
+                "run": _cfn("ExecuteChangeSet", names=("ChangeSetName", "StackName", "DisableRollback")),
+            },
+            {
+                "id": "delete-change-set",
+                "label": "Delete change set",
+                "cli": "aws cloudformation delete-change-set --change-set-name <name> --stack-name <stack>",
+                "destructive": True,
+                "params": [
+                    field("ChangeSetName", "Change set name", True),
+                    field("StackName", "Stack name"),
+                ],
+                "run": _cfn("DeleteChangeSet", names=("ChangeSetName", "StackName")),
+            },
+            {
+                "id": "detect-stack-drift",
+                "label": "Detect stack drift",
+                "cli": "aws cloudformation detect-stack-drift --stack-name <name>",
+                "params": [
+                    field("StackName", "Stack name", True),
+                    field("LogicalResourceIds", "Logical resource IDs", False, placeholder="Topic, Queue"),
+                ],
+                "run": _cfn("DetectStackDrift", build=_cfn_detect_stack_drift),
+            },
+            {
+                "id": "describe-stack-drift-detection-status",
+                "label": "Describe drift detection status",
+                "cli": "aws cloudformation describe-stack-drift-detection-status --stack-drift-detection-id <id>",
+                "params": [field("StackDriftDetectionId", "Drift detection ID", True)],
+                "run": _cfn("DescribeStackDriftDetectionStatus", names=("StackDriftDetectionId",)),
+            },
+            {
+                "id": "detect-stack-resource-drift",
+                "label": "Detect resource drift",
+                "cli": "aws cloudformation detect-stack-resource-drift --stack-name <name> --logical-resource-id <id>",
+                "params": [
+                    field("StackName", "Stack name", True),
+                    field("LogicalResourceId", "Logical resource ID", True),
+                ],
+                "run": _cfn("DetectStackResourceDrift", names=("StackName", "LogicalResourceId")),
+            },
+            {
+                "id": "describe-stack-resource-drifts",
+                "label": "Describe stack resource drifts",
+                "cli": "aws cloudformation describe-stack-resource-drifts --stack-name <name>",
+                "params": [
+                    field("StackName", "Stack name", True),
+                    field("StackResourceDriftStatusFilters", "Drift status filter", False, placeholder="IN_SYNC, MODIFIED, DELETED, NOT_CHECKED"),
+                    field("MaxResults", "Max results", False, kind="number"),
+                    field("NextToken", "Next token"),
+                ],
+                "run": _cfn("DescribeStackResourceDrifts", build=_cfn_describe_resource_drifts),
+            },
+            {
+                "id": "list-exports",
+                "label": "List exports",
+                "cli": "aws cloudformation list-exports",
+                "params": [field("NextToken", "Next token")],
+                "run": _cfn("ListExports", names=("NextToken",)),
+            },
+            {
+                "id": "describe-stack-set",
+                "label": "Describe stack set",
+                "cli": "aws cloudformation describe-stack-set --stack-set-name <name>",
+                "params": [field("StackSetName", "Stack set name", True)],
+                "run": _cfn("DescribeStackSet", names=("StackSetName",)),
+            },
+            {
+                "id": "list-stack-instances",
+                "label": "List stack instances",
+                "cli": "aws cloudformation list-stack-instances --stack-set-name <name>",
+                "params": [
+                    field("StackSetName", "Stack set name", True),
+                    field("StackInstanceAccount", "Stack instance account"),
+                    field("StackInstanceRegion", "Stack instance region"),
+                    field("MaxResults", "Max results", False, kind="number"),
+                    field("NextToken", "Next token"),
+                ],
+                "run": _cfn("ListStackInstances", build=_cfn_stack_set_instances),
             },
         ],
     },

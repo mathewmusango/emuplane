@@ -4,13 +4,13 @@
   "page": "site/docs/reference/change-sets-coverage.md",
   "ledger": "CFN-CHANGE-SETS.md",
   "group": "CloudFormation",
-  "console_service": "",
+  "console_service": "cloudformation",
   "intro": [
     "Every CloudFormation change-set operation the emulator advertises, and what",
     "Emuplane does with it. A change set previews the difference a stack update would",
-    "make; it is created, described, listed, executed or deleted over the Query",
-    "protocol, and there is no console action. A set with no changes ends FAILED and",
-    "cannot be executed, as on AWS."
+    "make; the console's CloudFormation page › Stack › Change sets tab lists,",
+    "creates, describes, executes and deletes one. A set with no changes ends FAILED",
+    "and cannot be executed, as on AWS."
   ],
   "covered": {
     "CreateChangeSet": "tests/control/test_change_sets_operations.py",
@@ -18,5 +18,29 @@
     "ExecuteChangeSet": "tests/control/test_change_sets_operations.py",
     "DeleteChangeSet": "tests/control/test_change_sets_operations.py",
     "ListChangeSets": "tests/control/test_change_sets_operations.py"
+  },
+  "gui": {
+    "CreateChangeSet": "CloudFormation page › Stack › Change sets › Create change set",
+    "DescribeChangeSet": "CloudFormation page › Stack › Change sets › selected change set",
+    "ExecuteChangeSet": "CloudFormation page › Stack › Change sets › Execute change set",
+    "DeleteChangeSet": "CloudFormation page › Stack › Change sets › Delete change set",
+    "ListChangeSets": "CloudFormation page › Stack › Change sets"
+  },
+  "action_operations": {
+    "list-change-sets": [
+      "ListChangeSets"
+    ],
+    "describe-change-set": [
+      "DescribeChangeSet"
+    ],
+    "create-change-set": [
+      "CreateChangeSet"
+    ],
+    "execute-change-set": [
+      "ExecuteChangeSet"
+    ],
+    "delete-change-set": [
+      "DeleteChangeSet"
+    ]
   }
 }

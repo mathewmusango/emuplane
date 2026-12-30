@@ -22,7 +22,15 @@ import './services.css'
 
 const SERVICES = manifest.services
 
-const displayName = (entry) => (entry.api ? serviceLabel(entry.api) : entry.name)
+// One console service can answer several advertised rows (CloudFormation facets, API Gateway
+// versions): keep each row's own name there, so the catalogue still says which row is which.
+const apiCounts = SERVICES.reduce((counts, entry) => {
+  if (entry.api) counts[entry.api] = (counts[entry.api] || 0) + 1
+  return counts
+}, {})
+
+const displayName = (entry) =>
+  entry.api && apiCounts[entry.api] === 1 ? serviceLabel(entry.api) : entry.name
 
 const Flag = ({ on }) =>
   on ? (

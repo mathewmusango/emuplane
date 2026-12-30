@@ -4,10 +4,12 @@
   "page": "site/docs/reference/stacksets-coverage.md",
   "ledger": "CFN-STACKSETS.md",
   "group": "CloudFormation",
-  "console_service": "",
+  "console_service": "cloudformation",
   "intro": [
     "The StackSet read operations the emulator advertises, and what Emuplane does",
-    "with them. The README row describes the set created by an",
+    "with them. The console's CloudFormation page › Stack sets reads a set by the",
+    "name an `AWS::CloudFormation::StackSet` resource declares and lists its",
+    "instances. The README row describes the set created by an",
     "`AWS::CloudFormation::StackSet` resource rather than listing an operation set,",
     "so the universe here is the two operations it names."
   ],
@@ -18,5 +20,17 @@
   "operations": [
     "DescribeStackSet",
     "ListStackInstances"
-  ]
+  ],
+  "gui": {
+    "DescribeStackSet": "CloudFormation page › Stack sets › Stack set",
+    "ListStackInstances": "CloudFormation page › Stack sets › Stack instances"
+  },
+  "action_operations": {
+    "describe-stack-set": [
+      "DescribeStackSet"
+    ],
+    "list-stack-instances": [
+      "ListStackInstances"
+    ]
+  }
 }

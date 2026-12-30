@@ -65,6 +65,8 @@ Sources: `web/src/components/SuggestionInput.jsx`, `web/src/suggestions.js`
 | `web/src/pages/AccessPoints.jsx` | SuggestionInput |
 | `web/src/pages/Account.jsx` | SuggestionInput |
 | `web/src/pages/BucketDetail.jsx` | SuggestionInput |
+| `web/src/pages/CloudFormation.jsx` | SuggestionInput |
+| `web/src/pages/CloudFormationStack.jsx` | SuggestionInput |
 | `web/src/pages/CloudFront.jsx` | SuggestionInput |
 | `web/src/pages/CreateAccessPoint.jsx` | SuggestionInput |
 | `web/src/pages/CreateBucket.jsx` | SuggestionInput |

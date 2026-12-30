@@ -691,3 +691,35 @@ button.console-footer__entry {
   height: 32vh;
   min-height: 160px;
 }
+
+.s3-url-input {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.s3-url-input > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+/* A resource's logical ID is a quiet link into its detail panel. */
+.cfn-logical-id {
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--emu-accent-text, #1b4fd8);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.cfn-logical-id:hover {
+  text-decoration: underline;
+}
+
+.cfn-logical-id:focus-visible {
+  outline: none;
+  box-shadow: var(--emu-ring);
+}
