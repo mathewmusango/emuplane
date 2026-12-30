@@ -1,0 +1,53 @@
+name: "CD: Release approval"
+
+# A release pull request merges only with the `release-approved` label: a maintainer adds
+# it after reading the release, and a new commit on the branch clears it again.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, labeled, unlabeled, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  release-approval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: A release pull request needs the release-approved label
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HEAD: ${{ github.head_ref }}
+          EVENT: ${{ github.event.action }}
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          case "$HEAD" in
+            release/v*) ;;
+            *)
+              echo "not a release pull request; nothing to approve"
+              exit 0
+              ;;
+          esac
+          case " $LABELS " in
+            *" release-approved "*)
+              if [ "$EVENT" = "synchronize" ]; then
+                gh pr edit "$NUMBER" --remove-label release-approved --repo "$GITHUB_REPOSITORY"
+                echo "::error::a new commit on $HEAD clears the approval; add the release-approved label again"
+                exit 1
+              fi
+              echo "$HEAD is approved"
+              exit 0
+              ;;
+          esac
+          echo "::error::$HEAD merges only after a maintainer adds the release-approved label"
+          exit 1

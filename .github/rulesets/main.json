@@ -109,6 +109,10 @@
           {
             "context": "links-an-issue",
             "integration_id": 15368
+          },
+          {
+            "context": "release-approval",
+            "integration_id": 15368
           }
         ]
       }
