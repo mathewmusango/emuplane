@@ -1,11 +1,11 @@
 name: "CD: Release approval"
 
-# A release pull request merges only with the `release-approved` label: a maintainer adds
-# it after reading the release, and a new commit on the branch clears it again.
+# A release pull request waits for a maintainer's approval before it can merge: the
+# `release` environment requires a reviewer. Any other branch passes at once.
 on:
   pull_request:
     branches: [main]
-    types: [opened, synchronize, reopened, labeled, unlabeled, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review]
 
 permissions:
   contents: read
@@ -16,38 +16,10 @@ concurrency:
 
 jobs:
   release-approval:
+    # `release/v*` waits for the `release` environment's reviewer; every other branch is automatic.
+    environment: ${{ startsWith(github.head_ref, 'release/v') && 'release' || 'none' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      pull-requests: write
+    timeout-minutes: 60
     steps:
-      - name: A release pull request needs the release-approved label
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          HEAD: ${{ github.head_ref }}
-          EVENT: ${{ github.event.action }}
-          LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
-          NUMBER: ${{ github.event.pull_request.number }}
-        run: |
-          set -euo pipefail
-          case "$HEAD" in
-            release/v*) ;;
-            *)
-              echo "not a release pull request; nothing to approve"
-              exit 0
-              ;;
-          esac
-          case " $LABELS " in
-            *" release-approved "*)
-              if [ "$EVENT" = "synchronize" ]; then
-                gh pr edit "$NUMBER" --remove-label release-approved --repo "$GITHUB_REPOSITORY"
-                echo "::error::a new commit on $HEAD clears the approval; add the release-approved label again"
-                exit 1
-              fi
-              echo "$HEAD is approved"
-              exit 0
-              ;;
-          esac
-          echo "::error::$HEAD merges only after a maintainer adds the release-approved label"
-          exit 1
+      - name: Approved to merge
+        run: echo "${{ github.head_ref }} is approved to merge"
