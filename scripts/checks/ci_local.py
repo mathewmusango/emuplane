@@ -232,7 +232,7 @@ JOBS: tuple[Job, ...] = (
                 f"{ROOT}:/src:ro",
                 "-w",
                 "/src",
-                "ghcr.io/google/osv-scanner:v2.7.1",
+                "ghcr.io/google/osv-scanner:v2.8.1",
                 "scan",
                 "-r",
                 "./",

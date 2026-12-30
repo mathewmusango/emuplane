@@ -85,5 +85,5 @@ def test_the_osv_job_runs_the_scanner_the_workflow_pins():
     module = _local()
     workflow = (ROOT / ".github" / "workflows" / "security.yml").read_text(encoding="utf-8")
     assert "google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@" in workflow
-    assert "# v2.7.1" in workflow
-    assert "ghcr.io/google/osv-scanner:v2.7.1" in " ".join(module.BY_NAME["osv"].commands[0])
+    assert "# v2.8.1" in workflow
+    assert "ghcr.io/google/osv-scanner:v2.8.1" in " ".join(module.BY_NAME["osv"].commands[0])
