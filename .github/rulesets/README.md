@@ -35,14 +35,10 @@ Rules that must never be added, learned the hard way:
 
 ## Release approval
 
-A pull request from `release/v*` merges only after a maintainer approves its deployment.
-`CD: Release approval` (`release-approval.yml`) runs on every pull request to `main` and
-reports the `release-approval` required context: the job uses the `release` environment,
-whose required reviewer is the maintainer, so a release pull request waits — the check
-is pending, never failed — until the deployment is approved from the pull request's
-checks list. Any other branch uses the `none` environment and passes at once. A push to
-the release branch (release-plan force-updates `release/vX.Y.Z` on every push to `main`)
-starts a fresh run that waits again, so an approval never outlives the content it
-approved. The environments are repository settings, not files: `release` holds the
-required reviewer, `none` holds no rule. This replaces a label-driven check that failed
-on every release-plan push — noise the user rejected.
+A pull request from `release/v*` merges only after a maintainer adds the
+`release-approved` label. `CD: Release approval` (`release-approval.yml`) reports the
+`release-approval` required context: on a release pull request the job waits — pending,
+never failed — until the label is there, and any other branch passes at once. A new
+commit on the branch re-runs the check: it passes at once while the label is present and
+waits again without it, so removing the label blocks the merge again. No environment,
+no deployment record: the label is the approval.

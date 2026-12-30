@@ -1,14 +1,16 @@
 name: "CD: Release approval"
 
-# A release pull request waits for a maintainer's approval before it can merge: the
-# `release` environment requires a reviewer. Any other branch passes at once.
+# A release pull request merges only once a maintainer adds the `release-approved`
+# label. Until then the required check stays pending — never failed — and every other
+# pull request passes at once.
 on:
   pull_request:
     branches: [main]
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
@@ -16,12 +18,36 @@ concurrency:
 
 jobs:
   release-approval:
-    # `release/v*` waits for the `release` environment's reviewer; every other branch is automatic.
-    environment: ${{ startsWith(github.head_ref, 'release/v') && 'release' || 'none' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 350
     steps:
-      - name: Approved to merge
+      - name: Wait for the release-approved label
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           HEAD: ${{ github.head_ref }}
-        run: echo "$HEAD is approved to merge"
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          case "$HEAD" in
+            release/v*) ;;
+            *)
+              echo "not a release pull request; nothing to approve"
+              exit 0
+              ;;
+          esac
+          case " $LABELS " in
+            *" release-approved "*)
+              echo "$HEAD is approved"
+              exit 0
+              ;;
+          esac
+          echo "waiting for the release-approved label on $HEAD; add it to approve"
+          while :; do
+            sleep 30
+            names="$(gh pr view "$NUMBER" --json labels --jq '.labels[].name' --repo "$GITHUB_REPOSITORY")"
+            if grep -qx release-approved <<< "$names"; then
+              echo "$HEAD is approved"
+              exit 0
+            fi
+          done
