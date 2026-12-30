@@ -1,4 +1,4 @@
-"""AutoScaling on the wire: all 23 advertised operations, Query/XML.
+"""AutoScaling on the wire: all 24 advertised operations, Query/XML.
 
 Signed with the `autoscaling` credential scope and sent as form-encoded
 `Action=...` requests. Groups, launch configurations, policies, hooks and
@@ -8,11 +8,12 @@ create or delete test makes its own. No instances actually run.
 
 from __future__ import annotations
 
+import re
 import time
 from urllib.parse import urlencode
 
 import signed
-from conftest import ACCOUNT
+from conftest import ACCOUNT, requires
 
 REGION = "us-east-1"
 VERSION = "2011-01-01"
@@ -117,6 +118,26 @@ def test_describe_auto_scaling_instances_answers_instances(endpoint):
     ok(endpoint, "SetDesiredCapacity", AutoScalingGroupName=ASG, DesiredCapacity="1")
     text = ok(endpoint, "DescribeAutoScalingInstances")
     assert "<AutoScalingInstances>" in text
+    ok(endpoint, "SetDesiredCapacity", AutoScalingGroupName=ASG, DesiredCapacity="0")
+
+
+def test_set_instance_protection_marks_the_instance(endpoint):
+    requires("autoscaling", "SetInstanceProtection")
+    ensure_asg(endpoint)
+    ok(endpoint, "SetDesiredCapacity", AutoScalingGroupName=ASG, DesiredCapacity="1")
+    text = ok(endpoint, "DescribeAutoScalingInstances")
+    match = re.search(r"<InstanceId>([^<]+)</InstanceId>", text)
+    assert match, text[:400]
+    instance_id = match.group(1)
+    ok(
+        endpoint,
+        "SetInstanceProtection",
+        AutoScalingGroupName=ASG,
+        **{"InstanceIds.member.1": instance_id, "ProtectedFromScaleIn": "true"},
+    )
+    protected = ok(endpoint, "DescribeAutoScalingInstances", **{"InstanceIds.member.1": instance_id})
+    assert "<ProtectedFromScaleIn>true</ProtectedFromScaleIn>" in protected
+    ok(endpoint, "SetInstanceProtection", AutoScalingGroupName=ASG, **{"InstanceIds.member.1": instance_id, "ProtectedFromScaleIn": "false"})
     ok(endpoint, "SetDesiredCapacity", AutoScalingGroupName=ASG, DesiredCapacity="0")
 
 

@@ -1,4 +1,4 @@
-"""Cognito on the wire: all 101 advertised operations across both planes.
+"""Cognito on the wire: all 104 advertised operations across both planes.
 
 The emulator serves `cognito-idp` (`AWSCognitoIdentityProviderService.*`, user pools)
 and `cognito-identity` (`AWSCognitoIdentityService.*`, identity pools) from one module.
@@ -24,7 +24,7 @@ import struct
 import time
 
 import signed
-from conftest import ACCOUNT, requires
+from conftest import ACCOUNT, at_least, requires
 
 REGION = "us-east-1"
 JSON_TYPE = {"Content-Type": "application/x-amz-json-1.1"}
@@ -1227,7 +1227,52 @@ def test_associate_and_verify_software_token(endpoint):
         UserCode=totp_code(secret),
     )
     read = idp(endpoint, "AdminGetUser", UserPoolId=pool_id, Username=username)
-    assert "SOFTWARE_TOKEN_MFA" in read["UserMFASettingList"]
+    if at_least("1.6.2"):
+        # An access-token verify confirms the secret; TOTP stays off until SetUserMFAPreference.
+        assert "SOFTWARE_TOKEN_MFA" not in read.get("UserMFASettingList", [])
+        factors = idp(
+            endpoint, "AdminGetUserAuthFactors", UserPoolId=pool_id, Username=username
+        )
+        assert "SOFTWARE_TOKEN" in factors["ConfiguredUserAuthFactors"]
+    else:
+        assert "SOFTWARE_TOKEN_MFA" in read["UserMFASettingList"]
+
+
+def test_get_user_auth_factors_lists_the_configured_factors(endpoint):
+    requires("cognito", "GetUserAuthFactors")
+    username, password = fresh_user(endpoint, "factors")
+    token = sign_in(endpoint, username, password)["AccessToken"]
+    answer = idp(endpoint, "GetUserAuthFactors", AccessToken=token)
+    assert answer["Username"] == username
+    assert "PASSWORD" in answer["ConfiguredUserAuthFactors"]
+    assert "EMAIL_OTP" in answer["ConfiguredUserAuthFactors"]
+    status, _text = idp_status(endpoint, "GetUserAuthFactors")
+    assert status == 400
+
+
+def test_admin_get_user_auth_factors_reads_the_user(endpoint):
+    requires("cognito", "AdminGetUserAuthFactors")
+    pool_id = ensure_pool(endpoint)
+    username, _password = fresh_user(endpoint, "factors-admin")
+    answer = idp(
+        endpoint, "AdminGetUserAuthFactors", UserPoolId=pool_id, Username=username
+    )
+    assert answer["Username"] == username
+    assert "PASSWORD" in answer["ConfiguredUserAuthFactors"]
+    assert "SOFTWARE_TOKEN" not in answer["ConfiguredUserAuthFactors"]
+    status, _text = idp_status(
+        endpoint, "AdminGetUserAuthFactors", UserPoolId=pool_id, Username=f"ops-missing-{RUN}"
+    )
+    assert status == 400
+
+
+def test_list_web_authn_credentials_answers_an_empty_list(endpoint):
+    requires("cognito", "ListWebAuthnCredentials")
+    username, password = fresh_user(endpoint, "passkey")
+    token = sign_in(endpoint, username, password)["AccessToken"]
+    assert idp(endpoint, "ListWebAuthnCredentials", AccessToken=token)["Credentials"] == []
+    status, _text = idp_status(endpoint, "ListWebAuthnCredentials")
+    assert status == 400
 
 
 def test_admin_set_user_mfa_preference(endpoint):

@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Emuplane emulated AWS API",
-    "version": "1.6.1",
+    "version": "1.6.2",
     "description": "The advertised operations of the emulated AWS surface, generated from coverage/*.json by scripts/docs/aws_openapi.py. The paths and methods are a coarse index, not wire paths: AWS JSON and query services send calls to POST / with an X-Amz-Target or Action, and S3 uses bucket and object paths with query subresources. Request and response schemas are not described."
   },
   "servers": [
@@ -77,7 +77,7 @@
     },
     {
       "name": "Application Auto Scaling",
-      "description": "6 advertised operations."
+      "description": "7 advertised operations."
     },
     {
       "name": "Athena",
@@ -89,7 +89,7 @@
     },
     {
       "name": "AutoScaling",
-      "description": "23 advertised operations."
+      "description": "24 advertised operations."
     },
     {
       "name": "Backup",
@@ -161,7 +161,7 @@
     },
     {
       "name": "Cognito",
-      "description": "101 advertised operations."
+      "description": "104 advertised operations."
     },
     {
       "name": "Cost & Usage Reports",
@@ -5679,6 +5679,23 @@
         }
       }
     },
+    "/application-autoscaling/list-tags-for-resource": {
+      "get": {
+        "tags": [
+          "Application Auto Scaling"
+        ],
+        "operationId": "application-autoscaling_list_tags_for_resource",
+        "summary": "Application Auto Scaling ListTagsForResource",
+        "description": "The ListTagsForResource operation the coverage ledger advertises for Application Auto Scaling. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Application Auto Scaling",
+        "x-aws-operation": "ListTagsForResource",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
     "/application-autoscaling/put-scaling-policy": {
       "put": {
         "tags": [
@@ -7508,6 +7525,23 @@
         "description": "The SetDesiredCapacity operation the coverage ledger advertises for AutoScaling. This path is a coarse index, not a wire path.",
         "x-aws-service": "AutoScaling",
         "x-aws-operation": "SetDesiredCapacity",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/autoscaling/set-instance-protection": {
+      "put": {
+        "tags": [
+          "AutoScaling"
+        ],
+        "operationId": "autoscaling_set_instance_protection",
+        "summary": "AutoScaling SetInstanceProtection",
+        "description": "The SetInstanceProtection operation the coverage ledger advertises for AutoScaling. This path is a coarse index, not a wire path.",
+        "x-aws-service": "AutoScaling",
+        "x-aws-operation": "SetInstanceProtection",
         "responses": {
           "200": {
             "description": "The emulator's answer."
@@ -15522,6 +15556,23 @@
         }
       }
     },
+    "/cognito/admin-get-user-auth-factors": {
+      "post": {
+        "tags": [
+          "Cognito"
+        ],
+        "operationId": "cognito_admin_get_user_auth_factors",
+        "summary": "Cognito AdminGetUserAuthFactors",
+        "description": "The AdminGetUserAuthFactors operation the coverage ledger advertises for Cognito. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Cognito",
+        "x-aws-operation": "AdminGetUserAuthFactors",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
     "/cognito/admin-initiate-auth": {
       "post": {
         "tags": [
@@ -16440,6 +16491,23 @@
         }
       }
     },
+    "/cognito/get-user-auth-factors": {
+      "get": {
+        "tags": [
+          "Cognito"
+        ],
+        "operationId": "cognito_get_user_auth_factors",
+        "summary": "Cognito GetUserAuthFactors",
+        "description": "The GetUserAuthFactors operation the coverage ledger advertises for Cognito. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Cognito",
+        "x-aws-operation": "GetUserAuthFactors",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
     "/cognito/get-user-pool-mfa-config": {
       "get": {
         "tags": [
@@ -16671,6 +16739,23 @@
         "description": "The ListUsersInGroup operation the coverage ledger advertises for Cognito. This path is a coarse index, not a wire path.",
         "x-aws-service": "Cognito",
         "x-aws-operation": "ListUsersInGroup",
+        "responses": {
+          "200": {
+            "description": "The emulator's answer."
+          }
+        }
+      }
+    },
+    "/cognito/list-web-authn-credentials": {
+      "get": {
+        "tags": [
+          "Cognito"
+        ],
+        "operationId": "cognito_list_web_authn_credentials",
+        "summary": "Cognito ListWebAuthnCredentials",
+        "description": "The ListWebAuthnCredentials operation the coverage ledger advertises for Cognito. This path is a coarse index, not a wire path.",
+        "x-aws-service": "Cognito",
+        "x-aws-operation": "ListWebAuthnCredentials",
         "responses": {
           "200": {
             "description": "The emulator's answer."
