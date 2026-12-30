@@ -3,36 +3,7 @@
 global:
   backend:
     host: ministack.ministack.svc.cluster.local:4566
+    namespace: ministack
   appArmorProfile: ""
   networkPolicy:
     enabled: true
-# The emulator sits in another namespace, so the two workloads that call it reach it
-# through a namespaceSelector; the console keeps its default egress to the gateway.
-gateway:
-  networkPolicy:
-    egress:
-      - to:
-          - namespaceSelector:
-              matchLabels:
-                kubernetes.io/metadata.name: ministack
-            podSelector:
-              matchLabels:
-                emuplane.io/role-emulator: "true"
-                app.kubernetes.io/part-of: ministack
-        ports:
-          - protocol: TCP
-            port: 4566
-bootstrap:
-  networkPolicy:
-    egress:
-      - to:
-          - namespaceSelector:
-              matchLabels:
-                kubernetes.io/metadata.name: ministack
-            podSelector:
-              matchLabels:
-                emuplane.io/role-emulator: "true"
-                app.kubernetes.io/part-of: ministack
-        ports:
-          - protocol: TCP
-            port: 4566

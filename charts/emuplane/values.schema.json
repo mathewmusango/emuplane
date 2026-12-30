@@ -67,59 +67,6 @@
             "cilium": {
               "properties": {
                 "egress": {
-                  "items": {
-                    "properties": {
-                      "toEndpoints": {
-                        "items": {
-                          "properties": {
-                            "matchLabels": {
-                              "properties": {
-                                "k8s:app.kubernetes.io/part-of": {
-                                  "default": "ministack",
-                                  "type": "string"
-                                },
-                                "k8s:emuplane.io/role-emulator": {
-                                  "default": "true",
-                                  "type": "string"
-                                }
-                              },
-                              "type": "object"
-                            }
-                          },
-                          "type": "object"
-                        },
-                        "type": "array"
-                      },
-                      "toPorts": {
-                        "items": {
-                          "properties": {
-                            "ports": {
-                              "items": {
-                                "properties": {
-                                  "port": {
-                                    "default": "4566",
-                                    "type": [
-                                      "integer",
-                                      "string"
-                                    ]
-                                  },
-                                  "protocol": {
-                                    "default": "TCP",
-                                    "type": "string"
-                                  }
-                                },
-                                "type": "object"
-                              },
-                              "type": "array"
-                            }
-                          },
-                          "type": "object"
-                        },
-                        "type": "array"
-                      }
-                    },
-                    "type": "object"
-                  },
                   "type": "array"
                 },
                 "ingress": {
@@ -129,56 +76,6 @@
               "type": "object"
             },
             "egress": {
-              "items": {
-                "properties": {
-                  "ports": {
-                    "items": {
-                      "properties": {
-                        "port": {
-                          "default": 4566,
-                          "type": [
-                            "integer",
-                            "string"
-                          ]
-                        },
-                        "protocol": {
-                          "default": "TCP",
-                          "type": "string"
-                        }
-                      },
-                      "type": "object"
-                    },
-                    "type": "array"
-                  },
-                  "to": {
-                    "items": {
-                      "properties": {
-                        "podSelector": {
-                          "properties": {
-                            "matchLabels": {
-                              "properties": {
-                                "app.kubernetes.io/part-of": {
-                                  "default": "ministack",
-                                  "type": "string"
-                                },
-                                "emuplane.io/role-emulator": {
-                                  "default": "true",
-                                  "type": "string"
-                                }
-                              },
-                              "type": "object"
-                            }
-                          },
-                          "type": "object"
-                        }
-                      },
-                      "type": "object"
-                    },
-                    "type": "array"
-                  }
-                },
-                "type": "object"
-              },
               "type": "array"
             },
             "ingress": {
@@ -438,59 +335,6 @@
             "cilium": {
               "properties": {
                 "egress": {
-                  "items": {
-                    "properties": {
-                      "toEndpoints": {
-                        "items": {
-                          "properties": {
-                            "matchLabels": {
-                              "properties": {
-                                "k8s:app.kubernetes.io/part-of": {
-                                  "default": "ministack",
-                                  "type": "string"
-                                },
-                                "k8s:emuplane.io/role-emulator": {
-                                  "default": "true",
-                                  "type": "string"
-                                }
-                              },
-                              "type": "object"
-                            }
-                          },
-                          "type": "object"
-                        },
-                        "type": "array"
-                      },
-                      "toPorts": {
-                        "items": {
-                          "properties": {
-                            "ports": {
-                              "items": {
-                                "properties": {
-                                  "port": {
-                                    "default": "4566",
-                                    "type": [
-                                      "integer",
-                                      "string"
-                                    ]
-                                  },
-                                  "protocol": {
-                                    "default": "TCP",
-                                    "type": "string"
-                                  }
-                                },
-                                "type": "object"
-                              },
-                              "type": "array"
-                            }
-                          },
-                          "type": "object"
-                        },
-                        "type": "array"
-                      }
-                    },
-                    "type": "object"
-                  },
                   "type": "array"
                 },
                 "ingress": {
@@ -532,56 +376,6 @@
               "type": "object"
             },
             "egress": {
-              "items": {
-                "properties": {
-                  "ports": {
-                    "items": {
-                      "properties": {
-                        "port": {
-                          "default": 4566,
-                          "type": [
-                            "integer",
-                            "string"
-                          ]
-                        },
-                        "protocol": {
-                          "default": "TCP",
-                          "type": "string"
-                        }
-                      },
-                      "type": "object"
-                    },
-                    "type": "array"
-                  },
-                  "to": {
-                    "items": {
-                      "properties": {
-                        "podSelector": {
-                          "properties": {
-                            "matchLabels": {
-                              "properties": {
-                                "app.kubernetes.io/part-of": {
-                                  "default": "ministack",
-                                  "type": "string"
-                                },
-                                "emuplane.io/role-emulator": {
-                                  "default": "true",
-                                  "type": "string"
-                                }
-                              },
-                              "type": "object"
-                            }
-                          },
-                          "type": "object"
-                        }
-                      },
-                      "type": "object"
-                    },
-                    "type": "array"
-                  }
-                },
-                "type": "object"
-              },
               "type": "array"
             },
             "ingress": {
@@ -881,6 +675,10 @@
         "backend": {
           "properties": {
             "host": {
+              "default": "",
+              "type": "string"
+            },
+            "namespace": {
               "default": "",
               "type": "string"
             },

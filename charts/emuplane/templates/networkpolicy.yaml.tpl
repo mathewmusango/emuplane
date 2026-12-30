@@ -1,6 +1,9 @@
 {{- $global := .Values.global | default dict }}
 {{- $base := dig "networkPolicy" (dict) $global }}
 {{- if $base.enabled }}
+{{- $backend := dig "backend" (dict) $global }}
+{{- $backendNamespace := default $.Release.Namespace (dig "namespace" "" $backend) }}
+{{- $backendPort := include "emuplane.backendPort" $ | int }}
 {{- $provider := $base.provider | default "default" }}
 {{- $policyTypes := $base.policyTypes | default (list "Ingress" "Egress") }}
 {{- $baseCilium := dig "cilium" (dict) $base }}
@@ -27,6 +30,9 @@
 {{- $egress = append $egress (dict "ports" (list (dict "protocol" "TCP" "port" $mailPortInt))) }}
 {{- end }}
 {{- end }}
+{{- if has $w.name (list "gateway" "bootstrap") }}
+{{- $egress = append $egress (dict "to" (list (dict "namespaceSelector" (dict "matchLabels" (dict "kubernetes.io/metadata.name" $backendNamespace)))) "ports" (list (dict "protocol" "TCP" "port" $backendPort))) }}
+{{- end }}
 ---
 {{- if eq $provider "cilium" }}
 {{- $cilium := dig "cilium" (dict) $np }}
@@ -43,6 +49,9 @@
 {{- if not $hasMail }}
 {{- $ciliumEgress = append $ciliumEgress (dict "toFQDNs" (list (dict "matchName" $mailHost)) "toPorts" (list (dict "ports" (list (dict "port" (toString $mailPort) "protocol" "TCP"))))) }}
 {{- end }}
+{{- end }}
+{{- if has $w.name (list "gateway" "bootstrap") }}
+{{- $ciliumEgress = append $ciliumEgress (dict "toEndpoints" (list (dict "matchLabels" (dict "k8s:io.kubernetes.pod.namespace" $backendNamespace))) "toPorts" (list (dict "ports" (list (dict "port" (toString $backendPort) "protocol" "TCP"))))) }}
 {{- end }}
 apiVersion: cilium.io/v2
 kind: {{ $kind }}

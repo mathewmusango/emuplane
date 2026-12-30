@@ -2104,7 +2104,7 @@ def test_the_umbrella_mounts_one_config_map():
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
 def test_bootstrap_policy_reaches_the_emulator():
-    """The Job egress is its allowed peers plus DNS, and nothing else."""
+    """The Job egress is the backend namespace plus DNS, and nothing else."""
     documents = _umbrella("-f", str(INSTALLS / "emuplane/helm/values.yaml"))
     policy = next(
         document
@@ -2114,15 +2114,9 @@ def test_bootstrap_policy_reaches_the_emulator():
     )
     assert policy["spec"]["policyTypes"] == ["Ingress", "Egress"]
     peers = [peer for rule in policy["spec"]["egress"] for peer in rule.get("to", [])]
-    assert {
-        "namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "ministack"}},
-        "podSelector": {
-            "matchLabels": {
-                "emuplane.io/role-emulator": "true",
-                "app.kubernetes.io/part-of": "ministack",
-            }
-        },
-    } in peers
+    assert peers == [
+        {"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "ministack"}}}
+    ]
     assert any(
         rule.get("ports") == [{"protocol": "UDP", "port": 53}, {"protocol": "TCP", "port": 53}]
         for rule in policy["spec"]["egress"]
@@ -2198,10 +2192,8 @@ def test_the_split_policies_cross_the_namespace():
         for rule in policy["spec"]["egress"]
         if rule.get("to")
     )
-    assert peer["namespaceSelector"]["matchLabels"]["kubernetes.io/metadata.name"] == "ministack"
-    assert peer["podSelector"]["matchLabels"] == {
-        "emuplane.io/role-emulator": "true",
-        "app.kubernetes.io/part-of": "ministack",
+    assert peer == {
+        "namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "ministack"}}
     }
 
 
@@ -2767,27 +2759,22 @@ def test_the_artifact_hub_claim_names_the_repository():
 
 def test_a_chart_that_waits_for_ministack_may_reach_it():
     """The gateway and the bootstrap Job poll the emulator, so their egress policy has to allow it."""
-    installs = {"emuplane": INSTALLS / "emuplane/helm/values.yaml"}
-    charts = {policy.parent for policy in CHARTS.rglob("*networkpolicy.yaml.tpl")}
-    assert charts, "no NetworkPolicy template found"
-    for directory in sorted(charts):
-        waits = any(
-            "wait-for-ministack" in sibling.read_text(encoding="utf-8")
-            for sibling in directory.glob("*.tpl")
-        )
-        if not waits:
-            continue
-        # One policy per workload, whose rules may be values; the install values
-        # therefore count as a source too.
-        sources = [policy.read_text(encoding="utf-8") for policy in directory.glob("*networkpolicy.yaml.tpl")]
-        install = installs.get(directory.parent.name)
-        if install and install.is_file():
-            sources.append(install.read_text(encoding="utf-8"))
+    documents = _umbrella("--set", "global.networkPolicy.enabled=true")
+    policies = {
+        document["metadata"]["name"]: document
+        for document in documents
+        if document["kind"] == "NetworkPolicy"
+    }
+    for name in ("emuplane-gateway", "emuplane-bootstrap"):
         assert any(
-            ("name: ministack" in text or "emuplane.io/role-emulator" in text)
-            and "port: 4566" in text
-            for text in sources
-        ), f"{directory} waits for MiniStack but no policy allows it"
+            rule.get("ports") == [{"protocol": "TCP", "port": 4566}]
+            and any("namespaceSelector" in peer for peer in rule.get("to", []))
+            for rule in policies[name]["spec"]["egress"]
+        ), name
+    assert any(
+        "wait-for-ministack" in path.read_text(encoding="utf-8")
+        for path in (UMBRELLA / "templates").glob("*.tpl")
+    ), "no workload waits for MiniStack"
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
@@ -3094,13 +3081,22 @@ def test_each_workload_carries_its_networkpolicy_defaults():
         assert "ingress" in block and "egress" in block, name
         assert "ingress" in block["cilium"] and "egress" in block["cilium"], name
 
-    gateway_egress = values["gateway"]["networkPolicy"]["egress"]
-    assert gateway_egress[0]["ports"] == [{"protocol": "TCP", "port": 4566}]
-    assert gateway_egress[0]["to"][0]["podSelector"]["matchLabels"][
-        "emuplane.io/role-emulator"
-    ] == "true"
-    bootstrap_egress = values["bootstrap"]["networkPolicy"]["egress"]
-    assert bootstrap_egress[0]["ports"] == [{"protocol": "TCP", "port": 4566}]
+    # The emulator peer is the chart's own rule, from global.backend, so no value names
+    # the emulator's pod labels and a split install needs only the namespace.
+    assert values["global"]["backend"]["namespace"] == ""
+    for name in ("gateway", "bootstrap"):
+        assert values[name]["networkPolicy"]["egress"] == [], name
+        assert values[name]["networkPolicy"]["cilium"]["egress"] == [], name
+    assert _load(INSTALLS / "emuplane/helm/values.yaml")["global"]["backend"]["namespace"] == (
+        "ministack"
+    )
+
+
+def test_the_control_chart_carries_no_emulator_label_knowledge():
+    """The emulator is a namespace and a port to this chart; its pod labels are its own."""
+    for path in sorted(UMBRELLA.rglob("*")):
+        if path.is_file() and path.suffix in {".yaml", ".tpl", ".json"}:
+            assert "role-emulator" not in path.read_text(encoding="utf-8"), path
 
 
 def test_the_exposure_block_is_the_only_public_host():

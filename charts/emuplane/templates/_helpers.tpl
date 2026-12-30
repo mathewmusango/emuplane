@@ -19,6 +19,19 @@
 {{- end -}}
 {{- end }}
 
+{{/* The emulator's port for the egress rule: the port `global.backend.host` names, else 4566. */}}
+{{- define "emuplane.backendPort" -}}
+{{- $backend := dig "backend" (dict) (.Values.global | default dict) -}}
+{{- $host := default "" (dig "host" "" $backend) -}}
+{{- $host = regexReplaceAll "^[A-Za-z][A-Za-z0-9+.-]*://" $host "" -}}
+{{- $host = regexReplaceAll "/.*$" $host "" -}}
+{{- if and (contains ":" $host) (regexMatch "^[0-9]+$" (last (splitList ":" $host))) -}}
+{{- last (splitList ":" $host) -}}
+{{- else -}}
+4566
+{{- end -}}
+{{- end }}
+
 {{/* Effective emulator TLS: `global.backend.tls` with legacy `ssl` (enabled/verify) aliases. */}}
 {{- define "emuplane.backendTls" -}}
 {{- $backend := dig "backend" (dict) (.Values.global | default dict) -}}
