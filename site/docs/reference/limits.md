@@ -722,13 +722,12 @@ the headless Service and a laptop needs `kubectl port-forward`.
 back with nested containers stopped — treat a surviving cluster as unproven until a
 `DescribeCluster` and `kubectl get nodes` say otherwise.
 
-With `networkPolicy.enabled`, the bundled policies are namespace-scoped: the control's
-gateway and bootstrap Job may reach the backend namespace on the backend port
-(`global.backend.namespace`, the release's own namespace when empty), and the emulator
-chart's policy admits the control's gateway and bootstrap pods. A split deployment sets
-`global.backend.namespace` and adds the control's namespace to the emulator's ingress,
-and an EKS client needs the dynamic port admitted as well; leave the policies off or
-extend them.
+With `networkPolicy.enabled`, the bundled policies are namespace-scoped and the control
+chart carries no rule for the emulator: the gateway's and bootstrap Job's egress is
+DNS only until you add a peer (a `namespaceSelector` on an in-cluster emulator's
+namespace, or an `ipBlock` for one elsewhere). The emulator's own policy and its
+authentication are what admit the request; an EKS client needs the dynamic port
+admitted as well; leave the policies off or extend them.
 
 ### The emulator image runs as root
 

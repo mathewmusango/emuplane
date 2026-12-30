@@ -2104,7 +2104,7 @@ def test_the_umbrella_mounts_one_config_map():
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
 def test_bootstrap_policy_reaches_the_emulator():
-    """The Job egress is the backend namespace plus DNS, and nothing else."""
+    """The Job egress is the operator's emulator peer (the install values) plus DNS."""
     documents = _umbrella("-f", str(INSTALLS / "emuplane/helm/values.yaml"))
     policy = next(
         document
@@ -2758,8 +2758,8 @@ def test_the_artifact_hub_claim_names_the_repository():
 
 
 def test_a_chart_that_waits_for_ministack_may_reach_it():
-    """The gateway and the bootstrap Job poll the emulator, so their egress policy has to allow it."""
-    documents = _umbrella("--set", "global.networkPolicy.enabled=true")
+    """The chart knows the emulator's address, not its network: the operator supplies the egress."""
+    documents = _umbrella("-f", str(INSTALLS / "emuplane/helm/values.yaml"))
     policies = {
         document["metadata"]["name"]: document
         for document in documents
@@ -2886,17 +2886,14 @@ def test_one_baseline_renders_least_privilege_per_workload():
     assert web["ingress"] == [{"ports": [{"protocol": "TCP", "port": 4570}]}]
     assert any(rule.get("ports") == [{"protocol": "TCP", "port": 4571}] for rule in web["egress"])
 
+    # The emulator is not this chart's to know: without an operator rule, egress is DNS only.
     gateway = policies["emuplane-gateway"]["spec"]
     assert gateway["ingress"] == [{"ports": [{"protocol": "TCP", "port": 4571}]}]
-    assert any(
-        rule.get("ports") == [{"protocol": "TCP", "port": 4566}] for rule in gateway["egress"]
-    )
+    assert gateway["egress"] == [dns]
 
     bootstrap = policies["emuplane-bootstrap"]["spec"]
     assert bootstrap["ingress"] == []
-    assert any(
-        rule.get("ports") == [{"protocol": "TCP", "port": 4566}] for rule in bootstrap["egress"]
-    )
+    assert bootstrap["egress"] == [dns]
 
 
 @pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
@@ -2924,14 +2921,14 @@ def test_the_cilium_provider_ships_the_same_least_privilege_defaults():
 
     gateway = policies["emuplane-gateway"]["spec"]
     assert {"toPorts": [{"ports": [{"port": "4571", "protocol": "TCP"}]}]} in gateway["ingress"]
-    assert any(
+    assert not any(
         rule.get("toPorts") == [{"ports": [{"port": "4566", "protocol": "TCP"}]}]
         for rule in gateway["egress"]
     )
 
     bootstrap = policies["emuplane-bootstrap"]["spec"]
     assert bootstrap["ingress"] == []
-    assert any(
+    assert not any(
         rule.get("toPorts") == [{"ports": [{"port": "4566", "protocol": "TCP"}]}]
         for rule in bootstrap["egress"]
     )
@@ -3081,15 +3078,22 @@ def test_each_workload_carries_its_networkpolicy_defaults():
         assert "ingress" in block and "egress" in block, name
         assert "ingress" in block["cilium"] and "egress" in block["cilium"], name
 
-    # The emulator peer is the chart's own rule, from global.backend, so no value names
-    # the emulator's pod labels and a split install needs only the namespace.
-    assert values["global"]["backend"]["namespace"] == ""
+    # The emulator peer is not a chart default: an operator rule supplies it, so no value
+    # names the emulator and the chart knows only `global.backend.host`.
+    assert "namespace" not in values["global"]["backend"]
     for name in ("gateway", "bootstrap"):
         assert values[name]["networkPolicy"]["egress"] == [], name
         assert values[name]["networkPolicy"]["cilium"]["egress"] == [], name
-    assert _load(INSTALLS / "emuplane/helm/values.yaml")["global"]["backend"]["namespace"] == (
-        "ministack"
-    )
+    install = _load(INSTALLS / "emuplane/helm/values.yaml")
+    for name in ("gateway", "bootstrap"):
+        rule = install[name]["networkPolicy"]["egress"][0]
+        assert rule["ports"] == [{"protocol": "TCP", "port": 4566}]
+        assert rule["to"] == [
+            {"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "ministack"}}}
+        ]
+        assert install[name]["networkPolicy"]["cilium"]["egress"][0]["toEndpoints"] == [
+            {"matchLabels": {"k8s:io.kubernetes.pod.namespace": "ministack"}}
+        ]
 
 
 def test_the_control_chart_carries_no_emulator_label_knowledge():

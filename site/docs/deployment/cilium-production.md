@@ -9,7 +9,7 @@ Cilium is the reference CNI for both charts: `provider: cilium` renders `CiliumN
 
 - `networkPolicy.enabled: true` installs one policy per workload with a default-deny posture in both directions; a direction with no rule is denied.
 - The baseline allows DNS only, as an **L7 DNS rule** (`toPorts.rules.dns.matchPattern: "*"`). Cilium's proxy sees the query and fills the FQDN cache; a bare port-53 rule lets the query through and drops any `toFQDNs` peer.
-- Selectors use Cilium's `k8s:` label form. The control chart admits the emulator by `k8s:io.kubernetes.pod.namespace` (`global.backend.namespace`, the release's namespace when empty), and the emulator chart admits the gateway and bootstrap by their `k8s:` role labels.
+- Selectors use Cilium's `k8s:` label form. The control chart names no peer for the emulator; an in-cluster emulator is admitted by an operator rule such as `k8s:io.kubernetes.pod.namespace` in `gateway.networkPolicy.cilium.egress` and `bootstrap.networkPolicy.cilium.egress`, and the emulator's own ingress policy must admit the gateway and bootstrap pods.
 - The tokens Job writes the two Secrets through the Kubernetes API. A namespace-wide default-deny must still allow it egress to the API server: `toEntities: [kube-apiserver]`.
 - When `global.mail.host` is set, the console policy opens that relay on `global.mail.port` automatically with a `toFQDNs` rule (deduplicated against an operator-supplied rule).
 

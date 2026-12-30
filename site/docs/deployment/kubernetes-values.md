@@ -41,7 +41,6 @@ cluster or a node without AppArmor. `global.hostUsers` defaults to `false`; set 
 | `global.configMap.name` | `""` |
 | `global.configMap.create` | `true` |
 | `global.backend.host` | `""` |
-| `global.backend.namespace` | `""` |
 | `global.backend.tls.enabled` | `false` |
 | `global.backend.tls.insecure` | `true` |
 | `global.commonLabels` | `{}` |

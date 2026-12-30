@@ -47,11 +47,6 @@ global:
   backend:
     host: ""
     # host: ministack.ministack.svc.cluster.local:4566
-    # The namespace the default-deny egress admits, on the host's port (4566 when it names none).
-    # Empty means this release's namespace; the chart never selects the emulator's pod labels.
-    # More: https://mathewmusango.github.io/emuplane/docs/main/deployment/kubernetes/#pod-to-pod-traffic
-    namespace: ""
-    # namespace: ministack
     # HTTPS to the emulator; `insecure` skips verification for MiniStack's self-signed cert.
     tls:
       enabled: false
@@ -409,7 +404,7 @@ gateway:
   logs:
     stdout: null
   networkPolicy:
-    # The gateway is reached on 4571; its emulator egress is the global.backend.namespace rule.
+    # The gateway is reached on 4571; egress to the emulator is a rule you set here.
     ingress:
       - ports:
           - protocol: TCP
@@ -545,7 +540,7 @@ bootstrap:
   extraVolumeMounts: []
   # e.g. [{name: ca, mountPath: /etc/ssl/emuplane, readOnly: true}]
   networkPolicy:
-    # The Job opens no inbound port; its emulator egress is the global.backend.namespace rule.
+    # The Job opens no inbound port; egress to the emulator is a rule you set here.
     ingress: []
     egress: []
     # Cilium's shape of the same rules; the empty ingress keeps the Job closed.

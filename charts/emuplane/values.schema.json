@@ -678,10 +678,6 @@
               "default": "",
               "type": "string"
             },
-            "namespace": {
-              "default": "",
-              "type": "string"
-            },
             "tls": {
               "properties": {
                 "enabled": {
