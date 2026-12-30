@@ -110,7 +110,7 @@
 
 .topbar__search kbd {
   flex: 0 0 auto;
-  color: #7b8aa6;
+  color: var(--emu-ink-soft);
   font-size: 0.7rem;
   font-family: inherit;
 }
@@ -429,7 +429,7 @@ body.awsui-dark-mode .topbar__chip-label {
 }
 
 .topbar__suggestion-key {
-  color: #7b8aa6;
+  color: var(--emu-ink-soft);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.75rem;
 }

@@ -237,8 +237,13 @@ export default function TopBar({
             onKeyDown={onSearchKey}
             placeholder="Search services"
             aria-label="Search services"
+            role="combobox"
             aria-expanded={searchOpen}
             aria-controls="topbar-search-menu"
+            aria-autocomplete="list"
+            aria-activedescendant={
+              active >= 0 && matches[active] ? `topbar-search-option-${active}` : undefined
+            }
             autoComplete="off"
           />
           <kbd>Alt+S</kbd>
@@ -266,6 +271,7 @@ export default function TopBar({
                     <button
                       type="button"
                       role="option"
+                      id={`topbar-search-option-${index}`}
                       aria-selected={index === active}
                       className={index === active ? 'is-active' : undefined}
                       onMouseDown={(event) => event.preventDefault()}

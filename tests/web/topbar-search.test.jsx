@@ -30,7 +30,7 @@ const renderBar = (overrides = {}) => {
 describe('topbar search', () => {
   it('lists every service when the field opens, before anything is typed', () => {
     renderBar()
-    const input = screen.getByRole('textbox', { name: 'Search services' })
+    const input = screen.getByRole('combobox', { name: 'Search services' })
     fireEvent.focus(input)
 
     expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
@@ -43,7 +43,7 @@ describe('topbar search', () => {
 
   it('filters by service name and by API key, and names the query', () => {
     renderBar()
-    const input = screen.getByRole('textbox', { name: 'Search services' })
+    const input = screen.getByRole('combobox', { name: 'Search services' })
     fireEvent.change(input, { target: { value: 'clo' } })
 
     expect(screen.getByText('"clo"')).toBeTruthy()
@@ -61,7 +61,7 @@ describe('topbar search', () => {
 
   it('moves the active row with the arrow keys and opens it on submit', () => {
     const { onPickService } = renderBar()
-    const input = screen.getByRole('textbox', { name: 'Search services' })
+    const input = screen.getByRole('combobox', { name: 'Search services' })
     fireEvent.change(input, { target: { value: 'clo' } })
     fireEvent.keyDown(input, { key: 'ArrowDown' })
     fireEvent.keyDown(input, { key: 'ArrowDown' })
@@ -76,7 +76,7 @@ describe('topbar search', () => {
 
   it('picks a row on click and closes on Escape', () => {
     const { onPickService } = renderBar()
-    const input = screen.getByRole('textbox', { name: 'Search services' })
+    const input = screen.getByRole('combobox', { name: 'Search services' })
     fireEvent.focus(input)
     fireEvent.click(screen.getByRole('option', { name: /CloudFormation/ }))
     expect(onPickService).toHaveBeenCalledWith('cloudformation')
@@ -89,7 +89,7 @@ describe('topbar search', () => {
 
   it('focuses the field on Alt+S', () => {
     renderBar()
-    const input = screen.getByRole('textbox', { name: 'Search services' })
+    const input = screen.getByRole('combobox', { name: 'Search services' })
     fireEvent.keyDown(document, { key: 's', altKey: true })
     expect(document.activeElement).toBe(input)
     expect(screen.getAllByRole('option')).toHaveLength(4)
