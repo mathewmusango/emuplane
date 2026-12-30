@@ -31,8 +31,8 @@ spec:
           appArmorProfile: ""
           networkPolicy:
             enabled: true
-        # The emulator sits in another namespace, so the two workloads that call it reach it
-        # through a namespaceSelector; the console keeps its default egress to the gateway.
+        # The emulator sits in another namespace: the two workloads that call it admit it with a
+        # namespaceSelector; the console keeps its default egress to the gateway.
         gateway:
           networkPolicy:
             egress:
@@ -40,13 +40,18 @@ spec:
                   - namespaceSelector:
                       matchLabels:
                         kubernetes.io/metadata.name: ministack
-                    podSelector:
-                      matchLabels:
-                        emuplane.io/role-emulator: "true"
-                        app.kubernetes.io/part-of: ministack
                 ports:
                   - protocol: TCP
                     port: 4566
+            cilium:
+              egress:
+                - toEndpoints:
+                    - matchLabels:
+                        k8s:io.kubernetes.pod.namespace: ministack
+                  toPorts:
+                    - ports:
+                        - port: "4566"
+                          protocol: TCP
         bootstrap:
           networkPolicy:
             egress:
@@ -54,13 +59,18 @@ spec:
                   - namespaceSelector:
                       matchLabels:
                         kubernetes.io/metadata.name: ministack
-                    podSelector:
-                      matchLabels:
-                        emuplane.io/role-emulator: "true"
-                        app.kubernetes.io/part-of: ministack
                 ports:
                   - protocol: TCP
                     port: 4566
+            cilium:
+              egress:
+                - toEndpoints:
+                    - matchLabels:
+                        k8s:io.kubernetes.pod.namespace: ministack
+                  toPorts:
+                    - ports:
+                        - port: "4566"
+                          protocol: TCP
   syncPolicy:
     automated:
       prune: true
