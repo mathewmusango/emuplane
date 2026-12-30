@@ -3,7 +3,7 @@
 // a CRLF inside a username) are exactly the ones an example test forgets.
 
 import { describe, expect, it } from 'vitest'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { credentialsCsv, downloadCredentials } from '../../web/src/download'
 
 // RFC 4180 as the export writes it: every cell quoted, quotes doubled, CRLF between rows.
