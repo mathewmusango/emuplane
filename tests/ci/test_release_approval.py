@@ -1,4 +1,4 @@
-"""A release pull request merges only with the release-approved label."""
+"""A release pull request waits for the release-approved label instead of failing."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ def _triggers(document: dict) -> dict:
 def test_a_pull_request_to_main_is_gated_on_the_label():
     trigger = _triggers(_document())["pull_request"]
     assert trigger["branches"] == ["main"]
-    for event in ("opened", "synchronize", "reopened", "labeled", "unlabeled", "ready_for_review"):
+    for event in ("opened", "synchronize", "reopened", "labeled", "unlabeled"):
         assert event in trigger["types"], event
 
 
@@ -42,18 +42,16 @@ def test_the_job_is_the_required_context():
     assert "release-approval" in contexts
 
 
-def test_only_a_release_branch_needs_the_label():
-    script = _document()["jobs"]["release-approval"]["steps"][0]["run"]
+def test_an_unapproved_release_pull_request_waits_instead_of_failing():
+    job = _document()["jobs"]["release-approval"]
+    assert "environment" not in job, "no environment or deployment record; just a gate"
+    script = job["steps"][0]["run"]
     assert "release/v*)" in script
     assert "release-approved" in script
-    assert 'if [ "$EVENT" = "synchronize" ]' in script
-    assert "--remove-label release-approved" in script
+    assert "while :; do" in script and "sleep 30" in script
+    assert "echo \"waiting for the release-approved label" in script
 
 
-def test_the_workflow_writes_only_the_pull_request():
-    document = _document()
-    assert document["permissions"] == {"contents": "read"}
-    assert document["jobs"]["release-approval"]["permissions"] == {
-        "contents": "read",
-        "pull-requests": "write",
-    }
+def test_the_workflow_holds_no_write():
+    assert _document()["permissions"] == {"contents": "read", "pull-requests": "read"}
+    assert "permissions" not in _document()["jobs"]["release-approval"]

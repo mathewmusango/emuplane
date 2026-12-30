@@ -37,8 +37,8 @@ Rules that must never be added, learned the hard way:
 
 A pull request from `release/v*` merges only after a maintainer adds the
 `release-approved` label. `CD: Release approval` (`release-approval.yml`) reports the
-`release-approval` required context: red until the label is present, green once it is,
-and a push to the branch (`synchronize`) removes the label and fails the check again, so
-an approval never outlives the content it approved. It is a status-check gate because
-the repository is maintained by one account: a GitHub review needs a second approver,
-which does not exist here.
+`release-approval` required context: on a release pull request the job waits — pending,
+never failed — until the label is there, and any other branch passes at once. A new
+commit on the branch re-runs the check: it passes at once while the label is present and
+waits again without it, so removing the label blocks the merge again. No environment,
+no deployment record: the label is the approval.
