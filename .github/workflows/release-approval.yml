@@ -22,4 +22,6 @@ jobs:
     timeout-minutes: 60
     steps:
       - name: Approved to merge
-        run: echo "${{ github.head_ref }} is approved to merge"
+        env:
+          HEAD: ${{ github.head_ref }}
+        run: echo "$HEAD is approved to merge"

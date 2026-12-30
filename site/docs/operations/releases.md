@@ -58,10 +58,11 @@ from the repository's first commit.
 ## A release
 
 `main` is protected: squash merges only, linear history, no bypass (including the
-owner). The release is a pull request the bot opens and a person merges — and only
-after approving it: the `release-approval` check is red until a maintainer adds the
-`release-approved` label to the release pull request, and a new commit on the branch
-(the plan re-runs on every push to `main`) clears the label again.
+owner). The release is a pull request the bot opens and a person merges — after
+approving it: the `release-approval` check waits for the `release` environment's
+reviewer (approve the deployment in the pull request's checks list), while any other
+pull request passes at once. A new commit on the branch (the plan re-runs on every push
+to `main`) waits for approval again.
 
 ```mermaid
 flowchart LR
