@@ -70,7 +70,7 @@ To run the suite against a release, point `EP_EMULATOR_SRC` at a checkout of the
 tag:
 
 ```bash
-git clone --depth 1 --branch v1.6.1 https://github.com/ministackorg/ministack /tmp/ministack
+git clone --depth 1 --branch v1.6.2 https://github.com/ministackorg/ministack /tmp/ministack
 EP_EMULATOR_SRC=/tmp/ministack python3 -m pytest tests
 ```
 
@@ -78,9 +78,15 @@ EP_EMULATOR_SRC=/tmp/ministack python3 -m pytest tests
 
 <!-- versions:begin -->
 
-MiniStack **1.5.45** through **1.6.1**, 5 releases, 233 operation(s) added across the window. Newest first.
+MiniStack **1.5.46** through **1.6.2**, 5 releases, 236 operation(s) added across the window. Newest first.
 
-### 1.6.1 — current
+### 1.6.2 — current
+
+**Added:** **Application Auto Scaling** — `ListTagsForResource`; **Auto Scaling** — `SetInstanceProtection`; **Cognito** — `AdminGetUserAuthFactors`, `GetUserAuthFactors`, `ListWebAuthnCredentials`.
+
+**Behaviour:** Cognito GetUserAuthFactors, AdminGetUserAuthFactors and ListWebAuthnCredentials return ConfiguredUserAuthFactors (PASSWORD, EMAIL_OTP for an email attribute, SOFTWARE_TOKEN once a TOTP code is verified) with the MFA settings and an empty Credentials list; Cognito VerifySoftwareToken with an access token no longer enables TOTP: SOFTWARE_TOKEN stays off until SetUserMFAPreference; Auto Scaling SetInstanceProtection sets ProtectedFromScaleIn on the named instances, and scale-in keeps protected instances until their protection is removed; Application Auto Scaling ListTagsForResource returns the target's tags and an unknown ARN answers ResourceNotFoundException Scalable Target not found; ECS a task with a taskRoleArn gets an STS session for its role (assumed-role/&lt;role&gt;/&lt;task id&gt;) at 169.254.170.2 through AWS_CONTAINER_CREDENTIALS_RELATIVE_URI for awsvpc and bridge tasks and AWS_CONTAINER_CREDENTIALS_FULL_URI for host tasks, and /v2/credentials/&lt;id&gt; answers 404 for an unregistered id; Lambda SnapStart versions carry no LastUpdateStatus until Active, a failing init ends the version Failed with FunctionError on the Docker executor, an Active function omits empty state reason fields, and code Docker Desktop refused to bind-mount is copied in; SQS CreateQueue and SetQueueAttributes refuse a RedrivePolicy the dead-letter queue's byQueue RedriveAllowPolicy does not allow with InvalidParameterValueException; Step Functions an events:putEvents task whose role has no allowing policy fails under AUTH=true with EventBridge.AmazonEventBridgeException and Catch and Retry apply; EventBridge sends an event for a bus or Step Functions target whose role is denied to the target's dead-letter queue with ERROR_CODE NO_PERMISSIONS under AUTH=true; AppConfig GetLatestConfiguration answers 400 BadRequestException while a hosted deployment's KMS key is Disabled or PendingDeletion; ELBv2 RegisterTargets refuses a second target on a lambda target group with TooManyTargets; IAM under AUTH=true a REST service derives the checked action from the method and path, ignoring an Action parameter or X-Amz-Target header; MWAA removes the Airflow container, volumes and host port when the environment is deleted or reset during the start; TLS certificates under USE_SSL=1 are 0644 so other users' containers can trust them, while server.key stays 0600.
+
+### 1.6.1 — supported
 
 **Added:** **CodeDeploy** — `GetApplication`, `GetDeployment`, `GetDeploymentGroup`, `ListDeploymentGroups`, `ListDeployments`; **Glue** — `DeletePartitionIndex`.
 
@@ -98,21 +104,13 @@ MiniStack **1.5.45** through **1.6.1**, 5 releases, 233 operation(s) added acros
 
 **Behaviour:** Athena answers botocore's REST-JSON routes by translating them to the JSON handlers; RDS instances, clusters and read replicas report RDS_HOST when it is set; DynamoDB ARNs, UpdateExpression list indexes and paths, page boundaries, transactions, streams, resource policies and point-in-time restores; S3 multipart uploads carry the requested checksum type and ListParts reports the checksums; CloudFormation nested-stack updates, and Ref of a Secrets Manager secret resolves to its ARN; IAM aws:PrincipalIsAWSService applies to service deliveries; Lambda GetPolicy answers ResourceNotFoundException once its last statement is removed; SQS and SNS policy conditions and cross-account subscription reads.
 
-### 1.5.46 — supported
+### 1.5.46 — floor
+
+The chain starts here: every release above is described as a delta from this one.
 
 **Added:** **SQS** — `ListDeadLetterSourceQueues`.
 
 **Behaviour:** Secrets Manager CreateSecret without a value enforces the KMS key state; RDS RemoveFromGlobalCluster answers InvalidParameterValue for a cluster missing in another region; Athena reports a missing workgroup as InvalidRequestException with INVALID_INPUT; EventBridge PutEvents fails entries while the bus key is disabled; Lambda SQS event source batching gathers to BatchSize, the window or 6 MB; Lambda Kinesis partial batch failures retry from the lowest sequence number and bisect a batch; Lambda event source BatchSize is validated, and SQS over 10 needs a batching window; Lambda SQS mappings reject a visibility timeout below the function timeout; S3 ListParts always sends NextPartNumberMarker; S3 CompleteMultipartUpload keeps the ACL given to CreateMultipartUpload; SES v2 SendEmail is authorised against the sender identity and sandbox recipients.
-
-### 1.5.45 — floor
-
-The chain starts here: every release above is described as a delta from this one.
-
-**Added:** **Lambda** — `UpdateFunctionEventInvokeConfig`; **Secrets Manager** — `CancelRotateSecret`.
-
-**Now advertised:** **Lambda** — `ListFunctionEventInvokeConfigs`.
-
-**Behaviour:** Lambda EventInvokeConfig omits unset settings and names $LATEST; CompleteMultipartUpload refuses a part under 5 MiB that is not the last; ListObjectVersions resumes after a removed version marker; ListMultipartUploads honours Delimiter and its markers; Secrets Manager returns NextRotationDate and LastRotatedDate; AppSync validation errors carry AppSync's wording.
 
 <!-- versions:end -->
 

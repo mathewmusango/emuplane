@@ -1,10 +1,11 @@
 {
   "window": 5,
-  "ceiling": "1.6.1",
-  "versions": ["1.5.45", "1.5.46", "1.5.47", "1.6.0", "1.6.1"],
+  "ceiling": "1.6.2",
+  "versions": ["1.5.46", "1.5.47", "1.6.0", "1.6.1", "1.6.2"],
   "services": {
     "amplifygen3": {"name": "Amplify Gen 3"},
     "application-autoscaling": {"name": "Application Auto Scaling"},
+    "autoscaling": {"name": "Auto Scaling"},
     "cognito": {"name": "Cognito"},
     "codedeploy": {"name": "CodeDeploy"},
     "ec2": {"name": "EC2"},
@@ -473,6 +474,33 @@
         "Cognito managed login sets the cognito session cookie, and /oauth2/token refresh gives the pre token generation trigger the user's attributes and groups",
         "Lambda validates MemorySize on create and update (128 to 10240, 10241 to 32768 refused) and gives a Docker function container its MemorySize as its memory limit",
         "Athena reads a GLUE catalog with another account's catalog-id from that account's Glue catalog, and a table's data from the account owning its LOCATION bucket"
+      ]
+    },
+    "1.6.2": {
+      "added": [
+        "application-autoscaling:ListTagsForResource",
+        "autoscaling:SetInstanceProtection",
+        "cognito:GetUserAuthFactors",
+        "cognito:AdminGetUserAuthFactors",
+        "cognito:ListWebAuthnCredentials"
+      ],
+      "advertised": [],
+      "removed": [],
+      "changed": [
+        "Cognito GetUserAuthFactors, AdminGetUserAuthFactors and ListWebAuthnCredentials return ConfiguredUserAuthFactors (PASSWORD, EMAIL_OTP for an email attribute, SOFTWARE_TOKEN once a TOTP code is verified) with the MFA settings and an empty Credentials list",
+        "Cognito VerifySoftwareToken with an access token no longer enables TOTP: SOFTWARE_TOKEN stays off until SetUserMFAPreference",
+        "Auto Scaling SetInstanceProtection sets ProtectedFromScaleIn on the named instances, and scale-in keeps protected instances until their protection is removed",
+        "Application Auto Scaling ListTagsForResource returns the target's tags and an unknown ARN answers ResourceNotFoundException Scalable Target not found",
+        "ECS a task with a taskRoleArn gets an STS session for its role (assumed-role/<role>/<task id>) at 169.254.170.2 through AWS_CONTAINER_CREDENTIALS_RELATIVE_URI for awsvpc and bridge tasks and AWS_CONTAINER_CREDENTIALS_FULL_URI for host tasks, and /v2/credentials/<id> answers 404 for an unregistered id",
+        "Lambda SnapStart versions carry no LastUpdateStatus until Active, a failing init ends the version Failed with FunctionError on the Docker executor, an Active function omits empty state reason fields, and code Docker Desktop refused to bind-mount is copied in",
+        "SQS CreateQueue and SetQueueAttributes refuse a RedrivePolicy the dead-letter queue's byQueue RedriveAllowPolicy does not allow with InvalidParameterValueException",
+        "Step Functions an events:putEvents task whose role has no allowing policy fails under AUTH=true with EventBridge.AmazonEventBridgeException and Catch and Retry apply",
+        "EventBridge sends an event for a bus or Step Functions target whose role is denied to the target's dead-letter queue with ERROR_CODE NO_PERMISSIONS under AUTH=true",
+        "AppConfig GetLatestConfiguration answers 400 BadRequestException while a hosted deployment's KMS key is Disabled or PendingDeletion",
+        "ELBv2 RegisterTargets refuses a second target on a lambda target group with TooManyTargets",
+        "IAM under AUTH=true a REST service derives the checked action from the method and path, ignoring an Action parameter or X-Amz-Target header",
+        "MWAA removes the Airflow container, volumes and host port when the environment is deleted or reset during the start",
+        "TLS certificates under USE_SSL=1 are 0644 so other users' containers can trust them, while server.key stays 0600"
       ]
     }
   }

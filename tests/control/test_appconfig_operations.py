@@ -13,7 +13,7 @@ import json
 import time
 
 import signed
-from conftest import ACCOUNT
+from conftest import ACCOUNT, at_least
 
 REGION = "us-east-1"
 JSON_TYPE = {"Content-Type": "application/json"}
@@ -380,3 +380,63 @@ def test_get_latest_configuration_answers_the_content(endpoint):
     )["InitialConfigurationToken"]
     status, _headers, _body = raw(endpoint, "GET", f"/configuration?configuration_token={token}")
     assert status == 200
+
+
+def test_get_latest_configuration_refuses_a_disabled_kms_key(endpoint):
+    if not at_least("1.6.2"):
+        return
+    key = kms(endpoint, "CreateKey", Description=f"ops-appconfig-key-{time.time_ns()}")["KeyMetadata"]
+    key_id, key_arn = key["KeyId"], key["Arn"]
+    app = ok(endpoint, "POST", "/applications", {"Name": f"ops-app-kms-{key_id}"})["Id"]
+    env = ensure_env(endpoint, app, f"ops-env-{key_id}")
+    profile = ok(
+        endpoint,
+        "POST",
+        f"/applications/{app}/configurationprofiles",
+        {"Name": f"ops-profile-{key_id}", "LocationUri": "hosted", "KmsKeyIdentifier": key_arn},
+    )["Id"]
+    version = create_version(endpoint, app, profile)
+    ok(
+        endpoint,
+        "POST",
+        f"/applications/{app}/environments/{env}/deployments",
+        {
+            "ConfigurationProfileId": profile,
+            "ConfigurationVersion": str(version),
+            "DeploymentStrategyId": ensure_strategy(endpoint),
+            "KmsKeyIdentifier": key_arn,
+        },
+    )
+    session = {
+        "ApplicationIdentifier": app,
+        "EnvironmentIdentifier": env,
+        "ConfigurationProfileIdentifier": profile,
+    }
+    token = ok(endpoint, "POST", "/configurationsessions", session, statuses=(201,))[
+        "InitialConfigurationToken"
+    ]
+    status, _headers, body = raw(endpoint, "GET", f"/configuration?configuration_token={token}")
+    assert status == 200, body[:300]
+    kms(endpoint, "DisableKey", KeyId=key_id)
+    try:
+        token = ok(endpoint, "POST", "/configurationsessions", session, statuses=(201,))[
+            "InitialConfigurationToken"
+        ]
+        status, _headers, body = raw(endpoint, "GET", f"/configuration?configuration_token={token}")
+        assert status == 400, body[:300]
+        assert "BadRequestException" in body
+        assert "Misconfigured resources required to decrypt configuration" in body
+    finally:
+        kms(endpoint, "EnableKey", KeyId=key_id)
+
+
+def kms(endpoint, action: str, **payload) -> dict:
+    headers = {
+        "Content-Type": "application/x-amz-json-1.1",
+        "X-Amz-Target": f"TrentService.{action}",
+    }
+    status, text = signed.request(
+        endpoint, "kms", ACCOUNT, REGION, "POST", "/", json.dumps(payload), headers
+    )
+    assert status == 200, f"KMS {action} answered {status}: {text[:300]}"
+    return json.loads(text or "{}")

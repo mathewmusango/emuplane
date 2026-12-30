@@ -19,6 +19,7 @@
     "DeleteAutoScalingGroup": "tests/control/test_autoscaling_operations.py",
     "SetDesiredCapacity": "tests/control/test_autoscaling_operations.py",
     "DescribeAutoScalingInstances": "tests/control/test_autoscaling_operations.py",
+    "SetInstanceProtection": "tests/control/test_autoscaling_operations.py",
     "CreateLaunchConfiguration": "tests/control/test_autoscaling_operations.py",
     "DescribeLaunchConfigurations": "tests/control/test_autoscaling_operations.py",
     "DeleteLaunchConfiguration": "tests/control/test_autoscaling_operations.py",

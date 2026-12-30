@@ -25,17 +25,17 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 
 *Part of the [coverage map](../coverage/index.md).*
 
-- Operations upstream advertises: **6**
+- Operations upstream advertises: **7**
 - Console actions (`/api/exec`, the create page): **0**
-- Operations with an emuplane test: **6**
+- Operations with an emuplane test: **7**
 - Operations blocked on a dependant: **0**
 - Operations shown in the console: **0**
 - Operations that are not console actions: **0**
-- GET operations (Get/List/Head/Describe) shown in the console: **0** of **2**
+- GET operations (Get/List/Head/Describe) shown in the console: **0** of **3**
 - Operations with no emuplane test: **0**
-- **Coverage journey**: GUI 🔴 Not started (0/6) · CLI 🔴 Not started (0/6)
+- **Coverage journey**: GUI 🔴 Not started (0/7) · CLI 🔴 Not started (0/7)
 
-- Group: **Infrastructure** · operations: **6** · Console actions: **0**
+- Group: **Infrastructure** · operations: **7** · Console actions: **0**
 
 
 
@@ -51,5 +51,6 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 | `PutScalingPolicy` | N/A | not yet | tests/control/test_application_autoscaling_operations.py |
 | `DescribeScalingPolicies` | N/A | not yet | tests/control/test_application_autoscaling_operations.py |
 | `DeleteScalingPolicy` | N/A | not yet | tests/control/test_application_autoscaling_operations.py |
+| `ListTagsForResource` | N/A | not yet | tests/control/test_application_autoscaling_operations.py |
 
 <!-- coverage:end -->
