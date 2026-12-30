@@ -250,7 +250,7 @@
               "type": "string"
             },
             "tag": {
-              "default": "1.6.1-full",
+              "default": "1.6.2-full",
               "type": "string"
             }
           },

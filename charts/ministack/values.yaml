@@ -113,7 +113,7 @@ ministack:
 
   image:
     repository: docker.io/ministackorg/ministack
-    tag: 1.6.1-full
+    tag: 1.6.2-full
     # Digest pins the reference; the tag stays as its rendered comment.
     digest: sha256:3d355670333dadc00fc2611d6e2c8e41eff61bfcde8eae74784d4a6bdec9be3f
     pullPolicy: IfNotPresent

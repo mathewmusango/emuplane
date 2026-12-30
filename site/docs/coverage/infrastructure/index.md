@@ -12,15 +12,15 @@ registries and the control planes that manage them.
 | Account | 🟢 Complete | 🟢 Complete | 4 | 4 | 0 | [account-coverage](../../reference/account-coverage.md) |
 | Amplify Gen 3 | 🔴 Not started | 🔴 Not started | 83 | 83 | 0 | [amplifygen3-coverage](../../reference/amplifygen3-coverage.md) |
 | AppConfig | 🔴 Not started | 🔴 Not started | 33 | 33 | 0 | [appconfig-coverage](../../reference/appconfig-coverage.md) |
-| Application Auto Scaling | 🔴 Not started | 🔴 Not started | 6 | 6 | 0 | [application-autoscaling-coverage](../../reference/application-autoscaling-coverage.md) |
+| Application Auto Scaling | 🔴 Not started | 🔴 Not started | 7 | 7 | 0 | [application-autoscaling-coverage](../../reference/application-autoscaling-coverage.md) |
 | Athena | 🔴 Not started | 🔴 Not started | 32 | 32 | 0 | [athena-coverage](../../reference/athena-coverage.md) |
 | Aurora DSQL | 🔴 Not started | 🔴 Not started | 16 | 16 | 0 | [dsql-coverage](../../reference/dsql-coverage.md) |
-| AutoScaling | 🔴 Not started | 🔴 Not started | 23 | 23 | 0 | [autoscaling-coverage](../../reference/autoscaling-coverage.md) |
+| AutoScaling | 🔴 Not started | 🔴 Not started | 24 | 24 | 0 | [autoscaling-coverage](../../reference/autoscaling-coverage.md) |
 | Batch | 🔴 Not started | 🔴 Not started | 10 | 10 | 0 | [batch-coverage](../../reference/batch-coverage.md) |
 | Cloud Map | 🔴 Not started | 🔴 Not started | 29 | 29 | 0 | [cloud-map-coverage](../../reference/cloud-map-coverage.md) |
 | CodeBuild | 🔴 Not started | 🔴 Not started | 11 | 11 | 0 | [codebuild-coverage](../../reference/codebuild-coverage.md) |
 | CodeDeploy | 🔴 Not started | 🔴 Not started | 5 | 5 | 0 | [codedeploy-coverage](../../reference/codedeploy-coverage.md) |
-| Cognito | 🔴 Not started | 🟡 In progress | 104 | 104 | 0 | [cognito-coverage](../../reference/cognito-coverage.md) |
+| Cognito | 🔴 Not started | 🟡 In progress | 107 | 107 | 0 | [cognito-coverage](../../reference/cognito-coverage.md) |
 | DocumentDB | 🔴 Not started | 🔴 Not started | 15 | 15 | 0 | [documentdb-coverage](../../reference/documentdb-coverage.md) |
 | EBS | 🔴 Not started | 🟢 Complete | 17 | 17 | 0 | [ebs-coverage](../../reference/ebs-coverage.md) |
 | EC2 | 🟢 Complete | 🟢 Complete | 180 | 178 | 2 | [ec2-coverage](../../reference/ec2-coverage.md) |
