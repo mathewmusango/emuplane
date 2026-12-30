@@ -2,15 +2,13 @@
 
 The wire tests sign with the control's own helper; this module drives the same
 operations through botocore, so the request and response shapes the console relies
-on are proven with the client a user actually holds. `CancelRotateSecret` arrived in
-1.5.45, above the window floor, and is skipped on an emulator that predates it.
+on are proven with the client a user actually holds.
 """
 
 from __future__ import annotations
 
 import json
 import os
-import re
 import uuid
 from pathlib import Path
 
@@ -20,21 +18,6 @@ import pytest
 ACCOUNT = "111111111111"
 ROOT = Path(__file__).resolve().parent.parent.parent
 EMULATOR = Path(os.environ.get("EP_EMULATOR_SRC") or ROOT.parent / "ministack-src")
-
-
-def supports(service, operation):
-    project = EMULATOR / "pyproject.toml"
-    if not project.is_file():
-        return False
-    found = re.search(r'^version = "([^"]+)"', project.read_text(encoding="utf-8"), re.MULTILINE)
-    if not found:
-        return False
-    import sys
-
-    sys.path.insert(0, str(ROOT / "control"))
-    from compatibility import load  # noqa: PLC0415
-
-    return load().supports(service, operation, found.group(1))
 
 
 def secret(sm, name, value="from-the-sdk", **extra):
@@ -191,9 +174,7 @@ def test_the_secrets_manager_sdk_rotates_a_secret(sdk):
     assert described["RotationRules"] == {"AutomaticallyAfterDays": 30}
 
 
-def test_the_secrets_manager_sdk_cancels_rotation_on_a_newer_emulator(sdk):
-    if not supports("secretsmanager", "CancelRotateSecret"):
-        pytest.skip("CancelRotateSecret arrived in 1.5.45, above the window floor")
+def test_the_secrets_manager_sdk_cancels_rotation(sdk):
     sm = sdk("secretsmanager")
     arn = secret(sm, "ops-sdk-sm-cancel-rotate", "cancel-rotating")
     sm.rotate_secret(

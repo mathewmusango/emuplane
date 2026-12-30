@@ -1,4 +1,4 @@
-"""Application Auto Scaling on the wire: all six advertised operations, JSON 1.1.
+"""Application Auto Scaling on the wire: all seven advertised operations, JSON 1.1.
 
 Signed with the `application-autoscaling` credential scope and addressed with the
 `AnyScaleFrontendService.<Action>` target prefix. Only an ECS service desired count
@@ -354,3 +354,36 @@ def test_delete_scaling_policy_removes_a_second_policy(endpoint):
     assert described_policies(endpoint, policy_names=[SECOND_POLICY]) == []
     remaining = described_policies(endpoint)
     assert [policy["PolicyName"] for policy in remaining] == [POLICY]
+
+
+# --- Tags -------------------------------------------------------------------
+
+
+def test_list_tags_for_resource_returns_the_target_tags(endpoint):
+    requires("application-autoscaling", "ListTagsForResource")
+    service_name = "ops-aas-service-tagged"
+    resource_id = f"service/{CLUSTER}/{service_name}"
+    ensure_service(endpoint, service_name)
+    status, text = call(
+        endpoint,
+        "RegisterScalableTarget",
+        {**target_payload(resource_id), "Tags": {"ops-env": "ops"}},
+    )
+    assert status == 200 or "already exists" in text, text[:300]
+    listed = described_targets(endpoint, resource_id)
+    assert listed, "the tagged target is missing"
+    tags = ok(
+        endpoint, "ListTagsForResource", {"ResourceARN": listed[0]["ScalableTargetARN"]}
+    )
+    assert tags["Tags"] == {"ops-env": "ops"}
+
+
+def test_list_tags_for_resource_refuses_an_unknown_arn(endpoint):
+    requires("application-autoscaling", "ListTagsForResource")
+    _status, text = refused(
+        endpoint,
+        "ListTagsForResource",
+        {"ResourceARN": f"arn:aws:application-autoscaling:{REGION}:{ACCOUNT}:scalable-target/0ec5missing"},
+    )
+    assert "ResourceNotFoundException" in text
+    assert "Scalable Target not found" in text
