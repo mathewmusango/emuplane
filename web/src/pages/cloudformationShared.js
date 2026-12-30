@@ -2,6 +2,7 @@
 // and the formatters every table uses.
 import { api } from '../api'
 import { gatewayBase } from '../gatewayUrls'
+import { stackNameFromArn } from './cloudformationXml'
 
 export const SERVICE = 'cloudformation'
 
@@ -112,6 +113,94 @@ export function stackStatusGroups(stacks) {
       ['ROLLBACK_COMPLETE', 'UPDATE_ROLLBACK_COMPLETE'].includes(statusOf(stack)),
     ),
     busy: rows.filter((stack) => statusOf(stack).endsWith('_IN_PROGRESS')),
+  }
+}
+
+/** Drift tallies for the stacks overview: in sync, drifted and never checked. */
+export function stackDriftCounts(stacks) {
+  const rows = stacks || []
+  const status = (stack) => String(stack.DriftInformation?.StackDriftStatus || 'NOT_CHECKED')
+  return {
+    inSync: rows.filter((stack) => status(stack) === 'IN_SYNC').length,
+    drifted: rows.filter((stack) =>
+      ['DRIFTED', 'MODIFIED', 'DELETED'].includes(status(stack)),
+    ).length,
+    unchecked: rows.filter((stack) => ['NOT_CHECKED', 'UNKNOWN'].includes(status(stack))).length,
+  }
+}
+
+/** Where a provisioned resource lives in this console, by its CloudFormation type; '' when it has no page. */
+export function resourceHref(resource) {
+  const type = String(resource?.ResourceType || '')
+  const id = String(resource?.PhysicalResourceId || '')
+  if (!id) return ''
+  const after = (marker) => (id.includes(marker) ? id.slice(id.lastIndexOf(marker) + marker.length) : id)
+  const segment = (marker) => encodeURIComponent(after(marker))
+  switch (type) {
+    case 'AWS::S3::Bucket':
+      return `/s3/buckets/${encodeURIComponent(id)}`
+    case 'AWS::DynamoDB::Table':
+      return `/dynamodb/tables/${segment('table/')}`
+    case 'AWS::Lambda::Function':
+      return `/lambda/functions/${segment('function:')}`
+    case 'AWS::Logs::LogGroup':
+      return `/logs/groups/${encodeURIComponent(id)}`
+    case 'AWS::KMS::Key':
+      return `/kms/keys/${segment('key/')}`
+    case 'AWS::IAM::Role':
+      return `/iam/roles/${segment('role/')}`
+    case 'AWS::IAM::User':
+      return `/iam/users/${segment('user/')}`
+    case 'AWS::EC2::Instance':
+      return `/ec2/instances/${encodeURIComponent(id)}`
+    case 'AWS::EC2::LaunchTemplate':
+      return `/ec2/launch-templates/${segment('launch-template/')}`
+    case 'AWS::EC2::VPC':
+      return `/vpc/vpcs/${encodeURIComponent(id)}`
+    case 'AWS::EC2::Subnet':
+      return `/vpc/subnets/${encodeURIComponent(id)}`
+    case 'AWS::EC2::SecurityGroup':
+      return `/vpc/security-groups/${segment('security-group/')}`
+    case 'AWS::EC2::RouteTable':
+      return `/vpc/route-tables/${segment('route-table/')}`
+    case 'AWS::EC2::InternetGateway':
+      return `/vpc/internet-gateways/${segment('internet-gateway/')}`
+    case 'AWS::EC2::NatGateway':
+      return `/vpc/nat-gateways/${segment('natgateway/')}`
+    case 'AWS::EC2::TransitGateway':
+      return `/vpc/transit-gateways/${segment('transit-gateway/')}`
+    case 'AWS::EC2::DHCPOptions':
+      return `/vpc/dhcp-options/${segment('dhcp-options/')}`
+    case 'AWS::ACM::Certificate':
+      return `/acm/certificates/${encodeURIComponent(id)}`
+    case 'AWS::SecretsManager::Secret':
+      return `/secretsmanager/secrets/${segment('secret:')}`
+    case 'AWS::ApiGateway::RestApi':
+      return `/apigateway/apis/${segment('restapis/')}`
+    case 'AWS::ApiGatewayV2::Api':
+      return `/apigateway/apis/${segment('apis/')}`
+    case 'AWS::Route53::HostedZone':
+      return `/route53/hosted-zones/${segment('hostedzone/')}`
+    case 'AWS::CloudFront::Distribution':
+      return `/cloudfront/distributions/${segment('distribution/')}`
+    case 'AWS::ECR::Repository':
+      return `/ecr/repositories/${segment('repository/')}`
+    case 'AWS::ElastiCache::CacheCluster':
+      return `/elasticache/caches/${encodeURIComponent(id)}`
+    case 'AWS::ElastiCache::ReplicationGroup':
+      return `/elasticache/replication-groups/${encodeURIComponent(id)}`
+    case 'AWS::ElastiCache::ServerlessCache':
+      return `/elasticache/serverless/${encodeURIComponent(id)}`
+    case 'AWS::CloudFormation::Stack': {
+      const name = stackNameFromArn(id)
+      return name ? `/cloudformation/stacks/${encodeURIComponent(name)}` : ''
+    }
+    case 'AWS::CloudFormation::StackSet': {
+      const name = id.split(':')[0]
+      return name ? `/cloudformation/stack-sets?name=${encodeURIComponent(name)}` : ''
+    }
+    default:
+      return ''
   }
 }
 

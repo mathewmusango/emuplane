@@ -80,6 +80,8 @@ export default function TopBar({
   onToggleTheme,
 }) {
   const [search, setSearch] = useState('')
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [active, setActive] = useState(-1)
   const [accountOpen, setAccountOpen] = useState(false)
   const [regionOpen, setRegionOpen] = useState(false)
   const { size: iconSize, setSize: setIconSize } = useIconSize()
@@ -97,6 +99,8 @@ export default function TopBar({
   const copiedTimer = useRef(null)
   const accountRef = useRef(null)
   const regionRef = useRef(null)
+  const searchRef = useRef(null)
+  const searchInput = useRef(null)
 
   // A session added in another window is stored there and shared by the cookie, so a reload is the honest way to show it.
   useEffect(() => {
@@ -121,21 +125,65 @@ export default function TopBar({
       if (regionRef.current && !regionRef.current.contains(event.target)) {
         setRegionOpen(false)
       }
+      if (searchRef.current && !searchRef.current.contains(event.target)) {
+        setSearchOpen(false)
+        setActive(-1)
+      }
     }
     document.addEventListener('mousedown', onClick)
     return () => document.removeEventListener('mousedown', onClick)
   }, [])
 
+  // Alt+S lands the cursor in the search box, the shortcut the field advertises.
+  useEffect(() => {
+    const onKey = (event) => {
+      if (!event.altKey || event.key.toLowerCase() !== 's') return
+      event.preventDefault()
+      searchInput.current?.focus()
+      setSearchOpen(true)
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [])
+
+  const query = search.trim().toLowerCase()
   const matches = serviceNames
-    .filter((name) => name.includes(search.trim().toLowerCase()))
-    .slice(0, 6)
+    .filter((name) => {
+      if (!query) return true
+      return (
+        name.toLowerCase().includes(query) ||
+        serviceLabel(name).toLowerCase().includes(query)
+      )
+    })
+    .sort((left, right) => serviceLabel(left).localeCompare(serviceLabel(right)))
   const isRoot = (me?.role || 'root') === 'root'
+
+  const pick = (name) => {
+    onPickService(name)
+    setSearch('')
+    setSearchOpen(false)
+    setActive(-1)
+  }
 
   const submit = (event) => {
     event.preventDefault()
     if (!search.trim()) return
-    if (matches.length) onPickService(matches[0])
-    setSearch('')
+    const name = (active >= 0 && matches[active]) || matches[0]
+    if (name) pick(name)
+  }
+
+  const onSearchKey = (event) => {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault()
+      setSearchOpen(true)
+      setActive((index) => (matches.length ? Math.min(index + 1, matches.length - 1) : -1))
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault()
+      setActive((index) => Math.max(index - 1, -1))
+    } else if (event.key === 'Escape') {
+      setSearchOpen(false)
+      setActive(-1)
+    }
   }
 
   const copyId = async () => {
@@ -162,7 +210,7 @@ export default function TopBar({
 
       <button
         type="button"
-        className={`topbar__icon${servicesOpen ? ' is-active' : ''}`}
+        className={`topbar__icon topbar__service${servicesOpen ? ' is-active' : ''}`}
         title="Services"
         aria-label="Services"
         aria-expanded={servicesOpen}
@@ -170,18 +218,70 @@ export default function TopBar({
         onClick={onToggleServices}
       >
         <LayoutGrid size={18} />
+        <span className="topbar__service-label">Services</span>
       </button>
 
-      <form className="topbar__search" onSubmit={submit} role="search" data-tour="topbar-search">
-        <Search size={16} aria-hidden="true" />
-        <input
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder="Search"
-          aria-label="Search services"
-        />
-        <kbd>Alt+S</kbd>
-      </form>
+      <div className="topbar__search-wrap" ref={searchRef}>
+        <form className="topbar__search" onSubmit={submit} role="search" data-tour="topbar-search">
+          <Search size={16} aria-hidden="true" />
+          <input
+            ref={searchInput}
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value)
+              setSearchOpen(true)
+              setActive(-1)
+            }}
+            onFocus={() => setSearchOpen(true)}
+            onClick={() => setSearchOpen(true)}
+            onKeyDown={onSearchKey}
+            placeholder="Search services"
+            aria-label="Search services"
+            aria-expanded={searchOpen}
+            aria-controls="topbar-search-menu"
+            autoComplete="off"
+          />
+          <kbd>Alt+S</kbd>
+        </form>
+        {searchOpen && (
+          <div
+            className="topbar__search-menu"
+            id="topbar-search-menu"
+            role="listbox"
+            aria-label="Services"
+          >
+            {query && (
+              <p className="topbar__search-query" role="presentation">
+                Search for <strong>"{search.trim()}"</strong>
+              </p>
+            )}
+            {matches.length === 0 ? (
+              <p className="topbar__search-empty" role="presentation">
+                No matching services
+              </p>
+            ) : (
+              <ul className="topbar__suggestions" role="presentation">
+                {matches.map((name, index) => (
+                  <li key={name} role="presentation">
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={index === active}
+                      className={index === active ? 'is-active' : undefined}
+                      onMouseDown={(event) => event.preventDefault()}
+                      onMouseEnter={() => setActive(index)}
+                      onClick={() => pick(name)}
+                    >
+                      <span className="topbar__suggestion-name">{serviceLabel(name)}</span>
+                      <span className="topbar__suggestion-key">{name}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </div>
 
       {notice && (
         <p
@@ -494,25 +594,6 @@ export default function TopBar({
         </div>
       </div>
 
-      {/* The search box shows what Enter will open, the way the console's does. */}
-      {search.trim() && matches.length > 0 && (
-        <ul className="topbar__suggestions">
-          {matches.map((name) => (
-            <li key={name}>
-              <button
-                type="button"
-                onMouseDown={(event) => {
-                  event.preventDefault()
-                  onPickService(name)
-                  setSearch('')
-                }}
-              >
-                {serviceLabel(name)}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
     </header>
   )
 }

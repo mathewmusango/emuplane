@@ -251,8 +251,10 @@ describe('CloudFormation stacks', () => {
     expect(screen.getAllByRole('button', { name: 'console-failed' })).toHaveLength(2)
     expect(screen.getAllByText('CREATE_COMPLETE').length).toBeGreaterThan(0)
     expect(screen.getAllByText('IN_SYNC').length).toBeGreaterThan(0)
-    expect(screen.getByText('2 stacks in this account')).toBeTruthy()
-    expect(screen.getByText(/1 failed/)).toBeTruthy()
+    expect(await screen.findByText('Overview')).toBeTruthy()
+    expect(screen.getByText('Failed')).toBeTruthy()
+    expect(screen.getByText('Rolled back')).toBeTruthy()
+    expect(screen.getByText('In progress')).toBeTruthy()
     expect(sentTo(calls, 'list-stacks')).toHaveLength(1)
 
     await user.click(screen.getByRole('button', { name: 'console-demo' }))
@@ -420,7 +422,7 @@ describe('CloudFormation create and tools', () => {
     renderAt(<App />, ['/cloudformation/home'])
 
     const nav = await screen.findByRole('navigation', { name: 'Console navigation' })
-    const link = within(nav).getByRole('link', { name: /S3/ })
+    const link = within(nav).getByRole('link', { name: /^Amazon S3/ })
     expect(link.getAttribute('target')).toBe('_blank')
     expect(link.getAttribute('href')).toMatch(/\/s3\/home$/)
     expect(within(link).getByRole('img', { name: 'Opens in a new tab' })).toBeTruthy()
@@ -460,6 +462,16 @@ describe('CloudFormation create and tools', () => {
       DisableRollback: 'true',
       EnableTerminationProtection: 'true',
     })
+  })
+
+  it('names the Region when the exports list is empty', async () => {
+    cfnFetch({
+      'list-exports': xml('ListExportsResponse', '<ListExportsResult><Exports/></ListExportsResult>'),
+    })
+    renderAt(<App />, ['/cloudformation/exports?region=us-east-1'])
+
+    expect(await screen.findByText(/No exports in us-east-1/)).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: 'Create stack' }).length).toBe(2)
   })
 
   it('suggests the account S3 buckets and objects in the Template URL field', async () => {

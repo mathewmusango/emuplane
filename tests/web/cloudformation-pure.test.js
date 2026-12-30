@@ -17,6 +17,8 @@ import {
   pairsFromEntries,
   prettyTemplate,
   reply,
+  resourceHref,
+  stackDriftCounts,
   stackStatusGroups,
   stackStatusType,
   stamp,
@@ -455,6 +457,66 @@ describe('CloudFormation stack health and template URL hints', () => {
     expect(groups.busy.map((stack) => stack.StackName)).toEqual(['busy'])
     expect(stackStatusGroups(undefined)).toEqual({ failed: [], rolledBack: [], busy: [] })
     expect(stackStatusGroups([{}])).toEqual({ failed: [], rolledBack: [], busy: [] })
+  })
+
+  it('tallies drift for the stacks overview', () => {
+    const drift = stackDriftCounts([
+      { DriftInformation: { StackDriftStatus: 'IN_SYNC' } },
+      { DriftInformation: { StackDriftStatus: 'DRIFTED' } },
+      { DriftInformation: { StackDriftStatus: 'NOT_CHECKED' } },
+      { DriftInformation: {} },
+      {},
+    ])
+    expect(drift).toEqual({ inSync: 1, drifted: 1, unchecked: 3 })
+    expect(stackDriftCounts(undefined)).toEqual({ inSync: 0, drifted: 0, unchecked: 0 })
+  })
+
+  it('links provisioned resources to the page that shows them', () => {
+    expect(resourceHref({ ResourceType: 'AWS::S3::Bucket', PhysicalResourceId: 'logs' })).toBe(
+      '/s3/buckets/logs',
+    )
+    expect(
+      resourceHref({
+        ResourceType: 'AWS::Lambda::Function',
+        PhysicalResourceId: 'arn:aws:lambda:us-east-1:111111111111:function:demo',
+      }),
+    ).toBe('/lambda/functions/demo')
+    expect(
+      resourceHref({
+        ResourceType: 'AWS::DynamoDB::Table',
+        PhysicalResourceId: 'arn:aws:dynamodb:us-east-1:111111111111:table/orders/index/1',
+      }),
+    ).toBe('/dynamodb/tables/orders%2Findex%2F1')
+    expect(
+      resourceHref({
+        ResourceType: 'AWS::IAM::Role',
+        PhysicalResourceId: 'arn:aws:iam::111111111111:role/ops/reader',
+      }),
+    ).toBe('/iam/roles/ops%2Freader')
+    expect(
+      resourceHref({
+        ResourceType: 'AWS::EC2::SecurityGroup',
+        PhysicalResourceId: 'sg-123',
+      }),
+    ).toBe('/vpc/security-groups/sg-123')
+    expect(
+      resourceHref({
+        ResourceType: 'AWS::CloudFormation::Stack',
+        PhysicalResourceId:
+          'arn:aws:cloudformation:us-east-1:111111111111:stack/nested/0a0a0a0a-1111-2222-3333-444444444444',
+      }),
+    ).toBe('/cloudformation/stacks/nested')
+    expect(
+      resourceHref({
+        ResourceType: 'AWS::CloudFormation::StackSet',
+        PhysicalResourceId: 'ops-set:a00a7bb1-1111-2222-3333-444444444444',
+      }),
+    ).toBe('/cloudformation/stack-sets?name=ops-set')
+    expect(resourceHref({ ResourceType: 'AWS::S3::Bucket' })).toBe('')
+    expect(
+      resourceHref({ ResourceType: 'AWS::SNS::Topic', PhysicalResourceId: 'arn:aws:sns:us-east-1:1:t' }),
+    ).toBe('')
+    expect(resourceHref(undefined)).toBe('')
   })
 
   it('names the emulator S3 and the gateway origin in a Template URL hint', () => {

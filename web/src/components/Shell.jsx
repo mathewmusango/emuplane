@@ -65,7 +65,7 @@ const accountItems = () => [
 
 // Services the page's flow points at; each opens in a new tab so the page stays put.
 const RELATED_SERVICES = {
-  cloudformation: [{ label: 'S3', service: 's3' }],
+  cloudformation: [{ label: 'Amazon S3', service: 's3' }],
 }
 
 const relatedServices = (serviceHome) => {

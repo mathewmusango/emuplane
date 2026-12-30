@@ -37,6 +37,7 @@ import {
   linesFromPairs,
   prettyTemplate,
   reply,
+  stackDriftCounts,
   stackStatusGroups,
   stackStatusType,
   stamp,
@@ -119,19 +120,31 @@ export function CloudFormationStacks() {
   )
 
   const attention = useMemo(() => stackStatusGroups(rows), [rows])
+  const drift = useMemo(() => stackDriftCounts(rows), [rows])
 
   const open = (stack) =>
     navigate(`/cloudformation/stacks/${encodeURIComponent(stack.StackName)}?region=${region}`)
 
-  const stackLinks = (stacks) =>
-    stacks.map((stack, index) => (
-      <span key={stack.StackId || stack.StackName}>
-        {index > 0 && ', '}
-        <Button variant="inline-link" onClick={() => open(stack)}>
-          {stack.StackName || stack.StackId}
-        </Button>
-      </span>
-    ))
+  const stackNames = (stacks) => {
+    if (!stacks.length) return <Box color="text-body-secondary">None</Box>
+    const shown = stacks.slice(0, 4)
+    return (
+      <SpaceBetween size="xxs">
+        {shown.map((stack) => (
+          <Button
+            key={stack.StackId || stack.StackName}
+            variant="inline-link"
+            onClick={() => open(stack)}
+          >
+            {stack.StackName || stack.StackId}
+          </Button>
+        ))}
+        {stacks.length > shown.length && (
+          <Box color="text-body-secondary">and {stacks.length - shown.length} more</Box>
+        )}
+      </SpaceBetween>
+    )
+  }
 
   return (
     <Shell
@@ -172,37 +185,59 @@ export function CloudFormationStacks() {
               {error}
             </Alert>
           )}
-          {!error &&
-            !loading &&
-            (attention.failed.length > 0 ||
-              attention.rolledBack.length > 0 ||
-              attention.busy.length > 0) && (
-              <Alert
-                type={attention.failed.length > 0 ? 'warning' : 'info'}
-                header={`${rows.length} ${rows.length === 1 ? 'stack' : 'stacks'} in this account`}
-              >
-                <SpaceBetween size="xxs">
-                  {attention.failed.length > 0 && (
-                    <Box>
-                      {`${attention.failed.length} failed: `}
-                      {stackLinks(attention.failed)}
-                    </Box>
-                  )}
-                  {attention.rolledBack.length > 0 && (
-                    <Box>
-                      {`${attention.rolledBack.length} rolled back: `}
-                      {stackLinks(attention.rolledBack)}
-                    </Box>
-                  )}
-                  {attention.busy.length > 0 && (
-                    <Box>
-                      {`${attention.busy.length} in progress: `}
-                      {stackLinks(attention.busy)}
-                    </Box>
-                  )}
-                </SpaceBetween>
-              </Alert>
-            )}
+          {!error && !loading && (
+            <Container
+              header={
+                <Header
+                  variant="h2"
+                  description={`Stacks in this account and the Region the console is reading (${region}).`}
+                >
+                  Overview
+                </Header>
+              }
+            >
+              <ColumnLayout columns={4} variant="text-grid">
+                <div>
+                  <Box variant="awsui-key-label">Stacks</Box>
+                  <Box fontSize="heading-l">{rows.length}</Box>
+                  <Box color="text-body-secondary">
+                    {drift.inSync} in sync
+                    {drift.drifted > 0 ? ` · ${drift.drifted} drifted` : ''}
+                  </Box>
+                </div>
+                <div>
+                  <Box variant="awsui-key-label">Failed</Box>
+                  <Box
+                    fontSize="heading-l"
+                    color={attention.failed.length ? 'text-status-error' : 'text-body-secondary'}
+                  >
+                    {attention.failed.length}
+                  </Box>
+                  {stackNames(attention.failed)}
+                </div>
+                <div>
+                  <Box variant="awsui-key-label">Rolled back</Box>
+                  <Box
+                    fontSize="heading-l"
+                    color={attention.rolledBack.length ? 'text-status-warning' : 'text-body-secondary'}
+                  >
+                    {attention.rolledBack.length}
+                  </Box>
+                  {stackNames(attention.rolledBack)}
+                </div>
+                <div>
+                  <Box variant="awsui-key-label">In progress</Box>
+                  <Box
+                    fontSize="heading-l"
+                    color={attention.busy.length ? 'text-status-info' : 'text-body-secondary'}
+                  >
+                    {attention.busy.length}
+                  </Box>
+                  {stackNames(attention.busy)}
+                </div>
+              </ColumnLayout>
+            </Container>
+          )}
           <ConsoleTable
             tableId="cloudformation-stacks"
             items={rows}
@@ -866,9 +901,17 @@ export function CloudFormationExports() {
         header={
           <Header
             variant="h1"
-            description="Values a stack publishes from its outputs, which another stack imports with Fn::ImportValue. A stack publishes one when an output declares an Export name; create or update the stack to publish it."
+            description="Values a stack publishes from its outputs, in this account and Region, which another stack imports with Fn::ImportValue. A stack publishes one when an output declares an Export name; create or update the stack to publish it."
             actions={
-              <Button iconName="refresh" ariaLabel="Refresh exports" onClick={() => load()} />
+              <SpaceBetween direction="horizontal" size="xs">
+                <Button iconName="refresh" ariaLabel="Refresh exports" onClick={() => load()} />
+                <Button
+                  variant="primary"
+                  onClick={() => navigate(`/cloudformation/create?region=${region}`)}
+                >
+                  Create stack
+                </Button>
+              </SpaceBetween>
             }
           >
             Exports
@@ -930,8 +973,7 @@ export function CloudFormationExports() {
               <Box textAlign="center">
                 <SpaceBetween size="s">
                   <Box color="text-body-secondary">
-                    No exports yet. A stack publishes one when an output in its template declares
-                    an Export name:
+                    {`No exports in ${region}. A stack publishes one when an output in its template declares an Export name:`}
                   </Box>
                   <Box textAlign="left" display="inline-block">
                     <pre className="result-body">

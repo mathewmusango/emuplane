@@ -15,6 +15,7 @@ import FormField from '@cloudscape-design/components/form-field'
 import Header from '@cloudscape-design/components/header'
 import Input from '../components/SuggestionInput'
 import KeyValuePairs from '@cloudscape-design/components/key-value-pairs'
+import Link from '@cloudscape-design/components/link'
 import CloudscapeModal from '@cloudscape-design/components/modal'
 import RadioGroup from '@cloudscape-design/components/radio-group'
 import Select from '@cloudscape-design/components/select'
@@ -29,6 +30,7 @@ import KeyValueEditor from '../components/KeyValueEditor'
 import S3UrlInput from '../components/S3UrlInput'
 import { Shell } from '../components/Shell'
 import { useSession } from '../context'
+import { consoleUrl } from '../consoleUrl'
 import {
   DRIFT_STATUSES,
   cfnBreadcrumbs,
@@ -41,6 +43,7 @@ import {
   pairsFromEntries,
   prettyTemplate,
   reply,
+  resourceHref,
   stackStatusType,
   stamp,
   templateUrlNote,
@@ -433,13 +436,13 @@ function OutputsTab({ stack }) {
         columnDefinitions={[
           {
             id: 'key',
-            header: 'Output key',
+            header: 'Key',
             cell: (item) => <span className="mono">{item.OutputKey}</span>,
             sortingField: 'OutputKey',
           },
           {
             id: 'value',
-            header: 'Output value',
+            header: 'Value',
             cell: (item) => <CopyValue value={item.OutputValue} label="output value" />,
           },
           {
@@ -588,6 +591,21 @@ function EventsTab({ stack, refreshKey }) {
   )
 }
 
+function PhysicalId({ resource, region }) {
+  const href = resourceHref(resource)
+  const value = resource?.PhysicalResourceId
+  if (!href) return <span className="mono">{text(value)}</span>
+  return (
+    <Link
+      external
+      href={consoleUrl(`${href}${href.includes('?') ? '&' : '?'}region=${encodeURIComponent(region)}`)}
+      externalIconAriaLabel="Opens in a new tab"
+    >
+      {value}
+    </Link>
+  )
+}
+
 function ResourcesTab({ stack, refreshKey, onChanged }) {
   const { account, region } = useSession()
   const [resources, setResources] = useState([])
@@ -706,23 +724,31 @@ function ResourcesTab({ stack, refreshKey, onChanged }) {
             id: 'logical',
             header: 'Logical ID',
             cell: (item) => (
-              <Button variant="inline-link" onClick={() => openResource(item)}>
+              <button
+                type="button"
+                className="cfn-logical-id"
+                title="Open resource details"
+                onClick={() => openResource(item)}
+              >
                 {item.LogicalResourceId}
-              </Button>
+              </button>
             ),
             sortingField: 'LogicalResourceId',
+            width: 180,
           },
           {
             id: 'physical',
             header: 'Physical ID',
-            cell: (item) => <CopyValue value={item.PhysicalResourceId} label="physical ID" />,
+            cell: (item) => <PhysicalId resource={item} region={region} />,
             sortingField: 'PhysicalResourceId',
+            width: 320,
           },
           {
             id: 'type',
             header: 'Type',
             cell: (item) => text(item.ResourceType),
             sortingField: 'ResourceType',
+            width: 260,
           },
           {
             id: 'status',
@@ -733,17 +759,7 @@ function ResourcesTab({ stack, refreshKey, onChanged }) {
               </StatusIndicator>
             ),
             sortingField: 'ResourceStatus',
-            width: 180,
-          },
-          {
-            id: 'drift',
-            header: 'Drift status',
-            cell: (item) => {
-              const status = item.DriftInformation?.StackResourceDriftStatus || 'NOT_CHECKED'
-              return <StatusIndicator type={driftType(status)}>{status}</StatusIndicator>
-            },
-            sortingField: 'DriftInformation.StackResourceDriftStatus',
-            width: 170,
+            width: 200,
           },
           {
             id: 'reason',
@@ -794,7 +810,7 @@ function ResourcesTab({ stack, refreshKey, onChanged }) {
                 { label: 'Logical ID', value: detail.LogicalResourceId },
                 {
                   label: 'Physical ID',
-                  value: <CopyValue value={detail.PhysicalResourceId} label="physical ID" />,
+                  value: <PhysicalId resource={detail} region={region} />,
                 },
                 { label: 'Type', value: text(detail.ResourceType) },
                 {
