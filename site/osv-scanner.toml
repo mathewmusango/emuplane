@@ -1,6 +1,8 @@
 # Accepted risk: domutils 2.x/3.x has no fixed release (fixed only in 4.1.0, which is
 # incompatible with the cheerio/htmlparser2 line Docusaurus 3 pulls in). The docs build
 # parses only committed Markdown; no untrusted HTML reaches these parsers.
+# html-minifier-terser has no fixed release either; the docs build minifies only the HTML
+# generated from committed Markdown, and nothing renders or templates that output.
 [[IgnoredVulns]]
 id = "GHSA-42h4-gpjh-8xhf"
 reason = "no fixed domutils 2.x/3.x release; build-time docs parsing of trusted input only"
@@ -29,4 +31,44 @@ effectiveUntil = 2027-06-30
 [[IgnoredVulns]]
 id = "GHSA-qx47-vpjg-465w"
 reason = "no fixed domutils 2.x/3.x release; build-time docs parsing of trusted input only"
+effectiveUntil = 2027-06-30
+
+[[IgnoredVulns]]
+id = "GHSA-64vc-xmc6-68xc"
+reason = "no fixed html-minifier-terser release; the docs build minifies only committed Markdown output"
+effectiveUntil = 2027-06-30
+
+[[IgnoredVulns]]
+id = "GHSA-8hjf-fpv2-qp3w"
+reason = "no fixed html-minifier-terser release; the docs build minifies only committed Markdown output"
+effectiveUntil = 2027-06-30
+
+[[IgnoredVulns]]
+id = "GHSA-8qm5-hj8f-2jcg"
+reason = "no fixed html-minifier-terser release; the docs build minifies only committed Markdown output"
+effectiveUntil = 2027-06-30
+
+[[IgnoredVulns]]
+id = "GHSA-fqqw-8w82-9whr"
+reason = "no fixed html-minifier-terser release; the docs build minifies only committed Markdown output"
+effectiveUntil = 2027-06-30
+
+[[IgnoredVulns]]
+id = "GHSA-rhj3-8v7v-9x9v"
+reason = "no fixed html-minifier-terser release; the docs build minifies only committed Markdown output"
+effectiveUntil = 2027-06-30
+
+[[IgnoredVulns]]
+id = "GHSA-w94h-pxwq-2r67"
+reason = "no fixed html-minifier-terser release; the docs build minifies only committed Markdown output"
+effectiveUntil = 2027-06-30
+
+[[IgnoredVulns]]
+id = "GHSA-xj2w-hgmw-33h3"
+reason = "no fixed html-minifier-terser release; the docs build minifies only committed Markdown output"
+effectiveUntil = 2027-06-30
+
+[[IgnoredVulns]]
+id = "GHSA-xwg2-h89f-j6f4"
+reason = "no fixed html-minifier-terser release; the docs build minifies only committed Markdown output"
 effectiveUntil = 2027-06-30
