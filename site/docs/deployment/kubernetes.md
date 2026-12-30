@@ -102,9 +102,10 @@ helm install emuplane oci://ghcr.io/mathewmusango/charts/emuplane \
 ```
 
 `global.backend.host` is required. Use `ministack:4566` when the emulator is in the
-same namespace. `--namespace` is the release namespace; `--create-namespace` makes a
-bare one, so label it `pod-security.kubernetes.io/enforce=baseline`. Override with
-`-f values.yaml`; every default is on [Helm values](kubernetes-values.md).
+same namespace, or a full URL when it lives anywhere else. `--namespace` is the
+release namespace; `--create-namespace` makes a bare one, so label it
+`pod-security.kubernetes.io/enforce=baseline`. Override with `-f values.yaml`; every
+default is on [Helm values](kubernetes-values.md).
 
   </TabItem>
   <TabItem value="argo-cd" label="Argo CD">
@@ -591,12 +592,15 @@ Under Cilium the DNS rule is an L7 rule (`rules.dns.matchPattern: "*"`), so a
 `toFQDNs` egress rule — an SMTP relay, for example — can match; a bare port-53 rule
 never fills Cilium's FQDN cache. When `global.mail.host` is set, the console policy
 opens that relay on `global.mail.port` automatically (`toFQDNs` under Cilium, the same
-port under the default provider); no mail host means no rule. The emulator chart's
-`ministack.networkPolicy.ingress` admits the control's gateway and bootstrap pods in
-the same namespace in both provider shapes. A split install adds the emulator's
-`namespaceSelector` to the gateway's and bootstrap Job's egress and the control's
-namespace to the emulator's ingress. Monitoring adds scrape ingress and collector egress
-on top of these defaults: see [NetworkPolicy](kubernetes-monitoring.md#networkpolicy).
+port under the default provider); no mail host means no rule. The control chart knows
+the emulator only by `global.backend.host`: it carries no egress rule for it, and names
+neither its namespace nor its pod labels. With `networkPolicy.enabled`, supply the peer
+you need in `gateway.networkPolicy.egress` and `bootstrap.networkPolicy.egress` (and
+their `cilium` peers) — a `namespaceSelector` on its namespace in-cluster, or nothing
+for an endpoint your CNI already routes. Whichever the path, the emulator's own
+authentication is what admits a request: a reachable URL is not an authorised one.
+Monitoring adds scrape ingress and collector egress on top of these defaults: see
+[NetworkPolicy](kubernetes-monitoring.md#networkpolicy).
 
 - **In transit:** WireGuard (or IPsec) at the CNI; for workload mTLS use a service mesh
   (Linkerd, Istio ambient) or app-level TLS.
