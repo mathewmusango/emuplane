@@ -139,9 +139,9 @@ cluster or a node without AppArmor. `global.hostUsers` defaults to `false`; set 
 | `gateway.debug.enabled` | `null` |
 | `gateway.logs.stdout` | `null` |
 | `gateway.networkPolicy.ingress` | `[{"ports":[{"protocol":"TCP","port":4571}]}]` |
-| `gateway.networkPolicy.egress` | `[{"to":[{"podSelector":{"matchLabels":{"emuplane.io/role-emulator":"true","app.kubernetes.io/part-of":"ministack"}}}],"ports":[{"protocol":"TCP","port":4566}]}]` |
+| `gateway.networkPolicy.egress` | `[]` |
 | `gateway.networkPolicy.cilium.ingress` | `[{"toPorts":[{"ports":[{"port":"4571","protocol":"TCP"}]}]}]` |
-| `gateway.networkPolicy.cilium.egress` | `[{"toEndpoints":[{"matchLabels":{"k8s:app.kubernetes.io/part-of":"ministack","k8s:emuplane.io/role-emulator":"true"}}],"toPorts":[{"ports":[{"port":"4566","protocol":"TCP"}]}]}]` |
+| `gateway.networkPolicy.cilium.egress` | `[]` |
 | `gateway.image.repository` | `"ghcr.io/mathewmusango/emuplane/gateway"` |
 | `gateway.image.tag` | `"0.18.0"` |
 | `gateway.image.digest` | `""` |
@@ -186,9 +186,9 @@ cluster or a node without AppArmor. `global.hostUsers` defaults to `false`; set 
 | `bootstrap.extraVolumes` | `[]` |
 | `bootstrap.extraVolumeMounts` | `[]` |
 | `bootstrap.networkPolicy.ingress` | `[]` |
-| `bootstrap.networkPolicy.egress` | `[{"to":[{"podSelector":{"matchLabels":{"emuplane.io/role-emulator":"true","app.kubernetes.io/part-of":"ministack"}}}],"ports":[{"protocol":"TCP","port":4566}]}]` |
+| `bootstrap.networkPolicy.egress` | `[]` |
 | `bootstrap.networkPolicy.cilium.ingress` | `[]` |
-| `bootstrap.networkPolicy.cilium.egress` | `[{"toEndpoints":[{"matchLabels":{"k8s:app.kubernetes.io/part-of":"ministack","k8s:emuplane.io/role-emulator":"true"}}],"toPorts":[{"ports":[{"port":"4566","protocol":"TCP"}]}]}]` |
+| `bootstrap.networkPolicy.cilium.egress` | `[]` |
 | `bootstrap.job.backoffLimit` | `10` |
 | `bootstrap.job.ttlSecondsAfterFinished` | `""` |
 | `bootstrap.resources.requests.cpu` | `"100m"` |
