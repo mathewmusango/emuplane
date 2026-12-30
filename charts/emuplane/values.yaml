@@ -404,8 +404,7 @@ gateway:
   logs:
     stdout: null
   networkPolicy:
-    # The gateway is reached on 4571 and calls the emulator on 4566. The split
-    # installs override the peer with the emulator's namespaceSelector.
+    # The gateway is reached on 4571; egress to the emulator is a rule you set here.
     ingress:
       - ports:
           - protocol: TCP
@@ -423,15 +422,7 @@ gateway:
       #   ports:
       #     - protocol: TCP
       #       port: 4571
-    egress:
-      - to:
-          - podSelector:
-              matchLabels:
-                emuplane.io/role-emulator: "true"
-                app.kubernetes.io/part-of: ministack
-        ports:
-          - protocol: TCP
-            port: 4566
+    egress: []
       # OTLP push to a collector (OTel Collector or Alloy) in another namespace: append
       # this rule for metrics, logs and traces on the OTLP/HTTP port (4318). Use the
       # collector's pod labels (Alloy commonly `app.kubernetes.io/name: alloy`).
@@ -464,15 +455,7 @@ gateway:
         #     - ports:
         #         - port: "4571"
         #           protocol: TCP
-      egress:
-        - toEndpoints:
-            - matchLabels:
-                k8s:app.kubernetes.io/part-of: ministack
-                k8s:emuplane.io/role-emulator: "true"
-          toPorts:
-            - ports:
-                - port: "4566"
-                  protocol: TCP
+      egress: []
         # OTLP push (Cilium): append the collector's k8s: labels and port 4318
         # (Alloy commonly `k8s:app.kubernetes.io/name: alloy`).
         # - toEndpoints:
@@ -557,30 +540,13 @@ bootstrap:
   extraVolumeMounts: []
   # e.g. [{name: ca, mountPath: /etc/ssl/emuplane, readOnly: true}]
   networkPolicy:
-    # The Job opens no inbound port and only calls the emulator on 4566. The split
-    # installs override the peer with the emulator's namespaceSelector.
+    # The Job opens no inbound port; egress to the emulator is a rule you set here.
     ingress: []
-    egress:
-      - to:
-          - podSelector:
-              matchLabels:
-                emuplane.io/role-emulator: "true"
-                app.kubernetes.io/part-of: ministack
-        ports:
-          - protocol: TCP
-            port: 4566
+    egress: []
     # Cilium's shape of the same rules; the empty ingress keeps the Job closed.
     cilium:
       ingress: []
-      egress:
-        - toEndpoints:
-            - matchLabels:
-                k8s:app.kubernetes.io/part-of: ministack
-                k8s:emuplane.io/role-emulator: "true"
-          toPorts:
-            - ports:
-                - port: "4566"
-                  protocol: TCP
+      egress: []
   job:
     backoffLimit: 10
     ttlSecondsAfterFinished: ""
