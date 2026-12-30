@@ -16,6 +16,7 @@ export const SERVICE_ROUTES = {
   apigateway: '/apigateway/home',
   route53: '/route53/home',
   cloudfront: '/cloudfront/home',
+  cloudformation: '/cloudformation/home',
   secretsmanager: '/secretsmanager/home',
   kms: '/kms/home',
   ec2: '/ec2/home',

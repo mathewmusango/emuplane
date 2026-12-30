@@ -91,6 +91,12 @@ const CloudFrontDistributions = lazy(() => import('./pages/CloudFront').then((m)
 const CloudFrontFunction = lazy(() => import('./pages/CloudFront').then((m) => ({ default: m.CloudFrontFunction })))
 const CloudFrontFunctions = lazy(() => import('./pages/CloudFront').then((m) => ({ default: m.CloudFrontFunctions })))
 const CloudFrontOriginAccess = lazy(() => import('./pages/CloudFront').then((m) => ({ default: m.CloudFrontOriginAccess })))
+const CloudFormationStacks = lazy(() => import('./pages/CloudFormation').then((m) => ({ default: m.CloudFormationStacks })))
+const CloudFormationCreate = lazy(() => import('./pages/CloudFormation').then((m) => ({ default: m.CloudFormationCreate })))
+const CloudFormationTemplateTools = lazy(() => import('./pages/CloudFormation').then((m) => ({ default: m.CloudFormationTemplateTools })))
+const CloudFormationExports = lazy(() => import('./pages/CloudFormation').then((m) => ({ default: m.CloudFormationExports })))
+const CloudFormationStackSets = lazy(() => import('./pages/CloudFormation').then((m) => ({ default: m.CloudFormationStackSets })))
+const CloudFormationStack = lazy(() => import('./pages/CloudFormationStack').then((m) => ({ default: m.CloudFormationStack })))
 const CloudFrontPolicies = lazy(() => import('./pages/CloudFront').then((m) => ({ default: m.CloudFrontPolicies })))
 const SecretsManagerSecrets = lazy(() => import('./pages/SecretsManager').then((m) => ({ default: m.SecretsManagerSecrets })))
 const SecretsManagerCreate = lazy(() => import('./pages/SecretsManager').then((m) => ({ default: m.SecretsManagerCreate })))
@@ -238,6 +244,13 @@ export default function App() {
         <Route path="/cloudfront/functions" element={<CloudFrontFunctions />} />
         <Route path="/cloudfront/functions/:name" element={<CloudFrontFunction />} />
         <Route path="/cloudfront/origin-access" element={<CloudFrontOriginAccess />} />
+        {/* CloudFormation: stacks, one stack's tabs, template tools, exports and stack sets. */}
+        <Route path="/cloudformation/home" element={<CloudFormationStacks />} />
+        <Route path="/cloudformation/create" element={<CloudFormationCreate />} />
+        <Route path="/cloudformation/stacks/:name" element={<CloudFormationStack />} />
+        <Route path="/cloudformation/templates" element={<CloudFormationTemplateTools />} />
+        <Route path="/cloudformation/exports" element={<CloudFormationExports />} />
+        <Route path="/cloudformation/stack-sets" element={<CloudFormationStackSets />} />
         {/* Secrets Manager: the secrets list, Store a new secret wizard and one secret's tabs. */}
         <Route path="/secretsmanager/home" element={<SecretsManagerSecrets />} />
         <Route path="/secretsmanager/create" element={<SecretsManagerCreate />} />

@@ -578,6 +578,43 @@ The terminal runs a PTY in the console pod as the container user with a minimal 
   creates, lists, revokes and retires grants; the emulator records them without
   evaluating them for authorization.
 
+## The CloudFormation console
+
+- **Stacks deploy in the background, and the page follows the status.** `CreateStack`,
+  `UpdateStack`, `DeleteStack` and `RollbackStack` answer before the deploy settles;
+  the stack page re-reads the stack and its tabs while the status ends
+  `_IN_PROGRESS`.
+- **A `TemplateURL` is read path-style.** The emulator parses `/bucket/key` from the
+  URL's path and reads the object from this account's S3; the host is ignored, and a
+  virtual-hosted URL (the bucket in the host name) is refused as `Invalid TemplateURL`.
+- **The Stacks list comes from `ListStacks` and a stack's detail from `DescribeStacks`.**
+  The list shows each summary; description, outputs, parameters and tags are read on
+  the stack page.
+- **There is no `ListStackSets` operation, so Stack sets asks for a name and suggests
+  the sets it can find.** A stack set is the one an `AWS::CloudFormation::StackSet`
+  resource deployed; the page scans the account's stacks for that resource type and
+  offers the names as you type, then reads the set and its instances by that name.
+  `ListStackInstances` filters by account and Region only — the emulator refuses
+  `Filters.*`.
+- **The change set form creates `UPDATE` or `CREATE` sets.** A set with no changes ends
+  `FAILED` and cannot be executed; only an `AVAILABLE` set offers Execute. `IMPORT`
+  change sets and resource imports are wire-only.
+- **Update stack edits parameters and tags as well as the template.** The modal opens
+  with the stack's current parameters and tags filled in; `UsePreviousTemplate`
+  re-sends the stored template, a changed value is a `Parameters` member and a tag is a
+  `Tags` member. Removing every tag sends an empty `Tags` list, which clears them;
+  omitting tags leaves them. An update that changes nothing is refused with
+  `No updates are to be performed.`
+- **Rollback stack is a stack operation, not a change-set action.** It is refused
+  unless the stack is in `CREATE_FAILED` or `UPDATE_FAILED`.
+- **Drift detection needs a settled stack.** It is refused while a stack is in any
+  other status; a resource type that does not support drift is refused by
+  `DetectStackResourceDrift` and is absent from the drift list.
+- **Template tools read a body, a URL, or a deployed stack.** `ValidateTemplate` and
+  `GetTemplateSummary` report the parameters, resource types, capabilities and
+  declared transforms the emulator computes; SAM templates need the full emulator
+  image.
+
 ## MFA delete
 
 MFA delete is enforced at the gateway: set and read through `PutBucketVersioning` /

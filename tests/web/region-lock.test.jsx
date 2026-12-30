@@ -13,12 +13,14 @@ const LOCKED = [
   '/s3/table-buckets/analytics-tables?region=us-east-1',
   '/s3/files/fs-0123456789abcdef?region=us-east-1',
   '/elasticache/caches/cache-one?region=us-east-1',
+  '/cloudformation/stacks/console-demo?region=us-east-1',
 ]
 
 const FREE = [
   '/dynamodb/tables?region=us-east-1',
   '/lambda/home?region=us-east-1',
   '/logs/home?region=us-east-1',
+  '/cloudformation/home?region=us-east-1',
 ]
 
 describe('region lock on resource pages', () => {

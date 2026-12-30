@@ -691,3 +691,14 @@ button.console-footer__entry {
   height: 32vh;
   min-height: 160px;
 }
+
+.s3-url-input {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.s3-url-input > :first-child {
+  flex: 1;
+  min-width: 0;
+}

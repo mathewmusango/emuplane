@@ -248,6 +248,16 @@ const RULES = [
     pick: 'name',
     noun: 'ElastiCache resources',
   },
+  // CloudFormation
+  {
+    id: 'cloudformation-stack-set',
+    match: /stack set|stackset/,
+    services: ['cloudformation'],
+    service: 'cloudformation',
+    kinds: ['stack set'],
+    pick: 'name',
+    noun: 'stack sets',
+  },
   // KMS and ACM
   { id: 'kms-key-arn', match: /key arn|keyarn/, service: 'kms', kinds: ['key'], pick: 'arn', noun: 'KMS keys' },
   {

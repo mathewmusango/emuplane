@@ -63,6 +63,34 @@ const accountItems = () => [
   { type: 'link', text: 'About', href: '/about' },
 ]
 
+// Services the page's flow points at; each opens in a new tab so the page stays put.
+const RELATED_SERVICES = {
+  cloudformation: [{ label: 'S3', service: 's3' }],
+}
+
+const relatedServices = (serviceHome) => {
+  const related = RELATED_SERVICES[serviceHome]
+  if (!related?.length) return []
+  return [
+    { type: 'divider' },
+    {
+      type: 'section',
+      text: 'Related services',
+      items: related.map((item) => {
+        const href = serviceHref(item.service)
+        return {
+          type: 'link',
+          text: item.label,
+          href: `${window.location.origin}${consoleUrl(href)}`,
+          external: true,
+          externalIconAriaLabel: 'Opens in a new tab',
+          icon: navIcon(href),
+        }
+      }),
+    },
+  ]
+}
+
 const navItems = () => [
   { type: 'link', text: 'Home', href: '/' },
   { type: 'link', text: 'All services', href: '/services' },
@@ -260,7 +288,7 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
   // On `/<service>/home` the sidebar is the service's own; S3 hangs more pages off that nav (create, bucket types, files tabs).
   const serviceHome = (() => {
     const parts = location.pathname.split('/').filter(Boolean)
-    if (['s3', 'iam', 'ecr', 'dynamodb', 'lambda', 'logs', 'monitoring', 'elasticache', 'acm', 'apigateway', 'route53', 'cloudfront', 'secretsmanager', 'kms', 'ec2', 'vpc'].includes(parts[0])) return parts[0]
+    if (['s3', 'iam', 'ecr', 'dynamodb', 'lambda', 'logs', 'monitoring', 'elasticache', 'acm', 'apigateway', 'route53', 'cloudfront', 'cloudformation', 'secretsmanager', 'kms', 'ec2', 'vpc'].includes(parts[0])) return parts[0]
     return parts.length === 2 && (parts[1] === 'home' || parts[1] === 'create')
       ? parts[0]
       : ''
@@ -318,6 +346,11 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
     }
     if (serviceHome === 'kms' || serviceHome === 'ec2' || serviceHome === 'vpc') {
       return activeHref || location.pathname
+    }
+    if (serviceHome === 'cloudformation') {
+      if (activeHref) return activeHref
+      if (location.pathname.startsWith('/cloudformation/stacks')) return '/cloudformation/home'
+      return location.pathname
     }
     if (serviceHome === 'iam') {
       if (activeHref) return activeHref
@@ -487,6 +520,32 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
         { type: 'link', text: 'Certificates', href: '/acm/home' },
         { type: 'divider' },
         { type: 'link', text: 'All services', href: '/services' },
+        { type: 'divider' },
+        ...accountItems(),
+      ]
+    }
+    if (serviceHome === 'cloudformation') {
+      return [
+        {
+          type: 'section',
+          text: 'Stacks',
+          items: [
+            { type: 'link', text: 'Stacks', href: '/cloudformation/home' },
+            { type: 'link', text: 'Create stack', href: '/cloudformation/create' },
+            { type: 'link', text: 'Template tools', href: '/cloudformation/templates' },
+          ],
+        },
+        {
+          type: 'section',
+          text: 'Related',
+          items: [
+            { type: 'link', text: 'Exports', href: '/cloudformation/exports' },
+            { type: 'link', text: 'Stack sets', href: '/cloudformation/stack-sets' },
+          ],
+        },
+        { type: 'divider' },
+        { type: 'link', text: 'All services', href: '/services' },
+        ...relatedServices('cloudformation'),
         { type: 'divider' },
         ...accountItems(),
       ]
@@ -710,6 +769,7 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
     /^\/cloudfront\/distributions\/[^/]+$/,
     /^\/cloudfront\/functions\/[^/]+$/,
     /^\/secretsmanager\/secrets\/[^/]+$/,
+    /^\/cloudformation\/stacks\/[^/]+$/,
     /^\/kms\/keys\/[^/]+$/,
     /^\/ec2\/instances\/[^/]+$/,
     /^\/ec2\/launch-templates\/[^/]+$/,

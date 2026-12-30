@@ -27,6 +27,21 @@ describe('suggestions', () => {
     expect(resolveSource('ec2', 'CidrBlock')).toBeNull()
   })
 
+  it('suggests the declared stack sets in a CloudFormation stack set field', () => {
+    const source = resolveSource('cloudformation', 'Stack set name')
+    expect(source?.id).toBe('cloudformation-stack-set')
+    const options = optionsFor(
+      [
+        { name: 'ops-set', kind: 'stack set', detail: {} },
+        { name: 'ops-stack', kind: 'stack', detail: {} },
+      ],
+      source,
+    )
+    expect(options).toEqual([{ value: 'ops-set', label: 'ops-set' }])
+    expect(resolveSource('ec2', 'Stack set name')).toBeNull()
+    expect(resolveSource('cloudformation', 'Stack name')).toBeNull()
+  })
+
   it('filters browse rows by kind and picks the field value', () => {
     const source = resolveSource('ec2', 'VPC ID')
     const options = optionsFor(

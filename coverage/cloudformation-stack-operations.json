@@ -4,11 +4,13 @@
   "page": "site/docs/reference/stack-operations-coverage.md",
   "ledger": "CFN-STACK-OPERATIONS.md",
   "group": "CloudFormation",
-  "console_service": "",
+  "console_service": "cloudformation",
   "intro": [
     "Every CloudFormation stack operation the emulator advertises, and what Emuplane",
-    "does with it. There is no console action: stacks are created, read, updated,",
-    "rolled back and deleted over the wire. Stacks deploy asynchronously, so the",
+    "does with it. The console carries each one: the Stacks list, Create stack, a",
+    "stack's Overview, Events, Resources, Parameters, Outputs and Template tabs, the",
+    "Update stack, Rollback stack and Delete stack modals, and Template tools for",
+    "ValidateTemplate and GetTemplateSummary. Stacks deploy asynchronously, so the",
     "in-process stand-in cancels the deploy before completion and the live sweep",
     "proves the completed lifecycle; the operations themselves are all covered."
   ],
@@ -25,5 +27,57 @@
     "ValidateTemplate": "tests/control/test_cloudformation_operations.py",
     "GetTemplateSummary": "tests/control/test_cloudformation_operations.py",
     "RollbackStack": "tests/control/test_cloudformation_operations.py"
+  },
+  "gui": {
+    "CreateStack": "CloudFormation page › Create stack",
+    "UpdateStack": "CloudFormation page › Stack › Update stack",
+    "DeleteStack": "CloudFormation page › Stack › Delete stack",
+    "DescribeStacks": "CloudFormation page › Stack › Overview",
+    "ListStacks": "CloudFormation page › Stacks",
+    "DescribeStackEvents": "CloudFormation page › Stack › Events",
+    "DescribeStackResource": "CloudFormation page › Stack › Resources › resource detail",
+    "DescribeStackResources": "CloudFormation page › Stack › Resources",
+    "GetTemplate": "CloudFormation page › Stack › Template",
+    "ValidateTemplate": "CloudFormation page › Template tools › Validate template",
+    "GetTemplateSummary": "CloudFormation page › Template tools › Template summary",
+    "RollbackStack": "CloudFormation page › Stack › Rollback stack"
+  },
+  "action_operations": {
+    "list-stacks": [
+      "ListStacks"
+    ],
+    "describe-stacks": [
+      "DescribeStacks"
+    ],
+    "create-stack": [
+      "CreateStack"
+    ],
+    "update-stack": [
+      "UpdateStack"
+    ],
+    "delete-stack": [
+      "DeleteStack"
+    ],
+    "describe-stack-events": [
+      "DescribeStackEvents"
+    ],
+    "describe-stack-resource": [
+      "DescribeStackResource"
+    ],
+    "describe-stack-resources": [
+      "DescribeStackResources"
+    ],
+    "get-template": [
+      "GetTemplate"
+    ],
+    "validate-template": [
+      "ValidateTemplate"
+    ],
+    "get-template-summary": [
+      "GetTemplateSummary"
+    ],
+    "rollback-stack": [
+      "RollbackStack"
+    ]
   }
 }

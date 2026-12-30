@@ -657,6 +657,23 @@ const BROWSE_BY_SERVICE = {
       },
     ],
   },
+  cloudformation: {
+    account: '111111111111',
+    region: 'us-east-1',
+    service: 'cloudformation',
+    resources: [
+      {
+        name: 'console-demo',
+        kind: 'stack',
+        detail: { state: 'CREATE_COMPLETE' },
+      },
+      {
+        name: 'console-demo-set',
+        kind: 'stack set',
+        detail: {},
+      },
+    ],
+  },
 }
 
 /** Install the fetch stub: a fixture is the answer, or a function of the request URL. */

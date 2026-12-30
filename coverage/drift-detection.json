@@ -4,7 +4,7 @@
   "page": "site/docs/reference/drift-detection-coverage.md",
   "ledger": "CFN-DRIFT.md",
   "group": "CloudFormation",
-  "console_service": "",
+  "console_service": "cloudformation",
   "operations": [
     "DetectStackDrift",
     "DescribeStackDriftDetectionStatus",
@@ -15,7 +15,9 @@
     "Every CloudFormation drift operation the emulator advertises, and what Emuplane",
     "does with it. Detection completes synchronously: it compares the properties the",
     "template set with the service's current record, and records `DriftInformation`",
-    "on the stack and on each checked resource. There is no console action.",
+    "on the stack and on each checked resource. The console's CloudFormation page ›",
+    "Stack › Drift tab runs the check and lists the resources, and a resource's",
+    "detail modal checks that resource on its own.",
     "The README row also describes property-level drift for a set of resource types",
     "and assigns `NOT_CHECKED` to every other type; those are behaviour notes rather",
     "than operations, so the ledger lists only the four callable operations."
@@ -25,5 +27,25 @@
     "DescribeStackDriftDetectionStatus": "tests/control/test_drift_detection_operations.py",
     "DetectStackResourceDrift": "tests/control/test_drift_detection_operations.py",
     "DescribeStackResourceDrifts": "tests/control/test_drift_detection_operations.py"
+  },
+  "gui": {
+    "DetectStackDrift": "CloudFormation page › Stack › Drift › Detect drift",
+    "DescribeStackDriftDetectionStatus": "CloudFormation page › Stack › Drift › detection status",
+    "DetectStackResourceDrift": "CloudFormation page › Stack › Resources › resource detail › Detect drift",
+    "DescribeStackResourceDrifts": "CloudFormation page › Stack › Drift"
+  },
+  "action_operations": {
+    "detect-stack-drift": [
+      "DetectStackDrift"
+    ],
+    "describe-stack-drift-detection-status": [
+      "DescribeStackDriftDetectionStatus"
+    ],
+    "detect-stack-resource-drift": [
+      "DetectStackResourceDrift"
+    ],
+    "describe-stack-resource-drifts": [
+      "DescribeStackResourceDrifts"
+    ]
   }
 }
