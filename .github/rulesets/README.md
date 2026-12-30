@@ -32,3 +32,13 @@ Rules that must never be added, learned the hard way:
 - **`required_signatures` on `main` only when bot commits are verified.** Release
   automation that commits with git is unsigned, and GitHub checks head-branch commits,
   so it blocks every release pull request.
+
+## Release approval
+
+A pull request from `release/v*` merges only after a maintainer adds the
+`release-approved` label. `CD: Release approval` (`release-approval.yml`) reports the
+`release-approval` required context: red until the label is present, green once it is,
+and a push to the branch (`synchronize`) removes the label and fails the check again, so
+an approval never outlives the content it approved. It is a status-check gate because
+the repository is maintained by one account: a GitHub review needs a second approver,
+which does not exist here.
