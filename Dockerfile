@@ -15,7 +15,7 @@ RUN --mount=type=cache,target=/src/node_modules/.vite,sharing=locked \
 
 # Everything every role shares: the interpreter, the one dependency, the user, the version and
 # the layer `app.py` and `core/` need to start.
-FROM docker.io/library/python:3.15-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd AS base
+FROM docker.io/library/python:3.15-alpine@sha256:13776e2caf0d34b5e76aedb7cec8682d4912b694e2cfda15ec7391124c1d211b AS base
 
 LABEL org.opencontainers.image.title="emuplane" \
       org.opencontainers.image.description="Emuplane console, control API and AWS gateway" \
@@ -87,7 +87,7 @@ CMD ["python", "/app/app.py", "--role", "gateway"]
 FROM base AS web
 USER root
 # CloudShell runs the AWS CLI inside the console pod; the base image is Python only.
-RUN apk add --no-cache aws-cli=2.34.63-r0 \
+RUN apk add --no-cache aws-cli=2.40.2-r0 \
     && rm -rf /var/cache/apk/*
 USER 10001:10001
 COPY --chown=10001:10001 --from=console /src/dist /app/static
