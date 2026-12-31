@@ -18,6 +18,7 @@ import SpaceBetween from '@cloudscape-design/components/space-between'
 import Table from '@cloudscape-design/components/table'
 import Tabs from '@cloudscape-design/components/tabs'
 import Textarea from '@cloudscape-design/components/textarea'
+import ArnValue from '../components/ArnValue'
 import { PolicyEditor } from '../components/PolicyEditor'
 import { Shell } from '../components/Shell'
 import { useSession } from '../context'
@@ -713,8 +714,28 @@ function DestinationsPanel({ onFlash }) {
           trackBy={(item) => item.destinationName}
           columnDefinitions={[
             { id: 'name', header: 'Destination name', cell: (item) => item.destinationName },
-            { id: 'target', header: 'Target ARN', cell: (item) => item.targetArn || '—' },
-            { id: 'role', header: 'Role ARN', cell: (item) => item.roleArn || '—' },
+            {
+              id: 'target',
+              header: 'Target ARN',
+              cell: (item) => (
+                <ArnValue
+                  value={item.targetArn}
+                  label="Target ARN"
+                  onCopy={(text, tone) => onFlash(tone || 'success', text)}
+                />
+              ),
+            },
+            {
+              id: 'role',
+              header: 'Role ARN',
+              cell: (item) => (
+                <ArnValue
+                  value={item.roleArn}
+                  label="Role ARN"
+                  onCopy={(text, tone) => onFlash(tone || 'success', text)}
+                />
+              ),
+            },
             { id: 'policy', header: 'Access policy', cell: (item) => policyLabel(item.accessPolicy) },
             {
               id: 'actions',
@@ -943,7 +964,17 @@ function DeliverySourcesPanel({ onFlash }) {
             { id: 'name', header: 'Name', cell: (item) => item.name },
             { id: 'service', header: 'Service', cell: (item) => item.service || '—' },
             { id: 'type', header: 'Log type', cell: (item) => item.logType || '—' },
-            { id: 'arn', header: 'ARN', cell: (item) => item.arn || '—' },
+            {
+              id: 'arn',
+              header: 'ARN',
+              cell: (item) => (
+                <ArnValue
+                  value={item.arn}
+                  label="ARN"
+                  onCopy={(text, tone) => onFlash(tone || 'success', text)}
+                />
+              ),
+            },
             {
               id: 'actions',
               header: '',
@@ -1169,8 +1200,13 @@ function DeliveryDestinationsPanel({ onFlash }) {
             {
               id: 'resource',
               header: 'Destination resource ARN',
-              cell: (item) =>
-                item.deliveryDestinationConfiguration?.destinationResourceArn || '—',
+              cell: (item) => (
+                <ArnValue
+                  value={item.deliveryDestinationConfiguration?.destinationResourceArn}
+                  label="Destination resource ARN"
+                  onCopy={(text, tone) => onFlash(tone || 'success', text)}
+                />
+              ),
             },
             {
               id: 'actions',
@@ -1434,7 +1470,13 @@ function DeliveriesPanel({ onFlash }) {
             {
               id: 'destination',
               header: 'Destination ARN',
-              cell: (item) => item.deliveryDestinationArn || '—',
+              cell: (item) => (
+                <ArnValue
+                  value={item.deliveryDestinationArn}
+                  label="Destination ARN"
+                  onCopy={(text, tone) => onFlash(tone || 'success', text)}
+                />
+              ),
             },
             { id: 'type', header: 'Type', cell: (item) => item.deliveryDestinationType || '—' },
             {

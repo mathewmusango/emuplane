@@ -9775,6 +9775,35 @@ CATALOGUE: dict[str, dict] = {
                 ),
             },
             {
+                "id": "create-log-stream",
+                "label": "Create log stream",
+                "cli": "aws logs create-log-stream --log-group-name <name> --log-stream-name <name>",
+                "params": [
+                    field("logGroupName", "Log group name", True),
+                    field("logStreamName", "Log stream name", True),
+                ],
+                "run": _json(
+                    "logs",
+                    "Logs_20140328.CreateLogStream",
+                    names=("logGroupName", "logStreamName"),
+                ),
+            },
+            {
+                "id": "delete-log-stream",
+                "label": "Delete log stream",
+                "cli": "aws logs delete-log-stream --log-group-name <name> --log-stream-name <name>",
+                "destructive": True,
+                "params": [
+                    field("logGroupName", "Log group name", True),
+                    field("logStreamName", "Log stream name", True),
+                ],
+                "run": _json(
+                    "logs",
+                    "Logs_20140328.DeleteLogStream",
+                    names=("logGroupName", "logStreamName"),
+                ),
+            },
+            {
                 "id": "get-events",
                 "label": "Read events",
                 "cli": "aws logs get-log-events --log-group-name <name> --log-stream-name <stream>",

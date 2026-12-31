@@ -116,6 +116,21 @@ def test_list_streams_reads_the_stream_the_wire_created(s3_endpoint, console):
     assert "first" in [entry["logStreamName"] for entry in listed]
 
 
+def test_log_streams_create_and_delete_from_the_console(s3_endpoint, console):
+    name = group(console, "ops-console-logs-streams-console")
+    action(console, "create-log-stream", logGroupName=name, logStreamName="console-kept")
+    action(console, "create-log-stream", logGroupName=name, logStreamName="console-doomed")
+    status, answer = wire(s3_endpoint, "DescribeLogStreams", logGroupName=name)
+    assert status == 200, answer
+    assert "console-kept" in [entry["logStreamName"] for entry in answer["logStreams"]]
+
+    action(console, "delete-log-stream", logGroupName=name, logStreamName="console-doomed")
+    listed = action(console, "describe-log-streams", logGroupName=name)["logStreams"]
+    names = [entry["logStreamName"] for entry in listed]
+    assert "console-doomed" not in names
+    assert "console-kept" in names
+
+
 def test_events_written_on_the_wire_are_read_by_the_console(s3_endpoint, console):
     name = group(console, "ops-console-logs-events")
     stream(s3_endpoint, name, "one")

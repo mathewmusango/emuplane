@@ -321,7 +321,9 @@ The terminal runs a PTY in the console pod as the container user with a minimal 
   and the create forms for metric and subscription filters act on the selected
   groups; AWS's deletion-protection edit, data protection, syslog, contributor
   insights and S3 export entries have no emulator operation and are not shown.
-- **A stream is created by its writer.** `CreateLogStream` is not a console action.
+- **A stream is created by its writer or from the console.** A log group's Log streams
+  tab selects streams and deletes them, and **Create log stream** sends
+  `CreateLogStream`; a writer still creates streams too.
 - **Logs Insights answers the emulator's CWLI subset.** `fields`, chained `filter`,
   `sort @timestamp` and `limit`; `stop-query` marks a query cancelled after the
   emulator has already completed it synchronously.

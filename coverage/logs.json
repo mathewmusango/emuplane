@@ -27,6 +27,12 @@
   "describe-log-streams": [
    "DescribeLogStreams"
   ],
+  "create-log-stream": [
+   "CreateLogStream"
+  ],
+  "delete-log-stream": [
+   "DeleteLogStream"
+  ],
   "put-retention": [
    "PutRetentionPolicy"
   ],
@@ -193,11 +199,11 @@
   "DeleteDelivery": "CloudWatch \u203a Logs \u203a Log delivery \u203a Deliveries \u203a Delete",
   "DescribeResourcePolicies": "CloudWatch \u203a Logs \u203a Log delivery \u203a Resource policies",
   "PutResourcePolicy": "CloudWatch \u203a Logs \u203a Log delivery \u203a Resource policies \u203a Create resource policy",
-  "DeleteResourcePolicy": "CloudWatch \u203a Logs \u203a Log delivery \u203a Resource policies \u203a Delete"
+  "DeleteResourcePolicy": "CloudWatch \u203a Logs \u203a Log delivery \u203a Resource policies \u203a Delete",
+  "CreateLogStream": "CloudWatch \u203a Logs \u203a Log management \u203a Log group \u203a Log streams \u203a Create log stream",
+  "DeleteLogStream": "CloudWatch \u203a Logs \u203a Log management \u203a Log group \u203a Log streams \u203a Delete"
  },
  "not_console": {
-  "CreateLogStream": "not a console action",
-  "DeleteLogStream": "not a console action",
   "PutLogEvents": "not a console action",
   "GetLogRecord": "not a console action",
   "GetLogGroupFields": "not a console action",

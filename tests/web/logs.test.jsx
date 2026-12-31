@@ -89,9 +89,21 @@ const logs = (posts, initial = [GROUP]) => {
             logGroupName: params.logGroupName,
             logGroupClass: params.logGroupClass || 'STANDARD',
             deletionProtectionEnabled: Boolean(params.deletionProtectionEnabled),
+            ...(params.kmsKeyId ? { kmsKeyId: params.kmsKeyId } : {}),
             storedBytes: 0,
           },
         ]
+        return answer({})
+      case 'create-log-stream':
+        state.streams = [
+          ...state.streams,
+          { logStreamName: params.logStreamName, storedBytes: 0, lastEventTimestamp: 1796000009000 },
+        ]
+        return answer({})
+      case 'delete-log-stream':
+        state.streams = state.streams.filter(
+          (entry) => entry.logStreamName !== params.logStreamName,
+        )
         return answer({})
       default:
         return answer({})
@@ -204,14 +216,14 @@ describe('the CloudWatch Logs console', () => {
     const user = userEvent.setup()
 
     await user.click(await screen.findByRole('button', { name: 'Create log group' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Create log group' })
-    const name = within(dialog).getByLabelText('Log group name')
+    expect(await screen.findByRole('heading', { name: 'Create log group', level: 1 })).toBeTruthy()
+    const name = screen.getByLabelText('Log group name')
     expect(name.getAttribute('placeholder')).toBe('/aws/lambda/my-function')
     expect(name.getAttribute('role')).toBeNull()
     fireEvent.change(name, { target: { value: '/aws/lambda/new-writer' } })
-    await user.click(within(dialog).getByRole('button', { name: /^Retention setting/ }))
+    await user.click(screen.getByRole('button', { name: /^Retention setting/ }))
     await user.click(await screen.findByRole('option', { name: '7 days' }))
-    await user.click(within(dialog).getByRole('button', { name: 'Create' }))
+    await user.click(screen.getByRole('button', { name: 'Create' }))
 
     await waitFor(() =>
       expect(
@@ -332,27 +344,78 @@ describe('the CloudWatch Logs console', () => {
     const user = userEvent.setup()
 
     await user.click(await screen.findByRole('button', { name: 'Create log group' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Create log group' })
-    const name = within(dialog).getByLabelText('Log group name')
+    const name = await screen.findByLabelText('Log group name')
     fireEvent.change(name, { target: { value: '/aws/lambda/protected-writer' } })
-    await user.click(within(dialog).getByRole('button', { name: /^Log class/ }))
+    await user.click(screen.getByRole('button', { name: /^Log class/ }))
     await user.click(await screen.findByRole('option', { name: 'Infrequent Access' }))
-    fireEvent.click(within(dialog).getByRole('switch', { name: /Deletion protection/ }))
-    await user.click(within(dialog).getByRole('button', { name: 'Create' }))
+    fireEvent.change(screen.getByLabelText(/KMS key ARN/), {
+      target: { value: 'arn:aws:kms:us-east-1:111111111111:key/abc' },
+    })
+    fireEvent.click(screen.getByRole('switch', { name: /Deletion protection/ }))
+    await user.click(screen.getByRole('button', { name: 'Add new tag' }))
+    fireEvent.change(screen.getByLabelText('new tag key 1'), { target: { value: 'team' } })
+    fireEvent.change(screen.getByLabelText('new tag value 1'), { target: { value: 'ops' } })
+    await user.click(screen.getByRole('button', { name: 'Create' }))
 
     await waitFor(() => {
       const created = posts.find((post) => post.operation === 'create-log-group')
       expect(created?.params).toEqual({
         logGroupName: '/aws/lambda/protected-writer',
         logGroupClass: 'INFREQUENT_ACCESS',
+        kmsKeyId: 'arn:aws:kms:us-east-1:111111111111:key/abc',
         deletionProtectionEnabled: true,
+        tags: 'team=ops',
       })
     })
-    const createdRow = (
-      await screen.findByRole('button', { name: '/aws/lambda/protected-writer' })
-    ).closest('tr')
-    expect(within(createdRow).getByText('Infrequent Access')).toBeTruthy()
-    expect(within(createdRow).getByText('On')).toBeTruthy()
+    expect(
+      await screen.findByRole('heading', { name: '/aws/lambda/protected-writer', level: 1 }),
+    ).toBeTruthy()
+    expect(await screen.findByText('Infrequent Access')).toBeTruthy()
+    expect(screen.getByText('On')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Copy KMS key ARN' })).toBeTruthy()
+  })
+
+  it('creates and deletes log streams on the group page', async () => {
+    const posts = []
+    installFetch({ '/api/exec': logs(posts) })
+    renderAt(<App />, [GROUP_URL])
+    const user = userEvent.setup()
+
+    await screen.findByRole('button', { name: STREAM.logStreamName })
+    await user.click(screen.getByRole('button', { name: 'Create log stream' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Create log stream' })
+    fireEvent.change(within(dialog).getByLabelText('Log stream name'), {
+      target: { value: '2026/12/31/new-stream' },
+    })
+    await user.click(within(dialog).getByRole('button', { name: 'Create' }))
+
+    await waitFor(() =>
+      expect(
+        posts.some(
+          (post) =>
+            post.operation === 'create-log-stream' &&
+            post.params.logStreamName === '2026/12/31/new-stream',
+        ),
+      ).toBe(true),
+    )
+    const created = await screen.findByRole('button', { name: '2026/12/31/new-stream' })
+    fireEvent.click(within(created.closest('tr')).getByRole('checkbox'))
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
+    const confirm = await screen.findByRole('dialog', { name: 'Delete the log streams' })
+    await user.click(within(confirm).getByRole('button', { name: 'Delete' }))
+
+    await waitFor(() =>
+      expect(
+        posts.some(
+          (post) =>
+            post.operation === 'delete-log-stream' &&
+            post.params.logStreamName === '2026/12/31/new-stream',
+        ),
+      ).toBe(true),
+    )
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: '2026/12/31/new-stream' })).toBeNull(),
+    )
   })
 
   it('opens the metric filter form for the single selected group', async () => {

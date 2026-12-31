@@ -24,16 +24,16 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 *Part of the [coverage map](../coverage/index.md).*
 
 - Operations upstream advertises: **51**
-- Console actions (`/api/exec`, the create page): **45**
+- Console actions (`/api/exec`, the create page): **47**
 - Operations with an emuplane test: **51**
 - Operations blocked on a dependant: **0**
-- Operations shown in the console: **42**
-- Operations that are not console actions: **9**
+- Operations shown in the console: **44**
+- Operations that are not console actions: **7**
 - GET operations (Get/List/Head/Describe) shown in the console: **16** of **19**
 - Operations with no emuplane test: **0**
-- **Coverage journey**: GUI 🟢 Complete (42/42) · CLI 🟢 Complete (51/51)
+- **Coverage journey**: GUI 🟢 Complete (44/44) · CLI 🟢 Complete (51/51)
 
-- Group: **Core** · operations: **51** · Console actions: **45**
+- Group: **Core** · operations: **51** · Console actions: **47**
 
 
 
@@ -46,8 +46,8 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 | `CreateLogGroup` | create-log-group | CloudWatch › Logs › Log groups › Create log group | tests/control/test_logs_operations.py |
 | `DeleteLogGroup` | delete-log-group | CloudWatch › Logs › Log groups › Actions › Delete log group(s) | tests/control/test_logs_operations.py |
 | `DescribeLogGroups` | describe-log-groups | CloudWatch › Logs › Log groups | tests/control/test_logs_operations.py |
-| `CreateLogStream` | N/A | not a console action | tests/control/test_logs_operations.py |
-| `DeleteLogStream` | N/A | not a console action | tests/control/test_logs_operations.py |
+| `CreateLogStream` | create-log-stream | CloudWatch › Logs › Log management › Log group › Log streams › Create log stream | tests/control/test_logs_operations.py |
+| `DeleteLogStream` | delete-log-stream | CloudWatch › Logs › Log management › Log group › Log streams › Delete | tests/control/test_logs_operations.py |
 | `DescribeLogStreams` | describe-log-streams | CloudWatch › Logs › Log group › Log streams | tests/control/test_logs_operations.py |
 | `PutLogEvents` | N/A | not a console action | tests/control/test_logs_operations.py |
 | `GetLogEvents` | get-events | CloudWatch › Logs › Log group › Events | tests/control/test_logs_operations.py |

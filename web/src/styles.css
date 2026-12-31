@@ -923,3 +923,20 @@ button.console-footer__entry {
   flex: 1 1 16rem;
   min-width: 0;
 }
+
+/* An ARN with its copy icon beside it. */
+.arn-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.arn-value .mono {
+  overflow-wrap: anywhere;
+}
+
+.arn-value > *:first-child {
+  min-width: 0;
+}

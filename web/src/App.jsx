@@ -33,6 +33,7 @@ const LambdaLayer = lazy(() => import('./pages/Lambda').then((m) => ({ default: 
 const LambdaCreate = lazy(() => import('./pages/LambdaCreate').then((m) => ({ default: m.LambdaCreate })))
 const LambdaFunction = lazy(() => import('./pages/LambdaFunction').then((m) => ({ default: m.LambdaFunction })))
 const LogGroups = lazy(() => import('./pages/Logs').then((m) => ({ default: m.LogGroups })))
+const CreateLogGroup = lazy(() => import('./pages/Logs').then((m) => ({ default: m.CreateLogGroup })))
 const LogGroup = lazy(() => import('./pages/Logs').then((m) => ({ default: m.LogGroup })))
 const LogStream = lazy(() => import('./pages/Logs').then((m) => ({ default: m.LogStream })))
 const CloudWatchOverview = lazy(() => import('./pages/CloudWatch').then((m) => ({ default: m.CloudWatchOverview })))
@@ -334,6 +335,7 @@ export default function App() {
         {/* CloudWatch: one service; logs, metrics, alarms, dashboards and insights live under it. */}
         <Route path="/cloudwatch/home" element={<CloudWatchOverview />} />
         <Route path="/cloudwatch/log-groups" element={<LogGroups />} />
+        <Route path="/cloudwatch/log-groups/create" element={<CreateLogGroup />} />
         <Route path="/cloudwatch/log-groups/:name" element={<LogGroup />} />
         <Route path="/cloudwatch/log-groups/:name/streams/:stream" element={<LogStream />} />
         <Route path="/cloudwatch/logs-insights" element={<CloudWatchLogsInsights />} />
