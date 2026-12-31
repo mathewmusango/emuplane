@@ -121,3 +121,49 @@ body.awsui-dark-mode .cw-wizard__step {
 body.awsui-dark-mode .cw-wizard__step.is-active {
   color: inherit;
 }
+
+/* Transformer pages: the form beside the transformation preview panel. */
+.transformer-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .transformer-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.transformer-layout__main,
+.transformer-layout__preview {
+  min-width: 0;
+}
+
+/* Log Analytics: the scope row, group chips and the welcome cards. */
+.log-analytics-scope {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.log-analytics-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.1rem 0.25rem 0.1rem 0.5rem;
+  border: 1px solid #d5dde8;
+  border-radius: 6px;
+  font-size: 0.8rem;
+}
+
+.log-analytics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.75rem;
+}
+
+body.awsui-dark-mode .log-analytics-chip {
+  border-color: #22364d;
+}

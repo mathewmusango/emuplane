@@ -329,7 +329,21 @@ the **Data protection log group policy** page (managed and custom data identifie
 audit destinations, Details/Syntax), and **Anomaly detection** shows its empty table
 with **Create anomaly detector**, which opens the **Anomaly detection configuration**
 page (log group, detector name, evaluation frequency, filter pattern and test,
-visibility period, KMS key ARN). Logs Insights queries (Log analytics). Log delivery
+visibility period, KMS key ARN). **Log analytics** opens the unified **Log Analytics** page: query tabs, a query
+scope with log group chips, 5m/30m/1h/3h/12h/1d/1w/Custom time presets, a UTC/local
+timezone switch, the query editor with **Run**, **Stop**, a **Live tail** toggle,
+event tables and the welcome/Try a query cards; its welcome banner also links to the
+older **Logs Insights** page. **Log anomalies** opens the anomaly table (Inspect,
+Anomaly, Priority, Log pattern, Anomaly log trend, Last/First detection time,
+Accurate?), greyed **Create alarm**/**Actions** and **Create anomaly detector**,
+which opens the same anomaly detection configuration page without a preselected
+log group. The group's **Transformer** tab shows the Log group transformer and
+Account transformer panels with **Create log group transformer** (the **Manage
+transformer** page: Grok parser, Source, Match, **Add processor** list of parsers and
+string/JSON mutate processors, **Transformation preview** with **Load sample log**)
+and **View all account transformers** / **Create account transformer** (the
+**Transformer policies** list and **Create transformer** page with name, all-log-groups
+or prefix scope, parser/processors and the preview panel). Log delivery
 (destinations, delivery sources, delivery destinations, deliveries and account
 resource policies) stays at `/cloudwatch/log-delivery` outside the menu. **Metrics**
 holds all metrics, alarms (metric and composite) and dashboards. CloudWatch RUM is

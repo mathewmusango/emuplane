@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import Alert from '@cloudscape-design/components/alert'
 import Box from '@cloudscape-design/components/box'
 import Button from '@cloudscape-design/components/button'
+import ButtonDropdown from '@cloudscape-design/components/button-dropdown'
 import ColumnLayout from '@cloudscape-design/components/column-layout'
 import Container from '@cloudscape-design/components/container'
 import ContentLayout from '@cloudscape-design/components/content-layout'
@@ -19,6 +20,7 @@ import Table from '@cloudscape-design/components/table'
 import Tabs from '@cloudscape-design/components/tabs'
 import Textarea from '@cloudscape-design/components/textarea'
 import ArnValue from '../components/ArnValue'
+import ConsoleTable from '../components/ConsoleTable'
 import { PolicyEditor } from '../components/PolicyEditor'
 import { Shell } from '../components/Shell'
 import { useSession } from '../context'
@@ -573,29 +575,114 @@ export function CloudWatchLogsInsights() {
 
 export function CloudWatchLogAnomalies() {
   const { region } = useSession()
+  const navigate = useNavigate()
+  const [group, setGroup] = useState('anomalies')
+  const create = () => navigate(`/cloudwatch/log-anomalies/create?region=${region}`)
   return (
     <Shell
       breadcrumbs={[
         { text: 'CloudWatch', href: `/cloudwatch/home?region=${region}` },
-        { text: 'Logs' },
-        { text: 'Log anomalies' },
+        { text: 'Log Anomalies' },
       ]}
     >
       <ContentLayout
         header={
           <Header
             variant="h1"
-            description="Anomaly detection on log groups, under Logs."
+            description="Anomalies detected across your log groups."
+            actions={
+              <SpaceBetween direction="horizontal" size="xs">
+                <Button disabled>Create alarm</Button>
+                <ButtonDropdown
+                  items={[
+                    { id: 'suppress', text: 'Suppress anomaly', disabled: true },
+                    { id: 'unsuppress', text: 'Unsuppress anomaly', disabled: true },
+                  ]}
+                  onItemClick={() => {}}
+                >
+                  Actions
+                </ButtonDropdown>
+                <Button
+                  onClick={() =>
+                    navigate(`/cloudwatch/logs-insights?region=${region}`)
+                  }
+                >
+                  View in Logs Insights
+                </Button>
+                <Button variant="primary" onClick={create}>
+                  Create anomaly detector
+                </Button>
+              </SpaceBetween>
+            }
           >
             Log anomalies
           </Header>
         }
       >
-        <Alert type="info" header="Log anomalies are not available in this emulator">
-          The emulator does not implement the CloudWatch Logs anomaly-detector operations, so there
-          are no anomalies to read. Log management lists, filters and tails log groups, and Log
-          analytics queries them.
-        </Alert>
+        <SpaceBetween size="l">
+          <Alert type="info" header="Log anomalies are not available in this emulator">
+            The emulator does not implement the CloudWatch Logs anomaly-detector operations
+            (CreateLogAnomalyDetector, ListLogAnomalyDetectors and the rest), so there are no
+            anomalies to read.
+          </Alert>
+          <ConsoleTable
+            tableId="logs-log-anomalies"
+            items={[]}
+            itemNoun="anomalies"
+            preferencesTitle="Anomaly preferences"
+            filterPlaceholder="Filter anomalies by priority level, patterns or keywords"
+            header={
+              <Header
+                variant="h2"
+                counter="(0)"
+                description="The latest 50 anomalies are automatically updated every 1 minute"
+                actions={
+                  <SpaceBetween direction="horizontal" size="xs">
+                    <Button disabled>Group by Time</Button>
+                    <Button
+                      variant={group === 'anomalies' ? 'primary' : 'normal'}
+                      ariaPressed={group === 'anomalies'}
+                      onClick={() => setGroup('anomalies')}
+                    >
+                      Anomalies
+                    </Button>
+                    <Button
+                      variant={group === 'suppressed' ? 'primary' : 'normal'}
+                      ariaPressed={group === 'suppressed'}
+                      onClick={() => setGroup('suppressed')}
+                    >
+                      Suppressed
+                    </Button>
+                  </SpaceBetween>
+                }
+              >
+                Log anomalies
+              </Header>
+            }
+            columnDefinitions={[
+              { id: 'inspect', header: 'Inspect', cell: () => '\u2014', width: 80 },
+              { id: 'anomaly', header: 'Anomaly', cell: () => '\u2014' },
+              { id: 'priority', header: 'Priority', cell: () => '\u2014' },
+              { id: 'pattern', header: 'Log pattern', cell: () => '\u2014' },
+              { id: 'trend', header: 'Anomaly log trend', cell: () => '\u2014' },
+              { id: 'last', header: 'Last detection time', cell: () => '\u2014' },
+              { id: 'first', header: 'First detection time', cell: () => '\u2014' },
+              { id: 'accurate', header: 'Accurate?', cell: () => '\u2014' },
+            ]}
+            empty={
+              <Box textAlign="center">
+                <SpaceBetween size="xs">
+                  <Box variant="strong">Anomaly detection is not configured for your log groups yet</Box>
+                  <Box>
+                    Training completes in 5 minutes in most cases. For some large log groups, it
+                    can take up to 2 hours.
+                  </Box>
+                  <Button onClick={create}>Create anomaly detector</Button>
+                </SpaceBetween>
+              </Box>
+            }
+          />
+        </SpaceBetween>
       </ContentLayout>
     </Shell>
   )

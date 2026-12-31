@@ -136,7 +136,9 @@ const NAV_ICONS = {
   '/cloudwatch/home': BarChart3,
   '/cloudwatch/log-groups': ScrollText,
   '/cloudwatch/logs-insights': Search,
+  '/cloudwatch/log-analytics': Search,
   '/cloudwatch/log-anomalies': Activity,
+  '/cloudwatch/settings/logs/transformer-policies': Settings,
   '/cloudwatch/log-delivery': Upload,
   '/cloudwatch/metrics': BarChart3,
   '/cloudwatch/alarms': Bell,
@@ -370,9 +372,11 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
     if (serviceHome === 'cloudwatch') {
       if (location.pathname.startsWith('/cloudwatch/log-groups')) return '/cloudwatch/log-groups'
       if (location.pathname.startsWith('/logs/')) return '/cloudwatch/log-groups'
+      if (location.pathname.startsWith('/cloudwatch/log-analytics')) return '/cloudwatch/log-analytics'
       if (location.pathname.startsWith('/cloudwatch/logs-insights')) return '/cloudwatch/logs-insights'
       if (location.pathname.startsWith('/cloudwatch/log-anomalies')) return '/cloudwatch/log-anomalies'
       if (location.pathname.startsWith('/cloudwatch/log-delivery')) return '/cloudwatch/log-delivery'
+      if (location.pathname.startsWith('/cloudwatch/settings/logs')) return '/cloudwatch/settings/logs/transformer-policies'
       if (location.pathname.startsWith('/cloudwatch/metrics')) return '/cloudwatch/metrics'
       if (location.pathname.startsWith('/monitoring/alarms')) return '/cloudwatch/alarms'
       if (location.pathname.startsWith('/monitoring/dashboards')) return '/cloudwatch/dashboards'
@@ -497,7 +501,7 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
           text: 'Logs',
           items: [
             { type: 'link', text: 'Log management', href: '/cloudwatch/log-groups' },
-            { type: 'link', text: 'Log analytics', href: '/cloudwatch/logs-insights' },
+            { type: 'link', text: 'Log analytics', href: '/cloudwatch/log-analytics' },
             { type: 'link', text: 'Log anomalies', href: '/cloudwatch/log-anomalies' },
           ],
         },
@@ -509,6 +513,11 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
             { type: 'link', text: 'Alarms', href: '/cloudwatch/alarms' },
             { type: 'link', text: 'Dashboards', href: '/cloudwatch/dashboards' },
           ],
+        },
+        {
+          type: 'section',
+          text: 'Setup',
+          items: [{ type: 'link', text: 'Settings', href: '/cloudwatch/settings/logs/transformer-policies' }],
         },
         { type: 'divider' },
         { type: 'link', text: 'All services', href: '/services' },

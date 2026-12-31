@@ -1362,13 +1362,7 @@ export function LogGroup() {
               {
                 id: 'transformer',
                 label: 'Transformer',
-                content: (
-                  <Alert type="info" header="Transformer is not available in this emulator">
-                    The emulator does not implement the log transformer operations (PutTransformer,
-                    GetTransformer, DeleteTransformer and TestTransformer), so this group has no
-                    transformer to read.
-                  </Alert>
-                ),
+                content: <TransformerTab groupName={name} />,
               },
             ]}
           />
@@ -2802,6 +2796,95 @@ const METRIC_FILTER_PATTERNS = [
 const WIZARD_STEPS = ['Define pattern', 'Assign metric', 'Review and create']
 const EVAL_FREQUENCIES = ['5', '10', '15', '30', '60']
 
+function TransformerTab({ groupName }) {
+  const { region } = useSession()
+  const navigate = useNavigate()
+  const description =
+    'Standardize log events in JSON structure to improve log analytics at scale with consistent, and context-rich format.'
+  return (
+    <SpaceBetween size="l">
+      <Alert type="info" header="Transformer is not available in this emulator">
+        The emulator does not implement the CloudWatch Logs transformer operations (PutTransformer,
+        GetTransformer, DeleteTransformer and TestTransformer), so this group carries no
+        transformer and the pages below cannot save one.
+      </Alert>
+      <Box color="text-body-secondary">
+        {description} You can set up an account-level transformer policy across multiple log
+        groups, or use a log-group-level transformer for this log group. A log-group-level
+        transformer overrides the account transformer.
+      </Box>
+      <Container
+        header={
+          <Header
+            variant="h2"
+            description={description}
+            actions={
+              <Button
+                onClick={() =>
+                  navigate(
+                    `/cloudwatch/log-groups/${encodeURIComponent(groupName)}/transformer?region=${region}`,
+                  )
+                }
+              >
+                Create log group transformer
+              </Button>
+            }
+          >
+            Log group transformer
+          </Header>
+        }
+      >
+        <SpaceBetween size="xs">
+          <Box textAlign="center" variant="strong">
+            No transformer defined for this log group
+          </Box>
+          <Box textAlign="center" color="text-body-secondary">
+            A log-group-level transformer overrides the account-level transformer. If a log group
+            has its own transformer, it ignores the account-level transformer policy.
+          </Box>
+        </SpaceBetween>
+      </Container>
+      <Container
+        header={
+          <Header
+            variant="h2"
+            description={description}
+            actions={
+              <SpaceBetween direction="horizontal" size="xs">
+                <Button
+                  onClick={() =>
+                    navigate(`/cloudwatch/settings/logs/transformer-policies?region=${region}`)
+                  }
+                >
+                  View all account transformers
+                </Button>
+                <Button
+                  onClick={() =>
+                    navigate(`/cloudwatch/settings/logs/transformer-create?region=${region}`)
+                  }
+                >
+                  Create account transformer
+                </Button>
+              </SpaceBetween>
+            }
+          >
+            Account transformer
+          </Header>
+        }
+      >
+        <SpaceBetween size="xs">
+          <Box textAlign="center" variant="strong">
+            No account transformer available
+          </Box>
+          <Box textAlign="center" color="text-body-secondary">
+            Account transformers are defined as part of account settings
+          </Box>
+        </SpaceBetween>
+      </Container>
+    </SpaceBetween>
+  )
+}
+
 function DataProtectionTab({ groupName }) {
   const { region } = useSession()
   const navigate = useNavigate()
@@ -3224,7 +3307,11 @@ export function AnomalyDetectionConfiguration() {
   const { name } = useParams()
   const { account, region } = useSession()
   const navigate = useNavigate()
-  const [detectorName, setDetectorName] = useState(`${name}-anomaly-detector`)
+  const [groups, setGroups] = useState([])
+  const [selectedGroup, setSelectedGroup] = useState(null)
+  const [detectorName, setDetectorName] = useState(
+    name ? `${name}-anomaly-detector` : 'logs-anomaly-detector',
+  )
   const [frequency, setFrequency] = useState('5')
   const [pattern, setPattern] = useState('')
   const [streams, setStreams] = useState([])
@@ -3234,8 +3321,34 @@ export function AnomalyDetectionConfiguration() {
   const [visibilityDays, setVisibilityDays] = useState('21')
   const [kmsKeyId, setKmsKeyId] = useState('')
 
+  const groupName = name || selectedGroup?.value || ''
+
   useEffect(() => {
-    if (!account) return undefined
+    if (name || !account) return undefined
+    let live = true
+    ;(async () => {
+      const answer = await run({
+        account,
+        region,
+        service: 'logs',
+        operation: 'describe-log-groups',
+        params: {},
+      })
+      if (!live) return
+      setGroups(
+        (payloadOf(answer).logGroups || []).map((entry) => ({
+          value: entry.logGroupName,
+          label: entry.logGroupName,
+        })),
+      )
+    })().catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [account, region, name])
+
+  useEffect(() => {
+    if (!account || !groupName) return undefined
     let live = true
     ;(async () => {
       const answer = await run({
@@ -3243,7 +3356,7 @@ export function AnomalyDetectionConfiguration() {
         region,
         service: 'logs',
         operation: 'describe-log-streams',
-        params: { logGroupName: name },
+        params: { logGroupName: groupName },
       })
       if (!live) return
       setStreams((payloadOf(answer).logStreams || []).map((entry) => entry.logStreamName))
@@ -3251,24 +3364,34 @@ export function AnomalyDetectionConfiguration() {
     return () => {
       live = false
     }
-  }, [account, region, name])
+  }, [account, region, groupName])
 
   const back = () =>
     navigate(
-      `/cloudwatch/log-groups/${encodeURIComponent(name)}?region=${region}&tab=anomaly-detection`,
+      name
+        ? `/cloudwatch/log-groups/${encodeURIComponent(name)}?region=${region}&tab=anomaly-detection`
+        : `/cloudwatch/log-anomalies?region=${region}`,
     )
 
   return (
     <Shell
-      breadcrumbs={[
-        { text: 'CloudWatch', href: `/cloudwatch/home?region=${region}` },
-        { text: 'Log management', href: `/cloudwatch/log-groups?region=${region}` },
-        {
-          text: name,
-          href: `/cloudwatch/log-groups/${encodeURIComponent(name)}?region=${region}`,
-        },
-        { text: 'Anomaly detection configuration' },
-      ]}
+      breadcrumbs={
+        name
+          ? [
+              { text: 'CloudWatch', href: `/cloudwatch/home?region=${region}` },
+              { text: 'Log management', href: `/cloudwatch/log-groups?region=${region}` },
+              {
+                text: name,
+                href: `/cloudwatch/log-groups/${encodeURIComponent(name)}?region=${region}`,
+              },
+              { text: 'Anomaly detection configuration' },
+            ]
+          : [
+              { text: 'CloudWatch', href: `/cloudwatch/home?region=${region}` },
+              { text: 'Log anomalies', href: `/cloudwatch/log-anomalies?region=${region}` },
+              { text: 'Create Anomaly Detector' },
+            ]
+      }
     >
       <ContentLayout
         header={
@@ -3289,7 +3412,22 @@ export function AnomalyDetectionConfiguration() {
           <Container header={<Header variant="h2">Primary configuration</Header>}>
             <SpaceBetween size="m">
               <FormField label="Log group selection">
-                <TextInput value={name} readOnly />
+                {name ? (
+                  <TextInput value={name} readOnly />
+                ) : (
+                  <Select
+                    selectedOption={selectedGroup}
+                    options={groups}
+                    placeholder="Search and select log group"
+                    filteringType="auto"
+                    onChange={({ detail }) => {
+                      setSelectedGroup(detail.selectedOption)
+                      if (detail.selectedOption?.value) {
+                        setDetectorName(`${detail.selectedOption.value}-anomaly-detector`)
+                      }
+                    }}
+                  />
+                )}
               </FormField>
               <FormField
                 label="Anomaly detector name"
@@ -3338,7 +3476,7 @@ export function AnomalyDetectionConfiguration() {
                 />
               </FormField>
               <PatternTest
-                groupName={name}
+                groupName={groupName}
                 messages={messages}
                 onMessages={setMessages}
                 streams={streams}

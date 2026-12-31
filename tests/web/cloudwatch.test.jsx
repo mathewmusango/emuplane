@@ -630,3 +630,150 @@ describe('CloudWatch log delivery', () => {
     await waitFor(() => expect(posts.some((post) => post.operation === 'delete-resource-policy')).toBe(true))
   })
 })
+
+describe('Log Analytics', () => {
+  it('opens the unified Log Analytics page and runs a query', async () => {
+    const posts = []
+    installFetch({ '/api/exec': backend(posts) })
+    renderAt(<App />, ['/cloudwatch/log-analytics?region=us-east-1'])
+    const user = userEvent.setup()
+
+    expect(await screen.findByRole('heading', { name: 'Log Analytics', level: 1 })).toBeTruthy()
+    expect(screen.getByText('Welcome to the new Log Analytics experience.')).toBeTruthy()
+    expect(screen.getByText('Try a query')).toBeTruthy()
+    expect(screen.getByText(/What's included/)).toBeTruthy()
+    expect(screen.getByText('Playground')).toBeTruthy()
+    expect(screen.getAllByText('Saved queries').length).toBeGreaterThan(0)
+    for (const label of ['5m', '30m', '1h', '3h', '12h', '1d', '1w', 'Custom']) {
+      expect(screen.getByRole('button', { name: label })).toBeTruthy()
+    }
+    expect(screen.getByRole('button', { name: 'Query 1' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Live tail' })).toBeTruthy()
+
+    await user.click(screen.getByRole('button', { name: /Log group/ }))
+    await user.click(await screen.findByRole('option', { name: new RegExp(GROUP) }))
+    await user.click(screen.getByRole('button', { name: 'Add' }))
+    expect(await screen.findByText(GROUP)).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Run' }))
+
+    expect(await screen.findByText('ERROR boom')).toBeTruthy()
+    expect(screen.getByText(/1 records matched/)).toBeTruthy()
+    const started = posts.find((post) => post.operation === 'start-query')
+    expect(started.params.logGroupNames).toBe(GROUP)
+    expect(posts.some((post) => post.operation === 'get-query-results')).toBe(true)
+  })
+
+  it('opts out to Logs Insights from the welcome banner', async () => {
+    const posts = []
+    installFetch({ '/api/exec': backend(posts) })
+    renderAt(<App />, ['/cloudwatch/log-analytics?region=us-east-1'])
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Opt out (Logs Insights)' }))
+    expect(await screen.findByRole('heading', { name: 'Logs Insights' })).toBeTruthy()
+  })
+})
+
+describe('Log anomalies and anomaly detector creation', () => {
+  it('shows the anomalies table and opens Create anomaly detector', async () => {
+    const posts = []
+    installFetch({ '/api/exec': backend(posts) })
+    renderAt(<App />, ['/cloudwatch/log-anomalies?region=us-east-1'])
+    const user = userEvent.setup()
+
+    expect(await screen.findByRole('heading', { name: 'Log anomalies', level: 1 })).toBeTruthy()
+    for (const header of [
+      'Inspect',
+      'Anomaly',
+      'Priority',
+      'Log pattern',
+      'Anomaly log trend',
+      'Last detection time',
+      'First detection time',
+      'Accurate?',
+    ]) {
+      expect(screen.getByRole('columnheader', { name: header })).toBeTruthy()
+    }
+    expect(screen.getByText('Anomaly detection is not configured for your log groups yet')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Group by Time' }).disabled).toBe(true)
+
+    await user.click(screen.getAllByRole('button', { name: 'Create anomaly detector' })[0])
+    expect(
+      await screen.findByRole('heading', { name: /Anomaly detection configuration/, level: 1 }),
+    ).toBeTruthy()
+    expect(screen.getAllByText('Create Anomaly Detector').length).toBeGreaterThan(0)
+    expect(await screen.findByDisplayValue('logs-anomaly-detector')).toBeTruthy()
+
+    await user.click(screen.getByRole('button', { name: /Log group selection/ }))
+    await user.click(await screen.findByRole('option', { name: new RegExp(GROUP) }))
+    expect(await screen.findByDisplayValue(`${GROUP}-anomaly-detector`)).toBeTruthy()
+  })
+})
+
+describe('CloudWatch Logs transformers', () => {
+  it('shows the Transformer tab, manage transformer and account transformer pages', async () => {
+    const posts = []
+    installFetch({ '/api/exec': backend(posts) })
+    renderAt(<App />, [`/cloudwatch/log-groups/${encodeURIComponent(GROUP)}?region=us-east-1&tab=transformer`])
+    const user = userEvent.setup()
+
+    expect(await screen.findByText('Transformer is not available in this emulator')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Log group transformer', level: 2 })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Account transformer', level: 2 })).toBeTruthy()
+    expect(screen.getByText('No transformer defined for this log group')).toBeTruthy()
+
+    await user.click(screen.getByRole('button', { name: 'Create log group transformer' }))
+    expect(await screen.findByRole('heading', { name: 'Manage transformer', level: 1 })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Choose a parser (required processor type)', level: 2 })).toBeTruthy()
+    expect(screen.getByText('Choose processors - optional')).toBeTruthy()
+    expect(screen.getByLabelText('Parsers')).toBeTruthy()
+    expect(screen.getByText('Match')).toBeTruthy()
+
+    await user.click(screen.getByRole('button', { name: 'Load sample log' }))
+    await waitFor(() =>
+      expect(screen.getByDisplayValue(/ERROR boom/)).toBeTruthy(),
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Add processor' }))
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'String Mutate Processors: Uppercase' }),
+    )
+    expect(await screen.findByRole('heading', { name: 'Uppercase', level: 3 })).toBeTruthy()
+    expect(
+      screen.getByText(/You can add up to 18 more processors/),
+    ).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Save' }).disabled).toBe(true)
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(await screen.findByRole('button', { name: 'View all account transformers' })).toBeTruthy()
+
+    await user.click(screen.getByRole('button', { name: 'View all account transformers' }))
+    expect(
+      await screen.findByRole('heading', { name: 'Account level transformer policies', level: 1 }),
+    ).toBeTruthy()
+    expect(screen.getByText('No transformer policy in this document.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Edit' }).disabled).toBe(true)
+
+    await user.click(screen.getAllByRole('button', { name: 'Create transformer policy' })[0])
+    expect(await screen.findByRole('heading', { name: 'Create transformer', level: 1 })).toBeTruthy()
+    expect(screen.getByLabelText('Transformer name')).toBeTruthy()
+    expect(screen.getByText('All standard log groups')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Save' }).disabled).toBe(true)
+
+    await user.click(screen.getByLabelText('Log group(s) by prefix match'))
+    expect(await screen.findByLabelText('Enter a prefix name')).toBeTruthy()
+    expect(
+      screen.getByRole('button', { name: 'Preview prefix matched log groups' }),
+    ).toBeTruthy()
+  })
+
+  it('opens Create account transformer from the group tab', async () => {
+    const posts = []
+    installFetch({ '/api/exec': backend(posts) })
+    renderAt(<App />, [`/cloudwatch/log-groups/${encodeURIComponent(GROUP)}?region=us-east-1&tab=transformer`])
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Create account transformer' }))
+    expect(await screen.findByRole('heading', { name: 'Create transformer', level: 1 })).toBeTruthy()
+  })
+})

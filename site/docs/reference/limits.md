@@ -337,12 +337,26 @@ The terminal runs a PTY in the console pod as the container user with a minimal 
   destinations, deliveries and resource policies are stored records; the emulator
   does not ship records to the destination.
 - **Log anomalies are not offered.** The emulator does not implement the CloudWatch
-  Logs anomaly-detector operations, so the Log anomalies page under Logs says so and
-  reads nothing. The log group's **Anomaly detection** tab keeps the AWS table, the
-  greyed **Create alarm** and **Actions** (Suppress/Unsuppress anomaly) controls and a
-  **Create anomaly detector** button that opens the **Anomaly detection
-  configuration** page; the page's **Activate anomaly detection** is disabled with
-  the notice. The **Data protection** tab opens the **Data protection log group
+  Logs anomaly-detector operations, so the Log anomalies page under Logs keeps the AWS
+  table (Inspect, Anomaly, Priority, Log pattern, Anomaly log trend, Last/First
+  detection time, Accurate?), the greyed **Create alarm** and **Actions**
+  (Suppress/Unsuppress anomaly) controls and a **Create anomaly detector** button;
+  it opens the **Anomaly detection configuration** page, prefilled for a log group's
+  tab and with a log group select from Log anomalies, where **Activate anomaly
+  detection** is disabled with the notice.
+- **Transformers are not offered.** The emulator does not implement `PutTransformer`,
+  `GetTransformer`, `DeleteTransformer` or `TestTransformer`, so the log group's
+  **Transformer** tab, the **Manage transformer** page, the **Transformer policies**
+  list and the **Create transformer** page show the AWS fields and processors (Grok
+  and the other parsers, the string and JSON mutate processors, the transformation
+  preview with **Load sample log**) with **Save** and **Test transformer** disabled
+  and the notice.
+- **Log Analytics is a Logs Insights front end.** The **Log Analytics** page runs
+  `StartQuery`/`GetQueryResults`/`StopQuery` with the emulator's CWLI subset; its
+  welcome-banner **Open playground**, **Saved queries**, **Schedules and alarms**,
+  **Query History**, **Add stats to visualize**, **Analyze patterns**, **+ Top N** and
+  **What's included** cards say the feature is not available in this emulator, and
+  **Opt out (Logs Insights)** opens the Logs Insights page. The **Data protection** tab opens the **Data protection log group
   policy** page with managed identifiers, custom identifiers and audit destinations
   (Details/Syntax); **Activate data protection** is disabled because
   `PutDataProtectionPolicy` is not implemented. The same notice appears on the log

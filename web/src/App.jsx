@@ -49,6 +49,16 @@ const CloudWatchOverview = lazy(() => import('./pages/CloudWatch').then((m) => (
 const CloudWatchLogsInsights = lazy(() => import('./pages/CloudWatch').then((m) => ({ default: m.CloudWatchLogsInsights })))
 const CloudWatchLogAnomalies = lazy(() => import('./pages/CloudWatch').then((m) => ({ default: m.CloudWatchLogAnomalies })))
 const CloudWatchLogDelivery = lazy(() => import('./pages/CloudWatch').then((m) => ({ default: m.CloudWatchLogDelivery })))
+const CloudWatchLogAnalytics = lazy(() => import('./pages/CloudWatchLogAnalytics'))
+const LogGroupManageTransformer = lazy(() =>
+  import('./pages/CloudWatchTransformers').then((m) => ({ default: m.LogGroupManageTransformer })),
+)
+const CreateTransformer = lazy(() =>
+  import('./pages/CloudWatchTransformers').then((m) => ({ default: m.CreateTransformer })),
+)
+const TransformerPolicies = lazy(() =>
+  import('./pages/CloudWatchTransformers').then((m) => ({ default: m.TransformerPolicies })),
+)
 const Route53Create = lazy(() => import('./pages/Route53').then((m) => ({ default: m.Route53Create })))
 const Route53HostedZone = lazy(() => import('./pages/Route53').then((m) => ({ default: m.Route53HostedZone })))
 const Route53HostedZones = lazy(() => import('./pages/Route53').then((m) => ({ default: m.Route53HostedZones })))
@@ -357,10 +367,21 @@ export default function App() {
           path="/cloudwatch/log-groups/:name/anomaly-detection/configuration"
           element={<AnomalyDetectionConfiguration />}
         />
+        <Route
+          path="/cloudwatch/log-groups/:name/transformer"
+          element={<LogGroupManageTransformer />}
+        />
+        <Route path="/cloudwatch/settings/logs/transformer-create" element={<CreateTransformer />} />
+        <Route
+          path="/cloudwatch/settings/logs/transformer-policies"
+          element={<TransformerPolicies />}
+        />
         <Route path="/cloudwatch/log-groups/:name" element={<LogGroup />} />
         <Route path="/cloudwatch/log-groups/:name/streams/:stream" element={<LogStream />} />
         <Route path="/cloudwatch/logs-insights" element={<CloudWatchLogsInsights />} />
+        <Route path="/cloudwatch/log-analytics" element={<CloudWatchLogAnalytics />} />
         <Route path="/cloudwatch/log-anomalies" element={<CloudWatchLogAnomalies />} />
+        <Route path="/cloudwatch/log-anomalies/create" element={<AnomalyDetectionConfiguration />} />
         <Route path="/cloudwatch/log-delivery" element={<CloudWatchLogDelivery />} />
         <Route path="/cloudwatch/metrics" element={<MonitoringMetrics />} />
         <Route path="/cloudwatch/alarms" element={<MonitoringAlarms />} />
