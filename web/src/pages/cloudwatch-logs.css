@@ -167,3 +167,20 @@ body.awsui-dark-mode .cw-wizard__step.is-active {
 body.awsui-dark-mode .log-analytics-chip {
   border-color: #22364d;
 }
+
+/* Classic metrics: the namespace cards in the Browse tab. */
+.cw-metric-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 0.75rem;
+}
+
+.cw-metric-card {
+  border: 1px solid #d5dde8;
+  border-radius: 8px;
+  padding: 0.75rem;
+}
+
+body.awsui-dark-mode .cw-metric-card {
+  border-color: #22364d;
+}

@@ -50,6 +50,18 @@ const CloudWatchLogsInsights = lazy(() => import('./pages/CloudWatch').then((m) 
 const CloudWatchLogAnomalies = lazy(() => import('./pages/CloudWatch').then((m) => ({ default: m.CloudWatchLogAnomalies })))
 const CloudWatchLogDelivery = lazy(() => import('./pages/CloudWatch').then((m) => ({ default: m.CloudWatchLogDelivery })))
 const CloudWatchLogAnalytics = lazy(() => import('./pages/CloudWatchLogAnalytics'))
+const CloudWatchMetrics = lazy(() =>
+  import('./pages/CloudWatchMetrics').then((m) => ({ default: m.CloudWatchMetrics })),
+)
+const CloudWatchQueryStudio = lazy(() =>
+  import('./pages/CloudWatchMetrics').then((m) => ({ default: m.CloudWatchQueryStudio })),
+)
+const CloudWatchExplorer = lazy(() =>
+  import('./pages/CloudWatchMetrics').then((m) => ({ default: m.CloudWatchExplorer })),
+)
+const CloudWatchStreams = lazy(() =>
+  import('./pages/CloudWatchMetrics').then((m) => ({ default: m.CloudWatchStreams })),
+)
 const LogGroupManageTransformer = lazy(() =>
   import('./pages/CloudWatchTransformers').then((m) => ({ default: m.LogGroupManageTransformer })),
 )
@@ -383,7 +395,10 @@ export default function App() {
         <Route path="/cloudwatch/log-anomalies" element={<CloudWatchLogAnomalies />} />
         <Route path="/cloudwatch/log-anomalies/create" element={<AnomalyDetectionConfiguration />} />
         <Route path="/cloudwatch/log-delivery" element={<CloudWatchLogDelivery />} />
-        <Route path="/cloudwatch/metrics" element={<MonitoringMetrics />} />
+        <Route path="/cloudwatch/metrics" element={<CloudWatchMetrics />} />
+        <Route path="/cloudwatch/query-studio" element={<CloudWatchQueryStudio />} />
+        <Route path="/cloudwatch/explorer" element={<CloudWatchExplorer />} />
+        <Route path="/cloudwatch/streams" element={<CloudWatchStreams />} />
         <Route path="/cloudwatch/alarms" element={<MonitoringAlarms />} />
         <Route path="/cloudwatch/dashboards" element={<MonitoringDashboards />} />
         {/* The former Logs and Metrics URLs stay reachable. */}

@@ -365,7 +365,16 @@ The terminal runs a PTY in the console pod as the container user with a minimal 
   service, so no application-monitor page is in the menu.
 - **Metric math is not offered.** The emulator answers a `GetMetricData` query with
   `Expression` with `InternalError`/`Unsupported`, so the console builds metric-stat
-  queries only.
+  queries only. Classic metrics greys **Add math**, **Graph with SQL** and **Graph
+  search**; its **Browse** tab lists namespaces, drills into a namespace's metrics
+  and graphs the checked selection through `GetMetricData` with the chosen Statistic
+  and Period; **Graphed metrics**, **Options** and **Source** describe the graph and
+  **Automatic dashboard** stays disabled.
+- **Metrics Insights, Explorer, Streams and Query Studio are not offered.** The
+  emulator does not implement Metrics Insights, the metric explorer, metric streams
+  or PromQL/SQL metric queries, so the **Multi source query** tab, the **Explorer**
+  and **Streams** pages and **Query Studio** keep the AWS fields and sample queries
+  with the notice and greyed run controls.
 - **Metrics, alarms, composite alarms and dashboards are held in memory** by the
   emulator (or its persistence snapshot), and an alarm is evaluated only against
   points already published to its metric.

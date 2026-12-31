@@ -68,11 +68,7 @@ const accountItems = () => [
 // Services the page's flow points at; each opens in a new tab so the page stays put.
 const RELATED_SERVICES = {
   cloudformation: [{ label: 'Amazon S3', service: 's3' }],
-  cloudwatch: [
-    { label: 'AWS Lambda', service: 'lambda' },
-    { label: 'AWS CloudFormation', service: 'cloudformation' },
-    { label: 'AWS KMS', service: 'kms' },
-  ],
+  cloudwatch: [{ label: 'AWS KMS', service: 'kms' }],
 }
 
 const relatedServices = (serviceHome, region = '') => {
@@ -141,6 +137,9 @@ const NAV_ICONS = {
   '/cloudwatch/settings/logs/transformer-policies': Settings,
   '/cloudwatch/log-delivery': Upload,
   '/cloudwatch/metrics': BarChart3,
+  '/cloudwatch/query-studio': Search,
+  '/cloudwatch/explorer': Search,
+  '/cloudwatch/streams': Activity,
   '/cloudwatch/alarms': Bell,
   '/cloudwatch/dashboards': LayoutDashboard,
   '/lambda/home': Zap,
@@ -377,7 +376,10 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
       if (location.pathname.startsWith('/cloudwatch/log-anomalies')) return '/cloudwatch/log-anomalies'
       if (location.pathname.startsWith('/cloudwatch/log-delivery')) return '/cloudwatch/log-delivery'
       if (location.pathname.startsWith('/cloudwatch/settings/logs')) return '/cloudwatch/settings/logs/transformer-policies'
+      if (location.pathname.startsWith('/cloudwatch/query-studio')) return '/cloudwatch/query-studio'
       if (location.pathname.startsWith('/cloudwatch/metrics')) return '/cloudwatch/metrics'
+      if (location.pathname.startsWith('/cloudwatch/explorer')) return '/cloudwatch/explorer'
+      if (location.pathname.startsWith('/cloudwatch/streams')) return '/cloudwatch/streams'
       if (location.pathname.startsWith('/monitoring/alarms')) return '/cloudwatch/alarms'
       if (location.pathname.startsWith('/monitoring/dashboards')) return '/cloudwatch/dashboards'
       if (location.pathname.startsWith('/monitoring/')) return '/cloudwatch/metrics'
@@ -509,7 +511,10 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
           type: 'section',
           text: 'Metrics',
           items: [
-            { type: 'link', text: 'All metrics', href: '/cloudwatch/metrics' },
+            { type: 'link', text: 'Query Studio', href: '/cloudwatch/query-studio' },
+            { type: 'link', text: 'Classic metrics', href: '/cloudwatch/metrics' },
+            { type: 'link', text: 'Explorer', href: '/cloudwatch/explorer' },
+            { type: 'link', text: 'Streams', href: '/cloudwatch/streams' },
             { type: 'link', text: 'Alarms', href: '/cloudwatch/alarms' },
             { type: 'link', text: 'Dashboards', href: '/cloudwatch/dashboards' },
           ],
