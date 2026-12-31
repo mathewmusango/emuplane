@@ -2909,7 +2909,7 @@ AUTH_REVEAL_SCRIPT = """
 BROWSE_SERVICES = [
     "iam", "s3", "dynamodb", "sqs", "sns", "lambda", "logs", "monitoring",
     "secretsmanager", "ssm", "kinesis", "stepfunctions", "ecr", "ec2",
-    "elasticache", "events", "route53", "cloudformation",
+    "elasticache", "events", "route53", "cloudformation", "kms",
 ]
 
 
@@ -3698,11 +3698,23 @@ def _browse_region(service: str, account: str, region: str) -> list[dict]:
     if service == "kms":
         _, body = aws_call(account, region, "kms", target="TrentService.ListKeys", body={})
         keys = json.loads(body).get("Keys", []) if body.startswith("{") else []
+        _, alias_body = aws_call(
+            account, region, "kms", target="TrentService.ListAliases", body={}
+        )
+        aliases = json.loads(alias_body).get("Aliases", []) if alias_body.startswith("{") else []
+        by_key = {}
+        for alias in aliases:
+            target = alias.get("TargetKeyId")
+            if target:
+                by_key.setdefault(target, []).append(alias.get("AliasName", ""))
         return [
             {
                 "name": key.get("KeyId", ""),
                 "kind": "key",
-                "detail": {"arn": key.get("KeyArn", "")},
+                "detail": {
+                    "arn": key.get("KeyArn", ""),
+                    "aliases": by_key.get(key.get("KeyId", ""), []),
+                },
             }
             for key in keys
         ]

@@ -39,7 +39,12 @@ export default function KmsKeyInput({
     () =>
       (keys || []).map((row) => {
         const arn = row.detail?.arn || row.name
-        return { value: arn, label: arn, description: 'KMS key' }
+        const alias = (row.detail?.aliases || [])[0]
+        return {
+          value: arn,
+          label: alias ? `${alias} (${row.name})` : arn,
+          description: alias ? arn : 'KMS key',
+        }
       }),
     [keys],
   )

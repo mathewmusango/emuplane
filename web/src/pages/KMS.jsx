@@ -612,10 +612,15 @@ export function KMSCustomerKeys() {
         setError(result.error || 'HTTP error')
         setRows([])
       } else {
-        setRows(result.rows.filter((entry) => entry.KeyManager !== 'AWS'))
+        const nextRows = result.rows.filter((entry) => entry.KeyManager !== 'AWS')
+        setRows(nextRows)
+        setSelected((current) =>
+          current
+            .map((item) => nextRows.find((row) => row.KeyId === item.KeyId))
+            .filter(Boolean),
+        )
         setError('')
       }
-      setSelected([])
     } catch (err) {
       setError(err.message)
       setRows([])
@@ -767,16 +772,32 @@ export function KMSCustomerKeys() {
               {
                 id: 'aliases',
                 header: 'Aliases',
-                cell: (item) => item.AliasText || '\u2014',
+                cell: (item) =>
+                  item.AliasList?.length ? (
+                    <Button variant="inline-link" onClick={() => open(item)}>
+                      {item.AliasText}
+                    </Button>
+                  ) : (
+                    <Box color="text-body-secondary">{'\u2014'}</Box>
+                  ),
                 sortingField: 'AliasText',
               },
               {
                 id: 'keyId',
                 header: 'Key ID',
                 cell: (item) => (
-                  <Button variant="inline-link" onClick={() => open(item)}>
-                    {item.KeyId}
-                  </Button>
+                  <span className="arn-value">
+                    <CopyToClipboard
+                      variant="icon"
+                      textToCopy={item.KeyId}
+                      copyButtonAriaLabel="Copy key ID"
+                      copySuccessText="Key ID copied"
+                      copyErrorText="Could not copy the key ID"
+                    />
+                    <Button variant="inline-link" onClick={() => open(item)}>
+                      {item.KeyId}
+                    </Button>
+                  </span>
                 ),
                 sortingField: 'KeyId',
               },
