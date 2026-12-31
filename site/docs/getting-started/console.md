@@ -360,9 +360,11 @@ with the notice), **Streams** (the Metric streams list with **Create metric stre
 and the standalone **Create a metric stream** page: destination cards, S3/role
 fields, output format, metric selection, recommended statistics and custom stream
 name, with **Create metric stream** disabled and the notice), **Alarms** (metric and
-composite) and **Dashboards**. A dashboard's widgets render as line charts, bars,
-pie charts, single values, gauges, tables and text when the body names the matching
-`view`. When a CloudWatch page lists related services, only **AWS KMS** is offered
+composite) and **Dashboards** (a CloudWatch dashboard opens as its own page,
+`/cloudwatch/dashboards/:name`, with 1h/3h/12h/1d/3d/1w time presets, Refresh, Edit
+dashboard and a greyed Add widget, rather than a pop-up). A dashboard's widgets
+render as line charts, bars, pie charts, single values, gauges, tables and text when
+the body names the matching `view`; width-24 widgets span the grid. When a CloudWatch page lists related services, only **AWS KMS** is offered
 there. CloudWatch RUM is not offered: the emulator does not advertise the `rum`
 service.
 

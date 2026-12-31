@@ -2,6 +2,7 @@
 
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import App from '../../web/src/App'
 import TopBar from '../../web/src/components/TopBar'
 import { installFetch, renderAt } from './fixtures'
@@ -59,5 +60,10 @@ describe('Switch Role', () => {
     expect(screen.getByText('Display color - optional')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Switch Role' }).disabled).toBe(true)
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy()
+
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: /Display color - optional/ }))
+    expect(await screen.findByText('Orange')).toBeTruthy()
+    expect(document.querySelectorAll('.switch-role__swatch').length).toBeGreaterThanOrEqual(6)
   })
 })

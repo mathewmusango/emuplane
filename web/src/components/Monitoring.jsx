@@ -1,11 +1,13 @@
 // Reusable CloudWatch Metrics widgets: a metric explorer and an alarms panel.
 // The Metrics page embeds both; Lambda Monitor and DynamoDB Monitor can reuse them.
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
 import Alert from '@cloudscape-design/components/alert'
 import Box from '@cloudscape-design/components/box'
 import Button from '@cloudscape-design/components/button'
 import ColumnLayout from '@cloudscape-design/components/column-layout'
 import Container from '@cloudscape-design/components/container'
+import ContentLayout from '@cloudscape-design/components/content-layout'
 import Flashbar from '@cloudscape-design/components/flashbar'
 import FormField from '@cloudscape-design/components/form-field'
 import Header from '@cloudscape-design/components/header'
@@ -18,6 +20,7 @@ import Table from '@cloudscape-design/components/table'
 import Textarea from '@cloudscape-design/components/textarea'
 import Toggle from '@cloudscape-design/components/toggle'
 import { api } from '../api'
+import { Shell } from './Shell'
 import { useSession } from '../context'
 
 const run = (payload) => api.exec(payload, { keepErrors: true })
@@ -1741,7 +1744,7 @@ function DashboardTable({ series }) {
   )
 }
 
-function DashboardWidget({ widget, account, region, index }) {
+function DashboardWidget({ widget, account, region, index, rangeMinutes = 1440 }) {
   const title = widget?.properties?.title || widget?.type || `Widget ${index + 1}`
   const queries = useMemo(() => dashboardQueries(widget), [widget])
   const [series, setSeries] = useState([])
@@ -1751,7 +1754,7 @@ function DashboardWidget({ widget, account, region, index }) {
     if (!queries.length) return undefined
     let live = true
     const end = Math.floor(Date.now() / 1000)
-    const start = end - 24 * 60 * 60
+    const start = end - Number(rangeMinutes) * 60
     run({
       account,
       region,
@@ -1783,7 +1786,7 @@ function DashboardWidget({ widget, account, region, index }) {
     return () => {
       live = false
     }
-  }, [account, region, queries])
+  }, [account, region, queries, rangeMinutes])
 
   const text = widget?.properties?.markdown || widget?.properties?.text
   const view = widget?.properties?.view || 'timeSeries'
@@ -1819,7 +1822,7 @@ function DashboardWidget({ widget, account, region, index }) {
   return <Container header={<Header variant="h2">{title}</Header>}>{body}</Container>
 }
 
-function DashboardView({ body, account, region }) {
+export function DashboardView({ body, account, region, rangeMinutes = 1440 }) {
   const parsed = useMemo(() => {
     try {
       return JSON.parse(body || '{}')
@@ -1834,13 +1837,18 @@ function DashboardView({ body, account, region }) {
   return (
     <div className="dashboard-widgets">
       {widgets.map((widget, index) => (
-        <DashboardWidget
+        <div
           key={`${widget?.properties?.title || widget?.type || 'widget'}-${index}`}
-          widget={widget}
-          account={account}
-          region={region}
-          index={index}
-        />
+          className={`dashboard-widget${Number(widget?.width) >= 23 ? ' dashboard-widget--wide' : ''}`}
+        >
+          <DashboardWidget
+            widget={widget}
+            account={account}
+            region={region}
+            index={index}
+            rangeMinutes={rangeMinutes}
+          />
+        </div>
       ))}
     </div>
   )
@@ -1849,8 +1857,10 @@ function DashboardView({ body, account, region }) {
 export function DashboardsPanel({
   title = 'Dashboards',
   description = 'CloudWatch dashboards in this account and region. The emulator stores the body as JSON.',
+  pageBase = '',
 }) {
   const { account, region } = useSession()
+  const navigate = useNavigate()
   const [flash, addFlash] = useFlash()
   const [dashboards, setDashboards] = useState([])
   const [loading, setLoading] = useState(true)
@@ -1884,6 +1894,16 @@ export function DashboardsPanel({
   useEffect(() => {
     load()
   }, [load])
+
+  const openDashboard = (dashboard) => {
+    if (pageBase) {
+      navigate(
+        `${pageBase}/${encodeURIComponent(dashboard.DashboardName)}?region=${encodeURIComponent(region)}`,
+      )
+      return
+    }
+    view(dashboard)
+  }
 
   const view = async (dashboard) => {
     setBusy(true)
@@ -1980,7 +2000,7 @@ export function DashboardsPanel({
                 id: 'name',
                 header: 'Dashboard name',
                 cell: (item) => (
-                  <Button variant="inline-link" onClick={() => view(item)}>
+                  <Button variant="inline-link" onClick={() => openDashboard(item)}>
                     {item.DashboardName}
                   </Button>
                 ),
@@ -1997,7 +2017,7 @@ export function DashboardsPanel({
                 header: '',
                 cell: (item) => (
                   <SpaceBetween direction="horizontal" size="xs">
-                    <Button variant="inline-link" onClick={() => view(item)}>
+                    <Button variant="inline-link" onClick={() => openDashboard(item)}>
                       View
                     </Button>
                     <Button variant="inline-link" onClick={() => edit(item)}>
@@ -2145,6 +2165,166 @@ export function DashboardsPanel({
         }}
       />
     </SpaceBetween>
+  )
+}
+
+const DASHBOARD_RANGES = [
+  { value: '60', label: '1h' },
+  { value: '180', label: '3h' },
+  { value: '720', label: '12h' },
+  { value: '1440', label: '1d' },
+  { value: '4320', label: '3d' },
+  { value: '10080', label: '1w' },
+]
+
+export function CloudWatchDashboard() {
+  const { name } = useParams()
+  const { account, region } = useSession()
+  const [flash, addFlash] = useFlash()
+  const [detail, setDetail] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [busy, setBusy] = useState(false)
+  const [range, setRange] = useState('1440')
+  const [modal, setModal] = useState(null)
+  const [body, setBody] = useState('')
+
+  const load = useCallback(async () => {
+    if (!account) return
+    setLoading(true)
+    try {
+      const answer = await run({
+        account,
+        region,
+        service: 'monitoring',
+        operation: 'get-dashboard',
+        params: { DashboardName: name },
+      })
+      const problem = reply(answer, 'read the dashboard')
+      if (problem) {
+        addFlash('error', problem)
+        setDetail(null)
+        return
+      }
+      setDetail(payloadOf(answer))
+    } finally {
+      setLoading(false)
+    }
+  }, [account, region, name, addFlash])
+
+  useEffect(() => {
+    load()
+  }, [load])
+
+  const openEdit = () => {
+    setBody(detail?.DashboardBody || '{"widgets": []}')
+    setModal({ kind: 'edit' })
+  }
+
+  return (
+    <Shell
+      breadcrumbs={[
+        { text: 'CloudWatch', href: `/cloudwatch/home?region=${region}` },
+        { text: 'Dashboards', href: `/cloudwatch/dashboards?region=${region}` },
+        { text: name },
+      ]}
+    >
+      <ContentLayout
+        header={
+          <Header
+            variant="h1"
+            description="CloudWatch dashboard."
+            actions={
+              <SpaceBetween direction="horizontal" size="xs" wrap>
+                {DASHBOARD_RANGES.map((option) => (
+                  <Button
+                    key={option.value}
+                    variant={range === option.value ? 'primary' : 'normal'}
+                    ariaPressed={range === option.value}
+                    onClick={() => setRange(option.value)}
+                  >
+                    {option.label}
+                  </Button>
+                ))}
+                <Button iconName="refresh" ariaLabel="Refresh dashboard" onClick={load} />
+                <Button onClick={openEdit}>Edit dashboard</Button>
+                <Button disabled>Add widget</Button>
+              </SpaceBetween>
+            }
+          >
+            {name}
+          </Header>
+        }
+      >
+        <SpaceBetween size="m">
+          {flash.length > 0 && <Flashbar items={flash} />}
+          {loading ? (
+            <Box textAlign="center" padding="l">
+              Reading dashboard…
+            </Box>
+          ) : !detail ? (
+            <Alert type="error" header="Could not read this dashboard">
+              {name} is missing or could not be read.
+            </Alert>
+          ) : (
+            <DashboardView
+              body={detail.DashboardBody}
+              account={account}
+              region={region}
+              rangeMinutes={Number(range)}
+            />
+          )}
+        </SpaceBetween>
+      </ContentLayout>
+
+      <Modal
+        visible={modal?.kind === 'edit'}
+        onDismiss={() => setModal(null)}
+        header={`Edit dashboard: ${name}`}
+        size="large"
+        footer={
+          <Box float="right">
+            <SpaceBetween direction="horizontal" size="xs">
+              <Button variant="link" onClick={() => setModal(null)}>
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                loading={busy}
+                disabled={!body.trim()}
+                onClick={async () => {
+                  setBusy(true)
+                  try {
+                    const answer = await run({
+                      account,
+                      region,
+                      service: 'monitoring',
+                      operation: 'put-dashboard',
+                      params: { DashboardName: name, DashboardBody: body },
+                    })
+                    const problem = reply(answer, 'save the dashboard')
+                    if (problem) {
+                      addFlash('error', problem)
+                      return
+                    }
+                    addFlash('success', `Dashboard ${name} saved.`)
+                    setModal(null)
+                    await load()
+                  } finally {
+                    setBusy(false)
+                  }
+                }}
+              >
+                Save
+              </Button>
+            </SpaceBetween>
+          </Box>
+        }
+      >
+        <FormField label="Dashboard body (JSON)">
+          <Textarea rows={12} value={body} onChange={({ detail }) => setBody(detail.value)} />
+        </FormField>
+      </Modal>
+    </Shell>
   )
 }
 

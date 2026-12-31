@@ -387,3 +387,14 @@ body.awsui-dark-mode .ms-card.is-selected .ms-card__dot {
 body.awsui-dark-mode .ms-card__desc {
   color: #b9c7e0;
 }
+
+/* Dashboard detail page: width-24 widgets span the grid, others share their row. */
+.dashboard-widget {
+  min-width: 0;
+}
+
+@media (min-width: 901px) {
+  .dashboard-widget--wide {
+    grid-column: 1 / -1;
+  }
+}

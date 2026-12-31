@@ -1,5 +1,6 @@
 // CloudWatch Metrics: metric discovery and queries, alarms (metric and composite) and dashboards.
 import { useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import ContentLayout from '@cloudscape-design/components/content-layout'
 import Header from '@cloudscape-design/components/header'
 import SpaceBetween from '@cloudscape-design/components/space-between'
@@ -90,6 +91,8 @@ export function MonitoringAlarms() {
 
 export function MonitoringDashboards() {
   const { region } = useSession()
+  const { pathname } = useLocation()
+  const pageBase = pathname.startsWith('/cloudwatch') ? '/cloudwatch/dashboards' : ''
   return (
     <Shell
       breadcrumbs={[
@@ -107,7 +110,7 @@ export function MonitoringDashboards() {
           </Header>
         }
       >
-        <DashboardsPanel />
+        <DashboardsPanel pageBase={pageBase} />
       </ContentLayout>
     </Shell>
   )

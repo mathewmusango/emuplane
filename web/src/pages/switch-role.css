@@ -38,3 +38,23 @@
   color: var(--emu-accent-text, #1b4fd8);
   font-weight: 600;
 }
+
+.switch-role__color-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.switch-role__swatch {
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.18);
+  flex: 0 0 auto;
+}
+
+.switch-role__swatch--none {
+  background: transparent;
+  border: 1px solid var(--emu-ink-soft, #5a6b8c);
+}

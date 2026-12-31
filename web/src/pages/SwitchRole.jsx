@@ -13,15 +13,20 @@ import SpaceBetween from '@cloudscape-design/components/space-between'
 import { useSession } from '../context'
 import './switch-role.css'
 
-const DISPLAY_COLORS = [
-  'None',
-  'Blue',
-  'Orange',
-  'Green',
-  'Red',
-  'Purple',
-  'Teal',
-].map((value) => ({ value, label: value }))
+const COLOR_SWATCHES = {
+  None: null,
+  Blue: '#0972d3',
+  Orange: '#ff9900',
+  Green: '#037f0c',
+  Red: '#d13212',
+  Purple: '#7d3ac1',
+  Teal: '#0e8a8a',
+}
+
+const DISPLAY_COLORS = Object.keys(COLOR_SWATCHES).map((value) => ({
+  value,
+  label: value,
+}))
 
 export default function SwitchRole() {
   const navigate = useNavigate()
@@ -91,6 +96,19 @@ export default function SwitchRole() {
                   selectedOption={displayColor}
                   options={DISPLAY_COLORS}
                   onChange={({ detail }) => setDisplayColor(detail.selectedOption)}
+                  renderOption={({ item }) => {
+                    const color = COLOR_SWATCHES[item.option?.value]
+                    return (
+                      <span className="switch-role__color-option">
+                        <span
+                          className={`switch-role__swatch${color ? '' : ' switch-role__swatch--none'}`}
+                          style={color ? { backgroundColor: color } : undefined}
+                          aria-hidden="true"
+                        />
+                        {item.option?.label}
+                      </span>
+                    )
+                  }}
                 />
               </FormField>
             </SpaceBetween>

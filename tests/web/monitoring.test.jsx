@@ -641,3 +641,37 @@ describe('CloudWatch dashboard chart views', () => {
     expect(await within(dialog).findByText('Dashboard notes')).toBeTruthy()
   })
 })
+
+describe('CloudWatch dashboard page', () => {
+  it('opens a dashboard as a full page instead of a pop-up and edits it there', async () => {
+    const posts = []
+    install(posts)
+    const user = userEvent.setup()
+    renderAt(<App />, ['/cloudwatch/dashboards?region=us-east-1'])
+
+    expect(await screen.findByRole('heading', { name: 'Dashboards', level: 1 })).toBeTruthy()
+    await user.click(await screen.findByRole('button', { name: 'ops-dashboard' }))
+    expect(await screen.findByRole('heading', { name: 'ops-dashboard', level: 1 })).toBeTruthy()
+    expect(screen.queryByRole('dialog', { name: /Dashboard: ops-dashboard/ })).toBeNull()
+    expect(posts.some((post) => post.operation === 'get-dashboard')).toBe(true)
+    for (const label of ['1h', '3h', '12h', '1d', '3d', '1w']) {
+      expect(screen.getByRole('button', { name: label })).toBeTruthy()
+    }
+    expect(screen.getByRole('button', { name: 'Add widget' }).disabled).toBe(true)
+
+    await user.click(screen.getByRole('button', { name: 'Edit dashboard' }))
+    const editDialog = await screen.findByRole('dialog', { name: /Edit dashboard: ops-dashboard/ })
+    const body = {
+      widgets: [
+        { type: 'text', width: 24, properties: { title: 'Notes', markdown: 'Full page notes' } },
+        { type: 'metric', width: 12, properties: { title: 'Metric widget', metrics: [['Ops/Console', 'Invocations', 'Env', 'test']] } },
+      ],
+    }
+    fireEvent.change(within(editDialog).getByLabelText('Dashboard body (JSON)'), {
+      target: { value: JSON.stringify(body) },
+    })
+    await user.click(within(editDialog).getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText('Full page notes')).toBeTruthy()
+    expect(await screen.findByRole('img', { name: 'Metric widget' })).toBeTruthy()
+  })
+})

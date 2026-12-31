@@ -79,6 +79,7 @@ const Route53HostedZone = lazy(() => import('./pages/Route53').then((m) => ({ de
 const Route53HostedZones = lazy(() => import('./pages/Route53').then((m) => ({ default: m.Route53HostedZones })))
 const MonitoringAlarms = lazy(() => import('./pages/Monitoring').then((m) => ({ default: m.MonitoringAlarms })))
 const MonitoringDashboards = lazy(() => import('./pages/Monitoring').then((m) => ({ default: m.MonitoringDashboards })))
+const CloudWatchDashboard = lazy(() => import('./components/Monitoring').then((m) => ({ default: m.CloudWatchDashboard })))
 const MonitoringMetrics = lazy(() => import('./pages/Monitoring').then((m) => ({ default: m.MonitoringMetrics })))
 const SwitchRole = lazy(() => import('./pages/SwitchRole'))
 const DynamoDBBackups = lazy(() => import('./pages/DynamoDB').then((m) => ({ default: m.DynamoDBBackups })))
@@ -406,6 +407,7 @@ export default function App() {
         <Route path="/cloudwatch/streams/create" element={<CreateMetricStream />} />
         <Route path="/cloudwatch/alarms" element={<MonitoringAlarms />} />
         <Route path="/cloudwatch/dashboards" element={<MonitoringDashboards />} />
+        <Route path="/cloudwatch/dashboards/:name" element={<CloudWatchDashboard />} />
         {/* The former Logs and Metrics URLs stay reachable. */}
         <Route path="/logs/home" element={<LogGroups />} />
         <Route path="/logs/groups/:name" element={<LogGroup />} />

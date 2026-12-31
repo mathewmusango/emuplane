@@ -385,9 +385,14 @@ The terminal runs a PTY in the console pod as the container user with a minimal 
   metric query carries its `label`, `stat` and `period` into `GetMetricData`.
 - **Switching roles is not offered.** The account menu's **Switch Role** opens
   `/switch-role` in a new tab (keeping the tab's session) with the AWS form: Account
-  ID, IAM role name, display name and display color; **Switch Role** is disabled
-  with the notice because the console session cannot assume an IAM role. **Add
-  session** and **Switch Role** sit side by side in the account menu.
+  ID, IAM role name, display name and display color (options carry a colour swatch);
+  **Switch Role** is disabled with the notice because the console session cannot
+  assume an IAM role. **Add session** and **Switch Role** sit side by side in the
+  account menu.
+- **A CloudWatch dashboard is a page, not a pop-up.** Dashboards on
+  `/cloudwatch/dashboards` open at `/cloudwatch/dashboards/:name` with time presets,
+  Refresh, an **Edit dashboard** JSON modal and a greyed **Add widget**; the
+  `/monitoring/dashboards` surface keeps its view modal.
 - **Metrics, alarms, composite alarms and dashboards are held in memory** by the
   emulator (or its persistence snapshot), and an alarm is evaluated only against
   points already published to its metric.
