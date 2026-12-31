@@ -537,7 +537,16 @@ export default function TopBar({
                         const from = returnTo()
                         try {
                           const next = await api.switchIdentity(item.token, true)
-                          if (next?.token) setTabSession(next.token)
+                          if (next?.token) {
+                            setTabSession(next.token)
+                            remember({
+                              token: next.token,
+                              user: next.user,
+                              alias: next.alias,
+                              account: next.account,
+                              role: next.role,
+                            })
+                          }
                           const landing = await landingAfter(from, {
                             account: next?.account,
                             region,

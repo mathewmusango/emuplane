@@ -8,8 +8,12 @@ import App from './App'
 import { SessionProvider } from './context'
 import { CONSOLE_BASE } from './consoleUrl'
 import { applyIconSize, applyTheme } from './prefs'
+import { adoptTabHandoff } from './identityStore'
 import './theme'
 import './styles.css'
+
+// A new tab (including right-click Open in new tab) must speak as this session from its first request.
+adoptTabHandoff()
 
 const storedTheme = localStorage.getItem('emuplane:theme') || 'system'
 applyTheme(storedTheme)

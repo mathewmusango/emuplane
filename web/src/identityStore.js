@@ -41,6 +41,19 @@ export const recentTabSession = () => {
   }
 }
 
+/** A tab with no pin adopts the last active tab's session before the app first renders. */
+export const adoptTabHandoff = () => {
+  if (!multiSessionEnabled() || tabSession()) return ''
+  const handoff = recentTabSession()
+  if (!handoff) return ''
+  try {
+    sessionStorage.setItem(TAB_KEY, handoff)
+  } catch {
+    return ''
+  }
+  return handoff
+}
+
 export const multiSessionEnabled = () => {
   try {
     return localStorage.getItem(ENABLED_KEY) === 'on'

@@ -85,6 +85,13 @@ const tabSession = () => {
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { raw, ...init } = options
   const pin = tabSession()
+  if (pin) {
+    try {
+      localStorage.setItem('emuplane:tab-handoff', pin)
+    } catch {
+      // storage denied: the opener clone still carries the pinned session
+    }
+  }
   let response: Response
   try {
     response = await fetch(path, {

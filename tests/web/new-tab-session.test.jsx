@@ -18,13 +18,14 @@ describe('new-tab session handoff', () => {
     expect(recentTabSession()).toBe('')
   })
 
-  it('a new tab with no pin adopts the handed-off session token', async () => {
+  it('a new tab with no pin adopts the handed-off session token, even after an identity switch', async () => {
     localStorage.setItem('emuplane:multi-session', 'on')
+    // The switched identity's fresh token is not the older one in the identities list.
     localStorage.setItem(
       'emuplane:identities',
       JSON.stringify([
         {
-          token: 'handoff-token',
+          token: 'older-token',
           user: 'jdoe',
           alias: 'jdoe',
           account: '111111111111',
@@ -46,5 +47,16 @@ describe('new-tab session handoff', () => {
           ([, init]) => init?.headers?.['X-Emuplane-Session'] === 'handoff-token',
         ),
     ).toBe(true)
+  })
+
+  it('an existing pinned tab writes its session as the handoff on load', async () => {
+    localStorage.setItem('emuplane:multi-session', 'on')
+    sessionStorage.setItem('emuplane:tab-session', 'pinned-token')
+    installFetch()
+    renderAt(<App />, ['/kms/keys?region=us-east-1'])
+
+    await waitFor(() =>
+      expect(localStorage.getItem('emuplane:tab-handoff')).toBe('pinned-token'),
+    )
   })
 })
