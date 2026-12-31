@@ -24,6 +24,7 @@ import Toggle from '@cloudscape-design/components/toggle'
 import { api } from '../api'
 import ConsoleTable from '../components/ConsoleTable'
 import KeyValueEditor from '../components/KeyValueEditor'
+import KmsKeyInput from '../components/KmsKeyInput'
 import ArnValue from '../components/ArnValue'
 import { Shell } from '../components/Shell'
 import { useSession } from '../context'
@@ -2470,9 +2471,8 @@ export function CreateLogGroup() {
                 label="KMS key ARN – optional"
                 description="Encrypt the group's log data with this KMS key."
               >
-                <TextInput
+                <KmsKeyInput
                   value={kmsKey}
-                  placeholder="arn:aws:kms:us-east-1:111111111111:key/..."
                   onChange={({ detail }) => setKmsKey(detail.value)}
                 />
               </FormField>
