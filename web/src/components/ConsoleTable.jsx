@@ -60,6 +60,8 @@ export default function ConsoleTable({
   preferencesTitle = 'Preferences',
   filterPlaceholder,
   filterAriaLabel,
+  filterFunction,
+  filterAddon,
   header,
   empty,
   ...rest
@@ -110,7 +112,9 @@ export default function ConsoleTable({
   }, [items, activeSort, sort])
 
   const collection = useCollection(sorted, {
-    ...(filterPlaceholder ? { filtering: {} } : {}),
+    ...(filterPlaceholder
+      ? { filtering: filterFunction ? { filteringFunction: filterFunction } : {} }
+      : {}),
     ...(paginated ? { pagination: { pageSize: preferences.pageSize } } : {}),
   })
 
@@ -131,11 +135,24 @@ export default function ConsoleTable({
       }}
       filter={
         filterPlaceholder ? (
-          <TextFilter
-            {...collection.filterProps}
-            filteringPlaceholder={filterPlaceholder}
-            filteringAriaLabel={filterAriaLabel || filterPlaceholder}
-          />
+          filterAddon ? (
+            <div className="console-filter-row">
+              <div className="console-filter-row__search">
+                <TextFilter
+                  {...collection.filterProps}
+                  filteringPlaceholder={filterPlaceholder}
+                  filteringAriaLabel={filterAriaLabel || filterPlaceholder}
+                />
+              </div>
+              {filterAddon}
+            </div>
+          ) : (
+            <TextFilter
+              {...collection.filterProps}
+              filteringPlaceholder={filterPlaceholder}
+              filteringAriaLabel={filterAriaLabel || filterPlaceholder}
+            />
+          )
         ) : undefined
       }
       pagination={

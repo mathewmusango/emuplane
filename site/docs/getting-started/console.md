@@ -296,15 +296,21 @@ Aliases, Versions) and the layer catalogue.
 
 One service entry with submenus. **Overview** tallies alarms by state and the account's
 log groups, log data, metrics, namespaces and dashboards, with the newest log groups
-and recent alarms. **Logs** holds the log groups — **Create log group** takes a name and
-a retention setting, a group opens on its details, its streams, metric filters,
-subscription filters and tags, and a row's **Retention** menu sets or clears its
-retention; a stream opens on a tail-style view of its events with a filter pattern, a
-newest/oldest order and a **Live tail** that reads again every 3 seconds — Logs
-Insights queries, and Log delivery (destinations, delivery sources, delivery
-destinations, deliveries and account resource policies). **Metrics** holds all
-metrics, alarms (metric and composite) and dashboards. CloudWatch RUM is not offered:
-the emulator does not advertise the `rum` service.
+and recent alarms. **Logs** holds the log groups — **Create log group** takes a name,
+a log class, a retention setting and deletion protection; rows select with
+checkboxes, the header counter reads *selected/total*, and the **Actions** menu acts
+on the selection (delete groups, edit retention, or open the create form for a metric
+or subscription filter on one group). The filter matches a name and has an **Exact
+match** option; **View in Logs Insights** carries the selected groups to a query and
+**Start tailing** opens the newest stream's tail view. Each row shows its log class,
+deletion protection, retention, stored bytes and metric filters, keeps its own
+**Retention** menu, and a group opens on its details, its streams, metric filters,
+subscription filters and tags; a stream opens on a tail-style view of its events with
+a filter pattern, a newest/oldest order and a **Live tail** that reads again every 3
+seconds — Logs Insights queries, and Log delivery (destinations, delivery sources,
+delivery destinations, deliveries and account resource policies). **Metrics** holds
+all metrics, alarms (metric and composite) and dashboards. CloudWatch RUM is not
+offered: the emulator does not advertise the `rum` service.
 
 <Figure
   src="/img/console/logs.png"

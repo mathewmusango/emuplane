@@ -1,6 +1,6 @@
 // CloudWatch: the overview, Logs Insights queries and the vended-log delivery surfaces.
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import Alert from '@cloudscape-design/components/alert'
 import Box from '@cloudscape-design/components/box'
 import Button from '@cloudscape-design/components/button'
@@ -337,6 +337,16 @@ function columnsOf(rows) {
 export function CloudWatchLogsInsights() {
   const { account, region } = useSession()
   const call = useServiceCall()
+  const [searchParams] = useSearchParams()
+  const requested = useMemo(
+    () =>
+      (searchParams.get('logGroups') || '')
+        .split(',')
+        .map((value) => value.trim())
+        .filter(Boolean),
+    [searchParams],
+  )
+  const prefilled = useRef(false)
   const [flash, addFlash] = useFlash()
   const [groups, setGroups] = useState([])
   const [selected, setSelected] = useState([])
@@ -354,11 +364,20 @@ export function CloudWatchLogsInsights() {
     setLoadingGroups(true)
     try {
       const answer = await call('logs', 'describe-log-groups', {})
-      setGroups(payloadOf(answer).logGroups || [])
+      const listed = payloadOf(answer).logGroups || []
+      setGroups(listed)
+      if (!prefilled.current && requested.length) {
+        prefilled.current = true
+        setSelected(
+          listed
+            .filter((group) => requested.includes(group.logGroupName))
+            .map((group) => ({ label: group.logGroupName, value: group.logGroupName })),
+        )
+      }
     } finally {
       setLoadingGroups(false)
     }
-  }, [account, call])
+  }, [account, call, requested])
 
   useEffect(() => {
     loadGroups()

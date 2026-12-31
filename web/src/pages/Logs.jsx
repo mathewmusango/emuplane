@@ -1,6 +1,6 @@
 // CloudWatch Logs: the group list, a group's streams, events, filters and tags.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import Alert from '@cloudscape-design/components/alert'
 import Box from '@cloudscape-design/components/box'
 import Button from '@cloudscape-design/components/button'
@@ -49,6 +49,17 @@ export const RETENTION_OPTIONS = [
 ]
 const NEVER_EXPIRE = RETENTION_OPTIONS[0]
 const GROUP_NAME = /^[.\-_/#A-Za-z0-9]{1,512}$/
+
+export const LOG_GROUP_CLASSES = [
+  { value: 'STANDARD', label: 'Standard' },
+  { value: 'INFREQUENT_ACCESS', label: 'Infrequent Access' },
+]
+const STANDARD_CLASS = LOG_GROUP_CLASSES[0]
+const CLASS_LABELS = { ...Object.fromEntries(LOG_GROUP_CLASSES.map((o) => [o.value, o.label])), DELIVERY: 'Delivery' }
+
+export function logClassLabel(value) {
+  return CLASS_LABELS[value] || 'Standard'
+}
 
 const ORDER_OPTIONS = [
   { value: 'newest', label: 'Newest first' },
@@ -120,6 +131,10 @@ export function LogGroups() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [modal, setModal] = useState(null)
+  const [selected, setSelected] = useState([])
+  const [exact, setExact] = useState(false)
+  const [bulk, setBulk] = useState(null)
+  const [bulkDays, setBulkDays] = useState(NEVER_EXPIRE)
 
   const load = useCallback(async () => {
     if (!account) return
@@ -132,7 +147,13 @@ export function LogGroups() {
         operation: 'describe-log-groups',
         params: {},
       })
-      setRows(payloadOf(answer).logGroups || [])
+      const groups = payloadOf(answer).logGroups || []
+      setRows(groups)
+      setSelected((current) =>
+        current
+          .map((item) => groups.find((entry) => entry.logGroupName === item.logGroupName))
+          .filter(Boolean),
+      )
       setError(reply(answer, 'read log groups') || '')
     } catch (err) {
       setError(err.message)
@@ -163,7 +184,7 @@ export function LogGroups() {
     }
   }
 
-  const createGroup = async (name, days) => {
+  const createGroup = async ({ name, days, logClass, deletionProtection }) => {
     setBusy(true)
     try {
       const created = await run({
@@ -171,7 +192,11 @@ export function LogGroups() {
         region,
         service: 'logs',
         operation: 'create-log-group',
-        params: { logGroupName: name },
+        params: {
+          logGroupName: name,
+          ...(logClass && logClass !== 'STANDARD' ? { logGroupClass: logClass } : {}),
+          ...(deletionProtection ? { deletionProtectionEnabled: true } : {}),
+        },
       })
       const problem = reply(created, 'create the log group')
       if (problem) {
@@ -197,6 +222,136 @@ export function LogGroups() {
     }
   }
 
+  const bulkDelete = async () => {
+    setBusy(true)
+    const names = selected.map((item) => item.logGroupName)
+    const failed = []
+    try {
+      for (const logGroupName of names) {
+        const answer = await run({
+          account,
+          region,
+          service: 'logs',
+          operation: 'delete-log-group',
+          params: { logGroupName },
+        })
+        if (!answer.ok) {
+          failed.push(`${logGroupName}: ${answer.error || `HTTP ${answer.status}`}`)
+        }
+      }
+      if (failed.length) {
+        addFlash('error', `Could not delete ${failed.length} log group(s): ${failed.join('; ')}`)
+      } else {
+        addFlash('success', `Deleted ${names.length} log group${names.length === 1 ? '' : 's'}.`)
+      }
+      setBulk(null)
+      setSelected([])
+      await load()
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const bulkRetention = async () => {
+    setBusy(true)
+    const days = Number(bulkDays.value)
+    const names = selected.map((item) => item.logGroupName)
+    const failed = []
+    try {
+      for (const logGroupName of names) {
+        const answer = await run({
+          account,
+          region,
+          service: 'logs',
+          operation: days > 0 ? 'put-retention' : 'delete-retention',
+          params: days > 0 ? { logGroupName, retentionInDays: days } : { logGroupName },
+        })
+        if (!answer.ok) {
+          failed.push(`${logGroupName}: ${answer.error || `HTTP ${answer.status}`}`)
+        }
+      }
+      if (failed.length) {
+        addFlash('error', `Could not set retention on ${failed.length} log group(s): ${failed.join('; ')}`)
+      } else if (days > 0) {
+        addFlash('success', `Set retention to ${days} days on ${names.length} log group(s).`)
+      } else {
+        addFlash('success', `Cleared the retention policy on ${names.length} log group(s).`)
+      }
+      setBulk(null)
+      await load()
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const openGroupTab = (tab, create) => {
+    const group = selected.length === 1 ? selected[0] : null
+    if (!group) return
+    const query = new URLSearchParams({ region, tab })
+    if (create) query.set('create', create)
+    navigate(
+      `/cloudwatch/log-groups/${encodeURIComponent(group.logGroupName)}?${query.toString()}`,
+    )
+  }
+
+  const viewInsights = () => {
+    const names = selected.map((item) => item.logGroupName).join(',')
+    navigate(`/cloudwatch/logs-insights?region=${region}&logGroups=${encodeURIComponent(names)}`)
+  }
+
+  const startTailing = async () => {
+    const group = selected.length === 1 ? selected[0] : null
+    if (!group) return
+    const answer = await run({
+      account,
+      region,
+      service: 'logs',
+      operation: 'describe-log-streams',
+      params: { logGroupName: group.logGroupName },
+    })
+    const streams = payloadOf(answer).logStreams || []
+    if (!streams.length) {
+      addFlash('info', `No streams in ${group.logGroupName} yet; a writer creates them.`)
+      return
+    }
+    const newest = [...streams].sort(
+      (left, right) => Number(right.lastEventTimestamp || 0) - Number(left.lastEventTimestamp || 0),
+    )[0]
+    navigate(
+      `/cloudwatch/log-groups/${encodeURIComponent(group.logGroupName)}/streams/${encodeURIComponent(newest.logStreamName)}?region=${region}&live=1`,
+    )
+  }
+
+  const matchesGroup = (item, text) => {
+    const needle = String(text || '').trim().toLowerCase()
+    if (!needle) return true
+    const name = String(item.logGroupName || '').toLowerCase()
+    return exact ? name === needle : name.includes(needle)
+  }
+
+  const actionItems = [
+    { id: 'create-metric-filter', text: 'Create metric filter', disabled: selected.length !== 1 },
+    {
+      id: 'create-subscription-filter',
+      text: 'Create subscription filter',
+      disabled: selected.length !== 1,
+    },
+    { id: 'retention', text: 'Edit retention setting(s)', disabled: selected.length === 0 },
+    { id: 'delete', text: 'Delete log group(s)', disabled: selected.length === 0 },
+  ]
+
+  const onAction = ({ detail }) => {
+    if (detail.id === 'create-metric-filter') openGroupTab('metric-filters', 'metric-filter')
+    else if (detail.id === 'create-subscription-filter') {
+      openGroupTab('subscription-filters', 'subscription-filter')
+    } else if (detail.id === 'retention') {
+      setBulkDays(NEVER_EXPIRE)
+      setBulk({ kind: 'retention' })
+    } else if (detail.id === 'delete') {
+      setBulk({ kind: 'delete' })
+    }
+  }
+
   return (
     <Shell breadcrumbs={[{ text: 'CloudWatch', href: `/cloudwatch/home?region=${region}` }, { text: 'Log groups' }]}>
       <ContentLayout
@@ -207,6 +362,19 @@ export function LogGroups() {
             actions={
               <SpaceBetween direction="horizontal" size="xs">
                 <Button iconName="refresh" ariaLabel="Refresh" onClick={load} />
+                <ButtonDropdown
+                  items={actionItems}
+                  onItemClick={onAction}
+                  disabled={selected.length === 0}
+                >
+                  Actions
+                </ButtonDropdown>
+                <Button disabled={selected.length === 0} onClick={viewInsights}>
+                  View in Logs Insights
+                </Button>
+                <Button disabled={selected.length !== 1} onClick={startTailing}>
+                  Start tailing
+                </Button>
                 <Button variant="primary" onClick={() => setModal({ kind: 'create' })}>
                   Create log group
                 </Button>
@@ -230,10 +398,22 @@ export function LogGroups() {
             paginated
             itemNoun="log groups"
             preferencesTitle="Log group preferences"
-            filterPlaceholder="Find a log group by name"
+            filterPlaceholder="Filter log groups by name"
+            filterFunction={matchesGroup}
+            filterAddon={
+              <Toggle
+                checked={exact}
+                onChange={({ detail }) => setExact(detail.checked)}
+              >
+                Exact match
+              </Toggle>
+            }
             loading={loading}
             loadingText="Reading log groups"
             trackBy={(item) => item.logGroupName}
+            selectionType="multi"
+            selectedItems={selected}
+            onSelectionChange={({ detail }) => setSelected(detail.selectedItems)}
             columnDefinitions={[
               {
                 id: 'name',
@@ -251,6 +431,20 @@ export function LogGroups() {
                   </Button>
                 ),
                 sortingField: 'logGroupName',
+              },
+              {
+                id: 'class',
+                header: 'Log class',
+                cell: (item) => logClassLabel(item.logGroupClass),
+                sortingValue: (item) => logClassLabel(item.logGroupClass),
+                width: 150,
+              },
+              {
+                id: 'protection',
+                header: 'Deletion protection',
+                cell: (item) => (item.deletionProtectionEnabled ? 'On' : 'Off'),
+                sortingValue: (item) => (item.deletionProtectionEnabled ? 1 : 0),
+                width: 170,
               },
               {
                 id: 'retention',
@@ -328,7 +522,15 @@ export function LogGroups() {
                 width: 250,
               },
             ]}
-            header={<Header counter={`(${rows.length})`}>Log groups</Header>}
+            header={
+              <Header
+                counter={
+                  selected.length ? `(${selected.length}/${rows.length})` : `(${rows.length})`
+                }
+              >
+                Log groups
+              </Header>
+            }
             empty={
               <Box textAlign="center">
                 <SpaceBetween size="s">
@@ -352,6 +554,46 @@ export function LogGroups() {
         onSave={createGroup}
       />
       <ConfirmModal
+        visible={bulk?.kind === 'delete'}
+        busy={busy}
+        title="Delete the log groups"
+        body={`Delete ${selected.length} log group${selected.length === 1 ? '' : 's'}? Their streams and events go with them.`}
+        action="Delete"
+        onClose={() => setBulk(null)}
+        onSave={bulkDelete}
+      />
+      <Modal
+        visible={bulk?.kind === 'retention'}
+        onDismiss={() => setBulk(null)}
+        header="Edit retention setting(s)"
+        footer={
+          <Box float="right">
+            <SpaceBetween direction="horizontal" size="xs">
+              <Button variant="link" onClick={() => setBulk(null)}>
+                Cancel
+              </Button>
+              <Button variant="primary" loading={busy} onClick={bulkRetention}>
+                Save
+              </Button>
+            </SpaceBetween>
+          </Box>
+        }
+      >
+        <SpaceBetween size="m">
+          <Box>
+            Set the retention for {selected.length} selected log group
+            {selected.length === 1 ? '' : 's'}.
+          </Box>
+          <FormField label="Retention setting">
+            <Select
+              selectedOption={bulkDays}
+              options={RETENTION_OPTIONS}
+              onChange={({ detail }) => setBulkDays(detail.selectedOption)}
+            />
+          </FormField>
+        </SpaceBetween>
+      </Modal>
+      <ConfirmModal
         visible={modal?.kind === 'delete'}
         busy={busy}
         title="Delete the log group"
@@ -368,11 +610,19 @@ export function LogGroup() {
   const { name } = useParams()
   const { account, region } = useSession()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const tabParam = searchParams.get('tab')
+  const createParam = searchParams.get('create')
+  const [tab, setTab] = useState(tabParam || 'streams')
   const [flash, addFlash] = useFlash()
   const [group, setGroup] = useState(null)
   const [streams, setStreams] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (tabParam) setTab(tabParam)
+  }, [tabParam])
 
   const load = useCallback(async () => {
     if (!account) return
@@ -486,6 +736,8 @@ export function LogGroup() {
           </Container>
 
           <Tabs
+            activeTabId={tab}
+            onChange={({ detail }) => setTab(detail.activeTabId)}
             tabs={[
               {
                 id: 'streams',
@@ -540,12 +792,24 @@ export function LogGroup() {
               {
                 id: 'metric-filters',
                 label: 'Metric filters',
-                content: <MetricFiltersPanel groupName={name} onFlash={addFlash} />,
+                content: (
+                  <MetricFiltersPanel
+                    groupName={name}
+                    onFlash={addFlash}
+                    autoCreate={createParam === 'metric-filter'}
+                  />
+                ),
               },
               {
                 id: 'subscription-filters',
                 label: 'Subscription filters',
-                content: <SubscriptionFiltersPanel groupName={name} onFlash={addFlash} />,
+                content: (
+                  <SubscriptionFiltersPanel
+                    groupName={name}
+                    onFlash={addFlash}
+                    autoCreate={createParam === 'subscription-filter'}
+                  />
+                ),
               },
               { id: 'tags', label: 'Tags', content: <TagsPanel resourceArn={groupArn} onFlash={addFlash} /> },
             ]}
@@ -559,6 +823,7 @@ export function LogGroup() {
 export function LogStream() {
   const { name, stream } = useParams()
   const { account, region } = useSession()
+  const [searchParams] = useSearchParams()
   const [flash, addFlash] = useFlash()
   const [group, setGroup] = useState(null)
   const [info, setInfo] = useState(null)
@@ -566,7 +831,7 @@ export function LogStream() {
   const [limit, setLimit] = useState('100')
   const [pattern, setPattern] = useState('')
   const [order, setOrder] = useState(NEWEST_FIRST)
-  const [live, setLive] = useState(false)
+  const [live, setLive] = useState(searchParams.get('live') === '1')
   const [events, setEvents] = useState([])
   const [eventsError, setEventsError] = useState('')
   const [eventsLoading, setEventsLoading] = useState(false)
@@ -815,13 +1080,32 @@ export function LogStream() {
   )
 }
 
-function MetricFiltersPanel({ groupName, onFlash }) {
+function MetricFiltersPanel({ groupName, onFlash, autoCreate = false }) {
   const { account, region } = useSession()
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [modal, setModal] = useState(null)
   const [form, setForm] = useState({})
+  const opened = useRef(false)
+
+  const openCreate = useCallback(() => {
+    setForm({
+      filterName: '',
+      filterPattern: '',
+      metricName: '',
+      metricNamespace: '',
+      metricValue: '1',
+      defaultValue: '',
+    })
+    setModal({ kind: 'create' })
+  }, [])
+
+  useEffect(() => {
+    if (!autoCreate || opened.current) return
+    opened.current = true
+    openCreate()
+  }, [autoCreate, openCreate])
 
   const load = useCallback(async () => {
     if (!account) return
@@ -875,20 +1159,7 @@ function MetricFiltersPanel({ groupName, onFlash }) {
             actions={
               <SpaceBetween direction="horizontal" size="xs">
                 <Button iconName="refresh" ariaLabel="Refresh metric filters" onClick={load} />
-                <Button
-                  variant="primary"
-                  onClick={() => {
-                    setForm({
-                      filterName: '',
-                      filterPattern: '',
-                      metricName: '',
-                      metricNamespace: '',
-                      metricValue: '1',
-                      defaultValue: '',
-                    })
-                    setModal({ kind: 'create' })
-                  }}
-                >
+                <Button variant="primary" onClick={openCreate}>
                   Create metric filter
                 </Button>
               </SpaceBetween>
@@ -1020,13 +1291,31 @@ function MetricFiltersPanel({ groupName, onFlash }) {
   )
 }
 
-function SubscriptionFiltersPanel({ groupName, onFlash }) {
+function SubscriptionFiltersPanel({ groupName, onFlash, autoCreate = false }) {
   const { account, region } = useSession()
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [modal, setModal] = useState(null)
   const [form, setForm] = useState({})
+  const opened = useRef(false)
+
+  const openCreate = useCallback(() => {
+    setForm({
+      filterName: '',
+      destinationArn: '',
+      filterPattern: '',
+      distribution: 'ByLogStream',
+      roleArn: '',
+    })
+    setModal({ kind: 'create' })
+  }, [])
+
+  useEffect(() => {
+    if (!autoCreate || opened.current) return
+    opened.current = true
+    openCreate()
+  }, [autoCreate, openCreate])
 
   const load = useCallback(async () => {
     if (!account) return
@@ -1080,19 +1369,7 @@ function SubscriptionFiltersPanel({ groupName, onFlash }) {
             actions={
               <SpaceBetween direction="horizontal" size="xs">
                 <Button iconName="refresh" ariaLabel="Refresh subscription filters" onClick={load} />
-                <Button
-                  variant="primary"
-                  onClick={() => {
-                    setForm({
-                      filterName: '',
-                      destinationArn: '',
-                      filterPattern: '',
-                      distribution: 'ByLogStream',
-                      roleArn: '',
-                    })
-                    setModal({ kind: 'create' })
-                  }}
-                >
+                <Button variant="primary" onClick={openCreate}>
                   Create subscription filter
                 </Button>
               </SpaceBetween>
@@ -1374,11 +1651,15 @@ function TagsPanel({ resourceArn, onFlash }) {
 function CreateLogGroupModal({ visible, busy, onClose, onSave }) {
   const [name, setName] = useState('')
   const [retentionOption, setRetentionOption] = useState(NEVER_EXPIRE)
+  const [logClassOption, setLogClassOption] = useState(STANDARD_CLASS)
+  const [protect, setProtect] = useState(false)
   const [problem, setProblem] = useState('')
   useEffect(() => {
     if (!visible) return
     setName('')
     setRetentionOption(NEVER_EXPIRE)
+    setLogClassOption(STANDARD_CLASS)
+    setProtect(false)
     setProblem('')
   }, [visible])
   const create = () => {
@@ -1391,7 +1672,12 @@ function CreateLogGroupModal({ visible, busy, onClose, onSave }) {
       setProblem('Use letters, numbers and the characters . - _ / #')
       return
     }
-    onSave(trimmed, retentionOption.value)
+    onSave({
+      name: trimmed,
+      days: retentionOption.value,
+      logClass: logClassOption.value,
+      deletionProtection: protect,
+    })
   }
   return (
     <Modal
@@ -1424,6 +1710,16 @@ function CreateLogGroupModal({ visible, busy, onClose, onSave }) {
           />
         </FormField>
         <FormField
+          label="Log class"
+          description="The storage class the group is created in. It cannot be changed later."
+        >
+          <Select
+            selectedOption={logClassOption}
+            options={LOG_GROUP_CLASSES}
+            onChange={({ detail }) => setLogClassOption(detail.selectedOption)}
+          />
+        </FormField>
+        <FormField
           label="Retention setting"
           description="How long the group keeps its events. You can change this later."
         >
@@ -1433,6 +1729,13 @@ function CreateLogGroupModal({ visible, busy, onClose, onSave }) {
             onChange={({ detail }) => setRetentionOption(detail.selectedOption)}
           />
         </FormField>
+        <Toggle
+          checked={protect}
+          onChange={({ detail }) => setProtect(detail.checked)}
+          description="Protects the group from accidental deletion."
+        >
+          Deletion protection
+        </Toggle>
       </SpaceBetween>
     </Modal>
   )

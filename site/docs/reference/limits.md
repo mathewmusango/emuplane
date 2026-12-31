@@ -308,9 +308,19 @@ The terminal runs a PTY in the console pod as the container user with a minimal 
   and **Live tail** polls every 3 seconds. `StartLiveTail`, which holds a connection
   open, is over the wire only.
 - **A log group carries a retention setting.** Create log group sends
-  `CreateLogGroup` and then `PutRetentionPolicy` for the chosen fixed value; a row's
-  Retention menu sets one or clears it with `DeleteRetentionPolicy`. The menu offers
-  AWS's fixed retention values; the emulator stores any number it is given.
+  `CreateLogGroup` and then `PutRetentionPolicy` for the chosen fixed value; the
+  Actions menu applies a retention to the selected groups and a row's Retention menu
+  sets or clears one with `DeleteRetentionPolicy`. The menu offers AWS's fixed
+  retention values; the emulator stores any number it is given.
+- **A log group's class and deletion protection are set at create.**
+  `CreateLogGroup` takes `logGroupClass` and `deletionProtectionEnabled`, and
+  `DescribeLogGroups` reads both back. The emulator has no
+  `PutLogGroupDeletionProtection`, so the console does not offer editing either after
+  a group exists.
+- **The Actions menu lists only operations the emulator answers.** Delete, retention
+  and the create forms for metric and subscription filters act on the selected
+  groups; AWS's deletion-protection edit, data protection, syslog, contributor
+  insights and S3 export entries have no emulator operation and are not shown.
 - **A stream is created by its writer.** `CreateLogStream` is not a console action.
 - **Logs Insights answers the emulator's CWLI subset.** `fields`, chained `filter`,
   `sort @timestamp` and `limit`; `stop-query` marks a query cancelled after the

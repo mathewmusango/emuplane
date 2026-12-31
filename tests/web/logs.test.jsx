@@ -12,6 +12,16 @@ const GROUP = {
   retentionInDays: 30,
   storedBytes: 2048,
   creationTime: 1796000000000,
+  logGroupClass: 'STANDARD',
+  deletionProtectionEnabled: false,
+}
+
+const SECOND = {
+  ...GROUP,
+  logGroupName: '/aws/lambda/metrics-reader',
+  logGroupClass: 'INFREQUENT_ACCESS',
+  deletionProtectionEnabled: true,
+  retentionInDays: 7,
 }
 
 const STREAM = {
@@ -37,8 +47,8 @@ const answer = (body) => ({
 })
 
 // One in-memory Logs behind /api/exec, so the page's own calls decide what it shows.
-const logs = (posts) => {
-  const state = { groups: [{ ...GROUP }], streams: [{ ...STREAM }] }
+const logs = (posts, initial = [GROUP]) => {
+  const state = { groups: initial.map((group) => ({ ...group })), streams: [{ ...STREAM }] }
   return (_url, init) => {
     const sent = JSON.parse(init.body)
     posts.push(sent)
@@ -55,19 +65,33 @@ const logs = (posts) => {
           events: EVENTS.filter((event) => event.message.includes(params.filterPattern || '')),
         })
       case 'put-retention':
-        state.groups = state.groups.map((group) => ({
-          ...group,
-          retentionInDays: Number(params.retentionInDays),
-        }))
+        state.groups = state.groups.map((group) =>
+          group.logGroupName === params.logGroupName
+            ? { ...group, retentionInDays: Number(params.retentionInDays) }
+            : group,
+        )
         return answer({})
       case 'delete-retention':
         state.groups = state.groups.map((group) => {
+          if (group.logGroupName !== params.logGroupName) return group
           const { retentionInDays, ...rest } = group
           return rest
         })
         return answer({})
       case 'delete-log-group':
         state.groups = state.groups.filter((group) => group.logGroupName !== params.logGroupName)
+        return answer({})
+      case 'create-log-group':
+        state.groups = [
+          ...state.groups,
+          {
+            ...GROUP,
+            logGroupName: params.logGroupName,
+            logGroupClass: params.logGroupClass || 'STANDARD',
+            deletionProtectionEnabled: Boolean(params.deletionProtectionEnabled),
+            storedBytes: 0,
+          },
+        ]
         return answer({})
       default:
         return answer({})
@@ -220,5 +244,160 @@ describe('the CloudWatch Logs console', () => {
       expect(saved?.params.retentionInDays).toBe(7)
     })
     expect(await screen.findByText('7 days')).toBeTruthy()
+  })
+
+  const rowOf = (name) => screen.getByRole('button', { name }).closest('tr')
+
+  it('selects log groups by checkbox and bulk deletes the selection', async () => {
+    const posts = []
+    installFetch({ '/api/exec': logs(posts, [GROUP, SECOND]) })
+    renderAt(<App />, ['/cloudwatch/log-groups?region=us-east-1'])
+    const user = userEvent.setup()
+
+    await screen.findByRole('button', { name: GROUP.logGroupName })
+    expect(screen.getByText('(2)')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Actions' }).disabled).toBe(true)
+
+    fireEvent.click(within(rowOf(GROUP.logGroupName)).getByRole('checkbox'))
+    expect(await screen.findByText('(1/2)')).toBeTruthy()
+    fireEvent.click(within(rowOf(SECOND.logGroupName)).getByRole('checkbox'))
+    expect(await screen.findByText('(2/2)')).toBeTruthy()
+
+    await user.click(screen.getByRole('button', { name: 'Actions' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete log group(s)' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Delete the log groups' })
+    await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
+
+    await waitFor(() =>
+      expect(posts.filter((post) => post.operation === 'delete-log-group')).toHaveLength(2),
+    )
+    expect(await screen.findByText('Deleted 2 log groups.')).toBeTruthy()
+    expect(await screen.findByText('(0)')).toBeTruthy()
+  })
+
+  it('edits the retention of the selected log groups from Actions', async () => {
+    const posts = []
+    installFetch({ '/api/exec': logs(posts, [GROUP, SECOND]) })
+    renderAt(<App />, ['/cloudwatch/log-groups?region=us-east-1'])
+    const user = userEvent.setup()
+
+    await screen.findByRole('button', { name: GROUP.logGroupName })
+    fireEvent.click(within(rowOf(GROUP.logGroupName)).getByRole('checkbox'))
+    fireEvent.click(within(rowOf(SECOND.logGroupName)).getByRole('checkbox'))
+    await screen.findByText('(2/2)')
+
+    await user.click(screen.getByRole('button', { name: 'Actions' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Edit retention setting(s)' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Edit retention setting(s)' })
+    await user.click(within(dialog).getByRole('button', { name: /^Retention setting/ }))
+    await user.click(await screen.findByRole('option', { name: '14 days' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }))
+
+    await waitFor(() =>
+      expect(posts.filter((post) => post.operation === 'put-retention')).toHaveLength(2),
+    )
+    expect(
+      posts
+        .filter((post) => post.operation === 'put-retention')
+        .every((post) => post.params.retentionInDays === 14),
+    ).toBe(true)
+    await waitFor(() =>
+      expect(within(rowOf(GROUP.logGroupName)).getByText('14 days')).toBeTruthy(),
+    )
+    expect(within(rowOf(SECOND.logGroupName)).getByText('14 days')).toBeTruthy()
+  })
+
+  it('filters log groups with an exact match option', async () => {
+    const posts = []
+    const longer = { ...SECOND, logGroupName: `${GROUP.logGroupName}-two` }
+    installFetch({ '/api/exec': logs(posts, [GROUP, longer]) })
+    renderAt(<App />, ['/cloudwatch/log-groups?region=us-east-1'])
+
+    const filter = await screen.findByPlaceholderText('Filter log groups by name')
+    await userEvent.type(filter, GROUP.logGroupName)
+    expect(screen.getByRole('button', { name: GROUP.logGroupName })).toBeTruthy()
+    expect(screen.getByRole('button', { name: longer.logGroupName })).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('switch', { name: /Exact match/ }))
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: longer.logGroupName })).toBeNull(),
+    )
+    expect(screen.getByRole('button', { name: GROUP.logGroupName })).toBeTruthy()
+  })
+
+  it('creates a log group with a log class and deletion protection', async () => {
+    const posts = []
+    installFetch({ '/api/exec': logs(posts) })
+    renderAt(<App />, ['/cloudwatch/log-groups?region=us-east-1'])
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Create log group' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Create log group' })
+    const name = within(dialog).getByLabelText('Log group name')
+    fireEvent.change(name, { target: { value: '/aws/lambda/protected-writer' } })
+    await user.click(within(dialog).getByRole('button', { name: /^Log class/ }))
+    await user.click(await screen.findByRole('option', { name: 'Infrequent Access' }))
+    fireEvent.click(within(dialog).getByRole('switch', { name: /Deletion protection/ }))
+    await user.click(within(dialog).getByRole('button', { name: 'Create' }))
+
+    await waitFor(() => {
+      const created = posts.find((post) => post.operation === 'create-log-group')
+      expect(created?.params).toEqual({
+        logGroupName: '/aws/lambda/protected-writer',
+        logGroupClass: 'INFREQUENT_ACCESS',
+        deletionProtectionEnabled: true,
+      })
+    })
+    const createdRow = (
+      await screen.findByRole('button', { name: '/aws/lambda/protected-writer' })
+    ).closest('tr')
+    expect(within(createdRow).getByText('Infrequent Access')).toBeTruthy()
+    expect(within(createdRow).getByText('On')).toBeTruthy()
+  })
+
+  it('opens the metric filter form for the single selected group', async () => {
+    const posts = []
+    installFetch({ '/api/exec': logs(posts) })
+    renderAt(<App />, ['/cloudwatch/log-groups?region=us-east-1'])
+    const user = userEvent.setup()
+
+    const row = await screen.findByRole('button', { name: GROUP.logGroupName })
+    fireEvent.click(within(row.closest('tr')).getByRole('checkbox'))
+    expect(await screen.findByText('(1/1)')).toBeTruthy()
+
+    await user.click(screen.getByRole('button', { name: 'Actions' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Create metric filter' }))
+    expect(await screen.findByRole('dialog', { name: 'Create metric filter' })).toBeTruthy()
+    expect(
+      await screen.findByRole('heading', { name: GROUP.logGroupName, level: 1 }),
+    ).toBeTruthy()
+  })
+
+  it('carries the selected groups into Logs Insights', async () => {
+    const posts = []
+    installFetch({ '/api/exec': logs(posts) })
+    renderAt(<App />, ['/cloudwatch/log-groups?region=us-east-1'])
+    const user = userEvent.setup()
+
+    const row = await screen.findByRole('button', { name: GROUP.logGroupName })
+    fireEvent.click(within(row.closest('tr')).getByRole('checkbox'))
+    await user.click(await screen.findByRole('button', { name: 'View in Logs Insights' }))
+    expect(await screen.findByRole('heading', { name: 'Logs Insights', level: 1 })).toBeTruthy()
+    expect(await screen.findByText(GROUP.logGroupName)).toBeTruthy()
+  })
+
+  it('starts tailing the newest stream of the single selected group', async () => {
+    const posts = []
+    installFetch({ '/api/exec': logs(posts) })
+    renderAt(<App />, ['/cloudwatch/log-groups?region=us-east-1'])
+    const user = userEvent.setup()
+
+    const row = await screen.findByRole('button', { name: GROUP.logGroupName })
+    fireEvent.click(within(row.closest('tr')).getByRole('checkbox'))
+    await user.click(await screen.findByRole('button', { name: 'Start tailing' }))
+    expect(
+      await screen.findByRole('heading', { name: STREAM.logStreamName, level: 1 }),
+    ).toBeTruthy()
+    await waitFor(() => expect(posts.some((post) => post.operation === 'get-events')).toBe(true))
   })
 })

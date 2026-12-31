@@ -197,6 +197,25 @@ def _logs_tag_keys(text):
     return [part.strip() for part in re.split(r"[,\n]", str(text or "")) if part.strip()]
 
 
+def _logs_create_group(params):
+    body = {"logGroupName": params["logGroupName"]}
+    if str(params.get("logGroupClass", "")).strip():
+        body["logGroupClass"] = params["logGroupClass"]
+    if str(params.get("kmsKeyId", "")).strip():
+        body["kmsKeyId"] = params["kmsKeyId"]
+    if str(params.get("deletionProtectionEnabled", "")).strip().lower() in (
+        "true",
+        "1",
+        "yes",
+        "on",
+    ):
+        body["deletionProtectionEnabled"] = True
+    tags = _logs_tags_map(params.get("tags"))
+    if tags:
+        body["tags"] = tags
+    return body
+
+
 def _logs_metric_filter(params):
     transformation = {
         "metricName": params["metricName"],
@@ -9703,9 +9722,15 @@ CATALOGUE: dict[str, dict] = {
                 "id": "create-log-group",
                 "label": "Create log group",
                 "cli": "aws logs create-log-group --log-group-name <name>",
-                "params": [field("logGroupName", "Log group name", True)],
+                "params": [
+                    field("logGroupName", "Log group name", True),
+                    field("logGroupClass", "Log group class", False, placeholder="STANDARD"),
+                    field("kmsKeyId", "KMS key ID", False),
+                    field("deletionProtectionEnabled", "Deletion protection", False, kind="boolean"),
+                    field("tags", "Tags", False, placeholder="team=ops, env=lab"),
+                ],
                 "run": _json(
-                    "logs", "Logs_20140328.CreateLogGroup", names=("logGroupName",)
+                    "logs", "Logs_20140328.CreateLogGroup", build=_logs_create_group
                 ),
             },
             {

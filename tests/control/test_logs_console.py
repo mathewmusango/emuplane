@@ -91,6 +91,24 @@ def test_create_log_group_is_read_back_by_the_signed_client(s3_endpoint, console
     ]
 
 
+def test_create_log_group_takes_class_and_deletion_protection(s3_endpoint, console):
+    payload = exec_action(
+        console,
+        "create-log-group",
+        logGroupName="ops-console-logs-classed",
+        logGroupClass="INFREQUENT_ACCESS",
+        deletionProtectionEnabled=True,
+    )
+    assert payload["ok"] or "ResourceAlreadyExists" in (payload.get("body") or "")
+    status, answer = wire(s3_endpoint, "DescribeLogGroups", logGroupNamePrefix="ops-console-logs-classed")
+    assert status == 200, answer
+    entry = next(
+        item for item in answer["logGroups"] if item["logGroupName"] == "ops-console-logs-classed"
+    )
+    assert entry["logGroupClass"] == "INFREQUENT_ACCESS"
+    assert entry["deletionProtectionEnabled"] is True
+
+
 def test_list_streams_reads_the_stream_the_wire_created(s3_endpoint, console):
     name = group(console, "ops-console-logs-streams")
     stream(s3_endpoint, name, "first")

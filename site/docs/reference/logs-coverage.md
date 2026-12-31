@@ -44,7 +44,7 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 | Operation | Console action | Shown in the console | Emuplane test |
 | --- | --- | --- | --- |
 | `CreateLogGroup` | create-log-group | CloudWatch › Logs › Log groups › Create log group | tests/control/test_logs_operations.py |
-| `DeleteLogGroup` | delete-log-group | CloudWatch › Logs › Log groups › Delete | tests/control/test_logs_operations.py |
+| `DeleteLogGroup` | delete-log-group | CloudWatch › Logs › Log groups › Actions › Delete log group(s) | tests/control/test_logs_operations.py |
 | `DescribeLogGroups` | describe-log-groups | CloudWatch › Logs › Log groups | tests/control/test_logs_operations.py |
 | `CreateLogStream` | N/A | not a console action | tests/control/test_logs_operations.py |
 | `DeleteLogStream` | N/A | not a console action | tests/control/test_logs_operations.py |
@@ -55,12 +55,12 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 | `GetLogRecord` | N/A | not a console action | tests/control/test_logs_operations.py |
 | `GetLogGroupFields` | N/A | not a console action | tests/control/test_logs_operations.py |
 | `StartLiveTail` | N/A | held eventstream; the console reads bounded pages | tests/control/test_logs_operations.py |
-| `PutRetentionPolicy` | put-retention | CloudWatch › Logs › Log groups › Retention › Save | tests/control/test_logs_operations.py |
-| `DeleteRetentionPolicy` | delete-retention | CloudWatch › Logs › Log groups › Retention › Never expire | tests/control/test_logs_operations.py |
-| `PutSubscriptionFilter` | put-subscription-filter | CloudWatch › Logs › Log group › Subscription filters › Create subscription filter | tests/control/test_logs_operations.py |
+| `PutRetentionPolicy` | put-retention | CloudWatch › Logs › Log groups › Actions › Edit retention setting(s) | tests/control/test_logs_operations.py |
+| `DeleteRetentionPolicy` | delete-retention | CloudWatch › Logs › Log groups › Actions › Edit retention setting(s) › Never expire | tests/control/test_logs_operations.py |
+| `PutSubscriptionFilter` | put-subscription-filter | CloudWatch › Logs › Log groups › Actions › Create subscription filter | tests/control/test_logs_operations.py |
 | `DeleteSubscriptionFilter` | delete-subscription-filter | CloudWatch › Logs › Log group › Subscription filters › Delete | tests/control/test_logs_operations.py |
 | `DescribeSubscriptionFilters` | describe-subscription-filters | CloudWatch › Logs › Log group › Subscription filters | tests/control/test_logs_operations.py |
-| `PutMetricFilter` | put-metric-filter | CloudWatch › Logs › Log group › Metric filters › Create metric filter | tests/control/test_logs_operations.py |
+| `PutMetricFilter` | put-metric-filter | CloudWatch › Logs › Log groups › Actions › Create metric filter | tests/control/test_logs_operations.py |
 | `DeleteMetricFilter` | delete-metric-filter | CloudWatch › Logs › Log group › Metric filters › Delete | tests/control/test_logs_operations.py |
 | `DescribeMetricFilters` | describe-metric-filters | CloudWatch › Logs › Log group › Metric filters | tests/control/test_logs_operations.py |
 | `TagLogGroup` | tag-log-group | deprecated log-group tag API; the console tags by resource ARN | tests/control/test_logs_operations.py |
