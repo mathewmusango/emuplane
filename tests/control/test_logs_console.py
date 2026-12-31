@@ -8,10 +8,12 @@ from __future__ import annotations
 
 import json
 import time
+from pathlib import Path
 
 import signed
 from conftest import ACCOUNT, api
 
+ROOT = Path(__file__).resolve().parent.parent.parent
 REGION = "us-east-1"
 TARGET = "Logs_20140328."
 HEADERS = {"Content-Type": "application/x-amz-json-1.0"}
@@ -127,6 +129,25 @@ def test_filter_events_narrows_the_range_it_was_given(s3_endpoint, console):
     assert [event["message"] for event in read["events"]] == ["ERROR first"]
 
 
+def test_filter_events_reads_only_the_named_streams(s3_endpoint, console):
+    name = group(console, "ops-console-logs-stream-filter")
+    stream(s3_endpoint, name, "one")
+    stream(s3_endpoint, name, "two")
+    start = put_events(s3_endpoint, name, "one", "ERROR from one")
+    put_events(s3_endpoint, name, "two", "ERROR from two")
+    read = action(
+        console,
+        "filter-events",
+        logGroupName=name,
+        filterPattern="ERROR",
+        logStreamNames="one",
+        startTime=str(start - 1000),
+        endTime=str(start + 10_000),
+        limit="50",
+    )
+    assert [event["message"] for event in read["events"]] == ["ERROR from one"]
+
+
 def test_retention_is_read_back_and_cleared(s3_endpoint, console):
     name = group(console, "ops-console-logs-retention")
     action(console, "put-retention", logGroupName=name, retentionInDays="30")
@@ -150,3 +171,284 @@ def test_delete_log_group_removes_the_group_it_created(s3_endpoint, console):
     status, answer = wire(s3_endpoint, "DescribeLogGroups", logGroupNamePrefix=name)
     assert status == 200
     assert name not in [entry["logGroupName"] for entry in answer["logGroups"]]
+
+
+def test_metric_filters_round_trip_on_both_surfaces(s3_endpoint, console):
+    name = group(console, "ops-console-logs-metric-filter")
+    action(
+        console,
+        "put-metric-filter",
+        logGroupName=name,
+        filterName="errors",
+        filterPattern="ERROR",
+        metricNamespace="Ops/Logs",
+        metricName="ErrorCount",
+        metricValue="1",
+        defaultValue="0",
+    )
+    listed = action(console, "describe-metric-filters", logGroupName=name)["metricFilters"]
+    found = next(filter for filter in listed if filter["filterName"] == "errors")
+    assert found["metricTransformations"][0]["metricName"] == "ErrorCount"
+
+    status, answer = wire(s3_endpoint, "DescribeMetricFilters", logGroupName=name)
+    assert status == 200
+    assert "errors" in [filter["filterName"] for filter in answer["metricFilters"]]
+
+    action(console, "delete-metric-filter", logGroupName=name, filterName="errors")
+    listed = action(console, "describe-metric-filters", logGroupName=name)["metricFilters"]
+    assert "errors" not in [filter["filterName"] for filter in listed]
+
+
+def test_subscription_filters_round_trip_on_both_surfaces(s3_endpoint, console):
+    name = group(console, "ops-console-logs-subscription-filter")
+    destination = f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:metrics-writer"
+    action(
+        console,
+        "put-subscription-filter",
+        logGroupName=name,
+        filterName="to-lambda",
+        destinationArn=destination,
+        filterPattern="ERROR",
+        distribution="ByLogStream",
+    )
+    listed = action(console, "describe-subscription-filters", logGroupName=name)[
+        "subscriptionFilters"
+    ]
+    found = next(filter for filter in listed if filter["filterName"] == "to-lambda")
+    assert found["destinationArn"] == destination
+
+    status, answer = wire(s3_endpoint, "DescribeSubscriptionFilters", logGroupName=name)
+    assert status == 200
+    assert "to-lambda" in [filter["filterName"] for filter in answer["subscriptionFilters"]]
+
+    action(console, "delete-subscription-filter", logGroupName=name, filterName="to-lambda")
+    listed = action(console, "describe-subscription-filters", logGroupName=name)[
+        "subscriptionFilters"
+    ]
+    assert "to-lambda" not in [filter["filterName"] for filter in listed]
+
+
+def test_resource_tags_round_trip_on_both_surfaces(s3_endpoint, console):
+    name = group(console, "ops-console-logs-tags")
+    arn = f"arn:aws:logs:{REGION}:{ACCOUNT}:log-group:{name}"
+    action(console, "tag-resource", resourceArn=arn, tags="team=ops, env=lab")
+    status, answer = wire(s3_endpoint, "ListTagsForResource", resourceArn=arn)
+    assert status == 200
+    assert answer["tags"] == {"team": "ops", "env": "lab"}
+
+    listed = action(console, "list-tags-for-resource", resourceArn=arn)["tags"]
+    assert listed == {"team": "ops", "env": "lab"}
+    action(console, "untag-resource", resourceArn=arn, tagKeys="env")
+    assert action(console, "list-tags-for-resource", resourceArn=arn)["tags"] == {"team": "ops"}
+
+
+def test_legacy_log_group_tags_round_trip(s3_endpoint, console):
+    name = group(console, "ops-console-logs-legacy-tags")
+    action(console, "tag-log-group", logGroupName=name, tags="team=ops")
+    assert action(console, "list-tags-log-group", logGroupName=name)["tags"] == {"team": "ops"}
+    action(console, "untag-log-group", logGroupName=name, tagKeys="team")
+    assert action(console, "list-tags-log-group", logGroupName=name)["tags"] == {}
+    status, answer = wire(s3_endpoint, "ListTagsForResource", resourceArn=f"arn:aws:logs:{REGION}:{ACCOUNT}:log-group:{name}")
+    assert status == 200 and answer["tags"] == {}
+
+
+def test_logs_insights_query_round_trip(s3_endpoint, console):
+    name = group(console, "ops-console-logs-insights")
+    stream(s3_endpoint, name, "one")
+    start = put_events(s3_endpoint, name, "one", "ERROR first", "INFO second")
+    now = int(time.time())
+    started = action(
+        console,
+        "start-query",
+        logGroupNames=name,
+        queryString="fields @timestamp, @message | filter @message like /ERROR/",
+        startTime=str(start // 1000 - 5),
+        endTime=str(now + 5),
+        limit="10",
+    )
+    query_id = started["queryId"]
+    assert query_id
+    results = action(console, "get-query-results", queryId=query_id, maxItems="10")
+    assert results["status"] == "Complete"
+    messages = [
+        next(item["value"] for item in row if item["field"] == "@message")
+        for row in results["results"]
+    ]
+    assert messages == ["ERROR first"]
+    assert results["statistics"]["recordsMatched"] == 1
+    assert action(console, "stop-query", queryId=query_id)["success"] is True
+
+
+def test_destinations_round_trip(s3_endpoint, console):
+    name = "ops-console-dest-1"
+    action(
+        console,
+        "put-destination",
+        destinationName=name,
+        targetArn=f"arn:aws:kinesis:{REGION}:{ACCOUNT}:stream/ops",
+        roleArn=f"arn:aws:iam::{ACCOUNT}:role/logs",
+    )
+    listed = action(console, "describe-destinations", destinationNamePrefix=name)["destinations"]
+    assert name in [item["destinationName"] for item in listed]
+    policy = json.dumps(
+        {
+            "Version": "2012-10-17",
+            "Statement": [
+                {
+                    "Effect": "Allow",
+                    "Principal": {"Service": "logs.amazonaws.com"},
+                    "Action": "logs:PutLogEvents",
+                    "Resource": "*",
+                }
+            ],
+        }
+    )
+    action(console, "put-destination-policy", destinationName=name, accessPolicy=policy)
+    listed = action(console, "describe-destinations", destinationNamePrefix=name)["destinations"]
+    assert next(item for item in listed if item["destinationName"] == name)["accessPolicy"] == policy
+    action(console, "delete-destination", destinationName=name)
+    listed = action(console, "describe-destinations", destinationNamePrefix=name)["destinations"]
+    assert name not in [item["destinationName"] for item in listed]
+
+
+def test_delivery_sources_destinations_and_deliveries_round_trip(console):
+    source = "ops-console-delivery-source"
+    destination = "ops-console-delivery-destination"
+    action(
+        console,
+        "put-delivery-source",
+        name=source,
+        resourceArn=f"arn:aws:appsync:{REGION}:{ACCOUNT}:apis/console",
+        logType="APPSYNC",
+    )
+    listed = action(console, "describe-delivery-sources")["deliverySources"]
+    assert source in [item["name"] for item in listed]
+    fetched = action(console, "get-delivery-source", name=source)["deliverySource"]
+    assert fetched["name"] == source and fetched["logType"] == "APPSYNC"
+
+    action(
+        console,
+        "put-delivery-destination",
+        name=destination,
+        destinationResourceArn="arn:aws:s3:::ops-console-delivery-bucket",
+        outputFormat="json",
+    )
+    listed = action(console, "describe-delivery-destinations")["deliveryDestinations"]
+    dest = next(item for item in listed if item["name"] == destination)
+    assert dest["deliveryDestinationType"] == "S3"
+    fetched = action(console, "get-delivery-destination", name=destination)["deliveryDestination"]
+    assert fetched["name"] == destination
+
+    policy = json.dumps(
+        {
+            "Version": "2012-10-17",
+            "Statement": [
+                {
+                    "Effect": "Allow",
+                    "Principal": {"Service": "logs.amazonaws.com"},
+                    "Action": "logs:PutLogEvents",
+                    "Resource": "*",
+                }
+            ],
+        }
+    )
+    action(
+        console,
+        "put-delivery-destination-policy",
+        deliveryDestinationName=destination,
+        policy=policy,
+    )
+    read_policy = action(
+        console, "get-delivery-destination-policy", deliveryDestinationName=destination
+    )["policy"]["deliveryDestinationPolicy"]
+    assert read_policy == policy
+    action(
+        console, "delete-delivery-destination-policy", deliveryDestinationName=destination
+    )
+
+    delivery = action(
+        console,
+        "create-delivery",
+        deliverySourceName=source,
+        deliveryDestinationArn=dest["arn"],
+        recordFields="eventId, eventName",
+        fieldDelimiter=",",
+    )["delivery"]
+    assert delivery["deliverySourceName"] == source
+    listed = action(console, "describe-deliveries")["deliveries"]
+    assert delivery["id"] in [item["id"] for item in listed]
+    assert action(console, "get-delivery", id=delivery["id"])["delivery"]["id"] == delivery["id"]
+
+    action(console, "delete-delivery", id=delivery["id"])
+    action(console, "delete-delivery-destination", name=destination)
+    action(console, "delete-delivery-source", name=source)
+    assert source not in [
+        item["name"] for item in action(console, "describe-delivery-sources")["deliverySources"]
+    ]
+    assert destination not in [
+        item["name"]
+        for item in action(console, "describe-delivery-destinations")["deliveryDestinations"]
+    ]
+
+
+def test_resource_policies_round_trip(console):
+    name = "ops-console-resource-policy"
+    document = json.dumps(
+        {
+            "Version": "2012-10-17",
+            "Statement": [
+                {
+                    "Effect": "Allow",
+                    "Principal": {"Service": "logs.amazonaws.com"},
+                    "Action": "logs:PutLogEvents",
+                    "Resource": "*",
+                }
+            ],
+        }
+    )
+    created = action(
+        console, "put-resource-policy", policyName=name, policyDocument=document
+    )
+    assert created["resourcePolicy"]["policyName"] == name
+    revision = created["revisionId"]
+    listed = action(console, "describe-resource-policies", policyScope="ACCOUNT")[
+        "resourcePolicies"
+    ]
+    assert name in [item["policyName"] for item in listed]
+    action(
+        console,
+        "delete-resource-policy",
+        policyName=name,
+        expectedRevisionId=revision,
+    )
+    listed = action(console, "describe-resource-policies", policyScope="ACCOUNT")[
+        "resourcePolicies"
+    ]
+    assert name not in [item["policyName"] for item in listed]
+
+
+def test_the_logs_catalogue_and_ledger_agree(control):
+    from console import CATALOGUE
+
+    ids = {item["id"] for item in CATALOGUE["logs"]["operations"]}
+    spec = json.loads(
+        (ROOT / "coverage" / "logs.json").read_text(encoding="utf-8")
+    )
+    mapped = set((spec.get("action_operations") or {}).keys())
+    assert ids == mapped
+    gui = spec.get("gui") or {}
+    not_console = spec.get("not_console") or {}
+    for action_id, operations in (spec.get("action_operations") or {}).items():
+        for operation in operations:
+            assert operation in gui or operation in not_console, (action_id, operation)
+    for path in (
+        "/cloudwatch/home",
+        "/cloudwatch/log-groups",
+        "/cloudwatch/log-groups/example",
+        "/cloudwatch/logs-insights",
+        "/cloudwatch/log-delivery",
+        "/cloudwatch/metrics",
+        "/cloudwatch/alarms",
+        "/cloudwatch/dashboards",
+    ):
+        assert control.is_console_route(path), path

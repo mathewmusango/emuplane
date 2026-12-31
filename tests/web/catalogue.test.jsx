@@ -35,6 +35,15 @@ describe('service catalogue', () => {
     expect(within(row).queryByRole('link')).toBeNull()
   })
 
+  it('opens a CloudWatch row on the CloudWatch console', async () => {
+    renderAt(<ServiceCatalogue />, ['/services/catalogue'])
+    await filterTo('CloudWatch Logs')
+
+    const name = await screen.findByRole('link', { name: 'CloudWatch Logs' })
+    expect(name.getAttribute('href')).toBe('/cloudwatch/log-groups')
+    expect(within(name.closest('tr')).getAllByText('🟢 Complete')).toHaveLength(2)
+  })
+
   it('opens a catalogued service in the console and links its coverage page', async () => {
     renderAt(<ServiceCatalogue />, ['/services/catalogue'])
     await filterTo('S3')

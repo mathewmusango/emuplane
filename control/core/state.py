@@ -3055,9 +3055,9 @@ def is_console_route(path: str) -> bool:
     if not parts:
         return False
     if parts[0] in (
-        "s3", "iam", "ecr", "dynamodb", "lambda", "logs", "monitoring", "elasticache",
-        "acm", "apigateway", "route53", "cloudfront", "cloudformation", "secretsmanager",
-        "kms", "ec2", "vpc", "shell",
+        "s3", "iam", "ecr", "dynamodb", "lambda", "cloudwatch", "logs", "monitoring",
+        "elasticache", "acm", "apigateway", "route53", "cloudfront", "cloudformation",
+        "secretsmanager", "kms", "ec2", "vpc", "shell",
     ):
         return True
     return len(parts) == 2 and parts[1] in ("home", "create")

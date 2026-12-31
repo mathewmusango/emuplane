@@ -1,155 +1,264 @@
 {
-  "service": "CloudWatch Logs",
-  "title": "CloudWatch Logs coverage",
-  "page": "site/docs/reference/logs-coverage.md",
-  "ledger": "LOGS.md",
-  "group": "Core",
-  "console_service": "logs",
-  "intro": [
-    "Every CloudWatch Logs operation the emulator advertises, and what Emuplane does",
-    "with it. The console lists, creates and deletes log groups, sets and clears the",
-    "retention policy, opens a group's streams and reads a bounded tail of its events,",
-    "and filters a time range with a pattern; queries, destinations, deliveries,",
-    "subscription filters, metric filters and resource policies are reachable over the",
-    "wire and are exercised by the API tests. `StartLiveTail` is an eventstream held",
-    "open until the client disconnects, so its test reads `sessionStart` and closes the",
-    "connection rather than waiting for an end that never comes."
+ "service": "CloudWatch Logs",
+ "title": "CloudWatch Logs coverage",
+ "page": "site/docs/reference/logs-coverage.md",
+ "ledger": "LOGS.md",
+ "group": "Core",
+ "console_service": "logs",
+ "intro": [
+  "Every CloudWatch Logs operation the emulator advertises, and what Emuplane does",
+  "with it in the CloudWatch console. Log groups list, create, delete and set retention;",
+  "a group opens on its streams and a bounded window of events, its metric filters,",
+  "subscription filters and tags; Logs Insights runs a query across one or more groups;",
+  "and Log delivery manages destinations, delivery sources, delivery destinations,",
+  "deliveries and account resource policies. The legacy log-group tag API and the",
+  "held StartLiveTail eventstream stay over the wire only."
+ ],
+ "action_operations": {
+  "describe-log-groups": [
+   "DescribeLogGroups"
   ],
-  "action_operations": {
-    "describe-log-groups": [
-      "DescribeLogGroups"
-    ],
-    "create-log-group": [
-      "CreateLogGroup"
-    ],
-    "delete-log-group": [
-      "DeleteLogGroup"
-    ],
-    "describe-log-streams": [
-      "DescribeLogStreams"
-    ],
-    "put-retention": [
-      "PutRetentionPolicy"
-    ],
-    "delete-retention": [
-      "DeleteRetentionPolicy"
-    ],
-    "get-events": [
-      "GetLogEvents"
-    ],
-    "filter-events": [
-      "FilterLogEvents"
-    ]
-  },
-  "gui": {
-    "DescribeLogGroups": "CloudWatch Logs page › Log groups",
-    "CreateLogGroup": "CloudWatch Logs page › Create log group",
-    "DeleteLogGroup": "CloudWatch Logs page › Log groups › Delete",
-    "DescribeLogStreams": "CloudWatch Logs page › Log group › Streams",
-    "PutRetentionPolicy": "CloudWatch Logs page › Log groups › Retention › Save",
-    "DeleteRetentionPolicy": "CloudWatch Logs page › Log groups › Retention › Never expire",
-    "GetLogEvents": "CloudWatch Logs page › Log group › Events",
-    "FilterLogEvents": "CloudWatch Logs page › Log group › Events › Filter pattern"
-  },
-  "not_console": {
-    "CreateLogStream": "not a console action",
-    "DeleteLogStream": "not a console action",
-    "PutLogEvents": "not a console action",
-    "GetLogRecord": "not a console action",
-    "GetLogGroupFields": "not a console action"
-  },
-  "covered": {
-    "CreateLogGroup": "tests/control/test_logs_operations.py",
-    "DeleteLogGroup": "tests/control/test_logs_operations.py",
-    "DescribeLogGroups": "tests/control/test_logs_operations.py",
-    "CreateLogStream": "tests/control/test_logs_operations.py",
-    "DeleteLogStream": "tests/control/test_logs_operations.py",
-    "DescribeLogStreams": "tests/control/test_logs_operations.py",
-    "PutLogEvents": "tests/control/test_logs_operations.py",
-    "GetLogEvents": "tests/control/test_logs_operations.py",
-    "FilterLogEvents": "tests/control/test_logs_operations.py",
-    "GetLogRecord": "tests/control/test_logs_operations.py",
-    "GetLogGroupFields": "tests/control/test_logs_operations.py",
-    "PutRetentionPolicy": "tests/control/test_logs_operations.py",
-    "DeleteRetentionPolicy": "tests/control/test_logs_operations.py",
-    "PutSubscriptionFilter": "tests/control/test_logs_operations.py",
-    "DeleteSubscriptionFilter": "tests/control/test_logs_operations.py",
-    "DescribeSubscriptionFilters": "tests/control/test_logs_operations.py",
-    "PutMetricFilter": "tests/control/test_logs_operations.py",
-    "DeleteMetricFilter": "tests/control/test_logs_operations.py",
-    "DescribeMetricFilters": "tests/control/test_logs_operations.py",
-    "TagLogGroup": "tests/control/test_logs_operations.py",
-    "UntagLogGroup": "tests/control/test_logs_operations.py",
-    "ListTagsLogGroup": "tests/control/test_logs_operations.py",
-    "TagResource": "tests/control/test_logs_operations.py",
-    "UntagResource": "tests/control/test_logs_operations.py",
-    "ListTagsForResource": "tests/control/test_logs_operations.py",
-    "StartQuery": "tests/control/test_logs_operations.py",
-    "GetQueryResults": "tests/control/test_logs_operations.py",
-    "StopQuery": "tests/control/test_logs_operations.py",
-    "PutDestination": "tests/control/test_logs_operations.py",
-    "DeleteDestination": "tests/control/test_logs_operations.py",
-    "DescribeDestinations": "tests/control/test_logs_operations.py",
-    "PutDestinationPolicy": "tests/control/test_logs_operations.py",
-    "PutDeliverySource": "tests/control/test_logs_operations.py",
-    "GetDeliverySource": "tests/control/test_logs_operations.py",
-    "DeleteDeliverySource": "tests/control/test_logs_operations.py",
-    "DescribeDeliverySources": "tests/control/test_logs_operations.py",
-    "PutDeliveryDestination": "tests/control/test_logs_operations.py",
-    "GetDeliveryDestination": "tests/control/test_logs_operations.py",
-    "DeleteDeliveryDestination": "tests/control/test_logs_operations.py",
-    "DescribeDeliveryDestinations": "tests/control/test_logs_operations.py",
-    "PutDeliveryDestinationPolicy": "tests/control/test_logs_operations.py",
-    "GetDeliveryDestinationPolicy": "tests/control/test_logs_operations.py",
-    "DeleteDeliveryDestinationPolicy": "tests/control/test_logs_operations.py",
-    "CreateDelivery": "tests/control/test_logs_operations.py",
-    "GetDelivery": "tests/control/test_logs_operations.py",
-    "DeleteDelivery": "tests/control/test_logs_operations.py",
-    "DescribeDeliveries": "tests/control/test_logs_operations.py",
-    "PutResourcePolicy": "tests/control/test_logs_operations.py",
-    "DescribeResourcePolicies": "tests/control/test_logs_operations.py",
-    "DeleteResourcePolicy": "tests/control/test_logs_operations.py",
-    "StartLiveTail": "tests/control/test_logs_operations.py"
-  },
-  "blocked": {},
-  "pending_gui": {
-    "StartLiveTail": "not covered yet",
-    "PutSubscriptionFilter": "not covered yet",
-    "DeleteSubscriptionFilter": "not covered yet",
-    "DescribeSubscriptionFilters": "not covered yet",
-    "PutMetricFilter": "not covered yet",
-    "DeleteMetricFilter": "not covered yet",
-    "DescribeMetricFilters": "not covered yet",
-    "TagLogGroup": "not covered yet",
-    "UntagLogGroup": "not covered yet",
-    "ListTagsLogGroup": "not covered yet",
-    "TagResource": "not covered yet",
-    "UntagResource": "not covered yet",
-    "ListTagsForResource": "not covered yet",
-    "StartQuery": "not covered yet",
-    "GetQueryResults": "not covered yet",
-    "StopQuery": "not covered yet",
-    "PutDestination": "not covered yet",
-    "DeleteDestination": "not covered yet",
-    "DescribeDestinations": "not covered yet",
-    "PutDestinationPolicy": "not covered yet",
-    "PutDeliverySource": "not covered yet",
-    "GetDeliverySource": "not covered yet",
-    "DeleteDeliverySource": "not covered yet",
-    "DescribeDeliverySources": "not covered yet",
-    "PutDeliveryDestination": "not covered yet",
-    "GetDeliveryDestination": "not covered yet",
-    "DeleteDeliveryDestination": "not covered yet",
-    "DescribeDeliveryDestinations": "not covered yet",
-    "PutDeliveryDestinationPolicy": "not covered yet",
-    "GetDeliveryDestinationPolicy": "not covered yet",
-    "DeleteDeliveryDestinationPolicy": "not covered yet",
-    "CreateDelivery": "not covered yet",
-    "GetDelivery": "not covered yet",
-    "DeleteDelivery": "not covered yet",
-    "DescribeDeliveries": "not covered yet",
-    "PutResourcePolicy": "not covered yet",
-    "DescribeResourcePolicies": "not covered yet",
-    "DeleteResourcePolicy": "not covered yet"
-  }
+  "create-log-group": [
+   "CreateLogGroup"
+  ],
+  "delete-log-group": [
+   "DeleteLogGroup"
+  ],
+  "describe-log-streams": [
+   "DescribeLogStreams"
+  ],
+  "put-retention": [
+   "PutRetentionPolicy"
+  ],
+  "delete-retention": [
+   "DeleteRetentionPolicy"
+  ],
+  "get-events": [
+   "GetLogEvents"
+  ],
+  "filter-events": [
+   "FilterLogEvents"
+  ],
+  "describe-metric-filters": [
+   "DescribeMetricFilters"
+  ],
+  "put-metric-filter": [
+   "PutMetricFilter"
+  ],
+  "delete-metric-filter": [
+   "DeleteMetricFilter"
+  ],
+  "describe-subscription-filters": [
+   "DescribeSubscriptionFilters"
+  ],
+  "put-subscription-filter": [
+   "PutSubscriptionFilter"
+  ],
+  "delete-subscription-filter": [
+   "DeleteSubscriptionFilter"
+  ],
+  "list-tags-for-resource": [
+   "ListTagsForResource"
+  ],
+  "tag-resource": [
+   "TagResource"
+  ],
+  "untag-resource": [
+   "UntagResource"
+  ],
+  "list-tags-log-group": [
+   "ListTagsLogGroup"
+  ],
+  "tag-log-group": [
+   "TagLogGroup"
+  ],
+  "untag-log-group": [
+   "UntagLogGroup"
+  ],
+  "start-query": [
+   "StartQuery"
+  ],
+  "get-query-results": [
+   "GetQueryResults"
+  ],
+  "stop-query": [
+   "StopQuery"
+  ],
+  "describe-destinations": [
+   "DescribeDestinations"
+  ],
+  "put-destination": [
+   "PutDestination"
+  ],
+  "delete-destination": [
+   "DeleteDestination"
+  ],
+  "put-destination-policy": [
+   "PutDestinationPolicy"
+  ],
+  "describe-delivery-sources": [
+   "DescribeDeliverySources"
+  ],
+  "put-delivery-source": [
+   "PutDeliverySource"
+  ],
+  "get-delivery-source": [
+   "GetDeliverySource"
+  ],
+  "delete-delivery-source": [
+   "DeleteDeliverySource"
+  ],
+  "describe-delivery-destinations": [
+   "DescribeDeliveryDestinations"
+  ],
+  "put-delivery-destination": [
+   "PutDeliveryDestination"
+  ],
+  "get-delivery-destination": [
+   "GetDeliveryDestination"
+  ],
+  "delete-delivery-destination": [
+   "DeleteDeliveryDestination"
+  ],
+  "put-delivery-destination-policy": [
+   "PutDeliveryDestinationPolicy"
+  ],
+  "get-delivery-destination-policy": [
+   "GetDeliveryDestinationPolicy"
+  ],
+  "delete-delivery-destination-policy": [
+   "DeleteDeliveryDestinationPolicy"
+  ],
+  "describe-deliveries": [
+   "DescribeDeliveries"
+  ],
+  "create-delivery": [
+   "CreateDelivery"
+  ],
+  "get-delivery": [
+   "GetDelivery"
+  ],
+  "delete-delivery": [
+   "DeleteDelivery"
+  ],
+  "describe-resource-policies": [
+   "DescribeResourcePolicies"
+  ],
+  "put-resource-policy": [
+   "PutResourcePolicy"
+  ],
+  "delete-resource-policy": [
+   "DeleteResourcePolicy"
+  ]
+ },
+ "gui": {
+  "DescribeLogGroups": "CloudWatch \u203a Logs \u203a Log groups",
+  "CreateLogGroup": "CloudWatch \u203a Logs \u203a Log groups \u203a Create log group",
+  "DeleteLogGroup": "CloudWatch \u203a Logs \u203a Log groups \u203a Delete",
+  "DescribeLogStreams": "CloudWatch \u203a Logs \u203a Log group \u203a Log streams",
+  "PutRetentionPolicy": "CloudWatch \u203a Logs \u203a Log groups \u203a Retention \u203a Save",
+  "DeleteRetentionPolicy": "CloudWatch \u203a Logs \u203a Log groups \u203a Retention \u203a Never expire",
+  "GetLogEvents": "CloudWatch \u203a Logs \u203a Log group \u203a Events",
+  "FilterLogEvents": "CloudWatch \u203a Logs \u203a Log group \u203a Events \u203a Filter pattern",
+  "PutMetricFilter": "CloudWatch \u203a Logs \u203a Log group \u203a Metric filters \u203a Create metric filter",
+  "DeleteMetricFilter": "CloudWatch \u203a Logs \u203a Log group \u203a Metric filters \u203a Delete",
+  "DescribeMetricFilters": "CloudWatch \u203a Logs \u203a Log group \u203a Metric filters",
+  "PutSubscriptionFilter": "CloudWatch \u203a Logs \u203a Log group \u203a Subscription filters \u203a Create subscription filter",
+  "DeleteSubscriptionFilter": "CloudWatch \u203a Logs \u203a Log group \u203a Subscription filters \u203a Delete",
+  "DescribeSubscriptionFilters": "CloudWatch \u203a Logs \u203a Log group \u203a Subscription filters",
+  "ListTagsForResource": "CloudWatch \u203a Logs \u203a Log group \u203a Tags",
+  "TagResource": "CloudWatch \u203a Logs \u203a Log group \u203a Tags \u203a Add tag",
+  "UntagResource": "CloudWatch \u203a Logs \u203a Log group \u203a Tags \u203a Remove",
+  "StartQuery": "CloudWatch \u203a Logs \u203a Logs Insights \u203a Run query",
+  "GetQueryResults": "CloudWatch \u203a Logs \u203a Logs Insights \u203a Results",
+  "StopQuery": "CloudWatch \u203a Logs \u203a Logs Insights \u203a Stop query",
+  "DescribeDestinations": "CloudWatch \u203a Logs \u203a Log delivery \u203a Destinations",
+  "PutDestination": "CloudWatch \u203a Logs \u203a Log delivery \u203a Destinations \u203a Create destination",
+  "DeleteDestination": "CloudWatch \u203a Logs \u203a Log delivery \u203a Destinations \u203a Delete",
+  "PutDestinationPolicy": "CloudWatch \u203a Logs \u203a Log delivery \u203a Destinations \u203a Policy \u203a Save",
+  "DescribeDeliverySources": "CloudWatch \u203a Logs \u203a Log delivery \u203a Delivery sources",
+  "PutDeliverySource": "CloudWatch \u203a Logs \u203a Log delivery \u203a Delivery sources \u203a Create delivery source",
+  "GetDeliverySource": "CloudWatch \u203a Logs \u203a Log delivery \u203a Delivery sources \u203a Details",
+  "DeleteDeliverySource": "CloudWatch \u203a Logs \u203a Log delivery \u203a Delivery sources \u203a Delete",
+  "DescribeDeliveryDestinations": "CloudWatch \u203a Logs \u203a Log delivery \u203a Delivery destinations",
+  "PutDeliveryDestination": "CloudWatch \u203a Logs \u203a Log delivery \u203a Delivery destinations \u203a Create delivery destination",
+  "GetDeliveryDestination": "CloudWatch \u203a Logs \u203a Log delivery \u203a Delivery destinations \u203a Details",
+  "DeleteDeliveryDestination": "CloudWatch \u203a Logs \u203a Log delivery \u203a Delivery destinations \u203a Delete",
+  "PutDeliveryDestinationPolicy": "CloudWatch \u203a Logs \u203a Log delivery \u203a Delivery destinations \u203a Policy \u203a Save",
+  "GetDeliveryDestinationPolicy": "CloudWatch \u203a Logs \u203a Log delivery \u203a Delivery destinations \u203a Policy",
+  "DeleteDeliveryDestinationPolicy": "CloudWatch \u203a Logs \u203a Log delivery \u203a Delivery destinations \u203a Policy \u203a Delete policy",
+  "DescribeDeliveries": "CloudWatch \u203a Logs \u203a Log delivery \u203a Deliveries",
+  "CreateDelivery": "CloudWatch \u203a Logs \u203a Log delivery \u203a Deliveries \u203a Create delivery",
+  "GetDelivery": "CloudWatch \u203a Logs \u203a Log delivery \u203a Deliveries \u203a Details",
+  "DeleteDelivery": "CloudWatch \u203a Logs \u203a Log delivery \u203a Deliveries \u203a Delete",
+  "DescribeResourcePolicies": "CloudWatch \u203a Logs \u203a Log delivery \u203a Resource policies",
+  "PutResourcePolicy": "CloudWatch \u203a Logs \u203a Log delivery \u203a Resource policies \u203a Create resource policy",
+  "DeleteResourcePolicy": "CloudWatch \u203a Logs \u203a Log delivery \u203a Resource policies \u203a Delete"
+ },
+ "not_console": {
+  "CreateLogStream": "not a console action",
+  "DeleteLogStream": "not a console action",
+  "PutLogEvents": "not a console action",
+  "GetLogRecord": "not a console action",
+  "GetLogGroupFields": "not a console action",
+  "StartLiveTail": "held eventstream; the console reads bounded pages",
+  "TagLogGroup": "deprecated log-group tag API; the console tags by resource ARN",
+  "UntagLogGroup": "deprecated log-group tag API; the console tags by resource ARN",
+  "ListTagsLogGroup": "deprecated log-group tag API; the console tags by resource ARN"
+ },
+ "covered": {
+  "CreateLogGroup": "tests/control/test_logs_operations.py",
+  "DeleteLogGroup": "tests/control/test_logs_operations.py",
+  "DescribeLogGroups": "tests/control/test_logs_operations.py",
+  "CreateLogStream": "tests/control/test_logs_operations.py",
+  "DeleteLogStream": "tests/control/test_logs_operations.py",
+  "DescribeLogStreams": "tests/control/test_logs_operations.py",
+  "PutLogEvents": "tests/control/test_logs_operations.py",
+  "GetLogEvents": "tests/control/test_logs_operations.py",
+  "FilterLogEvents": "tests/control/test_logs_operations.py",
+  "GetLogRecord": "tests/control/test_logs_operations.py",
+  "GetLogGroupFields": "tests/control/test_logs_operations.py",
+  "PutRetentionPolicy": "tests/control/test_logs_operations.py",
+  "DeleteRetentionPolicy": "tests/control/test_logs_operations.py",
+  "PutSubscriptionFilter": "tests/control/test_logs_operations.py",
+  "DeleteSubscriptionFilter": "tests/control/test_logs_operations.py",
+  "DescribeSubscriptionFilters": "tests/control/test_logs_operations.py",
+  "PutMetricFilter": "tests/control/test_logs_operations.py",
+  "DeleteMetricFilter": "tests/control/test_logs_operations.py",
+  "DescribeMetricFilters": "tests/control/test_logs_operations.py",
+  "TagLogGroup": "tests/control/test_logs_operations.py",
+  "UntagLogGroup": "tests/control/test_logs_operations.py",
+  "ListTagsLogGroup": "tests/control/test_logs_operations.py",
+  "TagResource": "tests/control/test_logs_operations.py",
+  "UntagResource": "tests/control/test_logs_operations.py",
+  "ListTagsForResource": "tests/control/test_logs_operations.py",
+  "StartQuery": "tests/control/test_logs_operations.py",
+  "GetQueryResults": "tests/control/test_logs_operations.py",
+  "StopQuery": "tests/control/test_logs_operations.py",
+  "PutDestination": "tests/control/test_logs_operations.py",
+  "DeleteDestination": "tests/control/test_logs_operations.py",
+  "DescribeDestinations": "tests/control/test_logs_operations.py",
+  "PutDestinationPolicy": "tests/control/test_logs_operations.py",
+  "PutDeliverySource": "tests/control/test_logs_operations.py",
+  "GetDeliverySource": "tests/control/test_logs_operations.py",
+  "DeleteDeliverySource": "tests/control/test_logs_operations.py",
+  "DescribeDeliverySources": "tests/control/test_logs_operations.py",
+  "PutDeliveryDestination": "tests/control/test_logs_operations.py",
+  "GetDeliveryDestination": "tests/control/test_logs_operations.py",
+  "DeleteDeliveryDestination": "tests/control/test_logs_operations.py",
+  "DescribeDeliveryDestinations": "tests/control/test_logs_operations.py",
+  "PutDeliveryDestinationPolicy": "tests/control/test_logs_operations.py",
+  "GetDeliveryDestinationPolicy": "tests/control/test_logs_operations.py",
+  "DeleteDeliveryDestinationPolicy": "tests/control/test_logs_operations.py",
+  "CreateDelivery": "tests/control/test_logs_operations.py",
+  "GetDelivery": "tests/control/test_logs_operations.py",
+  "DeleteDelivery": "tests/control/test_logs_operations.py",
+  "DescribeDeliveries": "tests/control/test_logs_operations.py",
+  "PutResourcePolicy": "tests/control/test_logs_operations.py",
+  "DescribeResourcePolicies": "tests/control/test_logs_operations.py",
+  "DeleteResourcePolicy": "tests/control/test_logs_operations.py",
+  "StartLiveTail": "tests/control/test_logs_operations.py"
+ },
+ "blocked": {},
+ "pending_gui": {}
 }

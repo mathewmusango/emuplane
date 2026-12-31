@@ -108,6 +108,7 @@ const CATEGORY = {
 
   // Management & Governance
   cloudformation: 'Management & Governance',
+  cloudwatch: 'Management & Governance',
   monitoring: 'Management & Governance',
   logs: 'Management & Governance',
   ssm: 'Management & Governance',
@@ -176,6 +177,7 @@ const DESCRIPTION = {
   ssm: 'Systems management and parameters',
   logs: 'Monitor, store and access log files',
   monitoring: 'Metrics, alarms and dashboards',
+  cloudwatch: 'Logs, metrics, alarms and dashboards',
   cloudshell: 'A browser terminal signed as this account',
   cloudformation: 'Model and provision resources as code',
   cloudtrail: 'Track user activity and API usage',
@@ -235,6 +237,9 @@ const DESCRIPTION = {
 
 export const categoryOf = (name) => CATEGORY[name] || 'Other'
 
+/** The menu lists CloudWatch once; the Logs and Metrics rows in the catalogue open its sub-pages. */
+const SERVICE_ALIASES = { logs: 'cloudwatch', monitoring: 'cloudwatch' }
+
 /**
  * The services the menu offers: one the console can open — catalogue operations or a
  * page of its own — and one it has an official mark for. Everything else the emulator
@@ -243,7 +248,8 @@ export const categoryOf = (name) => CATEGORY[name] || 'Other'
 export function consoleServices(catalogue) {
   const names = new Set(Object.keys(catalogue?.services || {}))
   for (const name of Object.keys(SERVICE_ROUTES)) names.add(name)
-  return [...names].filter(hasServiceIcon).sort()
+  const merged = new Set([...names].map((name) => SERVICE_ALIASES[name] || name))
+  return [...merged].filter(hasServiceIcon).sort()
 }
 
 /** A short line under a service name, AWS-menu style. */

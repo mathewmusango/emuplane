@@ -20,7 +20,7 @@ account menu in reach. `Alt+S` focuses the service search.
 | Part | What it does |
 | --- | --- |
 | **Region menu** (top bar) | Sets the region every page acts in and follows into the URL, so a visible page is bookmarkable. |
-| **Navigation** | Services down the side, only those with a page behind them: S3 and its sub-pages (including S3 Tables and S3 Files), IAM's, ECR's, DynamoDB's, Lambda's, CloudWatch Logs', CloudWatch Metrics', ElastiCache's, ACM's, KMS's, CloudFront's, API Gateway's, Route 53's, Secrets Manager's, EC2's and VPC's sections, and the resource list every other service opens. **Collapse navigation** turns the sidebar into an icon rail; the state follows you between pages. |
+| **Navigation** | Services down the side, only those with a page behind them: S3 and its sub-pages (including S3 Tables and S3 Files), IAM's, ECR's, DynamoDB's, Lambda's, CloudWatch's (overview, log groups, Logs Insights, log delivery, metrics, alarms and dashboards), ElastiCache's, ACM's, KMS's, CloudFront's, API Gateway's, Route 53's, Secrets Manager's, EC2's and VPC's sections, and the resource list every other service opens. **Collapse navigation** turns the sidebar into an icon rail; the state follows you between pages. |
 | **Account menu** | Account ID, name, colour and alias, **Icon size** (Small, Medium, Large), the **Service documentation** switch, links to Account, Organization (About) and Security credentials, multi-session switching, and Sign out. |
 | **Footer** (bottom bar) | A persistent bar pinned below the scrolling content area, carrying the **Request inspector** (`/console/traffic`), **CloudShell** (opens the terminal panel on any page; its full page is `/console/shell`) and **Take the tour** entries, and the copyright line with the running version and the not-affiliated-with-AWS note. |
 
@@ -96,14 +96,15 @@ An entry is a promise that something is behind it, so two things earn one: an
 Services Emuplane has not built for are reachable over the wire only; the
 [coverage pages](../reference/index.md) record what each one answers.
 
-That leaves twenty-four entries. Each opens a **resource list** — buckets, instances,
+That leaves twenty-three entries. Each opens a **resource list** — buckets, instances,
 queues, functions, users, repositories, log groups, and so on, one *kind* per row.
-S3 (with S3 Tables and S3 Files), IAM, ECR, DynamoDB, Lambda, CloudWatch Logs,
-CloudWatch Metrics, ElastiCache, ACM, KMS, CloudFront, API Gateway, Route 53,
-Secrets Manager, EC2 and VPC carry their own actions; every other page stays read-only
+S3 (with S3 Tables and S3 Files), IAM, ECR, DynamoDB, Lambda, CloudWatch,
+ElastiCache, ACM, KMS, CloudFront, API Gateway, Route 53, Secrets Manager, EC2 and VPC
+carry their own actions; every other page stays read-only
 until its actions land. S3 Tables and S3 Files open their
 own S3 pages; a function opens on configuration, versions, aliases, triggers, tags
-and a test event; a log group opens on its streams and a bounded window of events.
+and a test event; CloudWatch is one menu entry with submenus: overview, log groups,
+Logs Insights, log delivery, metrics, alarms and dashboards.
 
 **All services** also links to the **Service catalogue**, a read-only audit of every
 service the emulator advertises: each row names the emulator's group and marks the
@@ -112,8 +113,8 @@ dedicated test module and coverage page. It changes nothing about the menu.
 
 <Figure
   src="/img/services-menu.png"
-  alt="All services: the twenty-four entries, each with an official mark, and the compact service documentation switch in the header"
-  caption="Twenty-four entries, grouped by kind. Each one has an official mark and a page behind it; a service the emulator answers but Emuplane has not built for is not offered here."
+  alt="All services: the twenty-three entries, each with an official mark, and the compact service documentation switch in the header"
+  caption="Twenty-three entries, grouped by kind. Each one has an official mark and a page behind it; a service the emulator answers but Emuplane has not built for is not offered here."
 />
 
 ```mermaid
@@ -206,8 +207,7 @@ opens the read-only resource list.
 | **ECR** | [The registry](../guides/registry.md) | [ECR](../reference/ecr-coverage.md) |
 | **DynamoDB** | — | [DynamoDB](../reference/dynamodb-coverage.md) |
 | **Lambda** | — | [Lambda](../reference/lambda-coverage.md) |
-| **CloudWatch Logs** | — | [CloudWatch Logs](../reference/logs-coverage.md) |
-| **CloudWatch Metrics** | — | [CloudWatch Metrics](../reference/cloudwatch-metrics-coverage.md) |
+| **CloudWatch** | — | [CloudWatch Logs](../reference/logs-coverage.md) · [CloudWatch Metrics](../reference/cloudwatch-metrics-coverage.md) |
 | **ElastiCache** | — | [ElastiCache](../reference/elasticache-coverage.md) |
 | **ACM** | — | [ACM](../reference/acm-coverage.md) |
 | **KMS** | — | [KMS](../reference/kms-coverage.md) |
@@ -292,24 +292,30 @@ Aliases, Versions) and the layer catalogue.
   caption="Lambda › Functions."
 />
 
-### CloudWatch Logs
+### CloudWatch
 
-Log groups, their streams and a bounded window of events.
+One service entry with submenus. **Overview** tallies alarms by state and the account's
+log groups, log data, metrics, namespaces and dashboards, with the newest log groups
+and recent alarms. **Logs** holds the log groups — **Create log group** takes a name and
+a retention setting, a group opens on its details, its streams, metric filters,
+subscription filters and tags, and a row's **Retention** menu sets or clears its
+retention; a stream opens on a tail-style view of its events with a filter pattern, a
+newest/oldest order and a **Live tail** that reads again every 3 seconds — Logs
+Insights queries, and Log delivery (destinations, delivery sources, delivery
+destinations, deliveries and account resource policies). **Metrics** holds all
+metrics, alarms (metric and composite) and dashboards. CloudWatch RUM is not offered:
+the emulator does not advertise the `rum` service.
 
 <Figure
   src="/img/console/logs.png"
-  alt="CloudWatch Logs: the log groups with their retention"
-  caption="CloudWatch Logs › Log groups."
+  alt="CloudWatch: the log groups with their retention"
+  caption="CloudWatch › Logs › Log groups."
 />
-
-### CloudWatch Metrics
-
-Metrics discovery and queries, metric and composite alarms, and dashboards.
 
 <Figure
   src="/img/console/monitoring.png"
-  alt="CloudWatch Metrics: the metrics table with the namespace and metric filters"
-  caption="CloudWatch Metrics › Metrics."
+  alt="CloudWatch: the metrics table with the namespace and metric filters"
+  caption="CloudWatch › Metrics › All metrics."
 />
 
 ### ElastiCache

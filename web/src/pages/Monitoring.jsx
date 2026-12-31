@@ -13,7 +13,7 @@ export function MonitoringMetrics() {
   return (
     <Shell
       breadcrumbs={[
-        { text: 'CloudWatch Metrics', href: `/monitoring/home?region=${region}` },
+        { text: 'CloudWatch', href: `/cloudwatch/home?region=${region}` },
         { text: 'Metrics' },
       ]}
     >
@@ -23,7 +23,7 @@ export function MonitoringMetrics() {
             variant="h1"
             description="Metrics, alarms and dashboards in this account and the region the console is reading. Metrics are published over PutMetricData and queried with GetMetricData or GetMetricStatistics."
           >
-            Metrics
+            All metrics
           </Header>
         }
       >
@@ -39,7 +39,7 @@ export function MonitoringAlarms() {
   return (
     <Shell
       breadcrumbs={[
-        { text: 'CloudWatch Metrics', href: `/monitoring/home?region=${region}` },
+        { text: 'CloudWatch', href: `/cloudwatch/home?region=${region}` },
         { text: 'Alarms' },
       ]}
     >
@@ -93,7 +93,7 @@ export function MonitoringDashboards() {
   return (
     <Shell
       breadcrumbs={[
-        { text: 'CloudWatch Metrics', href: `/monitoring/home?region=${region}` },
+        { text: 'CloudWatch', href: `/cloudwatch/home?region=${region}` },
         { text: 'Dashboards' },
       ]}
     >

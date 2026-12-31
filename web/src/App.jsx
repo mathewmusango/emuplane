@@ -34,6 +34,10 @@ const LambdaCreate = lazy(() => import('./pages/LambdaCreate').then((m) => ({ de
 const LambdaFunction = lazy(() => import('./pages/LambdaFunction').then((m) => ({ default: m.LambdaFunction })))
 const LogGroups = lazy(() => import('./pages/Logs').then((m) => ({ default: m.LogGroups })))
 const LogGroup = lazy(() => import('./pages/Logs').then((m) => ({ default: m.LogGroup })))
+const LogStream = lazy(() => import('./pages/Logs').then((m) => ({ default: m.LogStream })))
+const CloudWatchOverview = lazy(() => import('./pages/CloudWatch').then((m) => ({ default: m.CloudWatchOverview })))
+const CloudWatchLogsInsights = lazy(() => import('./pages/CloudWatch').then((m) => ({ default: m.CloudWatchLogsInsights })))
+const CloudWatchLogDelivery = lazy(() => import('./pages/CloudWatch').then((m) => ({ default: m.CloudWatchLogDelivery })))
 const Route53Create = lazy(() => import('./pages/Route53').then((m) => ({ default: m.Route53Create })))
 const Route53HostedZone = lazy(() => import('./pages/Route53').then((m) => ({ default: m.Route53HostedZone })))
 const Route53HostedZones = lazy(() => import('./pages/Route53').then((m) => ({ default: m.Route53HostedZones })))
@@ -326,7 +330,17 @@ export default function App() {
         <Route path="/vpc/transit-gateways/:id" element={<EC2TransitGatewayDetail />} />
         <Route path="/vpc/verified-access" element={<EC2VerifiedAccess />} />
         <Route path="/vpc/settings" element={<VPCSettings />} />
-        {/* CloudWatch Logs: the groups, and one group's streams and events. */}
+        {/* CloudWatch: one service; logs, metrics, alarms, dashboards and insights live under it. */}
+        <Route path="/cloudwatch/home" element={<CloudWatchOverview />} />
+        <Route path="/cloudwatch/log-groups" element={<LogGroups />} />
+        <Route path="/cloudwatch/log-groups/:name" element={<LogGroup />} />
+        <Route path="/cloudwatch/log-groups/:name/streams/:stream" element={<LogStream />} />
+        <Route path="/cloudwatch/logs-insights" element={<CloudWatchLogsInsights />} />
+        <Route path="/cloudwatch/log-delivery" element={<CloudWatchLogDelivery />} />
+        <Route path="/cloudwatch/metrics" element={<MonitoringMetrics />} />
+        <Route path="/cloudwatch/alarms" element={<MonitoringAlarms />} />
+        <Route path="/cloudwatch/dashboards" element={<MonitoringDashboards />} />
+        {/* The former Logs and Metrics URLs stay reachable. */}
         <Route path="/logs/home" element={<LogGroups />} />
         <Route path="/logs/groups/:name" element={<LogGroup />} />
         {/* Route 53: hosted zones, create hosted zone and one zone's record sets, details and tags. */}

@@ -117,12 +117,12 @@ adds on top of the emulator.
 ## The console menu
 
 - **Only a service with an official mark and a page behind it is offered.** The
-  emulator answers far more than the twenty-four menu entries; everything else is
+  emulator answers far more than the twenty-three menu entries; everything else is
   reachable over the wire only. The [coverage pages](index.md) record what
   each service answers.
 - **A generic service page's resource table is read-only.** Dedicated action controls
-  belong to S3 (and S3 Tables/S3 Files), IAM, ECR, DynamoDB, Lambda, CloudWatch Logs,
-  CloudWatch Metrics, ElastiCache, ACM, KMS, CloudFront, API Gateway, Route 53,
+  belong to S3 (and S3 Tables/S3 Files), IAM, ECR, DynamoDB, Lambda, CloudWatch,
+  ElastiCache, ACM, KMS, CloudFront, API Gateway, Route 53,
   Secrets Manager, EC2 and VPC; other services' catalogue entries are reachable
   through `/api/exec` only.
 - **The ECR page covers private repositories and their images** — repositories,
@@ -297,15 +297,31 @@ The terminal runs a PTY in the console pod as the container user with a minimal 
 - **A response-stream invoke shows the framed stream** as one `PayloadChunk` followed
   by `InvokeComplete`, not progressively.
 
-## The CloudWatch Logs console
+## The CloudWatch console
 
-- **The event view is a bounded read.** `GetLogEvents` (or `FilterLogEvents` with a
-  pattern) reads one page in the chosen window and refreshes on demand;
-  `StartLiveTail` is over the wire only.
+- **One service entry, with submenus.** Overview, Logs (log groups, Logs Insights, log
+  delivery) and Metrics (all metrics, alarms, dashboards) sit under CloudWatch; the
+  former `/logs` and `/monitoring` URLs still open the same pages.
+- **The event view is a bounded read.** A stream opens on a tail-style view:
+  `GetLogEvents` (or `FilterLogEvents` with a pattern, filtered to the stream) reads
+  one page in the chosen window, ordered newest or oldest first; Refresh reads again
+  and **Live tail** polls every 3 seconds. `StartLiveTail`, which holds a connection
+  open, is over the wire only.
+- **A log group carries a retention setting.** Create log group sends
+  `CreateLogGroup` and then `PutRetentionPolicy` for the chosen fixed value; a row's
+  Retention menu sets one or clears it with `DeleteRetentionPolicy`. The menu offers
+  AWS's fixed retention values; the emulator stores any number it is given.
 - **A stream is created by its writer.** `CreateLogStream` is not a console action.
-
-## The CloudWatch Metrics console
-
+- **Logs Insights answers the emulator's CWLI subset.** `fields`, chained `filter`,
+  `sort @timestamp` and `limit`; `stop-query` marks a query cancelled after the
+  emulator has already completed it synchronously.
+- **The console tags by resource ARN.** The legacy log-group tag API
+  (`TagLogGroup`, `UntagLogGroup`, `ListTagsLogGroup`) is over the wire only.
+- **Delivery is control-plane only.** Destinations, delivery sources, delivery
+  destinations, deliveries and resource policies are stored records; the emulator
+  does not ship records to the destination.
+- **CloudWatch RUM is not offered.** The emulator does not advertise the `rum`
+  service, so no application-monitor page is in the menu.
 - **Metric math is not offered.** The emulator answers a `GetMetricData` query with
   `Expression` with `InternalError`/`Unsupported`, so the console builds metric-stat
   queries only.
