@@ -570,6 +570,36 @@ export function CloudWatchLogsInsights() {
   )
 }
 
+export function CloudWatchLogAnomalies() {
+  const { region } = useSession()
+  return (
+    <Shell
+      breadcrumbs={[
+        { text: 'CloudWatch', href: `/cloudwatch/home?region=${region}` },
+        { text: 'Logs' },
+        { text: 'Log anomalies' },
+      ]}
+    >
+      <ContentLayout
+        header={
+          <Header
+            variant="h1"
+            description="Anomaly detection on log groups, under Logs."
+          >
+            Log anomalies
+          </Header>
+        }
+      >
+        <Alert type="info" header="Log anomalies are not available in this emulator">
+          The emulator does not implement the CloudWatch Logs anomaly-detector operations, so there
+          are no anomalies to read. Log management lists, filters and tails log groups, and Log
+          analytics queries them.
+        </Alert>
+      </ContentLayout>
+    </Shell>
+  )
+}
+
 const EMPTY_POLICY = '{\n  "Version": "2012-10-17",\n  "Statement": []\n}'
 
 function policyLabel(value) {

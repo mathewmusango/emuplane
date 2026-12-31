@@ -330,6 +330,9 @@ The terminal runs a PTY in the console pod as the container user with a minimal 
 - **Delivery is control-plane only.** Destinations, delivery sources, delivery
   destinations, deliveries and resource policies are stored records; the emulator
   does not ship records to the destination.
+- **Log anomalies are not offered.** The emulator does not implement the CloudWatch
+  Logs anomaly-detector operations, so the Log anomalies page under Logs says so and
+  reads nothing.
 - **CloudWatch RUM is not offered.** The emulator does not advertise the `rum`
   service, so no application-monitor page is in the menu.
 - **Metric math is not offered.** The emulator answers a `GetMetricData` query with

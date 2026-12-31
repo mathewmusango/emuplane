@@ -132,6 +132,7 @@ const NAV_ICONS = {
   '/cloudwatch/home': BarChart3,
   '/cloudwatch/log-groups': ScrollText,
   '/cloudwatch/logs-insights': Search,
+  '/cloudwatch/log-anomalies': Activity,
   '/cloudwatch/log-delivery': Upload,
   '/cloudwatch/metrics': BarChart3,
   '/cloudwatch/alarms': Bell,
@@ -359,6 +360,7 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
       if (location.pathname.startsWith('/cloudwatch/log-groups')) return '/cloudwatch/log-groups'
       if (location.pathname.startsWith('/logs/')) return '/cloudwatch/log-groups'
       if (location.pathname.startsWith('/cloudwatch/logs-insights')) return '/cloudwatch/logs-insights'
+      if (location.pathname.startsWith('/cloudwatch/log-anomalies')) return '/cloudwatch/log-anomalies'
       if (location.pathname.startsWith('/cloudwatch/log-delivery')) return '/cloudwatch/log-delivery'
       if (location.pathname.startsWith('/cloudwatch/metrics')) return '/cloudwatch/metrics'
       if (location.pathname.startsWith('/monitoring/alarms')) return '/cloudwatch/alarms'
@@ -483,8 +485,9 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
           type: 'section',
           text: 'Logs',
           items: [
-            { type: 'link', text: 'Log groups', href: '/cloudwatch/log-groups' },
-            { type: 'link', text: 'Logs Insights', href: '/cloudwatch/logs-insights' },
+            { type: 'link', text: 'Log management', href: '/cloudwatch/log-groups' },
+            { type: 'link', text: 'Log analytics', href: '/cloudwatch/logs-insights' },
+            { type: 'link', text: 'Log anomalies', href: '/cloudwatch/log-anomalies' },
             { type: 'link', text: 'Log delivery', href: '/cloudwatch/log-delivery' },
           ],
         },

@@ -343,6 +343,21 @@ describe('CloudWatch overview', () => {
   })
 })
 
+describe('CloudWatch Log anomalies', () => {
+  it('lists the Logs submenu and opens Log anomalies', async () => {
+    const posts = []
+    installFetch({ '/api/exec': backend(posts) })
+    renderAt(<App />, ['/cloudwatch/home?region=us-east-1'])
+    const user = userEvent.setup()
+
+    expect(await screen.findByRole('link', { name: 'Log management' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Log analytics' })).toBeTruthy()
+    await user.click(screen.getByRole('link', { name: 'Log anomalies' }))
+    expect(await screen.findByRole('heading', { name: 'Log anomalies', level: 1 })).toBeTruthy()
+    expect(screen.getByText(/does not implement the CloudWatch Logs anomaly/)).toBeTruthy()
+  })
+})
+
 describe('CloudWatch Logs Insights', () => {
   it('runs a query and stops it', async () => {
     const posts = []

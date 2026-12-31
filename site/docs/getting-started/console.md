@@ -296,7 +296,9 @@ Aliases, Versions) and the layer catalogue.
 
 One service entry with submenus. **Overview** tallies alarms by state and the account's
 log groups, log data, metrics, namespaces and dashboards, with the newest log groups
-and recent alarms. **Logs** holds the log groups — **Create log group** takes a name,
+and recent alarms. **Logs** holds **Log management** (the log groups), **Log analytics**
+(Logs Insights queries), **Log anomalies** (not implemented by the emulator) and
+**Log delivery**. **Log management** — **Create log group** takes a name,
 a log class, a retention setting and deletion protection; rows select with
 checkboxes, the header counter reads *selected/total*, and the **Actions** menu acts
 on the selection (delete groups, edit retention, or open the create form for a metric

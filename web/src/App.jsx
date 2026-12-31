@@ -37,6 +37,7 @@ const LogGroup = lazy(() => import('./pages/Logs').then((m) => ({ default: m.Log
 const LogStream = lazy(() => import('./pages/Logs').then((m) => ({ default: m.LogStream })))
 const CloudWatchOverview = lazy(() => import('./pages/CloudWatch').then((m) => ({ default: m.CloudWatchOverview })))
 const CloudWatchLogsInsights = lazy(() => import('./pages/CloudWatch').then((m) => ({ default: m.CloudWatchLogsInsights })))
+const CloudWatchLogAnomalies = lazy(() => import('./pages/CloudWatch').then((m) => ({ default: m.CloudWatchLogAnomalies })))
 const CloudWatchLogDelivery = lazy(() => import('./pages/CloudWatch').then((m) => ({ default: m.CloudWatchLogDelivery })))
 const Route53Create = lazy(() => import('./pages/Route53').then((m) => ({ default: m.Route53Create })))
 const Route53HostedZone = lazy(() => import('./pages/Route53').then((m) => ({ default: m.Route53HostedZone })))
@@ -336,6 +337,7 @@ export default function App() {
         <Route path="/cloudwatch/log-groups/:name" element={<LogGroup />} />
         <Route path="/cloudwatch/log-groups/:name/streams/:stream" element={<LogStream />} />
         <Route path="/cloudwatch/logs-insights" element={<CloudWatchLogsInsights />} />
+        <Route path="/cloudwatch/log-anomalies" element={<CloudWatchLogAnomalies />} />
         <Route path="/cloudwatch/log-delivery" element={<CloudWatchLogDelivery />} />
         <Route path="/cloudwatch/metrics" element={<MonitoringMetrics />} />
         <Route path="/cloudwatch/alarms" element={<MonitoringAlarms />} />

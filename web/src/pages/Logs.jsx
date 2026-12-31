@@ -353,7 +353,13 @@ export function LogGroups() {
   }
 
   return (
-    <Shell breadcrumbs={[{ text: 'CloudWatch', href: `/cloudwatch/home?region=${region}` }, { text: 'Log groups' }]}>
+    <Shell
+      breadcrumbs={[
+        { text: 'CloudWatch', href: `/cloudwatch/home?region=${region}` },
+        { text: 'Logs' },
+        { text: 'Log management' },
+      ]}
+    >
       <ContentLayout
         header={
           <Header
@@ -670,7 +676,7 @@ export function LogGroup() {
     <Shell
       breadcrumbs={[
         { text: 'CloudWatch', href: `/cloudwatch/home?region=${region}` },
-        { text: 'Log groups', href: `/cloudwatch/log-groups?region=${region}` },
+        { text: 'Log management', href: `/cloudwatch/log-groups?region=${region}` },
         { text: name },
       ]}
     >
@@ -936,7 +942,7 @@ export function LogStream() {
     <Shell
       breadcrumbs={[
         { text: 'CloudWatch', href: `/cloudwatch/home?region=${region}` },
-        { text: 'Log groups', href: `/cloudwatch/log-groups?region=${region}` },
+        { text: 'Log management', href: `/cloudwatch/log-groups?region=${region}` },
         {
           text: name,
           href: `/cloudwatch/log-groups/${encodeURIComponent(name)}?region=${region}`,
