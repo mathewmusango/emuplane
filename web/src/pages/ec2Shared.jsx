@@ -1,11 +1,12 @@
 // Shared pieces for the EC2 pages: the Query call helper, the page frame, the
 // generic create/confirm modals and the tag panel used by several resources.
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import KeyValueEditor from '../components/KeyValueEditor'
+import { emptyTagRows, filledTagRows, tagRowsToText } from '../tags'
 import Alert from '@cloudscape-design/components/alert'
 import Box from '@cloudscape-design/components/box'
 import Button from '@cloudscape-design/components/button'
 import Checkbox from '@cloudscape-design/components/checkbox'
-import ColumnLayout from '@cloudscape-design/components/column-layout'
 import ContentLayout from '@cloudscape-design/components/content-layout'
 import Flashbar from '@cloudscape-design/components/flashbar'
 import FormField from '@cloudscape-design/components/form-field'
@@ -469,23 +470,23 @@ export function useAsyncList(operation, parse) {
 }
 
 export function TagsPanel({ account, region, resourceId, tags = [], reload, addFlash }) {
-  const [draft, setDraft] = useState({ key: '', value: '' })
+  const [tagRows, setTagRows] = useState(emptyTagRows())
   const [busy, setBusy] = useState(false)
   const add = async () => {
-    const key = draft.key.trim()
-    if (!key) return
+    const filled = filledTagRows(tagRows)
+    if (!filled.length) return
     setBusy(true)
     try {
       const answer = await ec2Call(account, region, 'create-tags', {
         ResourceIds: resourceId,
-        Tags: `${key}=${draft.value}`,
+        Tags: tagRowsToText(tagRows),
       })
       if (answer.ok) {
-        addFlash('success', `Tag ${key} added.`)
-        setDraft({ key: '', value: '' })
+        addFlash('success', 'Tags added.')
+        setTagRows(emptyTagRows())
         await reload()
       } else {
-        addFlash('error', `Could not add the tag: ${answer.error}.`)
+        addFlash('error', `Could not add the tags: ${answer.error}.`)
       }
     } finally {
       setBusy(false)
@@ -529,27 +530,14 @@ export function TagsPanel({ account, region, resourceId, tags = [], reload, addF
         empty={<Box textAlign="center">No tags are associated with the resource.</Box>}
         header={<Header counter={`(${tags.length})`}>Tags</Header>}
       />
-      <ColumnLayout columns={3}>
-        <FormField label="Key">
-          <Input
-            value={draft.key}
-            onChange={({ detail }) => setDraft((current) => ({ ...current, key: detail.value }))}
-            ariaLabel="Tag key"
-          />
-        </FormField>
-        <FormField label="Value">
-          <Input
-            value={draft.value}
-            onChange={({ detail }) => setDraft((current) => ({ ...current, value: detail.value }))}
-            ariaLabel="Tag value"
-          />
-        </FormField>
-        <FormField label=" ">
-          <Button loading={busy} disabled={!draft.key.trim()} onClick={add}>
-            Add tag
+      <SpaceBetween size="s">
+        <KeyValueEditor items={tagRows} onChange={setTagRows} noun="Tag" />
+        <Box>
+          <Button loading={busy} disabled={!filledTagRows(tagRows).length} onClick={add}>
+            Add tags
           </Button>
-        </FormField>
-      </ColumnLayout>
+        </Box>
+      </SpaceBetween>
     </SpaceBetween>
   )
 }

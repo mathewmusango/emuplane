@@ -174,7 +174,7 @@ REGION_CHOICES = [
 STATIC_DIR = os.environ.get("MC_STATIC_DIR", "/app/static")
 PUBLIC_DIR = os.environ.get("MC_PUBLIC_DIR", "/app/public")
 SPA_ROUTES = {"/", "/resources", "/traffic", "/shell", "/services/catalogue",
-              "/Account", "/credentials", "/settings", "/about"}
+              "/Account", "/credentials", "/settings", "/about", "/switch-role"}
 # Public login pages: `POST /api/auth/login` mints the session, so this route is the login page.
 PUBLIC_SPA_ROUTES = {"/login", "/signin"}
 # The console sits under a prefix so the public root belongs to the emulator; `/api` stays the control's.
@@ -2909,7 +2909,7 @@ AUTH_REVEAL_SCRIPT = """
 BROWSE_SERVICES = [
     "iam", "s3", "dynamodb", "sqs", "sns", "lambda", "logs", "monitoring",
     "secretsmanager", "ssm", "kinesis", "stepfunctions", "ecr", "ec2",
-    "elasticache", "events", "route53", "cloudformation",
+    "elasticache", "events", "route53", "cloudformation", "kms",
 ]
 
 
@@ -3055,9 +3055,9 @@ def is_console_route(path: str) -> bool:
     if not parts:
         return False
     if parts[0] in (
-        "s3", "iam", "ecr", "dynamodb", "lambda", "logs", "monitoring", "elasticache",
-        "acm", "apigateway", "route53", "cloudfront", "cloudformation", "secretsmanager",
-        "kms", "ec2", "vpc", "shell",
+        "s3", "iam", "ecr", "dynamodb", "lambda", "cloudwatch", "logs", "monitoring",
+        "elasticache", "acm", "apigateway", "route53", "cloudfront", "cloudformation",
+        "secretsmanager", "kms", "ec2", "vpc", "shell",
     ):
         return True
     return len(parts) == 2 and parts[1] in ("home", "create")
@@ -3698,11 +3698,23 @@ def _browse_region(service: str, account: str, region: str) -> list[dict]:
     if service == "kms":
         _, body = aws_call(account, region, "kms", target="TrentService.ListKeys", body={})
         keys = json.loads(body).get("Keys", []) if body.startswith("{") else []
+        _, alias_body = aws_call(
+            account, region, "kms", target="TrentService.ListAliases", body={}
+        )
+        aliases = json.loads(alias_body).get("Aliases", []) if alias_body.startswith("{") else []
+        by_key = {}
+        for alias in aliases:
+            target = alias.get("TargetKeyId")
+            if target:
+                by_key.setdefault(target, []).append(alias.get("AliasName", ""))
         return [
             {
                 "name": key.get("KeyId", ""),
                 "kind": "key",
-                "detail": {"arn": key.get("KeyArn", "")},
+                "detail": {
+                    "arn": key.get("KeyArn", ""),
+                    "aliases": by_key.get(key.get("KeyId", ""), []),
+                },
             }
             for key in keys
         ]

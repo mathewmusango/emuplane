@@ -21,6 +21,8 @@ import StatusIndicator from '@cloudscape-design/components/status-indicator'
 import Textarea from '@cloudscape-design/components/textarea'
 import { api } from '../api'
 import ConsoleTable from '../components/ConsoleTable'
+import KeyValueEditor from '../components/KeyValueEditor'
+import { emptyTagRows, filledTagRows } from '../tags'
 import CopyValue from '../components/CopyValue'
 import PasswordInput from '../components/PasswordInput'
 import { PolicyEditor, PolicyView } from '../components/PolicyEditor'
@@ -151,8 +153,7 @@ export function TagsPanel({
 }) {
   const [tags, setTags] = useState([])
   const [loading, setLoading] = useState(true)
-  const [key, setKey] = useState('')
-  const [value, setValue] = useState('')
+  const [tagRows, setTagRows] = useState(emptyTagRows())
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -175,17 +176,18 @@ export function TagsPanel({
   }, [load])
 
   const add = async () => {
-    if (!key.trim()) return
+    const filled = filledTagRows(tagRows)
+    if (!filled.length) return
     setBusy(true)
     onError('')
     try {
-      await iam(tagOp, {
-        [ownerParam]: ownerName,
-        'Tags.member.1.Key': key.trim(),
-        'Tags.member.1.Value': value,
+      const params = { [ownerParam]: ownerName }
+      filled.forEach((row, index) => {
+        params[`Tags.member.${index + 1}.Key`] = row.key
+        params[`Tags.member.${index + 1}.Value`] = row.value
       })
-      setKey('')
-      setValue('')
+      await iam(tagOp, params)
+      setTagRows(emptyTagRows())
       await load()
     } catch (err) {
       onError(err.message)
@@ -219,21 +221,18 @@ export function TagsPanel({
       }
     >
       <SpaceBetween size="m">
-        <SpaceBetween direction="horizontal" size="xs">
-          <FormField label="Tag key">
-            <Input value={key} onChange={({ detail }) => setKey(detail.value)} />
-          </FormField>
-          <FormField label="Tag value">
-            <Input value={value} onChange={({ detail }) => setValue(detail.value)} />
-          </FormField>
-          <Button
-            variant="primary"
-            disabled={!key.trim() || busy}
-            loading={busy}
-            onClick={add}
-          >
-            Add tag
-          </Button>
+        <SpaceBetween size="s">
+          <KeyValueEditor items={tagRows} onChange={setTagRows} noun="Tag" />
+          <Box>
+            <Button
+              variant="primary"
+              disabled={!filledTagRows(tagRows).length || busy}
+              loading={busy}
+              onClick={add}
+            >
+              Add tags
+            </Button>
+          </Box>
         </SpaceBetween>
         <ConsoleTable
           tableId={`iam-tags-${ownerParam}-${ownerName}`}

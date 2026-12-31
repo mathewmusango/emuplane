@@ -11,6 +11,7 @@ import {
 import { api } from '../api'
 import { DEFAULT_ACCOUNT_COLOR } from '../accountColor'
 import { consoleUrl } from '../consoleUrl'
+import { openTab } from '../openTab'
 import { useIconSize } from '../prefs'
 import DocumentationSwitch from './DocumentationSwitch'
 import {
@@ -537,7 +538,16 @@ export default function TopBar({
                         const from = returnTo()
                         try {
                           const next = await api.switchIdentity(item.token, true)
-                          if (next?.token) setTabSession(next.token)
+                          if (next?.token) {
+                            setTabSession(next.token)
+                            remember({
+                              token: next.token,
+                              user: next.user,
+                              alias: next.alias,
+                              account: next.account,
+                              role: next.role,
+                            })
+                          }
                           const landing = await landingAfter(from, {
                             account: next?.account,
                             region,
@@ -607,38 +617,41 @@ export default function TopBar({
                     ? 'Turn off multi-session support'
                     : 'Turn on multi-session support'}
                 </button>
-                {multi && (
-                  <button
-                    type="button"
-                    className="topbar__box topbar__box--wide"
-                    // Signing in again adds an identity rather than replacing this one: the current token stays in the switch list.
-                    onClick={() => {
-                      setAccountOpen(false)
-                      const from = returnTo()
-                      const opened = window.open(
-                        signInUrl(from, { add: '1', popup: '1' }),
-                        'emuplane-add-session',
-                        'width=520,height=780',
-                      )
-                      if (!opened) {
-                        // Popup blocked: fall back to this tab.
-                        onNavigate(signInPath(from, { add: '1' }))
-                      }
-                    }}
-                  >
-                    Add session
-                  </button>
-                )}
-                <div className="topbar__footer-row">
-                  {!isRoot && (
+                <div className="topbar__footer-row topbar__footer-row--actions">
+                  {multi && (
                     <button
                       type="button"
                       className="topbar__box"
-                      onClick={signOut}
+                      // Signing in again adds an identity rather than replacing this one: the current token stays in the switch list.
+                      onClick={() => {
+                        setAccountOpen(false)
+                        const from = returnTo()
+                        const opened = window.open(
+                          signInUrl(from, { add: '1', popup: '1' }),
+                          'emuplane-add-session',
+                          'width=520,height=780',
+                        )
+                        if (!opened) {
+                          // Popup blocked: fall back to this tab.
+                          onNavigate(signInPath(from, { add: '1' }))
+                        }
+                      }}
                     >
-                      Switch role
+                      Add session
                     </button>
                   )}
+                  <button
+                    type="button"
+                    className="topbar__box"
+                    onClick={() => {
+                      setAccountOpen(false)
+                      openTab(consoleUrl('/switch-role'))
+                    }}
+                  >
+                    Switch Role
+                  </button>
+                </div>
+                <div className="topbar__footer-row">
                   <button type="button" className="topbar__signout" onClick={signOut}>
                     Sign out
                   </button>

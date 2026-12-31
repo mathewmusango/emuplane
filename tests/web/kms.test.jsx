@@ -420,6 +420,9 @@ describe('kms', () => {
     expect(await screen.findByText(SYM_ID)).toBeTruthy()
     expect(screen.getByRole('columnheader', { name: /Aliases/ })).toBeTruthy()
     expect(screen.getByRole('columnheader', { name: /Key ID/ })).toBeTruthy()
+    const firstRow = (await screen.findByText(SYM_ID)).closest('tr')
+    expect(within(firstRow).getByText('test')).toBeTruthy()
+    expect(within(firstRow).getByRole('button', { name: 'Copy key ID' })).toBeTruthy()
     expect(screen.getAllByText('SYMMETRIC_DEFAULT').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Symmetric').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Encrypt and decrypt').length).toBeGreaterThan(0)
@@ -436,6 +439,17 @@ describe('kms', () => {
     const first = renderAt(<App />, ['/kms/aws-managed'])
     expect(await screen.findByText('aws/s3')).toBeTruthy()
     expect(screen.getByText(AWS_ID)).toBeTruthy()
+    for (const alias of [
+      'aws/rds',
+      'aws/lambda',
+      'aws/ebs',
+      'aws/dynamodb',
+      'aws/backup',
+    ]) {
+      expect(screen.getByText(alias)).toBeTruthy()
+    }
+    expect(screen.getAllByText('Not available')).toHaveLength(5)
+    expect(screen.getByRole('button', { name: 'Copy key ID' })).toBeTruthy()
     first.unmount()
 
     const shared = renderAt(<App />, ['/kms/shared'])
@@ -541,6 +555,25 @@ describe('kms', () => {
     )
   })
 
+  it('keeps the selection after disabling so the key can be scheduled for deletion', async () => {
+    const { posts } = kmsFetch()
+    const user = userEvent.setup()
+    renderAt(<App />, ['/kms/keys?region=us-east-1'])
+    const row = (await screen.findByText(SYM_ID)).closest('tr')
+    fireEvent.click(within(row).getByRole('checkbox'))
+    await user.click(screen.getByRole('button', { name: 'Key actions' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Disable' }))
+    await waitFor(() => expect(posts.some((post) => post.operation === 'disable-key')).toBe(true))
+
+    await user.click(await screen.findByRole('button', { name: 'Key actions' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Schedule key deletion' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Schedule key deletion' })
+    await user.click(within(dialog).getByRole('button', { name: 'Schedule deletion' }))
+    await waitFor(() =>
+      expect(posts.some((post) => post.operation === 'schedule-key-deletion')).toBe(true),
+    )
+  })
+
   it('adds and removes tags and edits the key policy', async () => {
     const { posts } = kmsFetch()
     const user = userEvent.setup()
@@ -551,8 +584,8 @@ describe('kms', () => {
     expect(await screen.findByText('env')).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Add tag' }))
     const tagDialog = await screen.findByRole('dialog', { name: 'Add tag' })
-    await user.type(within(tagDialog).getByLabelText('Tag key'), 'team')
-    await user.type(within(tagDialog).getByLabelText('Tag value'), 'platform')
+    await user.type(within(tagDialog).getByLabelText('Tag key 1'), 'team')
+    await user.type(within(tagDialog).getByLabelText('Tag value 1'), 'platform')
     await user.click(within(tagDialog).getByRole('button', { name: 'Add' }))
     await waitFor(() =>
       expect(

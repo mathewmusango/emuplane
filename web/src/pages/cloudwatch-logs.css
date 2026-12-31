@@ -1,0 +1,400 @@
+/* Log events: the AWS-shaped filter bar, presets and events table. */
+.log-events-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: flex-end;
+}
+
+.log-events-bar > :first-child {
+  flex: 1 1 22rem;
+}
+
+.log-events-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: flex-end;
+}
+
+.log-events-table .log-event-full {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+}
+
+.log-policy-syntax {
+  margin: 0;
+  white-space: pre-wrap;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+}
+
+/* The metric filter wizard: numbered steps beside the form. */
+.cw-wizard {
+  display: grid;
+  grid-template-columns: minmax(11rem, 14rem) minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media (max-width: 720px) {
+  .cw-wizard {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.cw-wizard__steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.cw-wizard__step {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  color: #5f6b7a;
+  font-size: 0.85rem;
+}
+
+.cw-wizard__dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 50%;
+  border: 1px solid #8d99a8;
+  font-size: 0.75rem;
+  flex: 0 0 auto;
+}
+
+.cw-wizard__step.is-active {
+  color: inherit;
+}
+
+.cw-wizard__step.is-active .cw-wizard__dot {
+  border-color: #0972d3;
+  color: #fff;
+  background: #0972d3;
+}
+
+.cw-wizard__step.is-done .cw-wizard__dot {
+  border-color: #0972d3;
+  color: #0972d3;
+}
+
+.cw-wizard__body {
+  min-width: 0;
+}
+
+.cw-criteria {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-end;
+}
+
+.cw-criteria > :first-child {
+  flex: 1 1 auto;
+}
+
+.cw-inline-field {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.cw-inline-field > :first-child {
+  flex: 1 1 auto;
+}
+
+body.awsui-dark-mode .cw-wizard__step {
+  color: #9fb3cd;
+}
+
+body.awsui-dark-mode .cw-wizard__step.is-active {
+  color: inherit;
+}
+
+/* Transformer pages: the form beside the transformation preview panel. */
+.transformer-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .transformer-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.transformer-layout__main,
+.transformer-layout__preview {
+  min-width: 0;
+}
+
+/* Log Analytics: the scope row, group chips and the welcome cards. */
+.log-analytics-scope {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.log-analytics-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.1rem 0.25rem 0.1rem 0.5rem;
+  border: 1px solid #d5dde8;
+  border-radius: 6px;
+  font-size: 0.8rem;
+}
+
+.log-analytics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.75rem;
+}
+
+body.awsui-dark-mode .log-analytics-chip {
+  border-color: #22364d;
+}
+
+/* Classic metrics: the namespace cards in the Browse tab. */
+.cw-metric-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 0.75rem;
+}
+
+.cw-metric-card {
+  border: 1px solid #d5dde8;
+  border-radius: 8px;
+  padding: 0.75rem;
+}
+
+body.awsui-dark-mode .cw-metric-card {
+  border-color: #22364d;
+}
+
+/* Query Studio: the toolbar, builder row, welcome card and sample query cards. */
+.qs-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.qs-builder {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.qs-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 8rem;
+}
+
+.qs-field--lang {
+  flex: 0 0 9rem;
+}
+
+.qs-field--label {
+  flex: 0 1 10rem;
+}
+
+.qs-field--op {
+  flex: 0 0 5rem;
+}
+
+.qs-field--grow {
+  flex: 1 1 12rem;
+}
+
+.qs-field__label {
+  color: var(--emu-ink-soft, #5a6b8c);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.qs-builder__actions {
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+  padding-bottom: 0.15rem;
+}
+
+.qs-welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  text-align: center;
+  padding: 1.5rem 1rem 0.5rem;
+}
+
+.qs-welcome__glyph {
+  color: #0972d3;
+}
+
+.qs-samples {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 0.75rem;
+}
+
+.qs-sample {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  border: 1px solid #d5dde8;
+  border-radius: 8px;
+  padding: 0.75rem;
+  background: #ffffff;
+}
+
+.qs-sample__query {
+  margin: 0;
+  flex: 1 1 auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+  color: #3c4b66;
+}
+
+.qs-sample__footer {
+  display: flex;
+  justify-content: flex-start;
+}
+
+body.awsui-dark-mode .qs-sample {
+  background: #152238;
+  border-color: #22364d;
+}
+
+body.awsui-dark-mode .qs-sample__query,
+body.awsui-dark-mode .qs-field__label {
+  color: #b9c7e0;
+}
+
+/* Explorer: the form beside the chart cards. */
+.explorer-layout {
+  display: grid;
+  grid-template-columns: minmax(16rem, 24rem) minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .explorer-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.explorer-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1rem;
+}
+
+/* Metric streams: destination and selection cards. */
+.ms-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.75rem;
+}
+
+.ms-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.75rem;
+  border: 1px solid #d5dde8;
+  border-radius: 8px;
+  background: var(--emu-surface, #ffffff);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.ms-card.is-selected {
+  border-color: #0972d3;
+  box-shadow: inset 0 0 0 1px #0972d3;
+}
+
+.ms-card__dot {
+  flex: 0 0 auto;
+  width: 0.9rem;
+  height: 0.9rem;
+  margin-top: 0.15rem;
+  border: 1px solid #8d99a8;
+  border-radius: 50%;
+}
+
+.ms-card.is-selected .ms-card__dot {
+  border-color: #0972d3;
+  box-shadow: inset 0 0 0 3px var(--emu-surface, #ffffff);
+  background: #0972d3;
+}
+
+.ms-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.82rem;
+}
+
+.ms-card__desc {
+  color: var(--emu-ink-soft, #5a6b8c);
+}
+
+.ms-chip__ns {
+  display: block;
+  color: var(--emu-ink-soft, #5a6b8c);
+  font-size: 0.68rem;
+}
+
+body.awsui-dark-mode .ms-card {
+  border-color: #22364d;
+}
+
+body.awsui-dark-mode .ms-card.is-selected {
+  border-color: #5aa7ff;
+  box-shadow: inset 0 0 0 1px #5aa7ff;
+}
+
+body.awsui-dark-mode .ms-card.is-selected .ms-card__dot {
+  box-shadow: inset 0 0 0 3px #152238;
+  border-color: #5aa7ff;
+  background: #5aa7ff;
+}
+
+body.awsui-dark-mode .ms-card__desc {
+  color: #b9c7e0;
+}
+
+/* Dashboard detail page: width-24 widgets span the grid, others share their row. */
+.dashboard-widget {
+  min-width: 0;
+}
+
+@media (min-width: 901px) {
+  .dashboard-widget--wide {
+    grid-column: 1 / -1;
+  }
+}

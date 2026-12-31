@@ -1,0 +1,60 @@
+/* Switch Role is a standalone page like the sign-in screen: a centred card with a slim top bar. */
+.switch-role {
+  min-height: 100vh;
+  background: var(--emu-page-bg, #f4f7fc);
+  color: var(--emu-ink, #0b1b3f);
+}
+
+.switch-role__bar {
+  display: flex;
+  align-items: center;
+  height: 2.75rem;
+  padding: 0 1.5rem;
+  background: #232f3e;
+  color: #ffffff;
+}
+
+.switch-role__brand {
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.switch-role__main {
+  display: flex;
+  justify-content: center;
+  padding: 3rem 1rem;
+}
+
+.switch-role__card {
+  width: min(44rem, 100%);
+  padding: 1.75rem 2rem 2rem;
+  border: 1px solid var(--emu-border, #e3e9f4);
+  border-radius: 10px;
+  background: var(--emu-surface, #ffffff);
+  box-shadow: 0 8px 24px rgba(11, 27, 63, 0.08);
+}
+
+.switch-role__learn {
+  color: var(--emu-accent-text, #1b4fd8);
+  font-weight: 600;
+}
+
+.switch-role__color-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.switch-role__swatch {
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.18);
+  flex: 0 0 auto;
+}
+
+.switch-role__swatch--none {
+  background: transparent;
+  border: 1px solid var(--emu-ink-soft, #5a6b8c);
+}

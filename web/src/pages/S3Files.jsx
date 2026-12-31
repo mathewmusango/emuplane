@@ -18,7 +18,9 @@ import Table from '@cloudscape-design/components/table'
 import Tabs from '@cloudscape-design/components/tabs'
 import Textarea from '@cloudscape-design/components/textarea'
 import { api } from '../api'
+import KeyValueEditor from '../components/KeyValueEditor'
 import { PolicyEditor } from '../components/PolicyEditor'
+import { emptyTagRows, filledTagRows, tagRowsFromList, tagRowsToText } from '../tags'
 import { Shell } from '../components/Shell'
 import { useSession } from '../context'
 import {
@@ -78,6 +80,7 @@ export function S3FileSystemDetail() {
   const [dialog, setDialog] = useState('')
   const [busy, setBusy] = useState(false)
   const [form, setForm] = useState({})
+  const [tagRows, setTagRows] = useState(emptyTagRows())
   const [selectedMount, setSelectedMount] = useState(null)
   const [, setSelectedPoint] = useState(null)
   const [rowDetails, setRowDetails] = useState(null)
@@ -256,7 +259,7 @@ export function S3FileSystemDetail() {
   const tagResource = async () => {
     const answer = await act(
       'tag-resource',
-      { resourceId: id, tags: form.tags || '' },
+      { resourceId: id, tags: tagRowsToText(tagRows) },
       'Tags saved.',
       load,
     )
@@ -363,7 +366,7 @@ export function S3FileSystemDetail() {
                     </Container>
 
                     <Container
-                      header={<Header variant="h2" actions={<Button onClick={() => setDialog('tags')}>Add tags</Button>}>Tags</Header>}
+                      header={<Header variant="h2" actions={<Button onClick={() => { setTagRows(tagRowsFromList(tags)); setDialog('tags') }}>Add tags</Button>}>Tags</Header>}
                     >
                       {tags.length ? (
                         <Table
@@ -681,6 +684,7 @@ export function S3FileSystemDetail() {
         <pre className="result-body">{JSON.stringify(rowDetails?.body || {}, null, 2)}</pre>
       </Modal>
 
+{dialog === 'tags' && (
       <Modal
         visible={dialog === 'tags'}
         onDismiss={() => setDialog('')}
@@ -689,15 +693,14 @@ export function S3FileSystemDetail() {
           <Box float="right">
             <SpaceBetween direction="horizontal" size="xs">
               <Button variant="link" onClick={() => setDialog('')}>Cancel</Button>
-              <Button variant="primary" loading={busy} disabled={!form.tags?.trim()} onClick={tagResource}>Add tags</Button>
+              <Button variant="primary" loading={busy} disabled={!filledTagRows(tagRows).length} onClick={tagResource}>Add tags</Button>
             </SpaceBetween>
           </Box>
         }
       >
-        <FormField label="Tags" description="Comma-separated key=value pairs.">
-          <Input value={form.tags || ''} onChange={({ detail }) => setForm((current) => ({ ...current, tags: detail.value }))} placeholder="env=lab, owner=platform" />
-        </FormField>
+        <KeyValueEditor items={tagRows} onChange={setTagRows} noun="Tag" />
       </Modal>
+)}
     </Shell>
   )
 }

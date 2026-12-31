@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { openTab } from '../openTab'
 import Alert from '@cloudscape-design/components/alert'
 import { ExternalLink, Minus, X } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
@@ -266,7 +267,7 @@ export default function CloudShellPanel() {
             onClick={(event) => {
               event.preventDefault()
               shell.closeAll?.()
-              window.open(consoleUrl('/shell/full'), '_blank', 'noopener')
+              openTab(consoleUrl('/shell/full'))
             }}
           >
             <ExternalLink size={15} aria-hidden="true" />

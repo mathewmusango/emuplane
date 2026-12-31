@@ -117,12 +117,12 @@ adds on top of the emulator.
 ## The console menu
 
 - **Only a service with an official mark and a page behind it is offered.** The
-  emulator answers far more than the twenty-four menu entries; everything else is
+  emulator answers far more than the twenty-three menu entries; everything else is
   reachable over the wire only. The [coverage pages](index.md) record what
   each service answers.
 - **A generic service page's resource table is read-only.** Dedicated action controls
-  belong to S3 (and S3 Tables/S3 Files), IAM, ECR, DynamoDB, Lambda, CloudWatch Logs,
-  CloudWatch Metrics, ElastiCache, ACM, KMS, CloudFront, API Gateway, Route 53,
+  belong to S3 (and S3 Tables/S3 Files), IAM, ECR, DynamoDB, Lambda, CloudWatch,
+  ElastiCache, ACM, KMS, CloudFront, API Gateway, Route 53,
   Secrets Manager, EC2 and VPC; other services' catalogue entries are reachable
   through `/api/exec` only.
 - **The ECR page covers private repositories and their images** — repositories,
@@ -297,18 +297,102 @@ The terminal runs a PTY in the console pod as the container user with a minimal 
 - **A response-stream invoke shows the framed stream** as one `PayloadChunk` followed
   by `InvokeComplete`, not progressively.
 
-## The CloudWatch Logs console
+## The CloudWatch console
 
-- **The event view is a bounded read.** `GetLogEvents` (or `FilterLogEvents` with a
-  pattern) reads one page in the chosen window and refreshes on demand;
-  `StartLiveTail` is over the wire only.
-- **A stream is created by its writer.** `CreateLogStream` is not a console action.
-
-## The CloudWatch Metrics console
-
+- **One service entry, with submenus.** Overview, Logs (log groups, Logs Insights, log
+  delivery) and Metrics (all metrics, alarms, dashboards) sit under CloudWatch; the
+  former `/logs` and `/monitoring` URLs still open the same pages.
+- **The event view is a bounded read.** A stream opens on the **Log events** page:
+  `GetLogEvents` (or `FilterLogEvents` with a pattern, filtered to the stream) reads
+  one page in the chosen window (1m, 5m, 30m, 1h, 12h, Custom or all retained),
+  ordered newest or oldest first; Refresh reads again and **Start tailing** polls
+  every 3 seconds. `StartLiveTail`, which holds a connection open, is over the wire
+  only.
+- **A log group carries a retention setting.** Create log group sends
+  `CreateLogGroup` and then `PutRetentionPolicy` for the chosen fixed value; the
+  Actions menu applies a retention to the selected groups and a row's Retention menu
+  sets or clears one with `DeleteRetentionPolicy`. The menu offers AWS's fixed
+  retention values; the emulator stores any number it is given.
+- **A log group's class and deletion protection are set at create.**
+  `CreateLogGroup` takes `logGroupClass` and `deletionProtectionEnabled`, and
+  `DescribeLogGroups` reads both back. The emulator has no
+  `PutLogGroupDeletionProtection`, so the console does not offer editing either after
+  a group exists.
+- **The Actions menu lists every AWS action and greys the ones the emulator does not
+  answer.** Delete, retention and the create wizards for metric and subscription
+  filters act on the selected groups; deletion-protection edit, data protection,
+  syslog, contributor insights, anomaly detection and S3 export stay visible but
+  disabled. A metric filter wizard sends `PutMetricFilter` with the filter name,
+  pattern, metric namespace/name/value, optional default value and unit, and the
+  `@aws.account` / `@aws.region` dimensions.
+- **A stream is created by its writer or from the console.** A log group's Log streams
+  tab selects streams and deletes them, and **Create log stream** sends
+  `CreateLogStream`; a writer still creates streams too.
+- **Logs Insights answers the emulator's CWLI subset.** `fields`, chained `filter`,
+  `sort @timestamp` and `limit`; `stop-query` marks a query cancelled after the
+  emulator has already completed it synchronously.
+- **The console tags by resource ARN.** The legacy log-group tag API
+  (`TagLogGroup`, `UntagLogGroup`, `ListTagsLogGroup`) is over the wire only.
+- **Delivery is control-plane only.** Destinations, delivery sources, delivery
+  destinations, deliveries and resource policies are stored records; the emulator
+  does not ship records to the destination.
+- **Log anomalies are not offered.** The emulator does not implement the CloudWatch
+  Logs anomaly-detector operations, so the Log anomalies page under Logs keeps the AWS
+  table (Inspect, Anomaly, Priority, Log pattern, Anomaly log trend, Last/First
+  detection time, Accurate?), the greyed **Create alarm** and **Actions**
+  (Suppress/Unsuppress anomaly) controls and a **Create anomaly detector** button;
+  it opens the **Anomaly detection configuration** page, prefilled for a log group's
+  tab and with a log group select from Log anomalies, where **Activate anomaly
+  detection** is disabled with the notice.
+- **Transformers are not offered.** The emulator does not implement `PutTransformer`,
+  `GetTransformer`, `DeleteTransformer` or `TestTransformer`, so the log group's
+  **Transformer** tab, the **Manage transformer** page, the **Transformer policies**
+  list and the **Create transformer** page show the AWS fields and processors (Grok
+  and the other parsers, the string and JSON mutate processors, the transformation
+  preview with **Load sample log**) with **Save** and **Test transformer** disabled
+  and the notice.
+- **Log Analytics is a Logs Insights front end.** The **Log Analytics** page runs
+  `StartQuery`/`GetQueryResults`/`StopQuery` with the emulator's CWLI subset; its
+  welcome-banner **Open playground**, **Saved queries**, **Schedules and alarms**,
+  **Query History**, **Add stats to visualize**, **Analyze patterns**, **+ Top N** and
+  **What's included** cards say the feature is not available in this emulator, and
+  **Opt out (Logs Insights)** opens the Logs Insights page. The **Data protection** tab opens the **Data protection log group
+  policy** page with managed identifiers, custom identifiers and audit destinations
+  (Details/Syntax); **Activate data protection** is disabled because
+  `PutDataProtectionPolicy` is not implemented. The same notice appears on the log
+  group's Contributor Insights, Field indexes and Transformer tabs.
+- **CloudWatch RUM is not offered.** The emulator does not advertise the `rum`
+  service, so no application-monitor page is in the menu.
 - **Metric math is not offered.** The emulator answers a `GetMetricData` query with
   `Expression` with `InternalError`/`Unsupported`, so the console builds metric-stat
-  queries only.
+  queries only. Classic metrics greys **Add math**, **Graph with SQL** and **Graph
+  search**; its **Browse** tab lists namespaces, drills into a namespace's metrics
+  and graphs the checked selection through `GetMetricData` with the chosen Statistic
+  and Period; **Graphed metrics**, **Options** and **Source** describe the graph and
+  **Automatic dashboard** stays disabled.
+- **Metrics Insights, Explorer, Streams and Query Studio are not offered.** The
+  emulator does not implement Metrics Insights, the metric explorer, metric streams
+  or PromQL/SQL metric queries, so the **Multi source query** tab, the **Explorer**
+  page (templates, fields and template chart cards), the **Metric streams** list and
+  **Create a metric stream** page (destination cards, resource roles, output format,
+  metric selection, recommended statistics and stream name) and **Query Studio**
+  keep the AWS fields and sample queries with the notice and greyed run/Create
+  controls.
+- **A dashboard renders the views its body names.** Metric widgets render as a line
+  chart by default, bars for `view: "bar"`, a pie chart for `view: "pie"`, a number
+  for `view: "singleValue"`, a gauge for `view: "gauge"` (with optional `max`), a
+  table for `view: "table"`, and text widgets render their markdown/text; each
+  metric query carries its `label`, `stat` and `period` into `GetMetricData`.
+- **Switching roles is not offered.** The account menu's **Switch Role** opens
+  `/switch-role` in a new tab (keeping the tab's session) with the AWS form: Account
+  ID, IAM role name, display name and display color (options carry a colour swatch);
+  **Switch Role** is disabled with the notice because the console session cannot
+  assume an IAM role. **Add session** and **Switch Role** sit side by side in the
+  account menu.
+- **A CloudWatch dashboard is a page, not a pop-up.** Dashboards on
+  `/cloudwatch/dashboards` open at `/cloudwatch/dashboards/:name` with time presets,
+  Refresh, an **Edit dashboard** JSON modal and a greyed **Add widget**; the
+  `/monitoring/dashboards` surface keeps its view modal.
 - **Metrics, alarms, composite alarms and dashboards are held in memory** by the
   emulator (or its persistence snapshot), and an alarm is evaluated only against
   points already published to its metric.
@@ -553,7 +637,10 @@ The terminal runs a PTY in the console pod as the container user with a minimal 
   list calls `ListKeys` then `DescribeKey` per row for key type, key spec and key
   usage, and `ListAliases` for the aliases column. The AWS managed keys page
   describes `alias/aws/s3` first, because MiniStack creates that lazy key on
-  first use; it is the only AWS managed key the emulator models.
+  first use; it is the only AWS managed key the emulator models. The page still
+  lists AWS's six managed-key aliases (aws/s3, aws/rds, aws/lambda, aws/ebs,
+  aws/dynamodb, aws/backup) and shows the five the emulator has no key for as
+  **Not available**.
 - **Key policies are authoritative JSON, and the default view is derived from
   them.** The default view reads administrators, users, other accounts and the
   key-deletion flag out of the statement principals and actions; editing saves

@@ -53,6 +53,7 @@ import { serviceLongName } from '../serviceLabels'
 import { serviceHref } from '../serviceRoutes'
 import { consoleServices } from '../serviceCatalogue'
 import { consoleBase, consoleRoute, consoleUrl } from '../consoleUrl'
+import { openTab } from '../openTab'
 import { hasServiceIcon } from '../serviceIcons'
 import ServicesMenu from './ServicesMenu'
 import CloudShellPanel from './CloudShellPanel'
@@ -67,9 +68,10 @@ const accountItems = () => [
 // Services the page's flow points at; each opens in a new tab so the page stays put.
 const RELATED_SERVICES = {
   cloudformation: [{ label: 'Amazon S3', service: 's3' }],
+  cloudwatch: [{ label: 'AWS KMS', service: 'kms' }],
 }
 
-const relatedServices = (serviceHome) => {
+const relatedServices = (serviceHome, region = '') => {
   const related = RELATED_SERVICES[serviceHome]
   if (!related?.length) return []
   return [
@@ -78,7 +80,10 @@ const relatedServices = (serviceHome) => {
       type: 'section',
       text: 'Related services',
       items: related.map((item) => {
-        const href = serviceHref(item.service)
+        const base = serviceHref(item.service)
+        const href = region
+          ? `${base}${base.includes('?') ? '&' : '?'}region=${encodeURIComponent(region)}`
+          : base
         return {
           type: 'link',
           text: item.label,
@@ -124,6 +129,19 @@ const NAV_ICONS = {
   '/monitoring/home': BarChart3,
   '/monitoring/alarms': Bell,
   '/monitoring/dashboards': LayoutDashboard,
+  '/cloudwatch/home': BarChart3,
+  '/cloudwatch/log-groups': ScrollText,
+  '/cloudwatch/logs-insights': Search,
+  '/cloudwatch/log-analytics': Search,
+  '/cloudwatch/log-anomalies': Activity,
+  '/cloudwatch/settings/logs/transformer-policies': Settings,
+  '/cloudwatch/log-delivery': Upload,
+  '/cloudwatch/metrics': BarChart3,
+  '/cloudwatch/query-studio': Search,
+  '/cloudwatch/explorer': Search,
+  '/cloudwatch/streams': Activity,
+  '/cloudwatch/alarms': Bell,
+  '/cloudwatch/dashboards': LayoutDashboard,
   '/lambda/home': Zap,
   '/lambda/create': Plus,
   '/lambda/layers': Layers,
@@ -286,7 +304,14 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
   // and let the router change the page inside the mounted shell.
   const follow = (event) => {
     const href = event.detail?.href
-    if (!href || href.startsWith('http') || href === '#') return
+    if (!href || href === '#') return
+    if (href.startsWith('http')) {
+      if (event.detail?.external) {
+        event.preventDefault()
+        openTab(href)
+      }
+      return
+    }
     event.preventDefault()
     go(href)
   }
@@ -294,7 +319,8 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
   // On `/<service>/home` the sidebar is the service's own; S3 hangs more pages off that nav (create, bucket types, files tabs).
   const serviceHome = (() => {
     const parts = location.pathname.split('/').filter(Boolean)
-    if (['s3', 'iam', 'ecr', 'dynamodb', 'lambda', 'logs', 'monitoring', 'elasticache', 'acm', 'apigateway', 'route53', 'cloudfront', 'cloudformation', 'secretsmanager', 'kms', 'ec2', 'vpc'].includes(parts[0])) return parts[0]
+    if (parts[0] === 'logs' || parts[0] === 'monitoring') return 'cloudwatch'
+    if (['s3', 'iam', 'ecr', 'dynamodb', 'lambda', 'cloudwatch', 'elasticache', 'acm', 'apigateway', 'route53', 'cloudfront', 'cloudformation', 'secretsmanager', 'kms', 'ec2', 'vpc'].includes(parts[0])) return parts[0]
     return parts.length === 2 && (parts[1] === 'home' || parts[1] === 'create')
       ? parts[0]
       : ''
@@ -303,7 +329,7 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
     apigateway: 'APIs',
     dynamodb: 'Tables',
     lambda: 'Functions',
-    logs: 'Log groups',
+    cloudwatch: 'Log groups',
     elasticache: 'Caches',
     acm: 'Certificates',
     secretsmanager: 'Secrets',
@@ -341,6 +367,25 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
       if (location.pathname.startsWith('/monitoring/alarms')) return '/monitoring/alarms'
       if (location.pathname.startsWith('/monitoring/dashboards')) return '/monitoring/dashboards'
       return '/monitoring/home'
+    }
+    if (serviceHome === 'cloudwatch') {
+      if (location.pathname.startsWith('/cloudwatch/log-groups')) return '/cloudwatch/log-groups'
+      if (location.pathname.startsWith('/logs/')) return '/cloudwatch/log-groups'
+      if (location.pathname.startsWith('/cloudwatch/log-analytics')) return '/cloudwatch/log-analytics'
+      if (location.pathname.startsWith('/cloudwatch/logs-insights')) return '/cloudwatch/logs-insights'
+      if (location.pathname.startsWith('/cloudwatch/log-anomalies')) return '/cloudwatch/log-anomalies'
+      if (location.pathname.startsWith('/cloudwatch/log-delivery')) return '/cloudwatch/log-delivery'
+      if (location.pathname.startsWith('/cloudwatch/settings/logs')) return '/cloudwatch/settings/logs/transformer-policies'
+      if (location.pathname.startsWith('/cloudwatch/query-studio')) return '/cloudwatch/query-studio'
+      if (location.pathname.startsWith('/cloudwatch/metrics')) return '/cloudwatch/metrics'
+      if (location.pathname.startsWith('/cloudwatch/explorer')) return '/cloudwatch/explorer'
+      if (location.pathname.startsWith('/cloudwatch/streams')) return '/cloudwatch/streams'
+      if (location.pathname.startsWith('/monitoring/alarms')) return '/cloudwatch/alarms'
+      if (location.pathname.startsWith('/monitoring/dashboards')) return '/cloudwatch/dashboards'
+      if (location.pathname.startsWith('/monitoring/')) return '/cloudwatch/metrics'
+      if (location.pathname.startsWith('/cloudwatch/alarms')) return '/cloudwatch/alarms'
+      if (location.pathname.startsWith('/cloudwatch/dashboards')) return '/cloudwatch/dashboards'
+      return '/cloudwatch/home'
     }
     if (serviceHome === 'lambda') {
       if (location.pathname.startsWith('/lambda/layers')) return '/lambda/layers'
@@ -450,6 +495,42 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
         ...accountItems(),
       ]
     }
+    if (serviceHome === 'cloudwatch') {
+      return [
+        { type: 'link', text: 'Overview', href: '/cloudwatch/home' },
+        { type: 'link', text: 'Dashboards', href: '/cloudwatch/dashboards' },
+        { type: 'link', text: 'Alarms', href: '/cloudwatch/alarms' },
+        {
+          type: 'section',
+          text: 'Logs',
+          items: [
+            { type: 'link', text: 'Log management', href: '/cloudwatch/log-groups' },
+            { type: 'link', text: 'Log analytics', href: '/cloudwatch/log-analytics' },
+            { type: 'link', text: 'Log anomalies', href: '/cloudwatch/log-anomalies' },
+          ],
+        },
+        {
+          type: 'section',
+          text: 'Metrics',
+          items: [
+            { type: 'link', text: 'Query Studio', href: '/cloudwatch/query-studio' },
+            { type: 'link', text: 'Classic metrics', href: '/cloudwatch/metrics' },
+            { type: 'link', text: 'Explorer', href: '/cloudwatch/explorer' },
+            { type: 'link', text: 'Streams', href: '/cloudwatch/streams' },
+          ],
+        },
+        {
+          type: 'section',
+          text: 'Setup',
+          items: [{ type: 'link', text: 'Settings', href: '/cloudwatch/settings/logs/transformer-policies' }],
+        },
+        { type: 'divider' },
+        { type: 'link', text: 'All services', href: '/services' },
+        ...relatedServices('cloudwatch', region),
+        { type: 'divider' },
+        ...accountItems(),
+      ]
+    }
     if (serviceHome === 'monitoring') {
       return [
         {
@@ -551,7 +632,7 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
         },
         { type: 'divider' },
         { type: 'link', text: 'All services', href: '/services' },
-        ...relatedServices('cloudformation'),
+        ...relatedServices('cloudformation', region),
         { type: 'divider' },
         ...accountItems(),
       ]
@@ -766,6 +847,8 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
     /^\/lambda\/functions\/[^/]+$/,
     /^\/lambda\/layers\/[^/]+/,
     /^\/logs\/groups\/[^/]+$/,
+    /^\/cloudwatch\/log-groups\/[^/]+$/,
+    /^\/cloudwatch\/log-groups\/[^/]+\/streams\/[^/]+$/,
     /^\/elasticache\/caches\/[^/]+$/,
     /^\/elasticache\/replication-groups\/[^/]+$/,
     /^\/elasticache\/serverless\/[^/]+$/,
@@ -995,6 +1078,7 @@ export function ShellHost({ children }) {
   if (
     location.pathname === '/login' ||
     location.pathname === '/signin' ||
+    location.pathname === '/switch-role' ||
     (location.pathname.startsWith('/ec2/instances/') && location.pathname.endsWith('/connect'))
   ) {
     return <>{children}</>

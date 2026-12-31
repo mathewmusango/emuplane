@@ -22,6 +22,8 @@ import Tabs from '@cloudscape-design/components/tabs'
 import Textarea from '@cloudscape-design/components/textarea'
 import { api } from '../api'
 import ConsoleTable from '../components/ConsoleTable'
+import KeyValueEditor from '../components/KeyValueEditor'
+import { emptyTagRows, filledTagRows, tagRowsToText } from '../tags'
 import { Shell } from '../components/Shell'
 import { useSession } from '../context'
 
@@ -293,7 +295,7 @@ export function ACMRequestCertificate() {
   const [keyAlgorithm, setKeyAlgorithm] = useState('RSA_2048')
   const [exportChoice, setExportChoice] = useState('DISABLED')
   const [transparency, setTransparency] = useState('ENABLED')
-  const [tags, setTags] = useState('')
+  const [tags, setTags] = useState(emptyTagRows())
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -312,7 +314,7 @@ export function ACMRequestCertificate() {
       }
       const extra = sans.map((value) => value.trim()).filter(Boolean)
       if (extra.length) params.SubjectAlternativeNames = extra.join(', ')
-      if (tags.trim()) params.Tags = tags.trim()
+      if (filledTagRows(tags).length) params.Tags = tagRowsToText(tags)
       const answer = await run({
         account,
         region,
@@ -472,17 +474,12 @@ export function ACMRequestCertificate() {
               </Container>
 
               <Container header={<Header variant="h2">Tags</Header>}>
-                <FormField
-                  label="Tags - optional"
-                  description="One tag per key=value pair, separated by commas."
-                >
-                  <Input
-                    value={tags}
-                    onChange={({ detail }) => setTags(detail.value)}
-                    placeholder="team=platform, env=dev"
-                    ariaLabel="Tags"
-                  />
-                </FormField>
+                <SpaceBetween size="s">
+                  <Box color="text-body-secondary">
+                    Add tag appends another key and value; every row is sent together.
+                  </Box>
+                  <KeyValueEditor items={tags} onChange={setTags} noun="Tag" />
+                </SpaceBetween>
               </Container>
             </SpaceBetween>
           </Form>
@@ -498,7 +495,7 @@ export function ACMImportCertificate() {
   const [certificate, setCertificate] = useState('')
   const [chain, setChain] = useState('')
   const [privateKey, setPrivateKey] = useState('')
-  const [tags, setTags] = useState('')
+  const [tags, setTags] = useState(emptyTagRows())
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -512,7 +509,7 @@ export function ACMImportCertificate() {
       const params = { Certificate: certificate, PrivateKey: privateKey }
       if (certificateArn.trim()) params.CertificateArn = certificateArn.trim()
       if (chain.trim()) params.CertificateChain = chain
-      if (tags.trim()) params.Tags = tags.trim()
+      if (filledTagRows(tags).length) params.Tags = tagRowsToText(tags)
       const answer = await run({
         account,
         region,
@@ -613,16 +610,8 @@ export function ACMImportCertificate() {
                       rows={4}
                     />
                   </FormField>
-                  <FormField
-                    label="Tags - optional"
-                    description="One tag per key=value pair, separated by commas."
-                  >
-                    <Input
-                      value={tags}
-                      onChange={({ detail }) => setTags(detail.value)}
-                      placeholder="team=platform, env=dev"
-                      ariaLabel="Tags"
-                    />
+                  <FormField label="Tags - optional">
+                    <KeyValueEditor items={tags} onChange={setTags} noun="Tag" />
                   </FormField>
                 </SpaceBetween>
               </Container>
@@ -649,8 +638,7 @@ export function ACMCertificateDetail() {
   const [modal, setModal] = useState('')
   const [transparency, setTransparency] = useState('ENABLED')
   const [resend, setResend] = useState({ domain: '', validationDomain: '' })
-  const [tagKey, setTagKey] = useState('')
-  const [tagValue, setTagValue] = useState('')
+  const [tagRows, setTagRows] = useState(emptyTagRows())
 
   const load = useCallback(async () => {
     if (!account || !arn) return
@@ -748,16 +736,13 @@ export function ACMCertificateDetail() {
     )
 
   const addTag = () => {
-    if (!tagKey.trim()) return
+    if (!filledTagRows(tagRows).length) return
     const params = {
       CertificateArn: arn,
-      Tags: `${tagKey.trim()}=${tagValue}`,
+      Tags: tagRowsToText(tagRows),
     }
-    return act('add-tags-to-certificate', params, 'add the tag').then((ok) => {
-      if (ok) {
-        setTagKey('')
-        setTagValue('')
-      }
+    return act('add-tags-to-certificate', params, 'add the tags').then((ok) => {
+      if (ok) setTagRows(emptyTagRows())
       return ok
     })
   }
@@ -807,8 +792,7 @@ export function ACMCertificateDetail() {
   }
 
   const openAddTag = () => {
-    setTagKey('')
-    setTagValue('')
+    setTagRows(emptyTagRows())
     setModal('add-tag')
   }
 
@@ -1246,6 +1230,7 @@ export function ACMCertificateDetail() {
         </SpaceBetween>
       </Modal>
 
+{modal === 'add-tag' && (
       <Modal
         visible={modal === 'add-tag'}
         onDismiss={() => setModal('')}
@@ -1259,7 +1244,7 @@ export function ACMCertificateDetail() {
               <Button
                 variant="primary"
                 loading={busy}
-                disabled={!tagKey.trim()}
+                disabled={!filledTagRows(tagRows).length}
                 onClick={addTag}
               >
                 Add
@@ -1268,23 +1253,9 @@ export function ACMCertificateDetail() {
           </Box>
         }
       >
-        <SpaceBetween size="m">
-          <FormField label="Key" constraintText="Required">
-            <Input
-              value={tagKey}
-              onChange={({ detail }) => setTagKey(detail.value)}
-              ariaLabel="Tag key"
-            />
-          </FormField>
-          <FormField label="Value">
-            <Input
-              value={tagValue}
-              onChange={({ detail }) => setTagValue(detail.value)}
-              ariaLabel="Tag value"
-            />
-          </FormField>
-        </SpaceBetween>
+        <KeyValueEditor items={tagRows} onChange={setTagRows} noun="Tag" />
       </Modal>
+)}
     </Shell>
   )
 }

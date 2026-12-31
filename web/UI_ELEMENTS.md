@@ -16,6 +16,7 @@ Sources: `web/src/policy.js`, `web/src/components/PolicyEditor.jsx`
 | --- | --- |
 | `web/src/pages/AccessPoints.jsx` | prettyDocument, PolicyEditor |
 | `web/src/pages/BucketDetail.jsx` | PolicyEditor |
+| `web/src/pages/CloudWatch.jsx` | PolicyEditor |
 | `web/src/pages/CreateAccessPoint.jsx` | PolicyEditor |
 | `web/src/pages/DynamoDB.jsx` | PolicyEditor |
 | `web/src/pages/EC2Advanced.jsx` | PolicyEditor |
@@ -39,6 +40,7 @@ Sources: `web/src/components/ResourcePicker.jsx`
 | Consumer | Symbols |
 | --- | --- |
 | `web/src/pages/APIGateway.jsx` | useBrowseRows, ResourceSelect |
+| `web/src/pages/CloudWatchMetrics.jsx` | roleOptions |
 | `web/src/pages/CreateAccessPoint.jsx` | useBrowseRows, vpcOptions, ResourceSelect |
 | `web/src/pages/DynamoDB.jsx` | useBrowseRows, streamOptions, ResourceArnPicker |
 | `web/src/pages/EC2.jsx` | vpcOptions, subnetOptions |

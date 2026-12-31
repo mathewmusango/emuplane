@@ -25,6 +25,8 @@ import Tabs from '@cloudscape-design/components/tabs'
 import Textarea from '@cloudscape-design/components/textarea'
 import { MetricChart, RANGES } from '../components/Monitoring'
 import CopyValue from '../components/CopyValue'
+import KeyValueEditor from '../components/KeyValueEditor'
+import { emptyTagRows, filledTagRows, tagRowsToText } from '../tags'
 import { PolicyEditor, PolicyStatements } from '../components/PolicyEditor'
 import {
   ResourceArnPicker,
@@ -699,11 +701,11 @@ export function LambdaFunction() {
         visible={modal === 'tag'}
         busy={busy}
         onClose={() => setModal('')}
-        onSave={({ Key, Value }) =>
+        onSave={(rows) =>
           change(
             'tag-resource',
-            { Resource: arn, Tags: `${Key}=${Value}` },
-            'added the tag',
+            { Resource: arn, Tags: tagRowsToText(rows) },
+            'added the tags',
             { functionScoped: false },
           )
         }
@@ -2763,14 +2765,11 @@ function TriggerDetailModal({ visible, detail, onClose }) {
 }
 
 function TagModal({ visible, busy, onClose, onSave }) {
-  const [key, setKey] = useState('')
-  const [value, setValue] = useState('')
+  const [rows, setRows] = useState(emptyTagRows())
   useEffect(() => {
-    if (visible) {
-      setKey('')
-      setValue('')
-    }
+    if (visible) setRows(emptyTagRows())
   }, [visible])
+  if (!visible) return null
   return (
     <Modal
       visible={visible}
@@ -2783,8 +2782,8 @@ function TagModal({ visible, busy, onClose, onSave }) {
             <Button
               variant="primary"
               loading={busy}
-              disabled={!key.trim()}
-              onClick={() => onSave({ Key: key.trim(), Value: value })}
+              disabled={!filledTagRows(rows).length}
+              onClick={() => onSave(rows)}
             >
               Add
             </Button>
@@ -2792,14 +2791,7 @@ function TagModal({ visible, busy, onClose, onSave }) {
         </Box>
       }
     >
-      <SpaceBetween size="m">
-        <FormField label="Key">
-          <Input value={key} onChange={({ detail }) => setKey(detail.value)} />
-        </FormField>
-        <FormField label="Value">
-          <Input value={value} onChange={({ detail }) => setValue(detail.value)} />
-        </FormField>
-      </SpaceBetween>
+      <KeyValueEditor items={rows} onChange={setRows} noun="Tag" />
     </Modal>
   )
 }

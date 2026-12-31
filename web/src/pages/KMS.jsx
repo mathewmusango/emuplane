@@ -26,6 +26,8 @@ import Tabs from '@cloudscape-design/components/tabs'
 import Textarea from '@cloudscape-design/components/textarea'
 import { api } from '../api'
 import ConsoleTable from '../components/ConsoleTable'
+import KeyValueEditor from '../components/KeyValueEditor'
+import { emptyTagRows, filledTagRows, tagRowsToText } from '../tags'
 import { PolicyEditor, PolicyView } from '../components/PolicyEditor'
 import { useBrowseRows } from '../components/ResourcePicker'
 import { Shell } from '../components/Shell'
@@ -36,6 +38,15 @@ const SERVICE = 'kms'
 const HMAC_SPECS = ['HMAC_224', 'HMAC_256', 'HMAC_384', 'HMAC_512']
 const SYMMETRIC_SPECS = ['SYMMETRIC_DEFAULT', ...HMAC_SPECS]
 const AWS_MANAGED_S3_ALIAS = 'alias/aws/s3'
+// The AWS managed keys AWS's console lists; the emulator only creates aws/s3 on first use.
+const AWS_MANAGED_ALIASES = [
+  'aws/s3',
+  'aws/rds',
+  'aws/lambda',
+  'aws/ebs',
+  'aws/dynamodb',
+  'aws/backup',
+]
 
 const USAGE_OPTIONS = {
   symmetric: [
@@ -590,7 +601,7 @@ export function KMSCustomerKeys() {
   const [modal, setModal] = useState('')
   const [busy, setBusy] = useState(false)
   const [pendingWindow, setPendingWindow] = useState('30')
-  const [tagForm, setTagForm] = useState({ key: '', value: '' })
+  const [tagRows, setTagRows] = useState(emptyTagRows())
 
   const load = useCallback(async () => {
     if (!account) return
@@ -601,10 +612,15 @@ export function KMSCustomerKeys() {
         setError(result.error || 'HTTP error')
         setRows([])
       } else {
-        setRows(result.rows.filter((entry) => entry.KeyManager !== 'AWS'))
+        const nextRows = result.rows.filter((entry) => entry.KeyManager !== 'AWS')
+        setRows(nextRows)
+        setSelected((current) =>
+          current
+            .map((item) => nextRows.find((row) => row.KeyId === item.KeyId))
+            .filter(Boolean),
+        )
         setError('')
       }
-      setSelected([])
     } catch (err) {
       setError(err.message)
       setRows([])
@@ -649,14 +665,13 @@ export function KMSCustomerKeys() {
   }
 
   const addTags = async () => {
-    const key = tagForm.key.trim()
-    if (!key || !selected.length) return
+    if (!filledTagRows(tagRows).length || !selected.length) return
     await apply(
       'tag-resource',
-      (item) => ({ KeyId: item.KeyId, Tags: `${key}=${tagForm.value}` }),
-      'add the tag',
+      (item) => ({ KeyId: item.KeyId, Tags: tagRowsToText(tagRows) }),
+      'add the tags',
     )
-    setTagForm({ key: '', value: '' })
+    setTagRows(emptyTagRows())
   }
 
   const states = selected.map((item) => item.KeyState)
@@ -695,7 +710,7 @@ export function KMSCustomerKeys() {
     } else if (detail.id === 'delete-material') {
       setModal('delete-material')
     } else if (detail.id === 'tags') {
-      setTagForm({ key: '', value: '' })
+      setTagRows(emptyTagRows())
       setModal('tags')
     }
   }
@@ -757,16 +772,32 @@ export function KMSCustomerKeys() {
               {
                 id: 'aliases',
                 header: 'Aliases',
-                cell: (item) => item.AliasText || '\u2014',
+                cell: (item) =>
+                  item.AliasList?.length ? (
+                    <Button variant="inline-link" onClick={() => open(item)}>
+                      {item.AliasText}
+                    </Button>
+                  ) : (
+                    <Box color="text-body-secondary">{'\u2014'}</Box>
+                  ),
                 sortingField: 'AliasText',
               },
               {
                 id: 'keyId',
                 header: 'Key ID',
                 cell: (item) => (
-                  <Button variant="inline-link" onClick={() => open(item)}>
-                    {item.KeyId}
-                  </Button>
+                  <span className="arn-value">
+                    <CopyToClipboard
+                      variant="icon"
+                      textToCopy={item.KeyId}
+                      copyButtonAriaLabel="Copy key ID"
+                      copySuccessText="Key ID copied"
+                      copyErrorText="Could not copy the key ID"
+                    />
+                    <Button variant="inline-link" onClick={() => open(item)}>
+                      {item.KeyId}
+                    </Button>
+                  </span>
                 ),
                 sortingField: 'KeyId',
               },
@@ -932,6 +963,7 @@ export function KMSCustomerKeys() {
         </Box>
       </Modal>
 
+{modal === 'tags' && (
       <Modal
         visible={modal === 'tags'}
         onDismiss={() => setModal('')}
@@ -945,7 +977,7 @@ export function KMSCustomerKeys() {
               <Button
                 variant="primary"
                 loading={busy}
-                disabled={!tagForm.key.trim()}
+                disabled={!filledTagRows(tagRows).length}
                 onClick={addTags}
               >
                 Save tag
@@ -955,29 +987,13 @@ export function KMSCustomerKeys() {
         }
       >
         <SpaceBetween size="m">
-          <FormField label="Key" constraintText="Required">
-            <Input
-              value={tagForm.key}
-              onChange={({ detail }) =>
-                setTagForm((current) => ({ ...current, key: detail.value }))
-              }
-              ariaLabel="Tag key"
-            />
-          </FormField>
-          <FormField label="Value">
-            <Input
-              value={tagForm.value}
-              onChange={({ detail }) =>
-                setTagForm((current) => ({ ...current, value: detail.value }))
-              }
-              ariaLabel="Tag value"
-            />
-          </FormField>
+          <KeyValueEditor items={tagRows} onChange={setTagRows} noun="Tag" />
           <Box color="text-body-secondary">
-            The tag is added to every selected key; an existing tag with the same key is updated.
+            Each tag is added to every selected key; an existing tag with the same key is updated.
           </Box>
         </SpaceBetween>
       </Modal>
+)}
     </Shell>
   )
 }
@@ -1006,7 +1022,27 @@ export function KMSAwsManagedKeys() {
         setError(result.error || 'HTTP error')
         setRows([])
       } else {
-        setRows(result.rows.filter((entry) => entry.KeyManager === 'AWS'))
+        const live = result.rows.filter((entry) => entry.KeyManager === 'AWS')
+        const byAlias = new Map()
+        for (const row of live) {
+          for (const alias of row.AliasList || []) byAlias.set(aliasShown(alias), row)
+        }
+        const merged = AWS_MANAGED_ALIASES.map((alias) => {
+          const row = byAlias.get(alias)
+          if (row) return row
+          return {
+            KeyId: '',
+            AliasText: alias,
+            AliasList: [alias],
+            KeyState: 'Unavailable',
+            unavailable: true,
+          }
+        })
+        const extra = live.filter(
+          (row) =>
+            !(row.AliasList || []).some((alias) => AWS_MANAGED_ALIASES.includes(aliasShown(alias))),
+        )
+        setRows([...merged, ...extra])
         setError('')
       }
     } catch (err) {
@@ -1060,27 +1096,49 @@ export function KMSAwsManagedKeys() {
               {
                 id: 'aliases',
                 header: 'Aliases',
-                cell: (item) => item.AliasText || '\u2014',
+                cell: (item) =>
+                  item.KeyId ? (
+                    <Button variant="inline-link" onClick={() => open(item)}>
+                      {item.AliasText || '\u2014'}
+                    </Button>
+                  ) : (
+                    <Box color="text-body-secondary">{item.AliasText}</Box>
+                  ),
                 sortingField: 'AliasText',
               },
               {
                 id: 'keyId',
                 header: 'Key ID',
-                cell: (item) => (
-                  <Button variant="inline-link" onClick={() => open(item)}>
-                    {item.KeyId}
-                  </Button>
-                ),
+                cell: (item) =>
+                  item.KeyId ? (
+                    <span className="arn-value">
+                      <CopyToClipboard
+                        variant="icon"
+                        textToCopy={item.KeyId}
+                        copyButtonAriaLabel="Copy key ID"
+                        copySuccessText="Key ID copied"
+                        copyErrorText="Could not copy the key ID"
+                      />
+                      <Button variant="inline-link" onClick={() => open(item)}>
+                        {item.KeyId}
+                      </Button>
+                    </span>
+                  ) : (
+                    <Box color="text-body-secondary">{'\u2014'}</Box>
+                  ),
                 sortingField: 'KeyId',
               },
               {
                 id: 'status',
                 header: 'Status',
-                cell: (item) => (
-                  <StatusIndicator type={stateType(item.KeyState)}>
-                    {text(item.KeyState)}
-                  </StatusIndicator>
-                ),
+                cell: (item) =>
+                  item.unavailable ? (
+                    <StatusIndicator type="stopped">Not available</StatusIndicator>
+                  ) : (
+                    <StatusIndicator type={stateType(item.KeyState)}>
+                      {text(item.KeyState)}
+                    </StatusIndicator>
+                  ),
                 sortingField: 'KeyState',
                 width: 180,
               },
@@ -1914,7 +1972,7 @@ export function KMSKeyDetail() {
   const [rotationForm, setRotationForm] = useState({ enabled: false, period: '365' })
   const [policyDraft, setPolicyDraft] = useState('')
   const [policyError, setPolicyError] = useState('')
-  const [tagForm, setTagForm] = useState({ key: '', value: '' })
+  const [tagRows, setTagRows] = useState(emptyTagRows())
   const [aliasForm, setAliasForm] = useState({ name: '', target: '' })
   const [activeAlias, setActiveAlias] = useState(null)
   const [selectedAliases, setSelectedAliases] = useState([])
@@ -2135,17 +2193,13 @@ export function KMSKeyDetail() {
   }
 
   const openAddTag = () => {
-    setTagForm({ key: '', value: '' })
+    setTagRows(emptyTagRows())
     setModal('add-tag')
   }
 
   const saveTag = async () => {
-    if (!tagForm.key.trim()) return
-    await act(
-      'tag-resource',
-      { KeyId: keyId, Tags: `${tagForm.key.trim()}=${tagForm.value}` },
-      'add the tag',
-    )
+    if (!filledTagRows(tagRows).length) return
+    await act('tag-resource', { KeyId: keyId, Tags: tagRowsToText(tagRows) }, 'add the tags')
   }
 
   const removeTag = (tag) => act('untag-resource', { KeyId: keyId, TagKeys: tag.TagKey }, `remove the tag ${tag.TagKey}`)
@@ -3163,6 +3217,7 @@ export function KMSKeyDetail() {
         </SpaceBetween>
       </Modal>
 
+{modal === 'add-tag' && (
       <Modal
         visible={modal === 'add-tag'}
         onDismiss={() => setModal('')}
@@ -3171,30 +3226,16 @@ export function KMSKeyDetail() {
           <Box float="right">
             <SpaceBetween direction="horizontal" size="xs">
               <Button variant="link" onClick={() => setModal('')}>Cancel</Button>
-              <Button variant="primary" loading={busy} disabled={!tagForm.key.trim()} onClick={saveTag}>
+              <Button variant="primary" loading={busy} disabled={!filledTagRows(tagRows).length} onClick={saveTag}>
                 Add
               </Button>
             </SpaceBetween>
           </Box>
         }
       >
-        <SpaceBetween size="m">
-          <FormField label="Key" constraintText="Required">
-            <Input
-              value={tagForm.key}
-              onChange={({ detail }) => setTagForm((current) => ({ ...current, key: detail.value }))}
-              ariaLabel="Tag key"
-            />
-          </FormField>
-          <FormField label="Value">
-            <Input
-              value={tagForm.value}
-              onChange={({ detail }) => setTagForm((current) => ({ ...current, value: detail.value }))}
-              ariaLabel="Tag value"
-            />
-          </FormField>
-        </SpaceBetween>
+        <KeyValueEditor items={tagRows} onChange={setTagRows} noun="Tag" />
       </Modal>
+)}
 
       <Modal
         visible={modal === 'create-alias'}

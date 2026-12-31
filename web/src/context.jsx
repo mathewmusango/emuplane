@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { api } from './api'
-import { multiSessionEnabled, setTabSession, tabSession } from './identityStore'
+import { adoptTabHandoff, multiSessionEnabled, setTabSession, tabSession } from './identityStore'
 
 import { useLocation } from 'react-router-dom'
 
@@ -33,6 +33,7 @@ export function SessionProvider({ children }) {
 
   const refresh = useCallback(async () => {
     try {
+      adoptTabHandoff()
       const next = await api.meta()
       setMeta(next)
       setError('')
@@ -78,6 +79,23 @@ export function SessionProvider({ children }) {
     }
     refresh()
   }, [signedOut, location.pathname, refresh])
+
+  useEffect(() => {
+    const markActive = () => {
+      const token = tabSession()
+      if (token) setTabSession(token)
+    }
+    markActive()
+    window.addEventListener('focus', markActive)
+    const onVisibility = () => {
+      if (!document.hidden) markActive()
+    }
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      window.removeEventListener('focus', markActive)
+      document.removeEventListener('visibilitychange', onVisibility)
+    }
+  }, [])
 
   const setRegion = useCallback((next) => {
     setRegionState(next)

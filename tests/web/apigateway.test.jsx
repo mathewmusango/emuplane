@@ -849,9 +849,9 @@ describe('the API Gateway console', () => {
     await screen.findByText('project')
     await user.click(screen.getByRole('button', { name: 'Add tags' }))
     modal = await dialog('Add tags')
-    fireEvent.change(within(modal).getByLabelText('Tags'), {
-      target: { value: 'owner=platform' },
-    })
+    fireEvent.click(within(modal).getByRole('button', { name: 'Add tag' }))
+    fireEvent.change(within(modal).getByLabelText('Tag key 1'), { target: { value: 'owner' } })
+    fireEvent.change(within(modal).getByLabelText('Tag value 1'), { target: { value: 'platform' } })
     await user.click(within(modal).getByRole('button', { name: 'Save' }))
     await waitFor(() => {
       const posted = posts.find((post) => post.operation === 'v2-tag-resource')
@@ -1150,9 +1150,9 @@ describe('the API Gateway console', () => {
     await screen.findByText('team')
     await user.click(screen.getByRole('button', { name: 'Add tags' }))
     modal = await dialog('Add tags')
-    fireEvent.change(within(modal).getByLabelText('Tags'), {
-      target: { value: 'owner=ops' },
-    })
+    fireEvent.click(within(modal).getByRole('button', { name: 'Add tag' }))
+    fireEvent.change(within(modal).getByLabelText('Tag key 1'), { target: { value: 'owner' } })
+    fireEvent.change(within(modal).getByLabelText('Tag value 1'), { target: { value: 'ops' } })
     await user.click(within(modal).getByRole('button', { name: 'Save' }))
     await waitFor(() =>
       expect(posts.some((post) => post.operation === 'v1-tag-resource')).toBe(true),

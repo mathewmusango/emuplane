@@ -910,3 +910,30 @@ button.console-footer__entry {
   outline: none;
   box-shadow: var(--emu-ring);
 }
+
+/* A filter input with an option beside it, e.g. the log groups' Exact match. */
+.console-filter-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.console-filter-row__search {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+/* An ARN with its copy icon beside it. */
+.arn-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.arn-value .mono {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

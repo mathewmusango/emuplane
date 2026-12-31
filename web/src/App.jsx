@@ -33,13 +33,55 @@ const LambdaLayer = lazy(() => import('./pages/Lambda').then((m) => ({ default: 
 const LambdaCreate = lazy(() => import('./pages/LambdaCreate').then((m) => ({ default: m.LambdaCreate })))
 const LambdaFunction = lazy(() => import('./pages/LambdaFunction').then((m) => ({ default: m.LambdaFunction })))
 const LogGroups = lazy(() => import('./pages/Logs').then((m) => ({ default: m.LogGroups })))
+const CreateLogGroup = lazy(() => import('./pages/Logs').then((m) => ({ default: m.CreateLogGroup })))
 const LogGroup = lazy(() => import('./pages/Logs').then((m) => ({ default: m.LogGroup })))
+const CreateMetricFilter = lazy(() =>
+  import('./pages/Logs').then((m) => ({ default: m.CreateMetricFilter })),
+)
+const LogGroupDataProtectionPolicy = lazy(() =>
+  import('./pages/Logs').then((m) => ({ default: m.LogGroupDataProtectionPolicy })),
+)
+const AnomalyDetectionConfiguration = lazy(() =>
+  import('./pages/Logs').then((m) => ({ default: m.AnomalyDetectionConfiguration })),
+)
+const LogStream = lazy(() => import('./pages/Logs').then((m) => ({ default: m.LogStream })))
+const CloudWatchOverview = lazy(() => import('./pages/CloudWatch').then((m) => ({ default: m.CloudWatchOverview })))
+const CloudWatchLogsInsights = lazy(() => import('./pages/CloudWatch').then((m) => ({ default: m.CloudWatchLogsInsights })))
+const CloudWatchLogAnomalies = lazy(() => import('./pages/CloudWatch').then((m) => ({ default: m.CloudWatchLogAnomalies })))
+const CloudWatchLogDelivery = lazy(() => import('./pages/CloudWatch').then((m) => ({ default: m.CloudWatchLogDelivery })))
+const CloudWatchLogAnalytics = lazy(() => import('./pages/CloudWatchLogAnalytics'))
+const CloudWatchMetrics = lazy(() =>
+  import('./pages/CloudWatchMetrics').then((m) => ({ default: m.CloudWatchMetrics })),
+)
+const CloudWatchQueryStudio = lazy(() =>
+  import('./pages/CloudWatchMetrics').then((m) => ({ default: m.CloudWatchQueryStudio })),
+)
+const CloudWatchExplorer = lazy(() =>
+  import('./pages/CloudWatchMetrics').then((m) => ({ default: m.CloudWatchExplorer })),
+)
+const CloudWatchStreams = lazy(() =>
+  import('./pages/CloudWatchMetrics').then((m) => ({ default: m.CloudWatchStreams })),
+)
+const CreateMetricStream = lazy(() =>
+  import('./pages/CloudWatchMetrics').then((m) => ({ default: m.CreateMetricStream })),
+)
+const LogGroupManageTransformer = lazy(() =>
+  import('./pages/CloudWatchTransformers').then((m) => ({ default: m.LogGroupManageTransformer })),
+)
+const CreateTransformer = lazy(() =>
+  import('./pages/CloudWatchTransformers').then((m) => ({ default: m.CreateTransformer })),
+)
+const TransformerPolicies = lazy(() =>
+  import('./pages/CloudWatchTransformers').then((m) => ({ default: m.TransformerPolicies })),
+)
 const Route53Create = lazy(() => import('./pages/Route53').then((m) => ({ default: m.Route53Create })))
 const Route53HostedZone = lazy(() => import('./pages/Route53').then((m) => ({ default: m.Route53HostedZone })))
 const Route53HostedZones = lazy(() => import('./pages/Route53').then((m) => ({ default: m.Route53HostedZones })))
 const MonitoringAlarms = lazy(() => import('./pages/Monitoring').then((m) => ({ default: m.MonitoringAlarms })))
 const MonitoringDashboards = lazy(() => import('./pages/Monitoring').then((m) => ({ default: m.MonitoringDashboards })))
+const CloudWatchDashboard = lazy(() => import('./components/Monitoring').then((m) => ({ default: m.CloudWatchDashboard })))
 const MonitoringMetrics = lazy(() => import('./pages/Monitoring').then((m) => ({ default: m.MonitoringMetrics })))
+const SwitchRole = lazy(() => import('./pages/SwitchRole'))
 const DynamoDBBackups = lazy(() => import('./pages/DynamoDB').then((m) => ({ default: m.DynamoDBBackups })))
 const DynamoDBCreate = lazy(() => import('./pages/DynamoDB').then((m) => ({ default: m.DynamoDBCreate })))
 const DynamoDBDashboard = lazy(() => import('./pages/DynamoDB').then((m) => ({ default: m.DynamoDBDashboard })))
@@ -326,7 +368,47 @@ export default function App() {
         <Route path="/vpc/transit-gateways/:id" element={<EC2TransitGatewayDetail />} />
         <Route path="/vpc/verified-access" element={<EC2VerifiedAccess />} />
         <Route path="/vpc/settings" element={<VPCSettings />} />
-        {/* CloudWatch Logs: the groups, and one group's streams and events. */}
+        {/* CloudWatch: one service; logs, metrics, alarms, dashboards and insights live under it. */}
+        <Route path="/cloudwatch/home" element={<CloudWatchOverview />} />
+        <Route path="/cloudwatch/log-groups" element={<LogGroups />} />
+        <Route path="/cloudwatch/log-groups/create" element={<CreateLogGroup />} />
+        <Route
+          path="/cloudwatch/log-groups/:name/metric-filters/create"
+          element={<CreateMetricFilter />}
+        />
+        <Route
+          path="/cloudwatch/log-groups/:name/data-protection"
+          element={<LogGroupDataProtectionPolicy />}
+        />
+        <Route
+          path="/cloudwatch/log-groups/:name/anomaly-detection/configuration"
+          element={<AnomalyDetectionConfiguration />}
+        />
+        <Route
+          path="/cloudwatch/log-groups/:name/transformer"
+          element={<LogGroupManageTransformer />}
+        />
+        <Route path="/cloudwatch/settings/logs/transformer-create" element={<CreateTransformer />} />
+        <Route
+          path="/cloudwatch/settings/logs/transformer-policies"
+          element={<TransformerPolicies />}
+        />
+        <Route path="/cloudwatch/log-groups/:name" element={<LogGroup />} />
+        <Route path="/cloudwatch/log-groups/:name/streams/:stream" element={<LogStream />} />
+        <Route path="/cloudwatch/logs-insights" element={<CloudWatchLogsInsights />} />
+        <Route path="/cloudwatch/log-analytics" element={<CloudWatchLogAnalytics />} />
+        <Route path="/cloudwatch/log-anomalies" element={<CloudWatchLogAnomalies />} />
+        <Route path="/cloudwatch/log-anomalies/create" element={<AnomalyDetectionConfiguration />} />
+        <Route path="/cloudwatch/log-delivery" element={<CloudWatchLogDelivery />} />
+        <Route path="/cloudwatch/metrics" element={<CloudWatchMetrics />} />
+        <Route path="/cloudwatch/query-studio" element={<CloudWatchQueryStudio />} />
+        <Route path="/cloudwatch/explorer" element={<CloudWatchExplorer />} />
+        <Route path="/cloudwatch/streams" element={<CloudWatchStreams />} />
+        <Route path="/cloudwatch/streams/create" element={<CreateMetricStream />} />
+        <Route path="/cloudwatch/alarms" element={<MonitoringAlarms />} />
+        <Route path="/cloudwatch/dashboards" element={<MonitoringDashboards />} />
+        <Route path="/cloudwatch/dashboards/:name" element={<CloudWatchDashboard />} />
+        {/* The former Logs and Metrics URLs stay reachable. */}
         <Route path="/logs/home" element={<LogGroups />} />
         <Route path="/logs/groups/:name" element={<LogGroup />} />
         {/* Route 53: hosted zones, create hosted zone and one zone's record sets, details and tags. */}
@@ -356,6 +438,7 @@ export default function App() {
         <Route path="/Account" element={<Account />} />
         <Route path="/credentials" element={<SecurityCredentials />} />
         <Route path="/settings" element={<Navigate to="/Account" replace />} />
+        <Route path="/switch-role" element={<SwitchRole />} />
         <Route path="/about" element={<About />} />
         <Route path="/traffic" element={<Traffic />} />
         <Route path="/shell" element={<CloudShell />} />

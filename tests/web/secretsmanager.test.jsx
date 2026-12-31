@@ -634,8 +634,8 @@ describe('secrets manager', () => {
     await user.click(screen.getByRole('tab', { name: 'Tags' }))
     await user.click(await screen.findByRole('button', { name: 'Add tag' }))
     const dialog = await screen.findByRole('dialog', { name: 'Add tag' })
-    await user.type(within(dialog).getByLabelText('Tag key'), 'team')
-    await user.type(within(dialog).getByLabelText('Tag value'), 'platform')
+    await user.type(within(dialog).getByLabelText('Tag key 1'), 'team')
+    await user.type(within(dialog).getByLabelText('Tag value 1'), 'platform')
     await user.click(within(dialog).getByRole('button', { name: 'Add' }))
     await waitFor(() =>
       expect(posts.some((post) => post.operation === 'tag-resource')).toBe(true),

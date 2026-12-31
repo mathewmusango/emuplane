@@ -27,6 +27,8 @@ import Toggle from '@cloudscape-design/components/toggle'
 import { api } from '../api'
 import { copyText } from '../clipboard'
 import ConsoleTable from '../components/ConsoleTable'
+import KeyValueEditor from '../components/KeyValueEditor'
+import { emptyTagRows, filledTagRows, tagRowsToText } from '../tags'
 import CopyValue from '../components/CopyValue'
 import {
   ResourceMultiSelect,
@@ -246,26 +248,24 @@ function DeleteModal({ visible, name, title, busy, onCancel, onConfirm, typeToCo
 
 function TagsPanel({ arn, tags, exec, addFlash, reload, label = 'resource' }) {
   const [adding, setAdding] = useState(false)
-  const [tagKey, setTagKey] = useState('')
-  const [tagValue, setTagValue] = useState('')
+  const [tagRows, setTagRows] = useState(emptyTagRows())
   const [busy, setBusy] = useState(false)
 
   const add = async () => {
-    if (!arn || !tagKey.trim()) return
+    if (!arn || !filledTagRows(tagRows).length) return
     setBusy(true)
     try {
       const answer = await exec('add-tags', {
         ResourceName: arn,
-        Tags: `${tagKey.trim()}=${tagValue}`,
+        Tags: tagRowsToText(tagRows),
       })
       if (!answer.ok) {
-        addFlash('error', errorOf(answer, 'add the tag'))
+        addFlash('error', errorOf(answer, 'add the tags'))
         return
       }
-      addFlash('success', `Tag ${tagKey.trim()} added.`)
+      addFlash('success', 'Tags added.')
       setAdding(false)
-      setTagKey('')
-      setTagValue('')
+      setTagRows(emptyTagRows())
       reload()
     } finally {
       setBusy(false)
@@ -314,13 +314,23 @@ function TagsPanel({ arn, tags, exec, addFlash, reload, label = 'resource' }) {
           <Header
             variant="h2"
             counter={`(${tags.length})`}
-            actions={<Button onClick={() => setAdding(true)}>Add tag</Button>}
+            actions={
+              <Button
+                onClick={() => {
+                  setTagRows(emptyTagRows())
+                  setAdding(true)
+                }}
+              >
+                Add tag
+              </Button>
+            }
           >
             Tags
           </Header>
         }
         empty={<Box textAlign="center">No tags on this {label}.</Box>}
       />
+{adding && (
       <Modal
         visible={adding}
         onDismiss={() => setAdding(false)}
@@ -331,22 +341,21 @@ function TagsPanel({ arn, tags, exec, addFlash, reload, label = 'resource' }) {
               <Button variant="link" onClick={() => setAdding(false)}>
                 Cancel
               </Button>
-              <Button variant="primary" loading={busy} disabled={!tagKey.trim()} onClick={add}>
-                Add tag
+              <Button
+                variant="primary"
+                loading={busy}
+                disabled={!filledTagRows(tagRows).length}
+                onClick={add}
+              >
+                Save
               </Button>
             </SpaceBetween>
           </Box>
         }
       >
-        <SpaceBetween size="m">
-          <FormField label="Key" constraintText="Required">
-            <Input value={tagKey} onChange={({ detail }) => setTagKey(detail.value)} />
-          </FormField>
-          <FormField label="Value">
-            <Input value={tagValue} onChange={({ detail }) => setTagValue(detail.value)} />
-          </FormField>
-        </SpaceBetween>
+        <KeyValueEditor items={tagRows} onChange={setTagRows} noun="Tag" />
       </Modal>
+)}
     </SpaceBetween>
   )
 }

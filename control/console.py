@@ -170,11 +170,157 @@ def _logs_filter(params):
     body = {"logGroupName": params["logGroupName"]}
     if str(params.get("filterPattern", "")).strip():
         body["filterPattern"] = params["filterPattern"]
+    streams = _logs_tag_keys(params.get("logStreamNames"))
+    if streams:
+        body["logStreamNames"] = streams
     for name in ("startTime", "endTime", "limit"):
         value = _logs_integer(name, params)
         if value is not None:
             body[name] = value
     return body
+
+
+def _logs_tags_map(text):
+    if isinstance(text, dict):
+        return {str(key): str(value) for key, value in text.items()}
+    tags = {}
+    for pair in str(text or "").split(","):
+        key, separator, value = pair.partition("=")
+        if separator and key.strip():
+            tags[key.strip()] = value.strip()
+    return tags
+
+
+def _logs_tag_keys(text):
+    if isinstance(text, (list, tuple)):
+        return [str(item).strip() for item in text if str(item).strip()]
+    return [part.strip() for part in re.split(r"[,\n]", str(text or "")) if part.strip()]
+
+
+def _logs_create_group(params):
+    body = {"logGroupName": params["logGroupName"]}
+    if str(params.get("logGroupClass", "")).strip():
+        body["logGroupClass"] = params["logGroupClass"]
+    if str(params.get("kmsKeyId", "")).strip():
+        body["kmsKeyId"] = params["kmsKeyId"]
+    if str(params.get("deletionProtectionEnabled", "")).strip().lower() in (
+        "true",
+        "1",
+        "yes",
+        "on",
+    ):
+        body["deletionProtectionEnabled"] = True
+    tags = _logs_tags_map(params.get("tags"))
+    if tags:
+        body["tags"] = tags
+    return body
+
+
+def _logs_metric_filter(params):
+    transformation = {
+        "metricName": params["metricName"],
+        "metricNamespace": params["metricNamespace"],
+        "metricValue": str(params.get("metricValue") or "1"),
+    }
+    if str(params.get("defaultValue", "")).strip():
+        transformation["defaultValue"] = str(params["defaultValue"])
+    if str(params.get("unit", "")).strip():
+        transformation["unit"] = str(params["unit"]).strip()
+    dimensions = []
+    for part in str(params.get("dimensions", "")).split(","):
+        if "=" in part:
+            key, value = part.split("=", 1)
+            if key.strip() and value.strip():
+                dimensions.append({"key": key.strip(), "value": value.strip()})
+    if dimensions:
+        transformation["dimensions"] = dimensions
+    return {
+        "logGroupName": params["logGroupName"],
+        "filterName": params["filterName"],
+        "filterPattern": params.get("filterPattern", ""),
+        "metricTransformations": [transformation],
+    }
+
+
+def _logs_subscription_filter(params):
+    body = {
+        "logGroupName": params["logGroupName"],
+        "filterName": params["filterName"],
+        "destinationArn": params["destinationArn"],
+        "filterPattern": params.get("filterPattern", ""),
+    }
+    if str(params.get("distribution", "")).strip():
+        body["distribution"] = params["distribution"]
+    if str(params.get("roleArn", "")).strip():
+        body["roleArn"] = params["roleArn"]
+    return body
+
+
+def _logs_query(params):
+    body = {
+        "queryString": params["queryString"],
+        "logGroupNames": _logs_tag_keys(params.get("logGroupNames") or params.get("logGroupName")),
+    }
+    for name in ("startTime", "endTime", "limit"):
+        value = _logs_integer(name, params)
+        if value is not None:
+            body[name] = value
+    return body
+
+
+def _logs_delivery_destination(params):
+    body = {
+        "name": params["name"],
+        "deliveryDestinationConfiguration": {
+            "destinationResourceArn": params["destinationResourceArn"]
+        },
+    }
+    if str(params.get("outputFormat", "")).strip():
+        body["outputFormat"] = params["outputFormat"]
+    return body
+
+
+def _logs_delivery(params):
+    body = {
+        "deliverySourceName": params["deliverySourceName"],
+        "deliveryDestinationArn": params["deliveryDestinationArn"],
+    }
+    fields = _logs_tag_keys(params.get("recordFields"))
+    if fields:
+        body["recordFields"] = fields
+    if str(params.get("fieldDelimiter", "")).strip():
+        body["fieldDelimiter"] = params["fieldDelimiter"]
+    return body
+
+
+def _logs_destination(params):
+    body = {
+        "destinationName": params["destinationName"],
+        "targetArn": params["targetArn"],
+        "roleArn": params["roleArn"],
+    }
+    if str(params.get("accessPolicy", "")).strip():
+        body["accessPolicy"] = params["accessPolicy"]
+    return body
+
+
+def _logs_listing(prefix_name=None, extra=(), names=()):
+    def build(params):
+        body = {}
+        for name in names:
+            if str(params.get(name, "")).strip():
+                body[name] = params[name]
+        if prefix_name and str(params.get(prefix_name, "")).strip():
+            body[prefix_name] = params[prefix_name]
+        for name in extra:
+            if str(params.get(name, "")).strip():
+                body[name] = params[name]
+        value = _logs_integer("limit", params)
+        if value is not None:
+            body["limit"] = value
+        return body
+
+    return build
 
 
 CW_TARGET = "GraniteServiceVersion20100801."
@@ -9586,9 +9732,15 @@ CATALOGUE: dict[str, dict] = {
                 "id": "create-log-group",
                 "label": "Create log group",
                 "cli": "aws logs create-log-group --log-group-name <name>",
-                "params": [field("logGroupName", "Log group name", True)],
+                "params": [
+                    field("logGroupName", "Log group name", True),
+                    field("logGroupClass", "Log group class", False, placeholder="STANDARD"),
+                    field("kmsKeyId", "KMS key ID", False),
+                    field("deletionProtectionEnabled", "Deletion protection", False, kind="boolean"),
+                    field("tags", "Tags", False, placeholder="team=ops, env=lab"),
+                ],
                 "run": _json(
-                    "logs", "Logs_20140328.CreateLogGroup", names=("logGroupName",)
+                    "logs", "Logs_20140328.CreateLogGroup", build=_logs_create_group
                 ),
             },
             {
@@ -9627,9 +9779,50 @@ CATALOGUE: dict[str, dict] = {
                 "id": "describe-log-streams",
                 "label": "List streams",
                 "cli": "aws logs describe-log-streams --log-group-name <name>",
-                "params": [field("logGroupName", "Log group name", True)],
+                "params": [
+                    field("logGroupName", "Log group name", True),
+                    field("logStreamNamePrefix", "Log stream prefix"),
+                ],
                 "run": _json(
-                    "logs", "Logs_20140328.DescribeLogStreams", names=("logGroupName",)
+                    "logs",
+                    "Logs_20140328.DescribeLogStreams",
+                    build=lambda params: {
+                        "logGroupName": params["logGroupName"],
+                        **(
+                            {"logStreamNamePrefix": params["logStreamNamePrefix"]}
+                            if str(params.get("logStreamNamePrefix", "")).strip()
+                            else {}
+                        ),
+                    },
+                ),
+            },
+            {
+                "id": "create-log-stream",
+                "label": "Create log stream",
+                "cli": "aws logs create-log-stream --log-group-name <name> --log-stream-name <name>",
+                "params": [
+                    field("logGroupName", "Log group name", True),
+                    field("logStreamName", "Log stream name", True),
+                ],
+                "run": _json(
+                    "logs",
+                    "Logs_20140328.CreateLogStream",
+                    names=("logGroupName", "logStreamName"),
+                ),
+            },
+            {
+                "id": "delete-log-stream",
+                "label": "Delete log stream",
+                "cli": "aws logs delete-log-stream --log-group-name <name> --log-stream-name <name>",
+                "destructive": True,
+                "params": [
+                    field("logGroupName", "Log group name", True),
+                    field("logStreamName", "Log stream name", True),
+                ],
+                "run": _json(
+                    "logs",
+                    "Logs_20140328.DeleteLogStream",
+                    names=("logGroupName", "logStreamName"),
                 ),
             },
             {
@@ -9653,11 +9846,499 @@ CATALOGUE: dict[str, dict] = {
                 "params": [
                     field("logGroupName", "Log group name", True),
                     field("filterPattern", "Filter pattern", False),
+                    field("logStreamNames", "Log stream names", False),
                     field("startTime", "Start (epoch ms)", False, kind="number"),
                     field("endTime", "End (epoch ms)", False, kind="number"),
                     field("limit", "Limit", False, kind="number"),
                 ],
                 "run": _json("logs", "Logs_20140328.FilterLogEvents", build=_logs_filter),
+            },
+            {
+                "id": "describe-metric-filters",
+                "label": "List metric filters",
+                "cli": "aws logs describe-metric-filters --log-group-name <name>",
+                "params": [
+                    field("logGroupName", "Log group name"),
+                    field("filterNamePrefix", "Filter name prefix"),
+                    field("limit", "Limit", False, kind="number"),
+                ],
+                "run": _json(
+                    "logs",
+                    "Logs_20140328.DescribeMetricFilters",
+                    build=_logs_listing("filterNamePrefix", names=("logGroupName",)),
+                ),
+            },
+            {
+                "id": "put-metric-filter",
+                "label": "Create or update metric filter",
+                "cli": "aws logs put-metric-filter --log-group-name <name> --filter-name <name> --filter-pattern <pattern> --metric-transformations metricName=<n>,metricNamespace=<ns>,metricValue=<v>",
+                "params": [
+                    field("logGroupName", "Log group name", True),
+                    field("filterName", "Filter name", True),
+                    field("filterPattern", "Filter pattern", False),
+                    field("metricName", "Metric name", True),
+                    field("metricNamespace", "Metric namespace", True, placeholder="MyApp/Logs"),
+                    field("metricValue", "Metric value", False, default="1"),
+                    field("defaultValue", "Default value"),
+                    field("unit", "Unit"),
+                    field("dimensions", "Dimensions (Key=Value, comma-separated)"),
+                ],
+                "run": _json(
+                    "logs",
+                    "Logs_20140328.PutMetricFilter",
+                    build=_logs_metric_filter,
+                ),
+            },
+            {
+                "id": "delete-metric-filter",
+                "label": "Delete metric filter",
+                "cli": "aws logs delete-metric-filter --log-group-name <name> --filter-name <name>",
+                "destructive": True,
+                "params": [
+                    field("logGroupName", "Log group name", True),
+                    field("filterName", "Filter name", True),
+                ],
+                "run": _json(
+                    "logs",
+                    "Logs_20140328.DeleteMetricFilter",
+                    names=("logGroupName", "filterName"),
+                ),
+            },
+            {
+                "id": "describe-subscription-filters",
+                "label": "List subscription filters",
+                "cli": "aws logs describe-subscription-filters --log-group-name <name>",
+                "params": [
+                    field("logGroupName", "Log group name", True),
+                    field("filterNamePrefix", "Filter name prefix"),
+                    field("limit", "Limit", False, kind="number"),
+                ],
+                "run": _json(
+                    "logs",
+                    "Logs_20140328.DescribeSubscriptionFilters",
+                    build=_logs_listing("filterNamePrefix", names=("logGroupName",)),
+                ),
+            },
+            {
+                "id": "put-subscription-filter",
+                "label": "Create or update subscription filter",
+                "cli": "aws logs put-subscription-filter --log-group-name <name> --filter-name <name> --destination-arn <arn> --filter-pattern <pattern>",
+                "params": [
+                    field("logGroupName", "Log group name", True),
+                    field("filterName", "Filter name", True),
+                    field("destinationArn", "Destination ARN", True),
+                    field("filterPattern", "Filter pattern", False),
+                    field("distribution", "Distribution", False, placeholder="ByLogStream"),
+                    field("roleArn", "Role ARN"),
+                ],
+                "run": _json(
+                    "logs",
+                    "Logs_20140328.PutSubscriptionFilter",
+                    build=_logs_subscription_filter,
+                ),
+            },
+            {
+                "id": "delete-subscription-filter",
+                "label": "Delete subscription filter",
+                "cli": "aws logs delete-subscription-filter --log-group-name <name> --filter-name <name>",
+                "destructive": True,
+                "params": [
+                    field("logGroupName", "Log group name", True),
+                    field("filterName", "Filter name", True),
+                ],
+                "run": _json(
+                    "logs",
+                    "Logs_20140328.DeleteSubscriptionFilter",
+                    names=("logGroupName", "filterName"),
+                ),
+            },
+            {
+                "id": "list-tags-for-resource",
+                "label": "List tags for a resource",
+                "cli": "aws logs list-tags-for-resource --resource-arn <arn>",
+                "params": [field("resourceArn", "Resource ARN", True)],
+                "run": _json(
+                    "logs",
+                    "Logs_20140328.ListTagsForResource",
+                    names=("resourceArn",),
+                ),
+            },
+            {
+                "id": "tag-resource",
+                "label": "Add tags to a resource",
+                "cli": "aws logs tag-resource --resource-arn <arn> --tags key=value",
+                "params": [
+                    field("resourceArn", "Resource ARN", True),
+                    field("tags", "Tags", True, placeholder="team=ops, env=lab"),
+                ],
+                "run": _json(
+                    "logs",
+                    "Logs_20140328.TagResource",
+                    build=lambda params: {
+                        "resourceArn": params["resourceArn"],
+                        "tags": _logs_tags_map(params.get("tags")),
+                    },
+                ),
+            },
+            {
+                "id": "untag-resource",
+                "label": "Remove tags from a resource",
+                "cli": "aws logs untag-resource --resource-arn <arn> --tag-keys key",
+                "destructive": True,
+                "params": [
+                    field("resourceArn", "Resource ARN", True),
+                    field("tagKeys", "Tag keys (comma-separated)", True),
+                ],
+                "run": _json(
+                    "logs",
+                    "Logs_20140328.UntagResource",
+                    build=lambda params: {
+                        "resourceArn": params["resourceArn"],
+                        "tagKeys": _logs_tag_keys(params.get("tagKeys")),
+                    },
+                ),
+            },
+            {
+                "id": "list-tags-log-group",
+                "label": "List tags for a log group (legacy)",
+                "cli": "aws logs list-tags-log-group --log-group-name <name>",
+                "params": [field("logGroupName", "Log group name", True)],
+                "run": _json(
+                    "logs",
+                    "Logs_20140328.ListTagsLogGroup",
+                    names=("logGroupName",),
+                ),
+            },
+            {
+                "id": "tag-log-group",
+                "label": "Add tags to a log group (legacy)",
+                "cli": "aws logs tag-log-group --log-group-name <name> --tags key=value",
+                "params": [
+                    field("logGroupName", "Log group name", True),
+                    field("tags", "Tags", True, placeholder="team=ops, env=lab"),
+                ],
+                "run": _json(
+                    "logs",
+                    "Logs_20140328.TagLogGroup",
+                    build=lambda params: {
+                        "logGroupName": params["logGroupName"],
+                        "tags": _logs_tags_map(params.get("tags")),
+                    },
+                ),
+            },
+            {
+                "id": "untag-log-group",
+                "label": "Remove tags from a log group (legacy)",
+                "cli": "aws logs untag-log-group --log-group-name <name> --tags key",
+                "destructive": True,
+                "params": [
+                    field("logGroupName", "Log group name", True),
+                    field("tagKeys", "Tag keys (comma-separated)", True),
+                ],
+                "run": _json(
+                    "logs",
+                    "Logs_20140328.UntagLogGroup",
+                    build=lambda params: {
+                        "logGroupName": params["logGroupName"],
+                        "tags": _logs_tag_keys(params.get("tagKeys")),
+                    },
+                ),
+            },
+            {
+                "id": "start-query",
+                "label": "Start a Logs Insights query",
+                "cli": "aws logs start-query --log-group-names <names> --start-time <epoch> --end-time <epoch> --query-string <query>",
+                "params": [
+                    field("logGroupNames", "Log group names", True, placeholder="a, b"),
+                    field("queryString", "Query string", True, kind="textarea", default="fields @timestamp, @message"),
+                    field("startTime", "Start time (epoch seconds)", False, kind="number"),
+                    field("endTime", "End time (epoch seconds)", False, kind="number"),
+                    field("limit", "Limit", False, kind="number"),
+                ],
+                "run": _json("logs", "Logs_20140328.StartQuery", build=_logs_query),
+            },
+            {
+                "id": "get-query-results",
+                "label": "Get query results",
+                "cli": "aws logs get-query-results --query-id <id>",
+                "params": [
+                    field("queryId", "Query ID", True),
+                    field("maxItems", "Max items", False, kind="number"),
+                ],
+                "run": _json(
+                    "logs",
+                    "Logs_20140328.GetQueryResults",
+                    build=lambda params: {
+                        "queryId": params["queryId"],
+                        **
+                        (
+                            {"maxItems": _logs_integer("maxItems", params)}
+                            if _logs_integer("maxItems", params) is not None
+                            else {}
+                        ),
+                    },
+                ),
+            },
+            {
+                "id": "stop-query",
+                "label": "Stop query",
+                "cli": "aws logs stop-query --query-id <id>",
+                "destructive": True,
+                "params": [field("queryId", "Query ID", True)],
+                "run": _json("logs", "Logs_20140328.StopQuery", names=("queryId",)),
+            },
+            {
+                "id": "describe-destinations",
+                "label": "List destinations",
+                "cli": "aws logs describe-destinations",
+                "params": [
+                    field("destinationNamePrefix", "Destination name prefix"),
+                    field("limit", "Limit", False, kind="number"),
+                ],
+                "run": _json(
+                    "logs",
+                    "Logs_20140328.DescribeDestinations",
+                    build=_logs_listing("destinationNamePrefix"),
+                ),
+            },
+            {
+                "id": "put-destination",
+                "label": "Create or update destination",
+                "cli": "aws logs put-destination --destination-name <name> --target-arn <arn> --role-arn <arn>",
+                "params": [
+                    field("destinationName", "Destination name", True),
+                    field("targetArn", "Target ARN", True),
+                    field("roleArn", "Role ARN", True),
+                    field("accessPolicy", "Access policy", False, kind="textarea"),
+                ],
+                "run": _json("logs", "Logs_20140328.PutDestination", build=_logs_destination),
+            },
+            {
+                "id": "delete-destination",
+                "label": "Delete destination",
+                "cli": "aws logs delete-destination --destination-name <name>",
+                "destructive": True,
+                "params": [field("destinationName", "Destination name", True)],
+                "run": _json(
+                    "logs", "Logs_20140328.DeleteDestination", names=("destinationName",)
+                ),
+            },
+            {
+                "id": "put-destination-policy",
+                "label": "Set destination access policy",
+                "cli": "aws logs put-destination-policy --destination-name <name> --access-policy <policy>",
+                "params": [
+                    field("destinationName", "Destination name", True),
+                    field("accessPolicy", "Access policy", True, kind="textarea"),
+                ],
+                "run": _json(
+                    "logs",
+                    "Logs_20140328.PutDestinationPolicy",
+                    names=("destinationName", "accessPolicy"),
+                ),
+            },
+            {
+                "id": "describe-delivery-sources",
+                "label": "List delivery sources",
+                "cli": "aws logs describe-delivery-sources",
+                "params": [field("limit", "Limit", False, kind="number")],
+                "run": _json(
+                    "logs", "Logs_20140328.DescribeDeliverySources", build=_logs_listing()
+                ),
+            },
+            {
+                "id": "put-delivery-source",
+                "label": "Create or update delivery source",
+                "cli": "aws logs put-delivery-source --name <name> --resource-arn <arn> --log-type <type>",
+                "params": [
+                    field("name", "Name", True),
+                    field("resourceArn", "Resource ARN", True),
+                    field("logType", "Log type", True),
+                ],
+                "run": _json(
+                    "logs", "Logs_20140328.PutDeliverySource", names=("name", "resourceArn", "logType")
+                ),
+            },
+            {
+                "id": "get-delivery-source",
+                "label": "Get delivery source",
+                "cli": "aws logs get-delivery-source --name <name>",
+                "params": [field("name", "Name", True)],
+                "run": _json("logs", "Logs_20140328.GetDeliverySource", names=("name",)),
+            },
+            {
+                "id": "delete-delivery-source",
+                "label": "Delete delivery source",
+                "cli": "aws logs delete-delivery-source --name <name>",
+                "destructive": True,
+                "params": [field("name", "Name", True)],
+                "run": _json("logs", "Logs_20140328.DeleteDeliverySource", names=("name",)),
+            },
+            {
+                "id": "describe-delivery-destinations",
+                "label": "List delivery destinations",
+                "cli": "aws logs describe-delivery-destinations",
+                "params": [field("limit", "Limit", False, kind="number")],
+                "run": _json(
+                    "logs",
+                    "Logs_20140328.DescribeDeliveryDestinations",
+                    build=_logs_listing(),
+                ),
+            },
+            {
+                "id": "put-delivery-destination",
+                "label": "Create or update delivery destination",
+                "cli": "aws logs put-delivery-destination --name <name> --delivery-destination-configuration destinationResourceArn=<arn>",
+                "params": [
+                    field("name", "Name", True),
+                    field("destinationResourceArn", "Destination resource ARN", True),
+                    field("outputFormat", "Output format", False, default="json"),
+                ],
+                "run": _json(
+                    "logs",
+                    "Logs_20140328.PutDeliveryDestination",
+                    build=_logs_delivery_destination,
+                ),
+            },
+            {
+                "id": "get-delivery-destination",
+                "label": "Get delivery destination",
+                "cli": "aws logs get-delivery-destination --name <name>",
+                "params": [field("name", "Name", True)],
+                "run": _json(
+                    "logs", "Logs_20140328.GetDeliveryDestination", names=("name",)
+                ),
+            },
+            {
+                "id": "delete-delivery-destination",
+                "label": "Delete delivery destination",
+                "cli": "aws logs delete-delivery-destination --name <name>",
+                "destructive": True,
+                "params": [field("name", "Name", True)],
+                "run": _json(
+                    "logs", "Logs_20140328.DeleteDeliveryDestination", names=("name",)
+                ),
+            },
+            {
+                "id": "put-delivery-destination-policy",
+                "label": "Set delivery destination policy",
+                "cli": "aws logs put-delivery-destination-policy --delivery-destination-name <name> --delivery-destination-policy <policy>",
+                "params": [
+                    field("deliveryDestinationName", "Delivery destination name", True),
+                    field("policy", "Policy", True, kind="textarea"),
+                ],
+                "run": _json(
+                    "logs",
+                    "Logs_20140328.PutDeliveryDestinationPolicy",
+                    build=lambda params: {
+                        "deliveryDestinationName": params["deliveryDestinationName"],
+                        "deliveryDestinationPolicy": params["policy"],
+                    },
+                ),
+            },
+            {
+                "id": "get-delivery-destination-policy",
+                "label": "Get delivery destination policy",
+                "cli": "aws logs get-delivery-destination-policy --delivery-destination-name <name>",
+                "params": [field("deliveryDestinationName", "Delivery destination name", True)],
+                "run": _json(
+                    "logs",
+                    "Logs_20140328.GetDeliveryDestinationPolicy",
+                    names=("deliveryDestinationName",),
+                ),
+            },
+            {
+                "id": "delete-delivery-destination-policy",
+                "label": "Delete delivery destination policy",
+                "cli": "aws logs delete-delivery-destination-policy --delivery-destination-name <name>",
+                "destructive": True,
+                "params": [field("deliveryDestinationName", "Delivery destination name", True)],
+                "run": _json(
+                    "logs",
+                    "Logs_20140328.DeleteDeliveryDestinationPolicy",
+                    names=("deliveryDestinationName",),
+                ),
+            },
+            {
+                "id": "describe-deliveries",
+                "label": "List deliveries",
+                "cli": "aws logs describe-deliveries",
+                "params": [field("limit", "Limit", False, kind="number")],
+                "run": _json(
+                    "logs", "Logs_20140328.DescribeDeliveries", build=_logs_listing()
+                ),
+            },
+            {
+                "id": "create-delivery",
+                "label": "Create delivery",
+                "cli": "aws logs create-delivery --delivery-source-name <name> --delivery-destination-arn <arn>",
+                "params": [
+                    field("deliverySourceName", "Delivery source name", True),
+                    field("deliveryDestinationArn", "Delivery destination ARN", True),
+                    field("recordFields", "Record fields", False, placeholder="eventId, eventName"),
+                    field("fieldDelimiter", "Field delimiter"),
+                ],
+                "run": _json("logs", "Logs_20140328.CreateDelivery", build=_logs_delivery),
+            },
+            {
+                "id": "get-delivery",
+                "label": "Get delivery",
+                "cli": "aws logs get-delivery --id <id>",
+                "params": [field("id", "Delivery ID", True)],
+                "run": _json("logs", "Logs_20140328.GetDelivery", names=("id",)),
+            },
+            {
+                "id": "delete-delivery",
+                "label": "Delete delivery",
+                "cli": "aws logs delete-delivery --id <id>",
+                "destructive": True,
+                "params": [field("id", "Delivery ID", True)],
+                "run": _json("logs", "Logs_20140328.DeleteDelivery", names=("id",)),
+            },
+            {
+                "id": "describe-resource-policies",
+                "label": "List resource policies",
+                "cli": "aws logs describe-resource-policies",
+                "params": [
+                    field("policyScope", "Policy scope", False, placeholder="ACCOUNT"),
+                    field("resourceArn", "Resource ARN"),
+                    field("limit", "Limit", False, kind="number"),
+                ],
+                "run": _json(
+                    "logs",
+                    "Logs_20140328.DescribeResourcePolicies",
+                    build=_logs_listing(extra=("policyScope", "resourceArn")),
+                ),
+            },
+            {
+                "id": "put-resource-policy",
+                "label": "Create or update resource policy",
+                "cli": "aws logs put-resource-policy --policy-name <name> --policy-document <policy>",
+                "params": [
+                    field("policyName", "Policy name", True),
+                    field("policyDocument", "Policy document", True, kind="textarea"),
+                    field("expectedRevisionId", "Expected revision ID"),
+                ],
+                "run": _json(
+                    "logs",
+                    "Logs_20140328.PutResourcePolicy",
+                    names=("policyName", "policyDocument", "expectedRevisionId"),
+                ),
+            },
+            {
+                "id": "delete-resource-policy",
+                "label": "Delete resource policy",
+                "cli": "aws logs delete-resource-policy --policy-name <name>",
+                "destructive": True,
+                "params": [
+                    field("policyName", "Policy name", True),
+                    field("expectedRevisionId", "Expected revision ID"),
+                ],
+                "run": _json(
+                    "logs",
+                    "Logs_20140328.DeleteResourcePolicy",
+                    names=("policyName", "expectedRevisionId"),
+                ),
             },
         ],
     },

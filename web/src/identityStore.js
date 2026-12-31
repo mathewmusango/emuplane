@@ -3,6 +3,7 @@
 const ENABLED_KEY = 'emuplane:multi-session'
 const IDENTITIES_KEY = 'emuplane:identities'
 const TAB_KEY = 'emuplane:tab-session'
+const HANDOFF_KEY = 'emuplane:tab-handoff'
 
 /** The session this tab is pinned to, when multi-session keeps one token per tab. */
 export const tabSession = () => {
@@ -15,11 +16,42 @@ export const tabSession = () => {
 
 export const setTabSession = (token) => {
   try {
-    if (token) sessionStorage.setItem(TAB_KEY, token)
-    else sessionStorage.removeItem(TAB_KEY)
+    if (token) {
+      sessionStorage.setItem(TAB_KEY, token)
+      // A new tab (including a right-click Open in new tab) reads this to keep the same session.
+      localStorage.setItem(HANDOFF_KEY, token)
+      return
+    }
+    const pinned = sessionStorage.getItem(TAB_KEY)
+    sessionStorage.removeItem(TAB_KEY)
+    if (pinned && localStorage.getItem(HANDOFF_KEY) === pinned) {
+      localStorage.removeItem(HANDOFF_KEY)
+    }
   } catch {
     // storage denied: the shared cookie carries the session
   }
+}
+
+/** The session the last active tab handed to a newly opened tab. */
+export const recentTabSession = () => {
+  try {
+    return localStorage.getItem(HANDOFF_KEY) || ''
+  } catch {
+    return ''
+  }
+}
+
+/** A tab with no pin adopts the last active tab's session before the app first renders. */
+export const adoptTabHandoff = () => {
+  if (!multiSessionEnabled() || tabSession()) return ''
+  const handoff = recentTabSession()
+  if (!handoff) return ''
+  try {
+    sessionStorage.setItem(TAB_KEY, handoff)
+  } catch {
+    return ''
+  }
+  return handoff
 }
 
 export const multiSessionEnabled = () => {

@@ -35,6 +35,15 @@ describe('service catalogue', () => {
     expect(within(row).queryByRole('link')).toBeNull()
   })
 
+  it('opens a CloudWatch row on the CloudWatch console', async () => {
+    renderAt(<ServiceCatalogue />, ['/services/catalogue'])
+    await filterTo('CloudWatch Logs')
+
+    const name = await screen.findByRole('link', { name: 'CloudWatch Logs' })
+    expect(name.getAttribute('href')).toBe('/cloudwatch/log-groups')
+    expect(within(name.closest('tr')).getAllByText('🟢 Complete')).toHaveLength(2)
+  })
+
   it('opens a catalogued service in the console and links its coverage page', async () => {
     renderAt(<ServiceCatalogue />, ['/services/catalogue'])
     await filterTo('S3')
@@ -53,7 +62,7 @@ describe('service catalogue', () => {
     renderAt(<ServiceCatalogue />, ['/services/catalogue'])
 
     expect(
-      screen.getByText(/29 with console actions · 22 browsable · 99 with a mark · 92 tested · 94 with a coverage page/),    ).toBeTruthy()
+      screen.getByText(/29 with console actions · 23 browsable · 99 with a mark · 92 tested · 94 with a coverage page/),    ).toBeTruthy()
   })
 
   it('sorts by a surface column and keeps the filter', async () => {

@@ -366,6 +366,26 @@ def test_grants_from_the_console(console, s3_endpoint):
     assert retired["GrantId"] not in [item["GrantId"] for item in listed]
 
 
+def test_kms_keys_are_browsable_with_their_aliases(control, console):
+    assert "kms" in control.BROWSE_SERVICES
+    suffix = uuid.uuid4().hex[:8]
+    key = action(
+        console, "create-key", Description=f"console-browse-{suffix}"
+    )["KeyMetadata"]["KeyId"]
+    alias = f"alias/console-browse-{suffix}"
+    action(console, "create-alias", AliasName=alias, TargetKeyId=key)
+    status, body = api(
+        console,
+        "GET",
+        f"/api/browse?account={ACCOUNT}&region={REGION}&service=kms",
+    )
+    assert status == 200, body
+    row = next((entry for entry in body["resources"] if entry["name"] == key), None)
+    assert row is not None, body
+    assert row["detail"]["arn"].endswith(f":key/{key}")
+    assert alias in row["detail"]["aliases"]
+
+
 def test_console_refuses_a_missing_required_parameter(console):
     payload = refused(console, "describe-key")
     assert "KeyId" in payload["error"]
