@@ -387,6 +387,35 @@ describe('CloudWatch Logs Insights', () => {
 })
 
 describe('the log group tabs', () => {
+  it('lists every tab and says when one is not available', async () => {
+    const posts = []
+    installFetch({ '/api/exec': backend(posts) })
+    renderAt(<App />, [`/cloudwatch/log-groups/${encodeURIComponent(GROUP)}?region=us-east-1`])
+    const user = userEvent.setup()
+
+    await screen.findByRole('tab', { name: 'Log streams' })
+    for (const label of [
+      'Log streams',
+      'Tags',
+      'Data protection',
+      'Anomaly detection',
+      'Metric filters',
+      'Subscription filters',
+      'Contributor Insights',
+      'Field indexes',
+      'Transformer',
+    ]) {
+      expect(screen.getByRole('tab', { name: label })).toBeTruthy()
+    }
+
+    await user.click(screen.getByRole('tab', { name: 'Data protection' }))
+    expect(
+      await screen.findByText('Data protection is not available in this emulator'),
+    ).toBeTruthy()
+    await user.click(screen.getByRole('tab', { name: 'Transformer' }))
+    expect(await screen.findByText('Transformer is not available in this emulator')).toBeTruthy()
+  })
+
   it('creates and deletes a metric filter', async () => {
     const posts = []
     installFetch({ '/api/exec': backend(posts) })

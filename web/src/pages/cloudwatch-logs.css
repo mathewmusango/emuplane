@@ -1,12 +1,12 @@
-/* A log stream read like `tail`: monospace lines in a scrolling pane. */
+/* A log stream read like `tail`: monospace lines in a scrolling pane, following the console theme. */
 .log-tail {
   max-height: 60vh;
   overflow: auto;
   padding: 0.6rem 0.75rem;
-  border: 1px solid #0d1b2e;
+  border: 1px solid #d5dde8;
   border-radius: 8px;
-  background: #0f1720;
-  color: #e6edf3;
+  background: #f6f8fa;
+  color: #0f1720;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.8rem;
   line-height: 1.45;
@@ -26,7 +26,7 @@
 
 .log-tail__time {
   flex: 0 0 auto;
-  color: #9fb3cd;
+  color: #4a5b78;
 }
 
 .log-tail__message {
@@ -36,5 +36,16 @@
 
 .log-tail__empty {
   margin: 0;
+  color: #4a5b78;
+}
+
+body.awsui-dark-mode .log-tail {
+  border-color: #0d1b2e;
+  background: #0f1720;
+  color: #e6edf3;
+}
+
+body.awsui-dark-mode .log-tail__time,
+body.awsui-dark-mode .log-tail__empty {
   color: #9fb3cd;
 }

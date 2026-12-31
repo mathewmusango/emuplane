@@ -1000,6 +1000,33 @@ export function LogGroup() {
                 ),
               },
               {
+                id: 'tags',
+                label: 'Tags',
+                content: <TagsPanel resourceArn={groupArn} onFlash={addFlash} />,
+              },
+              {
+                id: 'data-protection',
+                label: 'Data protection',
+                content: (
+                  <Alert type="info" header="Data protection is not available in this emulator">
+                    The emulator does not implement the CloudWatch Logs data-protection policy
+                    operations (PutDataProtectionPolicy, GetDataProtectionPolicy and
+                    DeleteDataProtectionPolicy), so this group carries no masking policy here.
+                  </Alert>
+                ),
+              },
+              {
+                id: 'anomaly-detection',
+                label: 'Anomaly detection',
+                content: (
+                  <Alert type="info" header="Anomaly detection is not available in this emulator">
+                    The emulator does not implement the CloudWatch Logs anomaly-detector operations
+                    (CreateLogAnomalyDetector, ListLogAnomalyDetectors and the rest), so this group
+                    has no anomalies to read.
+                  </Alert>
+                ),
+              },
+              {
                 id: 'metric-filters',
                 label: 'Metric filters',
                 content: (
@@ -1022,9 +1049,36 @@ export function LogGroup() {
                 ),
               },
               {
-                id: 'tags',
-                label: 'Tags',
-                content: <TagsPanel resourceArn={groupArn} onFlash={addFlash} />,
+                id: 'contributor-insights',
+                label: 'Contributor Insights',
+                content: (
+                  <Alert type="info" header="Contributor Insights is not available in this emulator">
+                    The emulator does not implement the CloudWatch Contributor Insights rule
+                    operations, so no rule can be read or created for this log group.
+                  </Alert>
+                ),
+              },
+              {
+                id: 'field-indexes',
+                label: 'Field indexes',
+                content: (
+                  <Alert type="info" header="Field indexes are not available in this emulator">
+                    The emulator does not implement the index-policy operations
+                    (DescribeFieldIndexes, PutIndexPolicy and DeleteIndexPolicy), so this group
+                    has no field indexes to show.
+                  </Alert>
+                ),
+              },
+              {
+                id: 'transformer',
+                label: 'Transformer',
+                content: (
+                  <Alert type="info" header="Transformer is not available in this emulator">
+                    The emulator does not implement the log transformer operations (PutTransformer,
+                    GetTransformer, DeleteTransformer and TestTransformer), so this group has no
+                    transformer to read.
+                  </Alert>
+                ),
               },
             ]}
           />
