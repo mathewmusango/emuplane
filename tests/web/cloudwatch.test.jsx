@@ -473,11 +473,20 @@ describe('the log group tabs', () => {
     expect(await screen.findByText('team')).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Add tag' }))
     const dialog = await openDialog('Add tag')
-    fill(dialog, 'Key', 'owner')
-    fill(dialog, 'Value', 'ops')
+    fill(dialog, 'Tag key 1', 'owner')
+    fill(dialog, 'Tag value 1', 'ops')
+    await user.click(within(dialog).getByRole('button', { name: 'Add tag' }))
+    fill(dialog, 'Tag key 2', 'team')
+    fill(dialog, 'Tag value 2', 'platform')
     await user.click(within(dialog).getByRole('button', { name: 'Save' }))
     await waitFor(() =>
-      expect(posts.some((post) => post.operation === 'tag-resource' && post.params.tags === 'owner=ops')).toBe(true),
+      expect(
+        posts.some(
+          (post) =>
+            post.operation === 'tag-resource' &&
+            post.params.tags === 'owner=ops, team=platform',
+        ),
+      ).toBe(true),
     )
 
     await user.click((await screen.findAllByRole('button', { name: 'Remove' }))[0])

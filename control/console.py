@@ -9769,9 +9769,21 @@ CATALOGUE: dict[str, dict] = {
                 "id": "describe-log-streams",
                 "label": "List streams",
                 "cli": "aws logs describe-log-streams --log-group-name <name>",
-                "params": [field("logGroupName", "Log group name", True)],
+                "params": [
+                    field("logGroupName", "Log group name", True),
+                    field("logStreamNamePrefix", "Log stream prefix"),
+                ],
                 "run": _json(
-                    "logs", "Logs_20140328.DescribeLogStreams", names=("logGroupName",)
+                    "logs",
+                    "Logs_20140328.DescribeLogStreams",
+                    build=lambda params: {
+                        "logGroupName": params["logGroupName"],
+                        **(
+                            {"logStreamNamePrefix": params["logStreamNamePrefix"]}
+                            if str(params.get("logStreamNamePrefix", "")).strip()
+                            else {}
+                        ),
+                    },
                 ),
             },
             {

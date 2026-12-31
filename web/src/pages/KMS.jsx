@@ -26,6 +26,8 @@ import Tabs from '@cloudscape-design/components/tabs'
 import Textarea from '@cloudscape-design/components/textarea'
 import { api } from '../api'
 import ConsoleTable from '../components/ConsoleTable'
+import KeyValueEditor from '../components/KeyValueEditor'
+import { emptyTagRows, filledTagRows, tagRowsToText } from '../tags'
 import { PolicyEditor, PolicyView } from '../components/PolicyEditor'
 import { useBrowseRows } from '../components/ResourcePicker'
 import { Shell } from '../components/Shell'
@@ -590,7 +592,7 @@ export function KMSCustomerKeys() {
   const [modal, setModal] = useState('')
   const [busy, setBusy] = useState(false)
   const [pendingWindow, setPendingWindow] = useState('30')
-  const [tagForm, setTagForm] = useState({ key: '', value: '' })
+  const [tagRows, setTagRows] = useState(emptyTagRows())
 
   const load = useCallback(async () => {
     if (!account) return
@@ -649,14 +651,13 @@ export function KMSCustomerKeys() {
   }
 
   const addTags = async () => {
-    const key = tagForm.key.trim()
-    if (!key || !selected.length) return
+    if (!filledTagRows(tagRows).length || !selected.length) return
     await apply(
       'tag-resource',
-      (item) => ({ KeyId: item.KeyId, Tags: `${key}=${tagForm.value}` }),
-      'add the tag',
+      (item) => ({ KeyId: item.KeyId, Tags: tagRowsToText(tagRows) }),
+      'add the tags',
     )
-    setTagForm({ key: '', value: '' })
+    setTagRows(emptyTagRows())
   }
 
   const states = selected.map((item) => item.KeyState)
@@ -695,7 +696,7 @@ export function KMSCustomerKeys() {
     } else if (detail.id === 'delete-material') {
       setModal('delete-material')
     } else if (detail.id === 'tags') {
-      setTagForm({ key: '', value: '' })
+      setTagRows(emptyTagRows())
       setModal('tags')
     }
   }
@@ -932,6 +933,7 @@ export function KMSCustomerKeys() {
         </Box>
       </Modal>
 
+{modal === 'tags' && (
       <Modal
         visible={modal === 'tags'}
         onDismiss={() => setModal('')}
@@ -945,7 +947,7 @@ export function KMSCustomerKeys() {
               <Button
                 variant="primary"
                 loading={busy}
-                disabled={!tagForm.key.trim()}
+                disabled={!filledTagRows(tagRows).length}
                 onClick={addTags}
               >
                 Save tag
@@ -955,29 +957,13 @@ export function KMSCustomerKeys() {
         }
       >
         <SpaceBetween size="m">
-          <FormField label="Key" constraintText="Required">
-            <Input
-              value={tagForm.key}
-              onChange={({ detail }) =>
-                setTagForm((current) => ({ ...current, key: detail.value }))
-              }
-              ariaLabel="Tag key"
-            />
-          </FormField>
-          <FormField label="Value">
-            <Input
-              value={tagForm.value}
-              onChange={({ detail }) =>
-                setTagForm((current) => ({ ...current, value: detail.value }))
-              }
-              ariaLabel="Tag value"
-            />
-          </FormField>
+          <KeyValueEditor items={tagRows} onChange={setTagRows} noun="Tag" />
           <Box color="text-body-secondary">
-            The tag is added to every selected key; an existing tag with the same key is updated.
+            Each tag is added to every selected key; an existing tag with the same key is updated.
           </Box>
         </SpaceBetween>
       </Modal>
+)}
     </Shell>
   )
 }
@@ -1914,7 +1900,7 @@ export function KMSKeyDetail() {
   const [rotationForm, setRotationForm] = useState({ enabled: false, period: '365' })
   const [policyDraft, setPolicyDraft] = useState('')
   const [policyError, setPolicyError] = useState('')
-  const [tagForm, setTagForm] = useState({ key: '', value: '' })
+  const [tagRows, setTagRows] = useState(emptyTagRows())
   const [aliasForm, setAliasForm] = useState({ name: '', target: '' })
   const [activeAlias, setActiveAlias] = useState(null)
   const [selectedAliases, setSelectedAliases] = useState([])
@@ -2135,17 +2121,13 @@ export function KMSKeyDetail() {
   }
 
   const openAddTag = () => {
-    setTagForm({ key: '', value: '' })
+    setTagRows(emptyTagRows())
     setModal('add-tag')
   }
 
   const saveTag = async () => {
-    if (!tagForm.key.trim()) return
-    await act(
-      'tag-resource',
-      { KeyId: keyId, Tags: `${tagForm.key.trim()}=${tagForm.value}` },
-      'add the tag',
-    )
+    if (!filledTagRows(tagRows).length) return
+    await act('tag-resource', { KeyId: keyId, Tags: tagRowsToText(tagRows) }, 'add the tags')
   }
 
   const removeTag = (tag) => act('untag-resource', { KeyId: keyId, TagKeys: tag.TagKey }, `remove the tag ${tag.TagKey}`)
@@ -3163,6 +3145,7 @@ export function KMSKeyDetail() {
         </SpaceBetween>
       </Modal>
 
+{modal === 'add-tag' && (
       <Modal
         visible={modal === 'add-tag'}
         onDismiss={() => setModal('')}
@@ -3171,30 +3154,16 @@ export function KMSKeyDetail() {
           <Box float="right">
             <SpaceBetween direction="horizontal" size="xs">
               <Button variant="link" onClick={() => setModal('')}>Cancel</Button>
-              <Button variant="primary" loading={busy} disabled={!tagForm.key.trim()} onClick={saveTag}>
+              <Button variant="primary" loading={busy} disabled={!filledTagRows(tagRows).length} onClick={saveTag}>
                 Add
               </Button>
             </SpaceBetween>
           </Box>
         }
       >
-        <SpaceBetween size="m">
-          <FormField label="Key" constraintText="Required">
-            <Input
-              value={tagForm.key}
-              onChange={({ detail }) => setTagForm((current) => ({ ...current, key: detail.value }))}
-              ariaLabel="Tag key"
-            />
-          </FormField>
-          <FormField label="Value">
-            <Input
-              value={tagForm.value}
-              onChange={({ detail }) => setTagForm((current) => ({ ...current, value: detail.value }))}
-              ariaLabel="Tag value"
-            />
-          </FormField>
-        </SpaceBetween>
+        <KeyValueEditor items={tagRows} onChange={setTagRows} noun="Tag" />
       </Modal>
+)}
 
       <Modal
         visible={modal === 'create-alias'}

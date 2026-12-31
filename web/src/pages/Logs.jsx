@@ -27,6 +27,7 @@ import KeyValueEditor from '../components/KeyValueEditor'
 import ArnValue from '../components/ArnValue'
 import { Shell } from '../components/Shell'
 import { useSession } from '../context'
+import { emptyTagRows, filledTagRows, tagRowsToText } from '../tags'
 import './cloudwatch-logs.css'
 
 // A refusal from the emulator is a result on these pages: read `ok` rather than catching the status.
@@ -135,6 +136,7 @@ export function LogGroups() {
   const [modal, setModal] = useState(null)
   const [selected, setSelected] = useState([])
   const [exact, setExact] = useState(false)
+  const [tab, setTab] = useState('groups')
   const [bulk, setBulk] = useState(null)
   const [bulkDays, setBulkDays] = useState(NEVER_EXPIRE)
 
@@ -295,14 +297,25 @@ export function LogGroups() {
   }
 
   const actionItems = [
-    { id: 'create-metric-filter', text: 'Create metric filter', disabled: selected.length !== 1 },
+    { id: 'delete', text: 'Delete log group(s)', disabled: selected.length === 0 },
+    { id: 'deletion-protection', text: 'Edit deletion protection', disabled: true },
+    { id: 'retention', text: 'Edit retention setting(s)', disabled: selected.length === 0 },
+    { id: 'data-protection', text: 'Create data protection policy', disabled: true },
     {
-      id: 'create-subscription-filter',
-      text: 'Create subscription filter',
+      id: 'create-metric-filter',
+      text: 'Create metric filter',
       disabled: selected.length !== 1,
     },
-    { id: 'retention', text: 'Edit retention setting(s)', disabled: selected.length === 0 },
-    { id: 'delete', text: 'Delete log group(s)', disabled: selected.length === 0 },
+    { id: 'syslog', text: 'Create syslog configuration', disabled: true },
+    { id: 'contributor-insights', text: 'Create contributor insights rules', disabled: true },
+    { id: 'anomaly-detection', text: 'Anomaly detection', disabled: true },
+    {
+      id: 'create-subscription-filter',
+      text: 'Subscription filters',
+      disabled: selected.length !== 1,
+    },
+    { id: 'export-s3', text: 'Export data to Amazon S3', disabled: true },
+    { id: 'view-exports', text: 'View all exports to Amazon S3', disabled: true },
   ]
 
   const onAction = ({ detail }) => {
@@ -366,6 +379,14 @@ export function LogGroups() {
               {error}
             </Alert>
           )}
+          <Tabs
+            activeTabId={tab}
+            onChange={({ detail }) => setTab(detail.activeTabId)}
+            tabs={[
+              {
+                id: 'groups',
+                label: 'Log groups',
+                content: (
           <ConsoleTable
             tableId="logs-groups"
             items={rows}
@@ -414,11 +435,50 @@ export function LogGroups() {
                 width: 150,
               },
               {
+                id: 'anomaly',
+                header: 'Anomaly detection',
+                cell: (item) =>
+                  item.anomalyDetectionEnabled === true
+                    ? 'On'
+                    : item.anomalyDetectionEnabled === false
+                      ? 'Off'
+                      : '\u2014',
+                width: 150,
+              },
+              {
                 id: 'protection',
                 header: 'Deletion protection',
-                cell: (item) => (item.deletionProtectionEnabled ? 'On' : 'Off'),
+                cell: (item) =>
+                  item.deletionProtectionEnabled === true
+                    ? 'On'
+                    : item.deletionProtectionEnabled === false
+                      ? 'Off'
+                      : '\u2014',
                 sortingValue: (item) => (item.deletionProtectionEnabled ? 1 : 0),
                 width: 170,
+              },
+              {
+                id: 'bearer',
+                header: 'Bearer token',
+                cell: (item) =>
+                  item.bearerTokenAuthenticationEnabled === true
+                    ? 'On'
+                    : item.bearerTokenAuthenticationEnabled === false
+                      ? 'Off'
+                      : '\u2014',
+                width: 130,
+              },
+              {
+                id: 'data-protection',
+                header: 'Data protection',
+                cell: (item) => item.dataProtectionStatus || '\u2014',
+                width: 150,
+              },
+              {
+                id: 'account-retention',
+                header: 'Account retention',
+                cell: (item) => item.retentionPolicyName || '\u2014',
+                width: 160,
               },
               {
                 id: 'retention',
@@ -518,6 +578,20 @@ export function LogGroups() {
               </Box>
             }
           />
+                ),
+              },
+              {
+                id: 'data-sources',
+                label: 'Data sources',
+                content: <DataSourcesPanel onFlash={addFlash} />,
+              },
+              {
+                id: 'summary',
+                label: 'Summary',
+                content: <LogSummaryPanel rows={rows} loading={loading} />,
+              },
+            ]}
+          />
         </SpaceBetween>
       </ContentLayout>
 
@@ -574,6 +648,185 @@ export function LogGroups() {
   )
 }
 
+function DataSourcesPanel({ onFlash }) {
+  const navigate = useNavigate()
+  const { account, region } = useSession()
+  const [rows, setRows] = useState([])
+  const [loading, setLoading] = useState(true)
+
+  const load = useCallback(async () => {
+    if (!account) return
+    setLoading(true)
+    try {
+      const answer = await run({
+        account,
+        region,
+        service: 'logs',
+        operation: 'describe-delivery-sources',
+        params: {},
+      })
+      setRows(payloadOf(answer).deliverySources || [])
+      const problem = reply(answer, 'read data sources')
+      if (problem) onFlash('error', problem)
+    } finally {
+      setLoading(false)
+    }
+  }, [account, region, onFlash])
+
+  useEffect(() => {
+    load()
+  }, [load])
+
+  return (
+    <Container
+      header={
+        <Header
+          variant="h2"
+          counter={`(${rows.length})`}
+          actions={
+            <SpaceBetween direction="horizontal" size="xs">
+              <Button iconName="refresh" ariaLabel="Refresh data sources" onClick={load} />
+              <Button onClick={() => navigate(`/cloudwatch/log-delivery?region=${region}`)}>
+                Manage log delivery
+              </Button>
+            </SpaceBetween>
+          }
+        >
+          Data sources
+        </Header>
+      }
+    >
+      <Table
+        items={rows}
+        loading={loading}
+        loadingText="Reading data sources"
+        trackBy={(item) => item.name || item.arn}
+        columnDefinitions={[
+          { id: 'name', header: 'Name', cell: (item) => item.name || '\u2014' },
+          {
+            id: 'arn',
+            header: 'ARN',
+            cell: (item) => (
+              <ArnValue
+                value={item.arn}
+                label="Data source ARN"
+                onCopy={(text, tone) => onFlash(tone || 'success', text)}
+              />
+            ),
+          },
+          { id: 'service', header: 'Service', cell: (item) => item.service || '\u2014' },
+          { id: 'logType', header: 'Log type', cell: (item) => item.logType || '\u2014' },
+          {
+            id: 'resources',
+            header: 'Resource ARNs',
+            cell: (item) =>
+              (item.resourceArns || []).length ? (
+                <SpaceBetween size="xxs">
+                  {item.resourceArns.map((arn) => (
+                    <ArnValue
+                      key={arn}
+                      value={arn}
+                      label="Resource ARN"
+                      onCopy={(text, tone) => onFlash(tone || 'success', text)}
+                    />
+                  ))}
+                </SpaceBetween>
+              ) : (
+                '\u2014'
+              ),
+          },
+        ]}
+        empty={
+          <Box textAlign="center">
+            No log data sources; vended-log delivery sources appear here.
+          </Box>
+        }
+      />
+    </Container>
+  )
+}
+
+function LogSummaryPanel({ rows, loading }) {
+  const stored = rows.reduce((total, item) => total + Number(item.storedBytes || 0), 0)
+  const withFilters = rows.filter((item) => Number(item.metricFilterCount || 0) > 0).length
+  const protectedCount = rows.filter((item) => item.deletionProtectionEnabled).length
+  const classes = useMemo(() => {
+    const tally = new Map()
+    for (const row of rows) {
+      const label = logClassLabel(row.logGroupClass)
+      tally.set(label, (tally.get(label) || 0) + 1)
+    }
+    return [...tally.entries()].map(([label, count]) => ({ label, count }))
+  }, [rows])
+  const retentionRows = useMemo(() => {
+    const tally = new Map()
+    for (const row of rows) {
+      const label = retention(row.retentionInDays)
+      tally.set(label, (tally.get(label) || 0) + 1)
+    }
+    return [...tally.entries()].map(([label, count]) => ({ label, count }))
+  }, [rows])
+
+  return (
+    <SpaceBetween size="l">
+      <Container header={<Header variant="h2">Summary</Header>}>
+        <ColumnLayout columns={4} variant="text-grid">
+          <div>
+            <Box variant="awsui-key-label">Log groups</Box>
+            <Box fontSize="heading-l" fontWeight="bold">
+              {rows.length}
+            </Box>
+          </div>
+          <div>
+            <Box variant="awsui-key-label">Stored log data</Box>
+            <Box fontSize="heading-l" fontWeight="bold">
+              {bytes(stored)}
+            </Box>
+          </div>
+          <div>
+            <Box variant="awsui-key-label">Groups with metric filters</Box>
+            <Box fontSize="heading-l" fontWeight="bold">
+              {withFilters}
+            </Box>
+          </div>
+          <div>
+            <Box variant="awsui-key-label">Deletion protection on</Box>
+            <Box fontSize="heading-l" fontWeight="bold">
+              {protectedCount}
+            </Box>
+          </div>
+        </ColumnLayout>
+      </Container>
+      <ColumnLayout columns={2}>
+        <Container header={<Header variant="h2">Log classes</Header>}>
+          <Table
+            items={classes}
+            loading={loading}
+            trackBy={(item) => item.label}
+            columnDefinitions={[
+              { id: 'label', header: 'Log class', cell: (item) => item.label },
+              { id: 'count', header: 'Log groups', cell: (item) => item.count, width: 120 },
+            ]}
+            empty={<Box textAlign="center">No log groups.</Box>}
+          />
+        </Container>
+        <Container header={<Header variant="h2">Retention</Header>}>
+          <Table
+            items={retentionRows}
+            loading={loading}
+            trackBy={(item) => item.label}
+            columnDefinitions={[
+              { id: 'label', header: 'Retention', cell: (item) => item.label },
+              { id: 'count', header: 'Log groups', cell: (item) => item.count, width: 120 },
+            ]}
+            empty={<Box textAlign="center">No log groups.</Box>}
+          />
+        </Container>
+      </ColumnLayout>
+    </SpaceBetween>
+  )
+}
+
 export function LogGroup() {
   const { name } = useParams()
   const { account, region } = useSession()
@@ -591,6 +844,8 @@ export function LogGroup() {
   const [modal, setModal] = useState(null)
   const [busy, setBusy] = useState(false)
   const [streamName, setStreamName] = useState('')
+  const [streamPrefix, setStreamPrefix] = useState('')
+  const [prefixDraft, setPrefixDraft] = useState('')
   const [retentionOption, setRetentionOption] = useState(NEVER_EXPIRE)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -610,7 +865,10 @@ export function LogGroup() {
           region,
           service: 'logs',
           operation: 'describe-log-streams',
-          params: { logGroupName: name },
+          params: {
+            logGroupName: name,
+            ...(streamPrefix.trim() ? { logStreamNamePrefix: streamPrefix.trim() } : {}),
+          },
         }),
         run({
           account,
@@ -640,7 +898,7 @@ export function LogGroup() {
     } finally {
       setLoading(false)
     }
-  }, [account, region, name])
+  }, [account, region, name, streamPrefix])
 
   useEffect(() => {
     load()
@@ -790,9 +1048,16 @@ export function LogGroup() {
 
   const groupActions = [
     { id: 'delete', text: 'Delete log group' },
+    { id: 'deletion-protection', text: 'Edit deletion protection', disabled: true },
+    { id: 'bearer-token', text: 'Edit bearer token authentication', disabled: true },
     { id: 'retention', text: 'Edit retention setting' },
+    { id: 'subscription-filter', text: 'Subscription filters' },
+    { id: 'data-protection', text: 'Create data protection policy', disabled: true },
     { id: 'metric-filter', text: 'Create metric filter' },
-    { id: 'subscription-filter', text: 'Create subscription filter' },
+    { id: 'syslog', text: 'Create syslog configuration', disabled: true },
+    { id: 'contributor-insights', text: 'Create Contributor Insights rule', disabled: true },
+    { id: 'export-s3', text: 'Export data to Amazon S3', disabled: true },
+    { id: 'view-exports', text: 'View all exports to Amazon S3', disabled: true },
   ]
 
   const onGroupAction = ({ detail }) => {
@@ -830,6 +1095,7 @@ export function LogGroup() {
                 </ButtonDropdown>
                 <Button onClick={viewInsights}>View in Logs Insights</Button>
                 <Button onClick={startTailing}>Start tailing</Button>
+                <Button onClick={viewInsights}>Search log group</Button>
               </SpaceBetween>
             }
           >
@@ -868,6 +1134,10 @@ export function LogGroup() {
                 <span>{retention(group?.retentionInDays)}</span>
               </div>
               <div>
+                <Box variant="awsui-key-label">Account retention policy</Box>
+                <span>{group?.retentionPolicyName || '\u2014'}</span>
+              </div>
+              <div>
                 <Box variant="awsui-key-label">Stored bytes</Box>
                 <span>{bytes(group?.storedBytes)}</span>
               </div>
@@ -878,6 +1148,10 @@ export function LogGroup() {
               <div>
                 <Box variant="awsui-key-label">Subscription filters</Box>
                 <span>{subFilters}</span>
+              </div>
+              <div>
+                <Box variant="awsui-key-label">Contributor Insights rules</Box>
+                <span>{'\u2014'}</span>
               </div>
               <div>
                 <Box variant="awsui-key-label">KMS key ID</Box>
@@ -919,9 +1193,22 @@ export function LogGroup() {
                     filterPlaceholder="Filter loaded log streams"
                     filterFunction={matchesStream}
                     filterAddon={
-                      <Toggle checked={exact} onChange={({ detail }) => setExact(detail.checked)}>
-                        Exact match
-                      </Toggle>
+                      <SpaceBetween direction="horizontal" size="m">
+                        <Toggle
+                          checked={exact}
+                          onChange={({ detail }) => setExact(detail.checked)}
+                        >
+                          Exact match
+                        </Toggle>
+                        <Toggle
+                          checked={false}
+                          disabled
+                          onChange={() => {}}
+                          description="The emulator does not expire log streams."
+                        >
+                          Show expired
+                        </Toggle>
+                      </SpaceBetween>
                     }
                     loading={loading}
                     loadingText="Reading log streams"
@@ -958,6 +1245,14 @@ export function LogGroup() {
                               }}
                             >
                               Create log stream
+                            </Button>
+                            <Button
+                              onClick={() => {
+                                setPrefixDraft(streamPrefix)
+                                setModal({ kind: 'search-streams' })
+                              }}
+                            >
+                              Search all log streams
                             </Button>
                           </SpaceBetween>
                         }
@@ -1155,6 +1450,50 @@ export function LogGroup() {
             />
           </FormField>
         </SpaceBetween>
+      </Modal>
+
+      <Modal
+        visible={modal?.kind === 'search-streams'}
+        onDismiss={() => setModal(null)}
+        header="Search all log streams"
+        footer={
+          <Box float="right">
+            <SpaceBetween direction="horizontal" size="xs">
+              <Button variant="link" onClick={() => setModal(null)}>
+                Cancel
+              </Button>
+              <Button
+                variant="link"
+                onClick={() => {
+                  setStreamPrefix('')
+                  setModal(null)
+                }}
+              >
+                Clear search
+              </Button>
+              <Button
+                variant="primary"
+                onClick={() => {
+                  setStreamPrefix(prefixDraft.trim())
+                  setModal(null)
+                }}
+              >
+                Search
+              </Button>
+            </SpaceBetween>
+          </Box>
+        }
+      >
+        <FormField
+          label="Log stream prefix"
+          description="Reads the streams whose names start with this prefix from the service."
+        >
+          <TextInput
+            value={prefixDraft}
+            placeholder="2026/12/"
+            onChange={({ detail }) => setPrefixDraft(detail.value)}
+          />
+        </FormField>
       </Modal>
 
       <ConfirmModal
@@ -1866,8 +2205,7 @@ function TagsPanel({ resourceArn, onFlash }) {
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [modal, setModal] = useState(null)
-  const [tagKey, setTagKey] = useState('')
-  const [tagValue, setTagValue] = useState('')
+  const [tagRows, setTagRows] = useState(emptyTagRows())
 
   const load = useCallback(async () => {
     if (!account) return
@@ -1923,8 +2261,7 @@ function TagsPanel({ resourceArn, onFlash }) {
                 <Button
                   variant="primary"
                   onClick={() => {
-                    setTagKey('')
-                    setTagValue('')
+                    setTagRows(emptyTagRows())
                     setModal({ kind: 'add' })
                   }}
                 >
@@ -1962,6 +2299,7 @@ function TagsPanel({ resourceArn, onFlash }) {
         />
       </Container>
 
+{modal?.kind === 'add' && (
       <Modal
         visible={modal?.kind === 'add'}
         onDismiss={() => setModal(null)}
@@ -1975,12 +2313,12 @@ function TagsPanel({ resourceArn, onFlash }) {
               <Button
                 variant="primary"
                 loading={busy}
-                disabled={!tagKey.trim()}
+                disabled={!filledTagRows(tagRows).length}
                 onClick={() =>
                   act(
                     'tag-resource',
-                    { resourceArn, tags: `${tagKey.trim()}=${tagValue}` },
-                    'added the tag',
+                    { resourceArn, tags: tagRowsToText(tagRows) },
+                    'added the tags',
                   )
                 }
               >
@@ -1990,15 +2328,9 @@ function TagsPanel({ resourceArn, onFlash }) {
           </Box>
         }
       >
-        <SpaceBetween size="m">
-          <FormField label="Key">
-            <Input value={tagKey} onChange={({ detail }) => setTagKey(detail.value)} />
-          </FormField>
-          <FormField label="Value">
-            <Input value={tagValue} onChange={({ detail }) => setTagValue(detail.value)} />
-          </FormField>
-        </SpaceBetween>
+        <KeyValueEditor items={tagRows} onChange={setTagRows} noun="Tag" />
       </Modal>
+)}
 
       <ConfirmModal
         visible={modal?.kind === 'remove'}

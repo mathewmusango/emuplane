@@ -418,6 +418,34 @@ describe('the CloudWatch Logs console', () => {
     )
   })
 
+  it('carries the Log groups, Data sources and Summary tabs and greys unsupported actions', async () => {
+    const posts = []
+    installFetch({ '/api/exec': logs(posts) })
+    renderAt(<App />, ['/cloudwatch/log-groups?region=us-east-1'])
+    const user = userEvent.setup()
+
+    await screen.findByRole('button', { name: GROUP.logGroupName })
+    for (const label of ['Log groups', 'Data sources', 'Summary']) {
+      expect(screen.getByRole('tab', { name: label })).toBeTruthy()
+    }
+    expect(screen.getByRole('columnheader', { name: 'Anomaly detection' })).toBeTruthy()
+    expect(screen.getByRole('columnheader', { name: 'Bearer token' })).toBeTruthy()
+    expect(screen.getByRole('columnheader', { name: 'Data protection' })).toBeTruthy()
+    expect(screen.getByRole('columnheader', { name: 'Account retention' })).toBeTruthy()
+
+    await user.click(screen.getByRole('tab', { name: 'Data sources' }))
+    expect(await screen.findByRole('heading', { level: 2, name: /Data sources/ })).toBeTruthy()
+    await user.click(screen.getByRole('tab', { name: 'Summary' }))
+    expect(await screen.findByRole('heading', { level: 2, name: 'Summary' })).toBeTruthy()
+    await user.click(screen.getByRole('tab', { name: 'Log groups' }))
+
+    const row = await screen.findByRole('button', { name: GROUP.logGroupName })
+    fireEvent.click(within(row.closest('tr')).getByRole('checkbox'))
+    await user.click(screen.getByRole('button', { name: 'Actions' }))
+    const exportItem = await screen.findByRole('menuitem', { name: 'Export data to Amazon S3' })
+    expect(exportItem.getAttribute('aria-disabled')).toBe('true')
+  })
+
   it('opens the metric filter form for the single selected group', async () => {
     const posts = []
     installFetch({ '/api/exec': logs(posts) })

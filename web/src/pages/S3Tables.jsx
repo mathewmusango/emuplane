@@ -18,7 +18,9 @@ import Table from '@cloudscape-design/components/table'
 import Tabs from '@cloudscape-design/components/tabs'
 import Textarea from '@cloudscape-design/components/textarea'
 import { api } from '../api'
+import KeyValueEditor from '../components/KeyValueEditor'
 import { PolicyEditor } from '../components/PolicyEditor'
+import { emptyTagRows, tagRowsFromObject, tagRowsToText } from '../tags'
 import { Shell } from '../components/Shell'
 import { useSession } from '../context'
 
@@ -83,6 +85,7 @@ export function S3TableBucketDetail() {
   const [namespaceDetails, setNamespaceDetails] = useState(null)
   const [dialog, setDialog] = useState('')
   const [form, setForm] = useState({})
+  const [tagRows, setTagRows] = useState(emptyTagRows())
   const [busy, setBusy] = useState(false)
 
   const arn = `arn:aws:s3tables:${region}:${account}:bucket/${name}`
@@ -361,7 +364,7 @@ export function S3TableBucketDetail() {
     } else if (dialog === 'tags') {
       await act(
         'tag-resource',
-        { resourceArn: arn, tags: form.tags || '' },
+        { resourceArn: arn, tags: tagRowsToText(tagRows) },
         'Tags saved.',
         loadBucket,
       )
@@ -463,7 +466,7 @@ export function S3TableBucketDetail() {
         )}
       </Container>
 
-      <Container header={<Header variant="h2" actions={<Button onClick={() => setDialog('tags')}>Edit tags</Button>}>Tags</Header>}>
+      <Container header={<Header variant="h2" actions={<Button onClick={() => { setTagRows(tagRowsFromObject(tags)); setDialog('tags') }}>Edit tags</Button>}>Tags</Header>}>
         {Object.keys(tags).length ? (
           <ColumnLayout columns={3} variant="text-grid">
             {Object.entries(tags).map(([key, value]) => (
@@ -918,6 +921,7 @@ export function S3TableBucketDetail() {
         </SpaceBetween>
       </Modal>
 
+{dialog === 'tags' && (
       <Modal
         visible={dialog === 'tags'}
         onDismiss={() => setDialog('')}
@@ -931,13 +935,9 @@ export function S3TableBucketDetail() {
           </Box>
         }
       >
-        <FormField label="Tags" description="Comma-separated key=value pairs.">
-          <Input
-            value={form.tags ?? Object.entries(tags).map(([key, value]) => `${key}=${value}`).join(', ')}
-            onChange={({ detail }) => setForm((current) => ({ ...current, tags: detail.value }))}
-          />
-        </FormField>
+        <KeyValueEditor items={tagRows} onChange={setTagRows} noun="Tag" />
       </Modal>
+)}
     </Shell>
   )
 }

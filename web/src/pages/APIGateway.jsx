@@ -21,6 +21,8 @@ import Tabs from '@cloudscape-design/components/tabs'
 import Textarea from '@cloudscape-design/components/textarea'
 import { api } from '../api'
 import ConsoleTable from '../components/ConsoleTable'
+import KeyValueEditor from '../components/KeyValueEditor'
+import { emptyTagRows, filledTagRows, tagRowsToText } from '../tags'
 import { ResourceSelect, useBrowseRows } from '../components/ResourcePicker'
 import { Shell } from '../components/Shell'
 import { useSession } from '../context'
@@ -113,6 +115,7 @@ function FormModal({
   canSubmit = true,
   children,
 }) {
+  if (!visible) return null
   return (
     <Modal
       visible={visible}
@@ -2399,7 +2402,7 @@ function TagsTab({ account, region, kind, id, flash }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [modal, setModal] = useState(null)
-  const [tags, setTags] = useState('')
+  const [tagRows, setTagRows] = useState(emptyTagRows())
   const resourceArn = arnFor(kind, region, id)
   const prefix = kind === 'v2' ? 'v2' : 'v1'
 
@@ -2436,7 +2439,7 @@ function TagsTab({ account, region, kind, id, flash }) {
         region,
         service: 'apigateway',
         operation: `${prefix}-tag-resource`,
-        params: { resourceArn, tags },
+        params: { resourceArn, tags: tagRowsToText(tagRows) },
       })
       if (!answer.ok) {
         flash('error', reply(answer, 'add tags'))
@@ -2444,7 +2447,7 @@ function TagsTab({ account, region, kind, id, flash }) {
       }
       flash('success', 'Tags added.')
       setModal(null)
-      setTags('')
+      setTagRows(emptyTagRows())
       await load()
     } finally {
       setBusy(false)
@@ -2512,7 +2515,7 @@ function TagsTab({ account, region, kind, id, flash }) {
                 <Button
                   variant="primary"
                   onClick={() => {
-                    setTags('')
+                    setTagRows(emptyTagRows())
                     setModal({ kind: 'add' })
                   }}
                 >
@@ -2535,17 +2538,11 @@ function TagsTab({ account, region, kind, id, flash }) {
         title="Add tags"
         submitLabel="Save"
         busy={busy}
-        canSubmit={Boolean(tags.trim())}
+        canSubmit={Boolean(filledTagRows(tagRows).length)}
         onClose={() => setModal(null)}
         onSubmit={add}
       >
-        <FormField label="Tags" description="Comma-separated key=value pairs.">
-          <Input
-            value={tags}
-            placeholder="owner=platform, env=prod"
-            onChange={({ detail }) => setTags(detail.value)}
-          />
-        </FormField>
+        <KeyValueEditor items={tagRows} onChange={setTagRows} noun="Tag" />
       </FormModal>
     </SpaceBetween>
   )

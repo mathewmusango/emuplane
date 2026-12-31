@@ -28,6 +28,8 @@ import Toggle from '@cloudscape-design/components/toggle'
 import Wizard from '@cloudscape-design/components/wizard'
 import { api } from '../api'
 import ConsoleTable from '../components/ConsoleTable'
+import KeyValueEditor from '../components/KeyValueEditor'
+import { emptyTagRows, filledTagRows, tagRowsToAws } from '../tags'
 import { PolicyEditor } from '../components/PolicyEditor'
 import { Shell } from '../components/Shell'
 import { useSession } from '../context'
@@ -1121,8 +1123,7 @@ export function SecretsManagerSecret() {
   const [replicaForce, setReplicaForce] = useState(false)
   const [removeRegion, setRemoveRegion] = useState('')
 
-  const [tagKey, setTagKey] = useState('')
-  const [tagValue, setTagValue] = useState('')
+  const [newTagRows, setNewTagRows] = useState(emptyTagRows())
 
   useEffect(() => {
     const pending = location.state?.emuplaneFlash
@@ -1422,18 +1423,17 @@ export function SecretsManagerSecret() {
   }
 
   const addTag = async () => {
-    if (!tagKey.trim()) return
+    if (!filledTagRows(newTagRows).length) return
     const ok = await act(
       'tag-resource',
       {
         SecretId: secretId,
-        Tags: JSON.stringify([{ Key: tagKey.trim(), Value: tagValue }]),
+        Tags: JSON.stringify(tagRowsToAws(newTagRows)),
       },
-      'add the tag',
+      'add the tags',
     )
     if (ok) {
-      setTagKey('')
-      setTagValue('')
+      setNewTagRows(emptyTagRows())
       setModal('')
     }
   }
@@ -1940,8 +1940,7 @@ export function SecretsManagerSecret() {
                               <Button
                                 variant="primary"
                                 onClick={() => {
-                                  setTagKey('')
-                                  setTagValue('')
+                                  setNewTagRows(emptyTagRows())
                                   setModal('tag')
                                 }}
                               >
@@ -2391,6 +2390,7 @@ export function SecretsManagerSecret() {
         This replica becomes a standalone secret in {region} and keeps its current value.
       </Modal>
 
+{modal === 'tag' && (
       <Modal
         visible={modal === 'tag'}
         onDismiss={() => setModal('')}
@@ -2404,7 +2404,7 @@ export function SecretsManagerSecret() {
               <Button
                 variant="primary"
                 loading={busy}
-                disabled={!tagKey.trim()}
+                disabled={!filledTagRows(newTagRows).length}
                 onClick={addTag}
               >
                 Add
@@ -2413,23 +2413,9 @@ export function SecretsManagerSecret() {
           </Box>
         }
       >
-        <SpaceBetween size="m">
-          <FormField label="Key" constraintText="Required">
-            <Input
-              ariaLabel="Tag key"
-              value={tagKey}
-              onChange={({ detail }) => setTagKey(detail.value)}
-            />
-          </FormField>
-          <FormField label="Value">
-            <Input
-              ariaLabel="Tag value"
-              value={tagValue}
-              onChange={({ detail }) => setTagValue(detail.value)}
-            />
-          </FormField>
-        </SpaceBetween>
+        <KeyValueEditor items={newTagRows} onChange={setNewTagRows} noun="Tag" />
       </Modal>
+)}
     </Shell>
   )
 }

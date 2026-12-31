@@ -264,7 +264,12 @@ describe('acm', () => {
     await user.click(screen.getByRole('radio', { name: /ECDSA P-384/ }))
     await user.click(screen.getByRole('radio', { name: /Enable export/ }))
     await user.click(screen.getByRole('radio', { name: /^Disabled$/ }))
-    await user.type(screen.getByLabelText('Tags'), 'team=platform, env=dev')
+    await user.click(screen.getByRole('button', { name: 'Add tag' }))
+    await user.type(screen.getByLabelText('Tag key 1'), 'team')
+    await user.type(screen.getByLabelText('Tag value 1'), 'platform')
+    await user.click(screen.getByRole('button', { name: 'Add tag' }))
+    await user.type(screen.getByLabelText('Tag key 2'), 'env')
+    await user.type(screen.getByLabelText('Tag value 2'), 'dev')
     await user.click(screen.getByRole('button', { name: 'Request' }))
 
     expect(await screen.findByRole('heading', { name: 'www.example.com' })).toBeTruthy()
@@ -288,7 +293,9 @@ describe('acm', () => {
     await user.type(await screen.findByLabelText('Certificate'), CERT_PEM)
     await user.type(screen.getByLabelText('Certificate chain'), CHAIN_PEM)
     await user.type(screen.getByLabelText('Private key'), 'placeholder-key-the-emulator-never-parses')
-    await user.type(screen.getByLabelText('Tags'), 'origin=console')
+    await user.click(screen.getByRole('button', { name: 'Add tag' }))
+    await user.type(screen.getByLabelText('Tag key 1'), 'origin')
+    await user.type(screen.getByLabelText('Tag value 1'), 'console')
     await user.click(screen.getByRole('button', { name: 'Import' }))
 
     expect(await screen.findByRole('heading', { name: /imported.example.test/ })).toBeTruthy()
@@ -347,8 +354,8 @@ describe('acm', () => {
     await screen.findByText('env')
     await user.click(screen.getByRole('button', { name: 'Add tag' }))
     const tagDialog = await screen.findByRole('dialog', { name: 'Add tag' })
-    await user.type(within(tagDialog).getByLabelText('Tag key'), 'team')
-    await user.type(within(tagDialog).getByLabelText('Tag value'), 'platform')
+    await user.type(within(tagDialog).getByLabelText('Tag key 1'), 'team')
+    await user.type(within(tagDialog).getByLabelText('Tag value 1'), 'platform')
     await user.click(within(tagDialog).getByRole('button', { name: 'Add' }))
     await waitFor(() =>
       expect(

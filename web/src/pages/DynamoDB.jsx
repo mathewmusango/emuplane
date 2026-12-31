@@ -31,6 +31,8 @@ import { useCollection } from '@cloudscape-design/collection-hooks'
 import { api } from '../api'
 import { copyText } from '../clipboard'
 import ConsoleTable from '../components/ConsoleTable'
+import KeyValueEditor from '../components/KeyValueEditor'
+import { emptyTagRows, filledTagRows, tagRowsToObject } from '../tags'
 import CopyValue from '../components/CopyValue'
 import { PolicyEditor } from '../components/PolicyEditor'
 import { ResourceArnPicker, streamOptions, useBrowseRows } from '../components/ResourcePicker'
@@ -1826,8 +1828,7 @@ function Settings({ table, ttl, pitr, tags, exec, addFlash, reload, loading }) {
     Boolean(pitr?.PointInTimeRecoveryStatus === 'ENABLED'),
   )
   const [tagging, setTagging] = useState(false)
-  const [tagKey, setTagKey] = useState('')
-  const [tagValue, setTagValue] = useState('')
+  const [tagRows, setTagRows] = useState(emptyTagRows())
   const [busy, setBusy] = useState(false)
   const [editing, setEditing] = useState(false)
 
@@ -1876,16 +1877,16 @@ function Settings({ table, ttl, pitr, tags, exec, addFlash, reload, loading }) {
   }
 
   const addTag = async () => {
+    if (!filledTagRows(tagRows).length) return
     setBusy(true)
     try {
       const answer = await exec('tag-resource', {
-        TagsJson: JSON.stringify({ [tagKey.trim()]: tagValue }),
+        TagsJson: JSON.stringify(tagRowsToObject(tagRows)),
       })
       if (answer.ok) {
-        addFlash('success', `Tag ${tagKey.trim()} added.`)
+        addFlash('success', 'Tags added.')
         setTagging(false)
-        setTagKey('')
-        setTagValue('')
+        setTagRows(emptyTagRows())
         reload()
       } else {
         addFlash('error', failed(answer, 'tag the table'))
@@ -2094,7 +2095,16 @@ function Settings({ table, ttl, pitr, tags, exec, addFlash, reload, loading }) {
           <Header
             variant="h2"
             counter={`(${tags.length})`}
-            actions={<Button onClick={() => setTagging(true)}>Manage tags</Button>}
+            actions={
+              <Button
+                onClick={() => {
+                  setTagRows(emptyTagRows())
+                  setTagging(true)
+                }}
+              >
+                Manage tags
+              </Button>
+            }
           >
             Tags
           </Header>
@@ -2102,6 +2112,7 @@ function Settings({ table, ttl, pitr, tags, exec, addFlash, reload, loading }) {
         empty={<Box textAlign="center">No tags on this table.</Box>}
       />
 
+{tagging && (
       <Modal
         visible={tagging}
         onDismiss={() => setTagging(false)}
@@ -2112,22 +2123,21 @@ function Settings({ table, ttl, pitr, tags, exec, addFlash, reload, loading }) {
               <Button variant="link" onClick={() => setTagging(false)}>
                 Cancel
               </Button>
-              <Button variant="primary" loading={busy} disabled={!tagKey.trim()} onClick={addTag}>
-                Add tag
+              <Button
+                variant="primary"
+                loading={busy}
+                disabled={!filledTagRows(tagRows).length}
+                onClick={addTag}
+              >
+                Save
               </Button>
             </SpaceBetween>
           </Box>
         }
       >
-        <SpaceBetween size="m">
-          <FormField label="Key" constraintText="Required">
-            <Input value={tagKey} onChange={({ detail }) => setTagKey(detail.value)} />
-          </FormField>
-          <FormField label="Value">
-            <Input value={tagValue} onChange={({ detail }) => setTagValue(detail.value)} />
-          </FormField>
-        </SpaceBetween>
+        <KeyValueEditor items={tagRows} onChange={setTagRows} noun="Tag" />
       </Modal>
+)}
 
       {editing && (
         <EditTableModal

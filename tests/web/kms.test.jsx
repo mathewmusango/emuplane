@@ -551,8 +551,8 @@ describe('kms', () => {
     expect(await screen.findByText('env')).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Add tag' }))
     const tagDialog = await screen.findByRole('dialog', { name: 'Add tag' })
-    await user.type(within(tagDialog).getByLabelText('Tag key'), 'team')
-    await user.type(within(tagDialog).getByLabelText('Tag value'), 'platform')
+    await user.type(within(tagDialog).getByLabelText('Tag key 1'), 'team')
+    await user.type(within(tagDialog).getByLabelText('Tag value 1'), 'platform')
     await user.click(within(tagDialog).getByRole('button', { name: 'Add' }))
     await waitFor(() =>
       expect(
