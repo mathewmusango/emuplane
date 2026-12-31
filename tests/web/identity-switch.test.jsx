@@ -115,6 +115,23 @@ describe('identity switch', () => {
     await waitFor(() => expect(assign).toHaveBeenCalledWith('/iam/users'))
   })
 
+  it('pins the tab to the identity it switched to', async () => {
+    installFetch({ '/api/auth/switch': SWITCHED })
+    at('/iam/users')
+    renderAt(<TopBar {...props} />, ['/iam/users'])
+
+    openMenu()
+    fireEvent.click(screen.getByRole('menuitem', { name: /musangomathew/ }))
+
+    await waitFor(() =>
+      expect(sessionStorage.getItem('emuplane:tab-session')).toBe('other-token'),
+    )
+    const call = vi
+      .mocked(fetch)
+      .mock.calls.find(([url]) => String(url).includes('/api/auth/switch'))
+    expect(JSON.parse(call[1].body)).toEqual({ token: 'other-token', tab: true })
+  })
+
   it('keeps the region in the URL, and asks about the page in that region', async () => {
     installFetch({ '/api/auth/switch': SWITCHED })
     at('/s3/buckets/logs-bucket?region=us-west-2')

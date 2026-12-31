@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { api } from './api'
+import { multiSessionEnabled, setTabSession, tabSession } from './identityStore'
 
 import { useLocation } from 'react-router-dom'
 
@@ -35,6 +36,14 @@ export function SessionProvider({ children }) {
       const next = await api.meta()
       setMeta(next)
       setError('')
+      // A tab opened before multi-session was on pins itself to the identity it is showing.
+      if (multiSessionEnabled() && !tabSession()) {
+        api.remember()
+          .then((current) => {
+            if (current?.token && !tabSession()) setTabSession(current.token)
+          })
+          .catch(() => {})
+      }
       // A new identity is a new account: the pages must not keep reading the one that was signed in before.
       const identity = `${next.me?.user || ''}:${next.me?.account || ''}`
       const previous = sessionStorage.getItem(IDENTITY_KEY)

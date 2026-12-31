@@ -73,14 +73,25 @@ export class ApiError extends Error {
 // A 401 usually means the session expired: bounce to the login screens, except sign-in calls and the sign-in screens, which keep the server's sentence.
 const SIGNED_OUT_ROUTES = ['/login', '/signin', '/forgot']
 
+// A pinned tab sends its own session token; the server prefers it over the shared cookie.
+const tabSession = () => {
+  try {
+    return sessionStorage.getItem('emuplane:tab-session') || ''
+  } catch {
+    return ''
+  }
+}
+
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { raw, ...init } = options
+  const pin = tabSession()
   let response: Response
   try {
     response = await fetch(path, {
       credentials: 'same-origin',
       ...init,
       headers: {
+        ...(pin ? { 'X-Emuplane-Session': pin } : {}),
         ...(options.body && !raw ? { 'Content-Type': 'application/json' } : {}),
         ...(options.headers || {}),
       },
@@ -144,8 +155,13 @@ export const api = {
     multi?: boolean
   }) => request<SignInResult>('/api/auth/login', { method: 'POST', body: payload }),
   remember: () => request<SignInResult>('/api/auth/remember', { method: 'POST' }),
-  switchIdentity: (token: string) =>
-    request<SignInResult>('/api/auth/switch', { method: 'POST', body: { token } }),
+  switchIdentity: (token: string, tab = false) =>
+    request<SignInResult>('/api/auth/switch', {
+      method: 'POST',
+      body: tab ? { token, tab: true } : { token },
+    }),
+  signOut: () =>
+    request<SignInResult>('/api/auth/logout', { method: 'POST', keepErrors: true }),
   verifyMfa: (payload: { code: string; token: string }) =>
     request<SignInResult>('/api/auth/mfa', { method: 'POST', body: payload }),
   resetPassword: (payload: { token: string; password: string }) =>
