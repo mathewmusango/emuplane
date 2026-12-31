@@ -34,7 +34,7 @@ to the server side.
 
 ## The groups
 
-- **Sign-in** — `/api/auth/*`: password, MFA, remember, switch identity.
+- **Sign-in** — `/api/auth/*`: password, MFA, remember, switch identity, logout.
 - **Identity** — `/api/meta`, `/api/me`, `/api/accounts/me`: who is signed in,
   which account, which regions.
 - **Accounts and people** — `/api/accounts`, `/api/users`, `/api/regions`,
@@ -141,11 +141,12 @@ python3 scripts/docs/openapi.py     # openapi.json; --check fails when it is sta
 | `/api/users/([^/]+)/reset-link` | POST |
 | `/api/users/([^/]+)/sign-in` | GET, POST |
 
-### /api/auth — 5 paths
+### /api/auth — 6 paths
 
 | Path | Methods |
 | --- | --- |
 | `/api/auth/login` | POST |
+| `/api/auth/logout` | POST |
 | `/api/auth/mfa` | POST |
 | `/api/auth/remember` | POST |
 | `/api/auth/reset-password` | POST |
@@ -283,6 +284,6 @@ python3 scripts/docs/openapi.py     # openapi.json; --check fails when it is sta
 | --- | --- |
 | `/api/traffic` | GET |
 
-97 route/method pairs, 87 paths.
+98 route/method pairs, 88 paths.
 
 <!-- routes:end -->

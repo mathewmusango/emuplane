@@ -131,7 +131,7 @@ adds on top of the emulator.
 
 ## CloudShell
 
-The terminal runs a PTY in the console pod as the container user with a minimal environment and no service secrets. Sessions are process-local (a second console replica needs a new session), end after one hour or 15 idle minutes, and are capped at two per sign-in and sixteen per process. The STS credentials are not renewed, so the session ends when they expire. The session survives navigating to other console pages while the browser stays open and is shown in the footer or opened as a panel from the footer on any page; it is not shared between browser tabs or restored after a reload or a console restart, and each session starts in a fresh temporary directory that is removed when it ends. File upload and download are limited to plain file names in that home directory and 64 MB per file. The `web` image carries the AWS CLI; the `gateway` and `bootstrap` images do not.
+The terminal runs a PTY in the console pod as the container user with a minimal environment and no service secrets. Sessions are process-local (a second console replica needs a new session), end after one hour or 15 idle minutes, and are capped at two per sign-in and sixteen per process; a new session ends that sign-in's oldest one, so a closed tab never blocks the next. The STS credentials are not renewed, so the session ends when they expire. The session survives navigating to other console pages while the browser stays open and is shown in the footer or opened as a panel from the footer on any page; it is not shared between browser tabs or restored after a reload or a console restart, and each session starts in a fresh temporary directory that is removed when it ends. File upload and download are limited to plain file names in that home directory and 64 MB per file. The `web` image carries the AWS CLI, `curl`, `bash` and `jq`; the `gateway` and `bootstrap` images do not. A new tab opened on `/console/shell/full` starts its own session rather than sharing the panel's.
 
 ## The EC2 and VPC consoles
 
@@ -646,6 +646,12 @@ console uses the same calls as a client.
 - **Sessions are store-backed and shared across web replicas.** A web replica reads a
   session it has not seen from the control store and caches it for two seconds, so a
   sign-out on one replica takes effect on another within two seconds.
+- **Multi-session pins each tab to its own identity.** Turning multi-session on gives
+  the tab a session token in `sessionStorage`; requests send it in
+  `X-Emuplane-Session` and the control prefers it over the shared cookie, so switching
+  identity in one tab leaves the other tabs where they were. A tab opened before the
+  feature is on pins itself on its next load to the identity it shows. Signing out of
+  a pinned tab revokes only that tab's session (`/api/auth/logout`).
 - **Password reset takes an email address only.** One address belongs to one
   principal deployment-wide, so a link resolves unambiguously. An IAM user without an
   email has no self-service reset; an administrator mints the link.
