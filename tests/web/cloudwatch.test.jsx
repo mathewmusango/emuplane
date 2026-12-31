@@ -357,6 +357,16 @@ describe('CloudWatch Log anomalies', () => {
     expect(await screen.findByRole('heading', { name: 'Log anomalies', level: 1 })).toBeTruthy()
     expect(screen.getByText(/does not implement the CloudWatch Logs anomaly/)).toBeTruthy()
   })
+
+  it('opens AWS KMS in a new tab at the KMS keys page for this region', async () => {
+    const posts = []
+    installFetch({ '/api/exec': backend(posts) })
+    renderAt(<App />, ['/cloudwatch/home?region=us-east-1'])
+    const nav = await screen.findByRole('navigation', { name: 'Console navigation' })
+    const link = within(nav).getByRole('link', { name: /^AWS KMS/ })
+    expect(link.getAttribute('target')).toBe('_blank')
+    expect(link.getAttribute('href')).toContain('/kms/keys?region=us-east-1')
+  })
 })
 
 describe('CloudWatch Logs Insights', () => {

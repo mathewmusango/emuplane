@@ -13,6 +13,7 @@ import { Shell } from '../components/Shell'
 import { useCloudShell } from '../components/CloudShellProvider'
 import CloudShellTerminal from '../components/CloudShellTerminal'
 import { consoleUrl } from '../consoleUrl'
+import { openTab } from '../openTab'
 import { useSession } from '../context'
 
 export default function CloudShell() {
@@ -71,7 +72,7 @@ export default function CloudShell() {
                   onFollow={(event) => {
                     event.preventDefault()
                     shell?.closeAll?.()
-                    window.open(consoleUrl('/shell/full'), '_blank', 'noopener')
+                    openTab(consoleUrl('/shell/full'))
                   }}
                 >
                   Open in new tab

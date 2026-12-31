@@ -1,6 +1,7 @@
 // Amazon EC2: the dashboard, instances and their detail tabs, Launch instance,
 // instance types, launch templates, AMIs, security groups, addresses and tags.
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { openTab } from '../openTab'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import Alert from '@cloudscape-design/components/alert'
 import Box from '@cloudscape-design/components/box'
@@ -309,10 +310,8 @@ export function EC2Instances() {
             iconName="external"
             disabled={selected.length !== 1}
             onClick={() =>
-              window.open(
+              openTab(
                 consoleUrl(`/ec2/instances/${encodeURIComponent(selected[0].id)}/connect?region=${region}`),
-                '_blank',
-                'noopener',
               )
             }
           >
@@ -577,10 +576,8 @@ export function EC2InstanceDetail() {
             iconName="external"
             disabled={!instance}
             onClick={() =>
-              window.open(
+              openTab(
                 consoleUrl(`/ec2/instances/${encodeURIComponent(id)}/connect?region=${region}`),
-                '_blank',
-                'noopener',
               )
             }
           >

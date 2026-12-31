@@ -21,7 +21,7 @@ export const SERVICE_ROUTES = {
   cloudfront: '/cloudfront/home',
   cloudformation: '/cloudformation/home',
   secretsmanager: '/secretsmanager/home',
-  kms: '/kms/home',
+  kms: '/kms/keys',
   ec2: '/ec2/home',
   vpc: '/vpc/home',
 }

@@ -424,7 +424,7 @@ describe('CloudFormation create and tools', () => {
     const nav = await screen.findByRole('navigation', { name: 'Console navigation' })
     const link = within(nav).getByRole('link', { name: /^Amazon S3/ })
     expect(link.getAttribute('target')).toBe('_blank')
-    expect(link.getAttribute('href')).toMatch(/\/s3\/home$/)
+    expect(link.getAttribute('href')).toMatch(/\/s3\/home\?region=us-east-1$/)
     expect(within(link).getByRole('img', { name: 'Opens in a new tab' })).toBeTruthy()
   })
 

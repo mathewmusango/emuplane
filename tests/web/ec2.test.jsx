@@ -479,13 +479,15 @@ describe('ec2 pages', () => {
     const user = userEvent.setup()
     renderAt(<App />, [`/ec2/instances/${I1}?region=us-east-1`])
     await screen.findByText(/web-1 \(i-0123456789abcdef0\)/)
-    const opened = vi.spyOn(window, 'open').mockImplementation(() => null)
+    const targets = []
+    const opened = vi.spyOn(window, 'open').mockImplementation(() => ({
+      opener: null,
+      sessionStorage: { setItem: () => {} },
+      location: { assign: (url) => targets.push(url) },
+    }))
     await user.click(screen.getByRole('button', { name: 'Connect' }))
-    expect(opened).toHaveBeenCalledWith(
-      expect.stringContaining(`/ec2/instances/${I1}/connect?region=us-east-1`),
-      '_blank',
-      'noopener',
-    )
+    expect(opened).toHaveBeenCalledWith('', '_blank')
+    expect(targets[0]).toContain(`/ec2/instances/${I1}/connect?region=us-east-1`)
 
     await user.click(screen.getByRole('button', { name: 'Instance state' }))
     await user.click(await screen.findByRole('menuitem', { name: 'Stop instance' }))
@@ -1296,13 +1298,15 @@ describe('ec2 pages', () => {
     let view = renderAt(<App />, ['/ec2/instances?region=us-east-1'])
     await screen.findByText('web-1')
     await chooseRow('web-1')
-    const opened = vi.spyOn(window, 'open').mockImplementation(() => null)
+    const targets = []
+    const opened = vi.spyOn(window, 'open').mockImplementation(() => ({
+      opener: null,
+      sessionStorage: { setItem: () => {} },
+      location: { assign: (url) => targets.push(url) },
+    }))
     fireEvent.click(screen.getByRole('button', { name: 'Connect' }))
-    expect(opened).toHaveBeenCalledWith(
-      expect.stringContaining(`/ec2/instances/${I1}/connect?region=us-east-1`),
-      '_blank',
-      'noopener',
-    )
+    expect(opened).toHaveBeenCalledWith('', '_blank')
+    expect(targets[0]).toContain(`/ec2/instances/${I1}/connect?region=us-east-1`)
     fireEvent.click(screen.getAllByRole('button', { name: 'Instance state' })[0])
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Stop instance' }))
     await waitFor(() => expect(posts.some((post) => post.operation === 'stop-instances')).toBe(true))

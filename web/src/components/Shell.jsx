@@ -53,6 +53,7 @@ import { serviceLongName } from '../serviceLabels'
 import { serviceHref } from '../serviceRoutes'
 import { consoleServices } from '../serviceCatalogue'
 import { consoleBase, consoleRoute, consoleUrl } from '../consoleUrl'
+import { openTab } from '../openTab'
 import { hasServiceIcon } from '../serviceIcons'
 import ServicesMenu from './ServicesMenu'
 import CloudShellPanel from './CloudShellPanel'
@@ -74,7 +75,7 @@ const RELATED_SERVICES = {
   ],
 }
 
-const relatedServices = (serviceHome) => {
+const relatedServices = (serviceHome, region = '') => {
   const related = RELATED_SERVICES[serviceHome]
   if (!related?.length) return []
   return [
@@ -83,7 +84,10 @@ const relatedServices = (serviceHome) => {
       type: 'section',
       text: 'Related services',
       items: related.map((item) => {
-        const href = serviceHref(item.service)
+        const base = serviceHref(item.service)
+        const href = region
+          ? `${base}${base.includes('?') ? '&' : '?'}region=${encodeURIComponent(region)}`
+          : base
         return {
           type: 'link',
           text: item.label,
@@ -299,7 +303,14 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
   // and let the router change the page inside the mounted shell.
   const follow = (event) => {
     const href = event.detail?.href
-    if (!href || href.startsWith('http') || href === '#') return
+    if (!href || href === '#') return
+    if (href.startsWith('http')) {
+      if (event.detail?.external) {
+        event.preventDefault()
+        openTab(href)
+      }
+      return
+    }
     event.preventDefault()
     go(href)
   }
@@ -501,7 +512,7 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
         },
         { type: 'divider' },
         { type: 'link', text: 'All services', href: '/services' },
-        ...relatedServices('cloudwatch'),
+        ...relatedServices('cloudwatch', region),
         { type: 'divider' },
         ...accountItems(),
       ]
@@ -607,7 +618,7 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
         },
         { type: 'divider' },
         { type: 'link', text: 'All services', href: '/services' },
-        ...relatedServices('cloudformation'),
+        ...relatedServices('cloudformation', region),
         { type: 'divider' },
         ...accountItems(),
       ]
