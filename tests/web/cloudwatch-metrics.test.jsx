@@ -169,6 +169,13 @@ describe('CloudWatch Metrics menu placeholders', () => {
 
     await screen.findByRole('heading', { name: 'Metrics', level: 1 })
     const nav = await screen.findByRole('navigation', { name: 'Console navigation' })
+    const navLink = (name) => within(nav).getByRole('link', { name })
+    const before = (left, right) =>
+      Boolean(navLink(left).compareDocumentPosition(navLink(right)) & Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(before('Overview', 'Dashboards')).toBe(true)
+    expect(before('Dashboards', 'Alarms')).toBe(true)
+    expect(before('Alarms', 'Log management')).toBe(true)
+    expect(before('Log management', 'Query Studio')).toBe(true)
     expect(within(nav).getByRole('link', { name: /^AWS KMS/ })).toBeTruthy()
     expect(within(nav).queryByRole('link', { name: /^AWS Lambda/ })).toBeNull()
     expect(within(nav).queryByRole('link', { name: /^AWS CloudFormation/ })).toBeNull()

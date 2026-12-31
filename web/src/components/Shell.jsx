@@ -498,6 +498,8 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
     if (serviceHome === 'cloudwatch') {
       return [
         { type: 'link', text: 'Overview', href: '/cloudwatch/home' },
+        { type: 'link', text: 'Dashboards', href: '/cloudwatch/dashboards' },
+        { type: 'link', text: 'Alarms', href: '/cloudwatch/alarms' },
         {
           type: 'section',
           text: 'Logs',
@@ -515,8 +517,6 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
             { type: 'link', text: 'Classic metrics', href: '/cloudwatch/metrics' },
             { type: 'link', text: 'Explorer', href: '/cloudwatch/explorer' },
             { type: 'link', text: 'Streams', href: '/cloudwatch/streams' },
-            { type: 'link', text: 'Alarms', href: '/cloudwatch/alarms' },
-            { type: 'link', text: 'Dashboards', href: '/cloudwatch/dashboards' },
           ],
         },
         {
