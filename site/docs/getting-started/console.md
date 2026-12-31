@@ -301,23 +301,39 @@ and recent alarms. **Logs** holds **Log management** (the log groups), **Log ana
 **Log management** — **Create log group** opens a page for a name, retention, log
 class, optional KMS key ARN, deletion protection and tags; rows select with
 checkboxes, the header counter reads *selected/total*, and the **Actions** menu acts
-on the selection (delete groups, edit retention, or open the create form for a metric
-or subscription filter on one group). The filter matches a name and has an **Exact
-match** option; **View in Logs Insights** carries the selected groups to a query and
-**Start tailing** opens the newest stream's tail view. Each row shows its log class,
-deletion protection, retention, stored bytes and metric filters, keeps its own
-**Retention** menu, and a group opens on its details (log class, ARN, creation time,
-retention, stored bytes, filter counts, KMS key, deletion protection) with its own
-**Actions** menu (delete, edit retention, create metric or subscription filter),
-**View in Logs Insights** and **Start tailing**. Its **Log streams** tab selects
-streams, creates one with **Create log stream** and deletes the selection; a stream
-opens on a tail-style view of its events with
-a filter pattern, a newest/oldest order and a **Live tail** that reads again every 3
-seconds — Logs Insights queries. Log delivery (destinations, delivery sources,
-delivery destinations, deliveries and account resource policies) stays at
-`/cloudwatch/log-delivery` outside the menu. **Metrics** holds
-all metrics, alarms (metric and composite) and dashboards. CloudWatch RUM is not
-offered: the emulator does not advertise the `rum` service.
+on the selection (delete groups, edit retention, or open the create wizard for a
+metric or subscription filter on one group). The filter matches a name and has an
+**Exact match** option; **View in Logs Insights** carries the selected groups to a
+query and **Start tailing** opens the newest stream's tail view. Each row shows its
+log class, deletion protection, retention, stored bytes and metric filters, keeps
+its own **Retention** menu, and a group opens on its details (log class, ARN,
+creation time, retention, stored bytes, filter counts, KMS key, deletion
+protection) with its own **Actions** menu (delete, edit retention, create metric or
+subscription filter), **View in Logs Insights** and **Start tailing**. Its tabs are
+**Log streams**, **Tags**, **Data protection**, **Anomaly detection**, **Metric
+filters**, **Subscription filters**, **Contributor Insights**, **Field indexes** and
+**Transformer** — every AWS tab is present, and the ones the emulator has no
+operation for say so. The **Log streams** tab selects streams, creates one with
+**Create log stream** and deletes the selection. A stream opens on the **Log events**
+page: a filter pattern bar, 1m/5m/30m/1h/12h/Custom time presets, a UTC/local
+timezone switch, a **Display** menu for the Timestamp and Message columns, a
+newest/oldest order and a limit, and a **Start tailing** toggle that reads again
+every 3 seconds; **No older events at this moment. Retry** re-reads. The **Metric
+filters** tab selects rows (Delete on the selection), shows the metric details and
+opens **Create metric filter** as a three-step wizard — Define pattern (filter
+pattern suggestions, field selection criteria builder/editor, **Test pattern** over
+typed or stream log data), Assign metric (filter name, metric namespace with
+**Create new**, metric name, value, default value, unit and `@aws.account` /
+`@aws.region` dimensions) and Review and create. The **Data protection** tab opens
+the **Data protection log group policy** page (managed and custom data identifiers,
+audit destinations, Details/Syntax), and **Anomaly detection** shows its empty table
+with **Create anomaly detector**, which opens the **Anomaly detection configuration**
+page (log group, detector name, evaluation frequency, filter pattern and test,
+visibility period, KMS key ARN). Logs Insights queries (Log analytics). Log delivery
+(destinations, delivery sources, delivery destinations, deliveries and account
+resource policies) stays at `/cloudwatch/log-delivery` outside the menu. **Metrics**
+holds all metrics, alarms (metric and composite) and dashboards. CloudWatch RUM is
+not offered: the emulator does not advertise the `rum` service.
 
 <Figure
   src="/img/console/logs.png"

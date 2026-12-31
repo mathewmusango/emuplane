@@ -435,16 +435,24 @@ describe('the log group tabs', () => {
     await user.click(await screen.findByRole('tab', { name: 'Metric filters' }))
     expect(await screen.findByText('errors')).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Create metric filter' }))
-    const dialog = await openDialog('Create metric filter')
-    fill(dialog, 'Filter name', 'warnings')
-    fill(dialog, 'Metric namespace', 'Ops/Logs')
-    fill(dialog, 'Metric name', 'WarningCount')
-    await user.click(within(dialog).getByRole('button', { name: 'Save' }))
+    expect(
+      await screen.findByRole('heading', { name: /Create metric filter/, level: 1 }),
+    ).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    await user.type(screen.getByPlaceholderText('Enter filter name'), 'warnings')
+    await user.type(screen.getByPlaceholderText('Enter metric namespace'), 'Ops/Logs')
+    await user.type(screen.getByPlaceholderText('Enter metric name'), 'WarningCount')
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    await user.click(screen.getByRole('button', { name: 'Create' }))
     await waitFor(() =>
       expect(posts.some((post) => post.operation === 'put-metric-filter' && post.params.filterName === 'warnings')).toBe(true),
     )
 
-    await user.click((await screen.findAllByRole('button', { name: 'Delete' }))[0])
+    await waitFor(() =>
+      expect(screen.getByText('warnings').closest('tr')).toBeTruthy(),
+    )
+    const row = screen.getByText('warnings').closest('tr')
+    await user.click(within(row).getByRole('button', { name: 'Delete' }))
     const confirm = await openDialog('Delete the metric filter')
     await user.click(within(confirm).getByRole('button', { name: 'Delete' }))
     await waitFor(() => expect(posts.some((post) => post.operation === 'delete-metric-filter')).toBe(true))

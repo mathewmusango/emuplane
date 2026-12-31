@@ -166,7 +166,7 @@
   "DeleteRetentionPolicy": "CloudWatch \u203a Logs \u203a Log groups \u203a Actions \u203a Edit retention setting(s) \u203a Never expire",
   "GetLogEvents": "CloudWatch \u203a Logs \u203a Log group \u203a Events",
   "FilterLogEvents": "CloudWatch \u203a Logs \u203a Log group \u203a Events \u203a Filter pattern",
-  "PutMetricFilter": "CloudWatch \u203a Logs \u203a Log groups \u203a Actions \u203a Create metric filter",
+  "PutMetricFilter": "CloudWatch \u203a Logs \u203a Log group \u203a Metric filters \u203a Create metric filter",
   "DeleteMetricFilter": "CloudWatch \u203a Logs \u203a Log group \u203a Metric filters \u203a Delete",
   "DescribeMetricFilters": "CloudWatch \u203a Logs \u203a Log group \u203a Metric filters",
   "PutSubscriptionFilter": "CloudWatch \u203a Logs \u203a Log groups \u203a Actions \u203a Create subscription filter",

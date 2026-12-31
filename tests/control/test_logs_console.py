@@ -217,11 +217,18 @@ def test_metric_filters_round_trip_on_both_surfaces(s3_endpoint, console):
         metricNamespace="Ops/Logs",
         metricName="ErrorCount",
         metricValue="1",
+        unit="Count",
+        dimensions="@aws.account=111111111111,@aws.region=us-east-1",
         defaultValue="0",
     )
     listed = action(console, "describe-metric-filters", logGroupName=name)["metricFilters"]
     found = next(filter for filter in listed if filter["filterName"] == "errors")
     assert found["metricTransformations"][0]["metricName"] == "ErrorCount"
+    assert found["metricTransformations"][0]["unit"] == "Count"
+    assert found["metricTransformations"][0]["dimensions"][0] == {
+        "key": "@aws.account",
+        "value": "111111111111",
+    }
 
     status, answer = wire(s3_endpoint, "DescribeMetricFilters", logGroupName=name)
     assert status == 200

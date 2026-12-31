@@ -302,11 +302,12 @@ The terminal runs a PTY in the console pod as the container user with a minimal 
 - **One service entry, with submenus.** Overview, Logs (log groups, Logs Insights, log
   delivery) and Metrics (all metrics, alarms, dashboards) sit under CloudWatch; the
   former `/logs` and `/monitoring` URLs still open the same pages.
-- **The event view is a bounded read.** A stream opens on a tail-style view:
+- **The event view is a bounded read.** A stream opens on the **Log events** page:
   `GetLogEvents` (or `FilterLogEvents` with a pattern, filtered to the stream) reads
-  one page in the chosen window, ordered newest or oldest first; Refresh reads again
-  and **Live tail** polls every 3 seconds. `StartLiveTail`, which holds a connection
-  open, is over the wire only.
+  one page in the chosen window (1m, 5m, 30m, 1h, 12h, Custom or all retained),
+  ordered newest or oldest first; Refresh reads again and **Start tailing** polls
+  every 3 seconds. `StartLiveTail`, which holds a connection open, is over the wire
+  only.
 - **A log group carries a retention setting.** Create log group sends
   `CreateLogGroup` and then `PutRetentionPolicy` for the chosen fixed value; the
   Actions menu applies a retention to the selected groups and a row's Retention menu
@@ -317,10 +318,13 @@ The terminal runs a PTY in the console pod as the container user with a minimal 
   `DescribeLogGroups` reads both back. The emulator has no
   `PutLogGroupDeletionProtection`, so the console does not offer editing either after
   a group exists.
-- **The Actions menu lists only operations the emulator answers.** Delete, retention
-  and the create forms for metric and subscription filters act on the selected
-  groups; AWS's deletion-protection edit, data protection, syslog, contributor
-  insights and S3 export entries have no emulator operation and are not shown.
+- **The Actions menu lists every AWS action and greys the ones the emulator does not
+  answer.** Delete, retention and the create wizards for metric and subscription
+  filters act on the selected groups; deletion-protection edit, data protection,
+  syslog, contributor insights, anomaly detection and S3 export stay visible but
+  disabled. A metric filter wizard sends `PutMetricFilter` with the filter name,
+  pattern, metric namespace/name/value, optional default value and unit, and the
+  `@aws.account` / `@aws.region` dimensions.
 - **A stream is created by its writer or from the console.** A log group's Log streams
   tab selects streams and deletes them, and **Create log stream** sends
   `CreateLogStream`; a writer still creates streams too.
@@ -334,8 +338,15 @@ The terminal runs a PTY in the console pod as the container user with a minimal 
   does not ship records to the destination.
 - **Log anomalies are not offered.** The emulator does not implement the CloudWatch
   Logs anomaly-detector operations, so the Log anomalies page under Logs says so and
-  reads nothing. The same notice appears on the log group's Data protection, Anomaly
-  detection, Contributor Insights, Field indexes and Transformer tabs.
+  reads nothing. The log group's **Anomaly detection** tab keeps the AWS table, the
+  greyed **Create alarm** and **Actions** (Suppress/Unsuppress anomaly) controls and a
+  **Create anomaly detector** button that opens the **Anomaly detection
+  configuration** page; the page's **Activate anomaly detection** is disabled with
+  the notice. The **Data protection** tab opens the **Data protection log group
+  policy** page with managed identifiers, custom identifiers and audit destinations
+  (Details/Syntax); **Activate data protection** is disabled because
+  `PutDataProtectionPolicy` is not implemented. The same notice appears on the log
+  group's Contributor Insights, Field indexes and Transformer tabs.
 - **CloudWatch RUM is not offered.** The emulator does not advertise the `rum`
   service, so no application-monitor page is in the menu.
 - **Metric math is not offered.** The emulator answers a `GetMetricData` query with

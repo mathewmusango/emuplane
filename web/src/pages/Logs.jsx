@@ -2,9 +2,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import Alert from '@cloudscape-design/components/alert'
+import Autosuggest from '@cloudscape-design/components/autosuggest'
 import Box from '@cloudscape-design/components/box'
 import Button from '@cloudscape-design/components/button'
 import ButtonDropdown from '@cloudscape-design/components/button-dropdown'
+import Checkbox from '@cloudscape-design/components/checkbox'
 import ColumnLayout from '@cloudscape-design/components/column-layout'
 import Container from '@cloudscape-design/components/container'
 import ContentLayout from '@cloudscape-design/components/content-layout'
@@ -12,6 +14,8 @@ import CopyToClipboard from '@cloudscape-design/components/copy-to-clipboard'
 import Flashbar from '@cloudscape-design/components/flashbar'
 import FormField from '@cloudscape-design/components/form-field'
 import Header from '@cloudscape-design/components/header'
+import Multiselect from '@cloudscape-design/components/multiselect'
+import SegmentedControl from '@cloudscape-design/components/segmented-control'
 import TextInput from '@cloudscape-design/components/input'
 import Input from '../components/SuggestionInput'
 import Modal from '@cloudscape-design/components/modal'
@@ -42,7 +46,6 @@ export const RANGES = [
   { label: 'Last 30 days', value: '43200' },
   { label: 'All retained', value: '0' },
 ]
-const ALL_RETAINED = RANGES[RANGES.length - 1]
 
 export const RETENTION_OPTIONS = [
   { value: '0', label: 'Never expire' },
@@ -1069,8 +1072,11 @@ export function LogGroup() {
           NEVER_EXPIRE,
       )
       setModal({ kind: 'retention' })
-    } else if (detail.id === 'metric-filter') openTab('metric-filters', 'metric-filter')
-    else if (detail.id === 'subscription-filter') {
+    } else if (detail.id === 'metric-filter') {
+      navigate(
+        `/cloudwatch/log-groups/${encodeURIComponent(name)}/metric-filters/create?region=${region}`,
+      )
+    } else if (detail.id === 'subscription-filter') {
       openTab('subscription-filters', 'subscription-filter')
     }
   }
@@ -1303,24 +1309,12 @@ export function LogGroup() {
               {
                 id: 'data-protection',
                 label: 'Data protection',
-                content: (
-                  <Alert type="info" header="Data protection is not available in this emulator">
-                    The emulator does not implement the CloudWatch Logs data-protection policy
-                    operations (PutDataProtectionPolicy, GetDataProtectionPolicy and
-                    DeleteDataProtectionPolicy), so this group carries no masking policy here.
-                  </Alert>
-                ),
+                content: <DataProtectionTab groupName={name} />,
               },
               {
                 id: 'anomaly-detection',
                 label: 'Anomaly detection',
-                content: (
-                  <Alert type="info" header="Anomaly detection is not available in this emulator">
-                    The emulator does not implement the CloudWatch Logs anomaly-detector operations
-                    (CreateLogAnomalyDetector, ListLogAnomalyDetectors and the rest), so this group
-                    has no anomalies to read.
-                  </Alert>
-                ),
+                content: <AnomalyDetectionPanel groupName={name} />,
               },
               {
                 id: 'metric-filters',
@@ -1523,22 +1517,77 @@ export function LogGroup() {
   )
 }
 
+const EVENT_WINDOWS = [
+  { value: '1', label: '1m' },
+  { value: '5', label: '5m' },
+  { value: '30', label: '30m' },
+  { value: '60', label: '1h' },
+  { value: '720', label: '12h' },
+]
+
+export function matchesFilterPattern(message, pattern) {
+  const line = String(message ?? '')
+  const spec = String(pattern ?? '').trim()
+  if (!spec) return true
+  if (spec.startsWith('{')) {
+    const checks = [...spec.matchAll(/\$\.([\w.@-]+)\s*=\s*"?([^"}]+)"?/g)]
+    if (!checks.length) return line.includes(spec)
+    return checks.every(([, key, value]) => {
+      const needle = value.replace(/[*%]/g, '')
+      return line.includes(needle) || (key && line.includes(`"${key}"`) && line.includes(needle))
+    })
+  }
+  if (spec.startsWith('[')) {
+    const tokens = spec
+      .replace(/^\[|\]$/g, '')
+      .split(',')
+      .map((part) => part.trim())
+      .filter(Boolean)
+    return tokens.every((token) => {
+      const value = token.includes('=') ? token.split('=').slice(1).join('=').trim() : token
+      const regex = value.replace(/%([^%]*)%/g, '$1').replace(/\*/g, '.*')
+      try {
+        return new RegExp(regex).test(line)
+      } catch {
+        return line.includes(regex)
+      }
+    })
+  }
+  if (spec.startsWith('%') && spec.endsWith('%') && spec.length > 1) {
+    return line.toLowerCase().includes(spec.slice(1, -1).toLowerCase())
+  }
+  return line.includes(spec.replace(/^"|"$/g, ''))
+}
+
+function epochOf(text, fallback) {
+  const value = String(text || '').trim()
+  if (!value) return fallback
+  if (/^\d+$/.test(value)) return Number(value)
+  const parsed = Date.parse(value)
+  return Number.isNaN(parsed) ? fallback : parsed
+}
+
 export function LogStream() {
   const { name, stream } = useParams()
   const { account, region } = useSession()
+  const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const [flash, addFlash] = useFlash()
   const [group, setGroup] = useState(null)
   const [info, setInfo] = useState(null)
-  const [range, setRange] = useState(ALL_RETAINED)
+  const [windowMinutes, setWindowMinutes] = useState(null)
+  const [custom, setCustom] = useState({ start: '', end: '' })
+  const [customDraft, setCustomDraft] = useState({ start: '', end: '' })
+  const [modal, setModal] = useState(null)
   const [limit, setLimit] = useState('100')
   const [pattern, setPattern] = useState('')
   const [order, setOrder] = useState(NEWEST_FIRST)
   const [live, setLive] = useState(searchParams.get('live') === '1')
+  const [timezone, setTimezone] = useState('UTC')
+  const [columns, setColumns] = useState({ timestamp: true, message: true })
   const [events, setEvents] = useState([])
   const [eventsError, setEventsError] = useState('')
   const [eventsLoading, setEventsLoading] = useState(false)
-  const tailRef = useRef(null)
   const readingRef = useRef(false)
 
   useEffect(() => {
@@ -1575,8 +1624,14 @@ export function LogStream() {
       readingRef.current = true
       if (!quiet) setEventsLoading(true)
       try {
-        const end = Date.now()
-        const start = range.value === '0' ? 0 : end - Number(range.value) * 60 * 1000
+        const now = Date.now()
+        const end = windowMinutes === 'custom' ? epochOf(custom.end, now) : now
+        const start =
+          windowMinutes === 'custom'
+            ? epochOf(custom.start, 0)
+            : windowMinutes === null
+              ? 0
+              : end - Number(windowMinutes) * 60 * 1000
         const filtering = pattern.trim() !== ''
         const answer = await run({
           account,
@@ -1600,7 +1655,7 @@ export function LogStream() {
         setEventsLoading(false)
       }
     },
-    [account, region, name, stream, range, limit, pattern, order],
+    [account, region, name, stream, windowMinutes, custom, limit, pattern, order],
   )
 
   useEffect(() => {
@@ -1623,17 +1678,85 @@ export function LogStream() {
     [events, order],
   )
 
-  useEffect(() => {
-    if (!live || order.value !== 'oldest' || !tailRef.current) return
-    tailRef.current.scrollTop = tailRef.current.scrollHeight
-  }, [live, order, sorted])
-
   const groupArn = (
     group?.arn ||
     group?.logGroupArn ||
     `arn:aws:logs:${region}:${account}:log-group:${name}`
   ).replace(/:\*$/, '')
   const streamArn = `${groupArn}:log-stream:${stream}`
+
+  const timeOf = (value) => {
+    const number = millis(value)
+    if (!number) return '\u2014'
+    if (timezone === 'UTC') return new Date(number).toISOString().replace('T', ' ').slice(0, 23)
+    return new Date(number).toLocaleString()
+  }
+
+  const columnDefinitions = [
+    ...(columns.timestamp
+      ? [
+          {
+            id: 'timestamp',
+            header: 'Timestamp',
+            cell: (entry) => timeOf(entry.timestamp),
+            width: 240,
+          },
+        ]
+      : []),
+    ...(columns.message
+      ? [
+          {
+            id: 'message',
+            header: 'Message',
+            cell: (entry) => String(entry.message ?? '').replace(/\n$/, ''),
+          },
+        ]
+      : []),
+  ]
+
+  const windows = (
+    <SpaceBetween direction="horizontal" size="xs">
+      {EVENT_WINDOWS.map((option) => (
+        <Button
+          key={option.value}
+          variant={windowMinutes === option.value ? 'primary' : 'normal'}
+          ariaPressed={windowMinutes === option.value}
+          onClick={() => setWindowMinutes(option.value)}
+        >
+          {option.label}
+        </Button>
+      ))}
+      <Button
+        variant={windowMinutes === 'custom' ? 'primary' : 'normal'}
+        onClick={() => {
+          setCustomDraft(custom)
+          setModal({ kind: 'custom' })
+        }}
+      >
+        Custom
+      </Button>
+      <ButtonDropdown
+        items={[
+          { id: 'utc', text: 'UTC timezone' },
+          { id: 'local', text: 'Local timezone' },
+        ]}
+        onItemClick={({ detail }) => setTimezone(detail.id)}
+      >
+        {timezone === 'UTC' ? 'UTC timezone' : 'Local timezone'}
+      </ButtonDropdown>
+      <ButtonDropdown
+        items={[
+          { id: 'timestamp', text: `${columns.timestamp ? 'Hide' : 'Show'} Timestamp` },
+          { id: 'message', text: `${columns.message ? 'Hide' : 'Show'} Message` },
+        ]}
+        onItemClick={({ detail }) =>
+          setColumns((current) => ({ ...current, [detail.id]: !current[detail.id] }))
+        }
+      >
+        Display
+      </ButtonDropdown>
+    </SpaceBetween>
+  )
 
   return (
     <Shell
@@ -1651,10 +1774,36 @@ export function LogStream() {
         header={
           <Header
             variant="h1"
-            description={`Log stream in ${name}.`}
-            actions={<Button iconName="refresh" ariaLabel="Refresh" onClick={() => read()} />}
+            description={`Log events in ${stream}.`}
+            actions={
+              <SpaceBetween direction="horizontal" size="xs">
+                <Button iconName="refresh" ariaLabel="Refresh" onClick={() => read()} />
+                <ButtonDropdown
+                  items={[{ id: 'insights', text: 'View in Logs Insights' }]}
+                  onItemClick={() =>
+                    navigate(
+                      `/cloudwatch/logs-insights?region=${region}&logGroups=${encodeURIComponent(name)}`,
+                    )
+                  }
+                >
+                  Actions
+                </ButtonDropdown>
+                <Button onClick={() => setLive((on) => !on)}>
+                  {live ? 'Stop tailing' : 'Start tailing'}
+                </Button>
+                <Button
+                  onClick={() =>
+                    navigate(
+                      `/cloudwatch/log-groups/${encodeURIComponent(name)}/metric-filters/create?region=${region}`,
+                    )
+                  }
+                >
+                  Create metric filter
+                </Button>
+              </SpaceBetween>
+            }
           >
-            {stream}
+            Log events
           </Header>
         }
       >
@@ -1684,52 +1833,50 @@ export function LogStream() {
               </div>
             </ColumnLayout>
           </Container>
-          <Container
-            header={
-              <Header
-                variant="h2"
-                actions={
-                  <Button
-                    iconName="refresh"
-                    ariaLabel="Read events"
-                    loading={eventsLoading}
-                    onClick={() => read()}
-                  >
-                    Refresh
-                  </Button>
-                }
-              >
-                Log events
-              </Header>
-            }
-          >
-            <SpaceBetween size="m">
-              <ColumnLayout columns={4}>
-                <FormField label="Time range">
-                  <Select
-                    selectedOption={range}
-                    options={RANGES}
-                    onChange={({ detail }) => setRange(detail.selectedOption)}
-                  />
-                </FormField>
-                <FormField label="Limit" description="How many events to read from one end of the window.">
-                  <TextInput
-                    type="number"
-                    value={limit}
-                    onChange={({ detail }) => setLimit(detail.value)}
-                  />
-                </FormField>
-                <FormField label="Filter pattern">
-                  <Input value={pattern} onChange={({ detail }) => setPattern(detail.value)} />
-                </FormField>
-                <FormField label="Order">
-                  <Select
-                    selectedOption={order}
-                    options={ORDER_OPTIONS}
-                    onChange={({ detail }) => setOrder(detail.selectedOption)}
-                  />
-                </FormField>
-              </ColumnLayout>
+          <SpaceBetween size="m">
+            <Box color="text-body-secondary">
+              You can use the filter bar below to search for and match terms, phrases, or values in
+              your log events.
+            </Box>
+            <div className="log-events-bar">
+              <FormField label="Filter pattern" stretch>
+                <Input
+                  type="search"
+                  value={pattern}
+                  placeholder="Filter events - press enter to search"
+                  onChange={({ detail }) => setPattern(detail.value)}
+                  onKeyDown={({ detail }) => {
+                    if (detail.key === 'Enter') read()
+                  }}
+                />
+              </FormField>
+              <div className="log-events-controls">
+                {windows}
+                <Button
+                  iconName="refresh"
+                  ariaLabel="Read events"
+                  loading={eventsLoading}
+                  onClick={() => read()}
+                >
+                  Refresh
+                </Button>
+              </div>
+            </div>
+            <div className="log-events-controls">
+              <FormField label="Order">
+                <Select
+                  selectedOption={order}
+                  options={ORDER_OPTIONS}
+                  onChange={({ detail }) => setOrder(detail.selectedOption)}
+                />
+              </FormField>
+              <FormField label="Limit">
+                <TextInput
+                  type="number"
+                  value={limit}
+                  onChange={({ detail }) => setLimit(detail.value)}
+                />
+              </FormField>
               <Toggle
                 checked={live}
                 onChange={({ detail }) => setLive(detail.checked)}
@@ -1737,72 +1884,112 @@ export function LogStream() {
               >
                 Live tail
               </Toggle>
-              {eventsError && (
-                <Alert type="info" header="Nothing to show">
-                  {eventsError}
-                </Alert>
+            </div>
+            {eventsError && (
+              <Alert type="info" header="Nothing to show">
+                {eventsError}
+              </Alert>
+            )}
+            <div className="log-events-table" aria-label="Log events">
+              <Table
+                items={sorted}
+                loading={eventsLoading}
+                loadingText="Reading log events"
+                trackBy={(entry, index) => `${entry.eventId || entry.timestamp}-${index}`}
+                columnDefinitions={columnDefinitions}
+                empty={
+                  <Box textAlign="center">
+                    {eventsLoading ? 'Reading events\u2026' : 'No events in this window.'}
+                  </Box>
+                }
+              />
+            </div>
+            <Box color="text-body-secondary" fontSize="body-s">
+              {live ? (
+                <>
+                  No newer events at this moment. Auto retry paused.{' '}
+                  <Button variant="link" onClick={() => read()}>
+                    Resume
+                  </Button>
+                </>
+              ) : (
+                <>
+                  No older events at this moment.{' '}
+                  <Button variant="link" onClick={() => read()}>
+                    Retry
+                  </Button>
+                </>
               )}
-              <div
-                className="log-tail"
-                ref={tailRef}
-                role="log"
-                aria-live="off"
-                aria-label="Log events"
-                tabIndex={0}
-              >
-                {sorted.length === 0 ? (
-                  <p className="log-tail__empty">
-                    {eventsLoading ? 'Reading events…' : 'No events in this window.'}
-                  </p>
-                ) : (
-                  sorted.map((entry, index) => (
-                    <div className="log-tail__line" key={`${entry.timestamp}-${index}`}>
-                      <span className="log-tail__time">{stamp(entry.timestamp)}</span>
-                      <span className="log-tail__message">
-                        {String(entry.message ?? '').replace(/\n$/, '')}
-                      </span>
-                    </div>
-                  ))
-                )}
-              </div>
-              <Box color="text-body-secondary" fontSize="body-s">
-                A bounded read shown like tail. Live tail polls every 3 seconds; StartLiveTail,
-                which holds a connection open, is over the wire only.
-              </Box>
-            </SpaceBetween>
-          </Container>
+            </Box>
+            <Box color="text-body-secondary" fontSize="body-s">
+              Start tailing polls every 3 seconds; StartLiveTail, which holds a connection open, is
+              over the wire only.
+            </Box>
+          </SpaceBetween>
         </SpaceBetween>
       </ContentLayout>
+
+      <Modal
+        visible={modal?.kind === 'custom'}
+        onDismiss={() => setModal(null)}
+        header="Custom time range"
+        footer={
+          <Box float="right">
+            <SpaceBetween direction="horizontal" size="xs">
+              <Button variant="link" onClick={() => setModal(null)}>
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                onClick={() => {
+                  setCustom(customDraft)
+                  setWindowMinutes('custom')
+                  setModal(null)
+                }}
+              >
+                Apply
+              </Button>
+            </SpaceBetween>
+          </Box>
+        }
+      >
+        <SpaceBetween size="m">
+          <FormField label="Start" description="An ISO 8601 time or epoch milliseconds; blank reads from the start.">
+            <TextInput
+              value={customDraft.start}
+              placeholder="2026-12-01T00:00:00Z"
+              onChange={({ detail }) => setCustomDraft((d) => ({ ...d, start: detail.value }))}
+            />
+          </FormField>
+          <FormField label="End" description="An ISO 8601 time or epoch milliseconds; blank reads to now.">
+            <TextInput
+              value={customDraft.end}
+              placeholder="2026-12-01T01:00:00Z"
+              onChange={({ detail }) => setCustomDraft((d) => ({ ...d, end: detail.value }))}
+            />
+          </FormField>
+        </SpaceBetween>
+      </Modal>
     </Shell>
   )
 }
 
 function MetricFiltersPanel({ groupName, onFlash, autoCreate = false }) {
   const { account, region } = useSession()
+  const navigate = useNavigate()
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
+  const [selected, setSelected] = useState([])
   const [modal, setModal] = useState(null)
-  const [form, setForm] = useState({})
   const opened = useRef(false)
-
-  const openCreate = useCallback(() => {
-    setForm({
-      filterName: '',
-      filterPattern: '',
-      metricName: '',
-      metricNamespace: '',
-      metricValue: '1',
-      defaultValue: '',
-    })
-    setModal({ kind: 'create' })
-  }, [])
+  const createUrl = `/cloudwatch/log-groups/${encodeURIComponent(groupName)}/metric-filters/create?region=${region}`
 
   useEffect(() => {
     if (!autoCreate || opened.current) return
     opened.current = true
-    openCreate()
-  }, [autoCreate, openCreate])
+    navigate(createUrl)
+  }, [autoCreate, createUrl, navigate])
 
   const load = useCallback(async () => {
     if (!account) return
@@ -1815,7 +2002,13 @@ function MetricFiltersPanel({ groupName, onFlash, autoCreate = false }) {
         operation: 'describe-metric-filters',
         params: { logGroupName: groupName },
       })
-      setRows(payloadOf(answer).metricFilters || [])
+      const next = payloadOf(answer).metricFilters || []
+      setRows(next)
+      setSelected((current) =>
+        current
+          .map((item) => next.find((entry) => entry.filterName === item.filterName))
+          .filter(Boolean),
+      )
       const problem = reply(answer, 'read metric filters')
       if (problem) onFlash('error', problem)
     } finally {
@@ -1827,16 +2020,22 @@ function MetricFiltersPanel({ groupName, onFlash, autoCreate = false }) {
     load()
   }, [load])
 
-  const act = async (operation, params, done) => {
+  const deleteFilter = async (filterNameValue) => {
     setBusy(true)
     try {
-      const answer = await run({ account, region, service: 'logs', operation, params })
-      const problem = reply(answer, done)
+      const answer = await run({
+        account,
+        region,
+        service: 'logs',
+        operation: 'delete-metric-filter',
+        params: { logGroupName: groupName, filterName: filterNameValue },
+      })
+      const problem = reply(answer, 'delete the metric filter')
       if (problem) {
         onFlash('error', problem)
         return
       }
-      onFlash('success', `${done.charAt(0).toUpperCase()}${done.slice(1)}.`)
+      onFlash('success', `Deleted the metric filter ${filterNameValue}.`)
       setModal(null)
       await load()
     } finally {
@@ -1844,19 +2043,66 @@ function MetricFiltersPanel({ groupName, onFlash, autoCreate = false }) {
     }
   }
 
-  const set = (name, value) => setForm((current) => ({ ...current, [name]: value }))
+  const deleteSelected = async () => {
+    setBusy(true)
+    const failed = []
+    try {
+      for (const entry of selected) {
+        const answer = await run({
+          account,
+          region,
+          service: 'logs',
+          operation: 'delete-metric-filter',
+          params: { logGroupName: groupName, filterName: entry.filterName },
+        })
+        if (!answer.ok) failed.push(`${entry.filterName}: ${answer.error || `HTTP ${answer.status}`}`)
+      }
+      if (failed.length) {
+        onFlash('error', `Could not delete ${failed.length} metric filter(s): ${failed.join('; ')}`)
+      } else {
+        onFlash(
+          'success',
+          `Deleted ${selected.length} metric filter${selected.length === 1 ? '' : 's'}.`,
+        )
+      }
+      setSelected([])
+      setModal(null)
+      await load()
+    } finally {
+      setBusy(false)
+    }
+  }
 
   return (
     <SpaceBetween size="l">
-      <Container
+      <ConsoleTable
+        tableId="logs-metric-filters"
+        items={rows}
+        paginated
+        itemNoun="metric filters"
+        preferencesTitle="Metric filter preferences"
+        filterPlaceholder="Find metric filters"
+        loading={loading}
+        loadingText="Reading metric filters"
+        trackBy={(entry) => entry.filterName}
+        selectionType="multi"
+        selectedItems={selected}
+        onSelectionChange={({ detail }) => setSelected(detail.selectedItems)}
         header={
           <Header
             variant="h2"
             counter={`(${rows.length})`}
             actions={
               <SpaceBetween direction="horizontal" size="xs">
-                <Button iconName="refresh" ariaLabel="Refresh metric filters" onClick={load} />
-                <Button variant="primary" onClick={openCreate}>
+                <Button disabled>Edit</Button>
+                <Button
+                  disabled={selected.length === 0}
+                  onClick={() => setModal({ kind: 'delete' })}
+                >
+                  Delete
+                </Button>
+                <Button disabled>Create alarm</Button>
+                <Button variant="primary" onClick={() => navigate(createUrl)}>
                   Create metric filter
                 </Button>
               </SpaceBetween>
@@ -1865,124 +2111,75 @@ function MetricFiltersPanel({ groupName, onFlash, autoCreate = false }) {
             Metric filters
           </Header>
         }
-      >
-        <Table
-          items={rows}
-          loading={loading}
-          trackBy={(item) => item.filterName}
-          columnDefinitions={[
-            { id: 'name', header: 'Filter name', cell: (item) => item.filterName },
-            { id: 'pattern', header: 'Filter pattern', cell: (item) => item.filterPattern || '\u2014' },
-            {
-              id: 'metric',
-              header: 'Metric',
-              cell: (item) => item.metricTransformations?.[0]?.metricName || '\u2014',
-            },
-            {
-              id: 'namespace',
-              header: 'Namespace',
-              cell: (item) => item.metricTransformations?.[0]?.metricNamespace || '\u2014',
-            },
-            {
-              id: 'actions',
-              header: '',
-              width: 100,
-              cell: (item) => (
-                <Button
-                  variant="inline-link"
-                  onClick={() => setModal({ kind: 'delete', filter: item })}
-                >
-                  Delete
-                </Button>
-              ),
-            },
-          ]}
-          empty={<Box textAlign="center">No metric filters on this log group.</Box>}
-        />
-      </Container>
-
-      <Modal
-        visible={modal?.kind === 'create'}
-        onDismiss={() => setModal(null)}
-        header="Create metric filter"
-        footer={
-          <Box float="right">
-            <SpaceBetween direction="horizontal" size="xs">
-              <Button variant="link" onClick={() => setModal(null)}>
-                Cancel
-              </Button>
+        columnDefinitions={[
+          { id: 'name', header: 'Filter name', cell: (item) => item.filterName },
+          { id: 'pattern', header: 'Filter pattern', cell: (item) => item.filterPattern || '\u2014' },
+          {
+            id: 'metric',
+            header: 'Metric name',
+            cell: (item) => item.metricTransformations?.[0]?.metricName || '\u2014',
+          },
+          {
+            id: 'namespace',
+            header: 'Metric namespace',
+            cell: (item) => item.metricTransformations?.[0]?.metricNamespace || '\u2014',
+          },
+          {
+            id: 'value',
+            header: 'Metric value',
+            cell: (item) => item.metricTransformations?.[0]?.metricValue || '\u2014',
+          },
+          {
+            id: 'unit',
+            header: 'Unit',
+            cell: (item) => item.metricTransformations?.[0]?.unit || '\u2014',
+          },
+          {
+            id: 'actions',
+            header: '',
+            width: 100,
+            cell: (item) => (
               <Button
-                variant="primary"
-                loading={busy}
-                disabled={!form.filterName?.trim() || !form.metricName?.trim() || !form.metricNamespace?.trim()}
-                onClick={() =>
-                  act(
-                    'put-metric-filter',
-                    {
-                      logGroupName: groupName,
-                      filterName: form.filterName.trim(),
-                      filterPattern: form.filterPattern,
-                      metricName: form.metricName.trim(),
-                      metricNamespace: form.metricNamespace.trim(),
-                      metricValue: form.metricValue || '1',
-                      defaultValue: form.defaultValue,
-                    },
-                    'saved the metric filter',
-                  )
-                }
+                variant="inline-link"
+                onClick={() => setModal({ kind: 'delete-one', filter: item })}
               >
-                Save
+                Delete
               </Button>
+            ),
+          },
+        ]}
+        empty={
+          <Box textAlign="center">
+            <SpaceBetween size="xs">
+              <Box variant="strong">No metric filters</Box>
+              <Box>There are no metric filters defined for this log group.</Box>
+              <Button onClick={() => navigate(createUrl)}>Create metric filter</Button>
             </SpaceBetween>
           </Box>
         }
-      >
-        <SpaceBetween size="m">
-          <FormField label="Filter name">
-            <Input value={form.filterName || ''} onChange={({ detail }) => set('filterName', detail.value)} />
-          </FormField>
-          <FormField label="Filter pattern">
-            <Textarea
-              rows={3}
-              value={form.filterPattern || ''}
-              onChange={({ detail }) => set('filterPattern', detail.value)}
-            />
-          </FormField>
-          <FormField label="Metric namespace">
-            <Input
-              value={form.metricNamespace || ''}
-              onChange={({ detail }) => set('metricNamespace', detail.value)}
-            />
-          </FormField>
-          <FormField label="Metric name">
-            <Input value={form.metricName || ''} onChange={({ detail }) => set('metricName', detail.value)} />
-          </FormField>
-          <FormField label="Metric value" description="A literal or a $ extraction.">
-            <Input value={form.metricValue || ''} onChange={({ detail }) => set('metricValue', detail.value)} />
-          </FormField>
-          <FormField label="Default value">
-            <Input
-              value={form.defaultValue || ''}
-              onChange={({ detail }) => set('defaultValue', detail.value)}
-            />
-          </FormField>
-        </SpaceBetween>
-      </Modal>
+      />
 
       <ConfirmModal
         visible={modal?.kind === 'delete'}
+        busy={busy}
+        title="Delete the metric filters"
+        body={`Delete ${selected.length} metric filter${selected.length === 1 ? '' : 's'}?`}
+        action="Delete"
+        onClose={() => setModal(null)}
+        onSave={() => {
+          deleteSelected()
+        }}
+      />
+      <ConfirmModal
+        visible={modal?.kind === 'delete-one'}
         busy={busy}
         title="Delete the metric filter"
         body={`Delete ${modal?.filter?.filterName || ''}?`}
         action="Delete"
         onClose={() => setModal(null)}
-        onSave={() =>
-          act(
-            'delete-metric-filter',
-            { logGroupName: groupName, filterName: modal.filter.filterName },
-            'deleted the metric filter',
-          )
-        }
+        onSave={() => {
+          deleteFilter(modal.filter.filterName)
+        }}
       />
     </SpaceBetween>
   )
@@ -2506,6 +2703,1129 @@ export function CreateLogGroup() {
               </Button>
             </SpaceBetween>
           </Box>
+        </SpaceBetween>
+      </ContentLayout>
+    </Shell>
+  )
+}
+
+const MANAGED_DATA_IDENTIFIERS = [
+  { name: 'Address', category: 'Personal' },
+  { name: 'AwsSecretKey', category: 'Credentials' },
+  { name: 'BankAccountNumber-DE', category: 'Financial' },
+  { name: 'BankAccountNumber-ES', category: 'Financial' },
+  { name: 'BankAccountNumber-FR', category: 'Financial' },
+  { name: 'BankAccountNumber-GB', category: 'Financial' },
+  { name: 'BankAccountNumber-IT', category: 'Financial' },
+  { name: 'BankAccountNumber-US', category: 'Financial' },
+  { name: 'CepCode-BR', category: 'Personal' },
+  { name: 'Cnpj-BR', category: 'Personal' },
+  { name: 'CpfCode-BR', category: 'Personal' },
+  { name: 'CreditCardExpiration', category: 'Financial' },
+  { name: 'CreditCardMagneticStripe', category: 'Financial' },
+  { name: 'CreditCardNumber', category: 'Financial' },
+  { name: 'CreditCardSecurityCode', category: 'Financial' },
+  { name: 'DateOfBirth', category: 'Personal' },
+  { name: 'DriverId-US', category: 'Personal' },
+  { name: 'EmailAddress', category: 'Personal' },
+  { name: 'IbanCode', category: 'Financial' },
+  { name: 'Name', category: 'Personal' },
+  { name: 'PassportNumber-US', category: 'Personal' },
+  { name: 'PhoneNumber', category: 'Personal' },
+  { name: 'PostalCode', category: 'Personal' },
+  { name: 'Ssn-US', category: 'Personal' },
+]
+
+const AUDIT_DESTINATIONS = [
+  { id: 'logs', label: 'Amazon CloudWatch Logs' },
+  { id: 'firehose', label: 'Amazon Data Firehose' },
+  { id: 's3', label: 'Amazon Simple Storage Service (Amazon S3)' },
+]
+
+const METRIC_UNITS = [
+  'Seconds',
+  'Microseconds',
+  'Milliseconds',
+  'Bytes',
+  'Kilobytes',
+  'Megabytes',
+  'Gigabytes',
+  'Terabytes',
+  'Bits',
+  'Kilobits',
+  'Megabits',
+  'Gigabits',
+  'Terabits',
+  'Percent',
+  'Count',
+  'Bytes/Second',
+  'Kilobytes/Second',
+  'Megabytes/Second',
+  'Gigabytes/Second',
+  'Terabytes/Second',
+  'Bits/Second',
+  'Kilobits/Second',
+  'Megabits/Second',
+  'Gigabits/Second',
+  'Terabits/Second',
+  'Count/Second',
+  'None',
+].map((unit) => ({ value: unit, label: unit }))
+
+const METRIC_FILTER_PATTERNS = [
+  { value: 'ERROR', label: 'ERROR', description: 'Match log events that contain a term' },
+  { value: '%ERROR%', label: '%ERROR%', description: 'Match log events that contain a term' },
+  { value: '"[INFO]"', label: '"[INFO]"', description: 'Match log events that contain a term' },
+  { value: '"Warning"', label: '"Warning"', description: 'Match log events that contain a term' },
+  {
+    value: '[host, logName, user, timestamp, request, statusCode=4*, size]',
+    label: '[host, logName, user, timestamp, request, statusCode=4*, size]',
+    description: 'Match log events with 400 level HTTP response',
+  },
+  {
+    value: '[uuid, level, timestamp, statusCode=%[4-9][2]%]',
+    label: '[uuid, level, timestamp, statusCode=%[4-9][2]%]',
+    description: 'Match log events with 400 level HTTP response',
+  },
+  {
+    value: '{ $.errorCode = "AccessDenied" }',
+    label: '{ $.errorCode = "AccessDenied" }',
+    description: 'Match JSON log events',
+  },
+  {
+    value: '{ $.statusCode = %[4-9][2]% }',
+    label: '{ $.statusCode = %[4-9][2]% }',
+    description: 'Match JSON log events',
+  },
+]
+
+const WIZARD_STEPS = ['Define pattern', 'Assign metric', 'Review and create']
+const EVAL_FREQUENCIES = ['5', '10', '15', '30', '60']
+
+function DataProtectionTab({ groupName }) {
+  const { region } = useSession()
+  const navigate = useNavigate()
+  return (
+    <SpaceBetween size="m">
+      <Alert type="info" header="Data protection is not available in this emulator">
+        The emulator does not implement the CloudWatch Logs data-protection policy operations
+        (PutDataProtectionPolicy, GetDataProtectionPolicy and DeleteDataProtectionPolicy), so this
+        group carries no masking policy here.
+      </Alert>
+      <Box>
+        <Button
+          onClick={() =>
+            navigate(
+              `/cloudwatch/log-groups/${encodeURIComponent(groupName)}/data-protection?region=${region}`,
+            )
+          }
+        >
+          Configure data protection policy
+        </Button>
+      </Box>
+    </SpaceBetween>
+  )
+}
+
+function AnomalyDetectionPanel({ groupName }) {
+  const { region } = useSession()
+  const navigate = useNavigate()
+  const openConfig = () =>
+    navigate(
+      `/cloudwatch/log-groups/${encodeURIComponent(groupName)}/anomaly-detection/configuration?region=${region}`,
+    )
+  return (
+    <SpaceBetween size="m">
+      <ConsoleTable
+        tableId="logs-anomalies"
+        items={[]}
+        itemNoun="anomalies"
+        preferencesTitle="Anomaly preferences"
+        filterPlaceholder="Filter anomalies by priority level, patterns or keywords"
+        columnDefinitions={[
+          { id: 'inspect', header: 'Inspect', cell: () => '\u2014', width: 80 },
+          { id: 'anomaly', header: 'Anomaly', cell: () => '\u2014' },
+          { id: 'priority', header: 'Priority', cell: () => '\u2014' },
+          { id: 'pattern', header: 'Log pattern', cell: () => '\u2014' },
+          { id: 'trend', header: 'Anomaly log trend', cell: () => '\u2014' },
+          { id: 'lastDetected', header: 'Last detected', cell: () => '\u2014' },
+          { id: 'accurate', header: 'Accurate?', cell: () => '\u2014' },
+        ]}
+        header={
+          <Header
+            variant="h2"
+            counter="(0)"
+            description="The latest 50 anomalies are automatically updated every 1 minute"
+            actions={
+              <SpaceBetween direction="horizontal" size="xs">
+                <Button disabled>Create alarm</Button>
+                <ButtonDropdown
+                  items={[
+                    { id: 'suppress', text: 'Suppress anomaly', disabled: true },
+                    { id: 'unsuppress', text: 'Unsuppress anomaly', disabled: true },
+                  ]}
+                  onItemClick={() => {}}
+                >
+                  Actions
+                </ButtonDropdown>
+                <Button
+                  onClick={() =>
+                    navigate(
+                      `/cloudwatch/logs-insights?region=${region}&logGroups=${encodeURIComponent(groupName)}`,
+                    )
+                  }
+                >
+                  View in Logs Insights
+                </Button>
+              </SpaceBetween>
+            }
+          >
+            Anomaly detection
+          </Header>
+        }
+        empty={
+          <Box textAlign="center">
+            <SpaceBetween size="xs">
+              <Box>Anomaly detection is not configured for this log group</Box>
+              <Button onClick={openConfig}>Create anomaly detector</Button>
+            </SpaceBetween>
+          </Box>
+        }
+      />
+      <Alert type="info" header="Anomaly detection is not available in this emulator">
+        The emulator does not implement the CloudWatch Logs anomaly-detector operations
+        (CreateLogAnomalyDetector, ListLogAnomalyDetectors and the rest), so this group has no
+        anomalies to read.
+      </Alert>
+    </SpaceBetween>
+  )
+}
+
+function PatternTest({ groupName, messages, onMessages, streams, logData, onLogData, results, onTest }) {
+  const { account, region } = useSession()
+  const messagesRef = useRef(onMessages)
+  messagesRef.current = onMessages
+  const options = useMemo(
+    () => [
+      { value: 'custom', label: 'Custom log data' },
+      ...streams.map((stream) => ({ value: stream, label: stream })),
+    ],
+    [streams],
+  )
+  const selected = options.find((option) => option.value === logData) || options[0]
+
+  useEffect(() => {
+    if (logData === 'custom' || !account) return undefined
+    let live = true
+    ;(async () => {
+      const answer = await run({
+        account,
+        region,
+        service: 'logs',
+        operation: 'get-events',
+        params: {
+          logGroupName: groupName,
+          logStreamName: logData,
+          startFromHead: false,
+          limit: '100',
+        },
+      })
+      if (!live) return
+      const events = payloadOf(answer).events || []
+      messagesRef.current(
+        events.map((event) => String(event.message ?? '').replace(/\n$/, '')).join('\n'),
+      )
+    })().catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [logData, account, region, groupName])
+
+  return (
+    <SpaceBetween size="m">
+      <Alert type="warning">The test does not include the field selection criteria</Alert>
+      <FormField
+        label="Select log data to test"
+        description="All log data fetched will be in original log format"
+      >
+        <Select
+          selectedOption={selected}
+          options={options}
+          onChange={({ detail }) => onLogData(detail.selectedOption.value)}
+        />
+      </FormField>
+      <FormField
+        label="Log event messages"
+        description="Type log data to test with your Filter Pattern. Please use line breaks to separate log events."
+      >
+        <Textarea
+          rows={5}
+          value={messages}
+          onChange={({ detail }) => onMessages(detail.value)}
+        />
+      </FormField>
+      <Button onClick={onTest}>Test pattern</Button>
+      <div>
+        <Box variant="awsui-key-label">Results</Box>
+        {results ? (
+          <SpaceBetween size="xxs">
+            <Box>
+              {results.matched.length} of {results.total} log event
+              {results.total === 1 ? '' : 's'} matched the filter pattern.
+            </Box>
+            {results.matched.map((line, index) => (
+              <Box key={index} variant="code">
+                {line}
+              </Box>
+            ))}
+          </SpaceBetween>
+        ) : (
+          <Box color="text-body-secondary">
+            Please select log event messages above and click "Test pattern" to see results.
+          </Box>
+        )}
+      </div>
+    </SpaceBetween>
+  )
+}
+
+function testMessages(messages, pattern) {
+  const lines = String(messages || '')
+    .split(/\r?\n/)
+    .map((line) => line.trimEnd())
+    .filter((line) => line.trim() !== '')
+  return { total: lines.length, matched: lines.filter((line) => matchesFilterPattern(line, pattern)) }
+}
+
+export function LogGroupDataProtectionPolicy() {
+  const { name } = useParams()
+  const { region } = useSession()
+  const navigate = useNavigate()
+  const [view, setView] = useState('details')
+  const [identifiers, setIdentifiers] = useState([])
+  const [custom, setCustom] = useState([])
+  const [audit, setAudit] = useState({ logs: false, firehose: false, s3: false })
+  const [modal, setModal] = useState(null)
+  const [draft, setDraft] = useState({ name: '', regex: '' })
+
+  const options = useMemo(
+    () =>
+      MANAGED_DATA_IDENTIFIERS.map((item) => ({
+        value: item.name,
+        label: item.name,
+        description: `Category: ${item.category}`,
+      })),
+    [],
+  )
+
+  const policy = useMemo(
+    () =>
+      JSON.stringify(
+        {
+          Version: '2012-10-17',
+          Statement: [
+            {
+              Sid: 'data-protection-policy',
+              DataIdentifier: identifiers.map((item) => item.value),
+              CustomDataIdentifier: custom.map((item) => item.name),
+              Operation: {
+                Audit: {
+                  FindingsDestination: Object.fromEntries(
+                    AUDIT_DESTINATIONS.filter((item) => audit[item.id]).map((item) => [
+                      item.id === 'logs' ? 'CloudWatchLogs' : item.id === 'firehose' ? 'Firehose' : 'S3',
+                      {},
+                    ]),
+                  ),
+                },
+              },
+            },
+          ],
+        },
+        null,
+        2,
+      ),
+    [identifiers, custom, audit],
+  )
+
+  const back = () =>
+    navigate(
+      `/cloudwatch/log-groups/${encodeURIComponent(name)}?region=${region}&tab=data-protection`,
+    )
+
+  return (
+    <Shell
+      breadcrumbs={[
+        { text: 'CloudWatch', href: `/cloudwatch/home?region=${region}` },
+        { text: 'Log management', href: `/cloudwatch/log-groups?region=${region}` },
+        {
+          text: name,
+          href: `/cloudwatch/log-groups/${encodeURIComponent(name)}?region=${region}`,
+        },
+        { text: 'Data protection log group policy' },
+      ]}
+    >
+      <ContentLayout
+        header={
+          <Header
+            variant="h1"
+            description="Sensitive data protection configuration for this log group. The two policies are cumulative: any sensitive term specified in either the account-level or the log-group-level policy is masked."
+          >
+            Data protection log group policy
+          </Header>
+        }
+      >
+        <SpaceBetween size="l">
+          <Alert type="info" header="Data protection policies are not available in this emulator">
+            The emulator does not implement PutDataProtectionPolicy, GetDataProtectionPolicy or
+            DeleteDataProtectionPolicy, so this policy cannot be saved.
+          </Alert>
+          <Container
+            header={
+              <Header
+                variant="h2"
+                actions={
+                  <SegmentedControl
+                    selectedId={view}
+                    onChange={({ detail }) => setView(detail.selectedId)}
+                    options={[
+                      { id: 'details', text: 'Details' },
+                      { id: 'syntax', text: 'Syntax' },
+                    ]}
+                  />
+                }
+              >
+                Log group policy
+              </Header>
+            }
+          >
+            {view === 'details' ? (
+              <SpaceBetween size="l">
+                <Box color="text-body-secondary">
+                  Use the following policy to set up your data protection configurations.
+                </Box>
+                <SpaceBetween size="s">
+                  <Header variant="h3">Data protection configuration</Header>
+                  <FormField label="Managed data identifiers">
+                    <Multiselect
+                      selectedOptions={identifiers}
+                      options={options}
+                      placeholder="Select the data identifiers"
+                      onChange={({ detail }) => setIdentifiers(detail.selectedOptions)}
+                      filteringType="auto"
+                      tokenLimit={3}
+                    />
+                  </FormField>
+                </SpaceBetween>
+                <SpaceBetween size="s">
+                  <Header variant="h3">Custom Data Identifier configuration</Header>
+                  <Box color="text-body-secondary">
+                    Define Custom Data Identifiers that can be used in data protection policy
+                  </Box>
+                  <Button
+                    onClick={() => {
+                      setDraft({ name: '', regex: '' })
+                      setModal({ kind: 'custom' })
+                    }}
+                  >
+                    Add custom data identifier
+                  </Button>
+                  {custom.length > 0 && (
+                    <SpaceBetween size="xxs">
+                      {custom.map((item) => (
+                        <Box key={item.name}>
+                          <strong>{item.name}</strong> <span className="mono">{item.regex}</span>
+                        </Box>
+                      ))}
+                    </SpaceBetween>
+                  )}
+                </SpaceBetween>
+                <SpaceBetween size="s">
+                  <Header variant="h3">Audit destinations - optional</Header>
+                  <Box color="text-body-secondary">
+                    Select the AWS services where you want to send audit findings.
+                  </Box>
+                  {AUDIT_DESTINATIONS.map((item) => (
+                    <Checkbox
+                      key={item.id}
+                      checked={audit[item.id]}
+                      onChange={({ detail }) =>
+                        setAudit((current) => ({ ...current, [item.id]: detail.checked }))
+                      }
+                    >
+                      {item.label}
+                    </Checkbox>
+                  ))}
+                </SpaceBetween>
+              </SpaceBetween>
+            ) : (
+              <pre className="log-policy-syntax">{policy}</pre>
+            )}
+          </Container>
+          <Box float="right">
+            <SpaceBetween direction="horizontal" size="xs">
+              <Button variant="link" onClick={back}>
+                Cancel
+              </Button>
+              <Button variant="primary" disabled>
+                Activate data protection
+              </Button>
+            </SpaceBetween>
+          </Box>
+        </SpaceBetween>
+      </ContentLayout>
+
+      <Modal
+        visible={modal?.kind === 'custom'}
+        onDismiss={() => setModal(null)}
+        header="Add custom data identifier"
+        footer={
+          <Box float="right">
+            <SpaceBetween direction="horizontal" size="xs">
+              <Button variant="link" onClick={() => setModal(null)}>
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                disabled={!draft.name.trim() || !draft.regex.trim()}
+                onClick={() => {
+                  setCustom((current) => [
+                    ...current,
+                    { name: draft.name.trim(), regex: draft.regex.trim() },
+                  ])
+                  setModal(null)
+                }}
+              >
+                Add
+              </Button>
+            </SpaceBetween>
+          </Box>
+        }
+      >
+        <SpaceBetween size="m">
+          <FormField label="Custom data identifier name">
+            <TextInput
+              value={draft.name}
+              onChange={({ detail }) => setDraft((d) => ({ ...d, name: detail.value }))}
+            />
+          </FormField>
+          <FormField label="Custom data identifier regex">
+            <TextInput
+              value={draft.regex}
+              onChange={({ detail }) => setDraft((d) => ({ ...d, regex: detail.value }))}
+            />
+          </FormField>
+        </SpaceBetween>
+      </Modal>
+    </Shell>
+  )
+}
+
+export function AnomalyDetectionConfiguration() {
+  const { name } = useParams()
+  const { account, region } = useSession()
+  const navigate = useNavigate()
+  const [detectorName, setDetectorName] = useState(`${name}-anomaly-detector`)
+  const [frequency, setFrequency] = useState('5')
+  const [pattern, setPattern] = useState('')
+  const [streams, setStreams] = useState([])
+  const [logData, setLogData] = useState('custom')
+  const [messages, setMessages] = useState('')
+  const [results, setResults] = useState(null)
+  const [visibilityDays, setVisibilityDays] = useState('21')
+  const [kmsKeyId, setKmsKeyId] = useState('')
+
+  useEffect(() => {
+    if (!account) return undefined
+    let live = true
+    ;(async () => {
+      const answer = await run({
+        account,
+        region,
+        service: 'logs',
+        operation: 'describe-log-streams',
+        params: { logGroupName: name },
+      })
+      if (!live) return
+      setStreams((payloadOf(answer).logStreams || []).map((entry) => entry.logStreamName))
+    })().catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [account, region, name])
+
+  const back = () =>
+    navigate(
+      `/cloudwatch/log-groups/${encodeURIComponent(name)}?region=${region}&tab=anomaly-detection`,
+    )
+
+  return (
+    <Shell
+      breadcrumbs={[
+        { text: 'CloudWatch', href: `/cloudwatch/home?region=${region}` },
+        { text: 'Log management', href: `/cloudwatch/log-groups?region=${region}` },
+        {
+          text: name,
+          href: `/cloudwatch/log-groups/${encodeURIComponent(name)}?region=${region}`,
+        },
+        { text: 'Anomaly detection configuration' },
+      ]}
+    >
+      <ContentLayout
+        header={
+          <Header
+            variant="h1"
+            description="Activate an anomaly detection policy to begin continuous pattern recognition and anomaly detection for this log group."
+          >
+            Anomaly detection configuration
+          </Header>
+        }
+      >
+        <SpaceBetween size="l">
+          <Alert type="info" header="Anomaly detection is not available in this emulator">
+            The emulator does not implement the CloudWatch Logs anomaly-detector operations
+            (CreateLogAnomalyDetector, UpdateLogAnomalyDetector and the rest), so this
+            configuration cannot be activated.
+          </Alert>
+          <Container header={<Header variant="h2">Primary configuration</Header>}>
+            <SpaceBetween size="m">
+              <FormField label="Log group selection">
+                <TextInput value={name} readOnly />
+              </FormField>
+              <FormField
+                label="Anomaly detector name"
+                description="This name will be used to generate metrics for the anomaly detector. Anomaly detector names can only consist of the following characters: a-z, A-Z, 0-9, '-', '.' and '_'."
+              >
+                <TextInput
+                  value={detectorName}
+                  onChange={({ detail }) => setDetectorName(detail.value)}
+                />
+              </FormField>
+              <FormField
+                label="Evaluation frequency"
+                description="Evaluation frequency determines how often logs are analyzed for anomalies. A smaller value may result in more noise."
+              >
+                <SpaceBetween direction="horizontal" size="xs">
+                  {EVAL_FREQUENCIES.map((minutes) => (
+                    <Button
+                      key={minutes}
+                      variant={frequency === minutes ? 'primary' : 'normal'}
+                      ariaPressed={frequency === minutes}
+                      onClick={() => setFrequency(minutes)}
+                    >
+                      {minutes} min
+                    </Button>
+                  ))}
+                </SpaceBetween>
+              </FormField>
+            </SpaceBetween>
+          </Container>
+          <Container
+            header={
+              <Header variant="h2" description="Use filters to process only specific log events for anomaly detection.">
+                Filter patterns - optional
+              </Header>
+            }
+          >
+            <SpaceBetween size="m">
+              <FormField
+                label="Anomaly detection filter pattern - optional"
+                description="Specify the filter conditions to apply on your log data as it gets evaluated for anomaly detection."
+              >
+                <TextInput
+                  value={pattern}
+                  placeholder="Enter filter pattern"
+                  onChange={({ detail }) => setPattern(detail.value)}
+                />
+              </FormField>
+              <PatternTest
+                groupName={name}
+                messages={messages}
+                onMessages={setMessages}
+                streams={streams}
+                logData={logData}
+                onLogData={setLogData}
+                results={results}
+                onTest={() => setResults(testMessages(messages, pattern))}
+              />
+            </SpaceBetween>
+          </Container>
+          <Container
+            header={
+              <Header variant="h2" description="We recommend to stick with the default values unless they do not fit your specific needs.">
+                Advanced configuration - optional
+              </Header>
+            }
+          >
+            <SpaceBetween size="m">
+              <FormField
+                label="Maximum anomaly visibility period (days)"
+                description="Anomalies that continue to occur after this period will automatically be baselined."
+              >
+                <TextInput
+                  type="number"
+                  value={visibilityDays}
+                  onChange={({ detail }) => setVisibilityDays(detail.value)}
+                />
+              </FormField>
+              <FormField label="KMS key ARN – optional">
+                <KmsKeyInput value={kmsKeyId} onChange={({ detail }) => setKmsKeyId(detail.value)} />
+              </FormField>
+            </SpaceBetween>
+          </Container>
+          <Box float="right">
+            <SpaceBetween direction="horizontal" size="xs">
+              <Button variant="link" onClick={back}>
+                Cancel
+              </Button>
+              <Button variant="primary" disabled>
+                Activate anomaly detection
+              </Button>
+            </SpaceBetween>
+          </Box>
+        </SpaceBetween>
+      </ContentLayout>
+    </Shell>
+  )
+}
+
+export function CreateMetricFilter() {
+  const { name } = useParams()
+  const { account, region } = useSession()
+  const navigate = useNavigate()
+  const [flash, addFlash] = useFlash()
+  const [step, setStep] = useState(0)
+  const [busy, setBusy] = useState(false)
+  const [streams, setStreams] = useState([])
+  const [logData, setLogData] = useState('custom')
+  const [results, setResults] = useState(null)
+  const [criteriaMode, setCriteriaMode] = useState('builder')
+  const [form, setForm] = useState({
+    pattern: '',
+    criteria: '',
+    messages: '',
+    filterName: '',
+    namespace: '',
+    createNew: false,
+    metricName: '',
+    metricValue: '1',
+    defaultValue: '',
+    unit: null,
+    account: false,
+    metricRegion: false,
+  })
+
+  useEffect(() => {
+    if (!account) return undefined
+    let live = true
+    ;(async () => {
+      const answer = await run({
+        account,
+        region,
+        service: 'logs',
+        operation: 'describe-log-streams',
+        params: { logGroupName: name },
+      })
+      if (!live) return
+      setStreams((payloadOf(answer).logStreams || []).map((entry) => entry.logStreamName))
+    })().catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [account, region, name])
+
+  const set = (field, value) => setForm((current) => ({ ...current, [field]: value }))
+  const effectivePattern = [form.pattern.trim(), form.criteria.trim()].filter(Boolean).join(' ')
+
+  const criteriaOptions = useMemo(() => {
+    const text = form.criteria.trim()
+    if (!text) return [
+      { value: 'Account', label: 'Account', description: 'Properties' },
+      { value: 'Region', label: 'Region', description: 'Properties' },
+    ]
+    if (/^(Account|Region)$/.test(text)) return [
+      { value: `${text} =`, label: `${text} =`, description: 'Equals' },
+      { value: `${text} !=`, label: `${text} !=`, description: 'Does not equal' },
+      { value: `${text}:`, label: `${text}:`, description: 'Contains' },
+      { value: `${text} !`, label: `${text} !`, description: 'Does not contain' },
+    ]
+    return []
+  }, [form.criteria])
+
+  const back = () =>
+    navigate(
+      `/cloudwatch/log-groups/${encodeURIComponent(name)}?region=${region}&tab=metric-filters`,
+    )
+
+  const create = async () => {
+    setBusy(true)
+    try {
+      const dimensions = [
+        form.account ? `@aws.account=${account}` : '',
+        form.metricRegion ? `@aws.region=${region}` : '',
+      ]
+        .filter(Boolean)
+        .join(',')
+      const answer = await run({
+        account,
+        region,
+        service: 'logs',
+        operation: 'put-metric-filter',
+        params: {
+          logGroupName: name,
+          filterName: form.filterName.trim(),
+          filterPattern: effectivePattern,
+          metricName: form.metricName.trim(),
+          metricNamespace: form.namespace.trim(),
+          metricValue: form.metricValue.trim() || '1',
+          defaultValue: form.defaultValue.trim(),
+          unit: form.unit?.value || '',
+          dimensions,
+        },
+      })
+      const failure = reply(answer, 'create the metric filter')
+      if (failure) {
+        addFlash('error', failure)
+        return
+      }
+      back()
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const ready = form.filterName.trim() && form.metricName.trim() && form.namespace.trim()
+
+  return (
+    <Shell
+      breadcrumbs={[
+        { text: 'CloudWatch', href: `/cloudwatch/home?region=${region}` },
+        { text: 'Log management', href: `/cloudwatch/log-groups?region=${region}` },
+        {
+          text: name,
+          href: `/cloudwatch/log-groups/${encodeURIComponent(name)}?region=${region}`,
+        },
+        { text: 'Create metric filter' },
+      ]}
+    >
+      <ContentLayout header={<Header variant="h1">Create metric filter</Header>}>
+        <SpaceBetween size="l">
+          {flash.length > 0 && <Flashbar items={flash} />}
+          <div className="cw-wizard">
+            <ol className="cw-wizard__steps">
+              {WIZARD_STEPS.map((label, index) => (
+                <li
+                  key={label}
+                  className={`cw-wizard__step${index === step ? ' is-active' : ''}${index < step ? ' is-done' : ''}`}
+                  aria-current={index === step ? 'step' : undefined}
+                >
+                  <span className="cw-wizard__dot" aria-hidden="true">
+                    {index + 1}
+                  </span>
+                  <span>
+                    Step {index + 1}
+                    <br />
+                    <strong>{label}</strong>
+                  </span>
+                </li>
+              ))}
+            </ol>
+            <div className="cw-wizard__body">
+              <SpaceBetween size="l">
+                <Header variant="h2">{WIZARD_STEPS[step]}</Header>
+
+                {step === 0 && (
+                  <>
+                    <Container header={<Header variant="h2">Create filter pattern</Header>}>
+                      <SpaceBetween size="m">
+                        <Box color="text-body-secondary">
+                          You can use metric filters to monitor events in a log group as they are
+                          sent to CloudWatch Logs. You can monitor and count specific terms or
+                          extract values from log events and associate the results with a metric.
+                        </Box>
+                        <FormField
+                          label="Filter pattern"
+                          description="Specify the terms or pattern to match in your log events to create metrics."
+                        >
+                          <Autosuggest
+                            value={form.pattern}
+                            placeholder="Enter filter pattern"
+                            options={METRIC_FILTER_PATTERNS}
+                            filteringType="auto"
+                            onChange={({ detail }) => set('pattern', detail.value)}
+                            i18nStrings={{
+                              enteredTextLabel: (text) => `Use "${text}"`,
+                            }}
+                          />
+                        </FormField>
+                        <Toggle
+                          checked={false}
+                          disabled
+                          onChange={() => {}}
+                          description="When enabled, metric filter will be applied to transformed logs. When disabled, metric filter will be applied to original logs."
+                        >
+                          Enable metric filter on transformed logs
+                        </Toggle>
+                        <div className="cw-criteria">
+                          <FormField
+                            label="Field selection criteria - optional"
+                            description="Filtering options based on account and region provided for centralized log groups"
+                            stretch
+                          >
+                            {criteriaMode === 'builder' ? (
+                              <SpaceBetween size="xxs">
+                                <Autosuggest
+                                  value={form.criteria}
+                                  placeholder="Search and select Field selection criteria"
+                                  options={criteriaOptions}
+                                  filteringType="auto"
+                                  onChange={({ detail }) => set('criteria', detail.value)}
+                                  empty={
+                                    form.criteria.trim()
+                                      ? 'Type the field value'
+                                      : 'Select Account or Region'
+                                  }
+                                  i18nStrings={{
+                                    enteredTextLabel: (text) => `Use "${text}"`,
+                                  }}
+                                />
+                                {/^(Account|Region)\s*(=|!=|:|!)$/.test(form.criteria.trim()) && (
+                                  <Box color="text-body-secondary" fontSize="body-s">
+                                    Use: &quot;{form.criteria.trim()}&quot; — type the value next.
+                                  </Box>
+                                )}
+                              </SpaceBetween>
+                            ) : (
+                              <Textarea
+                                rows={2}
+                                value={form.criteria}
+                                ariaLabel="Field selection criteria editor"
+                                placeholder="Account = 111122223333"
+                                onChange={({ detail }) => set('criteria', detail.value)}
+                              />
+                            )}
+                          </FormField>
+                          <SegmentedControl
+                            selectedId={criteriaMode}
+                            onChange={({ detail }) => setCriteriaMode(detail.selectedId)}
+                            options={[
+                              { id: 'builder', text: 'Builder' },
+                              { id: 'editor', text: 'Editor' },
+                            ]}
+                          />
+                        </div>
+                      </SpaceBetween>
+                    </Container>
+                    <Container header={<Header variant="h2">Test pattern</Header>}>
+                      <PatternTest
+                        groupName={name}
+                        messages={form.messages}
+                        onMessages={(value) => set('messages', value)}
+                        streams={streams}
+                        logData={logData}
+                        onLogData={setLogData}
+                        results={results}
+                        onTest={() => setResults(testMessages(form.messages, effectivePattern))}
+                      />
+                    </Container>
+                  </>
+                )}
+
+                {step === 1 && (
+                  <>
+                    <Container header={<Header variant="h2">Create filter name</Header>}>
+                      <SpaceBetween size="m">
+                        <Box color="text-body-secondary">
+                          Log events that match the pattern you define are recorded to the metric
+                          that you specify. You can graph the metric and set alarms to notify you.
+                        </Box>
+                        <FormField label="Filter name">
+                          <TextInput
+                            value={form.filterName}
+                            placeholder="Enter filter name"
+                            onChange={({ detail }) => set('filterName', detail.value)}
+                          />
+                        </FormField>
+                        <FormField label="Filter pattern">
+                          <TextInput value={effectivePattern} readOnly />
+                        </FormField>
+                        <Toggle
+                          checked={false}
+                          disabled
+                          onChange={() => {}}
+                          description="When enabled, metric filter will be applied to transformed logs. When disabled, metric filter will be applied to original logs."
+                        >
+                          Enable metric filter on transformed logs
+                        </Toggle>
+                      </SpaceBetween>
+                    </Container>
+                    <Container header={<Header variant="h2">Metric details</Header>}>
+                      <SpaceBetween size="m">
+                        <FormField
+                          label="Metric namespace"
+                          description="Namespaces let you group similar metrics."
+                        >
+                          <div className="cw-inline-field">
+                            <TextInput
+                              value={form.namespace}
+                              placeholder="Enter metric namespace"
+                              onChange={({ detail }) => set('namespace', detail.value)}
+                            />
+                            <Toggle
+                              checked={form.createNew}
+                              onChange={({ detail }) => set('createNew', detail.checked)}
+                            >
+                              Create new
+                            </Toggle>
+                          </div>
+                        </FormField>
+                        <Box color="text-body-secondary" fontSize="body-s">
+                          Namespaces can be up to 255 characters long; all characters are valid
+                          except for colon(:) at the start of the name.
+                        </Box>
+                        <FormField
+                          label="Metric name"
+                          description="Metric name identifies this metric, and must be unique within the namespace."
+                        >
+                          <TextInput
+                            value={form.metricName}
+                            placeholder="Enter metric name"
+                            onChange={({ detail }) => set('metricName', detail.value)}
+                          />
+                        </FormField>
+                        <Box color="text-body-secondary" fontSize="body-s">
+                          Metric name can be up to 255 characters long; all characters are valid
+                          except for colon(:), asterisk(*), dollar($), and space( ).
+                        </Box>
+                        <FormField
+                          label="Metric value"
+                          description="Metric value is the value published to the metric name when a Filter Pattern match occurs."
+                        >
+                          <TextInput
+                            value={form.metricValue}
+                            placeholder="Enter metric value"
+                            onChange={({ detail }) => set('metricValue', detail.value)}
+                          />
+                        </FormField>
+                        <FormField
+                          label="Default value - optional"
+                          description="The default value is published to the metric when the pattern does not match. If you leave this blank, no value is published when there is no match."
+                        >
+                          <TextInput
+                            value={form.defaultValue}
+                            placeholder="Enter default value"
+                            onChange={({ detail }) => set('defaultValue', detail.value)}
+                          />
+                        </FormField>
+                        <FormField label="Unit - optional">
+                          <Select
+                            selectedOption={form.unit}
+                            placeholder="Select a unit"
+                            options={METRIC_UNITS}
+                            onChange={({ detail }) => set('unit', detail.selectedOption)}
+                          />
+                        </FormField>
+                        <Header variant="h3">Dimensions</Header>
+                        <Box color="text-body-secondary">
+                          A dimension is a name/value pair that is a part of the identity of a
+                          metric. You can assign up to 3 dimensions to a metric.
+                        </Box>
+                        <Box variant="awsui-key-label">System fields</Box>
+                        <Checkbox
+                          checked={form.account}
+                          onChange={({ detail }) => set('account', detail.checked)}
+                        >
+                          @aws.account
+                        </Checkbox>
+                        <Checkbox
+                          checked={form.metricRegion}
+                          onChange={({ detail }) => set('metricRegion', detail.checked)}
+                        >
+                          @aws.region
+                        </Checkbox>
+                      </SpaceBetween>
+                    </Container>
+                  </>
+                )}
+
+                {step === 2 && (
+                  <Container header={<Header variant="h2">Filter review</Header>}>
+                    <ColumnLayout columns={2} variant="text-grid">
+                      <div>
+                        <Box variant="awsui-key-label">Filter name</Box>
+                        <span>{form.filterName.trim() || '\u2014'}</span>
+                      </div>
+                      <div>
+                        <Box variant="awsui-key-label">Filter pattern</Box>
+                        <span className="mono">{effectivePattern || '\u2014'}</span>
+                      </div>
+                      <div>
+                        <Box variant="awsui-key-label">Metric namespace</Box>
+                        <span>{form.namespace.trim() || '\u2014'}</span>
+                      </div>
+                      <div>
+                        <Box variant="awsui-key-label">Metric name</Box>
+                        <span>{form.metricName.trim() || '\u2014'}</span>
+                      </div>
+                      <div>
+                        <Box variant="awsui-key-label">Metric value</Box>
+                        <span>{form.metricValue.trim() || '1'}</span>
+                      </div>
+                      <div>
+                        <Box variant="awsui-key-label">Default value</Box>
+                        <span>{form.defaultValue.trim() || '\u2014'}</span>
+                      </div>
+                      <div>
+                        <Box variant="awsui-key-label">Unit</Box>
+                        <span>{form.unit?.value || '\u2014'}</span>
+                      </div>
+                      <div>
+                        <Box variant="awsui-key-label">Dimensions</Box>
+                        <span>
+                          {[
+                            form.account ? '@aws.account' : '',
+                            form.metricRegion ? '@aws.region' : '',
+                          ]
+                            .filter(Boolean)
+                            .join(', ') || '\u2014'}
+                        </span>
+                      </div>
+                    </ColumnLayout>
+                  </Container>
+                )}
+
+                <Box float="right">
+                  <SpaceBetween direction="horizontal" size="xs">
+                    <Button variant="link" onClick={back}>
+                      Cancel
+                    </Button>
+                    {step > 0 && (
+                      <Button onClick={() => setStep((current) => current - 1)}>Previous</Button>
+                    )}
+                    {step < 2 ? (
+                      <Button
+                        variant="primary"
+                        disabled={step === 1 && !ready}
+                        onClick={() => setStep((current) => current + 1)}
+                      >
+                        Next
+                      </Button>
+                    ) : (
+                      <Button
+                        variant="primary"
+                        loading={busy}
+                        disabled={!ready}
+                        onClick={() => {
+                          create()
+                        }}
+                      >
+                        Create
+                      </Button>
+                    )}
+                  </SpaceBetween>
+                </Box>
+              </SpaceBetween>
+            </div>
+          </div>
         </SpaceBetween>
       </ContentLayout>
     </Shell>

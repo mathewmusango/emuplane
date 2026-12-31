@@ -48,7 +48,11 @@ const answer = (body) => ({
 
 // One in-memory Logs behind /api/exec, so the page's own calls decide what it shows.
 const logs = (posts, initial = [GROUP]) => {
-  const state = { groups: initial.map((group) => ({ ...group })), streams: [{ ...STREAM }] }
+  const state = {
+    groups: initial.map((group) => ({ ...group })),
+    streams: [{ ...STREAM }],
+    metricFilters: [],
+  }
   return (_url, init) => {
     const sent = JSON.parse(init.body)
     posts.push(sent)
@@ -105,6 +109,39 @@ const logs = (posts, initial = [GROUP]) => {
           (entry) => entry.logStreamName !== params.logStreamName,
         )
         return answer({})
+      case 'describe-metric-filters':
+        return answer({ metricFilters: state.metricFilters })
+      case 'put-metric-filter':
+        state.metricFilters = [
+          ...state.metricFilters.filter((entry) => entry.filterName !== params.filterName),
+          {
+            filterName: params.filterName,
+            filterPattern: params.filterPattern,
+            metricTransformations: [
+              {
+                metricName: params.metricName,
+                metricNamespace: params.metricNamespace,
+                metricValue: params.metricValue,
+                ...(params.defaultValue ? { defaultValue: params.defaultValue } : {}),
+                ...(params.unit ? { unit: params.unit } : {}),
+                ...(params.dimensions
+                  ? {
+                      dimensions: params.dimensions.split(',').map((part) => ({
+                        key: part.split('=')[0],
+                        value: part.split('=').slice(1).join('='),
+                      })),
+                    }
+                  : {}),
+              },
+            ],
+          },
+        ]
+        return answer({})
+      case 'delete-metric-filter':
+        state.metricFilters = state.metricFilters.filter(
+          (entry) => entry.filterName !== params.filterName,
+        )
+        return answer({})
       default:
         return answer({})
     }
@@ -133,14 +170,22 @@ describe('the CloudWatch Logs console', () => {
     const stream = await screen.findByRole('button', { name: STREAM.logStreamName })
     await userEvent.click(stream)
 
-    expect(await screen.findByRole('heading', { name: STREAM.logStreamName })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Log events' })).toBeTruthy()
     expect(await screen.findByText('ERROR boom')).toBeTruthy()
     expect(screen.getByText('INFO fine')).toBeTruthy()
+    expect(screen.getAllByText(STREAM.logStreamName).length).toBeGreaterThan(0)
     expect(
       screen.getByText(
         /arn:aws:logs:us-east-1:111111111111:log-group:\/aws\/lambda\/metrics-writer:log-stream:/,
       ),
     ).toBeTruthy()
+    // The filter bar's time presets and display controls sit above the events table.
+    for (const label of ['1m', '5m', '30m', '1h', '12h', 'Custom']) {
+      expect(screen.getByRole('button', { name: label })).toBeTruthy()
+    }
+    expect(screen.getByRole('button', { name: 'Start tailing' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Create metric filter' })).toBeTruthy()
+    expect(screen.getByText(/No older events at this moment/)).toBeTruthy()
     const read = posts.find((post) => post.operation === 'get-events')
     expect(read.params.logStreamName).toBe(STREAM.logStreamName)
     // The console reads all retained events by default so an old stream still shows its logs.
@@ -176,15 +221,15 @@ describe('the CloudWatch Logs console', () => {
     const user = userEvent.setup()
 
     await screen.findByText('ERROR boom')
-    const view = screen.getByRole('log', { name: 'Log events' })
-    expect(view.textContent.indexOf('INFO fine')).toBeLessThan(view.textContent.indexOf('ERROR boom'))
+    const table = screen.getByRole('table')
+    expect(table.textContent.indexOf('INFO fine')).toBeLessThan(table.textContent.indexOf('ERROR boom'))
 
     await user.click(screen.getByRole('button', { name: /^Order/ }))
     await user.click(await screen.findByRole('option', { name: 'Oldest first' }))
 
     await waitFor(() =>
-      expect(view.textContent.indexOf('ERROR boom')).toBeLessThan(
-        view.textContent.indexOf('INFO fine'),
+      expect(table.textContent.indexOf('ERROR boom')).toBeLessThan(
+        table.textContent.indexOf('INFO fine'),
       ),
     )
     await waitFor(() =>
@@ -458,10 +503,11 @@ describe('the CloudWatch Logs console', () => {
 
     await user.click(screen.getByRole('button', { name: 'Actions' }))
     await user.click(await screen.findByRole('menuitem', { name: 'Create metric filter' }))
-    expect(await screen.findByRole('dialog', { name: 'Create metric filter' })).toBeTruthy()
     expect(
-      await screen.findByRole('heading', { name: GROUP.logGroupName, level: 1 }),
+      await screen.findByRole('heading', { name: /Create metric filter/, level: 1 }),
     ).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Define pattern', level: 2 })).toBeTruthy()
+    expect(screen.getAllByText(GROUP.logGroupName).length).toBeGreaterThan(0)
   })
 
   it('carries the selected groups into Logs Insights', async () => {
@@ -486,9 +532,114 @@ describe('the CloudWatch Logs console', () => {
     const row = await screen.findByRole('button', { name: GROUP.logGroupName })
     fireEvent.click(within(row.closest('tr')).getByRole('checkbox'))
     await user.click(await screen.findByRole('button', { name: 'Start tailing' }))
-    expect(
-      await screen.findByRole('heading', { name: STREAM.logStreamName, level: 1 }),
-    ).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Log events', level: 1 })).toBeTruthy()
+    expect(screen.getAllByText(STREAM.logStreamName).length).toBeGreaterThan(0)
     await waitFor(() => expect(posts.some((post) => post.operation === 'get-events')).toBe(true))
+  })
+
+  it('shows the data protection policy page from the group tab', async () => {
+    const posts = []
+    installFetch({ '/api/exec': logs(posts) })
+    renderAt(<App />, [`${GROUP_URL}&tab=data-protection`])
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Configure data protection policy' }))
+    expect(
+      await screen.findByRole('heading', { name: /Data protection log group policy/, level: 1 }),
+    ).toBeTruthy()
+    expect(await screen.findByText('Managed data identifiers')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Add custom data identifier' })).toBeTruthy()
+    for (const label of [
+      'Amazon CloudWatch Logs',
+      'Amazon Data Firehose',
+      'Amazon Simple Storage Service (Amazon S3)',
+    ]) {
+      expect(screen.getByRole('checkbox', { name: label })).toBeTruthy()
+    }
+    expect(screen.getByRole('button', { name: 'Activate data protection' }).disabled).toBe(true)
+    await user.click(screen.getByRole('button', { name: 'Syntax' }))
+    expect(await screen.findByText(/_data-protection-policy_|data-protection-policy/)).toBeTruthy()
+  })
+
+  it('shows the anomaly detection tab and its configuration page', async () => {
+    const posts = []
+    installFetch({ '/api/exec': logs(posts) })
+    renderAt(<App />, [`${GROUP_URL}&tab=anomaly-detection`])
+    const user = userEvent.setup()
+
+    expect(await screen.findByRole('heading', { name: /Anomaly detection/, level: 2 })).toBeTruthy()
+    expect(
+      screen.getByText('Anomaly detection is not configured for this log group'),
+    ).toBeTruthy()
+    const actions = screen.getAllByRole('button', { name: 'Actions' })
+    await user.click(actions[actions.length - 1])
+    const suppress = await screen.findByRole('menuitem', { name: 'Suppress anomaly' })
+    expect(suppress.getAttribute('aria-disabled')).toBe('true')
+
+    await user.click(screen.getByRole('button', { name: 'Create anomaly detector' }))
+    expect(
+      await screen.findByRole('heading', { name: /Anomaly detection configuration/, level: 1 }),
+    ).toBeTruthy()
+    expect(screen.getByText('Evaluation frequency')).toBeTruthy()
+    for (const label of ['5 min', '10 min', '15 min', '30 min', '60 min']) {
+      expect(screen.getByRole('button', { name: label })).toBeTruthy()
+    }
+    expect(screen.getByLabelText('Maximum anomaly visibility period (days)')).toBeTruthy()
+    expect(screen.getByLabelText(/KMS key ARN/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Activate anomaly detection' }).disabled).toBe(true)
+  })
+
+  it('shows metric filter tabs and creates one through the three-step wizard', async () => {
+    const posts = []
+    installFetch({ '/api/exec': logs(posts) })
+    renderAt(<App />, [`${GROUP_URL}&tab=metric-filters`])
+    const user = userEvent.setup()
+
+    expect(await screen.findByRole('heading', { name: /Metric filters/, level: 2 })).toBeTruthy()
+    expect(
+      await screen.findByText('There are no metric filters defined for this log group.'),
+    ).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Edit' }).disabled).toBe(true)
+    expect(screen.getByRole('button', { name: 'Create alarm' }).disabled).toBe(true)
+
+    await user.click(screen.getAllByRole('button', { name: 'Create metric filter' })[0])
+    expect(
+      await screen.findByRole('heading', { name: /Create metric filter/, level: 1 }),
+    ).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Define pattern', level: 2 })).toBeTruthy()
+    expect(screen.getByText('Create filter pattern')).toBeTruthy()
+    expect(screen.getByLabelText(/Filter pattern/)).toBeTruthy()
+    expect(screen.getByLabelText(/Field selection criteria/)).toBeTruthy()
+    expect(screen.getByText('The test does not include the field selection criteria')).toBeTruthy()
+
+    await user.type(screen.getByLabelText(/Filter pattern/), 'ERROR')
+    await user.type(
+      screen.getByLabelText('Log event messages'),
+      'ERROR boom\nINFO fine',
+    )
+    await user.click(screen.getByRole('button', { name: 'Test pattern' }))
+    expect(await screen.findByText(/1 of 2 log events matched the filter pattern/)).toBeTruthy()
+
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    expect(await screen.findByRole('heading', { name: 'Assign metric', level: 2 })).toBeTruthy()
+    await user.type(screen.getByPlaceholderText('Enter filter name'), 'errors')
+    await user.type(screen.getByPlaceholderText('Enter metric namespace'), 'Ops/Logs')
+    await user.type(screen.getByPlaceholderText('Enter metric name'), 'ErrorCount')
+    await user.click(screen.getByRole('checkbox', { name: '@aws.account' }))
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    expect(
+      await screen.findByRole('heading', { name: 'Review and create', level: 2 }),
+    ).toBeTruthy()
+    expect(screen.getByText('errors')).toBeTruthy()
+
+    await user.click(screen.getByRole('button', { name: 'Create' }))
+    await waitFor(() =>
+      expect(posts.some((post) => post.operation === 'put-metric-filter')).toBe(true),
+    )
+    const put = posts.find((post) => post.operation === 'put-metric-filter')
+    expect(put.params.filterName).toBe('errors')
+    expect(put.params.metricNamespace).toBe('Ops/Logs')
+    expect(put.params.metricName).toBe('ErrorCount')
+    expect(put.params.dimensions).toBe('@aws.account=111111111111')
   })
 })

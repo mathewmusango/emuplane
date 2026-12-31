@@ -224,6 +224,16 @@ def _logs_metric_filter(params):
     }
     if str(params.get("defaultValue", "")).strip():
         transformation["defaultValue"] = str(params["defaultValue"])
+    if str(params.get("unit", "")).strip():
+        transformation["unit"] = str(params["unit"]).strip()
+    dimensions = []
+    for part in str(params.get("dimensions", "")).split(","):
+        if "=" in part:
+            key, value = part.split("=", 1)
+            if key.strip() and value.strip():
+                dimensions.append({"key": key.strip(), "value": value.strip()})
+    if dimensions:
+        transformation["dimensions"] = dimensions
     return {
         "logGroupName": params["logGroupName"],
         "filterName": params["filterName"],
@@ -9870,6 +9880,8 @@ CATALOGUE: dict[str, dict] = {
                     field("metricNamespace", "Metric namespace", True, placeholder="MyApp/Logs"),
                     field("metricValue", "Metric value", False, default="1"),
                     field("defaultValue", "Default value"),
+                    field("unit", "Unit"),
+                    field("dimensions", "Dimensions (Key=Value, comma-separated)"),
                 ],
                 "run": _json(
                     "logs",

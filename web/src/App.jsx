@@ -35,6 +35,15 @@ const LambdaFunction = lazy(() => import('./pages/LambdaFunction').then((m) => (
 const LogGroups = lazy(() => import('./pages/Logs').then((m) => ({ default: m.LogGroups })))
 const CreateLogGroup = lazy(() => import('./pages/Logs').then((m) => ({ default: m.CreateLogGroup })))
 const LogGroup = lazy(() => import('./pages/Logs').then((m) => ({ default: m.LogGroup })))
+const CreateMetricFilter = lazy(() =>
+  import('./pages/Logs').then((m) => ({ default: m.CreateMetricFilter })),
+)
+const LogGroupDataProtectionPolicy = lazy(() =>
+  import('./pages/Logs').then((m) => ({ default: m.LogGroupDataProtectionPolicy })),
+)
+const AnomalyDetectionConfiguration = lazy(() =>
+  import('./pages/Logs').then((m) => ({ default: m.AnomalyDetectionConfiguration })),
+)
 const LogStream = lazy(() => import('./pages/Logs').then((m) => ({ default: m.LogStream })))
 const CloudWatchOverview = lazy(() => import('./pages/CloudWatch').then((m) => ({ default: m.CloudWatchOverview })))
 const CloudWatchLogsInsights = lazy(() => import('./pages/CloudWatch').then((m) => ({ default: m.CloudWatchLogsInsights })))
@@ -336,6 +345,18 @@ export default function App() {
         <Route path="/cloudwatch/home" element={<CloudWatchOverview />} />
         <Route path="/cloudwatch/log-groups" element={<LogGroups />} />
         <Route path="/cloudwatch/log-groups/create" element={<CreateLogGroup />} />
+        <Route
+          path="/cloudwatch/log-groups/:name/metric-filters/create"
+          element={<CreateMetricFilter />}
+        />
+        <Route
+          path="/cloudwatch/log-groups/:name/data-protection"
+          element={<LogGroupDataProtectionPolicy />}
+        />
+        <Route
+          path="/cloudwatch/log-groups/:name/anomaly-detection/configuration"
+          element={<AnomalyDetectionConfiguration />}
+        />
         <Route path="/cloudwatch/log-groups/:name" element={<LogGroup />} />
         <Route path="/cloudwatch/log-groups/:name/streams/:stream" element={<LogStream />} />
         <Route path="/cloudwatch/logs-insights" element={<CloudWatchLogsInsights />} />

@@ -60,7 +60,7 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 | `PutSubscriptionFilter` | put-subscription-filter | CloudWatch › Logs › Log groups › Actions › Create subscription filter | tests/control/test_logs_operations.py |
 | `DeleteSubscriptionFilter` | delete-subscription-filter | CloudWatch › Logs › Log group › Subscription filters › Delete | tests/control/test_logs_operations.py |
 | `DescribeSubscriptionFilters` | describe-subscription-filters | CloudWatch › Logs › Log group › Subscription filters | tests/control/test_logs_operations.py |
-| `PutMetricFilter` | put-metric-filter | CloudWatch › Logs › Log groups › Actions › Create metric filter | tests/control/test_logs_operations.py |
+| `PutMetricFilter` | put-metric-filter | CloudWatch › Logs › Log group › Metric filters › Create metric filter | tests/control/test_logs_operations.py |
 | `DeleteMetricFilter` | delete-metric-filter | CloudWatch › Logs › Log group › Metric filters › Delete | tests/control/test_logs_operations.py |
 | `DescribeMetricFilters` | describe-metric-filters | CloudWatch › Logs › Log group › Metric filters | tests/control/test_logs_operations.py |
 | `TagLogGroup` | tag-log-group | deprecated log-group tag API; the console tags by resource ARN | tests/control/test_logs_operations.py |
