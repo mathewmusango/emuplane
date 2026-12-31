@@ -184,3 +184,206 @@ body.awsui-dark-mode .log-analytics-chip {
 body.awsui-dark-mode .cw-metric-card {
   border-color: #22364d;
 }
+
+/* Query Studio: the toolbar, builder row, welcome card and sample query cards. */
+.qs-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.qs-builder {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.qs-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 8rem;
+}
+
+.qs-field--lang {
+  flex: 0 0 9rem;
+}
+
+.qs-field--label {
+  flex: 0 1 10rem;
+}
+
+.qs-field--op {
+  flex: 0 0 5rem;
+}
+
+.qs-field--grow {
+  flex: 1 1 12rem;
+}
+
+.qs-field__label {
+  color: var(--emu-ink-soft, #5a6b8c);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.qs-builder__actions {
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+  padding-bottom: 0.15rem;
+}
+
+.qs-welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  text-align: center;
+  padding: 1.5rem 1rem 0.5rem;
+}
+
+.qs-welcome__glyph {
+  color: #0972d3;
+}
+
+.qs-samples {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 0.75rem;
+}
+
+.qs-sample {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  border: 1px solid #d5dde8;
+  border-radius: 8px;
+  padding: 0.75rem;
+  background: #ffffff;
+}
+
+.qs-sample__query {
+  margin: 0;
+  flex: 1 1 auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+  color: #3c4b66;
+}
+
+.qs-sample__footer {
+  display: flex;
+  justify-content: flex-start;
+}
+
+body.awsui-dark-mode .qs-sample {
+  background: #152238;
+  border-color: #22364d;
+}
+
+body.awsui-dark-mode .qs-sample__query,
+body.awsui-dark-mode .qs-field__label {
+  color: #b9c7e0;
+}
+
+/* Explorer: the form beside the chart cards. */
+.explorer-layout {
+  display: grid;
+  grid-template-columns: minmax(16rem, 24rem) minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .explorer-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.explorer-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1rem;
+}
+
+/* Metric streams: destination and selection cards. */
+.ms-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.75rem;
+}
+
+.ms-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.75rem;
+  border: 1px solid #d5dde8;
+  border-radius: 8px;
+  background: var(--emu-surface, #ffffff);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.ms-card.is-selected {
+  border-color: #0972d3;
+  box-shadow: inset 0 0 0 1px #0972d3;
+}
+
+.ms-card__dot {
+  flex: 0 0 auto;
+  width: 0.9rem;
+  height: 0.9rem;
+  margin-top: 0.15rem;
+  border: 1px solid #8d99a8;
+  border-radius: 50%;
+}
+
+.ms-card.is-selected .ms-card__dot {
+  border-color: #0972d3;
+  box-shadow: inset 0 0 0 3px var(--emu-surface, #ffffff);
+  background: #0972d3;
+}
+
+.ms-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.82rem;
+}
+
+.ms-card__desc {
+  color: var(--emu-ink-soft, #5a6b8c);
+}
+
+.ms-chip__ns {
+  display: block;
+  color: var(--emu-ink-soft, #5a6b8c);
+  font-size: 0.68rem;
+}
+
+body.awsui-dark-mode .ms-card {
+  border-color: #22364d;
+}
+
+body.awsui-dark-mode .ms-card.is-selected {
+  border-color: #5aa7ff;
+  box-shadow: inset 0 0 0 1px #5aa7ff;
+}
+
+body.awsui-dark-mode .ms-card.is-selected .ms-card__dot {
+  box-shadow: inset 0 0 0 3px #152238;
+  border-color: #5aa7ff;
+  background: #5aa7ff;
+}
+
+body.awsui-dark-mode .ms-card__desc {
+  color: #b9c7e0;
+}

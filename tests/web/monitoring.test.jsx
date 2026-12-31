@@ -600,3 +600,44 @@ describe('the CloudWatch Metrics console', () => {
     expect(await within(dialog).findByRole('img', { name: 'Invocations widget' })).toBeTruthy()
   })
 })
+
+describe('CloudWatch dashboard chart views', () => {
+  it('renders line, bar, pie, single value, gauge, table and text widgets', async () => {
+    const posts = []
+    install(posts)
+    const user = userEvent.setup()
+    renderAt(<App />, ['/monitoring/dashboards?region=us-east-1'])
+    await screen.findByText('ops-dashboard')
+    const row = await rowOf('ops-dashboard')
+    await user.click(within(row).getByRole('button', { name: 'Edit' }))
+    const editDialog = await screen.findByRole('dialog', { name: /Edit dashboard/ })
+    const metrics = [['Ops/Console', 'Invocations', 'Env', 'test']]
+    const body = {
+      widgets: [
+        { type: 'metric', properties: { title: 'Line widget', metrics } },
+        { type: 'metric', properties: { title: 'Bar widget', view: 'bar', metrics } },
+        { type: 'metric', properties: { title: 'Pie widget', view: 'pie', metrics } },
+        { type: 'metric', properties: { title: 'Single widget', view: 'singleValue', metrics } },
+        { type: 'metric', properties: { title: 'Gauge widget', view: 'gauge', max: 10, metrics } },
+        { type: 'metric', properties: { title: 'Table widget', view: 'table', metrics } },
+        { type: 'text', properties: { title: 'Notes widget', markdown: 'Dashboard notes' } },
+      ],
+    }
+    fireEvent.change(within(editDialog).getByLabelText('Dashboard body (JSON)'), {
+      target: { value: JSON.stringify(body) },
+    })
+    await user.click(within(editDialog).getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(posts.some((post) => post.operation === 'put-dashboard')).toBe(true))
+    const updated = await rowOf('ops-dashboard')
+    await user.click(within(updated).getByRole('button', { name: 'View' }))
+    const dialog = await screen.findByRole('dialog', { name: /Dashboard: ops-dashboard/ })
+
+    expect(await within(dialog).findByRole('img', { name: 'Line widget' })).toBeTruthy()
+    expect(await within(dialog).findByRole('img', { name: 'Bar widget' })).toBeTruthy()
+    expect(await within(dialog).findByRole('img', { name: 'Pie widget' })).toBeTruthy()
+    expect(within(dialog).getAllByText('4').length).toBeGreaterThan(0)
+    expect(await within(dialog).findByRole('img', { name: 'Gauge widget' })).toBeTruthy()
+    expect(await within(dialog).findByRole('columnheader', { name: 'Latest' })).toBeTruthy()
+    expect(await within(dialog).findByText('Dashboard notes')).toBeTruthy()
+  })
+})

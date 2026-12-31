@@ -179,3 +179,83 @@ describe('CloudWatch Metrics menu placeholders', () => {
     expect(await screen.findByText('Metric streams are not available in this emulator')).toBeTruthy()
   })
 })
+
+describe('CloudWatch Explorer', () => {
+  it('shows the templates, graph options and template chart cards', async () => {
+    installFetch({ '/api/exec': monitoring([]) })
+    renderAt(<App />, ['/cloudwatch/explorer?region=us-east-1'])
+    const user = userEvent.setup()
+
+    expect(await screen.findByRole('heading', { name: 'Explorer', level: 1 })).toBeTruthy()
+    expect(screen.getByText('Explorer is not available in this emulator')).toBeTruthy()
+    expect(screen.getByText('Metrics to explore.')).toBeTruthy()
+    expect(screen.getAllByText('Aggregate by').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Split by').length).toBeGreaterThan(0)
+    expect(screen.getByText('Graph options')).toBeTruthy()
+    expect(screen.getByText('No charts')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Add to dashboard' }).disabled).toBe(true)
+
+    await user.click(screen.getByRole('button', { name: /Empty Explorer/ }))
+    const options = await screen.findAllByRole('option')
+    const labels = options.map((option) => option.textContent)
+    expect(labels.some((label) => label.includes('Lambda by runtime'))).toBe(true)
+    expect(labels.some((label) => label.includes('Key Management Service'))).toBe(true)
+    expect(labels.some((label) => label.includes('Step Functions'))).toBe(true)
+    await user.click(options.find((option) => option.textContent.includes('Lambda by runtime')))
+
+    expect(await screen.findByRole('heading', { name: 'python3.12 - Duration', level: 2 })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'python3.12 - Errors', level: 2 })).toBeTruthy()
+    expect(screen.getAllByText('No data available.').length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/Try adjusting the dashboard time range/).length).toBeGreaterThan(0)
+  })
+})
+
+describe('CloudWatch metric streams', () => {
+  it('shows the metric streams list and the Create a metric stream page', async () => {
+    installFetch({ '/api/exec': monitoring([]) })
+    renderAt(<App />, ['/cloudwatch/streams?region=us-east-1'])
+    const user = userEvent.setup()
+
+    expect(await screen.findByRole('heading', { name: 'Metric streams', level: 1 })).toBeTruthy()
+    expect(screen.getByRole('tab', { name: 'Metric streams' })).toBeTruthy()
+    expect(screen.getByRole('tab', { name: 'Monitoring' })).toBeTruthy()
+    expect(screen.getByText('Metric streams are not available in this emulator')).toBeTruthy()
+    expect(await screen.findByText('No metric streams')).toBeTruthy()
+    expect(screen.getByText('You have not created any metric streams.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'View details' }).disabled).toBe(true)
+    expect(screen.getByRole('button', { name: 'Stop' }).disabled).toBe(true)
+    expect(screen.getByRole('button', { name: 'Edit' }).disabled).toBe(true)
+    expect(screen.getByRole('button', { name: 'Delete' }).disabled).toBe(true)
+
+    await user.click(screen.getAllByRole('button', { name: 'Create metric stream' })[0])
+    expect(
+      await screen.findByRole('heading', { name: 'Create a metric stream', level: 1 }),
+    ).toBeTruthy()
+    expect(screen.getByRole('radio', { name: /Quick S3 setup/ })).toBeTruthy()
+    expect(screen.getByRole('radio', { name: /Quick Amazon Web Services Partner setup/ })).toBeTruthy()
+    expect(screen.getByRole('radio', { name: /Custom setup with Firehose/ })).toBeTruthy()
+    expect(screen.getByText('Select existing resources - optional')).toBeTruthy()
+    expect(screen.getByText('Change output format - optional')).toBeTruthy()
+    expect(screen.getByText('Metrics to be streamed')).toBeTruthy()
+    expect(screen.getByText('Add additional statistics - optional')).toBeTruthy()
+    expect(screen.getByDisplayValue('QuickFull-Hj6pF0')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Create metric stream' }).disabled).toBe(true)
+
+    await user.click(screen.getByRole('radio', { name: /Quick Amazon Web Services Partner setup/ }))
+    expect(await screen.findByText('Select Amazon Web Services Partner destination')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: /Choose the destination/ }))
+    expect((await screen.findAllByText('Datadog')).length).toBeGreaterThan(0)
+
+    await user.click(screen.getByRole('radio', { name: /Custom setup with Firehose/ }))
+    expect(screen.getByText('Select your Amazon Data Firehose stream')).toBeTruthy()
+    expect(screen.getByText('Select existing service role - optional')).toBeTruthy()
+
+    await user.click(screen.getByRole('radio', { name: /Select metrics/ }))
+    expect(await screen.findByText('Select metrics - optional')).toBeTruthy()
+    expect(screen.getByRole('radio', { name: /Exclude/ })).toBeTruthy()
+    expect(screen.getByRole('radio', { name: /Include/ })).toBeTruthy()
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(await screen.findByText('No metric streams')).toBeTruthy()
+  })
+})

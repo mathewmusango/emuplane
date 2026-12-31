@@ -373,8 +373,21 @@ The terminal runs a PTY in the console pod as the container user with a minimal 
 - **Metrics Insights, Explorer, Streams and Query Studio are not offered.** The
   emulator does not implement Metrics Insights, the metric explorer, metric streams
   or PromQL/SQL metric queries, so the **Multi source query** tab, the **Explorer**
-  and **Streams** pages and **Query Studio** keep the AWS fields and sample queries
-  with the notice and greyed run controls.
+  page (templates, fields and template chart cards), the **Metric streams** list and
+  **Create a metric stream** page (destination cards, resource roles, output format,
+  metric selection, recommended statistics and stream name) and **Query Studio**
+  keep the AWS fields and sample queries with the notice and greyed run/Create
+  controls.
+- **A dashboard renders the views its body names.** Metric widgets render as a line
+  chart by default, bars for `view: "bar"`, a pie chart for `view: "pie"`, a number
+  for `view: "singleValue"`, a gauge for `view: "gauge"` (with optional `max`), a
+  table for `view: "table"`, and text widgets render their markdown/text; each
+  metric query carries its `label`, `stat` and `period` into `GetMetricData`.
+- **Switching roles is not offered.** The account menu's **Switch Role** opens
+  `/switch-role` in a new tab (keeping the tab's session) with the AWS form: Account
+  ID, IAM role name, display name and display color; **Switch Role** is disabled
+  with the notice because the console session cannot assume an IAM role. **Add
+  session** and **Switch Role** sit side by side in the account menu.
 - **Metrics, alarms, composite alarms and dashboards are held in memory** by the
   emulator (or its persistence snapshot), and an alarm is evaluated only against
   points already published to its metric.

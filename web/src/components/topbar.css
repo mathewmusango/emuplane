@@ -374,8 +374,10 @@ body.awsui-dark-mode .topbar__chip-label:hover {
 }
 
 .topbar__field > span {
-  color: #5a6b8c;
+  color: #3c4b66;
   font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
 }
 
 .topbar__field strong {
@@ -415,6 +417,7 @@ body.awsui-dark-mode .topbar__chip-label:hover {
 
 .topbar__copy code {
   color: #0b1b3f;
+  font-weight: 600;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.85rem;
 }
@@ -587,9 +590,22 @@ body.awsui-dark-mode .topbar__search-query strong {
   color: #e8eefb;
 }
 
+body.awsui-dark-mode .topbar__field > span {
+  color: #b9c7e0;
+}
+
 body.awsui-dark-mode .topbar__field strong,
 body.awsui-dark-mode .topbar__copy code {
-  color: #e8eefb;
+  color: #eef3ff;
+}
+
+body.awsui-dark-mode .topbar__copy button {
+  color: #b9c7e0;
+}
+
+body.awsui-dark-mode .topbar__copy button:hover {
+  background: #17233d;
+  color: #8ab4ff;
 }
 
 @media (max-width: 860px) {
@@ -835,4 +851,12 @@ body.awsui-dark-mode .topbar__suggestions button.is-active {
   .topbar__search-wrap {
     width: clamp(8rem, 30vw, 14rem);
   }
+}
+
+.topbar__footer-row--actions {
+  justify-content: stretch;
+}
+
+.topbar__footer-row--actions .topbar__box {
+  flex: 1 1 0;
 }

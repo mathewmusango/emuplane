@@ -346,17 +346,25 @@ and **View all account transformers** / **Create account transformer** (the
 or prefix scope, parser/processors and the preview panel). Log delivery
 (destinations, delivery sources, delivery destinations, deliveries and account
 resource policies) stays at `/cloudwatch/log-delivery` outside the menu. **Metrics**
-holds **Query Studio** (`/cloudwatch/query-studio`: PromQL/SQL builder, sample
-queries and the non-executing note), **Classic metrics** (`/cloudwatch/metrics`: the
-empty/line graph, 1h/3h/12h/1d/3d/1w/Custom time presets, UTC/local timezone,
+holds **Query Studio** (`/cloudwatch/query-studio`: a query-language select, metric
+finder row, time presets, sample query cards with **Apply**, query editors and the
+non-executing note), **Classic metrics** (`/cloudwatch/metrics`: the empty/line graph
+with an editable title, 1h/3h/12h/1d/3d/1w/Custom time presets, UTC/local timezone,
 **Add math** and greyed dashboard/SQL/search controls, **Browse** with namespace
 cards, per-namespace metric table with dimension columns, alarms and checkboxes,
 **Add query** graphing the selection, **Multi source query** with the Metrics
 Insights builder/editor, **Graphed metrics** with Statistic/Period/Clear graph and
-**Source** JSON), **Explorer** and **Streams** (both saying the emulator does not
-implement them), **Alarms** (metric and composite) and **Dashboards**. When a
-CloudWatch page lists related services, only **AWS KMS** is offered there. CloudWatch
-RUM is not offered: the emulator does not advertise the `rum` service.
+**Source** JSON), **Explorer** (the template select with generic and service
+templates, metric/tag/aggregate/split fields, graph options and template chart cards
+with the notice), **Streams** (the Metric streams list with **Create metric stream**
+and the standalone **Create a metric stream** page: destination cards, S3/role
+fields, output format, metric selection, recommended statistics and custom stream
+name, with **Create metric stream** disabled and the notice), **Alarms** (metric and
+composite) and **Dashboards**. A dashboard's widgets render as line charts, bars,
+pie charts, single values, gauges, tables and text when the body names the matching
+`view`. When a CloudWatch page lists related services, only **AWS KMS** is offered
+there. CloudWatch RUM is not offered: the emulator does not advertise the `rum`
+service.
 
 <Figure
   src="/img/console/logs.png"

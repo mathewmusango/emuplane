@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Alert from '@cloudscape-design/components/alert'
+import Autosuggest from '@cloudscape-design/components/autosuggest'
 import Box from '@cloudscape-design/components/box'
 import Button from '@cloudscape-design/components/button'
 import ButtonDropdown from '@cloudscape-design/components/button-dropdown'
@@ -14,6 +15,7 @@ import FormField from '@cloudscape-design/components/form-field'
 import Header from '@cloudscape-design/components/header'
 import Input from '@cloudscape-design/components/input'
 import Modal from '@cloudscape-design/components/modal'
+import RadioGroup from '@cloudscape-design/components/radio-group'
 import SegmentedControl from '@cloudscape-design/components/segmented-control'
 import Select from '@cloudscape-design/components/select'
 import SpaceBetween from '@cloudscape-design/components/space-between'
@@ -22,12 +24,119 @@ import Tabs from '@cloudscape-design/components/tabs'
 import Textarea from '@cloudscape-design/components/textarea'
 import Toggle from '@cloudscape-design/components/toggle'
 import { api } from '../api'
+import ConsoleTable from '../components/ConsoleTable'
 import { MetricChart, dimensionText, payloadOf, reply } from '../components/Monitoring'
 import { Shell } from '../components/Shell'
 import { useSession } from '../context'
 import './cloudwatch-logs.css'
 
 const run = (payload) => api.exec(payload, { keepErrors: true })
+
+const EXPLORER_TEMPLATES = [
+  { value: 'empty', label: 'Empty Explorer' },
+  {
+    label: 'Generic templates',
+    value: 'generic',
+    options: [
+      { value: 'ec2-type', label: 'EC2 instances by type' },
+      { value: 'lambda-runtime', label: 'Lambda by runtime' },
+    ],
+  },
+  {
+    label: 'Service based templates',
+    value: 'service',
+    options: [
+      { value: 'api-gateway', label: 'API Gateway' },
+      { value: 'cloudfront', label: 'CloudFront' },
+      { value: 'dynamodb', label: 'DynamoDB' },
+      { value: 'ebs', label: 'Elastic Block Store (EBS)' },
+      { value: 'ec2', label: 'EC2' },
+      { value: 'kms', label: 'Key Management Service' },
+      { value: 'lambda', label: 'Lambda' },
+      { value: 'nat-gateway', label: 'VPC NAT Gateways' },
+      { value: 's3', label: 'S3' },
+      { value: 'step-functions', label: 'Step Functions' },
+    ],
+  },
+]
+
+const EXPLORER_CHARTS = {
+  'ec2-type': { group: 't3.micro', metrics: ['CPUUtilization', 'NetworkIn', 'NetworkOut', 'StatusCheckFailed'] },
+  'lambda-runtime': { group: 'python3.12', metrics: ['Duration', 'Errors', 'Invocations', 'Throttles'] },
+  'api-gateway': { group: 'API', metrics: ['Count', '4XXError', '5XXError', 'Latency'] },
+  cloudfront: { group: 'Distribution', metrics: ['Requests', 'BytesDownloaded', '4xxErrorRate', '5xxErrorRate'] },
+  dynamodb: { group: 'Table', metrics: ['ConsumedReadCapacityUnits', 'ConsumedWriteCapacityUnits', 'ThrottledRequests', 'SuccessfulRequestLatency'] },
+  ebs: { group: 'Volume', metrics: ['VolumeReadOps', 'VolumeWriteOps', 'VolumeQueueLength', 'BurstBalance'] },
+  ec2: { group: 'Instance', metrics: ['CPUUtilization', 'NetworkIn', 'NetworkOut', 'DiskReadOps'] },
+  kms: { group: 'Key', metrics: ['NumberOfRequests', 'Latency', 'ThrottledRequests', 'Errors'] },
+  lambda: { group: 'Function', metrics: ['Invocations', 'Errors', 'Duration', 'ConcurrentExecutions'] },
+  'nat-gateway': { group: 'NatGateway', metrics: ['BytesOutToDestination', 'BytesInFromSource', 'ActiveConnectionCount', 'ErrorPortAllocation'] },
+  s3: { group: 'Bucket', metrics: ['NumberOfObjects', 'BucketSizeBytes', 'AllRequests', '4xxErrors'] },
+  'step-functions': { group: 'StateMachine', metrics: ['ExecutionStarted', 'ExecutionSucceeded', 'ExecutionFailed', 'ExecutionTime'] },
+}
+
+const STREAM_STATISTICS = [
+  'p99',
+  'p95',
+  'p90',
+  'p80',
+  'p70',
+  'IQM',
+  'tm99',
+  'tc99',
+  'ts99',
+  'PR(nm)',
+  'TC(10%:90%)',
+  'TM(10%:90%)',
+  'TS(10%:90%)',
+  'WM(10%:90%)',
+].map((value) => ({ value, label: value }))
+
+const RECOMMENDED_METRICS = [
+  { name: 'FirstByteLatency', namespace: 'AWS/S3' },
+  { name: 'ActivityScheduleTime', namespace: 'AWS/States' },
+  { name: 'ActivityTime', namespace: 'AWS/States' },
+  { name: 'ExecutionTime', namespace: 'AWS/States' },
+  { name: 'LambdaFunctionRunTime', namespace: 'AWS/States' },
+  { name: 'LambdaFunctionScheduleTime', namespace: 'AWS/States' },
+  { name: 'LambdaFunctionTime', namespace: 'AWS/States' },
+  { name: 'IntegrationLatency', namespace: 'AWS/ApiGateway' },
+]
+
+function findOptionValue(options, value) {
+  for (const entry of options) {
+    if (entry.options) {
+      const found = entry.options.find((option) => option.value === value)
+      if (found) return found
+    } else if (entry.value === value) {
+      return entry
+    }
+  }
+  return options[0]
+}
+
+function RadioCards({ label, value, onChange, options }) {
+  return (
+    <div className="ms-cards" role="radiogroup" aria-label={label}>
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          role="radio"
+          aria-checked={value === option.value}
+          className={`ms-card${value === option.value ? ' is-selected' : ''}`}
+          onClick={() => onChange(option.value)}
+        >
+          <span className="ms-card__dot" aria-hidden="true" />
+          <span className="ms-card__body">
+            <strong>{option.title}</strong>
+            <span className="ms-card__desc">{option.description}</span>
+          </span>
+        </button>
+      ))}
+    </div>
+  )
+}
 
 const RANGE_WINDOWS = [
   { value: '60', label: '1h' },
@@ -961,46 +1070,11 @@ export function CloudWatchQueryStudio() {
   const [labelValue, setLabelValue] = useState('')
   const [queries, setQueries] = useState([])
   const [sampleMode, setSampleMode] = useState('promql')
-  const [showNote, setShowNote] = useState(false)
 
   const addQuery = (text = '') => {
     const id = `${Date.now()}-${queries.length}`
     setQueries((current) => [...current, { id, text, language: language.value }])
-    setShowNote(true)
   }
-
-  const controls = (
-    <SpaceBetween direction="horizontal" size="xs">
-      {STUDIO_WINDOWS.map((window) => (
-        <Button
-          key={window.value}
-          variant={range === window.value ? 'primary' : 'normal'}
-          ariaPressed={range === window.value}
-          onClick={() => setRange(window.value)}
-        >
-          {window.label}
-        </Button>
-      ))}
-      <Button onClick={() => addFlash('info', 'A custom time range is not available here.')}>
-        Custom
-      </Button>
-      <ButtonDropdown
-        items={[
-          { id: 'utc', text: 'UTC timezone' },
-          { id: 'local', text: 'Local timezone' },
-        ]}
-        onItemClick={({ detail }) => setTimezone(detail.id)}
-      >
-        {timezone === 'UTC' ? 'UTC timezone' : 'Local timezone'}
-      </ButtonDropdown>
-      <Button iconName="refresh" ariaLabel="Refresh" onClick={() => {}} />
-      <Button disabled>Actions</Button>
-      <Button disabled>Browse</Button>
-      <Button variant="primary" onClick={() => addQuery()}>
-        Add query
-      </Button>
-    </SpaceBetween>
-  )
 
   return (
     <Shell
@@ -1015,7 +1089,6 @@ export function CloudWatchQueryStudio() {
           <Header
             variant="h1"
             description="Choose a query language based on your data source. Use PromQL for OTel compatible metrics or SQL for CloudWatch Metrics."
-            actions={controls}
           >
             CloudWatch Query Studio
           </Header>
@@ -1023,75 +1096,138 @@ export function CloudWatchQueryStudio() {
       >
         <SpaceBetween size="l">
           {flash.length > 0 && <Flashbar items={flash} />}
-          {showNote && (
-            <Alert type="info" header="Query Studio is not available in this emulator">
-              The emulator does not execute PromQL or SQL metric queries; the query builder and
-              sample queries are shown for reference.
-            </Alert>
-          )}
+          <Alert type="info" header="Query Studio is not available in this emulator">
+            The emulator does not execute PromQL or SQL metric queries; the query builder and
+            sample queries are shown for reference.
+          </Alert>
+          <div className="qs-toolbar">
+            <SpaceBetween direction="horizontal" size="xs" wrap>
+              {STUDIO_WINDOWS.map((window) => (
+                <Button
+                  key={window.value}
+                  variant={range === window.value ? 'primary' : 'normal'}
+                  ariaPressed={range === window.value}
+                  onClick={() => setRange(window.value)}
+                >
+                  {window.label}
+                </Button>
+              ))}
+              <Button onClick={() => addFlash('info', 'A custom time range is not available here.')}>
+                Custom
+              </Button>
+              <ButtonDropdown
+                items={[
+                  { id: 'utc', text: 'UTC timezone' },
+                  { id: 'local', text: 'Local timezone' },
+                ]}
+                onItemClick={({ detail }) => setTimezone(detail.id)}
+              >
+                {timezone === 'UTC' ? 'UTC timezone' : 'Local timezone'}
+              </ButtonDropdown>
+            </SpaceBetween>
+            <SpaceBetween direction="horizontal" size="xs" wrap>
+              <Button iconName="refresh" ariaLabel="Refresh Query Studio" onClick={() => {}} />
+              <Button disabled>Actions</Button>
+              <Button disabled>Browse</Button>
+              <Button variant="primary" onClick={() => addQuery()}>
+                Add query
+              </Button>
+            </SpaceBetween>
+          </div>
+
           <Container>
-            <SpaceBetween size="m">
-              <SpaceBetween direction="horizontal" size="xs" alignItems="center" wrap>
-                <Select
-                  selectedOption={language}
-                  options={[
-                    { value: 'promql', label: 'PromQL' },
-                    { value: 'sql', label: 'SQL' },
-                  ]}
-                  onChange={({ detail }) => setLanguage(detail.selectedOption)}
-                />
-                <Box variant="awsui-key-label">Metric</Box>
-                <Input
-                  value={metricField}
-                  placeholder="Select metric name"
-                  ariaLabel="Metric name"
-                  onChange={({ detail }) => setMetricField(detail.value)}
-                />
-                <Box variant="awsui-key-label">Label</Box>
-                <Input
-                  value={labelName}
-                  placeholder="Label name"
-                  ariaLabel="Label name"
-                  onChange={({ detail }) => setLabelName(detail.value)}
-                />
-                <Select
-                  selectedOption={op}
-                  options={['=', '!=', '=~', '!~'].map((value) => ({ value, label: value }))}
-                  onChange={({ detail }) => setOp(detail.selectedOption)}
-                />
-                <Input
-                  value={labelValue}
-                  placeholder="Label value"
-                  ariaLabel="Label value"
-                  onChange={({ detail }) => setLabelValue(detail.value)}
-                />
-                <Button
-                  variant="icon"
-                  iconName="close"
-                  ariaLabel="Remove metric finder"
-                  onClick={() => {
-                    setMetricField('')
-                    setLabelName('')
-                    setLabelValue('')
-                  }}
-                />
-                <Button
-                  variant="icon"
-                  iconName="add-plus"
-                  ariaLabel="Add metric finder"
-                  onClick={() => addFlash('info', 'Additional metric finders are not available here.')}
-                />
-              </SpaceBetween>
+            <SpaceBetween size="s">
+              <div className="qs-builder">
+                <div className="qs-field qs-field--lang">
+                  <span className="qs-field__label">Query language</span>
+                  <Select
+                    selectedOption={language}
+                    options={[
+                      { value: 'promql', label: 'PromQL' },
+                      { value: 'sql', label: 'SQL' },
+                    ]}
+                    onChange={({ detail }) => setLanguage(detail.selectedOption)}
+                  />
+                </div>
+                <div className="qs-field qs-field--grow">
+                  <span className="qs-field__label">Metric</span>
+                  <Input
+                    value={metricField}
+                    placeholder="Select metric name"
+                    ariaLabel="Metric name"
+                    onChange={({ detail }) => setMetricField(detail.value)}
+                  />
+                </div>
+                <div className="qs-field qs-field--label">
+                  <span className="qs-field__label">Label</span>
+                  <Input
+                    value={labelName}
+                    placeholder="Label name"
+                    ariaLabel="Label name"
+                    onChange={({ detail }) => setLabelName(detail.value)}
+                  />
+                </div>
+                <div className="qs-field qs-field--op">
+                  <span className="qs-field__label">Operator</span>
+                  <Select
+                    selectedOption={op}
+                    options={['=', '!=', '=~', '!~'].map((value) => ({ value, label: value }))}
+                    onChange={({ detail }) => setOp(detail.selectedOption)}
+                  />
+                </div>
+                <div className="qs-field qs-field--grow">
+                  <span className="qs-field__label">Value</span>
+                  <Input
+                    value={labelValue}
+                    placeholder="Label value"
+                    ariaLabel="Label value"
+                    onChange={({ detail }) => setLabelValue(detail.value)}
+                  />
+                </div>
+                <div className="qs-builder__actions">
+                  <Button
+                    variant="icon"
+                    iconName="close"
+                    ariaLabel="Remove metric finder"
+                    onClick={() => {
+                      setMetricField('')
+                      setLabelName('')
+                      setLabelValue('')
+                    }}
+                  />
+                  <Button
+                    variant="icon"
+                    iconName="add-plus"
+                    ariaLabel="Add metric finder"
+                    onClick={() =>
+                      addFlash('info', 'Additional metric finders are not available here.')
+                    }
+                  />
+                </div>
+              </div>
               <Box color="text-body-secondary" fontSize="body-s">
-                Options Auto Step: 60
+                Options · Auto Step: 60
               </Box>
             </SpaceBetween>
           </Container>
 
           {queries.length === 0 ? (
-            <SpaceBetween size="l">
-              <Box textAlign="center" padding="xl">
-                <SpaceBetween size="s">
+            <Container>
+              <SpaceBetween size="l">
+                <div className="qs-welcome">
+                  <span className="qs-welcome__glyph" aria-hidden="true">
+                    <svg viewBox="0 0 48 48" width="48" height="48" role="presentation">
+                      <rect x="4" y="4" width="40" height="40" rx="10" fill="currentColor" opacity="0.1" />
+                      <polyline
+                        points="14,30 20,22 26,27 34,16"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </span>
                   <Header variant="h2">Run a query to visualize your metrics</Header>
                   <Box color="text-body-secondary">
                     Query OpenTelemetry and AWS metrics using PromQL, enriched with resource tags
@@ -1100,75 +1236,87 @@ export function CloudWatchQueryStudio() {
                   <SpaceBetween direction="horizontal" size="xs">
                     <Button
                       variant={sampleMode === 'promql' ? 'primary' : 'normal'}
+                      ariaPressed={sampleMode === 'promql'}
                       onClick={() => setSampleMode('promql')}
                     >
                       PromQL
                     </Button>
                     <Button
                       variant={sampleMode === 'sql' ? 'primary' : 'normal'}
+                      ariaPressed={sampleMode === 'sql'}
                       onClick={() => setSampleMode('sql')}
                     >
                       SQL
                     </Button>
                   </SpaceBetween>
-                  <Box>
-                    <Button disabled>Enable OTel enrichment</Button>
-                  </Box>
-                </SpaceBetween>
-              </Box>
-              <div className="log-analytics-grid">
-                {STUDIO_SAMPLES.map((sample) => (
-                  <Box key={sample.title} padding="s">
-                    <SpaceBetween size="xs">
+                  <Button disabled>Enable OTel enrichment</Button>
+                </div>
+                <div className="qs-samples">
+                  {STUDIO_SAMPLES.map((sample) => (
+                    <div key={sample.title} className="qs-sample">
                       <Box variant="strong">{sample.title}</Box>
-                      <Box color="text-body-secondary" fontSize="body-s">
-                        <span className="mono">{sample.query}</span>
-                      </Box>
-                      <Button variant="link" onClick={() => addQuery(sample.query)}>
-                        Apply
-                      </Button>
-                    </SpaceBetween>
-                  </Box>
-                ))}
-              </div>
-              <Box textAlign="center">
-                <Button variant="link" disabled>
-                  View more sample queries
-                </Button>
-              </Box>
-            </SpaceBetween>
+                      <pre className="qs-sample__query">{sample.query}</pre>
+                      <div className="qs-sample__footer">
+                        <Button onClick={() => addQuery(sample.query)}>Apply</Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <Box textAlign="center">
+                  <Button variant="link" disabled>
+                    View more sample queries
+                  </Button>
+                </Box>
+              </SpaceBetween>
+            </Container>
           ) : (
             <SpaceBetween size="m">
               {queries.map((query, index) => (
-                <Container key={query.id} header={<Header variant="h2">Query {index + 1}</Header>}>
-                  <SpaceBetween size="m">
-                    <FormField label="Query">
-                      <Textarea
-                        rows={4}
-                        value={query.text}
-                        onChange={({ detail }) => {
-                          const value = detail.value
-                          setQueries((current) =>
-                            current.map((entry) =>
-                              entry.id === query.id ? { ...entry, text: value } : entry,
-                            ),
-                          )
-                        }}
-                      />
-                    </FormField>
-                    <SpaceBetween direction="horizontal" size="xs">
-                      <Button disabled>Run query</Button>
-                      <Button
-                        variant="link"
-                        onClick={() =>
-                          setQueries((current) =>
-                            current.filter((entry) => entry.id !== query.id),
-                          )
-                        }
-                      >
-                        Remove
-                      </Button>
-                    </SpaceBetween>
+                <Container
+                  key={query.id}
+                  header={
+                    <Header
+                      variant="h2"
+                      actions={
+                        <SpaceBetween direction="horizontal" size="xs">
+                          <Button disabled>Run query</Button>
+                          <Button
+                            variant="link"
+                            onClick={() =>
+                              setQueries((current) =>
+                                current.filter((entry) => entry.id !== query.id),
+                              )
+                            }
+                          >
+                            Remove
+                          </Button>
+                        </SpaceBetween>
+                      }
+                    >
+                      Query {index + 1}
+                    </Header>
+                  }
+                >
+                  <SpaceBetween size="s">
+                    <Box variant="awsui-key-label">
+                      {query.language === 'sql' ? 'SQL' : 'PromQL'}
+                    </Box>
+                    <Textarea
+                      rows={4}
+                      value={query.text}
+                      ariaLabel={`Query ${index + 1} text`}
+                      onChange={({ detail }) => {
+                        const value = detail.value
+                        setQueries((current) =>
+                          current.map((entry) =>
+                            entry.id === query.id ? { ...entry, text: value } : entry,
+                          ),
+                        )
+                      }}
+                    />
+                    <Box color="text-body-secondary" fontSize="body-s">
+                      Estimate: run with a shorter window or add filters to reduce scanned data.
+                    </Box>
                   </SpaceBetween>
                 </Container>
               ))}
@@ -1182,25 +1330,229 @@ export function CloudWatchQueryStudio() {
 
 export function CloudWatchExplorer() {
   const { region } = useSession()
+  const [templateValue, setTemplateValue] = useState('empty')
+  const [range, setRange] = useState('60')
+  const [metricField, setMetricField] = useState('')
+  const [tagField, setTagField] = useState('')
+  const [aggregate, setAggregate] = useState(null)
+  const [splitBy, setSplitBy] = useState(null)
+  const [period, setPeriod] = useState(null)
+  const [graphKind, setGraphKind] = useState(null)
+  const [legend, setLegend] = useState(null)
+  const [columns, setColumns] = useState(null)
+  const [rows, setRows] = useState(null)
+  const selectedTemplate = findOptionValue(EXPLORER_TEMPLATES, templateValue)
+  const charts = EXPLORER_CHARTS[templateValue]
+
+  const chooseTemplate = (value) => {
+    setTemplateValue(value)
+    const preset = EXPLORER_CHARTS[value]
+    setMetricField(preset ? `${preset.group}: ${preset.metrics[0]}` : '')
+    setAggregate(preset ? { value: 'Average', label: 'Average' } : null)
+    setSplitBy(preset ? { value: 'group', label: 'Group' } : null)
+    setPeriod(preset ? { value: '5m', label: '5 minutes' } : null)
+  }
+
+  const options = (values, placeholderLabel = null) =>
+    values.map((value) => ({ value, label: placeholderLabel ? value : value }))
+
   return (
     <Shell
       breadcrumbs={[
         { text: 'CloudWatch', href: `/cloudwatch/home?region=${region}` },
-        { text: 'Metrics' },
         { text: 'Explorer' },
       ]}
     >
       <ContentLayout
         header={
-          <Header variant="h1" description="Explore metrics across resources and services.">
+          <Header
+            variant="h1"
+            description="Metrics to explore."
+            actions={
+              <SpaceBetween direction="horizontal" size="xs" wrap>
+                {RANGE_WINDOWS.map((window) => (
+                  <Button
+                    key={window.value}
+                    variant={range === window.value ? 'primary' : 'normal'}
+                    ariaPressed={range === window.value}
+                    onClick={() => setRange(window.value)}
+                  >
+                    {window.label}
+                  </Button>
+                ))}
+                <Button disabled>Custom</Button>
+                <Button disabled>UTC timezone</Button>
+                <Button iconName="refresh" ariaLabel="Refresh Explorer" onClick={() => {}} />
+                <Button disabled>Add to dashboard</Button>
+              </SpaceBetween>
+            }
+          >
             Explorer
           </Header>
         }
       >
-        <Alert type="info" header="Explorer is not available in this emulator">
-          The emulator does not implement the CloudWatch metric explorer operations, so there is
-          no explorer data to read here.
-        </Alert>
+        <SpaceBetween size="l">
+          <Alert type="info" header="Explorer is not available in this emulator">
+            The emulator does not implement the CloudWatch metric explorer operations, so the
+            templates and charts below are shown for reference and read no data.
+          </Alert>
+          <Select
+            selectedOption={selectedTemplate}
+            options={EXPLORER_TEMPLATES}
+            onChange={({ detail }) => chooseTemplate(detail.selectedOption.value)}
+            ariaLabel="Explorer template"
+          />
+          <div className="explorer-layout">
+            <Container>
+              <SpaceBetween size="m">
+                <Header variant="h2">Metrics</Header>
+                <Box color="text-body-secondary" fontSize="body-s">
+                  Choose metrics to explore.
+                </Box>
+                <Input
+                  type="search"
+                  value={metricField}
+                  placeholder="Enter metric on a resource"
+                  ariaLabel="Metric to explore"
+                  onChange={({ detail }) => setMetricField(detail.value)}
+                />
+                {charts && (
+                  <SpaceBetween direction="horizontal" size="xs" wrap>
+                    {charts.metrics.map((metric) => (
+                      <span key={metric} className="log-analytics-chip">
+                        {charts.group}: {metric}
+                      </span>
+                    ))}
+                  </SpaceBetween>
+                )}
+                <SpaceBetween size="xxs">
+                  <Box variant="strong">From</Box>
+                  <Box color="text-body-secondary" fontSize="body-s">
+                    Add resources by selecting their tags and properties.
+                  </Box>
+                  <Input
+                    value={tagField}
+                    placeholder="Choose tag"
+                    ariaLabel="Tag"
+                    onChange={({ detail }) => setTagField(detail.value)}
+                  />
+                </SpaceBetween>
+                <SpaceBetween size="xxs">
+                  <Box variant="strong">Aggregate by</Box>
+                  <Box color="text-body-secondary" fontSize="body-s">
+                    Combine time series using an aggregation function.
+                  </Box>
+                  <Select
+                    selectedOption={aggregate}
+                    options={options(['Average', 'Sum', 'Minimum', 'Maximum', 'SampleCount'])}
+                    placeholder="Choose function"
+                    ariaLabel="Aggregate function"
+                    onChange={({ detail }) => setAggregate(detail.selectedOption)}
+                  />
+                </SpaceBetween>
+                <SpaceBetween size="xxs">
+                  <Box variant="strong">Split by</Box>
+                  <Box color="text-body-secondary" fontSize="body-s">
+                    Show separate graphs based on tag values.
+                  </Box>
+                  <Select
+                    selectedOption={splitBy}
+                    options={[{ value: 'none', label: 'None' }, { value: 'group', label: 'Group' }, { value: 'runtime', label: 'Runtime' }]}
+                    placeholder="None"
+                    ariaLabel="Split by"
+                    onChange={({ detail }) => setSplitBy(detail.selectedOption)}
+                  />
+                </SpaceBetween>
+                <Header variant="h3">Graph options</Header>
+                <ColumnLayout columns={2}>
+                  <FormField label="Period">
+                    <Select
+                      selectedOption={period}
+                      options={[
+                        { value: '1m', label: '1 minute' },
+                        { value: '5m', label: '5 minutes' },
+                        { value: '15m', label: '15 minutes' },
+                        { value: '1h', label: '1 hour' },
+                      ]}
+                      placeholder="5 minutes"
+                      onChange={({ detail }) => setPeriod(detail.selectedOption)}
+                    />
+                  </FormField>
+                  <FormField label="Graphs">
+                    <Select
+                      selectedOption={graphKind}
+                      options={options(['Line', 'Stacked area', 'Number', 'Bar', 'Pie'])}
+                      placeholder="Line"
+                      onChange={({ detail }) => setGraphKind(detail.selectedOption)}
+                    />
+                  </FormField>
+                  <FormField label="Legend">
+                    <Select
+                      selectedOption={legend}
+                      options={options(['Bottom', 'Right', 'Hidden'])}
+                      placeholder="Bottom"
+                      onChange={({ detail }) => setLegend(detail.selectedOption)}
+                    />
+                  </FormField>
+                </ColumnLayout>
+                <ColumnLayout columns={2}>
+                  <FormField label="Layout columns">
+                    <Select
+                      selectedOption={columns}
+                      options={options(['1', '2', '3'])}
+                      placeholder="2"
+                      onChange={({ detail }) => setColumns(detail.selectedOption)}
+                    />
+                  </FormField>
+                  <FormField label="Layout rows">
+                    <Select
+                      selectedOption={rows}
+                      options={options(['3', '4', '5'])}
+                      placeholder="5"
+                      onChange={({ detail }) => setRows(detail.selectedOption)}
+                    />
+                  </FormField>
+                </ColumnLayout>
+              </SpaceBetween>
+            </Container>
+            <div>
+              {!charts ? (
+                <Container>
+                  <SpaceBetween size="xs">
+                    <Box variant="strong">No charts</Box>
+                    <Box color="text-body-secondary">
+                      To start, choose a metric and then choose tags and properties in the From
+                      box.
+                    </Box>
+                    <Box color="text-body-secondary">Read more about Explorer</Box>
+                  </SpaceBetween>
+                </Container>
+              ) : (
+                <div className="explorer-charts">
+                  {charts.metrics.map((metric) => (
+                    <Container
+                      key={metric}
+                      header={
+                        <Header variant="h2">
+                          {charts.group} - {metric}
+                        </Header>
+                      }
+                    >
+                      <SpaceBetween size="xs">
+                        <Box textAlign="center" color="text-body-secondary">
+                          No data available.
+                        </Box>
+                        <Box textAlign="center" color="text-body-secondary" fontSize="body-s">
+                          Try adjusting the dashboard time range.
+                        </Box>
+                      </SpaceBetween>
+                    </Container>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </SpaceBetween>
       </ContentLayout>
     </Shell>
   )
@@ -1208,25 +1560,535 @@ export function CloudWatchExplorer() {
 
 export function CloudWatchStreams() {
   const { region } = useSession()
+  const navigate = useNavigate()
+  const [tab, setTab] = useState('streams')
+  const create = () => navigate(`/cloudwatch/streams/create?region=${region}`)
   return (
     <Shell
       breadcrumbs={[
         { text: 'CloudWatch', href: `/cloudwatch/home?region=${region}` },
-        { text: 'Metrics' },
-        { text: 'Streams' },
+        { text: 'Metric Streams' },
+      ]}
+    >
+      <ContentLayout header={<Header variant="h1" description="Streams you have created.">Metric streams</Header>}>
+        <SpaceBetween size="l">
+          <Tabs
+            activeTabId={tab}
+            onChange={({ detail }) => setTab(detail.activeTabId)}
+            tabs={[
+              {
+                id: 'streams',
+                label: 'Metric streams',
+                content: (
+                  <SpaceBetween size="l">
+                    <Alert type="info" header="Metric streams are not available in this emulator">
+                      The emulator does not implement the CloudWatch metric stream operations
+                      (ListMetricStreams, PutMetricStream and the rest), so no metric stream can
+                      be created or read here.
+                    </Alert>
+                    <ConsoleTable
+                      tableId="metric-streams"
+                      items={[]}
+                      itemNoun="metric streams"
+                      preferencesTitle="Metric stream preferences"
+                      filterPlaceholder="Find by name"
+                      filterFunction={() => true}
+                      header={
+                        <Header
+                          variant="h2"
+                          counter="(0)"
+                          description="Streams you have created"
+                          actions={
+                            <SpaceBetween direction="horizontal" size="xs">
+                              <Button
+                                iconName="refresh"
+                                ariaLabel="Refresh metric streams"
+                                onClick={() => {}}
+                              />
+                              <Button disabled>View details</Button>
+                              <Button disabled>Stop</Button>
+                              <Button disabled>Edit</Button>
+                              <Button disabled>Delete</Button>
+                              <Button variant="primary" onClick={create}>
+                                Create metric stream
+                              </Button>
+                            </SpaceBetween>
+                          }
+                        >
+                          Metric streams
+                        </Header>
+                      }
+                      columnDefinitions={[
+                        { id: 'name', header: 'Name', cell: () => '\u2014' },
+                        { id: 'destination', header: 'Destination', cell: () => '\u2014' },
+                        {
+                          id: 'updated',
+                          header: 'Last Updated Time (UTC)',
+                          cell: () => '\u2014',
+                        },
+                        { id: 'status', header: 'Status', cell: () => '\u2014' },
+                        { id: 'actions', header: 'Actions', cell: () => '\u2014', width: 100 },
+                      ]}
+                      empty={
+                        <Box textAlign="center">
+                          <SpaceBetween size="xs">
+                            <Box variant="strong">No metric streams</Box>
+                            <Box color="text-body-secondary">
+                              You have not created any metric streams.
+                            </Box>
+                            <Box color="text-body-secondary">Read more about Metric Streams</Box>
+                            <Button onClick={create}>Create metric stream</Button>
+                          </SpaceBetween>
+                        </Box>
+                      }
+                    />
+                  </SpaceBetween>
+                ),
+              },
+              {
+                id: 'monitoring',
+                label: 'Monitoring',
+                content: (
+                  <Alert type="info" header="Stream monitoring is not available in this emulator">
+                    The emulator does not implement metric stream monitoring, so there is no
+                    stream health to read here.
+                  </Alert>
+                ),
+              },
+            ]}
+          />
+        </SpaceBetween>
+      </ContentLayout>
+    </Shell>
+  )
+}
+
+export function CreateMetricStream() {
+  const { region } = useSession()
+  const navigate = useNavigate()
+  const [destination, setDestination] = useState('quick-s3')
+  const [partner, setPartner] = useState(null)
+  const [firehose, setFirehose] = useState(null)
+  const [s3Mode, setS3Mode] = useState('new')
+  const [s3Bucket, setS3Bucket] = useState(null)
+  const [s3RoleMode, setS3RoleMode] = useState('default')
+  const [firehoseRoleMode, setFirehoseRoleMode] = useState('default')
+  const [existingRole, setExistingRole] = useState(null)
+  const [outputFormat, setOutputFormat] = useState('json')
+  const [metricsMode, setMetricsMode] = useState('all')
+  const [metricsSelection, setMetricsSelection] = useState('exclude')
+  const [recommended, setRecommended] = useState(RECOMMENDED_METRICS)
+  const [statistic, setStatistic] = useState('')
+  const [streamName, setStreamName] = useState('QuickFull-Hj6pF0')
+  const [filter, setFilter] = useState('')
+
+  const back = () => navigate(`/cloudwatch/streams?region=${region}`)
+  const slug = streamName.trim().toLowerCase() || 'quickfull-hj6pf0'
+  const roleOptions = []
+  const destinationOptions = [
+    {
+      value: 'quick-s3',
+      title: 'Quick S3 setup',
+      description:
+        'Stream your metrics to an S3 bucket with one click. By default, CloudWatch creates the resources for you and streams the metrics using the JSON format.',
+    },
+    {
+      value: 'partner',
+      title: 'Quick Amazon Web Services Partner setup',
+      description:
+        'Stream your metrics to an Amazon Web Services Partner with one click. CloudWatch creates all necessary resources for you and streams the metrics to the selected Amazon Web Services Partner destination.',
+    },
+    {
+      value: 'firehose',
+      title: 'Custom setup with Firehose',
+      description:
+        'Select an existing Amazon Data Firehose stream from the list, or set up a new Firehose stream to a destination of your choice. By default, CloudWatch streams these metrics using the OpenTelemetry format.',
+    },
+  ]
+
+  return (
+    <Shell
+      breadcrumbs={[
+        { text: 'CloudWatch', href: `/cloudwatch/home?region=${region}` },
+        { text: 'Metric Streams', href: `/cloudwatch/streams?region=${region}` },
+        { text: 'Create a metric stream' },
       ]}
     >
       <ContentLayout
         header={
-          <Header variant="h1" description="Live metric streams across the account.">
-            Streams
+          <Header
+            variant="h1"
+            description="Choose a destination, select the metrics to stream and name the stream."
+          >
+            Create a metric stream
           </Header>
         }
       >
-        <Alert type="info" header="Metric streams are not available in this emulator">
-          The emulator does not implement CloudWatch metric streams, so there are no streams to
-          read here.
-        </Alert>
+        <SpaceBetween size="l">
+          <Alert type="info" header="Metric streams are not available in this emulator">
+            The emulator does not implement PutMetricStream, ListMetricStreams or the rest, so
+            this stream cannot be created.
+          </Alert>
+          <Container header={<Header variant="h2">Destination</Header>}>
+            <SpaceBetween size="m">
+              <RadioCards
+                label="Destination"
+                value={destination}
+                onChange={setDestination}
+                options={destinationOptions}
+              />
+              {destination === 'partner' && (
+                <FormField
+                  label="Select Amazon Web Services Partner destination"
+                  description="Select the Amazon Web Services Partner you want to stream metrics to."
+                >
+                  <Select
+                    selectedOption={partner}
+                    options={[
+                      'Datadog',
+                      'Dynatrace',
+                      'Elastic',
+                      'Grafana Cloud',
+                      'New Relic',
+                      'Splunk Observability Cloud',
+                      'Sumo Logic',
+                    ].map((value) => ({ value, label: value }))}
+                    placeholder="Choose the destination"
+                    onChange={({ detail }) => setPartner(detail.selectedOption)}
+                  />
+                </FormField>
+              )}
+              {destination === 'firehose' && (
+                <FormField
+                  label="Select your Amazon Data Firehose stream"
+                  description="Select the Amazon Data Firehose stream you would like to use to stream your metrics. Set up an Amazon Data Firehose stream"
+                >
+                  <Select
+                    selectedOption={firehose}
+                    options={[]}
+                    placeholder="Choose your Amazon Data Firehose stream"
+                    empty="Amazon Data Firehose streams could not be retrieved"
+                    onChange={({ detail }) => setFirehose(detail.selectedOption)}
+                  />
+                </FormField>
+              )}
+            </SpaceBetween>
+          </Container>
+
+          {destination !== 'firehose' ? (
+            <Container header={<Header variant="h2">Select existing resources - optional</Header>}>
+              <SpaceBetween size="m">
+                <Box color="text-body-secondary">
+                  By default CloudWatch will create an S3 bucket for you and two IAM roles: one to
+                  put artifacts in S3 and another one to write to Amazon Data Firehose.
+                  Alternatively, you can select existing ones.
+                </Box>
+                <FormField label="S3 Bucket">
+                  <RadioGroup
+                    value={s3Mode}
+                    onChange={({ detail }) => setS3Mode(detail.value)}
+                    items={[
+                      { value: 'new', label: 'Create and use a new S3 bucket' },
+                      { value: 'existing', label: 'Use an existing S3 bucket' },
+                    ]}
+                  />
+                </FormField>
+                {s3Mode === 'existing' && (
+                  <Select
+                    selectedOption={s3Bucket}
+                    options={[]}
+                    placeholder="Select an S3 bucket from the list"
+                    empty="S3 buckets could not be retrieved"
+                    onChange={({ detail }) => setS3Bucket(detail.selectedOption)}
+                  />
+                )}
+                <SpaceBetween size="xs">
+                  <Box variant="strong">Service access to write to S3</Box>
+                  <Box color="text-body-secondary" fontSize="body-s">
+                    To access other AWS services and resources you need an IAM role. Choose a role
+                    with the right permissions.
+                  </Box>
+                  <RadioGroup
+                    value={s3RoleMode}
+                    onChange={({ detail }) => setS3RoleMode(detail.value)}
+                    items={[
+                      { value: 'default', label: 'Create default role' },
+                      { value: 'existing', label: 'Use another role' },
+                    ]}
+                  />
+                  {s3RoleMode === 'existing' && (
+                    <SpaceBetween direction="horizontal" size="xs">
+                      <Select
+                        selectedOption={existingRole}
+                        options={roleOptions}
+                        placeholder="Choose an existing role"
+                        empty="No roles available"
+                        onChange={({ detail }) => setExistingRole(detail.selectedOption)}
+                      />
+                      <Button iconName="refresh" ariaLabel="Refresh roles" onClick={() => {}} />
+                      <Button>Create new role</Button>
+                    </SpaceBetween>
+                  )}
+                  <Box color="text-body-secondary" fontSize="body-s">
+                    A new role will be created with the necessary permissions.
+                  </Box>
+                </SpaceBetween>
+                <SpaceBetween size="xs">
+                  <Box variant="strong">Service access to write to Amazon Data Firehose</Box>
+                  <Box color="text-body-secondary" fontSize="body-s">
+                    To access other AWS services and resources you need an IAM role. Choose a role
+                    with the right permissions.
+                  </Box>
+                  <RadioGroup
+                    value={firehoseRoleMode}
+                    onChange={({ detail }) => setFirehoseRoleMode(detail.value)}
+                    items={[
+                      { value: 'default', label: 'Create default role' },
+                      { value: 'existing', label: 'Use another role' },
+                    ]}
+                  />
+                  {firehoseRoleMode === 'existing' && (
+                    <SpaceBetween direction="horizontal" size="xs">
+                      <Select
+                        selectedOption={existingRole}
+                        options={roleOptions}
+                        placeholder="Choose an existing role"
+                        empty="No roles available"
+                        onChange={({ detail }) => setExistingRole(detail.selectedOption)}
+                      />
+                      <Button iconName="refresh" ariaLabel="Refresh roles" onClick={() => {}} />
+                      <Button>Create new role</Button>
+                    </SpaceBetween>
+                  )}
+                  <Box color="text-body-secondary" fontSize="body-s">
+                    A new role will be created with the necessary permissions.
+                  </Box>
+                </SpaceBetween>
+              </SpaceBetween>
+            </Container>
+          ) : (
+            <Container header={<Header variant="h2">Select existing service role - optional</Header>}>
+              <Box color="text-body-secondary">
+                By default CloudWatch will create an IAM role to write to Amazon Data Firehose.
+                Alternatively, you can select an existing one.
+              </Box>
+            </Container>
+          )}
+
+          <Container header={<Header variant="h2">Change output format - optional</Header>}>
+            <SpaceBetween size="m">
+              <Box color="text-body-secondary">
+                By default CloudWatch will export your metrics using JSON format.
+              </Box>
+              <FormField label="Select output format">
+                <RadioGroup
+                  value={outputFormat}
+                  onChange={({ detail }) => setOutputFormat(detail.value)}
+                  items={[
+                    {
+                      value: 'json',
+                      label: 'JSON',
+                      description: 'JSON is an open standard human-readable text format.',
+                    },
+                    {
+                      value: 'otel07',
+                      label: 'OpenTelemetry 0.7',
+                      description: 'OpenTelemetry is an open standard binary format.',
+                    },
+                    {
+                      value: 'otel10',
+                      label: 'OpenTelemetry 1.0',
+                      description: 'OpenTelemetry is an open standard binary format.',
+                    },
+                  ]}
+                />
+              </FormField>
+            </SpaceBetween>
+          </Container>
+
+          <Container header={<Header variant="h2">Metrics to be streamed</Header>}>
+            <SpaceBetween size="m">
+              <Box variant="strong">Select metrics you wish to stream</Box>
+              <RadioCards
+                label="Metric selection"
+                value={metricsMode}
+                onChange={setMetricsMode}
+                options={[
+                  {
+                    value: 'all',
+                    title: 'All metrics',
+                    description:
+                      'Stream 19 namespaces. All metrics will start streaming automatically.',
+                  },
+                  {
+                    value: 'select',
+                    title: 'Select metrics',
+                    description:
+                      'Select the metrics you want to stream. You can include or exclude specific namespaces and metrics.',
+                  },
+                ]}
+              />
+              {metricsMode === 'select' && (
+                <SpaceBetween size="s">
+                  <Box variant="strong">Select metrics - optional</Box>
+                  <Box color="text-body-secondary" fontSize="body-s">
+                    Select namespaces and metrics that you want to stream
+                  </Box>
+                  <RadioCards
+                    label="Include or exclude"
+                    value={metricsSelection}
+                    onChange={setMetricsSelection}
+                    options={[
+                      {
+                        value: 'exclude',
+                        title: 'Exclude',
+                        description: 'Stream all except your selection',
+                      },
+                      {
+                        value: 'include',
+                        title: 'Include',
+                        description: 'Stream only selected metrics',
+                      },
+                    ]}
+                  />
+                  <SpaceBetween direction="horizontal" size="xs">
+                    <Input
+                      value={filter}
+                      placeholder="Select namespace"
+                      ariaLabel="Select namespace"
+                      onChange={({ detail }) => setFilter(detail.value)}
+                    />
+                    <Input
+                      value=""
+                      placeholder="Select or type metrics"
+                      ariaLabel="Select or type metrics"
+                      disabled
+                      onChange={() => {}}
+                    />
+                  </SpaceBetween>
+                </SpaceBetween>
+              )}
+            </SpaceBetween>
+          </Container>
+
+          <Container header={<Header variant="h2">Add additional statistics - optional</Header>}>
+            <SpaceBetween size="m">
+              <Box color="text-body-secondary">
+                By default, metric streams include four statistics – Minimum, Maximum, Sample
+                Count and Sum. You can add additional statistics for specific metrics for
+                additional cost.
+              </Box>
+              <SpaceBetween direction="horizontal" size="xs" alignItems="center">
+                <Box variant="strong">Select metrics</Box>
+                <Button onClick={() => setRecommended(RECOMMENDED_METRICS)}>
+                  Add recommended metrics
+                </Button>
+              </SpaceBetween>
+              <Box color="text-body-secondary" fontSize="body-s">
+                Type in any namespace and metric combination, or choose Add recommended metrics to
+                start.
+              </Box>
+              <SpaceBetween direction="horizontal" size="xs">
+                <Input
+                  value=""
+                  placeholder="Select namespace"
+                  ariaLabel="Statistic namespace"
+                  onChange={() => {}}
+                />
+                <Input
+                  value=""
+                  placeholder="Select metric name"
+                  ariaLabel="Statistic metric name"
+                  onChange={() => {}}
+                />
+              </SpaceBetween>
+              <SpaceBetween direction="horizontal" size="xs" wrap>
+                {recommended.map((entry) => (
+                  <span key={entry.name} className="log-analytics-chip">
+                    <span>
+                      {entry.name}
+                      <span className="ms-chip__ns">{entry.namespace}</span>
+                    </span>
+                    <Button
+                      variant="icon"
+                      iconName="close"
+                      ariaLabel={`Remove ${entry.name}`}
+                      onClick={() =>
+                        setRecommended((current) =>
+                          current.filter((item) => item.name !== entry.name),
+                        )
+                      }
+                    />
+                  </span>
+                ))}
+              </SpaceBetween>
+              <Box color="text-body-secondary" fontSize="body-s">
+                Show more chosen options ({Math.max(0, 15 - recommended.length)})
+              </Box>
+              <FormField
+                label="Select statistics"
+                description="Select from a list or type in a value."
+              >
+                <Autosuggest
+                  value={statistic}
+                  options={STREAM_STATISTICS}
+                  placeholder="Type in any statistic value"
+                  ariaLabel="Statistic value"
+                  onChange={({ detail }) => setStatistic(detail.value)}
+                  filteringType="auto"
+                  empty="No matching statistics"
+                />
+              </FormField>
+              <Box color="text-body-secondary" fontSize="body-s">
+                You can add up to 20 additional statistics.
+              </Box>
+              <SpaceBetween direction="horizontal" size="xs">
+                <Button onClick={() => setStatistic('')}>Remove</Button>
+                <Button>Add additional statistics</Button>
+              </SpaceBetween>
+            </SpaceBetween>
+          </Container>
+
+          <Container header={<Header variant="h2">Custom metric stream name</Header>}>
+            <SpaceBetween size="m">
+              <Box color="text-body-secondary">
+                A unique name will be automatically generated for your stream. You can customize
+                it if you wish.
+              </Box>
+              <FormField label="Metric stream name">
+                <SpaceBetween direction="horizontal" size="xs">
+                  <Input
+                    value={streamName}
+                    onChange={({ detail }) => setStreamName(detail.value)}
+                  />
+                  <Button onClick={() => setStreamName('QuickFull-Hj6pF0')}>Reset</Button>
+                </SpaceBetween>
+              </FormField>
+              <Box color="text-body-secondary" fontSize="body-s">
+                The stream name can include letters, numbers, and hyphens (-).
+              </Box>
+            </SpaceBetween>
+          </Container>
+
+          <Alert type="info" header="Resources will be added to your account">
+            By clicking on &quot;Create metric stream&quot; button you give us permission to
+            create the following resources in your account: S3 bucket: metricsstream-{slug}; S3
+            write role: MetricStreams-FirehoseToS3; Firehose write role:
+            MetricStreams-FirehosePutRecords; Firehose: MetricStreams-{streamName.trim() || slug}.
+            We will add alphanumeric suffixes to the resources to make them unique.
+          </Alert>
+
+          <Box float="right">
+            <SpaceBetween direction="horizontal" size="xs">
+              <Button variant="link" onClick={back}>
+                Cancel
+              </Button>
+              <Button variant="primary" disabled>
+                Create metric stream
+              </Button>
+            </SpaceBetween>
+          </Box>
+        </SpaceBetween>
       </ContentLayout>
     </Shell>
   )

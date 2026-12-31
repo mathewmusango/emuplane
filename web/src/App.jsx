@@ -62,6 +62,9 @@ const CloudWatchExplorer = lazy(() =>
 const CloudWatchStreams = lazy(() =>
   import('./pages/CloudWatchMetrics').then((m) => ({ default: m.CloudWatchStreams })),
 )
+const CreateMetricStream = lazy(() =>
+  import('./pages/CloudWatchMetrics').then((m) => ({ default: m.CreateMetricStream })),
+)
 const LogGroupManageTransformer = lazy(() =>
   import('./pages/CloudWatchTransformers').then((m) => ({ default: m.LogGroupManageTransformer })),
 )
@@ -77,6 +80,7 @@ const Route53HostedZones = lazy(() => import('./pages/Route53').then((m) => ({ d
 const MonitoringAlarms = lazy(() => import('./pages/Monitoring').then((m) => ({ default: m.MonitoringAlarms })))
 const MonitoringDashboards = lazy(() => import('./pages/Monitoring').then((m) => ({ default: m.MonitoringDashboards })))
 const MonitoringMetrics = lazy(() => import('./pages/Monitoring').then((m) => ({ default: m.MonitoringMetrics })))
+const SwitchRole = lazy(() => import('./pages/SwitchRole'))
 const DynamoDBBackups = lazy(() => import('./pages/DynamoDB').then((m) => ({ default: m.DynamoDBBackups })))
 const DynamoDBCreate = lazy(() => import('./pages/DynamoDB').then((m) => ({ default: m.DynamoDBCreate })))
 const DynamoDBDashboard = lazy(() => import('./pages/DynamoDB').then((m) => ({ default: m.DynamoDBDashboard })))
@@ -399,6 +403,7 @@ export default function App() {
         <Route path="/cloudwatch/query-studio" element={<CloudWatchQueryStudio />} />
         <Route path="/cloudwatch/explorer" element={<CloudWatchExplorer />} />
         <Route path="/cloudwatch/streams" element={<CloudWatchStreams />} />
+        <Route path="/cloudwatch/streams/create" element={<CreateMetricStream />} />
         <Route path="/cloudwatch/alarms" element={<MonitoringAlarms />} />
         <Route path="/cloudwatch/dashboards" element={<MonitoringDashboards />} />
         {/* The former Logs and Metrics URLs stay reachable. */}
@@ -431,6 +436,7 @@ export default function App() {
         <Route path="/Account" element={<Account />} />
         <Route path="/credentials" element={<SecurityCredentials />} />
         <Route path="/settings" element={<Navigate to="/Account" replace />} />
+        <Route path="/switch-role" element={<SwitchRole />} />
         <Route path="/about" element={<About />} />
         <Route path="/traffic" element={<Traffic />} />
         <Route path="/shell" element={<CloudShell />} />

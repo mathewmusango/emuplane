@@ -1078,6 +1078,7 @@ export function ShellHost({ children }) {
   if (
     location.pathname === '/login' ||
     location.pathname === '/signin' ||
+    location.pathname === '/switch-role' ||
     (location.pathname.startsWith('/ec2/instances/') && location.pathname.endsWith('/connect'))
   ) {
     return <>{children}</>

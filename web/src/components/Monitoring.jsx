@@ -1457,11 +1457,13 @@ function dashboardQueries(widget) {
       const dimensions = []
       let stat = 'Average'
       let period = 60
+      let label = ''
       for (let i = 0; i < rest.length; i += 1) {
         const part = rest[i]
         if (part && typeof part === 'object') {
           if (part.stat) stat = part.stat
           if (part.period) period = Number(part.period) || 60
+          if (part.label) label = String(part.label)
           continue
         }
         const value = rest[i + 1]
@@ -1472,6 +1474,7 @@ function dashboardQueries(widget) {
       }
       return {
         Id: `m${index}`,
+        ...(label ? { Label: label } : {}),
         MetricStat: {
           Metric: {
             Namespace: namespace,
@@ -1485,6 +1488,257 @@ function dashboardQueries(widget) {
       }
     })
     .filter(Boolean)
+}
+
+const DASHBOARD_COLORS = [
+  '#0972d3',
+  '#037f0c',
+  '#d13212',
+  '#ff9900',
+  '#7d3ac1',
+  '#0e8a8a',
+  '#c41e6a',
+  '#5c6f84',
+]
+
+function seriesLatest(series) {
+  const values = series?.values || []
+  for (let index = values.length - 1; index >= 0; index -= 1) {
+    const value = Number(values[index])
+    if (Number.isFinite(value)) return value
+  }
+  return null
+}
+
+function signedValues(series = []) {
+  return series
+    .map((entry) => ({ label: entry.label || entry.id || 'Series', value: seriesLatest(entry) }))
+    .filter((entry) => entry.value !== null)
+}
+
+function DashboardNoData() {
+  return (
+    <Box textAlign="center" padding="m" color="text-body-secondary">
+      No data available. Try adjusting the dashboard time range.
+    </Box>
+  )
+}
+
+function DashboardBarChart({ series, title }) {
+  const values = signedValues(series)
+  if (!values.length) return <DashboardNoData />
+  const max = Math.max(...values.map((entry) => Math.abs(entry.value)), 1)
+  const row = 30
+  const height = values.length * row + 16
+  return (
+    <SpaceBetween size="xs">
+      <svg
+        role="img"
+        aria-label={title}
+        viewBox={`0 0 480 ${height}`}
+        style={{ width: '100%', maxHeight: 280 }}
+      >
+        {values.map((entry, index) => {
+          const width = Math.max(2, (Math.abs(entry.value) / max) * 330)
+          const y = 8 + index * row
+          return (
+            <g key={entry.label}>
+              <text x="0" y={y + 15} fontSize="11" fill="currentColor">
+                {String(entry.label).slice(0, 18)}
+              </text>
+              <rect
+                x="150"
+                y={y + 2}
+                width={width}
+                height="18"
+                rx="3"
+                fill={DASHBOARD_COLORS[index % DASHBOARD_COLORS.length]}
+              />
+              <text x={158 + width} y={y + 15} fontSize="11" fill="currentColor">
+                {Number(entry.value).toLocaleString(undefined, { maximumFractionDigits: 2 })}
+              </text>
+            </g>
+          )
+        })}
+      </svg>
+      <SpaceBetween direction="horizontal" size="s">
+        {values.map((entry, index) => (
+          <span key={entry.label} style={{ fontSize: 12 }}>
+            <span
+              style={{
+                display: 'inline-block',
+                width: 10,
+                height: 10,
+                borderRadius: 2,
+                background: DASHBOARD_COLORS[index % DASHBOARD_COLORS.length],
+                marginRight: 4,
+              }}
+            />
+            {entry.label}
+          </span>
+        ))}
+      </SpaceBetween>
+    </SpaceBetween>
+  )
+}
+
+function DashboardPieChart({ series, title }) {
+  const values = signedValues(series).filter((entry) => entry.value > 0)
+  if (!values.length) return <DashboardNoData />
+  const total = values.reduce((sum, entry) => sum + entry.value, 0)
+  let angle = -Math.PI / 2
+  const radius = 70
+  const center = 100
+  const slices = values.map((entry, index) => {
+    const sweep = (entry.value / total) * Math.PI * 2
+    const start = angle
+    const end = angle + sweep
+    angle = end
+    const x1 = center + radius * Math.cos(start)
+    const y1 = center + radius * Math.sin(start)
+    const x2 = center + radius * Math.cos(end)
+    const y2 = center + radius * Math.sin(end)
+    const large = sweep > Math.PI ? 1 : 0
+    const path =
+      values.length === 1
+        ? `M ${center} ${center - radius} A ${radius} ${radius} 0 1 1 ${center - 0.01} ${center - radius} Z`
+        : `M ${center} ${center} L ${x1} ${y1} A ${radius} ${radius} 0 ${large} 1 ${x2} ${y2} Z`
+    return {
+      ...entry,
+      percent: (entry.value / total) * 100,
+      path,
+      color: DASHBOARD_COLORS[index % DASHBOARD_COLORS.length],
+    }
+  })
+  return (
+    <SpaceBetween direction="horizontal" size="l" alignItems="center">
+      <svg role="img" aria-label={title} viewBox="0 0 200 200" width="180" height="180">
+        {slices.map((slice) => (
+          <path key={slice.label} d={slice.path} fill={slice.color} stroke="#ffffff" strokeWidth="1" />
+        ))}
+      </svg>
+      <SpaceBetween size="xs">
+        {slices.map((slice) => (
+          <span key={slice.label} style={{ fontSize: 12 }}>
+            <span
+              style={{
+                display: 'inline-block',
+                width: 10,
+                height: 10,
+                borderRadius: 2,
+                background: slice.color,
+                marginRight: 6,
+              }}
+            />
+            {slice.label} — {slice.value.toLocaleString(undefined, { maximumFractionDigits: 2 })} (
+            {slice.percent.toFixed(1)}%)
+          </span>
+        ))}
+      </SpaceBetween>
+    </SpaceBetween>
+  )
+}
+
+function DashboardGauge({ series, title, maximum }) {
+  const first = signedValues(series)[0]
+  if (!first) return <DashboardNoData />
+  const max = Number(maximum) > 0 ? Number(maximum) : Math.max(first.value * 1.25, 100)
+  const ratio = Math.max(0, Math.min(1, first.value / max))
+  const radius = 70
+  const centerX = 100
+  const centerY = 100
+  const startAngle = Math.PI
+  const endAngle = Math.PI - ratio * Math.PI
+  const x1 = centerX + radius * Math.cos(startAngle)
+  const y1 = centerY - radius * Math.sin(startAngle)
+  const x2 = centerX + radius * Math.cos(endAngle)
+  const y2 = centerY - radius * Math.sin(endAngle)
+  return (
+    <SpaceBetween size="xs" alignItems="center">
+      <svg role="img" aria-label={title} viewBox="0 0 200 130" width="220" height="143">
+        <path
+          d={`M ${centerX - radius} ${centerY} A ${radius} ${radius} 0 0 1 ${centerX + radius} ${centerY}`}
+          fill="none"
+          stroke="#d5dde8"
+          strokeWidth="14"
+        />
+        <path
+          d={`M ${x1} ${y1} A ${radius} ${radius} 0 0 1 ${x2} ${y2}`}
+          fill="none"
+          stroke={first.value > max * 0.8 ? '#d13212' : '#037f0c'}
+          strokeWidth="14"
+        />
+        <text x={centerX} y={centerY - 10} textAnchor="middle" fontSize="20" fill="currentColor">
+          {first.value.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+        </text>
+        <text x={centerX} y={centerY + 14} textAnchor="middle" fontSize="11" fill="currentColor">
+          {first.label}
+        </text>
+      </svg>
+      <Box color="text-body-secondary" fontSize="body-s">
+        {first.value.toLocaleString(undefined, { maximumFractionDigits: 2 })} / {max.toLocaleString()}
+      </Box>
+    </SpaceBetween>
+  )
+}
+
+function DashboardSingleValue({ series }) {
+  const values = signedValues(series)
+  if (!values.length) return <DashboardNoData />
+  return (
+    <SpaceBetween size="s">
+      {values.map((entry, index) => (
+        <div key={entry.label} style={{ textAlign: 'center' }}>
+          <div
+            style={{
+              fontSize: values.length === 1 ? '3rem' : '2rem',
+              fontWeight: 700,
+              lineHeight: 1.1,
+              color: DASHBOARD_COLORS[index % DASHBOARD_COLORS.length],
+            }}
+          >
+            {entry.value.toLocaleString(undefined, { maximumFractionDigits: 2 })}
+          </div>
+          <Box color="text-body-secondary" fontSize="body-s">
+            {entry.label}
+          </Box>
+        </div>
+      ))}
+    </SpaceBetween>
+  )
+}
+
+function DashboardTable({ series }) {
+  const rows = signedValues(series).map((entry) => {
+    const source = series.find((item) => (item.label || item.id) === entry.label) || {}
+    const numbers = (source.values || []).map(Number).filter(Number.isFinite)
+    return {
+      label: entry.label,
+      latest: entry.value,
+      minimum: numbers.length ? Math.min(...numbers) : null,
+      maximum: numbers.length ? Math.max(...numbers) : null,
+      average: numbers.length ? numbers.reduce((sum, value) => sum + value, 0) / numbers.length : null,
+    }
+  })
+  if (!rows.length) return <DashboardNoData />
+  const format = (value) =>
+    value === null
+      ? '\u2014'
+      : value.toLocaleString(undefined, { maximumFractionDigits: 2 })
+  return (
+    <Table
+      items={rows}
+      trackBy={(item) => item.label}
+      columnDefinitions={[
+        { id: 'label', header: 'Label', cell: (item) => item.label },
+        { id: 'latest', header: 'Latest', cell: (item) => format(item.latest) },
+        { id: 'minimum', header: 'Min', cell: (item) => format(item.minimum) },
+        { id: 'maximum', header: 'Max', cell: (item) => format(item.maximum) },
+        { id: 'average', header: 'Average', cell: (item) => format(item.average) },
+      ]}
+      empty={<Box textAlign="center">No datapoints.</Box>}
+    />
+  )
 }
 
 function DashboardWidget({ widget, account, region, index }) {
@@ -1532,20 +1786,37 @@ function DashboardWidget({ widget, account, region, index }) {
   }, [account, region, queries])
 
   const text = widget?.properties?.markdown || widget?.properties?.text
-  return (
-    <Container header={<Header variant="h2">{title}</Header>}>
-      {widget?.type === 'text' && text ? (
-        <Box>{text}</Box>
-      ) : queries.length ? (
-        <SpaceBetween size="s">
-          {problem && <Alert type="error">{problem}</Alert>}
+  const view = widget?.properties?.view || 'timeSeries'
+  const body =
+    widget?.type === 'text' && text ? (
+      <Box>
+        <span style={{ whiteSpace: 'pre-wrap' }}>{text}</span>
+      </Box>
+    ) : queries.length ? (
+      <SpaceBetween size="s">
+        {problem && <Alert type="error">{problem}</Alert>}
+        {view === 'bar' ? (
+          <DashboardBarChart series={series} title={title} />
+        ) : view === 'pie' ? (
+          <DashboardPieChart series={series} title={title} />
+        ) : view === 'gauge' ? (
+          <DashboardGauge
+            series={series}
+            title={title}
+            maximum={widget?.properties?.max}
+          />
+        ) : view === 'singleValue' || view === 'number' ? (
+          <DashboardSingleValue series={series} />
+        ) : view === 'table' ? (
+          <DashboardTable series={series} />
+        ) : (
           <MetricChart series={series} title={title} />
-        </SpaceBetween>
-      ) : (
-        <pre className="result-body">{JSON.stringify(widget, null, 2)}</pre>
-      )}
-    </Container>
-  )
+        )}
+      </SpaceBetween>
+    ) : (
+      <pre className="result-body">{JSON.stringify(widget, null, 2)}</pre>
+    )
+  return <Container header={<Header variant="h2">{title}</Header>}>{body}</Container>
 }
 
 function DashboardView({ body, account, region }) {
