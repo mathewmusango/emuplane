@@ -297,8 +297,8 @@ Aliases, Versions) and the layer catalogue.
 One service entry with submenus. **Overview** tallies alarms by state and the account's
 log groups, log data, metrics, namespaces and dashboards, with the newest log groups
 and recent alarms. **Logs** holds **Log management** (the log groups), **Log analytics**
-(Logs Insights queries), **Log anomalies** (not implemented by the emulator) and
-**Log delivery**. **Log management** — **Create log group** takes a name,
+(Logs Insights queries) and **Log anomalies** (not implemented by the emulator).
+**Log management** — **Create log group** takes a name,
 a log class, a retention setting and deletion protection; rows select with
 checkboxes, the header counter reads *selected/total*, and the **Actions** menu acts
 on the selection (delete groups, edit retention, or open the create form for a metric
@@ -309,8 +309,9 @@ deletion protection, retention, stored bytes and metric filters, keeps its own
 **Retention** menu, and a group opens on its details, its streams, metric filters,
 subscription filters and tags; a stream opens on a tail-style view of its events with
 a filter pattern, a newest/oldest order and a **Live tail** that reads again every 3
-seconds — Logs Insights queries, and Log delivery (destinations, delivery sources,
-delivery destinations, deliveries and account resource policies). **Metrics** holds
+seconds — Logs Insights queries. Log delivery (destinations, delivery sources,
+delivery destinations, deliveries and account resource policies) stays at
+`/cloudwatch/log-delivery` outside the menu. **Metrics** holds
 all metrics, alarms (metric and composite) and dashboards. CloudWatch RUM is not
 offered: the emulator does not advertise the `rum` service.
 

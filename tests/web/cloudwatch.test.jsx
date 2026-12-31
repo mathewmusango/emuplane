@@ -352,6 +352,7 @@ describe('CloudWatch Log anomalies', () => {
 
     expect(await screen.findByRole('link', { name: 'Log management' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Log analytics' })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Log delivery' })).toBeNull()
     await user.click(screen.getByRole('link', { name: 'Log anomalies' }))
     expect(await screen.findByRole('heading', { name: 'Log anomalies', level: 1 })).toBeTruthy()
     expect(screen.getByText(/does not implement the CloudWatch Logs anomaly/)).toBeTruthy()

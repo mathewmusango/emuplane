@@ -488,7 +488,6 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
             { type: 'link', text: 'Log management', href: '/cloudwatch/log-groups' },
             { type: 'link', text: 'Log analytics', href: '/cloudwatch/logs-insights' },
             { type: 'link', text: 'Log anomalies', href: '/cloudwatch/log-anomalies' },
-            { type: 'link', text: 'Log delivery', href: '/cloudwatch/log-delivery' },
           ],
         },
         {
