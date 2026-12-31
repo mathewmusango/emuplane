@@ -585,7 +585,10 @@ The terminal runs a PTY in the console pod as the container user with a minimal 
   list calls `ListKeys` then `DescribeKey` per row for key type, key spec and key
   usage, and `ListAliases` for the aliases column. The AWS managed keys page
   describes `alias/aws/s3` first, because MiniStack creates that lazy key on
-  first use; it is the only AWS managed key the emulator models.
+  first use; it is the only AWS managed key the emulator models. The page still
+  lists AWS's six managed-key aliases (aws/s3, aws/rds, aws/lambda, aws/ebs,
+  aws/dynamodb, aws/backup) and shows the five the emulator has no key for as
+  **Not available**.
 - **Key policies are authoritative JSON, and the default view is derived from
   them.** The default view reads administrators, users, other accounts and the
   key-deletion flag out of the statement principals and actions; editing saves

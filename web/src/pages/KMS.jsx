@@ -38,6 +38,15 @@ const SERVICE = 'kms'
 const HMAC_SPECS = ['HMAC_224', 'HMAC_256', 'HMAC_384', 'HMAC_512']
 const SYMMETRIC_SPECS = ['SYMMETRIC_DEFAULT', ...HMAC_SPECS]
 const AWS_MANAGED_S3_ALIAS = 'alias/aws/s3'
+// The AWS managed keys AWS's console lists; the emulator only creates aws/s3 on first use.
+const AWS_MANAGED_ALIASES = [
+  'aws/s3',
+  'aws/rds',
+  'aws/lambda',
+  'aws/ebs',
+  'aws/dynamodb',
+  'aws/backup',
+]
 
 const USAGE_OPTIONS = {
   symmetric: [
@@ -992,7 +1001,27 @@ export function KMSAwsManagedKeys() {
         setError(result.error || 'HTTP error')
         setRows([])
       } else {
-        setRows(result.rows.filter((entry) => entry.KeyManager === 'AWS'))
+        const live = result.rows.filter((entry) => entry.KeyManager === 'AWS')
+        const byAlias = new Map()
+        for (const row of live) {
+          for (const alias of row.AliasList || []) byAlias.set(aliasShown(alias), row)
+        }
+        const merged = AWS_MANAGED_ALIASES.map((alias) => {
+          const row = byAlias.get(alias)
+          if (row) return row
+          return {
+            KeyId: '',
+            AliasText: alias,
+            AliasList: [alias],
+            KeyState: 'Unavailable',
+            unavailable: true,
+          }
+        })
+        const extra = live.filter(
+          (row) =>
+            !(row.AliasList || []).some((alias) => AWS_MANAGED_ALIASES.includes(aliasShown(alias))),
+        )
+        setRows([...merged, ...extra])
         setError('')
       }
     } catch (err) {
@@ -1046,27 +1075,49 @@ export function KMSAwsManagedKeys() {
               {
                 id: 'aliases',
                 header: 'Aliases',
-                cell: (item) => item.AliasText || '\u2014',
+                cell: (item) =>
+                  item.KeyId ? (
+                    <Button variant="inline-link" onClick={() => open(item)}>
+                      {item.AliasText || '\u2014'}
+                    </Button>
+                  ) : (
+                    <Box color="text-body-secondary">{item.AliasText}</Box>
+                  ),
                 sortingField: 'AliasText',
               },
               {
                 id: 'keyId',
                 header: 'Key ID',
-                cell: (item) => (
-                  <Button variant="inline-link" onClick={() => open(item)}>
-                    {item.KeyId}
-                  </Button>
-                ),
+                cell: (item) =>
+                  item.KeyId ? (
+                    <span className="arn-value">
+                      <CopyToClipboard
+                        variant="icon"
+                        textToCopy={item.KeyId}
+                        copyButtonAriaLabel="Copy key ID"
+                        copySuccessText="Key ID copied"
+                        copyErrorText="Could not copy the key ID"
+                      />
+                      <Button variant="inline-link" onClick={() => open(item)}>
+                        {item.KeyId}
+                      </Button>
+                    </span>
+                  ) : (
+                    <Box color="text-body-secondary">{'\u2014'}</Box>
+                  ),
                 sortingField: 'KeyId',
               },
               {
                 id: 'status',
                 header: 'Status',
-                cell: (item) => (
-                  <StatusIndicator type={stateType(item.KeyState)}>
-                    {text(item.KeyState)}
-                  </StatusIndicator>
-                ),
+                cell: (item) =>
+                  item.unavailable ? (
+                    <StatusIndicator type="stopped">Not available</StatusIndicator>
+                  ) : (
+                    <StatusIndicator type={stateType(item.KeyState)}>
+                      {text(item.KeyState)}
+                    </StatusIndicator>
+                  ),
                 sortingField: 'KeyState',
                 width: 180,
               },

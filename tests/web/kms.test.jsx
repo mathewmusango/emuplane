@@ -436,6 +436,17 @@ describe('kms', () => {
     const first = renderAt(<App />, ['/kms/aws-managed'])
     expect(await screen.findByText('aws/s3')).toBeTruthy()
     expect(screen.getByText(AWS_ID)).toBeTruthy()
+    for (const alias of [
+      'aws/rds',
+      'aws/lambda',
+      'aws/ebs',
+      'aws/dynamodb',
+      'aws/backup',
+    ]) {
+      expect(screen.getByText(alias)).toBeTruthy()
+    }
+    expect(screen.getAllByText('Not available')).toHaveLength(5)
+    expect(screen.getByRole('button', { name: 'Copy key ID' })).toBeTruthy()
     first.unmount()
 
     const shared = renderAt(<App />, ['/kms/shared'])
