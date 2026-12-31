@@ -86,8 +86,8 @@ CMD ["python", "/app/app.py", "--role", "gateway"]
 # The console and the control API on :4570, with the built React app.
 FROM base AS web
 USER root
-# CloudShell runs the AWS CLI inside the console pod; the base image is Python only.
-RUN apk add --no-cache aws-cli=2.40.2-r0 \
+# CloudShell runs the AWS CLI and everyday shell tools inside the console pod; the base image is Python only.
+RUN apk add --no-cache aws-cli=2.40.2-r0 curl bash jq \
     && rm -rf /var/cache/apk/*
 USER 10001:10001
 COPY --chown=10001:10001 --from=console /src/dist /app/static

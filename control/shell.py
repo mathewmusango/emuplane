@@ -100,6 +100,18 @@ def _shell_program() -> str:
     return shutil.which("bash") or shutil.which("sh") or "/bin/sh"
 
 
+def _child_setup() -> None:
+    _limits()
+    # Claim the pty as the child's controlling terminal so job control works and ash does not warn.
+    try:
+        import fcntl
+        import termios
+
+        fcntl.ioctl(0, termios.TIOCSCTTY, 0)
+    except (ImportError, OSError):
+        pass
+
+
 def _spawn(account: str, region: str, credentials: dict, endpoint: str, home: str):
     master, slave = pty.openpty()
     env = {
@@ -128,7 +140,7 @@ def _spawn(account: str, region: str, credentials: dict, endpoint: str, home: st
             env=env,
             close_fds=True,
             start_new_session=True,
-            preexec_fn=_limits,
+            preexec_fn=_child_setup,
         )
     except OSError as exc:
         os.close(master)
@@ -214,13 +226,19 @@ def start(account: str, region: str, owner: str, principal: str = "") -> dict:
     _ensure_reaper()
     _reap()
     with LOCK:
-        mine = [s for s in SESSIONS.values() if s.owner == owner]
-        if len(mine) >= MAX_OWNER_SESSIONS:
-            raise ShellError(
-                f"CloudShell already has {MAX_OWNER_SESSIONS} open sessions for this sign-in; end one first"
-            )
+        mine = sorted(
+            (s for s in SESSIONS.values() if s.owner == owner), key=lambda s: s.created
+        )
+        doomed = []
+        while len(mine) >= MAX_OWNER_SESSIONS:
+            oldest = mine.pop(0)
+            SESSIONS.pop(oldest.id, None)
+            doomed.append(oldest)
         if len(SESSIONS) >= MAX_SESSIONS:
             raise ShellError("CloudShell is at capacity; try again shortly")
+    # A stale session from a closed tab is ended rather than blocking the new one.
+    for session in doomed:
+        _end(session)
     credentials = _mint_credentials(account, region, principal)
     endpoint = client_endpoint()
     home = tempfile.mkdtemp(prefix="emuplane-shell-")

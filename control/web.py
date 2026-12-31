@@ -160,6 +160,10 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         return cookies
 
     def _session_token(self) -> str:
+        # A tab pinned to an identity sends its own token; without one the shared cookie decides.
+        pinned = (self.headers.get("X-Emuplane-Session") or "").strip()
+        if pinned:
+            return pinned
         for part in self.headers.get("Cookie", "").split(";"):
             key, _, value = part.strip().partition("=")
             if key == "emuplane_session":
@@ -509,20 +513,33 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
             str(info.get("alias") or ""),
             via=str(info.get("via") or "local"),
         )
+        answer = {
+            "ok": True,
+            "user": info.get("user"),
+            "account": info.get("account"),
+            "alias": info.get("alias"),
+            "role": info.get("role"),
+        }
+        if payload.get("tab"):
+            # A pinned tab keeps its own session; the shared cookie stays as the other tabs left it.
+            answer["token"] = switched
+            return self._json(200, answer)
         return self._json(
             200,
-            {
-                "ok": True,
-                "user": info.get("user"),
-                "account": info.get("account"),
-                "alias": info.get("alias"),
-                "role": info.get("role"),
-            },
+            answer,
             cookie=(
                 f"emuplane_session={switched}; Path=/; Max-Age={SESSION_SECONDS}; "
                 "HttpOnly; SameSite=Lax"
             ),
         )
+
+    def _auth_logout(self) -> None:
+        """End the session this caller names, without touching a cookie the other tabs share."""
+        token = self._session_token()
+        if token:
+            shell.end_token(token)
+            delete_session(token)
+        return self._json(200, {"ok": True})
 
     def _signup(self) -> None:
         """Create an account and sign in; the first one becomes the platform owner."""
@@ -2628,6 +2645,8 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
             return self._auth_login()
         if path == "/api/auth/switch":
             return self._auth_switch()
+        if path == "/api/auth/logout":
+            return self._auth_logout()
         if path == "/api/auth/mfa":
             return self._auth_mfa()
         if path == "/api/auth/reset-password":
