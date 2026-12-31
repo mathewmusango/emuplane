@@ -8,6 +8,7 @@ import Header from '@cloudscape-design/components/header'
 import KeyValuePairs from '@cloudscape-design/components/key-value-pairs'
 import SpaceBetween from '@cloudscape-design/components/space-between'
 import StatusIndicator from '@cloudscape-design/components/status-indicator'
+import { RotateCw, X } from 'lucide-react'
 import { Shell } from '../components/Shell'
 import { useCloudShell } from '../components/CloudShellProvider'
 import CloudShellTerminal from '../components/CloudShellTerminal'
@@ -63,7 +64,16 @@ export default function CloudShell() {
                 <Button disabled={!session} onClick={() => setMinimized?.(true)}>
                   Minimize
                 </Button>
-                <Button href={consoleUrl('/shell')} target="_blank" rel="noreferrer">
+                <Button
+                  href={consoleUrl('/shell/full')}
+                  target="_blank"
+                  rel="noreferrer"
+                  onFollow={(event) => {
+                    event.preventDefault()
+                    shell?.closeAll?.()
+                    window.open(consoleUrl('/shell/full'), '_blank', 'noopener')
+                  }}
+                >
                   Open in new tab
                 </Button>
                 <Button disabled={!session} onClick={end}>
@@ -107,6 +117,7 @@ export default function CloudShell() {
             </Container>
           ) : (
             <Container
+              className="cloudshell-page-terminal"
               header={
                 <Header
                   variant="h2"
@@ -125,5 +136,67 @@ export default function CloudShell() {
         </SpaceBetween>
       </ContentLayout>
     </Shell>
+  )
+}
+
+const FULL_STATUS = {
+  idle: 'Starting',
+  connecting: 'Starting',
+  ready: 'Connected',
+  ended: 'Session ended',
+  error: 'Could not start',
+}
+
+/** The new-tab CloudShell: the terminal alone, filling the window with no console chrome. */
+export function CloudShellFull() {
+  const { account, region } = useSession()
+  const shell = useCloudShell()
+  const { session, status, error, open, startNew, end } = shell || {}
+
+  useEffect(() => {
+    if (!account) return
+    open?.(account, region)
+  }, [account, region, open])
+
+  return (
+    <div className="cloudshell-full">
+      <header className="cloudshell-full__bar">
+        <div className="cloudshell-full__title">
+          <strong>CloudShell</strong>
+          <span className="cloudshell-panel__meta">
+            {session ? `${session.account} · ${session.region} · ` : ''}
+            {FULL_STATUS[status || 'idle'] || 'Starting'}
+          </span>
+        </div>
+        <div className="cloudshell-panel__actions">
+          {/* CloudShell is in the menu too, so this window is a view of the session rather than its
+              owner: restart starts a new session and End stops the shell, leaving the tab open. */}
+          <button
+            type="button"
+            className="cloudshell-icon"
+            aria-label="Restart session"
+            title="Restart session"
+            disabled={status === 'connecting'}
+            onClick={() => startNew?.(account, region)}
+          >
+            <RotateCw size={15} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className="cloudshell-icon"
+            aria-label="End session"
+            title="End session"
+            disabled={!session}
+            onClick={end}
+          >
+            <X size={16} aria-hidden="true" />
+          </button>
+        </div>
+      </header>
+      <div className="cloudshell-full__body">
+        {error && <Alert type="error">{error}</Alert>}
+        <CloudShellTerminal />
+      </div>
+    </div>
   )
 }
