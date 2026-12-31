@@ -934,9 +934,6 @@ button.console-footer__entry {
 }
 
 .arn-value .mono {
-  overflow-wrap: anywhere;
-}
-
-.arn-value > *:first-child {
   min-width: 0;
+  overflow-wrap: anywhere;
 }

@@ -5,7 +5,6 @@ export default function ArnValue({ value, label = 'ARN', onCopy }) {
   if (!value) return <span>{'\u2014'}</span>
   return (
     <span className="arn-value">
-      <span className="mono">{value}</span>
       <CopyToClipboard
         variant="icon"
         textToCopy={value}
@@ -15,6 +14,7 @@ export default function ArnValue({ value, label = 'ARN', onCopy }) {
         onCopySuccess={() => onCopy?.(`${label} copied.`)}
         onCopyFailure={() => onCopy?.(`Could not copy the ${label}.`, 'error')}
       />
+      <span className="mono">{value}</span>
     </span>
   )
 }
