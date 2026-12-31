@@ -15,7 +15,11 @@ import SpaceBetween from '@cloudscape-design/components/space-between'
 import PasswordInput from '../components/PasswordInput'
 import { api } from '../api'
 import { consoleUrl } from '../consoleUrl'
-import { multiSessionEnabled, remember as rememberIdentity } from '../identityStore'
+import {
+  multiSessionEnabled,
+  remember as rememberIdentity,
+  setTabSession,
+} from '../identityStore'
 import { useThemeMode } from '../components/themeToggle'
 import './signin.css'
 
@@ -236,6 +240,7 @@ export default function SignIn() {
         multi,
       })
       if (multi && result.token) {
+        setTabSession(result.token)
         rememberIdentity({
           token: result.token,
           user: result.user,
@@ -275,6 +280,16 @@ export default function SignIn() {
     setBusy(true)
     try {
       const result = await api.verifyMfa({ code: code.trim(), token: mfaToken })
+      if (multiWanted && result.token) {
+        setTabSession(result.token)
+        rememberIdentity({
+          token: result.token,
+          user: result.user,
+          alias: result.alias,
+          account: result.account,
+          role: result.role,
+        })
+      }
       if (result.password_reset_required) {
         setResetToken(result.reset_token || '')
         setNewPassword('')
@@ -307,7 +322,10 @@ export default function SignIn() {
       if (multiWanted) {
         try {
           const current = await api.remember()
-          if (current?.token) rememberIdentity(current)
+          if (current?.token) {
+            setTabSession(current.token)
+            rememberIdentity(current)
+          }
         } catch {
           // The password is already changed; skipping the switcher entry is harmless.
         }

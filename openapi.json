@@ -172,6 +172,20 @@
         }
       }
     },
+    "/api/auth/logout": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "operationId": "post_api_auth_logout",
+        "summary": "POST /api/auth/logout",
+        "responses": {
+          "200": {
+            "description": "What the route read or wrote."
+          }
+        }
+      }
+    },
     "/api/auth/mfa": {
       "post": {
         "tags": [

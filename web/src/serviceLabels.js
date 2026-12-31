@@ -28,6 +28,7 @@ const NAMES = {
   cloudfront: 'CloudFront',
   cloudtrail: 'CloudTrail',
   cloudwatch: 'CloudWatch',
+  cloudshell: 'CloudShell',
   logs: 'CloudWatch Logs',
   monitoring: 'CloudWatch Metrics',
   apigateway: 'API Gateway',

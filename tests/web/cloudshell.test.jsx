@@ -8,7 +8,7 @@ import { installFetch, renderAt } from './fixtures'
 
 const ACCOUNT = '111111111111'
 
-const install = ({ posts = [], stops = [], output = 'cloudshell-output\n', upload = null } = {}) => {
+const install = ({ posts = [], stops = [], output = 'cloudshell-output\n', upload = null, io = null } = {}) => {
   const overrides = {
     '/api/shell': {
       id: 'shell-1',
@@ -35,6 +35,7 @@ const install = ({ posts = [], stops = [], output = 'cloudshell-output\n', uploa
     },
   }
   if (upload) overrides['/api/shell/upload'] = upload
+  if (io) overrides['/api/shell/io'] = io
   installFetch(overrides)
 }
 
@@ -109,13 +110,132 @@ describe('the CloudShell page', () => {
     await user.click(entry)
     const panel = await screen.findByRole('region', { name: 'CloudShell' })
     expect(screen.queryByRole('heading', { name: 'CloudShell' })).toBeNull()
+    // The panel is fixed to the viewport, so it must hang off the shell rather than the
+    // scrolling layout: anything inside the layout's content slot scrolls with the page.
+    expect(panel.parentElement.className).toContain('console-shell')
+    expect(document.querySelector('.console-offset').contains(panel)).toBe(false)
     expect(await screen.findByRole('textbox', { name: 'CloudShell terminal' })).toBeTruthy()
     const tab = within(panel).getByRole('link', { name: 'Open in new tab' })
-    expect(tab.getAttribute('href')).toBe('/shell')
+    expect(tab.getAttribute('href')).toBe('/shell/full')
     expect(tab.getAttribute('target')).toBe('_blank')
+    const grip = within(panel).getByRole('separator', { name: 'Resize CloudShell' })
+    fireEvent.keyDown(grip, { key: 'ArrowUp' })
+    await waitFor(() => expect(panel.style.height).toBe('352px'))
     await user.click(within(panel).getByRole('button', { name: 'Minimize' }))
     expect(await screen.findByRole('region', { name: 'CloudShell minimized' })).toBeTruthy()
     expect(screen.queryByRole('region', { name: 'CloudShell' })).toBeNull()
+  })
+
+  it('spans the window by default and drags its left and right edges to set the width', async () => {
+    install()
+    const user = userEvent.setup()
+    renderAt(<App />, ['/s3/home?region=us-east-1'])
+    await screen.findByRole('navigation', { name: 'Console navigation' })
+    await user.click(screen.getByRole('button', { name: 'CloudShell', exact: true }))
+    const panel = await screen.findByRole('region', { name: 'CloudShell' })
+    expect(panel.style.left).toBe('')
+    expect(panel.style.right).toBe('')
+
+    const left = within(panel).getByRole('separator', { name: 'Resize CloudShell from the left' })
+    const right = within(panel).getByRole('separator', { name: 'Resize CloudShell from the right' })
+    fireEvent.keyDown(left, { key: 'ArrowRight' })
+    fireEvent.keyDown(right, { key: 'ArrowLeft' })
+    await waitFor(() => {
+      expect(panel.style.left).toBe('24px')
+      expect(panel.style.right).toBe('24px')
+    })
+    expect(localStorage.getItem('emuplane:cloudshell-insets')).toBe('{"left":24,"right":24}')
+
+    fireEvent.keyDown(left, { key: 'ArrowLeft' })
+    fireEvent.keyDown(right, { key: 'ArrowRight' })
+    await waitFor(() => {
+      expect(panel.style.left).toBe('')
+      expect(panel.style.right).toBe('')
+    })
+  })
+
+  it('gives the page trailing space while the panel is docked so its last rows can scroll clear', async () => {
+    install()
+    const user = userEvent.setup()
+    renderAt(<App />, ['/s3/home?region=us-east-1'])
+    await screen.findByRole('navigation', { name: 'Console navigation' })
+    const host = document.querySelector('.console-shell')
+    expect(host.style.getPropertyValue('--cloudshell-height')).toBe('')
+
+    await user.click(screen.getByRole('button', { name: 'CloudShell', exact: true }))
+    await screen.findByRole('region', { name: 'CloudShell' })
+    expect(host.style.getPropertyValue('--cloudshell-height')).toMatch(/px$/)
+
+    await user.click(screen.getByRole('button', { name: 'Minimize', exact: true }))
+    await waitFor(() =>
+      expect(host.style.getPropertyValue('--cloudshell-height')).toBe(''),
+    )
+  })
+
+  it('opens the terminal full width in a new tab, keeping the top bar and footer', async () => {
+    install()
+    renderAt(<App />, ['/shell/full?region=us-east-1'])
+
+    expect(await screen.findByRole('textbox', { name: 'CloudShell terminal' })).toBeTruthy()
+    expect(await screen.findByText(/Connected to 111111111111/)).toBeTruthy()
+    expect(screen.queryByRole('navigation', { name: 'Console navigation' })).toBeNull()
+    expect(document.querySelector('#topbar')).toBeTruthy()
+    expect(document.querySelector('#console-footer')).toBeTruthy()
+  })
+
+  it('restarts and ends the session from the new-tab view without closing the tab', async () => {
+    const stops = []
+    install({ stops })
+    const close = vi.spyOn(window, 'close').mockImplementation(() => {})
+    const user = userEvent.setup()
+    renderAt(<App />, ['/shell/full?region=us-east-1'])
+    await screen.findByText(/Connected to 111111111111/)
+    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: 'Restart session' }))
+    await waitFor(() => expect(stops.length).toBe(1))
+    expect(await screen.findByText(/Connected to 111111111111/)).toBeTruthy()
+    expect(close).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: 'End session' }))
+    await waitFor(() => expect(stops.length).toBe(2))
+    expect(await screen.findByText('Session ended')).toBeTruthy()
+    expect(close).not.toHaveBeenCalled()
+  })
+
+  it('treats a session the shell no longer serves as ended rather than an error', async () => {
+    install({
+      io: () => {
+        throw new Error('no such CloudShell session (request ID: 7d1f)')
+      },
+    })
+    renderAt(<App />, ['/shell?region=us-east-1'])
+    await screen.findByText(/Connected to 111111111111/)
+
+    await waitFor(() => expect(screen.getByText('Session ended')).toBeTruthy())
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.queryByText(/no such CloudShell session/)).toBeNull()
+  })
+
+  it('drops a late answer from a session that was ended while the call was on the wire', async () => {
+    let resolveIo
+    const pending = new Promise((resolve) => {
+      resolveIo = resolve
+    })
+    const stops = []
+    install({ stops, io: () => pending })
+    const user = userEvent.setup()
+    renderAt(<App />, ['/shell?region=us-east-1'])
+    await screen.findByText(/Connected to 111111111111/)
+
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'CloudShell terminal' }), { key: 'l' })
+    await user.click(screen.getByRole('button', { name: 'End session' }))
+    await waitFor(() => expect(stops.length).toBe(1))
+
+    resolveIo({ output: '', alive: false, exit: 1, error: 'session not found' })
+    await waitFor(() => expect(screen.getByText('Session ended')).toBeTruthy())
+    expect(screen.queryByText('session not found')).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 })
 

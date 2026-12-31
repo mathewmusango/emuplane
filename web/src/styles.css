@@ -120,6 +120,7 @@ table td [role='button'] {
   --emu-surface-soft: #fbfdff;
   --emu-border: #e3e9f4;
   --emu-border-strong: #d3ddf0;
+  --emu-rule: #c5d1e6;
   --emu-ink: #0b1b3f;
   --emu-ink-soft: #5a6b8c;
   --emu-accent: #ff8a1f;
@@ -139,6 +140,7 @@ body.awsui-dark-mode {
   --emu-surface-soft: #152238;
   --emu-border: #22314d;
   --emu-border-strong: #2c3f61;
+  --emu-rule: #2c3f61;
   --emu-ink: #e8eefb;
   --emu-ink-soft: #93a4c4;
   --emu-accent-text: #7cc0ff;
@@ -333,6 +335,12 @@ pre,
   overflow: hidden;
 }
 
+.console-shell .page-enter {
+  /* While the docked CloudShell panel is open, the page keeps that much trailing space so the
+     content underneath it can still be scrolled up into view. */
+  padding-block-end: var(--cloudshell-height, 0px);
+}
+
 .console-offset {
   padding-block-start: var(--topbar-h, 3.5rem);
   max-width: 100%;
@@ -351,7 +359,7 @@ pre,
   padding-inline: 0.9rem;
   box-sizing: border-box;
   background: var(--emu-surface);
-  border-block-start: 1px solid var(--emu-border);
+  border-block-start: 1px solid var(--emu-rule);
   color: var(--emu-ink-soft);
   font-size: 0.8125rem;
 }
@@ -426,6 +434,29 @@ button.console-footer__entry {
   font-size: 0.8125rem;
   line-height: 1.45;
   cursor: text;
+  user-select: text;
+}
+
+.cloudshell-cursor {
+  display: inline-block;
+  min-width: 0.55em;
+  height: 1.05em;
+  vertical-align: text-bottom;
+  color: #0d1117;
+  background: #e6edf3;
+  animation: cloudshell-blink 1.05s steps(2, start) infinite;
+}
+
+@keyframes cloudshell-blink {
+  to {
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cloudshell-cursor {
+    animation: none;
+  }
 }
 
 .cloudshell-terminal:focus-visible {
@@ -461,6 +492,7 @@ button.console-footer__entry {
 
 .console-layout [class*='navigation-container'] {
   background: var(--emu-surface);
+  box-shadow: inset -1px 0 0 var(--emu-rule);
 }
 
 .side-nav {
@@ -630,10 +662,65 @@ button.console-footer__entry {
   z-index: 950;
   display: flex;
   flex-direction: column;
-  max-height: 74vh;
+  height: calc(100dvh - var(--topbar-h, 3.5rem) - var(--console-footer-h, 2.25rem));
+  min-height: 11rem;
   background: var(--emu-surface);
-  border-block-start: 1px solid var(--emu-border);
+  color: var(--emu-ink);
+  border-block-start: 1px solid var(--emu-rule);
   box-shadow: var(--emu-shadow-lg);
+}
+
+.cloudshell-panel__grip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  flex: 0 0 auto;
+  height: 14px;
+  cursor: ns-resize;
+  touch-action: none;
+}
+
+.cloudshell-panel__grip span {
+  width: 2rem;
+  height: 1px;
+  border-radius: 1px;
+  background: var(--emu-ink-soft);
+}
+
+.cloudshell-panel__grip:focus-visible {
+  outline: none;
+  box-shadow: var(--emu-ring);
+}
+
+/* The two side handles drag the panel's width: the left edge moves inward from the left, the
+   right edge from the right. */
+.cloudshell-panel__grip--side {
+  position: absolute;
+  inset-block: 0;
+  z-index: 1;
+  width: 12px;
+  height: auto;
+  flex-direction: row;
+  cursor: ew-resize;
+}
+
+.cloudshell-panel__grip--left {
+  inset-inline-start: 0;
+}
+
+.cloudshell-panel__grip--right {
+  inset-inline-end: 0;
+}
+
+.cloudshell-panel__grip--side span {
+  width: 1px;
+  height: 2rem;
+}
+
+.cloudshell-panel__grip--side:hover span {
+  background: var(--emu-ink);
 }
 
 .cloudshell-panel__bar {
@@ -682,14 +769,114 @@ button.console-footer__entry {
   opacity: 0.5;
 }
 
+.cloudshell-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.8rem;
+  height: 1.8rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.cloudshell-icon:hover {
+  background: color-mix(in srgb, var(--emu-ink) 8%, transparent);
+}
+
+.cloudshell-icon:focus-visible {
+  outline: none;
+  box-shadow: var(--emu-ring);
+}
+
+.cloudshell-icon:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
 .cloudshell-panel__body {
-  overflow: auto;
-  padding: 0.75rem 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0.5rem 0.9rem 0.75rem;
 }
 
 .cloudshell-panel .cloudshell-terminal {
-  height: 32vh;
-  min-height: 160px;
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+}
+
+.cloudshell-full {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  background: var(--emu-surface);
+  color: var(--emu-ink);
+}
+
+.cloudshell-host {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding-block: var(--topbar-h, 3.5rem) var(--console-footer-h, 2.25rem);
+}
+
+.cloudshell-host > .page-enter {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.cloudshell-full__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex: 0 0 auto;
+  padding: 0.55rem 0.9rem;
+  border-block-end: 1px solid var(--emu-rule);
+  font-size: 0.85rem;
+}
+
+.cloudshell-full__title {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.cloudshell-full__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0.75rem 0.9rem;
+}
+
+.cloudshell-page-terminal .cloudshell-terminal {
+  height: calc(100dvh - var(--topbar-h, 3.5rem) - var(--console-footer-h, 2.25rem) - 16.25rem);
+  min-height: 320px;
+}
+
+.cloudshell-full .cloudshell-terminal {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
 }
 
 .s3-url-input {

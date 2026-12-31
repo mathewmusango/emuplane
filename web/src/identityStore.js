@@ -2,6 +2,25 @@
 
 const ENABLED_KEY = 'emuplane:multi-session'
 const IDENTITIES_KEY = 'emuplane:identities'
+const TAB_KEY = 'emuplane:tab-session'
+
+/** The session this tab is pinned to, when multi-session keeps one token per tab. */
+export const tabSession = () => {
+  try {
+    return sessionStorage.getItem(TAB_KEY) || ''
+  } catch {
+    return ''
+  }
+}
+
+export const setTabSession = (token) => {
+  try {
+    if (token) sessionStorage.setItem(TAB_KEY, token)
+    else sessionStorage.removeItem(TAB_KEY)
+  } catch {
+    // storage denied: the shared cookie carries the session
+  }
+}
 
 export const multiSessionEnabled = () => {
   try {
@@ -18,6 +37,7 @@ export const enableMultiSession = (enabled) => {
     } else {
       localStorage.removeItem(ENABLED_KEY)
       localStorage.removeItem(IDENTITIES_KEY)
+      sessionStorage.removeItem(TAB_KEY)
     }
   } catch {
     // storage denied: the feature stays off for this session

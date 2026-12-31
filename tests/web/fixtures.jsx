@@ -694,13 +694,12 @@ export const installFetch = (overrides = {}) =>
           }
         }
       }
+      // An override may answer asynchronously (a promise) to model a request still on the wire.
+      const resolved = await (typeof answer === 'function' ? answer(String(url), init) : answer)
       return {
         ok: true,
         status: 200,
-        text: async () =>
-          JSON.stringify(
-            typeof answer === 'function' ? answer(String(url), init) : answer,
-          ),
+        text: async () => JSON.stringify(resolved),
       }
     }),
   )

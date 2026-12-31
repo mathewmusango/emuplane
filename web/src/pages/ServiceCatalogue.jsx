@@ -115,7 +115,7 @@ export default function ServiceCatalogue() {
       cell: (entry) => (
         <span className="catalogue-service">
           {entry.icon && (
-            <ServiceIcon name={entry.icon} size={16} className="catalogue-service__icon" />
+            <ServiceIcon name={entry.icon} size={20} className="catalogue-service__icon" />
           )}
           {entry.catalogue ? (
             <Link

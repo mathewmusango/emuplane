@@ -66,7 +66,7 @@ const copyText = async (text) => {
 
 export default function CloudShellTerminal() {
   const shell = useCloudShell()
-  const { session, output, status, send } = shell || {}
+  const { session, output, cursor, status, send } = shell || {}
   const [notice, setNotice] = useState('')
   const [uploading, setUploading] = useState(false)
   const [downloadOpen, setDownloadOpen] = useState(false)
@@ -75,8 +75,13 @@ export default function CloudShellTerminal() {
   const fileRef = useRef(null)
 
   useEffect(() => {
-    if (status === 'ready') terminalRef.current?.focus()
+    if (status === 'ready') terminalRef.current?.focus({ preventScroll: true })
   }, [status])
+
+  useEffect(() => {
+    const node = terminalRef.current
+    if (node) node.scrollTop = node.scrollHeight
+  }, [output])
 
   const selectedText = () => {
     const selection = window.getSelection?.()
@@ -192,6 +197,14 @@ export default function CloudShellTerminal() {
     setDownloadName('')
   }
 
+  const lines = String(output || '').split('\n')
+  const cursorRow = Math.max(0, Math.min(cursor?.row ?? lines.length - 1, lines.length - 1))
+  const cursorLine = lines[cursorRow] || ''
+  const cursorCol = Math.max(0, Math.min(cursor?.col ?? cursorLine.length, cursorLine.length))
+  const before = lines.slice(0, cursorRow).join('\n')
+  const left = cursorLine.slice(0, cursorCol)
+  const right = cursorLine.slice(cursorCol)
+
   return (
     <>
       <SpaceBetween direction="horizontal" size="xs">
@@ -232,9 +245,15 @@ export default function CloudShellTerminal() {
         tabIndex={0}
         onKeyDown={onKeyDown}
         onPaste={onPaste}
-        onMouseDown={() => terminalRef.current?.focus()}
       >
-        <pre className="cloudshell-terminal__output">{output || ' '}</pre>
+        <pre className="cloudshell-terminal__output">
+          {before ? `${before}\n` : ''}
+          {left}
+          <span className="cloudshell-cursor" aria-hidden="true">
+            {right ? right[0] : ' '}
+          </span>
+          {right ? right.slice(1) : ''}
+        </pre>
       </div>
       <Box margin={{ top: 'xs' }} color="text-status-inactive" fontSize="body-s">
         Ctrl+Shift+C copies, Ctrl+V pastes, Ctrl+C interrupts. The session keeps running while you visit other pages.

@@ -1,48 +1,55 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { api } from '../api'
+import { renderTerminal } from '../terminal'
 
 const POLL_MS = 150
 const MAX_TRANSCRIPT = 200000
 const MAX_QUEUE = 4096
-// eslint-disable-next-line no-control-regex
-const ANSI = /\u001b\[[0-?]*[ -/]*[@-~]|\u001b\][^\u0007]*(?:\u0007|\u001b\\)/g
-
-export const clean = (text) =>
-  String(text || '')
-    .replace(ANSI, '')
-    .replace(/\r\n/g, '\n')
-    .replace(/\r/g, '\n')
 
 const ShellSessionContext = createContext(null)
+
+// A session the shell no longer serves (stopped, evicted or expired) is the plain "ended" state,
+// not an error worth an alert: the reader already knows the terminal stopped.
+const sessionGone = (message) => /no such CloudShell session|session expired/i.test(message || '')
 
 export const useCloudShell = () => useContext(ShellSessionContext)
 
 export default function CloudShellProvider({ children }) {
   const [session, setSession] = useState(null)
   const [output, setOutput] = useState('')
+  const [cursor, setCursor] = useState({ row: 0, col: 0 })
   const [status, setStatus] = useState('idle')
   const [error, setError] = useState('')
   const [minimized, setMinimized] = useState(false)
   const [panelOpen, setPanelOpen] = useState(false)
+  const raw = useRef('')
   const queue = useRef('')
-  const inFlight = useRef(false)
+  const inFlight = useRef(null)
   const sessionRef = useRef(null)
   sessionRef.current = session
 
-  const append = useCallback((chunk) => {
-    if (!chunk) return
-    setOutput((current) => {
-      const next = current + chunk
-      return next.length > MAX_TRANSCRIPT ? next.slice(next.length - MAX_TRANSCRIPT) : next
-    })
+  const apply = useCallback((text) => {
+    raw.current = text
+    const rendered = renderTerminal(text)
+    setOutput(rendered.text)
+    setCursor(rendered.cursor)
   }, [])
+
+  const append = useCallback(
+    (chunk) => {
+      if (!chunk) return
+      const joined = raw.current + chunk
+      apply(joined.length > MAX_TRANSCRIPT ? joined.slice(joined.length - MAX_TRANSCRIPT) : joined)
+    },
+    [apply],
+  )
 
   const flush = useCallback(async () => {
     const active = sessionRef.current
     if (!active || inFlight.current) return
     const input = queue.current
     queue.current = ''
-    inFlight.current = true
+    inFlight.current = active.id
     try {
       const answer = await api.cloudShellIo({
         account: active.account,
@@ -50,22 +57,28 @@ export default function CloudShellProvider({ children }) {
         id: active.id,
         input,
       })
-      append(clean(answer.output))
+      // The session may have been ended or replaced while the call was on the wire: its answer
+      // (usually "session not found") belongs to a session that no longer exists, so drop it.
+      if (sessionRef.current !== active) return
+      append(answer.output)
       if (!answer.alive) {
         sessionRef.current = null
         setSession(null)
         setStatus('ended')
-        if (answer.error) setError(answer.error)
+        if (answer.error && !sessionGone(answer.error)) setError(answer.error)
+        else apply(`${raw.current}\nSession ended.\n`)
       }
     } catch (err) {
+      if (sessionRef.current !== active) return
       sessionRef.current = null
       setSession(null)
       setStatus('ended')
-      setError(err.message)
+      if (sessionGone(err.message)) apply(`${raw.current}\nSession ended.\n`)
+      else setError(err.message)
     } finally {
-      inFlight.current = false
+      if (inFlight.current === active.id) inFlight.current = null
     }
-  }, [append])
+  }, [append, apply])
 
   const stopSession = useCallback(async (active) => {
     if (!active) return
@@ -76,45 +89,63 @@ export default function CloudShellProvider({ children }) {
     }
   }, [])
 
-  const open = useCallback(async (account, region) => {
-    if (!account) return
-    const active = sessionRef.current
-    if (active && active.account === account && active.region === region) return
-    if (active) {
-      await stopSession(active)
-      sessionRef.current = null
-      setSession(null)
-    }
-    queue.current = ''
-    inFlight.current = false
-    setMinimized(false)
-    setStatus('connecting')
-    setError('')
-    setOutput('')
-    try {
-      const started = await api.cloudShellStart(account, region)
-      sessionRef.current = started
-      setSession(started)
-      setStatus('ready')
-      setOutput(`Connected to ${started.account} · ${started.region}\n`)
-    } catch (err) {
-      sessionRef.current = null
-      setSession(null)
-      setStatus('error')
-      setError(err.message)
-    }
-  }, [stopSession])
+  const open = useCallback(
+    async (account, region) => {
+      if (!account) return
+      const active = sessionRef.current
+      if (active && active.account === account && active.region === region) return
+      if (active) {
+        await stopSession(active)
+        sessionRef.current = null
+        setSession(null)
+      }
+      queue.current = ''
+      inFlight.current = null
+      setMinimized(false)
+      setStatus('connecting')
+      setError('')
+      apply('')
+      try {
+        const started = await api.cloudShellStart(account, region)
+        sessionRef.current = started
+        setSession(started)
+        setStatus('ready')
+        apply(`Connected to ${started.account} · ${started.region}\n`)
+      } catch (err) {
+        sessionRef.current = null
+        setSession(null)
+        setStatus('error')
+        setError(err.message)
+      }
+    },
+    [apply, stopSession],
+  )
 
-  const startNew = useCallback(async (account, region) => {
+  const closeAll = useCallback(async () => {
     const active = sessionRef.current
-    if (active) {
-      await stopSession(active)
-      sessionRef.current = null
-      setSession(null)
-    }
+    if (active) await stopSession(active)
+    sessionRef.current = null
+    setSession(null)
     setStatus('idle')
-    await open(account, region)
-  }, [open, stopSession])
+    setMinimized(false)
+    setPanelOpen(false)
+    queue.current = ''
+    apply('')
+  }, [apply, stopSession])
+
+  const startNew = useCallback(
+    async (account, region) => {
+      const active = sessionRef.current
+      if (active) {
+        await stopSession(active)
+        sessionRef.current = null
+        setSession(null)
+      }
+      setStatus('idle')
+      await open(account, region)
+    },
+    [open, stopSession],
+  )
 
   const end = useCallback(async () => {
     const active = sessionRef.current
@@ -125,14 +156,17 @@ export default function CloudShellProvider({ children }) {
     setStatus('ended')
     setMinimized(false)
     setPanelOpen(false)
-    setOutput((current) => `${current}\nSession ended.\n`)
-  }, [stopSession])
+    apply(`${raw.current}\nSession ended.\n`)
+  }, [apply, stopSession])
 
-  const send = useCallback((text) => {
-    if (!text) return
-    if (queue.current.length < MAX_QUEUE) queue.current += text
-    flush()
-  }, [flush])
+  const send = useCallback(
+    (text) => {
+      if (!text) return
+      if (queue.current.length < MAX_QUEUE) queue.current += text
+      flush()
+    },
+    [flush],
+  )
 
   useEffect(() => {
     if (status !== 'ready' || !session) return undefined
@@ -145,6 +179,7 @@ export default function CloudShellProvider({ children }) {
   const value = {
     session,
     output,
+    cursor,
     status,
     error,
     minimized,
@@ -154,6 +189,7 @@ export default function CloudShellProvider({ children }) {
     open,
     startNew,
     end,
+    closeAll,
     send,
     append,
   }

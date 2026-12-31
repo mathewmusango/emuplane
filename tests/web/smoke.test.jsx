@@ -61,12 +61,13 @@ describe('console', () => {
     localStorage.clear()
   })
 
-  it('names the account in the bar, and the identity beneath it', async () => {
+  it('names the account in the bar, and the IAM user beneath it', async () => {
     renderAt(<App />)
-    // Root: the chip carries the account name and its ID, the line under it the identity.
+    // Root: the chip carries the account name and its ID, the line under it the IAM user.
     const chip = await screen.findByRole('button', { name: /MiniStack Local Account \(111111111111\)/ })
     expect(chip).toBeTruthy()
-    expect(screen.getByText('mathewmusango', { selector: '.topbar__chip-label' })).toBeTruthy()
+    const root = screen.getByRole('button', { name: 'root' })
+    expect(root.getAttribute('title')).toMatch(/^root@/)
 
     // IAM: same chip, but the line under it is the username, not the account.
     const original = RESPONSES['/api/meta']
@@ -76,9 +77,8 @@ describe('console', () => {
     }
     try {
       renderAt(<App />)
-      expect(
-        await screen.findByText('test', { selector: '.topbar__chip-label' }),
-      ).toBeTruthy()
+      const user = await screen.findByRole('button', { name: 'test' })
+      expect(user.getAttribute('title')).toMatch(/^test@/)
     } finally {
       RESPONSES['/api/meta'] = original
     }

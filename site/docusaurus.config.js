@@ -108,6 +108,7 @@ const config = {
     },
     footer: {
       style: 'dark',
+      copyright: `© ${new Date().getFullYear()} Emuplane · a local emulator frontend, not affiliated with Amazon Web Services`,
       links: [
         {
           title: 'Docs',

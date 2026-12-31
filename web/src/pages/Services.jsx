@@ -139,7 +139,7 @@ export default function Services() {
                         </button>
                         <ServiceIcon
                           name={name}
-                          size={16}
+                          size={22}
                           className="services-group__icon"
                         />
                         <Link

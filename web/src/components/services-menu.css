@@ -15,6 +15,7 @@
   inset-inline-start: 0;
   display: grid;
   grid-template-columns: 17rem minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   width: min(56rem, 100vw);
   max-height: min(38rem, calc(100vh - var(--topbar-h, 3.5rem) - 1rem));
   box-sizing: border-box;
@@ -28,6 +29,7 @@
 .services-menu__nav {
   display: flex;
   flex-direction: column;
+  min-height: 0;
   padding: 1rem 0.75rem;
   border-inline-end: 1px solid #e4e9f5;
   overflow-y: auto;
@@ -63,8 +65,37 @@
 }
 
 .services-menu__list {
+  min-height: 0;
   padding: 1rem 1.5rem 1.5rem;
   overflow-y: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--emu-ink-soft) 55%, transparent) transparent;
+}
+
+.services-menu__nav {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--emu-ink-soft) 55%, transparent) transparent;
+}
+
+/* A visible side rail so a list longer than the panel reads as scrollable. */
+.services-menu__list::-webkit-scrollbar,
+.services-menu__nav::-webkit-scrollbar {
+  width: 10px;
+}
+
+.services-menu__list::-webkit-scrollbar-thumb,
+.services-menu__nav::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--emu-ink-soft) 55%, transparent);
+  background-clip: padding-box;
+}
+
+.services-menu__list::-webkit-scrollbar-track,
+.services-menu__nav::-webkit-scrollbar-track {
+  background: transparent;
 }
 
 .services-menu__title {

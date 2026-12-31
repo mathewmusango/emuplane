@@ -3,7 +3,6 @@ import { Routes, Route, Navigate, useParams } from 'react-router-dom'
 import ErrorBoundary from '@cloudscape-design/components/error-boundary'
 import { ShellHost } from './components/Shell'
 import CloudShellProvider from './components/CloudShellProvider'
-import CloudShellPanel from './components/CloudShellPanel'
 import { useSession } from './context'
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const Services = lazy(() => import('./pages/Services'))
@@ -85,6 +84,7 @@ const SecurityCredentials = lazy(() => import('./pages/SecurityCredentials'))
 const About = lazy(() => import('./pages/About'))
 const Traffic = lazy(() => import('./pages/Traffic'))
 const CloudShell = lazy(() => import('./pages/CloudShell'))
+const CloudShellFull = lazy(() => import('./pages/CloudShell').then((m) => ({ default: m.CloudShellFull })))
 const SignIn = lazy(() => import('./pages/SignIn'))
 const CloudFrontDistribution = lazy(() => import('./pages/CloudFront').then((m) => ({ default: m.CloudFrontDistribution })))
 const CloudFrontDistributions = lazy(() => import('./pages/CloudFront').then((m) => ({ default: m.CloudFrontDistributions })))
@@ -359,13 +359,13 @@ export default function App() {
         <Route path="/about" element={<About />} />
         <Route path="/traffic" element={<Traffic />} />
         <Route path="/shell" element={<CloudShell />} />
+        <Route path="/shell/full" element={<CloudShellFull />} />
         {/* The sign-in screens are the login page: the route works without a session, and POST /api/auth/login mints the cookie. */}
         <Route path="/login" element={<SignIn />} />
         <Route path="/signin" element={<SignIn />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       </Suspense>
-      <CloudShellPanel />
       </ShellHost>
       </CloudShellProvider>
     </ErrorBoundary>

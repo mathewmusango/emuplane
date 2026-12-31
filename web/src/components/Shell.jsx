@@ -55,6 +55,7 @@ import { consoleServices } from '../serviceCatalogue'
 import { consoleBase, consoleRoute, consoleUrl } from '../consoleUrl'
 import { hasServiceIcon } from '../serviceIcons'
 import ServicesMenu from './ServicesMenu'
+import CloudShellPanel from './CloudShellPanel'
 import TourHost from './Tour'
 
 // Account and About sit under every service list, on every page.
@@ -238,6 +239,9 @@ export function loadCatalogue() {
 
 const ShellChromeContext = createContext(null)
 
+// AppLayout draws the navigation column at its navigationWidth plus a 1px divider.
+const NAV_WIDTH = { open: 280, rail: 68 }
+
 function ShellChrome({ activeHref, breadcrumbs = [], children }) {
   const navigate = useNavigate()
   const location = useLocation()
@@ -246,10 +250,12 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
   const { addRecent } = useRecent(account)
   const { dark, toggle: toggleTheme } = useThemeMode()
   const { collapsed: navCollapsed, setCollapsed: setNavCollapsed } = useNavCollapsed()
+  const navWidth = navCollapsed ? NAV_WIDTH.rail : NAV_WIDTH.open
   const [catalogue, setCatalogue] = useState(null)
   const [servicesOpen, setServicesOpen] = useState(false)
   const cloudShell = useCloudShell()
-  const onShell = location.pathname === '/shell'
+  const fullShell = location.pathname === '/shell/full'
+  const onShell = location.pathname === '/shell' || fullShell
 
   useEffect(() => {
     loadCatalogue().then(setCatalogue).catch(() => setCatalogue(null))
@@ -810,6 +816,7 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
         serviceNames={serviceNames}
         servicesOpen={servicesOpen}
         onToggleServices={() => setServicesOpen((open) => !open)}
+        onCloseServices={() => setServicesOpen(false)}
         onPickService={(name) => {
           setServicesOpen(false)
           go(serviceHref(name))
@@ -831,6 +838,13 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
         />
       )}
 
+      {fullShell ? (
+        <div className="cloudshell-host">
+          <div className="page-enter" key={location.pathname}>
+            {children}
+          </div>
+        </div>
+      ) : (
       <div className="console-offset">
       <AppLayout
         className={`console-layout${navCollapsed ? ' console-layout--collapsed' : ''}`}
@@ -838,8 +852,9 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
         footerSelector="#console-footer"
         contentType="table"
         disableBodyScroll
-        navigationOpen
-        navigationWidth={navCollapsed ? 68 : 280}
+        navigationHide={fullShell}
+        navigationOpen={!fullShell}
+        navigationWidth={navWidth}
         onNavigationChange={() => setNavCollapsed(!navCollapsed)}
         ariaLabels={{
           navigation: 'Console navigation',
@@ -847,6 +862,7 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
           navigationToggle: 'Expand navigation',
         }}
         navigation={
+          fullShell ? undefined : (
           <SideNavigation
             className="side-nav"
             collapsed={navCollapsed}
@@ -865,8 +881,10 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
             items={decorateNav(serviceHome ? serviceNav() : navItems())}
             onFollow={follow}
           />
+          )
         }
         breadcrumbs={
+          fullShell ? undefined : (
           <BreadcrumbGroup
             ariaLabel="Breadcrumb group"
             items={[{ text: 'Home', href: consoleUrl('/') }, ...breadcrumbs].map((item) => ({
@@ -875,6 +893,7 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
             }))}
             onFollow={follow}
           />
+          )
         }
         content={
           <div className="page-enter" key={location.pathname}>
@@ -885,6 +904,7 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
         toolsHide
       />
       </div>
+      )}
 
       <footer id="console-footer" className="console-footer" aria-label="Console footer">
         <div className="console-footer__entries">
@@ -948,9 +968,13 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
             </button>
           </div>
         )}
-        <div className="console-footer__meta">Emuplane {meta?.version || 'dev'}</div>
+        <div className="console-footer__meta">
+          © {new Date().getFullYear()} Emuplane {meta?.version || 'dev'} · a local emulator
+          frontend, not affiliated with Amazon Web Services
+        </div>
       </footer>
 
+      <CloudShellPanel />
       <TourHost />
     </div>
   )

@@ -1,4 +1,4 @@
-// The topbar search: every service when the box opens, narrowed live by name or API key.
+// The topbar search: no list until a letter is typed, then every match by name or API key.
 
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
@@ -28,15 +28,16 @@ const renderBar = (overrides = {}) => {
 }
 
 describe('topbar search', () => {
-  it('lists every service when the field opens, before anything is typed', () => {
+  it('shows no suggestions until a letter is typed', () => {
     renderBar()
     const input = screen.getByRole('combobox', { name: 'Search services' })
     fireEvent.focus(input)
+    fireEvent.click(input)
+    expect(screen.queryAllByRole('option')).toHaveLength(0)
 
+    fireEvent.change(input, { target: { value: 's' } })
     expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
-      'CloudFormationcloudformation',
       'CloudWatch Logslogs',
-      'DynamoDBdynamodb',
       'S3s3',
     ])
   })
@@ -77,27 +78,27 @@ describe('topbar search', () => {
   it('picks a row on click and closes on Escape', () => {
     const { onPickService } = renderBar()
     const input = screen.getByRole('combobox', { name: 'Search services' })
-    fireEvent.focus(input)
+    fireEvent.change(input, { target: { value: 'c' } })
     fireEvent.click(screen.getByRole('option', { name: /CloudFormation/ }))
     expect(onPickService).toHaveBeenCalledWith('cloudformation')
 
-    fireEvent.focus(input)
+    fireEvent.change(input, { target: { value: 'd' } })
     expect(screen.getAllByRole('option').length).toBeGreaterThan(0)
     fireEvent.keyDown(input, { key: 'Escape' })
     expect(screen.queryAllByRole('option')).toHaveLength(0)
   })
 
-  it('focuses the field on Alt+S', () => {
+  it('focuses the field on Alt+S without opening the list', () => {
     renderBar()
     const input = screen.getByRole('combobox', { name: 'Search services' })
     fireEvent.keyDown(document, { key: 's', altKey: true })
     expect(document.activeElement).toBe(input)
-    expect(screen.getAllByRole('option')).toHaveLength(4)
+    expect(screen.queryAllByRole('option')).toHaveLength(0)
   })
 
-  it('shows the Services name beside the topbar grid', () => {
+  it('renders the services grid as an icon without its name', () => {
     renderBar()
     const button = screen.getByRole('button', { name: 'Services' })
-    expect(button.textContent).toContain('Services')
+    expect(button.textContent).toBe('')
   })
 })

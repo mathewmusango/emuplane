@@ -22,7 +22,7 @@ account menu in reach. `Alt+S` focuses the service search.
 | **Region menu** (top bar) | Sets the region every page acts in and follows into the URL, so a visible page is bookmarkable. |
 | **Navigation** | Services down the side, only those with a page behind them: S3 and its sub-pages (including S3 Tables and S3 Files), IAM's, ECR's, DynamoDB's, Lambda's, CloudWatch Logs', CloudWatch Metrics', ElastiCache's, ACM's, KMS's, CloudFront's, API Gateway's, Route 53's, Secrets Manager's, EC2's and VPC's sections, and the resource list every other service opens. **Collapse navigation** turns the sidebar into an icon rail; the state follows you between pages. |
 | **Account menu** | Account ID, name, colour and alias, **Icon size** (Small, Medium, Large), the **Service documentation** switch, links to Account, Organization (About) and Security credentials, multi-session switching, and Sign out. |
-| **Footer** (bottom bar) | A persistent bar pinned below the scrolling content area, carrying the **Request inspector** (`/console/traffic`), **CloudShell** (opens the terminal panel on any page; its full page is `/console/shell`) and **Take the tour** entries and the running version. |
+| **Footer** (bottom bar) | A persistent bar pinned below the scrolling content area, carrying the **Request inspector** (`/console/traffic`), **CloudShell** (opens the terminal panel on any page; its full page is `/console/shell`) and **Take the tour** entries, and the copyright line with the running version and the not-affiliated-with-AWS note. |
 
 **Service documentation** is a preference: the panel at the top of a service's pages
 points at that service's guide and coverage page, and its own dismiss hides it for
@@ -168,15 +168,26 @@ gateway, so they are not in the list.
 
 ## CloudShell
 
-The footer's **CloudShell** opens a docked terminal panel above the footer on any console
-page, signed as the current account and region, so work on a service page does not stop.
-The panel's **Open in new tab** opens the same terminal as the `/console/shell` page in a
-new browser tab, and **Minimize** returns it to the footer while the session keeps
-running. It mints a one-hour STS session with `GetSessionToken` through the gateway, so
-the shell's AWS CLI calls go through the same gateway, honour the account's policies and
-appear in the Request inspector. The credentials live only in the shell process's
-environment; the browser never receives them and the session ends on sign-out, expiry or
-**End**.
+The footer's **CloudShell** (also in the nine-dot service menu and on the All services
+page, under Developer Tools) opens a docked terminal panel above the footer on any
+console page,
+signed as the current account and region, so work on a service page does not stop.
+The panel spans the window from left to right; the two lines at its top edge drag its
+height and the two thin lines at its left and right edges drag its width (arrow keys do
+the same from the keyboard, and a double-click on a side handle returns it to full
+width), and both are remembered in the browser. While the panel is docked the page keeps
+trailing space equal to the panel's height, so its last rows can still be scrolled up
+into view. **Open in new tab** opens the
+terminal in `/console/shell/full`: full width between the top bar and the footer, with no
+side navigation, stuck to the bottom; its header carries a **Restart session** button and
+an **End session** button, never a close-tab button, because the terminal is a view of
+the session rather than its owner;
+**Minimize** returns it to the footer while the session keeps running. It mints a
+one-hour STS session with `GetSessionToken` through the gateway, so the shell's AWS CLI
+calls go through the same gateway, honour the account's policies and appear in the
+Request inspector. The image carries the AWS CLI with `curl`, `bash` and `jq` for the
+usual management scripts. The credentials live only in the shell process's environment;
+the browser never receives them and the session ends on sign-out, expiry or **End**.
 
 **Copy** (or Ctrl+Shift+C) copies the selection or the transcript, **Paste** (Ctrl+V,
 Shift+Insert or the paste event) sends clipboard text to the shell, **Download

@@ -13,6 +13,7 @@ import budgets from './assets/aws/budgets.svg'
 import cloudcontrol from './assets/aws/cloudcontrol.svg'
 import cloudformation from './assets/aws/cloudformation.svg'
 import cloudfront from './assets/aws/cloudfront.svg'
+import cloudshell from './assets/aws/cloudshell.svg'
 import cloudtrail from './assets/aws/cloudtrail.svg'
 import codebuild from './assets/aws/codebuild.svg'
 import cognito from './assets/aws/cognito.svg'
@@ -83,6 +84,7 @@ const ICONS = {
   cloudcontrol,
   cloudformation,
   cloudfront,
+  cloudshell,
   cloudtrail,
   codebuild,
   cognito,

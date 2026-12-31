@@ -21,15 +21,24 @@
   box-sizing: border-box;
 }
 
+.topbar > .topbar__stripe {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  height: 3px;
+  pointer-events: none;
+}
+
 .topbar__logo {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.75rem;
+  gap: 0.4rem;
   height: 2.5rem;
   margin-inline: 0.1rem 0.35rem;
-  padding: 0;
+  padding: 0 0.3rem;
   border: 0;
+  border-radius: 10px;
   background: none;
   cursor: pointer;
 }
@@ -40,6 +49,14 @@
   display: block;
 }
 
+.topbar__brand {
+  color: var(--emu-ink);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
 .topbar__icon {
   display: inline-flex;
   align-items: center;
@@ -47,11 +64,12 @@
   width: 2.25rem;
   height: 2.25rem;
   padding: 0;
-  border: 0;
+  border: 1px solid var(--emu-rule);
   border-radius: 10px;
-  background: none;
+  background: var(--emu-surface);
   color: #0b1b3f;
   cursor: pointer;
+  box-sizing: border-box;
 }
 
 .topbar__icon svg {
@@ -66,10 +84,10 @@
 
 .topbar__search-wrap {
   position: relative;
-  flex: 1 1 auto;
+  flex: 0 1 auto;
+  width: clamp(12rem, 32vw, 26rem);
   min-width: 0;
-  max-width: 26rem;
-  margin-inline-start: 0.5rem;
+  margin-inline-start: 0.4rem;
 }
 
 .topbar__search {
@@ -103,9 +121,18 @@
   border: 0;
   outline: none;
   background: none;
-  color: #0b1b3f;
+  color: var(--emu-ink);
   font: inherit;
   font-size: 0.85rem;
+}
+
+.topbar__search input::placeholder {
+  color: #4d5f82;
+  opacity: 1;
+}
+
+body.awsui-dark-mode .topbar__search input::placeholder {
+  color: #93a4c4;
 }
 
 .topbar__search kbd {
@@ -128,13 +155,14 @@
   gap: 0.3rem;
   height: 2.25rem;
   padding: 0 0.6rem;
-  border: 0;
+  border: 1px solid var(--emu-rule);
   border-radius: 10px;
-  background: none;
+  background: var(--emu-surface);
   color: #0b1b3f;
   font: inherit;
   font-size: 0.85rem;
   cursor: pointer;
+  box-sizing: border-box;
 }
 
 .topbar__text svg,
@@ -167,47 +195,110 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  justify-content: center;
+  justify-content: flex-start;
+  height: var(--topbar-h, 3.5rem);
   gap: 1px;
-  padding-inline-start: 0.35rem;
+  /* Room for the chip's side coves, which run outward along the stripe. */
+  padding-inline: 1.45rem 1.3rem;
+  box-sizing: border-box;
 }
 
 .topbar__chip {
+  /* The stripe's thickness, the stretched cove that eases it down into the tab, and the tab's
+     bottom corners. */
+  --stripe: 3px;
+  --fillet-x: 1.15rem;
+  --fillet-y: 0.55rem;
+  --chip-radius: 0.35rem;
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  height: 1.95rem;
+  height: 1.85rem;
   padding: 0 0.65rem;
   border: 0;
-  border-radius: 999px;
-  background: #ff8a1f;
-  color: #0b1b3f;
+  border-radius: 0 0 var(--chip-radius) var(--chip-radius);
   font: inherit;
   /* Small enough that the account and its 12-digit ID fit on one line beside
      the search field, without the chip shouting across the bar. */
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   font-weight: 700;
   letter-spacing: 0.01em;
   white-space: nowrap;
   cursor: pointer;
 }
 
+/* The intro and outro coves: each starts at the stripe's underside and stretches along it,
+   tangent to the stripe's line and to the tab's side, so the colour flows into the chip
+   without a corner. */
+.topbar__chip::before,
+.topbar__chip::after {
+  content: '';
+  position: absolute;
+  inset-block-start: var(--stripe);
+  width: var(--fillet-x);
+  height: var(--fillet-y);
+  pointer-events: none;
+}
+
+.topbar__chip::before {
+  inset-inline-start: calc(-1 * var(--fillet-x));
+  background: radial-gradient(
+    ellipse var(--fillet-x) var(--fillet-y) at 0 100%,
+    transparent calc(100% - 0.5px),
+    var(--emu-account, transparent) 100%
+  );
+}
+
+.topbar__chip::after {
+  inset-inline-end: calc(-1 * var(--fillet-x));
+  background: radial-gradient(
+    ellipse var(--fillet-x) var(--fillet-y) at 100% 100%,
+    transparent calc(100% - 0.5px),
+    var(--emu-account, transparent) 100%
+  );
+}
+
+.topbar__chip:hover {
+  filter: brightness(0.96);
+}
+
 .topbar__chip-label {
   display: block;
   max-width: 16rem;
+  margin: 0;
+  padding: 0 0.1rem 0 0;
   overflow: hidden;
-  color: #5a6b8c;
-  /* The identity under the chip: a step larger than the chip's own type was
-     before, and aligned to the chip's right edge so the pair reads as a block. */
-  font-size: 0.72rem;
-  padding-inline-end: 0.1rem;
-  line-height: 1.2;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: #2c3e63;
+  font: inherit;
+  /* The IAM user under the chip: its user@account shows on hover and a click opens the account menu. */
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.25;
   text-overflow: ellipsis;
   white-space: nowrap;
+  cursor: pointer;
+}
+
+.topbar__chip-label:hover {
+  color: var(--emu-accent-text);
+  text-decoration: underline;
+}
+
+.topbar__chip-label:focus-visible {
+  outline: none;
+  box-shadow: var(--emu-ring);
 }
 
 body.awsui-dark-mode .topbar__chip-label {
   color: #93a4c4;
+}
+
+body.awsui-dark-mode .topbar__chip-label:hover {
+  color: var(--emu-accent-text);
 }
 
 .topbar__menu {
@@ -323,6 +414,7 @@ body.awsui-dark-mode .topbar__chip-label {
 }
 
 .topbar__copy code {
+  color: #0b1b3f;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.85rem;
 }
@@ -370,10 +462,9 @@ body.awsui-dark-mode .topbar__chip-label {
   inset-inline-start: 0;
   z-index: 1050;
   width: 100%;
-  min-width: 18rem;
-  max-height: min(26rem, calc(100vh - var(--topbar-h, 3.5rem) - 1.5rem));
+  max-height: min(16rem, calc(100vh - var(--topbar-h, 3.5rem) - 1.5rem));
   overflow-y: auto;
-  padding: 0.3rem 0;
+  padding: 0.2rem 0;
   background: #ffffff;
   border: 1px solid #d7e0f5;
   border-radius: 8px;
@@ -383,9 +474,9 @@ body.awsui-dark-mode .topbar__chip-label {
 .topbar__search-query,
 .topbar__search-empty {
   margin: 0;
-  padding: 0.4rem 0.9rem;
+  padding: 0.3rem 0.7rem;
   color: #5a6b8c;
-  font-size: 0.8rem;
+  font-size: 0.72rem;
 }
 
 .topbar__search-query {
@@ -407,14 +498,14 @@ body.awsui-dark-mode .topbar__chip-label {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.5rem;
   width: 100%;
-  padding: 0.4rem 0.9rem;
+  padding: 0.3rem 0.7rem;
   border: 0;
   background: none;
   color: #0b1b3f;
   font: inherit;
-  font-size: 0.85rem;
+  font-size: 0.78rem;
   text-align: start;
   cursor: pointer;
 }
@@ -431,19 +522,12 @@ body.awsui-dark-mode .topbar__chip-label {
 .topbar__suggestion-key {
   color: var(--emu-ink-soft);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.75rem;
+  font-size: 0.68rem;
 }
 
-/* The services control carries its name beside the grid, the way the console bar does. */
+/* The services grid sits beside the search as a plain icon button. */
 .topbar__service {
-  width: auto;
-  gap: 0.35rem;
-  padding: 0 0.5rem 0 0.4rem;
-}
-
-.topbar__service-label {
-  font-size: 0.85rem;
-  font-weight: 600;
+  flex: 0 0 auto;
 }
 
 body.awsui-dark-mode .topbar {
@@ -637,7 +721,7 @@ body.awsui-dark-mode .topbar__signout {
   background: color-mix(in srgb, var(--emu-surface) 86%, transparent);
   backdrop-filter: blur(16px) saturate(160%);
   -webkit-backdrop-filter: blur(16px) saturate(160%);
-  border-block-end: 1px solid color-mix(in srgb, var(--emu-border) 78%, transparent);
+  border-block-end: 1px solid var(--emu-rule);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 8px 28px rgba(11, 27, 63, 0.06);
 }
 
@@ -650,8 +734,16 @@ body.awsui-dark-mode .topbar {
   transition: transform 0.18s var(--emu-ease);
 }
 
-.topbar__logo:hover {
+.topbar__logo:hover img {
   transform: scale(1.06);
+}
+
+.topbar__logo img {
+  transition: transform 0.18s var(--emu-ease);
+}
+
+.topbar__logo:hover .topbar__brand {
+  color: var(--emu-accent-text);
 }
 
 .topbar__icon,
@@ -687,10 +779,9 @@ body.awsui-dark-mode .topbar__text:hover {
 
 /* The search is a pill that sits quietly on the bar and wakes up on focus. */
 .topbar__search {
-  border-color: transparent;
-  border-radius: 999px;
-  background: var(--emu-page-bg);
-  background: color-mix(in srgb, var(--emu-ink) 5%, transparent);
+  border-color: var(--emu-rule);
+  border-radius: 8px;
+  background: var(--emu-surface);
   color: var(--emu-ink-soft);
 }
 
@@ -712,17 +803,7 @@ body.awsui-dark-mode .topbar__search:focus-within {
   color: var(--emu-ink);
 }
 
-/* The chip carries the brand gradient; it lifts a little under the pointer. */
-.topbar__chip {
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ffb35c, #ff8a1f 55%, #f07a0c);
-  box-shadow: 0 2px 8px rgba(255, 138, 31, 0.32);
-}
-
-.topbar__chip:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 5px 16px rgba(255, 138, 31, 0.42);
-}
+/* The account chip's colour is set inline from the account colour. */
 
 /* Menus appear rather than flash into place. */
 .topbar__menu,
@@ -751,12 +832,7 @@ body.awsui-dark-mode .topbar__suggestions button.is-active {
 }
 
 @media (max-width: 720px) {
-  .topbar__service {
-    width: 2.25rem;
-    padding: 0;
-  }
-
-  .topbar__service-label {
-    display: none;
+  .topbar__search-wrap {
+    width: clamp(8rem, 30vw, 14rem);
   }
 }
