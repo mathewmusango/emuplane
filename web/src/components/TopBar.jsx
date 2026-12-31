@@ -3,7 +3,7 @@ import {
   Check,
   ChevronDown,
   Copy,
-  LayoutGrid,
+  Grip,
   Moon,
   Search,
   Sun,
@@ -28,6 +28,8 @@ import {
   multiSessionEnabled,
   readIdentities,
   remember,
+  setTabSession,
+  tabSession,
 } from '../identityStore'
 import './topbar.css'
 
@@ -61,6 +63,19 @@ const groupId = (accountId) => {
   return `${id.slice(0, 4)}-${id.slice(4, 8)}-${id.slice(8)}`
 }
 
+// The ink that reads on the account's colour block.
+const inkOn = (hex) => {
+  const value = String(hex || '').replace('#', '')
+  if (value.length !== 6) return '#ffffff'
+  const linear = [0, 2, 4]
+    .map((index) => parseInt(value.slice(index, index + 2), 16) / 255)
+    .map((channel) =>
+      channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4,
+    )
+  const luminance = 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+  return luminance > 0.205 ? '#0b1b3f' : '#ffffff'
+}
+
 export default function TopBar({
   me,
   account,
@@ -74,6 +89,7 @@ export default function TopBar({
   serviceNames,
   servicesOpen,
   onToggleServices,
+  onCloseServices,
   onPickService,
   onNavigate,
   dark,
@@ -140,7 +156,6 @@ export default function TopBar({
       if (!event.altKey || event.key.toLowerCase() !== 's') return
       event.preventDefault()
       searchInput.current?.focus()
-      setSearchOpen(true)
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
@@ -157,6 +172,16 @@ export default function TopBar({
     })
     .sort((left, right) => serviceLabel(left).localeCompare(serviceLabel(right)))
   const isRoot = (me?.role || 'root') === 'root'
+  const accountColour = accountColor || DEFAULT_ACCOUNT_COLOR
+  const accountInk = inkOn(accountColour)
+  const accountLabel = accountName || accountAlias || account || 'Account'
+  const iamUser = isRoot ? 'root' : me?.user || 'IAM user'
+  const iamTitle = `${iamUser}@${accountName || accountAlias || account || ''}`
+  const toggleAccount = () => {
+    setIdentities(readIdentities())
+    setMulti(multiSessionEnabled())
+    setAccountOpen((open) => !open)
+  }
 
   const pick = (name) => {
     onPickService(name)
@@ -175,7 +200,7 @@ export default function TopBar({
   const onSearchKey = (event) => {
     if (event.key === 'ArrowDown') {
       event.preventDefault()
-      setSearchOpen(true)
+      if (search.trim()) setSearchOpen(true)
       setActive((index) => (matches.length ? Math.min(index + 1, matches.length - 1) : -1))
     } else if (event.key === 'ArrowUp') {
       event.preventDefault()
@@ -184,6 +209,20 @@ export default function TopBar({
       setSearchOpen(false)
       setActive(-1)
     }
+  }
+
+  const signOut = async () => {
+    if (tabSession()) {
+      try {
+        await api.signOut()
+      } catch {
+        // The pinned session is already gone; the navigation still lands on sign-in.
+      }
+      setTabSession('')
+      window.location.assign(consoleUrl('/login'))
+      return
+    }
+    window.location.assign(consoleUrl('/logout'))
   }
 
   const copyId = async () => {
@@ -198,14 +237,20 @@ export default function TopBar({
   }
 
   return (
-    <header className="topbar" id="topbar">
+    <header className="topbar" id="topbar" style={{ '--emu-account': accountColour }}>
+      <span
+        className="topbar__stripe"
+        aria-hidden="true"
+        style={{ backgroundColor: accountColour }}
+      />
       <button
         type="button"
         className="topbar__logo"
-        aria-label="Console Home"
+        title="Console Home"
         onClick={() => onNavigate('/')}
       >
-        <img src={consoleUrl('/emuplane.png')} alt="Emuplane" />
+        <img src={consoleUrl('/emuplane.png')} alt="" />
+        <span className="topbar__brand">Emuplane</span>
       </button>
 
       <button
@@ -217,23 +262,29 @@ export default function TopBar({
         data-tour="topbar-services"
         onClick={onToggleServices}
       >
-        <LayoutGrid size={18} />
-        <span className="topbar__service-label">Services</span>
+        <Grip size={18} />
       </button>
 
       <div className="topbar__search-wrap" ref={searchRef}>
-        <form className="topbar__search" onSubmit={submit} role="search" data-tour="topbar-search">
+        <form
+          className="topbar__search"
+          onSubmit={submit}
+          role="search"
+          data-tour="topbar-search"
+          onClick={() => {
+            if (servicesOpen) onCloseServices?.()
+            searchInput.current?.focus()
+          }}
+        >
           <Search size={16} aria-hidden="true" />
           <input
             ref={searchInput}
             value={search}
             onChange={(event) => {
               setSearch(event.target.value)
-              setSearchOpen(true)
+              setSearchOpen(event.target.value.trim().length > 0)
               setActive(-1)
             }}
-            onFocus={() => setSearchOpen(true)}
-            onClick={() => setSearchOpen(true)}
             onKeyDown={onSearchKey}
             placeholder="Search services"
             aria-label="Search services"
@@ -248,18 +299,16 @@ export default function TopBar({
           />
           <kbd>Alt+S</kbd>
         </form>
-        {searchOpen && (
+        {searchOpen && query && (
           <div
             className="topbar__search-menu"
             id="topbar-search-menu"
             role="listbox"
             aria-label="Services"
           >
-            {query && (
-              <p className="topbar__search-query" role="presentation">
-                Search for <strong>"{search.trim()}"</strong>
-              </p>
-            )}
+            <p className="topbar__search-query" role="presentation">
+              Search for <strong>"{search.trim()}"</strong>
+            </p>
             {matches.length === 0 ? (
               <p className="topbar__search-empty" role="presentation">
                 No matching services
@@ -369,35 +418,25 @@ export default function TopBar({
           <button
             type="button"
             className="topbar__chip"
+            style={{ backgroundColor: accountColour, color: accountInk }}
             aria-expanded={accountOpen}
-            onClick={() => {
-              setIdentities(readIdentities())
-              setMulti(multiSessionEnabled())
-              setAccountOpen((open) => !open)
-            }}
+            onClick={toggleAccount}
           >
-            {accountName || accountAlias || 'Account'}
+            {accountLabel}
             {' ('}
             {account || '—'}
             {')'}
             <ChevronDown size={14} />
           </button>
-          <span className="topbar__chip-label">
-            <i
-              aria-hidden="true"
-              style={{
-                display: 'inline-block',
-                width: 8,
-                height: 8,
-                borderRadius: '50%',
-                marginRight: 6,
-                backgroundColor: accountColor || DEFAULT_ACCOUNT_COLOR,
-              }}
-            />
-            {isRoot
-              ? accountAlias || accountName || 'Account'
-              : me?.user || 'IAM user'}
-          </span>
+          <button
+            type="button"
+            className="topbar__chip-label"
+            title={iamTitle}
+            aria-expanded={accountOpen}
+            onClick={toggleAccount}
+          >
+            {iamUser}
+          </button>
 
           {accountOpen && (
             <div className="topbar__menu topbar__menu--account" role="menu">
@@ -497,7 +536,8 @@ export default function TopBar({
                         setBusy(true)
                         const from = returnTo()
                         try {
-                          const next = await api.switchIdentity(item.token)
+                          const next = await api.switchIdentity(item.token, true)
+                          if (next?.token) setTabSession(next.token)
                           const landing = await landingAfter(from, {
                             account: next?.account,
                             region,
@@ -532,7 +572,17 @@ export default function TopBar({
                   onClick={async () => {
                     setBusy(true)
                     if (multi) {
+                      const pin = tabSession()
+                      if (pin) {
+                        try {
+                          // Hand this tab's identity to the shared cookie so turning the feature off keeps the page as it was.
+                          await api.switchIdentity(pin)
+                        } catch {
+                          // The pinned token is gone; the shared cookie already carries an identity.
+                        }
+                      }
                       enableMultiSession(false)
+                      setTabSession('')
                       setMulti(false)
                       setIdentities([])
                       setBusy(false)
@@ -542,7 +592,10 @@ export default function TopBar({
                     try {
                       const current = await api.remember()
                       enableMultiSession(true)
-                      if (current?.token) remember(current)
+                      if (current?.token) {
+                        remember(current)
+                        setTabSession(current.token)
+                      }
                       setMulti(true)
                       setIdentities(readIdentities())
                     } finally {
@@ -581,16 +634,12 @@ export default function TopBar({
                     <button
                       type="button"
                       className="topbar__box"
-                      onClick={() => window.location.assign(consoleUrl('/logout'))}
+                      onClick={signOut}
                     >
                       Switch role
                     </button>
                   )}
-                  <button
-                    type="button"
-                    className="topbar__signout"
-                    onClick={() => window.location.assign(consoleUrl('/logout'))}
-                  >
+                  <button type="button" className="topbar__signout" onClick={signOut}>
                     Sign out
                   </button>
                 </div>

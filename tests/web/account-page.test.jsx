@@ -113,8 +113,8 @@ describe('account page', () => {
     vi.stubEnv('BASE_URL', '/console/')
     renderAt(<Account />, ['/Account'])
 
-    const mark = await screen.findByAltText('Emuplane')
-    expect(mark.getAttribute('src')).toBe('/console/emuplane.png')
+    const brand = await screen.findByRole('button', { name: 'Emuplane' })
+    expect(brand.querySelector('img').getAttribute('src')).toBe('/console/emuplane.png')
   })
 
   it('offers Close account only to a principal that may close', async () => {
