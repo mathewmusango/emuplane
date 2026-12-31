@@ -2,6 +2,8 @@
 // IAM has its own console section, so the service opens on its dashboard rather than the generic resource page.
 
 export const SERVICE_ROUTES = {
+  // A console tool rather than an emulator service, but it opens as a page like the rest.
+  cloudshell: '/shell',
   s3tables: '/s3/table-buckets',
   s3files: '/s3/files',
   iam: '/iam/dashboard',

@@ -31,16 +31,17 @@
 .services-group__list li {
   display: flex;
   align-items: center;
-  gap: 0.3rem;
-  line-height: 1.75;
+  gap: 0.45rem;
+  min-height: calc(24px * var(--emu-icon-scale, 1.12));
+  line-height: 1.6;
 }
 
 /* The service's own artwork, kept beside its name: it is how a service is
    recognised faster than by reading. */
 .services-group__icon {
   flex: 0 0 auto;
-  width: 1rem;
-  height: 1rem;
+  width: 1.4rem;
+  height: 1.4rem;
 }
 
 /* The star belongs to the service, so it leads the line and only shows on
@@ -139,9 +140,9 @@ body.awsui-dark-mode .services-group__list a:hover {
 
 .catalogue-service__icon {
   flex: 0 0 auto;
-  width: 1rem;
-  height: 1rem;
-  border-radius: 5px;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 6px;
 }
 
 /* The catalogue's own mark, beside its title. */

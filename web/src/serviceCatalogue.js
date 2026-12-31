@@ -79,6 +79,7 @@ const CATEGORY = {
 
   // Developer Tools
   codebuild: 'Developer Tools',
+  cloudshell: 'Developer Tools',
   cloudcontrol: 'Developer Tools',
   signer: 'Developer Tools',
   appconfig: 'Developer Tools',
@@ -175,6 +176,7 @@ const DESCRIPTION = {
   ssm: 'Systems management and parameters',
   logs: 'Monitor, store and access log files',
   monitoring: 'Metrics, alarms and dashboards',
+  cloudshell: 'A browser terminal signed as this account',
   cloudformation: 'Model and provision resources as code',
   cloudtrail: 'Track user activity and API usage',
   events: 'Serverless event bus',
