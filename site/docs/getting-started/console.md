@@ -520,8 +520,9 @@ the console exposes no database inventory. See the [limits page](../reference/li
 
 Stacks and the stack lifecycle. **Stacks** lists every stack that is not deleted, with
 its status, drift status and times, a status filter that reads the service's own
-filter, and a summary that names the stacks that failed, rolled back or are still in
-progress; **Create stack** takes a template body or an S3 URL, a name, parameters and
+filter, and an overview whose four counts — **Stacks**, **Failed**, **Rolled back**
+and **In progress** — are the table's filters: the pressed count narrows the list,
+and picking one puts the status filter back to all. **Create stack** takes a template body or an S3 URL, a name, parameters and
 tags as key and value rows with an add icon and a remove icon on every row, the
 capabilities the template needs and the stack failure option. An S3 URL is
 read from this account's S3: the bucket and key in the path are the template, whatever

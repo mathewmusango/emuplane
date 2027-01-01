@@ -248,13 +248,15 @@ describe('CloudFormation stacks', () => {
 
     expect(await screen.findByRole('heading', { name: 'Stacks', level: 1 })).toBeTruthy()
     expect(await screen.findByRole('button', { name: 'console-demo' })).toBeTruthy()
-    expect(screen.getAllByRole('button', { name: 'console-failed' })).toHaveLength(2)
+    expect(screen.getAllByRole('button', { name: 'console-failed' })).toHaveLength(1)
     expect(screen.getAllByText('CREATE_COMPLETE').length).toBeGreaterThan(0)
     expect(screen.getAllByText('IN_SYNC').length).toBeGreaterThan(0)
     expect(await screen.findByText('Overview')).toBeTruthy()
-    expect(screen.getByText('Failed')).toBeTruthy()
-    expect(screen.getByText('Rolled back')).toBeTruthy()
-    expect(screen.getByText('In progress')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Stacks: 2' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Failed: 1' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Rolled back: 0' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'In progress: 0' })).toBeTruthy()
+    expect(screen.queryByText('None')).toBeNull()
     expect(sentTo(calls, 'list-stacks')).toHaveLength(1)
 
     await user.click(screen.getByRole('button', { name: 'console-demo' }))
@@ -263,6 +265,42 @@ describe('CloudFormation stacks', () => {
     const described = sentTo(calls, 'describe-stacks')
     expect(described.length).toBeGreaterThan(0)
     expect(described[0].params.StackName).toBe('console-demo')
+  })
+
+  it('filters the stacks from the overview counts and keeps the status select in step', async () => {
+    const calls = cfnFetch()
+    const user = userEvent.setup()
+    renderAt(<App />, ['/cloudformation/home'])
+
+    const all = await screen.findByRole('button', { name: 'Stacks: 2' })
+    const failed = screen.getByRole('button', { name: 'Failed: 1' })
+    expect(all.getAttribute('aria-pressed')).toBe('true')
+    expect(failed.getAttribute('aria-pressed')).toBe('false')
+    expect(screen.getByRole('button', { name: 'console-demo' })).toBeTruthy()
+
+    await user.click(failed)
+    expect(failed.getAttribute('aria-pressed')).toBe('true')
+    expect(all.getAttribute('aria-pressed')).toBe('false')
+    expect(screen.queryByRole('button', { name: 'console-demo' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'console-failed' })).toBeTruthy()
+
+    await user.click(all)
+    expect(await screen.findByRole('button', { name: 'console-demo' })).toBeTruthy()
+
+    await user.click(screen.getByRole('button', { name: /^Stack status filter/ }))
+    await user.click(await screen.findByRole('option', { name: 'CREATE_FAILED' }))
+    await waitFor(() =>
+      expect(
+        sentTo(calls, 'list-stacks').some((call) => call.params.StackStatusFilter === 'CREATE_FAILED'),
+      ).toBe(true),
+    )
+
+    await user.click(screen.getByRole('button', { name: 'In progress: 0' }))
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /^Stack status filter All statuses/ })).toBeTruthy(),
+    )
+    const last = sentTo(calls, 'list-stacks').at(-1)
+    expect(last.params.StackStatusFilter).toBeUndefined()
   })
 
   it('reads the events, resources, template and drift tabs', async () => {
