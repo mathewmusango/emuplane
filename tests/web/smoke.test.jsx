@@ -102,6 +102,13 @@ describe('console', () => {
     localStorage.clear()
   })
 
+  it('shows Global instead of a region on a global service', async () => {
+    renderAt(<App />, ['/iam/dashboard'])
+    expect(await screen.findByRole('button', { name: /Global/ })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /N\. Virginia/ })).toBeNull()
+    localStorage.clear()
+  })
+
   it('filters the services menu as you type', async () => {
     localStorage.clear()
     renderAt(<App />)

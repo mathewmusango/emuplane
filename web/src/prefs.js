@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { applyFontScale } from './theme'
 import { applyMode, Mode } from '@cloudscape-design/global-styles'
 
 const FAV_PREFIX = 'emuplane:favorites'
@@ -94,6 +95,42 @@ export function useIconSize() {
     localStorage.setItem(ICON_SIZE_KEY, String(value))
     applyIconScale(value)
     window.dispatchEvent(new Event(ICON_SIZE_EVENT))
+    setScaleState(value)
+  }, [])
+
+  return { scale, setScale }
+}
+
+const FONT_SCALE_KEY = 'emuplane:fontScale'
+const FONT_SCALE_EVENT = 'emuplane:font-scale-changed'
+export const FONT_SCALE_MIN = 0.85
+export const FONT_SCALE_MAX = 1.4
+export const FONT_SCALE_STEP = 0.02
+export const DEFAULT_FONT_SCALE = 1
+
+export const clampFontScale = (value) => {
+  const number = Number(value)
+  if (!Number.isFinite(number)) return DEFAULT_FONT_SCALE
+  return Math.min(Math.max(Number(number.toFixed(2)), FONT_SCALE_MIN), FONT_SCALE_MAX)
+}
+
+export function useFontScale() {
+  const [scale, setScaleState] = useState(() =>
+    clampFontScale(localStorage.getItem(FONT_SCALE_KEY) ?? DEFAULT_FONT_SCALE),
+  )
+
+  useEffect(() => {
+    const sync = () =>
+      setScaleState(clampFontScale(localStorage.getItem(FONT_SCALE_KEY) ?? DEFAULT_FONT_SCALE))
+    window.addEventListener(FONT_SCALE_EVENT, sync)
+    return () => window.removeEventListener(FONT_SCALE_EVENT, sync)
+  }, [])
+
+  const setScale = useCallback((next) => {
+    const value = clampFontScale(next)
+    localStorage.setItem(FONT_SCALE_KEY, String(value))
+    applyFontScale(value)
+    window.dispatchEvent(new Event(FONT_SCALE_EVENT))
     setScaleState(value)
   }, [])
 

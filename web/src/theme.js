@@ -10,9 +10,29 @@ import { applyTheme } from '@cloudscape-design/components/theming'
 const SANS =
   "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
 
-applyTheme({
+// Cloudscape's type scale, in px, so a text-size preference can scale every token it owns.
+const FONT_TOKENS = {
+  fontSizeBodyS: 12,
+  fontSizeBodyM: 14,
+  fontSizeExpandableHeading: 14,
+  fontSizeHeadingXs: 14,
+  fontSizeHeadingS: 16,
+  fontSizeHeadingM: 18,
+  fontSizeHeadingL: 20,
+  fontSizeHeadingXl: 24,
+  fontSizeDisplayL: 42,
+  fontSizeDisplayXl: 64,
+}
+
+const scaledFonts = (scale) =>
+  Object.fromEntries(
+    Object.entries(FONT_TOKENS).map(([token, px]) => [token, `${(px * scale).toFixed(2)}px`]),
+  )
+
+const theme = (fontScale = 1) => ({
   theme: {
     tokens: {
+      ...scaledFonts(fontScale),
       fontFamilyBase: SANS,
       fontFamilyHeading: SANS,
 
@@ -54,3 +74,14 @@ applyTheme({
     },
   },
 })
+
+/** The console's type scale: Cloudscape's tokens and the root size our own rem rules read. */
+export function applyFontScale(scale = 1) {
+  applyTheme(theme(scale))
+  if (typeof document !== 'undefined') {
+    document.documentElement.dataset.fontScale = String(scale)
+    document.documentElement.style.setProperty('--emu-font-scale', String(scale))
+  }
+}
+
+applyTheme(theme(1))

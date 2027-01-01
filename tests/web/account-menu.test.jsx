@@ -55,6 +55,22 @@ describe('account menu', () => {
     localStorage.clear()
   })
 
+  it('offers a text size slider that scales the document', async () => {
+    localStorage.removeItem('emuplane:fontScale')
+    const user = userEvent.setup()
+    render(<TopBar {...props} />)
+    await user.click(screen.getByRole('button', { name: /123456789012/ }))
+    const slider = screen.getByRole('slider', { name: 'Text size' })
+    fireEvent.change(slider, { target: { value: '1.2' } })
+
+    expect(localStorage.getItem('emuplane:fontScale')).toBe('1.2')
+    expect(document.documentElement.style.getPropertyValue('--emu-font-scale')).toBe('1.2')
+
+    fireEvent.change(slider, { target: { value: '3' } })
+    expect(document.documentElement.style.getPropertyValue('--emu-font-scale')).toBe('1.4')
+    localStorage.clear()
+  })
+
   it('offers a service documentation switch in the account menu', async () => {
     localStorage.removeItem('emuplane:documentation:global')
     const user = userEvent.setup()

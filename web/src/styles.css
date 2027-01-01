@@ -159,6 +159,7 @@ body.awsui-dark-mode {
 /* Smooth by default: the few transitions we add are short and share one easing curve, and the
    reduced-motion block below turns them off for anyone who asks. */
 html {
+  font-size: calc(16px * var(--emu-font-scale, 1));
   scroll-behavior: smooth;
 }
 
