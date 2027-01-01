@@ -75,7 +75,10 @@ describe('account page', () => {
     expect((await screen.findAllByText('MiniStack Local Account')).length).toBeGreaterThan(0)
     expect(screen.getByText('1 Localhost Lane')).toBeTruthy()
     expect(screen.getByText('+10000000000')).toBeTruthy()
-    expect(screen.getByText('Active')).toBeTruthy()
+    // Account details is Name, ID and ARN; nothing else, as AWS shows it.
+    expect(screen.getByText(/arn:aws:account::/)).toBeTruthy()
+    expect(screen.queryByText('Created')).toBeNull()
+    expect(screen.queryByText('Alias')).toBeNull()
     expect(document.querySelector('.account-grid')).toBeTruthy()
   })
 

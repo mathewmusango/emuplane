@@ -14,7 +14,6 @@ import Input from '../components/SuggestionInput'
 import Modal from '@cloudscape-design/components/modal'
 import Select from '@cloudscape-design/components/select'
 import SpaceBetween from '@cloudscape-design/components/space-between'
-import StatusIndicator from '@cloudscape-design/components/status-indicator'
 import Toggle from '@cloudscape-design/components/toggle'
 import { api } from '../api'
 import ConsoleTable from '../components/ConsoleTable'
@@ -353,20 +352,6 @@ export default function Account() {
                         copyErrorText="Could not copy the account ARN"
                         wrapText={false}
                       />
-                    </div>
-                    <div>
-                      <Box variant="awsui-key-label">Created</Box>
-                      <Box>{record?.created_at || '—'}</Box>
-                    </div>
-                    <div>
-                      <Box variant="awsui-key-label">State</Box>
-                      <StatusIndicator type={suspended ? 'stopped' : 'success'}>
-                        {suspended ? 'Suspended' : 'Active'}
-                      </StatusIndicator>
-                    </div>
-                    <div>
-                      <Box variant="awsui-key-label">Alias</Box>
-                      <Box>{record?.alias || '—'}</Box>
                     </div>
                   </ColumnLayout>
                 </SpaceBetween>
