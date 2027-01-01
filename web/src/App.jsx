@@ -139,6 +139,7 @@ const CloudFormationTemplateTools = lazy(() => import('./pages/CloudFormation').
 const CloudFormationExports = lazy(() => import('./pages/CloudFormation').then((m) => ({ default: m.CloudFormationExports })))
 const CloudFormationStackSets = lazy(() => import('./pages/CloudFormation').then((m) => ({ default: m.CloudFormationStackSets })))
 const CloudFormationStack = lazy(() => import('./pages/CloudFormationStack').then((m) => ({ default: m.CloudFormationStack })))
+const CloudFormationArea = lazy(() => import('./pages/CloudFormationAreas').then((m) => ({ default: m.CloudFormationArea })))
 const CloudFrontPolicies = lazy(() => import('./pages/CloudFront').then((m) => ({ default: m.CloudFrontPolicies })))
 const SecretsManagerSecrets = lazy(() => import('./pages/SecretsManager').then((m) => ({ default: m.SecretsManagerSecrets })))
 const SecretsManagerCreate = lazy(() => import('./pages/SecretsManager').then((m) => ({ default: m.SecretsManagerCreate })))
@@ -286,13 +287,44 @@ export default function App() {
         <Route path="/cloudfront/functions" element={<CloudFrontFunctions />} />
         <Route path="/cloudfront/functions/:name" element={<CloudFrontFunction />} />
         <Route path="/cloudfront/origin-access" element={<CloudFrontOriginAccess />} />
-        {/* CloudFormation: stacks, one stack's tabs, template tools, exports and stack sets. */}
+        {/* CloudFormation: stacks, one stack's tabs, template studio, exports and stack sets. */}
         <Route path="/cloudformation/home" element={<CloudFormationStacks />} />
         <Route path="/cloudformation/create" element={<CloudFormationCreate />} />
         <Route path="/cloudformation/stacks/:name" element={<CloudFormationStack />} />
         <Route path="/cloudformation/templates" element={<CloudFormationTemplateTools />} />
         <Route path="/cloudformation/exports" element={<CloudFormationExports />} />
         <Route path="/cloudformation/stack-sets" element={<CloudFormationStackSets />} />
+        {/* The AWS areas the emulator answers no operations for, kept behind their routes. */}
+        <Route
+          path="/cloudformation/stack-refactors"
+          element={<CloudFormationArea area="stack-refactors" />}
+        />
+        <Route
+          path="/cloudformation/iac-generator"
+          element={<CloudFormationArea area="iac-generator" />}
+        />
+        <Route path="/cloudformation/hooks" element={<CloudFormationArea area="hooks" />} />
+        <Route
+          path="/cloudformation/hooks/invocations"
+          element={<CloudFormationArea area="hook-invocations" />}
+        />
+        <Route
+          path="/cloudformation/hooks/controls"
+          element={<CloudFormationArea area="hooks-controls" />}
+        />
+        <Route
+          path="/cloudformation/registry/public-extensions"
+          element={<CloudFormationArea area="registry-public" />}
+        />
+        <Route
+          path="/cloudformation/registry/activated-extensions"
+          element={<CloudFormationArea area="registry-activated" />}
+        />
+        <Route
+          path="/cloudformation/registry/publisher"
+          element={<CloudFormationArea area="registry-publisher" />}
+        />
+        <Route path="/cloudformation/spotlight" element={<CloudFormationArea area="spotlight" />} />
         {/* Secrets Manager: the secrets list, Store a new secret wizard and one secret's tabs. */}
         <Route path="/secretsmanager/home" element={<SecretsManagerSecrets />} />
         <Route path="/secretsmanager/create" element={<SecretsManagerCreate />} />

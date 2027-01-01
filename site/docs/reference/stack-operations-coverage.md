@@ -52,8 +52,8 @@ npm run coverage   # regenerates every service's coverage page from coverage/*.j
 | `DescribeStackResource` | describe-stack-resource | CloudFormation page › Stack › Resources › resource detail | tests/control/test_cloudformation_operations.py |
 | `DescribeStackResources` | describe-stack-resources | CloudFormation page › Stack › Resources | tests/control/test_cloudformation_operations.py |
 | `GetTemplate` | get-template | CloudFormation page › Stack › Template | tests/control/test_cloudformation_operations.py |
-| `ValidateTemplate` | validate-template | CloudFormation page › Template tools › Validate template | tests/control/test_cloudformation_operations.py |
-| `GetTemplateSummary` | get-template-summary | CloudFormation page › Template tools › Template summary | tests/control/test_cloudformation_operations.py |
+| `ValidateTemplate` | validate-template | CloudFormation page › Template studio › Validate template | tests/control/test_cloudformation_operations.py |
+| `GetTemplateSummary` | get-template-summary | CloudFormation page › Template studio › Template summary | tests/control/test_cloudformation_operations.py |
 | `RollbackStack` | rollback-stack | CloudFormation page › Stack › Rollback stack | tests/control/test_cloudformation_operations.py |
 
 <!-- coverage:end -->

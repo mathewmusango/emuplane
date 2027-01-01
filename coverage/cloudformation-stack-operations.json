@@ -9,7 +9,7 @@
     "Every CloudFormation stack operation the emulator advertises, and what Emuplane",
     "does with it. The console carries each one: the Stacks list, Create stack, a",
     "stack's Overview, Events, Resources, Parameters, Outputs and Template tabs, the",
-    "Update stack, Rollback stack and Delete stack modals, and Template tools for",
+    "Update stack, Rollback stack and Delete stack modals, and Template studio for",
     "ValidateTemplate and GetTemplateSummary. Stacks deploy asynchronously, so the",
     "in-process stand-in cancels the deploy before completion and the live sweep",
     "proves the completed lifecycle; the operations themselves are all covered."
@@ -38,8 +38,8 @@
     "DescribeStackResource": "CloudFormation page › Stack › Resources › resource detail",
     "DescribeStackResources": "CloudFormation page › Stack › Resources",
     "GetTemplate": "CloudFormation page › Stack › Template",
-    "ValidateTemplate": "CloudFormation page › Template tools › Validate template",
-    "GetTemplateSummary": "CloudFormation page › Template tools › Template summary",
+    "ValidateTemplate": "CloudFormation page › Template studio › Validate template",
+    "GetTemplateSummary": "CloudFormation page › Template studio › Template summary",
     "RollbackStack": "CloudFormation page › Stack › Rollback stack"
   },
   "action_operations": {

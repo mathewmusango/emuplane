@@ -538,17 +538,26 @@ whole stack, read the detection status and list each drifted resource with its
 property differences). *Update stack* opens with the stack's current parameters and
 tags filled in, so a value, a tag or the template can change — removing every tag
 clears the stack's tags; *Rollback stack* and *Delete stack* open from the stack
-header too. **Template tools** validates a template and reads its summary, and
+header too. **Template studio** validates a template and reads its summary, and
 **Exports** lists the values a stack publishes for `Fn::ImportValue` — an output in
 the template declares an `Export` name, and creating or updating the stack publishes
 it. **Stack sets** reads a set by the name an `AWS::CloudFormation::StackSet` resource
 declares, suggesting the sets the account's stacks declared, and lists its stack
-instances. A stack's page fixes the region, like a bucket's. See the
+instances. A stack's page fixes the region, like a bucket's. The sidebar follows the AWS
+console: **Stacks**, **StackSets**, **Exports** and **Template studio** are reachable, and
+the areas the emulator answers no operations for (Stack refactors, IaC generator, Hooks,
+Registry, Spotlight) stay hidden until an emulator release backs them — each keeps its
+page behind its URL with the AWS columns and a notice naming what is missing. The Stacks
+list shows Stack name, Status, Created time and Description; **Filter status** groups the
+stacks (Active, Failed, Rolled back, In progress, Deleted) and stays in step with the
+overview counts, **View nested** shows or hides the stacks a parent stack created, and
+selecting a row enables **Delete stack**, **Update stack** and **Stack actions**
+(**Detect drift**). See the
 [limits page](../reference/limits.md).
 
 <Figure
   src="/img/console/cloudformation.png"
-  alt="CloudFormation Stacks: the account's stacks with status, drift status and times, with Template tools and Create stack"
+  alt="CloudFormation Stacks: the account's stacks with status, created time and description, with Delete stack, Update stack, Stack actions and Create stack"
   caption="CloudFormation › Stacks."
 />
 

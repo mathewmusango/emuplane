@@ -2,6 +2,11 @@
 // the code; removing it here brings the entry back when the emulator gains the operations.
 export const UNSUPPORTED = new Set([
   'console:switch-role',
+  'cloudformation:hooks',
+  'cloudformation:iac-generator',
+  'cloudformation:registry',
+  'cloudformation:spotlight',
+  'cloudformation:stack-refactors',
   'cloudwatch:anomaly-detection',
   'cloudwatch:contributor-insights',
   'cloudwatch:data-protection',

@@ -704,7 +704,18 @@ The terminal runs a PTY in the console pod as the container user with a minimal 
 - **Drift detection needs a settled stack.** It is refused while a stack is in any
   other status; a resource type that does not support drift is refused by
   `DetectStackResourceDrift` and is absent from the drift list.
-- **Template tools read a body, a URL, or a deployed stack.** `ValidateTemplate` and
+- **The Stacks list shows Stack name, Status, Created time and Description.**
+  `ListStacks` returns summaries, so the description is the template's
+  `TemplateDescription`; drift status and the last update time live on the stack page.
+  `Filter status` groups the summaries in the console (Active, Failed, Rolled back, In
+  progress, Deleted) and sends no `StackStatusFilter`; `View nested` hides the stacks
+  that carry a `ParentId`.
+- **The areas the emulator has no operations for stay hidden.** Stack refactors, IaC
+  generator, Hooks (overview, invocation summary, controls), Registry (public and
+  activated extensions, publisher) and Spotlight are absent from the sidebar and keep
+  their page behind its URL with the AWS columns and a notice; they return when an
+  emulator release implements the operations.
+- **Template studio reads a body, a URL, or a deployed stack.** `ValidateTemplate` and
   `GetTemplateSummary` report the parameters, resource types, capabilities and
   declared transforms the emulator computes; SAM templates need the full emulator
   image.
