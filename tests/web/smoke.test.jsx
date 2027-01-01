@@ -110,17 +110,21 @@ describe('console', () => {
     // The timer is a preset list, off by default.
     expect(screen.getByText('Off')).toBeTruthy()
 
-    // The timer offers a custom rate in seconds.
-    expect(screen.queryByRole('spinbutton')).toBeNull()
-    // Each widget leads with a six-dot drag handle.
+    // Locked by default: no handles, no delete buttons, no layout actions.
+    expect(screen.queryByRole('button', { name: 'Drag Recently visited to rearrange' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Delete Recently visited' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Add widgets' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Reset to default layout' })).toBeNull()
+
+    // Unlocking brings the handle, the delete button and the layout actions.
+    fireEvent.click(screen.getByRole('button', { name: 'Unlock layout' }))
     expect(screen.getByRole('button', { name: 'Drag Recently visited to rearrange' })).toBeTruthy()
-    // A widget moves with its own control, and the order is remembered.
-    const down = screen.getByRole('button', { name: 'Move Recently visited down' })
-    fireEvent.click(down)
-    expect(JSON.parse(localStorage.getItem('emuplane:widgets:order')).slice(0, 2)).toEqual([
-      'welcome',
-      'recent',
-    ])
+    expect(screen.getByRole('button', { name: 'Delete Recently visited' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Add widgets' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Reset to default layout' })).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Recently visited' }))
+    expect(JSON.parse(localStorage.getItem('emuplane:widgets:hidden'))).toContain('recent')
     localStorage.clear()
   })
 

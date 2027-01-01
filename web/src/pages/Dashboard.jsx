@@ -3,14 +3,13 @@ import { useNavigate } from 'react-router-dom'
 import Alert from '@cloudscape-design/components/alert'
 import Box from '@cloudscape-design/components/box'
 import Button from '@cloudscape-design/components/button'
-import { GripVertical } from 'lucide-react'
+import { GripVertical, Trash2 } from 'lucide-react'
 import Select from '@cloudscape-design/components/select'
 import Checkbox from '@cloudscape-design/components/checkbox'
 import ColumnLayout from '@cloudscape-design/components/column-layout'
 import Container from '@cloudscape-design/components/container'
 import ContentLayout from '@cloudscape-design/components/content-layout'
 import Header from '@cloudscape-design/components/header'
-import Input from '@cloudscape-design/components/input'
 import Link from '@cloudscape-design/components/link'
 import Modal from '@cloudscape-design/components/modal'
 import SpaceBetween from '@cloudscape-design/components/space-between'
@@ -69,18 +68,7 @@ const readHidden = () => {
   }
 }
 
-function Widget({
-  title,
-  description,
-  actions,
-  children,
-  onMoveUp,
-  onMoveDown,
-  canMoveUp,
-  canMoveDown,
-  onHandleDown,
-  onHandleUp,
-}) {
+function Widget({ title, description, actions, children, unlocked, onHandleDown, onHandleUp, onDelete }) {
   return (
     <Container
       header={
@@ -88,37 +76,37 @@ function Widget({
           variant="h2"
           description={description}
           actions={
-            <SpaceBetween direction="horizontal" size="xs">
-              <Button
-                variant="icon"
-                iconName="angle-up"
-                ariaLabel={`Move ${title} up`}
-                disabled={!canMoveUp}
-                onClick={onMoveUp}
-              />
-              <Button
-                variant="icon"
-                iconName="angle-down"
-                ariaLabel={`Move ${title} down`}
-                disabled={!canMoveDown}
-                onClick={onMoveDown}
-              />
-              {actions}
-            </SpaceBetween>
+            unlocked ? (
+              <SpaceBetween direction="horizontal" size="xs">
+                {actions}
+                <Button
+                  variant="icon"
+                  ariaLabel={`Delete ${title}`}
+                  title="Delete widget"
+                  onClick={onDelete}
+                >
+                  <Trash2 size={16} aria-hidden="true" />
+                </Button>
+              </SpaceBetween>
+            ) : (
+              actions
+            )
           }
         >
           <span className="home-widget__title">
-            <button
-              type="button"
-              className="home-widget__handle"
-              aria-label={`Drag ${title} to rearrange`}
-              title="Drag to rearrange"
-              onPointerDown={onHandleDown}
-              onPointerUp={onHandleUp}
-              onBlur={onHandleUp}
-            >
-              <GripVertical size={14} aria-hidden="true" />
-            </button>
+            {unlocked && (
+              <button
+                type="button"
+                className="home-widget__handle"
+                aria-label={`Drag ${title} to rearrange`}
+                title="Drag to rearrange"
+                onPointerDown={onHandleDown}
+                onPointerUp={onHandleUp}
+                onBlur={onHandleUp}
+              >
+                <GripVertical size={14} aria-hidden="true" />
+              </button>
+            )}
             {title}
           </span>
         </Header>
@@ -139,6 +127,9 @@ export default function Dashboard() {
   const [order, setOrder] = useState(readOrder)
   const [dragId, setDragId] = useState(null)
   const [armedId, setArmedId] = useState(null)
+  const [unlocked, setUnlocked] = useState(
+    () => localStorage.getItem('emuplane:widgets:unlocked') === 'on',
+  )
   const [customSeconds, setCustomSeconds] = useState(
     () => localStorage.getItem(REFRESH_SECONDS_KEY) || '30',
   )
@@ -163,6 +154,14 @@ export default function Dashboard() {
   useEffect(() => {
     run()
   }, [run, load])
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('emuplane:widgets:unlocked', unlocked ? 'on' : 'off')
+    } catch {
+      // storage denied: the layout holds this page's lock state
+    }
+  }, [unlocked])
 
   useEffect(() => {
     try {
@@ -209,17 +208,6 @@ export default function Dashboard() {
       if (index < 0) return current
       if (after) index += 1
       next.splice(index, 0, from)
-      return next
-    })
-
-  const moveBy = (id, delta) =>
-    setOrder((current) => {
-      const index = current.indexOf(id)
-      const target = index + delta
-      if (index < 0 || target < 0 || target >= current.length) return current
-      const next = [...current]
-      next.splice(index, 1)
-      next.splice(target, 0, id)
       return next
     })
 
@@ -303,20 +291,33 @@ export default function Dashboard() {
                   onChange={({ detail }) => setRefreshEvery(detail.selectedOption.value)}
                 />
                 {refreshEvery === 'custom' && (
-                  <Input
-                    type="number"
-                    value={customSeconds}
-                    ariaLabel="Auto-refresh seconds"
-                    onChange={({ detail }) => setCustomSeconds(detail.value)}
-                  />
+                  <span className="home-refresh__custom">
+                    Every
+                    <input
+                      type="number"
+                      className="home-refresh__seconds"
+                      aria-label="Auto-refresh seconds"
+                      min="1"
+                      value={customSeconds}
+                      onChange={(event) => setCustomSeconds(event.target.value)}
+                    />
+                    seconds
+                  </span>
                 )}
                 <Button iconName="refresh" onClick={() => { run(); refreshMeta() }}>
                   Refresh
                 </Button>
-                <Button onClick={resetLayout}>Reset to default layout</Button>
-                <Button variant="primary" onClick={() => setChoosing(true)}>
-                  Add widgets
+                <Button onClick={() => setUnlocked((was) => !was)}>
+                  {unlocked ? 'Lock layout' : 'Unlock layout'}
                 </Button>
+                {unlocked && (
+                  <>
+                    <Button onClick={resetLayout}>Reset to default layout</Button>
+                    <Button variant="primary" onClick={() => setChoosing(true)}>
+                      Add widgets
+                    </Button>
+                  </>
+                )}
               </SpaceBetween>
             }
           >
@@ -335,11 +336,11 @@ export default function Dashboard() {
           )}
 
           <div className="home-grid">
-            {visible.map((id, index) => (
+            {visible.map((id) => (
               <div
                 key={id}
                 className={`home-widget${dragId === id ? ' is-dragging' : ''}`}
-                draggable={armedId === id}
+                draggable={unlocked && armedId === id}
                 onDragStart={() => setDragId(id)}
                 onDragEnd={() => {
                   setDragId(null)
@@ -358,12 +359,10 @@ export default function Dashboard() {
               >
                 {id === 'recent' && (
                   <Widget
+                    unlocked={unlocked}
+                    onDelete={() => hide(id)}
                     onHandleDown={() => setArmedId(id)}
                     onHandleUp={() => setArmedId((current) => (current === id ? null : current))}
-                    onMoveUp={() => moveBy(id, -1)}
-                    onMoveDown={() => moveBy(id, 1)}
-                    canMoveUp={index > 0}
-                    canMoveDown={index < visible.length - 1}
                     title="Recently visited"
                     description="Services you opened on this browser."
                     actions={
@@ -390,12 +389,10 @@ export default function Dashboard() {
 
                 {id === 'welcome' && (
                   <Widget
+                    unlocked={unlocked}
+                    onDelete={() => hide(id)}
                     onHandleDown={() => setArmedId(id)}
                     onHandleUp={() => setArmedId((current) => (current === id ? null : current))}
-                    onMoveUp={() => moveBy(id, -1)}
-                    onMoveDown={() => moveBy(id, 1)}
-                    canMoveUp={index > 0}
-                    canMoveDown={index < visible.length - 1}
                     title="Welcome to Emuplane"
                     actions={
                       <SpaceBetween direction="horizontal" size="xs">
@@ -451,12 +448,10 @@ export default function Dashboard() {
 
                 {id === 'usage' && (
                   <Widget
+                    unlocked={unlocked}
+                    onDelete={() => hide(id)}
                     onHandleDown={() => setArmedId(id)}
                     onHandleUp={() => setArmedId((current) => (current === id ? null : current))}
-                    onMoveUp={() => moveBy(id, -1)}
-                    onMoveDown={() => moveBy(id, 1)}
-                    canMoveUp={index > 0}
-                    canMoveDown={index < visible.length - 1}
                     title="Usage"
                     description={`Account ${account || '—'} · ${region}`}
                     actions={
@@ -489,12 +484,14 @@ export default function Dashboard() {
 
                 {id === 'endpoints' && (
                   <Widget
+                    unlocked={unlocked}
+                    onDelete={() => hide(id)}
                     onHandleDown={() => setArmedId(id)}
                     onHandleUp={() => setArmedId((current) => (current === id ? null : current))}
-                    onMoveUp={() => moveBy(id, -1)}
-                    onMoveDown={() => moveBy(id, 1)}
-                    canMoveUp={index > 0}
-                    canMoveDown={index < visible.length - 1}
+                    unlocked={unlocked}
+                    onDelete={() => hide('endpoints')}
+                    onHandleDown={() => setArmedId('endpoints')}
+                    onHandleUp={() => setArmedId((current) => (current === 'endpoints' ? null : current))}
                     title="Endpoints"
                     actions={
                       <Button
@@ -551,8 +548,9 @@ export default function Dashboard() {
         </SpaceBetween>
       </ContentLayout>
 
+      {choosing && (
       <Modal
-        visible={choosing}
+        visible
         onDismiss={() => setChoosing(false)}
         header="Add widgets"
         footer={
@@ -590,6 +588,8 @@ export default function Dashboard() {
           ))}
         </SpaceBetween>
       </Modal>
+      )}
+
     </Shell>
   )
 }

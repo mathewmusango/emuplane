@@ -1091,3 +1091,30 @@ button.console-footer__entry {
   outline-offset: 2px;
   border-radius: 4px;
 }
+
+/* The custom refresh rate reads as a sentence with a faint field in it. */
+.home-refresh__custom {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--emu-ink-soft, #5a6b8c);
+  font-size: 0.9rem;
+}
+
+.home-refresh__seconds {
+  width: 3.6rem;
+  padding: 0.2rem 0.4rem;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--emu-ink, #0b1b3f) 4%, transparent);
+  color: var(--emu-ink, #0b1b3f);
+  font: inherit;
+  text-align: end;
+}
+
+.home-refresh__seconds:hover,
+.home-refresh__seconds:focus {
+  border-color: var(--emu-border, #d7e0f5);
+  background: var(--emu-surface, #ffffff);
+  outline: none;
+}
