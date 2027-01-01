@@ -95,6 +95,7 @@ from `monitoring.endpoint` and the `monitoring.metrics.push` / `monitoring.logs.
 | `OTEL_TRACES_SAMPLER` / `OTEL_TRACES_SAMPLER_ARG` | `parentbased_always_on` / empty | sampler name and its ratio argument (`traceidratio`, `parentbased_traceidratio`, `always_on`, `always_off`) |
 | `OTEL_EXPORTER_OTLP_TIMEOUT` (or per-signal `..._METRICS_TIMEOUT` etc.) | `10000` | milliseconds before one export is abandoned |
 | `EP_OTEL_TLS_VERIFY` | `on` | verify HTTPS collector certificates; `off` skips checks (chart `monitoring.tlsVerify: false`) |
+| `EP_OTEL_BROWSER_ENDPOINT` | empty | full OTLP/HTTP traces URL the console's browser exports to (for example `http://collector:4318/v1/traces`); empty leaves browser spans off. The console reads it from `/api/meta`, so the browser must be able to reach the collector |
 | `OTEL_EXPORTER_OTLP_CERTIFICATE` | empty | path to a PEM CA certificate for the collector; `SSL_CERT_FILE` also works |
 | `EP_METRICS_TOKEN` | empty | opt-in token protecting `/metrics`; clients send `Authorization: Bearer <token>` or HTTP Basic with the token as the password. Empty leaves them unauthenticated; `EP_METRICS_TOKEN_FILE` reads a mounted file instead |
 | `EP_LOG_STDOUT` | empty (on) | `off`/`0`/`false` suppresses the server's stdout diagnostics; log levels and other settings keep working |

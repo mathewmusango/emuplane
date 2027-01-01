@@ -46,6 +46,7 @@ import type {
   VersionsResult,
 } from './types'
 import { consoleRoute, consoleUrl } from './consoleUrl'
+import { finishSpan, startSpan, traceparentOf } from './telemetry'
 
 interface RequestOptions {
   method?: string
@@ -93,12 +94,18 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     }
   }
   let response: Response
+  const span = startSpan(`console ${path}`, {
+    'http.request.method': String(init.method || 'GET').toUpperCase(),
+    'url.path': path,
+    'emuplane.surface': 'browser',
+  })
   try {
     response = await fetch(path, {
       credentials: 'same-origin',
       ...init,
       headers: {
         ...(pin ? { 'X-Emuplane-Session': pin } : {}),
+        ...(span ? { traceparent: traceparentOf(span) } : {}),
         ...(options.body && !raw ? { 'Content-Type': 'application/json' } : {}),
         ...(options.headers || {}),
       },
@@ -109,11 +116,13 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
         : undefined,
     })
   } catch {
+    finishSpan(span, 0)
     // No HTTP answer at all: the console cannot reach the control, so say that rather than "failed to fetch".
     throw new Error(
       'The console cannot reach its control plane. Check that the container is running: /health is liveness, /readyz is whether the emulator answers.',
     )
   }
+  finishSpan(span, response.status)
 
   const requestId = response.headers ? response.headers.get('x-amzn-requestid') || '' : ''
   const withRequestId = (message: string) =>

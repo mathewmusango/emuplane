@@ -82,7 +82,7 @@ monitoring:
       enabled: true
   traces:
     otlp:
-      enabled: true          # beta: server spans only
+      enabled: true          # beta
       sampler: parentbased_traceidratio
       samplerArg: "0.1"
 ```
@@ -105,9 +105,14 @@ monitoring:
 
 Pushed metrics are `emuplane.http.requests`, `emuplane.http.request.duration`,
 `emuplane.http.in_flight_requests` and `emuplane.info`; log records come from the stdout JSON
-lines (logger, request_id and fields as attributes) to `/v1/logs`; server spans go to
-`/v1/traces` with W3C `traceparent` through the console-to-gateway call (beta: no browser or
-emulator spans). Stdout logging and `/metrics` stay unchanged either way, so existing log
+lines (logger, request_id and fields as attributes) to `/v1/logs`; spans go to `/v1/traces`
+with W3C `traceparent` through the console-to-gateway call, the gateway's and the control's
+call to the emulator, and the bootstrap Job's provisioning run. Browser spans are opt-in on
+top of that: set `EP_OTEL_BROWSER_ENDPOINT` (for example
+`http://collector.observability.svc.cluster.local:4318/v1/traces`) through the console
+workload's `extraEnv` and the browser posts one span per control API call to that URL, so
+the collector must accept the console's origin. Stdout logging and `/metrics` stay
+unchanged either way, so existing log
 and scrape collectors keep working. See [Limits](../reference/limits.md#metrics).
 
 With `global.networkPolicy.enabled`, add an egress rule from the workload to the collector:

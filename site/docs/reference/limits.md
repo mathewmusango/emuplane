@@ -97,14 +97,20 @@ adds on top of the emulator.
   admins: the pods answer only `/metrics`, the chart never routes it through the Gateway or
   Ingress, and auth is opt-in (`EP_METRICS_TOKEN` or `EP_METRICS_TOKEN_FILE` requires a Bearer
   or Basic token).
-- **Metrics, logs and traces are emitted; traces are beta and server spans only.** The OTLP
+- **Metrics, logs and traces are emitted; traces are beta and carry no emulator spans.** The OTLP
   exporters speak OTLP/HTTP JSON only and do nothing unless an endpoint is set. Metrics push
   every `OTEL_METRIC_EXPORT_INTERVAL`; logs stay one JSON line on stdout (set
   `EP_LOG_STDOUT=off` to suppress stdout while OTLP export continues) and also batch to
-  `/v1/logs`; traces export server spans for console and gateway requests (W3C `traceparent`
-  is parsed and carried across the console-to-gateway call and to the emulator) to
-  `/v1/traces`. There are no browser, emulator or bootstrap spans. Queues are bounded,
-  drops are silent and export failures never block a request. Sampling follows
+  `/v1/logs`; traces export server spans for console and gateway requests, a client span
+  for the call the gateway and the control make to the emulator (W3C `traceparent` is
+  parsed and carried across the console-to-gateway call and to the emulator), and one span
+  for the bootstrap Job's provisioning run, which flushes before the job exits. A span
+  names a method, path, status, service, account, region and operation — never a header,
+  cookie or access key. The console's browser spans are off unless
+  `EP_OTEL_BROWSER_ENDPOINT` names an OTLP/HTTP traces endpoint, which the console reads
+  from `/api/meta`; the browser then posts one span per control API call through that
+  endpoint, so a collector that answers the console's origin is required. Queues are
+  bounded, drops are silent and export failures never block a request. Sampling follows
   `OTEL_TRACES_SAMPLER`/`OTEL_TRACES_SAMPLER_ARG` (default `parentbased_always_on`). No
   collector is shipped; a collector outside the pod needs an egress rule from
   `networkPolicy`.

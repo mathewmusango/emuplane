@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { api } from './api'
+import { configureTelemetry } from './telemetry'
 import { adoptTabHandoff, multiSessionEnabled, setTabSession, tabSession } from './identityStore'
 
 import { useLocation } from 'react-router-dom'
@@ -35,6 +36,7 @@ export function SessionProvider({ children }) {
     try {
       adoptTabHandoff()
       const next = await api.meta()
+      configureTelemetry(next?.telemetry)
       setMeta(next)
       setError('')
       // A tab opened before multi-session was on pins itself to the identity it is showing.

@@ -18,6 +18,7 @@ from core.log_gate import emit
 from core.net import otlp_tls_context
 
 SPAN_KIND_SERVER = 2
+SPAN_KIND_CLIENT = 3
 TRACE_BATCH_SIZE = 256
 TRACE_QUEUE_SIZE = 1000
 _TRACEPARENT = re.compile(r"^([0-9a-f]{2})-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$")
@@ -127,6 +128,7 @@ def start_span(surface: str, method: str, path: str, headers=None) -> dict | Non
     trace_id = parent["trace_id"] if parent else secrets.token_hex(16)
     span = {
         "surface": surface,
+        "kind": SPAN_KIND_SERVER,
         "name": f"{(method or 'GET').upper()} {path or '/'}",
         "method": (method or "GET").upper(),
         "path": path or "/",
@@ -140,6 +142,37 @@ def start_span(surface: str, method: str, path: str, headers=None) -> dict | Non
     return span
 
 
+def start_client_span(
+    surface: str,
+    service: str,
+    *,
+    operation: str = "",
+    method: str = "POST",
+    path: str = "/",
+) -> dict | None:
+    """Start an outbound span as a child of the active one; None when trace export is off."""
+    if not _EXPORTER_STARTED:
+        return None
+    parent = _ACTIVE.get()
+    trace_id = parent["trace_id"] if parent else secrets.token_hex(16)
+    span = {
+        "surface": surface,
+        "kind": SPAN_KIND_CLIENT,
+        "name": operation or f"{service or 'emulator'} {(method or 'POST').upper()} {path or '/'}",
+        "method": (method or "POST").upper(),
+        "path": path or "/",
+        "service": service,
+        "operation": operation,
+        "trace_id": trace_id,
+        "span_id": secrets.token_hex(8),
+        "parent_span_id": parent["span_id"] if parent else "",
+        "sampled": parent["sampled"] if parent else _sample(trace_id, None),
+        "start_ns": time.time_ns(),
+    }
+    span["_token"] = _ACTIVE.set(span)
+    return span
+
+
 def finish_span(
     span: dict | None,
     *,
@@ -147,8 +180,9 @@ def finish_span(
     service: str = "",
     account: str = "",
     region: str = "",
+    operation: str = "",
 ) -> None:
-    """End a server span and queue it for export when sampled and enabled."""
+    """End a span and queue it for export when sampled and enabled."""
     if not span:
         return
     token = span.pop("_token", None)
@@ -169,9 +203,10 @@ def finish_span(
         {"key": "emuplane.surface", "value": {"stringValue": span["surface"]}},
     ]
     for key, value in (
-        ("emuplane.service", service),
+        ("emuplane.service", service or span.get("service", "")),
         ("emuplane.account", account),
         ("emuplane.region", region),
+        ("emuplane.operation", operation or span.get("operation", "")),
     ):
         if value:
             attributes.append({"key": key, "value": {"stringValue": str(value)}})
@@ -179,7 +214,7 @@ def finish_span(
         "traceId": span["trace_id"],
         "spanId": span["span_id"],
         "name": span["name"],
-        "kind": SPAN_KIND_SERVER,
+        "kind": span.get("kind", SPAN_KIND_SERVER),
         "startTimeUnixNano": str(span["start_ns"]),
         "endTimeUnixNano": str(time.time_ns()),
         "attributes": attributes,
@@ -191,6 +226,32 @@ def finish_span(
         _QUEUE.put_nowait(entry)
     except queue.Full:
         pass
+
+
+def flush() -> int:
+    """Export what is queued, synchronously; the count sent. For a one-shot process like bootstrap."""
+    settings = trace_exporter_settings()
+    batch: list[dict] = []
+    while True:
+        try:
+            batch.append(_QUEUE.get_nowait())
+        except queue.Empty:
+            break
+    if not settings or not batch:
+        return 0
+    sent = 0
+    for start in range(0, len(batch), TRACE_BATCH_SIZE):
+        chunk = batch[start:start + TRACE_BATCH_SIZE]
+        if export_traces_once(settings, chunk):
+            sent += len(chunk)
+    return sent
+
+
+def browser_traces_endpoint() -> str:
+    """The OTLP/HTTP traces endpoint the console's browser exports to, or '' when unset."""
+    if _truthy(os.environ.get("OTEL_SDK_DISABLED", "")):
+        return ""
+    return os.environ.get("EP_OTEL_BROWSER_ENDPOINT", "").strip()
 
 
 def trace_exporter_settings() -> dict | None:
