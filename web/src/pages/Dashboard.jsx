@@ -80,14 +80,15 @@ function Widget({ title, description, actions, children, unlocked, onHandleDown,
             unlocked ? (
               <SpaceBetween direction="horizontal" size="xs">
                 {actions}
-                <Button
-                  variant="icon"
-                  ariaLabel={`Delete ${title}`}
+                <button
+                  type="button"
+                  className="home-widget__delete"
+                  aria-label={`Delete ${title}`}
                   title="Delete widget"
                   onClick={onDelete}
                 >
                   <img src={deleteWidget} alt="" width="20" height="20" aria-hidden="true" />
-                </Button>
+                </button>
               </SpaceBetween>
             ) : (
               actions

@@ -119,7 +119,8 @@ describe('console', () => {
     // Unlocking brings the handle, the delete button and the layout actions.
     fireEvent.click(screen.getByRole('button', { name: 'Unlock layout' }))
     expect(screen.getByRole('button', { name: 'Drag Recently visited to rearrange' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Delete Recently visited' })).toBeTruthy()
+    const remove = screen.getByRole('button', { name: 'Delete Recently visited' })
+    expect(remove.querySelector('img')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Add widgets' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Reset to default layout' })).toBeTruthy()
 
