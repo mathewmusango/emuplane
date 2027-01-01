@@ -17,6 +17,13 @@ read something says so instead of showing an empty table.
 The top bar stays fixed while the page scrolls, keeping the region, search and
 account menu in reach. `Alt+S` focuses the service search.
 
+The **Services menu** opens under the top bar as a category rail beside every
+service. Typing starts a filter — Enter opens the first match, `Escape` clears it,
+and a second `Escape` closes the menu — and its lower-right corner drags to size the
+panel; a wider panel lays the list out in more than one column. The size is remembered
+in this browser, **Reset size** in the header or a double click on the corner returns
+it to the default.
+
 | Part | What it does |
 | --- | --- |
 | **Region menu** (top bar) | Sets the region every page acts in and follows into the URL, so a visible page is bookmarkable. |

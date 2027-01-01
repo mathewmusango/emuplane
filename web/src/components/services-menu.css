@@ -65,8 +65,36 @@
 }
 
 .services-menu__list {
+  display: flex;
+  flex-direction: column;
   min-height: 0;
   padding: 1rem 1.5rem 1.5rem;
+  overflow: hidden;
+}
+
+.services-menu__head {
+  flex: 0 0 auto;
+}
+
+.services-menu__filter {
+  width: 100%;
+  margin-block-end: 0.75rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--emu-border);
+  border-radius: 9px;
+  background: var(--emu-surface);
+  color: var(--emu-ink);
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.services-menu__filter::placeholder {
+  color: var(--emu-ink-soft);
+}
+
+.services-menu__scroll {
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
   scrollbar-gutter: stable;
   overscroll-behavior: contain;
@@ -80,12 +108,12 @@
 }
 
 /* A visible side rail so a list longer than the panel reads as scrollable. */
-.services-menu__list::-webkit-scrollbar,
+.services-menu__scroll::-webkit-scrollbar,
 .services-menu__nav::-webkit-scrollbar {
   width: 10px;
 }
 
-.services-menu__list::-webkit-scrollbar-thumb,
+.services-menu__scroll::-webkit-scrollbar-thumb,
 .services-menu__nav::-webkit-scrollbar-thumb {
   border: 3px solid transparent;
   border-radius: 999px;
@@ -93,19 +121,50 @@
   background-clip: padding-box;
 }
 
-.services-menu__list::-webkit-scrollbar-track,
+.services-menu__scroll::-webkit-scrollbar-track,
 .services-menu__nav::-webkit-scrollbar-track {
   background: transparent;
 }
 
+.services-menu__title-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-block-end: 1rem;
+}
+
 .services-menu__title {
-  margin: 0 0 1rem;
+  margin: 0;
   font-size: 1.05rem;
   font-weight: 700;
   color: #0b1b3f;
 }
 
+.services-menu__reset {
+  padding: 0.15rem 0.4rem;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--emu-accent-text);
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.services-menu__reset:hover {
+  background: color-mix(in srgb, var(--emu-accent-text) 10%, transparent);
+}
+
+.services-menu__reset:focus-visible {
+  outline: 2px solid var(--emu-accent-text);
+  outline-offset: 1px;
+}
+
 .services-menu__items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr));
+  gap: 0 1rem;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -159,6 +218,42 @@
   font-size: 0.9rem;
 }
 
+/* The corner grip sizes the panel in both directions, the way a window's does. */
+.services-menu__grip {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-end: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  width: 1.1rem;
+  height: 1.1rem;
+  color: var(--emu-ink-soft);
+  opacity: 0.55;
+  cursor: nwse-resize;
+  touch-action: none;
+}
+
+.services-menu__grip svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.services-menu__grip:hover,
+.services-menu__grip:focus-visible {
+  opacity: 1;
+}
+
+.services-menu__grip:focus-visible {
+  outline: 2px solid var(--emu-accent-text);
+  outline-offset: -2px;
+  border-end-end-radius: 12px;
+}
+
 body.awsui-dark-mode .services-menu {
   background: #111c31;
   border-color: #23324f;
@@ -206,7 +301,7 @@ body.awsui-dark-mode .services-menu__empty {
    or focused, and stays lit once the service is a favorite. */
 .services-menu__row {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 0.35rem;
 }
 
@@ -219,10 +314,8 @@ body.awsui-dark-mode .services-menu__empty {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.45rem;
-  height: 1.45rem;
-  /* Aligned with the name's cap height rather than the row's top edge. */
-  margin-top: 0.2rem;
+  width: calc(1.45rem * var(--emu-icon-scale, 1.12));
+  height: calc(1.45rem * var(--emu-icon-scale, 1.12));
   padding: 0;
   border: 0;
   border-radius: 4px;
@@ -291,6 +384,14 @@ body.awsui-dark-mode .services-menu__star:hover {
 
 .services-menu__item:hover {
   background: color-mix(in srgb, var(--emu-ink) 6%, transparent);
+}
+
+.services-menu__item.is-active {
+  background: color-mix(in srgb, var(--emu-ink) 6%, transparent);
+}
+
+.services-menu__item.is-active .services-menu__name {
+  color: var(--emu-accent-text);
 }
 
 .services-menu__item:hover .services-menu__name {

@@ -102,6 +102,49 @@ describe('console', () => {
     localStorage.clear()
   })
 
+  it('filters the services menu as you type', async () => {
+    localStorage.clear()
+    renderAt(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Services' }))
+    const menu = await screen.findByRole('dialog', { name: 'Services' })
+    fireEvent.click(within(menu).getByRole('button', { name: 'All services' }))
+    // The field stays hidden until a key arrives, so the menu opens clean.
+    expect(within(menu).queryByRole('searchbox')).toBeNull()
+    fireEvent.keyDown(document, { key: 'c' })
+    const field = await within(menu).findByRole('searchbox', { name: 'Filter services' })
+    expect(field.value).toBe('c')
+    expect(document.activeElement).toBe(field)
+    fireEvent.change(field, { target: { value: 'cloudformation' } })
+    expect(await within(menu).findByText('1 match')).toBeTruthy()
+    expect(within(menu).queryByText('S3')).toBeNull()
+    // Escape hides the filter before it closes the menu.
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(await within(menu).findByText('S3')).toBeTruthy()
+    expect(within(menu).queryByRole('searchbox')).toBeNull()
+    expect(screen.getByRole('dialog', { name: 'Services' })).toBeTruthy()
+    localStorage.clear()
+  })
+
+  it('resizes the services menu from its corner grip', async () => {
+    localStorage.clear()
+    renderAt(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Services' }))
+    const menu = await screen.findByRole('dialog', { name: 'Services' })
+    const grip = within(menu).getByRole('separator', { name: 'Resize the services menu' })
+    fireEvent.keyDown(grip, { key: 'ArrowRight' })
+    fireEvent.keyDown(grip, { key: 'ArrowDown' })
+    expect(menu.style.width).toBe('496px')
+    expect(menu.style.height).toBe('276px')
+    expect(JSON.parse(localStorage.getItem('emuplane:services-menu-size'))).toEqual({
+      width: 496,
+      height: 276,
+    })
+    fireEvent.click(within(menu).getByRole('button', { name: 'Reset size' }))
+    expect(menu.style.width).toBe('')
+    expect(localStorage.getItem('emuplane:services-menu-size')).toBeNull()
+    localStorage.clear()
+  })
+
   it('lists access keys masked and refuses a third key', async () => {
     renderAt(<SecurityCredentials />)
     expect(await screen.findByText('laptop-cli')).toBeTruthy()
