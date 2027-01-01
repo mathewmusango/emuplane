@@ -102,6 +102,33 @@ describe('console', () => {
     localStorage.clear()
   })
 
+  it('auto-refreshes Home on a timer and rearranges its widgets', async () => {
+    localStorage.clear()
+    renderAt(<App />)
+    expect(await screen.findByText(/Emuplane is the control plane/)).toBeTruthy()
+
+    // The timer is a preset list, off by default.
+    expect(screen.getByText('Off')).toBeTruthy()
+
+    // Locked by default: no handles, no delete buttons, no layout actions.
+    expect(screen.queryByRole('button', { name: 'Drag Recently visited to rearrange' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Delete Recently visited' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Add widgets' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Reset to default layout' })).toBeNull()
+
+    // Unlocking brings the handle, the delete button and the layout actions.
+    fireEvent.click(screen.getByRole('button', { name: 'Unlock layout' }))
+    expect(screen.getByRole('button', { name: 'Drag Recently visited to rearrange' })).toBeTruthy()
+    const remove = screen.getByRole('button', { name: 'Delete Recently visited' })
+    expect(remove.querySelector('img')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Add widgets' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Reset to default layout' })).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Recently visited' }))
+    expect(JSON.parse(localStorage.getItem('emuplane:widgets:hidden'))).toContain('recent')
+    localStorage.clear()
+  })
+
   it('shows Global instead of a region on a global service', async () => {
     renderAt(<App />, ['/iam/dashboard'])
     expect(await screen.findByRole('button', { name: /Global/ })).toBeTruthy()

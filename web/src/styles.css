@@ -1059,3 +1059,85 @@ button.console-footer__entry {
   border-radius: 50%;
   border: 1px solid var(--emu-ink-soft, #5a6b8c);
 }
+
+/* A widget being dragged reads as lifted out of the grid. */
+.home-widget.is-dragging {
+  opacity: 0.55;
+}
+
+/* The six-dot handle that leads a Home widget's title, the way the AWS console's does. */
+.home-widget__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.home-widget__handle {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--emu-ink-soft, #5a6b8c);
+  cursor: grab;
+}
+
+.home-widget__handle:active {
+  cursor: grabbing;
+}
+
+.home-widget__handle:focus-visible {
+  outline: 2px solid var(--emu-accent-text, #1b4fd8);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* The custom refresh rate reads as a sentence with a faint field in it. */
+.home-refresh__custom {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--emu-ink-soft, #5a6b8c);
+  font-size: 0.9rem;
+}
+
+.home-refresh__seconds {
+  width: 3.6rem;
+  padding: 0.2rem 0.4rem;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--emu-ink, #0b1b3f) 4%, transparent);
+  color: var(--emu-ink, #0b1b3f);
+  font: inherit;
+  text-align: end;
+}
+
+.home-refresh__seconds:hover,
+.home-refresh__seconds:focus {
+  border-color: var(--emu-border, #d7e0f5);
+  background: var(--emu-surface, #ffffff);
+  outline: none;
+}
+
+/* The delete button carries the widget-and-cross mark, sized to read beside a title. */
+.home-widget__delete {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  cursor: pointer;
+}
+
+.home-widget__delete:hover {
+  background: color-mix(in srgb, var(--emu-ink, #0b1b3f) 8%, transparent);
+}
+
+.home-widget__delete:focus-visible {
+  outline: 2px solid var(--emu-accent-text, #1b4fd8);
+  outline-offset: 2px;
+}
