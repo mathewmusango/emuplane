@@ -38,18 +38,21 @@ describe('account menu', () => {
     expect(screen.queryByRole('menuitem', { name: 'Billing and Cost Management' })).toBeNull()
   })
 
-  it('offers an icon size and applies it to the document', async () => {
+  it('offers an icon size slider that scales the document', async () => {
+    localStorage.removeItem('emuplane:iconSize')
     const user = userEvent.setup()
     render(<TopBar {...props} />)
     await user.click(screen.getByRole('button', { name: /123456789012/ }))
-    await user.click(screen.getByRole('button', { name: 'Large' }))
+    const slider = screen.getByRole('slider', { name: 'Icon size' })
+    fireEvent.change(slider, { target: { value: '1.6' } })
 
-    expect(localStorage.getItem('emuplane:iconSize')).toBe('large')
-    expect(document.documentElement.dataset.iconSize).toBe('large')
-    expect(document.documentElement.style.getPropertyValue('--emu-icon-scale')).toBe('1.3')
+    expect(localStorage.getItem('emuplane:iconSize')).toBe('1.6')
+    expect(document.documentElement.dataset.iconSize).toBe('1.6')
+    expect(document.documentElement.style.getPropertyValue('--emu-icon-scale')).toBe('1.6')
 
-    await user.click(screen.getByRole('button', { name: 'Medium' }))
-    expect(document.documentElement.dataset.iconSize).toBe('medium')
+    fireEvent.change(slider, { target: { value: '2.5' } })
+    expect(document.documentElement.dataset.iconSize).toBe('2')
+    localStorage.clear()
   })
 
   it('offers a service documentation switch in the account menu', async () => {

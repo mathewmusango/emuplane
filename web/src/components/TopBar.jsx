@@ -12,7 +12,13 @@ import { api } from '../api'
 import { DEFAULT_ACCOUNT_COLOR } from '../accountColor'
 import { consoleUrl } from '../consoleUrl'
 import { openTab } from '../openTab'
-import { useIconSize } from '../prefs'
+import {
+  DEFAULT_ICON_SCALE,
+  ICON_SCALE_MAX,
+  ICON_SCALE_MIN,
+  ICON_SCALE_STEP,
+  useIconSize,
+} from '../prefs'
 import DocumentationSwitch from './DocumentationSwitch'
 import {
   landingAfter,
@@ -111,7 +117,7 @@ export default function TopBar({
   const [accountOpen, setAccountOpen] = useState(false)
   const [signOutChoices, setSignOutChoices] = useState(false)
   const [regionOpen, setRegionOpen] = useState(false)
-  const { size: iconSize, setSize: setIconSize } = useIconSize()
+  const { scale: iconScale, setScale: setIconScale } = useIconSize()
   // Read once on arrival: Home explains itself when a switch could not restore the page.
   const [notice] = useState(() => takeFallbackNote())
 
@@ -537,18 +543,25 @@ export default function TopBar({
               )}
               <div className="topbar__field">
                 <span>Icon size</span>
-                <div className="topbar__sizes" role="group" aria-label="Icon size">
-                  {['small', 'medium', 'large'].map((option) => (
-                    <button
-                      key={option}
-                      type="button"
-                      className={option === iconSize ? 'is-current' : ''}
-                      aria-pressed={option === iconSize}
-                      onClick={() => setIconSize(option)}
-                    >
-                      {option[0].toUpperCase() + option.slice(1)}
-                    </button>
-                  ))}
+                <div className="topbar__sizes">
+                  <input
+                    type="range"
+                    className="topbar__scale"
+                    aria-label="Icon size"
+                    min={ICON_SCALE_MIN}
+                    max={ICON_SCALE_MAX}
+                    step={ICON_SCALE_STEP}
+                    value={iconScale}
+                    onChange={(event) => setIconScale(event.target.value)}
+                    onWheel={(event) => {
+                      const direction = event.deltaY < 0 ? 1 : -1
+                      setIconScale(iconScale + direction * ICON_SCALE_STEP * 2)
+                    }}
+                    onDoubleClick={() => setIconScale(DEFAULT_ICON_SCALE)}
+                  />
+                  <output className="topbar__scale-value">
+                    {Math.round(iconScale * 100)}%
+                  </output>
                 </div>
               </div>
               <div className="topbar__field">

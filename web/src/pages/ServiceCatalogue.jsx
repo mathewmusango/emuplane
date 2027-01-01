@@ -9,7 +9,7 @@ import Pagination from '@cloudscape-design/components/pagination'
 import Table from '@cloudscape-design/components/table'
 import TextFilter from '@cloudscape-design/components/text-filter'
 import { useCollection } from '@cloudscape-design/collection-hooks'
-import { LayoutGrid } from 'lucide-react'
+import { Grip } from 'lucide-react'
 import { Shell } from '../components/Shell'
 import DocumentationSwitch from '../components/DocumentationSwitch'
 import { docUrl } from '../docs'
@@ -115,7 +115,7 @@ export default function ServiceCatalogue() {
       cell: (entry) => (
         <span className="catalogue-service">
           {entry.icon && (
-            <ServiceIcon name={entry.icon} size={20} className="catalogue-service__icon" />
+            <ServiceIcon name={entry.icon} className="catalogue-service__icon" />
           )}
           {entry.catalogue ? (
             <Link
@@ -240,7 +240,7 @@ export default function ServiceCatalogue() {
             }
           >
             <span className="catalogue-title">
-              <LayoutGrid size={24} aria-hidden="true" />
+              <Grip size={24} aria-hidden="true" />
               Service catalogue
             </span>
           </Header>

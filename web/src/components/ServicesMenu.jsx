@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Star } from 'lucide-react'
-import ScaledIcon from './ScaledIcon'
 import { serviceLabel } from '../serviceLabels'
 import { describeService, groupByCategory } from '../serviceCatalogue'
 import { useFavorites, useRecent } from '../prefs'
@@ -287,7 +286,7 @@ export default function ServicesMenu({ names, account, onClose, onPick }) {
                       }
                       onClick={() => toggleFavorite(name)}
                     >
-                      <ScaledIcon as={Star}
+                      <Star
                         size={15}
                         fill={isFavorite(name) ? 'currentColor' : 'none'}
                       />
@@ -299,7 +298,7 @@ export default function ServicesMenu({ names, account, onClose, onPick }) {
                       onClick={() => choose(name)}
                     >
                       {/* The mark spans the name and the description, as the AWS console's does. */}
-                      <ServiceIcon name={name} size={34} className="services-menu__icon" />
+                      <ServiceIcon name={name} className="services-menu__icon" />
                       <span className="services-menu__text">
                         <span className="services-menu__name">{serviceLabel(name)}</span>
                         <span className="services-menu__desc">{describeService(name)}</span>

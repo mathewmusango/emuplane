@@ -20,7 +20,7 @@ import {
   KeyRound,
   Lock,
   LayoutDashboard,
-  LayoutGrid,
+  Grip,
   Layers,
   Network,
   Package,
@@ -107,7 +107,7 @@ const navItems = () => [
 
 const NAV_ICONS = {
   '/': House,
-  '/services': LayoutGrid,
+  '/services': Grip,
   '/Account': User,
   '/about': Info,
   '/s3/home': Folder,

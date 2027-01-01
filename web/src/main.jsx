@@ -7,7 +7,7 @@ import enMessages from '@cloudscape-design/components/i18n/messages/all.en'
 import App from './App'
 import { SessionProvider } from './context'
 import { CONSOLE_BASE } from './consoleUrl'
-import { applyIconSize, applyTheme } from './prefs'
+import { applyIconScale, applyTheme, DEFAULT_ICON_SCALE } from './prefs'
 import { adoptTabHandoff } from './identityStore'
 import './theme'
 import './styles.css'
@@ -17,7 +17,7 @@ adoptTabHandoff()
 
 const storedTheme = localStorage.getItem('emuplane:theme') || 'system'
 applyTheme(storedTheme)
-applyIconSize(localStorage.getItem('emuplane:iconSize') || 'medium')
+applyIconScale(localStorage.getItem('emuplane:iconSize') ?? DEFAULT_ICON_SCALE)
 window
   .matchMedia?.('(prefers-color-scheme: dark)')
   .addEventListener?.('change', () => {

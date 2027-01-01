@@ -399,8 +399,8 @@ button.console-footer__entry {
 }
 
 .console-footer__entry svg {
-  width: calc(16px * var(--emu-icon-scale, 1.12));
-  height: calc(16px * var(--emu-icon-scale, 1.12));
+  width: 16px;
+  height: 16px;
   flex: 0 0 auto;
 }
 
@@ -513,8 +513,8 @@ button.console-footer__entry {
 }
 
 .side-nav-icon svg {
-  width: calc(18px * var(--emu-icon-scale, 1.12));
-  height: calc(18px * var(--emu-icon-scale, 1.12));
+  width: 18px;
+  height: 18px;
 }
 
 .side-nav[class*='root--collapsed'] {
