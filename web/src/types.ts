@@ -29,6 +29,15 @@ export interface AlternateContact {
   phone: string
 }
 
+// The organization an account manages, once it creates one from the console.
+export interface OrganizationRecord {
+  id: string
+  arn: string
+  created_at: string
+  /** Account IDs Emuplane closed and removed from the organization. */
+  closed?: string[]
+}
+
 export interface AccountRecord {
   account_id: string
   alias: string
@@ -43,8 +52,22 @@ export interface AccountRecord {
   close_days: number
   disabled: boolean
   regions: string[]
+  organization?: OrganizationRecord | null
   can_edit?: boolean
   can_close?: boolean
+}
+
+export interface AccountClosed {
+  account: string
+  deleted: boolean
+  name?: string
+}
+
+export interface OrganizationAccountsClosed {
+  account: string
+  deleted: boolean
+  closed: string[]
+  problems: string[]
 }
 
 export interface SessionUser {
@@ -54,6 +77,7 @@ export interface SessionUser {
   role?: string
   name?: string
   color?: string
+  organization?: OrganizationRecord | null
 }
 
 export interface MeResult extends SessionUser {

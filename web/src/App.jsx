@@ -2,6 +2,7 @@ import { Suspense, lazy } from 'react'
 import { Routes, Route, Navigate, useParams } from 'react-router-dom'
 import ErrorBoundary from '@cloudscape-design/components/error-boundary'
 import { ShellHost } from './components/Shell'
+import Redirect from './components/Redirect'
 import CloudShellProvider from './components/CloudShellProvider'
 import { useSession } from './context'
 const Dashboard = lazy(() => import('./pages/Dashboard'))
@@ -121,7 +122,16 @@ const KMSCreateKey = lazy(() => import('./pages/KMS').then((m) => ({ default: m.
 const KMSKeyDetail = lazy(() => import('./pages/KMS').then((m) => ({ default: m.KMSKeyDetail })))
 const APIGatewayApis = lazy(() => import('./pages/APIGateway').then((m) => ({ default: m.APIGatewayApis })))
 const APIGatewayApi = lazy(() => import('./pages/APIGateway').then((m) => ({ default: m.APIGatewayApi })))
-const Account = lazy(() => import('./pages/Account'))
+const OrganizationsHome = lazy(() => import('./pages/Organizations').then((m) => ({ default: m.OrganizationsHome })))
+const OrganizationsCreate = lazy(() => import('./pages/Organizations').then((m) => ({ default: m.OrganizationsCreate })))
+const OrganizationsAccount = lazy(() => import('./pages/Organizations').then((m) => ({ default: m.OrganizationsAccount })))
+const OrganizationsInvitations = lazy(() => import('./pages/Organizations').then((m) => ({ default: m.OrganizationsInvitations })))
+const OrganizationsSettings = lazy(() => import('./pages/Organizations').then((m) => ({ default: m.OrganizationsSettings })))
+const OrganizationsAccounts = lazy(() => import('./pages/OrganizationsAccounts').then((m) => ({ default: m.OrganizationsAccounts })))
+const OrganizationsAddAccount = lazy(() => import('./pages/OrganizationsAccounts').then((m) => ({ default: m.OrganizationsAddAccount })))
+const OrganizationsPolicies = lazy(() => import('./pages/OrganizationsPolicies').then((m) => ({ default: m.OrganizationsPolicies })))
+const OrganizationsPolicyType = lazy(() => import('./pages/OrganizationsPolicies').then((m) => ({ default: m.OrganizationsPolicyType })))
+const OrganizationsPolicyDetail = lazy(() => import('./pages/OrganizationsPolicies').then((m) => ({ default: m.OrganizationsPolicyDetail })))
 const SecurityCredentials = lazy(() => import('./pages/SecurityCredentials'))
 const About = lazy(() => import('./pages/About'))
 const Traffic = lazy(() => import('./pages/Traffic'))
@@ -466,10 +476,22 @@ export default function App() {
         <Route path="/iam/settings" element={<IAMSection section="settings" />} />
         <Route path="/iam/report" element={<IAMSection section="report" />} />
         <Route path="/:service/home" element={<Resources />} />
+        {/* AWS Organizations: This AWS account, Invitations, AWS accounts, Policies and Settings. */}
+        <Route path="/organizations/home" element={<OrganizationsHome />} />
+        <Route path="/organizations/create" element={<OrganizationsCreate />} />
+        <Route path="/organizations/account" element={<OrganizationsAccount />} />
+        <Route path="/organizations/invitations" element={<OrganizationsInvitations />} />
+        <Route path="/organizations/accounts" element={<OrganizationsAccounts />} />
+        <Route path="/organizations/accounts/add" element={<OrganizationsAddAccount />} />
+        <Route path="/organizations/policies" element={<OrganizationsPolicies />} />
+        <Route path="/organizations/policies/:type" element={<OrganizationsPolicyType />} />
+        <Route path="/organizations/policies/:type/:policyId" element={<OrganizationsPolicyDetail />} />
+        <Route path="/organizations/settings" element={<OrganizationsSettings />} />
         <Route path="/resources/:service" element={<ServiceRedirect />} />
-        <Route path="/Account" element={<Account />} />
+        {/* The Account menu entry and every old /Account link open This AWS account. */}
+        <Route path="/Account" element={<Redirect to="/organizations/account" />} />
         <Route path="/credentials" element={<SecurityCredentials />} />
-        <Route path="/settings" element={<Navigate to="/Account" replace />} />
+        <Route path="/settings" element={<Redirect to="/organizations/account" />} />
         <Route path="/switch-role" element={<SwitchRole />} />
         <Route path="/about" element={<About />} />
         <Route path="/traffic" element={<Traffic />} />

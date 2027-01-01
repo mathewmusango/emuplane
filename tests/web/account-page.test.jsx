@@ -2,7 +2,7 @@
 // The name, contact block and colour are Emuplane's; the emulator's stub is not the source.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import Account from '../../web/src/pages/Account'
 import { installFetch, META, renderAt, RESPONSES } from './fixtures'
@@ -28,12 +28,7 @@ beforeEach(() => {
     },
     '/api/account/close': (_url, init) => {
       posted.push({ close: JSON.parse(init.body) })
-      return {
-        ...ACCOUNT,
-        status: 'suspended',
-        disabled: true,
-        delete_after: '2027-02-08 00:00:00Z',
-      }
+      return { account: ACCOUNT.account_id, deleted: true, name: ACCOUNT.name }
     },
   })
 })
@@ -79,13 +74,16 @@ describe('account page', () => {
     expect(screen.getByText(/arn:aws:account::/)).toBeTruthy()
     expect(screen.queryByText('Created')).toBeNull()
     expect(screen.queryByText('Alias')).toBeNull()
-    expect(document.querySelector('.account-grid')).toBeTruthy()
+    // The Organizations page keeps the same account under its Organization card.
+    expect(await screen.findByRole('heading', { name: 'Organization', level: 2 })).toBeTruthy()
   })
 
-  it('edits the name and sends only that field', async () => {
+  it('edits the name from the Account details Actions menu and sends only that field', async () => {
     renderAt(<Account />, ['/Account'])
 
-    fireEvent.click((await screen.findAllByRole('button', { name: 'Edit' }))[0])
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Actions' }))
+    await user.click(await screen.findByText('Update account name'))
     const input = await screen.findByLabelText('Account name')
     fireEvent.change(input, { target: { value: 'Acme Lab' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
@@ -175,20 +173,22 @@ describe('account page', () => {
     expect(await screen.findByRole('button', { name: 'Close account' })).toBeTruthy()
   })
 
-  it('closes the account only after the name is typed', async () => {
+  it('closes the account only after the name is typed, and says it deletes it', async () => {
     renderAt(<Account />, ['/Account'])
 
     fireEvent.click(await screen.findByRole('button', { name: 'Close account' }))
     const confirm = await screen.findByLabelText('Type the account name to confirm')
     const [, modalClose] = screen.getAllByRole('button', { name: 'Close account' })
     expect(modalClose.disabled).toBe(true)
+    expect(screen.getByText(/Closing nukes the account/)).toBeTruthy()
 
     fireEvent.change(confirm, { target: { value: 'MiniStack Local Account' } })
     fireEvent.click(modalClose)
 
-    expect(await screen.findByText(/will be deleted after/)).toBeTruthy()
-    expect(posted).toContainEqual({
-      close: { confirm: 'MiniStack Local Account' },
-    })
+    await waitFor(() =>
+      expect(posted).toContainEqual({
+        close: { confirm: 'MiniStack Local Account' },
+      }),
+    )
   })
 })

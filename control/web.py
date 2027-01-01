@@ -1102,16 +1102,147 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
             return self._json(
                 400, {"error": "type the account name to confirm closing it"}
             )
-        days = payload.get("days")
+        # Closing nukes: the account, its IAM users, its principals, sessions and key claims go now.
+        account_id = account["account_id"]
+        delete_account(account)
+        return self._json(
+            200,
+            {"account": account_id, "deleted": True, "name": account.get("name") or account["alias"]},
+            cookie="emuplane_session=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax",
+        )
+
+    def _organization_create(self) -> None:
+        """The console's Create an organization: the emulator's DescribeOrganization, recorded on the account."""
+        info = self._caller()
+        payload = self._body()
+        account = self._signed_in_account(str(payload.get("account") or ""))
+        if account is None:
+            return self._json(404, {"error": "unknown account"})
+        if not self._may_edit_account(info, account):
+            return self._json(
+                403, {"error": "you can only create an organization in your own account"}
+            )
+        if account.get("organization"):
+            return self._json(409, {"error": "this account is already in an organization"})
+        call, _rest = self._principal_calls(info)
+        region = (ACCOUNTS.regions_of(account) or [DEFAULT_REGION])[0]
+        status, text = call(
+            account["account_id"],
+            region,
+            "organizations",
+            target="AWSOrganizationsV20161128.DescribeOrganization",
+            body={},
+        )
+        if status != 200:
+            return self._json(
+                503, {"error": "the emulator did not answer DescribeOrganization"}
+            )
         try:
-            days = int(days) if days is not None else None
-        except (TypeError, ValueError):
-            return self._json(400, {"error": "days must be a whole number"})
-        account, problem = ACCOUNTS.close(account["account_id"], days)
-        if problem:
-            return self._json(400, {"error": problem})
-        purge_sessions(account["account_id"])
+            organization = json.loads(text or "{}").get("Organization") or {}
+        except ValueError:
+            organization = {}
+        if not organization.get("Id"):
+            return self._json(502, {"error": "the emulator returned no organization"})
+        record = {
+            "id": organization["Id"],
+            "arn": organization.get("Arn", ""),
+            "created_at": now(),
+        }
+        account = ACCOUNTS.set_organization(account["account_id"], record)
         return self._json(200, self._account_view_for(account, info))
+
+    def _organization_leave(self) -> None:
+        """Delete the organization in the console: the account becomes standalone again."""
+        info = self._caller()
+        payload = self._body()
+        account = self._signed_in_account(str(payload.get("account") or ""))
+        if account is None:
+            return self._json(404, {"error": "unknown account"})
+        if not self._may_edit_account(info, account):
+            return self._json(
+                403, {"error": "you can only delete the organization from its management account"}
+            )
+        existing = account.get("organization")
+        if not existing:
+            return self._json(400, {"error": "this account is not in an organization"})
+        confirm = str(payload.get("confirm") or "").strip()
+        if confirm != existing.get("id"):
+            return self._json(
+                400, {"error": "type the organization ID to confirm deleting it"}
+            )
+        account = ACCOUNTS.clear_organization(account["account_id"])
+        return self._json(200, self._account_view_for(account, info))
+
+    def _organization_close_accounts(self) -> None:
+        """Emuplane's Close account for member accounts: the emulator's CloseAccount, then out of the organization."""
+        info = self._caller()
+        payload = self._body()
+        account = self._signed_in_account(str(payload.get("account") or ""))
+        if account is None:
+            return self._json(404, {"error": "unknown account"})
+        if not self._may_edit_account(info, account):
+            return self._json(
+                403, {"error": "you can only close accounts in your own organization"}
+            )
+        existing = account.get("organization")
+        if not existing:
+            return self._json(400, {"error": "this account is not in an organization"})
+        accounts = payload.get("accounts")
+        if not isinstance(accounts, list) or not accounts:
+            return self._json(400, {"error": "accounts must be a list of account IDs"})
+        wanted = [str(item).strip() for item in accounts if str(item).strip()]
+        own = account["account_id"]
+        call, _rest = self._principal_calls(info)
+        region = (ACCOUNTS.regions_of(account) or [DEFAULT_REGION])[0]
+        closed: list[str] = []
+        problems: list[str] = []
+        for account_id in wanted:
+            if not re.fullmatch(r"[0-9]{12}", account_id):
+                problems.append(f"{account_id}: not an account ID")
+                continue
+            if account_id == own:
+                # The management account is this account: it goes last, by deleting the tenancy.
+                continue
+            status, text = call(
+                own,
+                region,
+                "organizations",
+                target="AWSOrganizationsV20161128.CloseAccount",
+                body={"AccountId": account_id},
+            )
+            if status != 200:
+                problems.append(f"{account_id}: {console._error_message(text, status)}")
+                continue
+            closed.append(account_id)
+            # Everything Emuplane holds for the account goes with it; the emulator keeps its own record.
+            purge_account(account_id)
+        closes_self = own in wanted
+        if not closed and not closes_self:
+            return self._json(400, {"error": "; ".join(problems) or "no account was closed"})
+        if closes_self:
+            delete_account(account)
+            return self._json(
+                200,
+                {
+                    "account": own,
+                    "deleted": True,
+                    "closed": closed,
+                    "problems": problems,
+                },
+                cookie="emuplane_session=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax",
+            )
+        record = dict(existing)
+        record["closed"] = sorted({*(existing.get("closed") or []), *closed})
+        account = ACCOUNTS.set_organization(own, record)
+        return self._json(
+            200,
+            dict(
+                self._account_view_for(account, info),
+                closed=closed,
+                problems=problems,
+                deleted=False,
+            ),
+        )
 
     def _route_get(self):
         raw = urlsplit(self.path).path
@@ -1811,6 +1942,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                             for key in ("user", "account", "alias", "role")
                         },
                         "name": (me_account or {}).get("name") or "",
+                        "organization": (me_account or {}).get("organization"),
                         "color": (
                             ACCOUNTS.principal_color(
                                 me_account["account_id"], display.get("user", "")
@@ -2701,6 +2833,12 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
             return self._account_update()
         if path == "/api/account/close":
             return self._account_close()
+        if path == "/api/organizations":
+            return self._organization_create()
+        if path == "/api/organizations/leave":
+            return self._organization_leave()
+        if path == "/api/organizations/accounts/close":
+            return self._organization_close_accounts()
         if path == "/api/users":
             payload = self._body()
             info = self._caller()

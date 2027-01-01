@@ -85,7 +85,7 @@ describe('console shell', () => {
     renderAt(<App />, ['/'])
     expect(await screen.findByText(/Emuplane is the control plane/)).toBeTruthy()
     const nav = await screen.findByRole('navigation', { name: 'Console navigation' })
-    expect(within(nav).getByRole('link', { name: 'Account' })).toBeTruthy()
+    expect(within(nav).queryByRole('link', { name: 'Account' })).toBeNull()
     expect(within(nav).getByRole('link', { name: 'About' })).toBeTruthy()
     expect(document.getElementById('console-footer')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Request inspector' })).toBeTruthy()

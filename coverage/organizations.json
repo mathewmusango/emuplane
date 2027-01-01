@@ -4,17 +4,149 @@
   "page": "site/docs/reference/organizations-coverage.md",
   "ledger": "ORGANIZATIONS.md",
   "group": "Infrastructure",
-  "console_service": "",
+  "console_service": "organizations",
   "intro": [
     "Every Organizations operation the emulator advertises, and what Emuplane does",
     "with it. The service speaks JSON (`AWSOrganizationsV20161128`), is signed with",
-    "the `organizations` credential scope, and has no console action.",
+    "the `organizations` credential scope, and the console has its own AWS",
+    "Organizations pages: This AWS account (the account page the Account menu entry",
+    "opens), AWS accounts with the hierarchy and list views and one node's details,",
+    "policies and tags, the Policies page with each policy type and its policies,",
+    "and Settings. Every operation is a console action and is exercised from the",
+    "console path and over the signed wire.",
+    "",
     "A single-master-account organization is initialised on the first call; its root",
     "has `SERVICE_CONTROL_POLICY` enabled and the AWS-managed `p-FullAWSAccess`",
     "attached. Accounts and organizational units are records, nested units carry a",
     "`Path`, and `CreateAccount` answers a `CreateAccountStatus` that",
-    "`DescribeCreateAccountStatus` reads back."
+    "`DescribeCreateAccountStatus` reads back.",
+    "",
+    "An account starts with no organization in the console: the emulator has no",
+    "`CreateOrganization` or `DeleteOrganization`, so creating one records the",
+    "organization Emuplane's first `DescribeOrganization` returns on the account, and",
+    "deleting it clears that record. Closing a member account is Emuplane's action on",
+    "top of the emulator's `CloseAccount`: the emulator marks it SUSPENDED and the",
+    "console removes it from the organization (the emulator has no",
+    "`RemoveAccountFromOrganization`). Invitations is shown only while the account has",
+    "no organization: the emulator implements none of the handshake operations, and",
+    "Rename (`UpdateOrganizationalUnit`) stays greyed."
   ],
+  "action_operations": {
+    "describe-organization": [
+      "DescribeOrganization"
+    ],
+    "list-roots": [
+      "ListRoots"
+    ],
+    "list-accounts": [
+      "ListAccounts"
+    ],
+    "list-accounts-for-parent": [
+      "ListAccountsForParent"
+    ],
+    "describe-account": [
+      "DescribeAccount"
+    ],
+    "create-account": [
+      "CreateAccount"
+    ],
+    "describe-create-account-status": [
+      "DescribeCreateAccountStatus"
+    ],
+    "move-account": [
+      "MoveAccount"
+    ],
+    "close-account": [
+      "CloseAccount"
+    ],
+    "create-organizational-unit": [
+      "CreateOrganizationalUnit"
+    ],
+    "describe-organizational-unit": [
+      "DescribeOrganizationalUnit"
+    ],
+    "delete-organizational-unit": [
+      "DeleteOrganizationalUnit"
+    ],
+    "list-organizational-units-for-parent": [
+      "ListOrganizationalUnitsForParent"
+    ],
+    "list-parents": [
+      "ListParents"
+    ],
+    "create-policy": [
+      "CreatePolicy"
+    ],
+    "describe-policy": [
+      "DescribePolicy"
+    ],
+    "update-policy": [
+      "UpdatePolicy"
+    ],
+    "delete-policy": [
+      "DeletePolicy"
+    ],
+    "list-policies": [
+      "ListPolicies"
+    ],
+    "attach-policy": [
+      "AttachPolicy"
+    ],
+    "detach-policy": [
+      "DetachPolicy"
+    ],
+    "list-policies-for-target": [
+      "ListPoliciesForTarget"
+    ],
+    "list-targets-for-policy": [
+      "ListTargetsForPolicy"
+    ],
+    "enable-policy-type": [
+      "EnablePolicyType"
+    ],
+    "disable-policy-type": [
+      "DisablePolicyType"
+    ],
+    "tag-resource": [
+      "TagResource"
+    ],
+    "untag-resource": [
+      "UntagResource"
+    ],
+    "list-tags-for-resource": [
+      "ListTagsForResource"
+    ]
+  },
+  "gui": {
+    "DescribeOrganization": "AWS Organizations \u203a This AWS account \u203a Organization",
+    "ListRoots": "AWS Organizations \u203a AWS accounts \u203a the root row",
+    "ListAccounts": "AWS Organizations \u203a AWS accounts \u203a List view and Export account list",
+    "ListAccountsForParent": "AWS Organizations \u203a AWS accounts \u203a the tree under a root or OU",
+    "DescribeAccount": "AWS Organizations \u203a AWS accounts \u203a selected account \u203a Details",
+    "CreateAccount": "AWS Organizations \u203a Add an AWS account",
+    "DescribeCreateAccountStatus": "AWS Organizations \u203a Add an AWS account \u203a the creation result",
+    "MoveAccount": "AWS Organizations \u203a AWS accounts \u203a Actions \u203a Move",
+    "CloseAccount": "AWS Organizations \u203a AWS accounts \u203a Actions \u203a Close account (the emulator's CloseAccount, then Emuplane removes the account from the organization)",
+    "CreateOrganizationalUnit": "AWS Organizations \u203a AWS accounts \u203a Actions \u203a Create new",
+    "DescribeOrganizationalUnit": "AWS Organizations \u203a AWS accounts \u203a selected OU \u203a Details, or an exact OU ID in the filter",
+    "DeleteOrganizationalUnit": "AWS Organizations \u203a AWS accounts \u203a Actions \u203a Delete",
+    "ListOrganizationalUnitsForParent": "AWS Organizations \u203a AWS accounts \u203a the tree under a root or OU",
+    "ListParents": "AWS Organizations \u203a AWS accounts \u203a selected node \u203a Details \u203a Parent ID",
+    "CreatePolicy": "AWS Organizations \u203a Policies \u203a a policy type \u203a Create policy",
+    "DescribePolicy": "AWS Organizations \u203a Policies \u203a a policy \u203a Details and Content",
+    "UpdatePolicy": "AWS Organizations \u203a Policies \u203a a policy \u203a Content \u203a Save changes",
+    "DeletePolicy": "AWS Organizations \u203a Policies \u203a a policy type \u203a Delete",
+    "ListPolicies": "AWS Organizations \u203a Policies \u203a a policy type, and Attach policy",
+    "AttachPolicy": "AWS Organizations \u203a AWS accounts \u203a selected node \u203a Policies \u203a Attach policy",
+    "DetachPolicy": "AWS Organizations \u203a selected node \u203a Policies \u203a Detach, and a policy \u203a Targets \u203a Detach",
+    "ListPoliciesForTarget": "AWS Organizations \u203a AWS accounts \u203a selected node \u203a Policies",
+    "ListTargetsForPolicy": "AWS Organizations \u203a Policies \u203a a policy \u203a Targets",
+    "EnablePolicyType": "AWS Organizations \u203a Policies \u203a a policy type \u203a Enable",
+    "DisablePolicyType": "AWS Organizations \u203a Policies \u203a a policy type \u203a Disable",
+    "TagResource": "AWS Organizations \u203a a selected target or policy \u203a Tags \u203a Save tags",
+    "UntagResource": "AWS Organizations \u203a a selected target or policy \u203a Tags \u203a Save tags",
+    "ListTagsForResource": "AWS Organizations \u203a a selected target or policy \u203a Tags"
+  },
   "covered": {
     "DescribeOrganization": "tests/control/test_organizations_operations.py",
     "ListRoots": "tests/control/test_organizations_operations.py",

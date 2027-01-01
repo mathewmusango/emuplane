@@ -60,11 +60,9 @@ import ServicesMenu from './ServicesMenu'
 import CloudShellPanel from './CloudShellPanel'
 import TourHost from './Tour'
 
-// Account and About sit under every service list, on every page.
-const accountItems = () => [
-  { type: 'link', text: 'Account', href: '/Account' },
-  { type: 'link', text: 'About', href: '/about' },
-]
+// About sits under every service list, on every page; the account is in the account menu and
+// on the Organizations pages, which own This AWS account.
+const accountItems = () => [{ type: 'link', text: 'About', href: '/about' }]
 
 // Services the page's flow points at; each opens in a new tab so the page stays put.
 const RELATED_SERVICES = {
@@ -214,6 +212,13 @@ const NAV_ICONS = {
   '/vpc/transit-gateways': GitBranch,
   '/vpc/verified-access': Shield,
   '/vpc/settings': Settings,
+  '/organizations/home': Folder,
+  '/organizations/create': Plus,
+  '/organizations/account': User,
+  '/organizations/accounts': Users,
+  '/organizations/policies': ScrollText,
+  '/organizations/settings': Settings,
+  '/organizations/invitations': FileText,
 }
 
 const navIcon = (href) => {
@@ -336,7 +341,7 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
   const serviceHome = (() => {
     const parts = location.pathname.split('/').filter(Boolean)
     if (parts[0] === 'logs' || parts[0] === 'monitoring') return 'cloudwatch'
-    if (['s3', 'iam', 'ecr', 'dynamodb', 'lambda', 'cloudwatch', 'elasticache', 'acm', 'apigateway', 'route53', 'cloudfront', 'cloudformation', 'secretsmanager', 'kms', 'ec2', 'vpc'].includes(parts[0])) return parts[0]
+    if (['s3', 'iam', 'ecr', 'dynamodb', 'lambda', 'cloudwatch', 'elasticache', 'acm', 'apigateway', 'route53', 'cloudfront', 'cloudformation', 'secretsmanager', 'kms', 'ec2', 'vpc', 'organizations'].includes(parts[0])) return parts[0]
     return parts.length === 2 && (parts[1] === 'home' || parts[1] === 'create')
       ? parts[0]
       : ''
@@ -413,6 +418,17 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
     }
     if (serviceHome === 'kms' || serviceHome === 'ec2' || serviceHome === 'vpc') {
       return activeHref || location.pathname
+    }
+    if (serviceHome === 'organizations') {
+      if (activeHref) return activeHref
+      if (location.pathname.startsWith('/organizations/policies')) return '/organizations/policies'
+      if (location.pathname.startsWith('/organizations/accounts')) return '/organizations/accounts'
+      if (location.pathname.startsWith('/organizations/settings')) return '/organizations/settings'
+      if (location.pathname.startsWith('/organizations/invitations')) {
+        return '/organizations/invitations'
+      }
+      if (location.pathname.startsWith('/organizations/home')) return '/organizations/home'
+      return location.pathname
     }
     if (serviceHome === 'cloudformation') {
       if (activeHref) return activeHref
@@ -768,6 +784,27 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
         ...accountItems(),
       ]
     }
+    if (serviceHome === 'organizations') {
+      const organization = meta?.me?.organization
+      return [
+        { type: 'link', text: 'This AWS account', href: '/organizations/account' },
+        // An account with no organization sees Invitations, as AWS shows it; a member does not.
+        ...(organization
+          ? []
+          : [{ type: 'link', text: 'Invitations', href: '/organizations/invitations' }]),
+        ...(organization
+          ? [
+              { type: 'link', text: 'AWS accounts', href: '/organizations/accounts' },
+              { type: 'link', text: 'Policies', href: '/organizations/policies' },
+              { type: 'link', text: 'Settings', href: '/organizations/settings' },
+            ]
+          : []),
+        { type: 'divider' },
+        { type: 'link', text: 'All services', href: '/services' },
+        { type: 'divider' },
+        ...accountItems(),
+      ]
+    }
     if (serviceHome === 'cloudfront') {
       return [
         { type: 'link', text: 'Distributions', href: '/cloudfront/home' },
@@ -938,7 +975,7 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
 
   // A page that shows one resource fixes the region: the resource belongs to exactly one.
   // Services AWS runs globally: the console shows Global instead of a region.
-  const GLOBAL_ROUTES = [/^\/iam(\/|$)/, /^\/Account$/, /^\/about$/, /^\/credentials$/, /^\/sts(\/|$)/]
+  const GLOBAL_ROUTES = [/^\/iam(\/|$)/, /^\/Account$/, /^\/about$/, /^\/credentials$/, /^\/sts(\/|$)/, /^\/organizations(\/|$)/]
   const regionGlobal = GLOBAL_ROUTES.some((pattern) => pattern.test(location.pathname))
 
   const REGION_FIXED = [

@@ -19,7 +19,7 @@ const PAGES = [
 
 // The exact trail each S3 page reads as, including the page it is on.
 const TRAILS = [
-  { route: '/Account', trail: ['Home', 'Account'] },
+  { route: '/organizations/account', trail: ['Home', 'AWS Organizations', 'This AWS account'] },
   { route: '/s3/home', trail: ['Home', 'Amazon S3', 'Buckets'] },
   { route: '/s3/table-buckets', trail: ['Home', 'Amazon S3', 'Table Buckets'] },
   { route: '/s3/files', trail: ['Home', 'Amazon S3', 'File Systems'] },

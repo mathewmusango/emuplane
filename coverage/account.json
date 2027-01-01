@@ -6,9 +6,15 @@
   "console_service": "account",
   "intro": [
     "The account-information API: who the account is, its contact details, and the",
-    "regions it can use. The Account page reads all four operations, so each has a",
-    "console action and a place on that page; the contact block is the emulator's own",
-    "fixed answer and is read-only here."
+    "regions it can use. This AWS account (the page the Account menu entry opens)",
+    "reads all four operations, so each has a console action and a place on that",
+    "page; the contact block is the emulator's own fixed answer and is read-only here.",
+    "",
+    "Closing an account is Emuplane's own action, `POST /api/account/close`, not an",
+    "emulator operation: the emulator's Account service advertises no close, so it is",
+    "not a row in this table. The console deletes the account, its IAM users, its",
+    "sessions and its bucket-name claims at once. The console's own additions are",
+    "listed on Beyond the emulator."
   ],
   "action_operations": {
     "get-account-information": [
@@ -25,10 +31,10 @@
     ]
   },
   "gui": {
-    "GetAccountInformation": "Account page > Account details",
-    "GetContactInformation": "Account page > Contact information",
-    "ListRegions": "Account page > AWS Regions",
-    "GetRegionOptStatus": "Account page > AWS Regions > the signed-in region"
+    "GetAccountInformation": "This AWS account \u203a Account details",
+    "GetContactInformation": "This AWS account \u203a Primary contact",
+    "ListRegions": "This AWS account \u203a Regions",
+    "GetRegionOptStatus": "This AWS account \u203a Regions \u203a the signed-in region"
   },
   "covered": {
     "GetAccountInformation": "tests/control/test_account_api.py",

@@ -419,16 +419,27 @@ The terminal runs a PTY in the console pod as the container user with a minimal 
 
 ## The account page
 
+- **The Account menu entry opens the same page as AWS Organizations' "This AWS account".**
+  The two AWS services show the same account, so the console keeps one page for it:
+  account details, the organization, display settings, primary and alternate contacts,
+  regions and the session.
 - **The editable name, contact block and colour are Emuplane's record.** The
   emulator returns fixed values with no write path, so `aws account
   get-account-information` still shows MiniStack's stub (`MiniStack Local Account`,
   `1 Localhost Lane`); the console reads Emuplane's own row.
-- **Closing an account is a console action.** It suspends the account (sign-in
-  refused, sessions ended) and deletes it after `EP_ACCOUNT_CLOSE_DAYS` (60 by
-  default). There is no AWS `CloseAccount` call; a platform administrator re-enables
-  it with `POST /api/accounts/<id>/disabled`. **Only the root may close it**, plus an
-  IAM user whose policy names `account:CloseAccount` (directly or through a group; a
-  `*` policy does not count).
+- **Closing an account is Emuplane's action, and it nukes.** `POST /api/account/close`
+  deletes the account, its IAM users, its principals, its sessions, its pending
+  sign-in steps and its bucket-name claims at once (sign-in stops, the session is
+  gone). The emulator's Account service advertises no `CloseAccount`, so there is no
+  emulated equivalent — and nothing here is recoverable. What the emulator holds
+  under the deleted account ID stays in the emulator and is unreachable: an account
+  ID is random and never reissued. **Only the root may close it**, plus an IAM user
+  whose policy names `account:CloseAccount` (directly or through a group; a `*`
+  policy does not count).
+- **A platform administrator can still suspend an account** with
+  `POST /api/accounts/<id>/disabled` instead, and re-enable it the same way (which
+  also reopens a suspended account). `EP_ACCOUNT_CLOSE_DAYS` (60 by default) now
+  only sets the deletion date an account an earlier release suspended waits out.
 - **The display name, email and password have no console page.** They are set at
   sign-up; changing them is `POST /api/profile`.
 - **Three AWS Account cards are absent:** IAM user and role access to Billing,
@@ -731,6 +742,47 @@ The terminal runs a PTY in the console pod as the container user with a minimal 
   `GetTemplateSummary` report the parameters, resource types, capabilities and
   declared transforms the emulator computes; SAM templates need the full emulator
   image.
+
+## The AWS Organizations console
+
+- **An account starts with no organization.** The emulator implements no
+  `CreateOrganization` or `DeleteOrganization` and initialises its
+  single-master-account organization on the first Organizations call, so the console
+  keeps the record itself: **Create an organization** calls `DescribeOrganization`
+  and records the organization on the account (`POST /api/organizations`), and
+  **Delete organization** clears that record (`POST /api/organizations/leave`) so the
+  account is standalone again. The emulator's own organization record is left in
+  place and is unreachable once the account creates a new one. Until the record
+  exists the Organizations pages stop at the landing page, and nothing in the
+  console calls Organizations.
+- **Invitations is shown only while the account has no organization.** The emulator
+  implements no handshake operation (`ListHandshakesForAccount`,
+  `ListHandshakesForOrganization`, `AcceptHandshake`, `DeclineHandshake`), so the
+  page carries AWS's empty state and a note naming what is missing; a member
+  account's menu leaves the entry out, as AWS's does.
+- **Rename and Remove from organization stay greyed.** MiniStack has no
+  `UpdateOrganizationalUnit` or `RemoveAccountFromOrganization`; the Actions menu
+  items are disabled, and the page says why.
+- **Close account on the AWS accounts page is Emuplane's, over the emulator's
+  `CloseAccount`.** It acts on the selected member accounts only (never an
+  organizational unit, never the management account): the emulator's `CloseAccount`
+  marks each `SUSPENDED`, then Emuplane removes it from the organization
+  (`POST /api/organizations/accounts/close`) — the account disappears from the tree
+  and the list and cannot be closed again. The emulator has no
+  `RemoveAccountFromOrganization`, so its own account record stays; nothing is
+  recoverable. Closing *this* account, from the page header, is the account-page
+  action above and deletes the account itself.
+- **A policy type must be enabled before a policy of that type can be attached.**
+  `SERVICE_CONTROL_POLICY` is always enabled on the root; every other type is enabled
+  and disabled from its policy type page, and `AttachPolicy` refuses a policy whose
+  type the root has disabled.
+- **The emulator does not evaluate policies.** Service control, resource control,
+  backup, tag and the rest are records this console creates, attaches, lists, tags and
+  deletes; nothing enforces them on the wire.
+- **A tree node's Actions cover the whole selection.** Create new targets the selected
+  root or organizational unit (or the root when nothing is selected); Move acts on the
+  selected accounts, reading each one's current parent with `ListParents`; Export
+  account list writes the CSV from the account list the page already loaded.
 
 ## MFA delete
 
