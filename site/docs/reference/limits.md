@@ -391,8 +391,13 @@ The terminal runs a PTY in the console pod as the container user with a minimal 
   account menu.
 - **A CloudWatch dashboard is a page, not a pop-up.** Dashboards on
   `/cloudwatch/dashboards` open at `/cloudwatch/dashboards/:name` with time presets,
-  Refresh, an **Edit dashboard** JSON modal and a greyed **Add widget**; the
-  `/monitoring/dashboards` surface keeps its view modal.
+  a **Custom** absolute range, an **Auto-refresh** interval (off, 10s, 30s, 1m, 5m),
+  Refresh, and the visual widget editor behind **Edit dashboard** and **Add widget**;
+  the `/monitoring/dashboards` surface keeps its view modal.
+- **A dashboard widget is one of the views the console draws.** The widget editor
+  writes `metrics` queries, `view`, `title` and `width`; metric math, `expression`
+  widgets, annotations, alarms on a widget, widget height and positioning are not
+  offered by the editor, and a body that carries them still renders through its JSON.
 - **Metrics, alarms, composite alarms and dashboards are held in memory** by the
   emulator (or its persistence snapshot), and an alarm is evaluated only against
   points already published to its metric.

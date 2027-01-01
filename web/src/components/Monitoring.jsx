@@ -5,6 +5,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import Alert from '@cloudscape-design/components/alert'
 import Box from '@cloudscape-design/components/box'
 import Button from '@cloudscape-design/components/button'
+import ButtonDropdown from '@cloudscape-design/components/button-dropdown'
 import ColumnLayout from '@cloudscape-design/components/column-layout'
 import Container from '@cloudscape-design/components/container'
 import ContentLayout from '@cloudscape-design/components/content-layout'
@@ -17,11 +18,12 @@ import Select from '@cloudscape-design/components/select'
 import SpaceBetween from '@cloudscape-design/components/space-between'
 import StatusIndicator from '@cloudscape-design/components/status-indicator'
 import Table from '@cloudscape-design/components/table'
-import Textarea from '@cloudscape-design/components/textarea'
 import Toggle from '@cloudscape-design/components/toggle'
 import { api } from '../api'
 import { Shell } from './Shell'
 import { useSession } from '../context'
+import { DashboardEditor, WidgetEditor } from './DashboardEditor'
+import { blankWidget, dashboardWindow, parseDashboard, serializeDashboard } from '../dashboard'
 
 const run = (payload) => api.exec(payload, { keepErrors: true })
 
@@ -510,7 +512,7 @@ export function MetricsPanel({
             {metrics.length > 0 && <span style={{ fontWeight: 400 }}>({metrics.length})</span>}
           </Header>
         }
-      >
+        >
         <SpaceBetween size="m">
           <ColumnLayout columns={3}>
             <FormField label="Namespace">
@@ -978,7 +980,7 @@ export function AlarmsPanel({
             {title} {alarms.length > 0 && <span style={{ fontWeight: 400 }}>({alarms.length})</span>}
           </Header>
         }
-      >
+        >
         <Table
           items={alarms}
           loading={loading}
@@ -1109,7 +1111,7 @@ export function AlarmsPanel({
             </Button>
           </Box>
         }
-      >
+        >
         <Table
           items={history}
           loading={historyLoading}
@@ -1153,7 +1155,7 @@ export function AlarmsPanel({
             </SpaceBetween>
           </Box>
         }
-      >
+        >
         <SpaceBetween size="m">
           <FormField label="State">
             <Select
@@ -1180,7 +1182,7 @@ export function AlarmsPanel({
             </Button>
           </Box>
         }
-      >
+        >
         <SpaceBetween size="m">
           <ColumnLayout columns={2}>
             <FormField label="Tag key">
@@ -1540,7 +1542,7 @@ function DashboardBarChart({ series, title }) {
         aria-label={title}
         viewBox={`0 0 480 ${height}`}
         style={{ width: '100%', maxHeight: 280 }}
-      >
+        >
         {values.map((entry, index) => {
           const width = Math.max(2, (Math.abs(entry.value) / max) * 330)
           const y = 8 + index * row
@@ -1744,7 +1746,16 @@ function DashboardTable({ series }) {
   )
 }
 
-function DashboardWidget({ widget, account, region, index, rangeMinutes = 1440 }) {
+function DashboardWidget({
+  widget,
+  account,
+  region,
+  index,
+  range = '1440',
+  rangeStart = '',
+  rangeEnd = '',
+  refreshTick = 0,
+}) {
   const title = widget?.properties?.title || widget?.type || `Widget ${index + 1}`
   const queries = useMemo(() => dashboardQueries(widget), [widget])
   const [series, setSeries] = useState([])
@@ -1753,8 +1764,7 @@ function DashboardWidget({ widget, account, region, index, rangeMinutes = 1440 }
   useEffect(() => {
     if (!queries.length) return undefined
     let live = true
-    const end = Math.floor(Date.now() / 1000)
-    const start = end - Number(rangeMinutes) * 60
+    const { start, end } = dashboardWindow(range, rangeStart, rangeEnd)
     run({
       account,
       region,
@@ -1786,7 +1796,7 @@ function DashboardWidget({ widget, account, region, index, rangeMinutes = 1440 }
     return () => {
       live = false
     }
-  }, [account, region, queries, rangeMinutes])
+  }, [account, region, queries, range, rangeStart, rangeEnd, refreshTick])
 
   const text = widget?.properties?.markdown || widget?.properties?.text
   const view = widget?.properties?.view || 'timeSeries'
@@ -1822,7 +1832,15 @@ function DashboardWidget({ widget, account, region, index, rangeMinutes = 1440 }
   return <Container header={<Header variant="h2">{title}</Header>}>{body}</Container>
 }
 
-export function DashboardView({ body, account, region, rangeMinutes = 1440 }) {
+export function DashboardView({
+  body,
+  account,
+  region,
+  range = '1440',
+  rangeStart = '',
+  rangeEnd = '',
+  refreshTick = 0,
+}) {
   const parsed = useMemo(() => {
     try {
       return JSON.parse(body || '{}')
@@ -1846,7 +1864,10 @@ export function DashboardView({ body, account, region, rangeMinutes = 1440 }) {
             account={account}
             region={region}
             index={index}
-            rangeMinutes={rangeMinutes}
+            range={range}
+            rangeStart={rangeStart}
+            rangeEnd={rangeEnd}
+            refreshTick={refreshTick}
           />
         </div>
       ))}
@@ -1978,7 +1999,7 @@ export function DashboardsPanel({
             {title} {dashboards.length > 0 && <span style={{ fontWeight: 400 }}>({dashboards.length})</span>}
           </Header>
         }
-      >
+        >
         <SpaceBetween size="m">
           <SpaceBetween direction="horizontal" size="xs">
             <Input
@@ -2083,7 +2104,7 @@ export function DashboardsPanel({
             </SpaceBetween>
           </Box>
         }
-      >
+        >
         <SpaceBetween size="m">
           {(modal?.kind === 'create' || modal?.kind === 'edit') && (
             <FormField label="Dashboard name">
@@ -2100,13 +2121,7 @@ export function DashboardsPanel({
               />
             </FormField>
           )}
-          <FormField label="Dashboard body (JSON)">
-            <Textarea
-              rows={12}
-              value={body}
-              onChange={({ detail }) => setBody(detail.value)}
-            />
-          </FormField>
+          <DashboardEditor body={body} onChange={setBody} />
         </SpaceBetween>
       </Modal>
 
@@ -2122,7 +2137,7 @@ export function DashboardsPanel({
             </Button>
           </Box>
         }
-      >
+        >
         <SpaceBetween size="m">
           <Box variant="awsui-key-label">Dashboard ARN</Box>
           <span className="mono">{detail?.DashboardArn || '\u2014'}</span>
@@ -2177,6 +2192,14 @@ const DASHBOARD_RANGES = [
   { value: '10080', label: '1w' },
 ]
 
+const AUTO_REFRESH = [
+  { label: 'Off', value: '0' },
+  { label: '10s', value: '10' },
+  { label: '30s', value: '30' },
+  { label: '1m', value: '60' },
+  { label: '5m', value: '300' },
+]
+
 export function CloudWatchDashboard() {
   const { name } = useParams()
   const { account, region } = useSession()
@@ -2185,6 +2208,12 @@ export function CloudWatchDashboard() {
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [range, setRange] = useState('1440')
+  const [customStart, setCustomStart] = useState('')
+  const [customEnd, setCustomEnd] = useState('')
+  const [customDraft, setCustomDraft] = useState({ start: '', end: '' })
+  const [customOpen, setCustomOpen] = useState(false)
+  const [autoRefresh, setAutoRefresh] = useState(AUTO_REFRESH[0])
+  const [refreshTick, setRefreshTick] = useState(0)
   const [modal, setModal] = useState(null)
   const [body, setBody] = useState('')
 
@@ -2215,9 +2244,41 @@ export function CloudWatchDashboard() {
     load()
   }, [load])
 
+  useEffect(() => {
+    const seconds = Number(autoRefresh.value)
+    if (!seconds) return undefined
+    const timer = setInterval(() => setRefreshTick((value) => value + 1), seconds * 1000)
+    return () => clearInterval(timer)
+  }, [autoRefresh])
+
   const openEdit = () => {
     setBody(detail?.DashboardBody || '{"widgets": []}')
     setModal({ kind: 'edit' })
+  }
+
+  // PutDashboard for a widget edit made on the page itself, then re-read the dashboard.
+  const saveBody = async (nextBody, message) => {
+    setBusy(true)
+    try {
+      const answer = await run({
+        account,
+        region,
+        service: 'monitoring',
+        operation: 'put-dashboard',
+        params: { DashboardName: name, DashboardBody: nextBody },
+      })
+      const problem = reply(answer, 'save the dashboard')
+      if (problem) {
+        addFlash('error', problem)
+        return false
+      }
+      addFlash('success', message)
+      setModal(null)
+      await load()
+      return true
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
@@ -2245,16 +2306,52 @@ export function CloudWatchDashboard() {
                     {option.label}
                   </Button>
                 ))}
-                <Button iconName="refresh" ariaLabel="Refresh dashboard" onClick={load} />
+                <Button
+                  variant={range === 'custom' ? 'primary' : 'normal'}
+                  onClick={() => {
+                    setCustomDraft({ start: customStart, end: customEnd })
+                    setCustomOpen(true)
+                  }}
+                >
+                  Custom
+                </Button>
+                <ButtonDropdown
+                  items={AUTO_REFRESH.map((option) => ({
+                    id: option.value,
+                    text: option.label,
+                    disabled: option.value === autoRefresh.value,
+                  }))}
+                  onItemClick={({ detail: picked }) =>
+                    setAutoRefresh(
+                      AUTO_REFRESH.find((option) => option.value === picked.id) || AUTO_REFRESH[0],
+                    )
+                  }
+                >
+                  {`Auto-refresh: ${autoRefresh.label}`}
+                </ButtonDropdown>
+                <Button
+                  iconName="refresh"
+                  ariaLabel="Refresh dashboard"
+                  onClick={() => {
+                    load()
+                    setRefreshTick((value) => value + 1)
+                  }}
+                />
                 <Button onClick={openEdit}>Edit dashboard</Button>
-                <Button disabled>Add widget</Button>
+                <Button
+                  onClick={() => {
+                    setModal({ kind: 'add' })
+                  }}
+                >
+                  Add widget
+                </Button>
               </SpaceBetween>
             }
           >
             {name}
           </Header>
         }
-      >
+        >
         <SpaceBetween size="m">
           {flash.length > 0 && <Flashbar items={flash} />}
           {loading ? (
@@ -2270,60 +2367,111 @@ export function CloudWatchDashboard() {
               body={detail.DashboardBody}
               account={account}
               region={region}
-              rangeMinutes={Number(range)}
+              range={range}
+              rangeStart={customStart}
+              rangeEnd={customEnd}
+              refreshTick={refreshTick}
             />
           )}
         </SpaceBetween>
       </ContentLayout>
 
-      <Modal
-        visible={modal?.kind === 'edit'}
-        onDismiss={() => setModal(null)}
-        header={`Edit dashboard: ${name}`}
-        size="large"
-        footer={
-          <Box float="right">
-            <SpaceBetween direction="horizontal" size="xs">
-              <Button variant="link" onClick={() => setModal(null)}>
-                Cancel
-              </Button>
-              <Button
-                variant="primary"
-                loading={busy}
-                disabled={!body.trim()}
-                onClick={async () => {
-                  setBusy(true)
-                  try {
-                    const answer = await run({
-                      account,
-                      region,
-                      service: 'monitoring',
-                      operation: 'put-dashboard',
-                      params: { DashboardName: name, DashboardBody: body },
-                    })
-                    const problem = reply(answer, 'save the dashboard')
-                    if (problem) {
-                      addFlash('error', problem)
-                      return
-                    }
-                    addFlash('success', `Dashboard ${name} saved.`)
-                    setModal(null)
-                    await load()
-                  } finally {
-                    setBusy(false)
-                  }
-                }}
-              >
-                Save
-              </Button>
-            </SpaceBetween>
-          </Box>
-        }
-      >
-        <FormField label="Dashboard body (JSON)">
-          <Textarea rows={12} value={body} onChange={({ detail }) => setBody(detail.value)} />
-        </FormField>
-      </Modal>
+      {modal?.kind === 'edit' && (
+        <Modal
+          visible
+          onDismiss={() => setModal(null)}
+          header={`Edit dashboard: ${name}`}
+          size="large"
+          footer={
+            <Box float="right">
+              <SpaceBetween direction="horizontal" size="xs">
+                <Button variant="link" onClick={() => setModal(null)}>
+                  Cancel
+                </Button>
+                <Button
+                  variant="primary"
+                  loading={busy}
+                  disabled={!body.trim()}
+                  onClick={() => saveBody(body, `Dashboard ${name} saved.`)}
+                >
+                  Save
+                </Button>
+              </SpaceBetween>
+            </Box>
+          }
+        >
+          <DashboardEditor body={body} onChange={setBody} />
+        </Modal>
+      )}
+
+      {modal?.kind === 'add' && (
+        <Modal
+          visible
+          onDismiss={() => setModal(null)}
+          header={`Add a widget to ${name}`}
+          size="large"
+        >
+          <WidgetEditor
+            widget={blankWidget('metric')}
+            onCancel={() => setModal(null)}
+            onSave={(widget) =>
+              saveBody(
+                serializeDashboard([...parseDashboard(detail?.DashboardBody), widget]),
+                'Widget added.',
+              )
+            }
+          />
+        </Modal>
+      )}
+
+      {customOpen && (
+        <Modal
+          visible
+          onDismiss={() => setCustomOpen(false)}
+          header="Custom time range"
+          footer={
+            <Box float="right">
+              <SpaceBetween direction="horizontal" size="xs">
+                <Button variant="link" onClick={() => setCustomOpen(false)}>
+                  Cancel
+                </Button>
+                <Button
+                  variant="primary"
+                  onClick={() => {
+                    setCustomStart(customDraft.start)
+                    setCustomEnd(customDraft.end)
+                    setRange('custom')
+                    setCustomOpen(false)
+                  }}
+                >
+                  Apply
+                </Button>
+              </SpaceBetween>
+            </Box>
+          }
+        >
+          <SpaceBetween size="m">
+            <FormField label="Start" description="An ISO 8601 time or epoch milliseconds.">
+              <Input
+                value={customDraft.start}
+                placeholder="2026-12-01T00:00:00Z"
+                onChange={({ detail: next }) =>
+                  setCustomDraft((draft) => ({ ...draft, start: next.value }))
+                }
+              />
+            </FormField>
+            <FormField label="End" description="An ISO 8601 time or epoch milliseconds.">
+              <Input
+                value={customDraft.end}
+                placeholder="2026-12-01T01:00:00Z"
+                onChange={({ detail: next }) =>
+                  setCustomDraft((draft) => ({ ...draft, end: next.value }))
+                }
+              />
+            </FormField>
+          </SpaceBetween>
+        </Modal>
+      )}
     </Shell>
   )
 }
