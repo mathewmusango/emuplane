@@ -530,10 +530,17 @@ describe('CloudFormation create and tools', () => {
     const user = userEvent.setup()
     renderAt(<App />, ['/cloudformation/create'])
 
-    await user.type(await screen.findByRole('textbox', { name: 'Stack name' }), 'new-stack')
+    await user.click(await screen.findByRole('radio', { name: 'Template body' }))
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    expect(await screen.findByText('Paste the template body.')).toBeTruthy()
+
     fireEvent.change(screen.getByRole('textbox', { name: 'Template body' }), {
       target: { value: '{"Resources":{"Topic":{"Type":"AWS::SNS::Topic"}}}' },
     })
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+
+    await user.type(await screen.findByRole('textbox', { name: 'Stack name' }), 'new-stack')
+    expect(screen.getByText('Character count: 9/128')).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Add parameter' }))
     await user.type(screen.getByRole('textbox', { name: 'Parameter key 1' }), 'TopicName')
     await user.type(screen.getByRole('textbox', { name: 'Parameter value 1' }), 'new-topic')
@@ -542,11 +549,19 @@ describe('CloudFormation create and tools', () => {
     await user.type(screen.getByRole('textbox', { name: 'Tag value 1' }), 'platform')
     await user.click(screen.getByRole('button', { name: 'Add tag' }))
     await user.click(screen.getByRole('button', { name: 'Remove tag 2' }))
-    await user.click(screen.getByRole('checkbox', { name: /CAPABILITY_IAM —/ }))
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+
+    await user.click(await screen.findByRole('checkbox', { name: /CAPABILITY_IAM —/ }))
     await user.click(
       screen.getByRole('radio', { name: /Preserve successfully provisioned resources/ }),
     )
     await user.click(screen.getByRole('checkbox', { name: /Enable termination protection/ }))
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+
+    expect(await screen.findByText('new-stack')).toBeTruthy()
+    expect(screen.getByText('TopicName=new-topic')).toBeTruthy()
+    expect(screen.getByText('owner=platform')).toBeTruthy()
+    expect(screen.getByText('CAPABILITY_IAM')).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Create stack' }))
 
     await waitFor(() => expect(sentTo(calls, 'create-stack')).toHaveLength(1))
@@ -561,6 +576,36 @@ describe('CloudFormation create and tools', () => {
     })
   })
 
+  it('reads an uploaded template file into the stack body', async () => {
+    const calls = cfnFetch()
+    const user = userEvent.setup()
+    renderAt(<App />, ['/cloudformation/create'])
+
+    await user.click(await screen.findByRole('radio', { name: 'Upload a template file' }))
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    expect(await screen.findByText('Choose a template file.')).toBeTruthy()
+
+    const file = new File(['{"Resources":{"Queue":{"Type":"AWS::SQS::Queue"}}}'], 'template.yaml', {
+      type: 'text/yaml',
+    })
+    fireEvent.change(screen.getByLabelText('Choose a template file'), {
+      target: { files: [file] },
+    })
+    expect(await screen.findByText('template.yaml')).toBeTruthy()
+
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    await user.type(await screen.findByRole('textbox', { name: 'Stack name' }), 'uploaded-stack')
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    await user.click(await screen.findByRole('button', { name: 'Create stack' }))
+
+    await waitFor(() => expect(sentTo(calls, 'create-stack')).toHaveLength(1))
+    expect(sentTo(calls, 'create-stack')[0].params).toEqual({
+      StackName: 'uploaded-stack',
+      TemplateBody: '{"Resources":{"Queue":{"Type":"AWS::SQS::Queue"}}}',
+    })
+  })
+
   it('names the Region when the exports list is empty', async () => {
     cfnFetch({
       'list-exports': xml('ListExportsResponse', '<ListExportsResult><Exports/></ListExportsResult>'),
@@ -571,7 +616,7 @@ describe('CloudFormation create and tools', () => {
     expect(screen.getAllByRole('button', { name: 'Create stack' }).length).toBe(2)
   })
 
-  it('suggests the account S3 buckets and objects in the Template URL field', async () => {
+  it('suggests the account S3 buckets and objects in the Amazon S3 URL field', async () => {
     installFetch()
     const user = userEvent.setup()
     renderAt(<App />, ['/cloudformation/create'])
@@ -588,7 +633,7 @@ describe('CloudFormation create and tools', () => {
     expect(await screen.findByText('reports/2026.csv')).toBeTruthy()
   })
 
-  it('refreshes the S3 suggestions from the Template URL field', async () => {
+  it('refreshes the S3 suggestions from the Amazon S3 URL field', async () => {
     installFetch()
     const base = globalThis.fetch
     const urls = []

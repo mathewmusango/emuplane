@@ -678,6 +678,10 @@ The terminal runs a PTY in the console pod as the container user with a minimal 
   `UpdateStack`, `DeleteStack` and `RollbackStack` answer before the deploy settles;
   the stack page re-reads the stack and its tabs while the status ends
   `_IN_PROGRESS`.
+- **Create stack is a four-step wizard, and a step holds Next until its own fields are
+  filled in.** An uploaded template file is read in the console: its text becomes
+  `TemplateBody`, so the emulator never sees an S3 object for it. `Sync from Git` is not
+  offered — the emulator has no Git-sync operations.
 - **A `TemplateURL` is read path-style.** The emulator parses `/bucket/key` from the
   URL's path and reads the object from this account's S3; the host is ignored, and a
   virtual-hosted URL (the bucket in the host name) is refused as `Invalid TemplateURL`.

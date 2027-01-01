@@ -522,11 +522,18 @@ Stacks and the stack lifecycle. **Stacks** lists every stack that is not deleted
 its status, drift status and times, a status filter that reads the service's own
 filter, and an overview whose four counts — **Stacks**, **Failed**, **Rolled back**
 and **In progress** — are the table's filters: the pressed count narrows the list,
-and picking one puts the status filter back to all. **Create stack** takes a template body or an S3 URL, a name, parameters and
-tags as key and value rows with an add icon and a remove icon on every row, the
-capabilities the template needs and the stack failure option. An S3 URL is
+and picking one puts the status filter back to all. **Create stack** is a four-step wizard
+with the step rail on the left and no service sidebar: **Step 1 Create stack** chooses the
+template (an existing one, or one built in Template studio) and its source — an **Amazon
+S3 URL**, an **uploaded file**, which the console reads into the stack's `TemplateBody`,
+or the **Template body** itself; **Step 2 Specify stack details** takes the stack name
+with its character counter, then parameters and tags as key and value rows with an add
+icon and a remove icon on every row; **Step 3 Configure stack options** takes the
+capabilities the template needs, the stack failure option and termination protection;
+and **Step 4 Review and create** shows what the stack will carry before the create call.
+Next holds until the step's own fields are filled in. An S3 URL is
 read from this account's S3: the bucket and key in the path are the template, whatever
-host the URL names. The Template URL field suggests the account's S3 buckets and the
+host the URL names. The Amazon S3 URL field suggests the account's S3 buckets and the
 objects under the typed prefix, listing a bucket's or folder's children after a `/`,
 with a refresh button for a bucket or object created elsewhere; S3 sits under Related
 services below All services and opens in its own tab. A stack's page

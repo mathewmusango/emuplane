@@ -3,6 +3,8 @@
 import { vi } from 'vitest'
 import { render } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
+import { I18nProvider } from '@cloudscape-design/components/i18n'
+import enMessages from '@cloudscape-design/components/i18n/messages/all.en'
 import { SessionProvider } from '../../web/src/context'
 import { TOUR_STORAGE_KEY } from '../../web/src/tours'
 
@@ -718,7 +720,9 @@ export const renderAt = (element, entries = ['/'], { tour = false } = {}) => {
   }
   return render(
     <MemoryRouter initialEntries={entries}>
-      <SessionProvider>{element}</SessionProvider>
+      <I18nProvider messages={[enMessages]}>
+        <SessionProvider>{element}</SessionProvider>
+      </I18nProvider>
     </MemoryRouter>,
   )
 }
