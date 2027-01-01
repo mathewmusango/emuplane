@@ -472,7 +472,7 @@ export default function TopBar({
                   type="button"
                   role="menuitem"
                   onClick={() => {
-                    onNavigate('/Account')
+                    onNavigate('/organizations/account')
                     setRegionOpen(false)
                   }}
                 >
@@ -637,11 +637,19 @@ export default function TopBar({
               </div>
 
               <hr />
-              <button type="button" role="menuitem" onClick={() => onNavigate('/Account')}>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => onNavigate('/organizations/account')}
+              >
                 Account
               </button>
-              <button type="button" role="menuitem" onClick={() => onNavigate('/about')}>
-                Organization
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => onNavigate('/organizations/home')}
+              >
+                AWS organization
               </button>
               <button type="button" role="menuitem" onClick={() => onNavigate('/credentials')}>
                 Security credentials

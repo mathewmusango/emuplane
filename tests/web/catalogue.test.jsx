@@ -62,7 +62,7 @@ describe('service catalogue', () => {
     renderAt(<ServiceCatalogue />, ['/services/catalogue'])
 
     expect(
-      screen.getByText(/29 with console actions · 23 browsable · 99 with a mark · 92 tested · 94 with a coverage page/),    ).toBeTruthy()
+      screen.getByText(/30 with console actions · 23 browsable · 99 with a mark · 92 tested · 94 with a coverage page/),    ).toBeTruthy()
   })
 
   it('sorts by a surface column and keeps the filter', async () => {

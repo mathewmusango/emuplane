@@ -146,7 +146,9 @@ Logs Insights, log delivery, metrics, alarms and dashboards.
 **All services** also links to the **Service catalogue**, a read-only audit of every
 service the emulator advertises: each row names the emulator's group and marks the
 surfaces the console carries it on — console actions, generic browse, official mark,
-dedicated test module and coverage page. It changes nothing about the menu.
+dedicated test module and coverage page. Behaviour rows the emulator documents under a
+service, such as CloudFormation's templates, rollback or quotas, are not services and
+are not listed; the group's coverage page names them. It changes nothing about the menu.
 
 <Figure
   src="/img/services-menu.png"
@@ -165,12 +167,21 @@ flowchart TB
 
 ## Account and About
 
-**Account** and **About** sit under every service list, on every page. Account is
-Emuplane's own record of the name, contact block and colour, the regions the account
-answers, and **Close account**. The name defaults to *MiniStack Local Account* and is
-not taken from sign-up; the account root edits it in place. Closing suspends the
-account at once and schedules deletion after `EP_ACCOUNT_CLOSE_DAYS` (60 by default).
-Access keys have their own page, **Security credentials**, in the account menu.
+**About** sits under every service list, on every page. The account lives in the
+account menu (the chip in the top bar): **Account** opens AWS Organizations' **This AWS
+account**, **AWS organization** opens the organization's **AWS accounts** (or the
+Create an organization landing page when the account has none), and **Security
+credentials** holds the access keys. The same This AWS account page is what the
+**Account** entry in All services opens, and `/Account` redirects there.
+
+The page is Emuplane's own record of the name, contact block and colour, the account's
+organization, the regions the account answers and **Close account**. The name defaults
+to *MiniStack Local Account* and is not taken from sign-up; the account root edits it
+in place. **Close account** deletes the account and everything Emuplane holds for it at
+once: its IAM users, principals, sessions, pending sign-in steps and bucket-name
+claims. Regions open in a collapsible section: expand **Regions (N)** to select regions
+and **Enable** or **Disable** them; **Default Regions** lists `us-east-1`, which cannot
+be disabled.
 
 **About** is the instance's own page: Emuplane and backend versions, the API version,
 whether the emulator answers and its version, how many services answer, control-plane
@@ -661,6 +672,43 @@ API's VPC operations; the resource list stays on the
   alt="The VPC dashboard: resource counts per kind for the region (VPCs, subnets, route tables, internet gateways and the rest), with Create VPC"
   caption="VPC › Dashboard."
 />
+
+### AWS Organizations
+
+An account starts with no organization, so AWS Organizations opens on its landing
+page: the **Create an organization** box, About, How it works and Pricing. **Create an
+organization** asks for confirmation (it makes this account the management account) and
+then records the organization on the account; the side menu then shows **This AWS
+account**, **AWS accounts**, **Policies** and **Settings**, with **Invitations** only
+while the account has no organization (its page carries AWS's empty state and a note
+naming the handshake operations the emulator lacks).
+
+**This AWS account** is the account page: Account details (name, ARN and ID, with
+**Actions › Update account name**), the **Organization** card (organization ID, ARN,
+feature set, management account ID and email, and **View organization**; **Create an
+Organization** while there is none), **Account display settings** (the account
+colour), **Primary contact**, **Alternate contacts**, the collapsible **Regions** and
+**Default Regions**, and the session and platform administrator's sign-up toggle under
+**Other settings**. **AWS accounts** is the tree: the root, its organizational units
+and its accounts, with a filter that finds accounts by name, email or ID and an
+organizational unit by its exact OU ID, a **Hierarchy** / **List** switch, and an
+**Actions** menu that creates a new organizational unit, deletes the selected units,
+moves the selected accounts, closes the selected accounts and exports the account list
+as CSV. **Close account** acts on the selected member accounts only, asks for
+confirmation saying that closing is Emuplane's action, calls the emulator's
+`CloseAccount` for each and removes them from the organization. Selecting one node
+opens its **Details** (from `DescribeAccount`, or `DescribeOrganizationalUnit` and
+`ListParents`), the policies of one type attached to it (with **Attach policy** and
+**Detach**) and its **Tags**. **Add an AWS account** creates an account and reports the
+`CreateAccountStatus` read back through `DescribeCreateAccountStatus`. **Policies**
+lists the authorization and management policy types with their Enabled / Disabled
+status; a policy type page lists its policies, creates and deletes customer managed
+ones and enables or disables the type, and a policy's page carries its **Details**,
+**Content** (editable through the policy editor, read-only for an AWS managed policy),
+**Targets** (attach and detach) and **Tags**. **Settings** lists the organization
+details and **Delete organization**, which asks for the organization ID and then makes
+the account standalone again. The region selector reads **Global**. See the
+[limits page](../reference/limits.md).
 
 ### Read-only resource lists
 

@@ -511,6 +511,8 @@ class Accounts:
             "regions": [DEFAULT_REGION],
             # Regions added on first use (see enable_region), so the console can say why they are on.
             "auto_regions": [],
+            # The organization this account manages, once it creates one in the console.
+            "organization": None,
             "global_admin": False,
             "default_admin": False,
             "disabled": False,
@@ -839,6 +841,26 @@ class Accounts:
             self._put(account)
             return account
 
+    def set_organization(self, account_id: str, organization: dict) -> dict | None:
+        """Record the organization the account manages (the console creates it)."""
+        with self.lock:
+            account = self.accounts.get(account_id)
+            if account is None:
+                return None
+            account["organization"] = dict(organization)
+            self._put(account)
+            return account
+
+    def clear_organization(self, account_id: str) -> dict | None:
+        """Forget the organization: the account is standalone in the console again."""
+        with self.lock:
+            account = self.accounts.get(account_id)
+            if account is None:
+                return None
+            account["organization"] = None
+            self._put(account)
+            return account
+
     def set_disabled(self, account_id: str, disabled: bool) -> tuple[dict | None, str]:
         """Disable/enable an account; re-enabling cancels a scheduled closure too."""
         with self.lock:
@@ -884,6 +906,7 @@ class Accounts:
             "close_days": ACCOUNT_CLOSE_DAYS,
             "disabled": bool(account.get("disabled")),
             "regions": self.regions_of(account),
+            "organization": account.get("organization"),
         }
 
     def update(
@@ -1653,14 +1676,26 @@ def expire_accounts() -> int:
     return removed
 
 
-def delete_account(account: dict) -> None:
-    """Remove an account, its IAM principals and its bucket-name claims."""
-    account_id = account["account_id"]
-    for principal in list(account.get("users", {}).values()):
-        name = principal.get("iam_user") or principal.get("username")
-        purge_iam_user(account_id, name)
-    USERS.delete_account(account_id)
-    ACCOUNTS.delete(account_id)
+def purge_account_resets(account_id: str) -> None:
+    """Drop the pending sign-in steps and password-reset links bound to one account."""
+    try:
+        rows = DB.items("resets")
+    except (OSError, DynamoError):
+        return
+    for key, raw in rows:
+        try:
+            record = json.loads(raw)
+        except ValueError:
+            continue
+        if isinstance(record, dict) and record.get("account") == account_id:
+            try:
+                DB.delete("resets", key)
+            except (OSError, DynamoError):
+                pass
+
+
+def forget_account_claims(account_id: str) -> None:
+    """Drop the owner records and bucket-name claims an account ID holds."""
     OWNERS.forget(account_id)
     with REGISTRY.lock:
         for bucket in [
@@ -1670,6 +1705,35 @@ def delete_account(account: dict) -> None:
         ]:
             REGISTRY.buckets.pop(bucket, None)
         REGISTRY.save()
+
+
+def delete_account(account: dict) -> None:
+    """Remove an account, its IAM principals, sessions, pending steps and bucket-name claims."""
+    account_id = account["account_id"]
+    for principal in list(account.get("users", {}).values()):
+        name = principal.get("iam_user") or principal.get("username")
+        purge_iam_user(account_id, name)
+    purge_sessions(account_id)
+    purge_account_resets(account_id)
+    USERS.delete_account(account_id)
+    ACCOUNTS.delete(account_id)
+    forget_account_claims(account_id)
+
+
+def purge_account(account_id: str) -> bool:
+    """Everything Emuplane holds for one account ID goes, whether or not it has a tenancy.
+
+    Returns True when an Emuplane account row existed and was deleted. The emulator has
+    no per-account purge, so what the emulator holds under the ID stays there.
+    """
+    existing = ACCOUNTS.by_ref(account_id)
+    if existing is not None:
+        delete_account(existing)
+        return True
+    purge_sessions(account_id)
+    purge_account_resets(account_id)
+    forget_account_claims(account_id)
+    return False
 
 
 def primary_node() -> dict | None:
@@ -3117,7 +3181,7 @@ def is_console_route(path: str) -> bool:
     if parts[0] in (
         "s3", "iam", "ecr", "dynamodb", "lambda", "cloudwatch", "logs", "monitoring",
         "elasticache", "acm", "apigateway", "route53", "cloudfront", "cloudformation",
-        "secretsmanager", "kms", "ec2", "vpc", "shell",
+        "secretsmanager", "kms", "ec2", "vpc", "organizations", "shell",
     ):
         return True
     return len(parts) == 2 and parts[1] in ("home", "create")

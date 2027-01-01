@@ -11,7 +11,9 @@ export const SERVICE_ROUTES = {
   dynamodb: '/dynamodb/home',
   lambda: '/lambda/home',
   logs: '/cloudwatch/log-groups',
-  account: '/Account',
+  account: '/organizations/account',
+  // The Organizations entry is the landing page for an account with none, and AWS accounts once it has one.
+  organizations: '/organizations/home',
   monitoring: '/cloudwatch/metrics',
   cloudwatch: '/cloudwatch/home',
   elasticache: '/elasticache/home',

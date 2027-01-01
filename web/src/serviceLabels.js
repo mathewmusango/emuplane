@@ -102,6 +102,7 @@ const LONG_NAMES = {
   kms: 'AWS KMS',
   acm: 'AWS Certificate Manager',
   secretsmanager: 'AWS Secrets Manager',
+  organizations: 'AWS Organizations',
 }
 
 export function serviceLongName(name) {

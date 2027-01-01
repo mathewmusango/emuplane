@@ -46,7 +46,7 @@ is silent:
 | `EP_CONTROL_TOKEN` | empty | the secret the control's per-account signing keys are derived from (HMAC-SHA256), so a fresh store has a signing credential before any account row exists; `EP_CONTROL_TOKEN_FILE` names a file instead. The console signs with it and the gateway verifies, so a split install must give both processes the same value. A single process (`EP_ROLE=all`) generates one at startup when it is unset. An install that predates the split falls back to `EP_API_TOKEN` |
 | `EP_POLL_SECONDS` | `10` | seconds between emulator health polls |
 | `EP_SESSION_SECONDS` | `28800` | session lifetime, extended on activity |
-| `EP_ACCOUNT_CLOSE_DAYS` | `60` | days between closing an account (suspended, sign-in refused) and its deletion; `0` deletes on the next sweep. A Helm install sets `global.account.closeDays` |
+| `EP_ACCOUNT_CLOSE_DAYS` | `60` | the deletion date an account suspended by an earlier release waits out (the sweep deletes it when the date passes); **Close account** in this release deletes at once. A Helm install sets `global.account.closeDays` |
 | `EP_ROLE` | `all` | which half this process runs: `all` serves the console, the control API and the gateway on :4570, `web` the console only, `gateway` the gateway only (:4571). `--role` overrides it |
 | `EP_STARTUP_WAIT_SECONDS` | `60` | how long the container waits for the emulator at startup before it exits with the store's message |
 | `EP_IMAGE_SIZE_CACHE_SECONDS` | `0` | how long the control reuses the image sizes it read from a repository's manifests; **0 means no cache**, so a push shows its size on the next page load. A cached repository shows a new push once the entry expires |

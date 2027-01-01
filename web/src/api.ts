@@ -3,6 +3,7 @@ import type {
   AccessPointDetail,
   AccessPointPolicy,
   AccessPointResult,
+  AccountClosed,
   AccountContact,
   AccountRecord,
   AlternateContact,
@@ -28,6 +29,7 @@ import type {
   NewAccessKeyResult,
   NodeRow,
   ObjectAnnotation,
+  OrganizationAccountsClosed,
   ObjectAclResult,
   ObjectContent,
   ObjectMeta,
@@ -200,10 +202,23 @@ export const api = {
     alternate_contacts?: Record<string, AlternateContact>
     color?: string
   }) => request<AccountRecord>('/api/account', { method: 'POST', body: payload }),
-  closeAccount: (confirm: string, days?: number) =>
-    request<AccountRecord>('/api/account/close', {
+  /** Close nukes the account: its principals, sessions, keys and the account go now. */
+  closeAccount: (confirm: string) =>
+    request<AccountClosed>('/api/account/close', {
       method: 'POST',
-      body: { confirm, days },
+      body: { confirm },
+    }),
+  createOrganization: () =>
+    request<AccountRecord>('/api/organizations', { method: 'POST', body: {} }),
+  leaveOrganization: (confirm: string) =>
+    request<AccountRecord>('/api/organizations/leave', {
+      method: 'POST',
+      body: { confirm },
+    }),
+  closeOrganizationAccounts: (accounts: string[]) =>
+    request<OrganizationAccountsClosed>('/api/organizations/accounts/close', {
+      method: 'POST',
+      body: { accounts },
     }),
   mfa: () => request<MfaStatus>('/api/mfa'),
   startMfa: () =>

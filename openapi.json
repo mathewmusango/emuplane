@@ -482,6 +482,48 @@
         ]
       }
     },
+    "/api/organizations": {
+      "post": {
+        "tags": [
+          "organizations"
+        ],
+        "operationId": "post_api_organizations",
+        "summary": "POST /api/organizations",
+        "responses": {
+          "200": {
+            "description": "What the route read or wrote."
+          }
+        }
+      }
+    },
+    "/api/organizations/accounts/close": {
+      "post": {
+        "tags": [
+          "organizations"
+        ],
+        "operationId": "post_api_organizations_accounts_close",
+        "summary": "POST /api/organizations/accounts/close",
+        "responses": {
+          "200": {
+            "description": "What the route read or wrote."
+          }
+        }
+      }
+    },
+    "/api/organizations/leave": {
+      "post": {
+        "tags": [
+          "organizations"
+        ],
+        "operationId": "post_api_organizations_leave",
+        "summary": "POST /api/organizations/leave",
+        "responses": {
+          "200": {
+            "description": "What the route read or wrote."
+          }
+        }
+      }
+    },
     "/api/refresh": {
       "post": {
         "tags": [

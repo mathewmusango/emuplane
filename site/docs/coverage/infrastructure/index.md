@@ -38,7 +38,7 @@ registries and the control planes that manage them.
 | IoT Wireless | 🔴 Not started | 🔴 Not started | 1 | 1 | 0 | [iot-wireless-coverage](../../reference/iot-wireless-coverage.md) |
 | OpenSearch Serverless | 🔴 Not started | 🔴 Not started | 19 | 19 | 0 | [opensearch-serverless-coverage](../../reference/opensearch-serverless-coverage.md) |
 | OpenSearch Service | 🔴 Not started | 🔴 Not started | 13 | 13 | 0 | [opensearch-coverage](../../reference/opensearch-coverage.md) |
-| Organizations | 🔴 Not started | 🔴 Not started | 28 | 28 | 0 | [organizations-coverage](../../reference/organizations-coverage.md) |
+| Organizations | 🟢 Complete | 🟢 Complete | 28 | 28 | 0 | [organizations-coverage](../../reference/organizations-coverage.md) |
 | RDS | 🔴 Not started | 🔴 Not started | 66 | 66 | 0 | [rds-coverage](../../reference/rds-coverage.md) |
 | RDS Data API | 🔴 Not started | 🔴 Not started | 5 | 5 | 0 | [rds-data-api-coverage](../../reference/rds-data-api-coverage.md) |
 | Route53 | 🟡 In progress | 🟢 Complete | 19 | 19 | 0 | [route53-coverage](../../reference/route53-coverage.md) |

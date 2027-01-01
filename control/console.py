@@ -6317,6 +6317,111 @@ def _cfn_stack_set_instances(params):
     return sent
 
 
+# --- Organizations console builders: JSON 1.1 under the AWSOrganizationsV20161128 target. ---
+
+ORG_TARGET = "AWSOrganizationsV20161128."
+
+
+def _org_tags(value):
+    """Organizations tags as `[{"Key": …, "Value": …}]` from form text or a list."""
+    return [{"Key": key, "Value": val} for key, val in _kms_pairs(value)]
+
+
+def _org_page(params, *required):
+    """A paged Organizations read: the required identifiers, MaxResults and NextToken."""
+    body = {}
+    for name in required:
+        body[name] = str(params[name]).strip()
+    limit = _kms_int(params.get("MaxResults"), "MaxResults")
+    if limit is not None:
+        body["MaxResults"] = limit
+    token = str(params.get("NextToken") or "").strip()
+    if token:
+        body["NextToken"] = token
+    return body
+
+
+def _org_pair(first, second):
+    return lambda params: {
+        first: str(params[first]).strip(),
+        second: str(params[second]).strip(),
+    }
+
+
+def _org_triple(first, second, third):
+    return lambda params: {
+        first: str(params[first]).strip(),
+        second: str(params[second]).strip(),
+        third: str(params[third]).strip(),
+    }
+
+
+def _org_create_account(params):
+    body = {
+        "Email": str(params["Email"]).strip(),
+        "AccountName": str(params["AccountName"]).strip(),
+    }
+    role = str(params.get("RoleName") or "").strip()
+    if role:
+        body["RoleName"] = role
+    tags = _org_tags(params.get("Tags"))
+    if tags:
+        body["Tags"] = tags
+    return body
+
+
+def _org_create_unit(params):
+    body = {
+        "ParentId": str(params["ParentId"]).strip(),
+        "Name": str(params["Name"]).strip(),
+    }
+    tags = _org_tags(params.get("Tags"))
+    if tags:
+        body["Tags"] = tags
+    return body
+
+
+def _org_create_policy(params):
+    body = {
+        "Content": str(params["Content"]).strip(),
+        "Description": str(params.get("Description") or "").strip(),
+        "Name": str(params["Name"]).strip(),
+        "Type": str(params["Type"]).strip(),
+    }
+    tags = _org_tags(params.get("Tags"))
+    if tags:
+        body["Tags"] = tags
+    return body
+
+
+def _org_update_policy(params):
+    body = {"PolicyId": str(params["PolicyId"]).strip()}
+    for name in ("Name", "Description", "Content"):
+        value = str(params.get(name) or "").strip()
+        if value:
+            body[name] = value
+    return body
+
+
+def _org_tag_resource(params):
+    tags = _org_tags(params.get("Tags"))
+    if not tags:
+        raise ValueError("at least one tag is required")
+    return {"ResourceId": str(params["ResourceId"]).strip(), "Tags": tags}
+
+
+def _org_untag_resource(params):
+    keys = _kms_list(params.get("TagKeys") or params.get("Tags"))
+    if not keys:
+        raise ValueError("at least one tag key is required")
+    return {"ResourceId": str(params["ResourceId"]).strip(), "TagKeys": keys}
+
+
+def _org(action, build=None, names=()):
+    """One Organizations JSON 1.1 call under the `AWSOrganizationsV20161128` target prefix."""
+    return _json("organizations", ORG_TARGET + action, names=names, build=build)
+
+
 CATALOGUE: dict[str, dict] = {
     "account": {
         "description": "The account the console is signed in to.",
@@ -6345,6 +6450,297 @@ CATALOGUE: dict[str, dict] = {
                 "cli": "aws account get-region-opt-status --region-name <region>",
                 "params": [field("RegionName", "Region", True)],
                 "run": _rest_json("account", "/getRegionOptStatus", names=("RegionName",)),
+            },
+        ],
+    },
+    "organizations": {
+        "description": "The organization, its accounts and organizational units, and the policies attached to them.",
+        "operations": [
+            {
+                "id": "describe-organization",
+                "label": "Describe organization",
+                "cli": "aws organizations describe-organization",
+                "run": _org("DescribeOrganization"),
+            },
+            {
+                "id": "list-roots",
+                "label": "List roots",
+                "cli": "aws organizations list-roots",
+                "params": [
+                    field("MaxResults", "Max results", False, kind="number"),
+                    field("NextToken", "Next token"),
+                ],
+                "run": _org("ListRoots", build=_org_page),
+            },
+            {
+                "id": "list-accounts",
+                "label": "List accounts",
+                "cli": "aws organizations list-accounts",
+                "params": [
+                    field("MaxResults", "Max results", False, kind="number"),
+                    field("NextToken", "Next token"),
+                ],
+                "run": _org("ListAccounts", build=_org_page),
+            },
+            {
+                "id": "list-accounts-for-parent",
+                "label": "List accounts for parent",
+                "cli": "aws organizations list-accounts-for-parent --parent-id <id>",
+                "params": [
+                    field("ParentId", "Parent ID", True, placeholder="r-xxxx or ou-xxxx"),
+                    field("MaxResults", "Max results", False, kind="number"),
+                    field("NextToken", "Next token"),
+                ],
+                "run": _org("ListAccountsForParent", build=lambda p: _org_page(p, "ParentId")),
+            },
+            {
+                "id": "describe-account",
+                "label": "Describe account",
+                "cli": "aws organizations describe-account --account-id <id>",
+                "params": [field("AccountId", "Account ID", True, placeholder="111122223333")],
+                "run": _org("DescribeAccount", names=("AccountId",)),
+            },
+            {
+                "id": "create-account",
+                "label": "Create account",
+                "cli": "aws organizations create-account --email <email> --account-name <name>",
+                "params": [
+                    field("Email", "Email address of the account's owner", True, placeholder="owner@example.com"),
+                    field("AccountName", "Account name", True, placeholder="Workloads"),
+                    field("RoleName", "IAM role name", False, default="OrganizationAccountAccessRole"),
+                    field("Tags", "Tags", False, placeholder="team=platform, env=dev"),
+                ],
+                "run": _org("CreateAccount", build=_org_create_account),
+            },
+            {
+                "id": "describe-create-account-status",
+                "label": "Describe create account status",
+                "cli": "aws organizations describe-create-account-status --create-account-request-id <id>",
+                "params": [
+                    field("CreateAccountRequestId", "Create account request ID", True, placeholder="car-…"),
+                ],
+                "run": _org("DescribeCreateAccountStatus", names=("CreateAccountRequestId",)),
+            },
+            {
+                "id": "move-account",
+                "label": "Move account",
+                "cli": "aws organizations move-account --account-id <id> --source-parent-id <id> --destination-parent-id <id>",
+                "params": [
+                    field("AccountId", "Account ID", True),
+                    field("SourceParentId", "Source parent ID", True),
+                    field("DestinationParentId", "Destination parent ID", True),
+                ],
+                "run": _org(
+                    "MoveAccount",
+                    build=_org_triple("AccountId", "SourceParentId", "DestinationParentId"),
+                ),
+            },
+            {
+                "id": "close-account",
+                "label": "Close account",
+                "cli": "aws organizations close-account --account-id <id>",
+                "destructive": True,
+                "params": [field("AccountId", "Account ID", True)],
+                "run": _org("CloseAccount", names=("AccountId",)),
+            },
+            {
+                "id": "create-organizational-unit",
+                "label": "Create organizational unit",
+                "cli": "aws organizations create-organizational-unit --parent-id <id> --name <name>",
+                "params": [
+                    field("ParentId", "Parent ID", True, placeholder="r-xxxx or ou-xxxx"),
+                    field("Name", "Organizational unit name", True, placeholder="Workloads"),
+                    field("Tags", "Tags", False, placeholder="team=platform, env=dev"),
+                ],
+                "run": _org("CreateOrganizationalUnit", build=_org_create_unit),
+            },
+            {
+                "id": "describe-organizational-unit",
+                "label": "Describe organizational unit",
+                "cli": "aws organizations describe-organizational-unit --organizational-unit-id <id>",
+                "params": [
+                    field("OrganizationalUnitId", "Organizational unit ID", True, placeholder="ou-xxxx"),
+                ],
+                "run": _org("DescribeOrganizationalUnit", names=("OrganizationalUnitId",)),
+            },
+            {
+                "id": "delete-organizational-unit",
+                "label": "Delete organizational unit",
+                "cli": "aws organizations delete-organizational-unit --organizational-unit-id <id>",
+                "destructive": True,
+                "params": [
+                    field("OrganizationalUnitId", "Organizational unit ID", True, placeholder="ou-xxxx"),
+                ],
+                "run": _org("DeleteOrganizationalUnit", names=("OrganizationalUnitId",)),
+            },
+            {
+                "id": "list-organizational-units-for-parent",
+                "label": "List organizational units for parent",
+                "cli": "aws organizations list-organizational-units-for-parent --parent-id <id>",
+                "params": [
+                    field("ParentId", "Parent ID", True, placeholder="r-xxxx or ou-xxxx"),
+                    field("MaxResults", "Max results", False, kind="number"),
+                    field("NextToken", "Next token"),
+                ],
+                "run": _org(
+                    "ListOrganizationalUnitsForParent", build=lambda p: _org_page(p, "ParentId")
+                ),
+            },
+            {
+                "id": "list-parents",
+                "label": "List parents",
+                "cli": "aws organizations list-parents --child-id <id>",
+                "params": [
+                    field("ChildId", "Child ID", True, placeholder="ou-xxxx or an account ID"),
+                    field("MaxResults", "Max results", False, kind="number"),
+                    field("NextToken", "Next token"),
+                ],
+                "run": _org("ListParents", build=lambda p: _org_page(p, "ChildId")),
+            },
+            {
+                "id": "create-policy",
+                "label": "Create policy",
+                "cli": "aws organizations create-policy --content file://policy.json --description <text> --name <name> --type SERVICE_CONTROL_POLICY",
+                "params": [
+                    field("Name", "Policy name", True, placeholder="Deny S3"),
+                    field("Description", "Policy description", False, placeholder="Denies S3 in member accounts"),
+                    field("Type", "Policy type", True, default="SERVICE_CONTROL_POLICY", placeholder="SERVICE_CONTROL_POLICY, RESOURCE_CONTROL_POLICY or TAG_POLICY"),
+                    field("Content", "Policy content (JSON)", True, kind="textarea"),
+                    field("Tags", "Tags", False, placeholder="team=platform, env=dev"),
+                ],
+                "run": _org("CreatePolicy", build=_org_create_policy),
+            },
+            {
+                "id": "describe-policy",
+                "label": "Describe policy",
+                "cli": "aws organizations describe-policy --policy-id <id>",
+                "params": [field("PolicyId", "Policy ID", True, placeholder="p-xxxx")],
+                "run": _org("DescribePolicy", names=("PolicyId",)),
+            },
+            {
+                "id": "update-policy",
+                "label": "Update policy",
+                "cli": "aws organizations update-policy --policy-id <id> --content file://policy.json",
+                "params": [
+                    field("PolicyId", "Policy ID", True, placeholder="p-xxxx"),
+                    field("Name", "Policy name"),
+                    field("Description", "Policy description"),
+                    field("Content", "Policy content (JSON)", False, kind="textarea"),
+                ],
+                "run": _org("UpdatePolicy", build=_org_update_policy),
+            },
+            {
+                "id": "delete-policy",
+                "label": "Delete policy",
+                "cli": "aws organizations delete-policy --policy-id <id>",
+                "destructive": True,
+                "params": [field("PolicyId", "Policy ID", True, placeholder="p-xxxx")],
+                "run": _org("DeletePolicy", names=("PolicyId",)),
+            },
+            {
+                "id": "list-policies",
+                "label": "List policies",
+                "cli": "aws organizations list-policies --filter SERVICE_CONTROL_POLICY",
+                "params": [
+                    field("Filter", "Policy type filter", True, default="SERVICE_CONTROL_POLICY", placeholder="SERVICE_CONTROL_POLICY or TAG_POLICY"),
+                    field("MaxResults", "Max results", False, kind="number"),
+                    field("NextToken", "Next token"),
+                ],
+                "run": _org("ListPolicies", build=lambda p: _org_page(p, "Filter")),
+            },
+            {
+                "id": "attach-policy",
+                "label": "Attach policy",
+                "cli": "aws organizations attach-policy --policy-id <id> --target-id <id>",
+                "params": [
+                    field("PolicyId", "Policy ID", True, placeholder="p-xxxx"),
+                    field("TargetId", "Target ID", True, placeholder="r-xxxx, ou-xxxx or an account ID"),
+                ],
+                "run": _org("AttachPolicy", build=_org_pair("PolicyId", "TargetId")),
+            },
+            {
+                "id": "detach-policy",
+                "label": "Detach policy",
+                "cli": "aws organizations detach-policy --policy-id <id> --target-id <id>",
+                "params": [
+                    field("PolicyId", "Policy ID", True, placeholder="p-xxxx"),
+                    field("TargetId", "Target ID", True, placeholder="r-xxxx, ou-xxxx or an account ID"),
+                ],
+                "run": _org("DetachPolicy", build=_org_pair("PolicyId", "TargetId")),
+            },
+            {
+                "id": "list-policies-for-target",
+                "label": "List policies for target",
+                "cli": "aws organizations list-policies-for-target --target-id <id> --filter SERVICE_CONTROL_POLICY",
+                "params": [
+                    field("TargetId", "Target ID", True, placeholder="r-xxxx, ou-xxxx or an account ID"),
+                    field("Filter", "Policy type filter", True, default="SERVICE_CONTROL_POLICY"),
+                    field("MaxResults", "Max results", False, kind="number"),
+                    field("NextToken", "Next token"),
+                ],
+                "run": _org(
+                    "ListPoliciesForTarget", build=lambda p: _org_page(p, "TargetId", "Filter")
+                ),
+            },
+            {
+                "id": "list-targets-for-policy",
+                "label": "List targets for policy",
+                "cli": "aws organizations list-targets-for-policy --policy-id <id>",
+                "params": [
+                    field("PolicyId", "Policy ID", True, placeholder="p-xxxx"),
+                    field("MaxResults", "Max results", False, kind="number"),
+                    field("NextToken", "Next token"),
+                ],
+                "run": _org("ListTargetsForPolicy", build=lambda p: _org_page(p, "PolicyId")),
+            },
+            {
+                "id": "enable-policy-type",
+                "label": "Enable policy type",
+                "cli": "aws organizations enable-policy-type --root-id <id> --policy-type TAG_POLICY",
+                "params": [
+                    field("RootId", "Root ID", True, placeholder="r-xxxx"),
+                    field("PolicyType", "Policy type", True, default="SERVICE_CONTROL_POLICY"),
+                ],
+                "run": _org("EnablePolicyType", build=_org_pair("RootId", "PolicyType")),
+            },
+            {
+                "id": "disable-policy-type",
+                "label": "Disable policy type",
+                "cli": "aws organizations disable-policy-type --root-id <id> --policy-type TAG_POLICY",
+                "params": [
+                    field("RootId", "Root ID", True, placeholder="r-xxxx"),
+                    field("PolicyType", "Policy type", True, default="SERVICE_CONTROL_POLICY"),
+                ],
+                "run": _org("DisablePolicyType", build=_org_pair("RootId", "PolicyType")),
+            },
+            {
+                "id": "tag-resource",
+                "label": "Tag resource",
+                "cli": "aws organizations tag-resource --resource-id <id> --tags Key=team,Value=platform",
+                "params": [
+                    field("ResourceId", "Resource ID", True, placeholder="ou-xxxx, an account ID or p-xxxx"),
+                    field("Tags", "Tags", True, placeholder="team=platform, env=dev"),
+                ],
+                "run": _org("TagResource", build=_org_tag_resource),
+            },
+            {
+                "id": "untag-resource",
+                "label": "Untag resource",
+                "cli": "aws organizations untag-resource --resource-id <id> --tag-keys team env",
+                "params": [
+                    field("ResourceId", "Resource ID", True, placeholder="ou-xxxx, an account ID or p-xxxx"),
+                    field("TagKeys", "Tag keys", True, placeholder="team, env"),
+                ],
+                "run": _org("UntagResource", build=_org_untag_resource),
+            },
+            {
+                "id": "list-tags-for-resource",
+                "label": "List tags for resource",
+                "cli": "aws organizations list-tags-for-resource --resource-id <id>",
+                "params": [
+                    field("ResourceId", "Resource ID", True, placeholder="ou-xxxx, an account ID or p-xxxx"),
+                ],
+                "run": _org("ListTagsForResource", names=("ResourceId",)),
             },
         ],
     },

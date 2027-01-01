@@ -1141,3 +1141,144 @@ button.console-footer__entry {
   outline: 2px solid var(--emu-accent-text, #1b4fd8);
   outline-offset: 2px;
 }
+
+/* The Organizations accounts tree: expander, mark, name and subtitle in one table cell. */
+.org-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.org-expander {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  flex: 0 0 1.25rem;
+}
+
+.org-expander button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--emu-ink-soft, #5a6b8c);
+  cursor: pointer;
+}
+
+.org-expander button:hover {
+  background: color-mix(in srgb, var(--emu-ink, #0b1b3f) 8%, transparent);
+}
+
+.org-expander button:focus-visible {
+  outline: 2px solid var(--emu-accent-text, #1b4fd8);
+  outline-offset: 2px;
+}
+
+.org-icon {
+  display: inline-flex;
+  align-items: center;
+  color: var(--emu-ink-soft, #5a6b8c);
+  flex: 0 0 auto;
+}
+
+.org-text {
+  min-width: 0;
+}
+
+.org-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.org-name {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--emu-accent-text, #1b4fd8);
+  font: inherit;
+  cursor: pointer;
+  text-align: start;
+}
+
+.org-name:hover {
+  text-decoration: underline;
+}
+
+.org-name:focus-visible {
+  outline: 2px solid var(--emu-accent-text, #1b4fd8);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.org-subtitle {
+  color: var(--emu-ink-soft, #5a6b8c);
+  font-size: 0.85rem;
+}
+
+.org-badge {
+  display: inline-block;
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--emu-accent-text, #1b4fd8) 14%, transparent);
+  color: var(--emu-ink, #0b1b3f);
+  font-size: 0.75rem;
+}
+
+.org-badge--muted {
+  background: color-mix(in srgb, var(--emu-ink, #0b1b3f) 8%, transparent);
+  color: var(--emu-ink-soft, #5a6b8c);
+}
+
+/* The Organizations landing hero and its How-it-works tiles. */
+.org-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.org-hero__box {
+  padding: 1rem;
+  border: 1px solid var(--emu-border, #d7e0f5);
+  border-radius: 12px;
+  background: var(--emu-surface, #ffffff);
+}
+
+.org-how {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1.25rem;
+}
+
+.org-considerations {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.org-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.org-toolbar > :first-child {
+  flex: 1 1 22rem;
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .org-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -193,7 +193,7 @@ def test_an_iam_user_edits_the_account_and_keeps_its_own_colour(console):
     assert meta["me"]["color"] == "#f2cd54"
 
 
-def test_closing_needs_the_account_name_and_suspends_it(console):
+def test_closing_needs_the_account_name_and_deletes_the_account(console):
     cookie = _signup(console, "life-close@example.com", "life-close")
     account = _session_account(console, cookie)
 
@@ -202,34 +202,36 @@ def test_closing_needs_the_account_name_and_suspends_it(console):
     status, view, _ = _get(console, cookie)
     assert view["status"] == "active"
 
-    status, view, _ = _post(
+    status, closed, _ = _post(
         console, cookie, {"confirm": "life-close"}, "/api/account/close"
     )
-    assert status == 200, view
-    assert view["status"] == "suspended"
-    assert view["disabled"] is True
-    assert view["delete_after"]
+    assert status == 200, closed
+    assert closed["deleted"] is True
+    assert closed["account"] == account
 
-    # The session is gone the moment the account closes.
+    # The account and its session are gone.
     status, _body, _ = _call(console, "GET", "/api/meta", headers={"Cookie": cookie})
     assert status == 401
+    status, _body = api(console, "GET", f"/api/account?account={account}")
+    assert status == 404
 
-    # The deployment token still reads it, and sees the scheduled date.
+
+def test_an_account_is_suspended_and_reopened_by_the_platform_admin(console):
+    cookie = _signup(console, "life-suspend@example.com", "life-suspend")
+    account = _session_account(console, cookie)
+
+    status, body = api(console, "POST", f"/api/accounts/{account}/disabled", {"disabled": True})
+    assert status == 200, body
     status, view = api(console, "GET", f"/api/account?account={account}")
     assert status == 200
     assert view["status"] == "suspended"
-
-
-def test_reenabling_the_account_cancels_the_closure(console):
-    cookie = _signup(console, "life-reopen@example.com", "life-reopen")
-    account = _session_account(console, cookie)
-    assert _post(console, cookie, {"confirm": "life-reopen"}, "/api/account/close")[0] == 200
+    status, _body, _ = _call(console, "GET", "/api/meta", headers={"Cookie": cookie})
+    assert status == 401
 
     status, body = api(
         console, "POST", f"/api/accounts/{account}/disabled", {"disabled": False}
     )
     assert status == 200, body
-
     status, view = api(console, "GET", f"/api/account?account={account}")
     assert status == 200
     assert view["status"] == "active"
@@ -375,11 +377,12 @@ def test_an_iam_user_with_an_explicit_grant_can_close(console, control):
     )
     assert ok, body
 
-    status, view, _ = _post(
+    status, closed, _ = _post(
         console, iam, {"confirm": "close-grant"}, "/api/account/close"
     )
-    assert status == 200, view
-    assert view["status"] == "suspended"
+    assert status == 200, closed
+    assert closed["deleted"] is True
+    assert control.ACCOUNTS.by_ref(account) is None
 
 
 def test_meta_reports_the_account_name_and_colour(console):

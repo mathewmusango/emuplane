@@ -26,6 +26,7 @@ Sources: `web/src/policy.js`, `web/src/components/PolicyEditor.jsx`
 | `web/src/pages/KMS.jsx` | policyStatements, policyProblem, PolicyEditor, PolicyView |
 | `web/src/pages/Lambda.jsx` | policyStatements, PolicyEditor, PolicyStatements |
 | `web/src/pages/LambdaFunction.jsx` | policyStatements, PolicyEditor, PolicyStatements |
+| `web/src/pages/OrganizationsPolicies.jsx` | policyProblem, PolicyEditor, PolicyView |
 | `web/src/pages/S3Files.jsx` | PolicyEditor |
 | `web/src/pages/S3Tables.jsx` | PolicyEditor |
 | `web/src/pages/SecretsManager.jsx` | PolicyEditor |
@@ -65,7 +66,6 @@ Sources: `web/src/components/SuggestionInput.jsx`, `web/src/suggestions.js`
 | `web/src/pages/ACM.jsx` | SuggestionInput |
 | `web/src/pages/APIGateway.jsx` | SuggestionInput |
 | `web/src/pages/AccessPoints.jsx` | SuggestionInput |
-| `web/src/pages/Account.jsx` | SuggestionInput |
 | `web/src/pages/BucketDetail.jsx` | SuggestionInput |
 | `web/src/pages/CloudFormation.jsx` | SuggestionInput |
 | `web/src/pages/CloudFormationStack.jsx` | SuggestionInput |
@@ -86,6 +86,9 @@ Sources: `web/src/components/SuggestionInput.jsx`, `web/src/suggestions.js`
 | `web/src/pages/LambdaCreate.jsx` | SuggestionInput |
 | `web/src/pages/LambdaFunction.jsx` | SuggestionInput |
 | `web/src/pages/Logs.jsx` | SuggestionInput |
+| `web/src/pages/Organizations.jsx` | SuggestionInput |
+| `web/src/pages/OrganizationsAccounts.jsx` | SuggestionInput |
+| `web/src/pages/OrganizationsPolicies.jsx` | SuggestionInput |
 | `web/src/pages/Resources.jsx` | SuggestionInput |
 | `web/src/pages/Route53.jsx` | SuggestionInput |
 | `web/src/pages/S3Files.jsx` | SuggestionInput |
