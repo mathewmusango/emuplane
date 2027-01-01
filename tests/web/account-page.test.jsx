@@ -44,9 +44,29 @@ describe('account page', () => {
   it('is Home > Account, not Billing and Cost Management or Settings', async () => {
     renderAt(<Account />, ['/Account'])
 
-    expect(await screen.findByRole('heading', { name: 'Account', level: 1 })).toBeTruthy()
+    expect(
+      await screen.findByRole('heading', { name: /MiniStack Local Account \(#\d+\)/, level: 1 }),
+    ).toBeTruthy()
     expect(screen.queryByText('Billing and Cost Management')).toBeNull()
     expect(screen.queryByRole('heading', { name: 'Settings', level: 1 })).toBeNull()
+  })
+
+  it('adds and clears an alternate contact for one topic', async () => {
+    renderAt(<Account />, ['/Account'])
+
+    expect(await screen.findByRole('heading', { name: 'Alternate contacts', level: 2 })).toBeTruthy()
+    expect(screen.getAllByText('None').length).toBe(3)
+
+    const user = userEvent.setup()
+    await user.click(screen.getAllByRole('button', { name: 'Add' })[0])
+    await user.type(screen.getByLabelText('Email address'), 'billing@example.com')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(posted.at(-1)).toEqual({
+      alternate_contacts: {
+        billing: { full_name: '', title: '', email: 'billing@example.com', phone: '' },
+      },
+    })
   })
 
   it('reads the name and contact block Emuplane owns', async () => {

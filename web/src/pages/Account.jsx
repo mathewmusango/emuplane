@@ -20,7 +20,7 @@ import ConsoleTable from '../components/ConsoleTable'
 import { useSession } from '../context'
 import { Shell } from '../components/Shell'
 
-import { DEFAULT_ACCOUNT_COLOR } from '../accountColor'
+import { DEFAULT_ACCOUNT_COLOR, colorName } from '../accountColor'
 
 const CONTACT_FIELDS = [
   ['full_name', 'Full name'],
@@ -32,6 +32,21 @@ const CONTACT_FIELDS = [
   ['phone', 'Phone number'],
   ['website', 'Website URL'],
 ]
+
+const ALTERNATE_COLUMNS = [
+  ['billing', 'Billing contact'],
+  ['operations', 'Operations contact'],
+  ['security', 'Security contact'],
+]
+
+const ALTERNATE_FORM = [
+  ['full_name', 'Full name'],
+  ['title', 'Title'],
+  ['email', 'Email address'],
+  ['phone', 'Phone number'],
+]
+
+const blankAlternate = () => ({ full_name: '', title: '', email: '', phone: '' })
 
 function ColorDot({ color, size = 16 }) {
   return (
@@ -68,6 +83,7 @@ export default function Account() {
   const [contactDraft, setContactDraft] = useState({})
   const [closing, setClosing] = useState(false)
   const [closeDraft, setCloseDraft] = useState('')
+  const [alternate, setAlternate] = useState(null)
 
   const homeRegion = region || (meta?.regions || [])[0] || 'us-east-1'
 
@@ -180,6 +196,21 @@ export default function Account() {
     }
   }
 
+  const saveAlternate = async (topic, value) => {
+    setSaving(true)
+    setError('')
+    try {
+      const payload = await api.updateAccount({ alternate_contacts: { [topic]: value } })
+      setRecord(payload)
+      setAlternate(null)
+      setNotice(`${topic[0].toUpperCase()}${topic.slice(1)} contact saved.`)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
   const closeAccount = async () => {
     setSaving(true)
     setError('')
@@ -225,7 +256,7 @@ export default function Account() {
               ) : undefined
             }
           >
-            Account
+            {record ? `${record.name} (#${record.account_id})` : 'Account'}
           </Header>
         }
       >
@@ -395,7 +426,7 @@ export default function Account() {
                   <SpaceBetween direction="horizontal" size="xs">
                     <ColorDot color={colorDraft} />
                     <Box color="text-body-secondary" fontSize="body-s">
-                      Shown beside the account name in the top bar.
+                      {colorName(colorDraft)} — shown beside the account name in the top bar.
                     </Box>
                   </SpaceBetween>
                 </SpaceBetween>
@@ -462,6 +493,62 @@ export default function Account() {
                     <Box>{record?.contact?.[key] || '—'}</Box>
                   </div>
                 ))}
+              </ColumnLayout>
+            </Container>
+            <Container
+              header={
+                <Header
+                  variant="h2"
+                  description="Alternate contacts for billing, operations and security communications. Emuplane stores them with the account; no mail is sent to them."
+                >
+                  Alternate contacts
+                </Header>
+              }
+            >
+              <ColumnLayout columns={3} variant="text-grid">
+                {ALTERNATE_COLUMNS.map(([topic, label]) => {
+                  const contact = record?.alternate_contacts?.[topic]
+                  return (
+                    <div key={topic}>
+                      <Box variant="h3">{label}</Box>
+                      {contact ? (
+                        <SpaceBetween size="xs">
+                          {ALTERNATE_FORM.map(([key, name]) => (
+                            <div key={key}>
+                              <Box variant="awsui-key-label">{name}</Box>
+                              <Box>{contact[key] || '—'}</Box>
+                            </div>
+                          ))}
+                          {record?.can_edit && (
+                            <SpaceBetween direction="horizontal" size="xs">
+                              <Button
+                                onClick={() =>
+                                  setAlternate({ topic, draft: { ...blankAlternate(), ...contact } })
+                                }
+                              >
+                                Edit
+                              </Button>
+                              <Button loading={saving} onClick={() => saveAlternate(topic, {})}>
+                                Delete
+                              </Button>
+                            </SpaceBetween>
+                          )}
+                        </SpaceBetween>
+                      ) : (
+                        <SpaceBetween size="xs">
+                          <Box>None</Box>
+                          {record?.can_edit && (
+                            <Button
+                              onClick={() => setAlternate({ topic, draft: blankAlternate() })}
+                            >
+                              Add
+                            </Button>
+                          )}
+                        </SpaceBetween>
+                      )}
+                    </div>
+                  )
+                })}
               </ColumnLayout>
             </Container>
             {meta?.platform_admin && (
@@ -534,6 +621,47 @@ export default function Account() {
           </ExpandableSection>
         </SpaceBetween>
       </ContentLayout>
+
+      {alternate && (
+        <Modal
+          visible
+          onDismiss={() => setAlternate(null)}
+          header={`${(ALTERNATE_COLUMNS.find(([topic]) => topic === alternate.topic) || [])[1] || 'Contact'}`}
+          footer={
+            <Box float="right">
+              <SpaceBetween direction="horizontal" size="xs">
+                <Button onClick={() => setAlternate(null)}>Cancel</Button>
+                <Button
+                  variant="primary"
+                  loading={saving}
+                  onClick={() => saveAlternate(alternate.topic, alternate.draft)}
+                >
+                  Save
+                </Button>
+              </SpaceBetween>
+            </Box>
+          }
+        >
+          <Form>
+            <SpaceBetween size="s">
+              {ALTERNATE_FORM.map(([key, label]) => (
+                <FormField key={key} label={label}>
+                  <Input
+                    value={alternate.draft[key] || ''}
+                    ariaLabel={label}
+                    onChange={({ detail }) =>
+                      setAlternate({
+                        ...alternate,
+                        draft: { ...alternate.draft, [key]: detail.value },
+                      })
+                    }
+                  />
+                </FormField>
+              ))}
+            </SpaceBetween>
+          </Form>
+        </Modal>
+      )}
 
       {editContact && (
         <Modal

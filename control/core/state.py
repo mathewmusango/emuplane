@@ -274,6 +274,10 @@ DEFAULT_CONTACT = {
     "website": "",
 }
 CONTACT_FIELDS = tuple(DEFAULT_CONTACT)
+# The three alternate contacts AWS keeps per account, and what each one records.
+ALTERNATE_TOPICS = ("billing", "operations", "security")
+ALTERNATE_DEFAULT = {"full_name": "", "title": "", "email": "", "phone": ""}
+ALTERNATE_FIELDS = tuple(ALTERNATE_DEFAULT)
 # AWS allows two keys per IAM user; the same cap per account lets a rotation overlap.
 MAX_ACCESS_KEYS = 2
 RECENT_LIMIT = int(os.environ.get("EP_RECENT_LIMIT", "5") or 5)
@@ -494,6 +498,7 @@ class Accounts:
             "created_at": now(),
             "name": DEFAULT_ACCOUNT_NAME,
             "contact": dict(DEFAULT_CONTACT),
+            "alternate_contacts": {},
             "color": DEFAULT_ACCOUNT_COLOR,
             "status": "active",
             "suspended_at": None,
@@ -790,6 +795,16 @@ class Accounts:
             self._put(account)
             return entry, ""
 
+    @staticmethod
+    def alternates_of(account: dict) -> dict:
+        """The alternate contacts the account has set, each one filled out."""
+        stored = account.get("alternate_contacts") or {}
+        return {
+            topic: {**ALTERNATE_DEFAULT, **(stored.get(topic) or {})}
+            for topic in ALTERNATE_TOPICS
+            if stored.get(topic)
+        }
+
     def regions_of(self, account: dict) -> list[str]:
         """Enabled regions for one account; us-east-1 can never be removed."""
         return sorted({DEFAULT_REGION, *(account.get("regions") or [])})
@@ -855,6 +870,7 @@ class Accounts:
             "alias": account["alias"],
             "name": account.get("name") or DEFAULT_ACCOUNT_NAME,
             "contact": {**DEFAULT_CONTACT, **(account.get("contact") or {})},
+            "alternate_contacts": self.alternates_of(account),
             "color": normalise_color(account.get("color", "")),
             "status": account.get("status")
             or ("suspended" if account.get("disabled") else "active"),
@@ -872,6 +888,7 @@ class Accounts:
         *,
         name: str | None = None,
         contact: dict | None = None,
+        alternate_contacts: dict | None = None,
         color: str | None = None,
     ) -> dict | None:
         """Edit the display name, the contact block and the account colour."""
@@ -889,6 +906,25 @@ class Accounts:
                     if key in contact:
                         merged[key] = str(contact.get(key) or "").strip()[:256]
                 account["contact"] = merged
+            if alternate_contacts is not None:
+                current = self.alternates_of(account)
+                for topic in ALTERNATE_TOPICS:
+                    if topic not in alternate_contacts:
+                        continue
+                    given = alternate_contacts.get(topic)
+                    if not given:
+                        current.pop(topic, None)
+                        continue
+                    entry = dict(current.get(topic) or ALTERNATE_DEFAULT)
+                    for key in ALTERNATE_FIELDS:
+                        if key in given:
+                            entry[key] = str(given.get(key) or "").strip()[:256]
+                    current[topic] = entry
+                account["alternate_contacts"] = {
+                    topic: entry
+                    for topic, entry in current.items()
+                    if any(entry.values())
+                }
             self._put(account)
             return account
 
