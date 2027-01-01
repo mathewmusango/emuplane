@@ -1060,6 +1060,9 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         contact = payload.get("contact")
         if contact is not None and not isinstance(contact, dict):
             return self._json(400, {"error": "contact must be an object"})
+        alternates = payload.get("alternate_contacts")
+        if alternates is not None and not isinstance(alternates, dict):
+            return self._json(400, {"error": "alternate_contacts must be an object"})
         user = info.get("user", "") if info else ""
         color = payload.get("color")
         if user and color is not None:
@@ -1070,6 +1073,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
             account["account_id"],
             name=payload.get("name"),
             contact=contact,
+            alternate_contacts=alternates,
             color=color,
         )
         return self._json(200, self._account_view_for(account, info))

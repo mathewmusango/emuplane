@@ -378,7 +378,7 @@ export default function Resources() {
             }
           >
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-              <ServiceIcon name={service} size={22} />
+              <ServiceIcon name={service} />
               {service === 's3' ? 'Buckets' : serviceLabel(service)}
             </span>
           </Header>

@@ -20,7 +20,7 @@ import {
   KeyRound,
   Lock,
   LayoutDashboard,
-  LayoutGrid,
+  Grip,
   Layers,
   Network,
   Package,
@@ -107,7 +107,7 @@ const navItems = () => [
 
 const NAV_ICONS = {
   '/': House,
-  '/services': LayoutGrid,
+  '/services': Grip,
   '/Account': User,
   '/about': Info,
   '/s3/home': Folder,
@@ -937,6 +937,10 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
   }
 
   // A page that shows one resource fixes the region: the resource belongs to exactly one.
+  // Services AWS runs globally: the console shows Global instead of a region.
+  const GLOBAL_ROUTES = [/^\/iam(\/|$)/, /^\/Account$/, /^\/about$/, /^\/credentials$/, /^\/sts(\/|$)/]
+  const regionGlobal = GLOBAL_ROUTES.some((pattern) => pattern.test(location.pathname))
+
   const REGION_FIXED = [
     /^\/ecr\/repositories\/[^/]+$/,
     /^\/s3\/buckets\/[^/]+$/,
@@ -994,6 +998,7 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
         regions={meta?.regions || []}
         region={region}
         regionFixed={regionFixed}
+        regionGlobal={regionGlobal}
         onRegion={changeRegion}
         serviceNames={serviceNames}
         servicesOpen={servicesOpen}

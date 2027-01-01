@@ -2,7 +2,7 @@
 // The name, contact block and colour are Emuplane's; the emulator's stub is not the source.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import Account from '../../web/src/pages/Account'
 import { installFetch, META, renderAt, RESPONSES } from './fixtures'
@@ -44,9 +44,29 @@ describe('account page', () => {
   it('is Home > Account, not Billing and Cost Management or Settings', async () => {
     renderAt(<Account />, ['/Account'])
 
-    expect(await screen.findByRole('heading', { name: 'Account', level: 1 })).toBeTruthy()
+    expect(
+      await screen.findByRole('heading', { name: /MiniStack Local Account \(#\d+\)/, level: 1 }),
+    ).toBeTruthy()
     expect(screen.queryByText('Billing and Cost Management')).toBeNull()
     expect(screen.queryByRole('heading', { name: 'Settings', level: 1 })).toBeNull()
+  })
+
+  it('adds and clears an alternate contact for one topic', async () => {
+    renderAt(<Account />, ['/Account'])
+
+    expect(await screen.findByRole('heading', { name: 'Alternate contacts', level: 2 })).toBeTruthy()
+    expect(screen.getAllByText('None').length).toBe(3)
+
+    const user = userEvent.setup()
+    await user.click(screen.getAllByRole('button', { name: 'Add' })[0])
+    await user.type(screen.getByLabelText('Email address'), 'billing@example.com')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(posted.at(-1)).toEqual({
+      alternate_contacts: {
+        billing: { full_name: '', title: '', email: 'billing@example.com', phone: '' },
+      },
+    })
   })
 
   it('reads the name and contact block Emuplane owns', async () => {
@@ -55,7 +75,10 @@ describe('account page', () => {
     expect((await screen.findAllByText('MiniStack Local Account')).length).toBeGreaterThan(0)
     expect(screen.getByText('1 Localhost Lane')).toBeTruthy()
     expect(screen.getByText('+10000000000')).toBeTruthy()
-    expect(screen.getByText('Active')).toBeTruthy()
+    // Account details is Name, ID and ARN; nothing else, as AWS shows it.
+    expect(screen.getByText(/arn:aws:account::/)).toBeTruthy()
+    expect(screen.queryByText('Created')).toBeNull()
+    expect(screen.queryByText('Alias')).toBeNull()
     expect(document.querySelector('.account-grid')).toBeTruthy()
   })
 
@@ -71,17 +94,34 @@ describe('account page', () => {
     expect(posted).toContainEqual({ name: 'Acme Lab' })
   })
 
-  it('changes the account colour from the picker without showing the hex value', async () => {
+  it('changes the account colour from the named list without showing the hex value', async () => {
     renderAt(<Account />, ['/Account'])
 
-    const picker = await screen.findByLabelText('Account colour picker')
+    // The card reads the colour by name: Red, and never the hex.
+    expect(await screen.findByText('Red')).toBeTruthy()
     expect(screen.queryByText('#d13212')).toBeNull()
-    fireEvent.change(picker, { target: { value: '#67a353' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save colour' }))
 
-    expect(await screen.findByText('Colour saved.')).toBeTruthy()
-    expect(screen.queryByText('#67a353')).toBeNull()
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Edit account display settings' }))
+    await user.click(screen.getByRole('button', { name: /Red/ }))
+    // The list offers None and the nine named colours, AWS's order.
+    expect(screen.getAllByRole('option').map((row) => row.textContent)).toEqual([
+      'None',
+      'Red',
+      'Orange',
+      'Yellow',
+      'Green',
+      'Teal',
+      'Light blue',
+      'Dark blue',
+      'Purple',
+      'Pink',
+    ])
+    await user.click(screen.getByRole('option', { name: 'Green' }))
+    await user.click(screen.getByRole('button', { name: 'Update' }))
+
     expect(posted).toContainEqual({ color: '#67a353' })
+    expect(screen.queryByText('#67a353')).toBeNull()
   })
 
   it('lets an IAM user edit the account and colour', async () => {
@@ -91,10 +131,7 @@ describe('account page', () => {
     })
     renderAt(<Account />, ['/Account'])
 
-    const picker = await screen.findByLabelText('Account colour picker')
-    expect(picker.disabled).toBe(false)
-    expect(screen.getAllByRole('button', { name: 'Edit' }).length).toBeGreaterThanOrEqual(2)
-    expect(screen.getByRole('button', { name: 'Save colour' })).toBeTruthy()
+    expect((await screen.findAllByRole('button', { name: /^Edit/ })).length).toBeGreaterThanOrEqual(2)
   })
 
   it('links Home to the console root, not the emulator root', async () => {

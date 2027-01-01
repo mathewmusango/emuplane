@@ -5,6 +5,7 @@ import type {
   AccessPointResult,
   AccountContact,
   AccountRecord,
+  AlternateContact,
   ActionCatalogue,
   ActionResult,
   BucketHead,
@@ -196,6 +197,7 @@ export const api = {
   updateAccount: (payload: {
     name?: string
     contact?: AccountContact
+    alternate_contacts?: Record<string, AlternateContact>
     color?: string
   }) => request<AccountRecord>('/api/account', { method: 'POST', body: payload }),
   closeAccount: (confirm: string, days?: number) =>

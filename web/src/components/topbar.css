@@ -3,7 +3,7 @@
    the page offset can read too. */
 :root {
   --topbar-h: 3.5rem;
-  --emu-icon-scale: 1.12;
+  --emu-icon-scale: 1.25;
 }
 
 .topbar {
@@ -44,8 +44,8 @@
 }
 
 .topbar__logo img {
-  width: calc(1.75rem * var(--emu-icon-scale, 1.12));
-  height: calc(1.75rem * var(--emu-icon-scale, 1.12));
+  width: 1.75rem;
+  height: 1.75rem;
   display: block;
 }
 
@@ -73,8 +73,8 @@
 }
 
 .topbar__icon svg {
-  width: calc(20px * var(--emu-icon-scale, 1.12));
-  height: calc(20px * var(--emu-icon-scale, 1.12));
+  width: 20px;
+  height: 20px;
 }
 
 .topbar__icon:hover,
@@ -105,8 +105,8 @@
 }
 
 .topbar__search svg {
-  width: calc(18px * var(--emu-icon-scale, 1.12));
-  height: calc(18px * var(--emu-icon-scale, 1.12));
+  width: 18px;
+  height: 18px;
   flex: 0 0 auto;
 }
 
@@ -167,8 +167,8 @@ body.awsui-dark-mode .topbar__search input::placeholder {
 
 .topbar__text svg,
 .topbar__chip svg {
-  width: calc(15px * var(--emu-icon-scale, 1.12));
-  height: calc(15px * var(--emu-icon-scale, 1.12));
+  width: 15px;
+  height: 15px;
   flex: 0 0 auto;
 }
 
@@ -388,25 +388,25 @@ body.awsui-dark-mode .topbar__chip-label:hover {
 
 .topbar__sizes {
   display: flex;
-  gap: 0.35rem;
+  align-items: center;
+  gap: 0.5rem;
   margin-top: 0.15rem;
 }
 
-.topbar__menu .topbar__sizes button {
-  flex: 1 1 0;
-  width: auto;
-  padding: 0.35rem 0.5rem;
-  border: 1px solid var(--emu-border-strong);
-  border-radius: 8px;
-  font-size: 0.78rem;
-  text-align: center;
+.topbar__scale {
+  flex: 1 1 auto;
+  min-width: 0;
+  accent-color: var(--emu-accent-text);
+  cursor: pointer;
 }
 
-.topbar__menu .topbar__sizes button.is-current {
-  border-color: var(--emu-accent-text);
-  background: color-mix(in srgb, var(--emu-accent-text) 12%, transparent);
-  color: var(--emu-accent-text);
-  font-weight: 700;
+.topbar__scale-value {
+  flex: 0 0 auto;
+  min-width: 2.6rem;
+  color: var(--emu-ink-soft);
+  font-size: 0.78rem;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
 }
 
 .topbar__copy {

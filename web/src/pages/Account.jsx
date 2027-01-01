@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Check, ChevronDown } from 'lucide-react'
 import Alert from '@cloudscape-design/components/alert'
 import Box from '@cloudscape-design/components/box'
 import Button from '@cloudscape-design/components/button'
@@ -13,14 +14,13 @@ import Header from '@cloudscape-design/components/header'
 import Input from '../components/SuggestionInput'
 import Modal from '@cloudscape-design/components/modal'
 import SpaceBetween from '@cloudscape-design/components/space-between'
-import StatusIndicator from '@cloudscape-design/components/status-indicator'
 import Toggle from '@cloudscape-design/components/toggle'
 import { api } from '../api'
 import ConsoleTable from '../components/ConsoleTable'
 import { useSession } from '../context'
 import { Shell } from '../components/Shell'
 
-import { DEFAULT_ACCOUNT_COLOR } from '../accountColor'
+import { COLOR_OPTIONS, DEFAULT_ACCOUNT_COLOR, colorName } from '../accountColor'
 
 const CONTACT_FIELDS = [
   ['full_name', 'Full name'],
@@ -32,6 +32,72 @@ const CONTACT_FIELDS = [
   ['phone', 'Phone number'],
   ['website', 'Website URL'],
 ]
+
+const ALTERNATE_COLUMNS = [
+  ['billing', 'Billing contact'],
+  ['operations', 'Operations contact'],
+  ['security', 'Security contact'],
+]
+
+const ALTERNATE_FORM = [
+  ['full_name', 'Full name'],
+  ['title', 'Title'],
+  ['email', 'Email address'],
+  ['phone', 'Phone number'],
+]
+
+const blankAlternate = () => ({ full_name: '', title: '', email: '', phone: '' })
+
+
+function ColorChoice({ value, onChange }) {
+  const [open, setOpen] = useState(false)
+  const current = COLOR_OPTIONS.find((option) => option.value === value) || COLOR_OPTIONS[0]
+  return (
+    <div className="colour-choice">
+      <button
+        type="button"
+        className="colour-choice__trigger"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((was) => !was)}
+      >
+        {current.value ? <ColorDot color={current.value} size={14} /> : null}
+        <span>{current.label}</span>
+        <ChevronDown size={14} aria-hidden="true" />
+      </button>
+      {open && (
+        <ul className="colour-choice__list" role="listbox" aria-label="Account color">
+          {COLOR_OPTIONS.map((option) => (
+            <li
+              key={option.label}
+              role="option"
+              aria-selected={option.value === value}
+              tabIndex={0}
+              onClick={() => {
+                onChange(option.value)
+                setOpen(false)
+              }}
+              onKeyDown={(event) => {
+                if (event.key !== 'Enter' && event.key !== ' ') return
+                event.preventDefault()
+                onChange(option.value)
+                setOpen(false)
+              }}
+            >
+              {option.value ? (
+                <ColorDot color={option.value} size={14} />
+              ) : (
+                <span className="colour-choice__none" aria-hidden="true" />
+              )}
+              <span>{option.label}</span>
+              {option.value === value && <Check size={14} aria-hidden="true" />}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
 
 function ColorDot({ color, size = 16 }) {
   return (
@@ -64,10 +130,12 @@ export default function Account() {
   const [editName, setEditName] = useState(false)
   const [nameDraft, setNameDraft] = useState('')
   const [colorDraft, setColorDraft] = useState(DEFAULT_ACCOUNT_COLOR)
+  const [editColor, setEditColor] = useState(false)
   const [editContact, setEditContact] = useState(false)
   const [contactDraft, setContactDraft] = useState({})
   const [closing, setClosing] = useState(false)
   const [closeDraft, setCloseDraft] = useState('')
+  const [alternate, setAlternate] = useState(null)
 
   const homeRegion = region || (meta?.regions || [])[0] || 'us-east-1'
 
@@ -180,6 +248,21 @@ export default function Account() {
     }
   }
 
+  const saveAlternate = async (topic, value) => {
+    setSaving(true)
+    setError('')
+    try {
+      const payload = await api.updateAccount({ alternate_contacts: { [topic]: value } })
+      setRecord(payload)
+      setAlternate(null)
+      setNotice(`${topic[0].toUpperCase()}${topic.slice(1)} contact saved.`)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
   const closeAccount = async () => {
     setSaving(true)
     setError('')
@@ -225,7 +308,7 @@ export default function Account() {
               ) : undefined
             }
           >
-            Account
+            {record ? `${record.name} (#${record.account_id})` : 'Account'}
           </Header>
         }
       >
@@ -319,20 +402,6 @@ export default function Account() {
                         wrapText={false}
                       />
                     </div>
-                    <div>
-                      <Box variant="awsui-key-label">Created</Box>
-                      <Box>{record?.created_at || '—'}</Box>
-                    </div>
-                    <div>
-                      <Box variant="awsui-key-label">State</Box>
-                      <StatusIndicator type={suspended ? 'stopped' : 'success'}>
-                        {suspended ? 'Suspended' : 'Active'}
-                      </StatusIndicator>
-                    </div>
-                    <div>
-                      <Box variant="awsui-key-label">Alias</Box>
-                      <Box>{record?.alias || '—'}</Box>
-                    </div>
                   </ColumnLayout>
                 </SpaceBetween>
               </Container>
@@ -342,63 +411,61 @@ export default function Account() {
                   variant="h2"
                     description="The colour shown beside the account in the console."
                     actions={
-                      <Box>
-                        <ColorDot color={record?.color} />
-                      </Box>
+                      record?.can_edit && !editColor ? (
+                        <Button
+                          ariaLabel="Edit account display settings"
+                          onClick={() => {
+                            setColorDraft(record?.color ?? DEFAULT_ACCOUNT_COLOR)
+                            setEditColor(true)
+                          }}
+                        >
+                          Edit
+                        </Button>
+                      ) : undefined
                     }
                   >
                     Account display settings
                   </Header>
                 }
               >
-                <SpaceBetween size="m">
-                  <FormField
-                    label="Account colour"
-                    description="Pick any colour; it is shown beside the account name in the top bar and the account menu."
-                  >
-                    <div
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '0.75rem',
-                        flexWrap: 'wrap',
-                      }}
+                {editColor ? (
+                  <SpaceBetween size="m">
+                    <FormField
+                      label="Account color - optional"
+                      description="Set a color for your account."
                     >
-                      <input
-                        type="color"
-                        aria-label="Account colour picker"
-                        value={colorDraft}
-                        disabled={!record?.can_edit || saving}
-                        onChange={(event) => setColorDraft(event.target.value)}
-                        style={{
-                          width: 48,
-                          height: 32,
-                          padding: 0,
-                          border: '1px solid #8c9ab5',
-                          borderRadius: 4,
-                          background: 'none',
-                          cursor: record?.can_edit ? 'pointer' : 'default',
-                        }}
-                      />
-                      {record?.can_edit && (
+                      <ColorChoice value={colorDraft} onChange={setColorDraft} />
+                    </FormField>
+                    <Box float="right">
+                      <SpaceBetween direction="horizontal" size="xs">
+                        <Button
+                          onClick={() => {
+                            setColorDraft(record?.color ?? DEFAULT_ACCOUNT_COLOR)
+                            setEditColor(false)
+                          }}
+                        >
+                          Cancel
+                        </Button>
                         <Button
                           variant="primary"
                           loading={saving}
-                          disabled={colorDraft === (record?.color || DEFAULT_ACCOUNT_COLOR)}
-                          onClick={() => saveColor(colorDraft)}
+                          disabled={colorDraft === (record?.color ?? DEFAULT_ACCOUNT_COLOR)}
+                          onClick={async () => {
+                            await saveColor(colorDraft)
+                            setEditColor(false)
+                          }}
                         >
-                          Save colour
+                          Update
                         </Button>
-                      )}
-                    </div>
-                  </FormField>
-                  <SpaceBetween direction="horizontal" size="xs">
-                    <ColorDot color={colorDraft} />
-                    <Box color="text-body-secondary" fontSize="body-s">
-                      Shown beside the account name in the top bar.
+                      </SpaceBetween>
                     </Box>
                   </SpaceBetween>
-                </SpaceBetween>
+                ) : (
+                  <SpaceBetween direction="horizontal" size="xs">
+                    {record?.color ? <ColorDot color={record.color} /> : null}
+                    <Box>{colorName(record?.color)}</Box>
+                  </SpaceBetween>
+                )}
               </Container>
             <Container header={<Header variant="h2">AWS Regions</Header>}>
               <ColumnLayout columns={2} variant="text-grid">
@@ -462,6 +529,62 @@ export default function Account() {
                     <Box>{record?.contact?.[key] || '—'}</Box>
                   </div>
                 ))}
+              </ColumnLayout>
+            </Container>
+            <Container
+              header={
+                <Header
+                  variant="h2"
+                  description="Alternate contacts for billing, operations and security communications. Emuplane stores them with the account; no mail is sent to them."
+                >
+                  Alternate contacts
+                </Header>
+              }
+            >
+              <ColumnLayout columns={3} variant="text-grid">
+                {ALTERNATE_COLUMNS.map(([topic, label]) => {
+                  const contact = record?.alternate_contacts?.[topic]
+                  return (
+                    <div key={topic}>
+                      <Box variant="h3">{label}</Box>
+                      {contact ? (
+                        <SpaceBetween size="xs">
+                          {ALTERNATE_FORM.map(([key, name]) => (
+                            <div key={key}>
+                              <Box variant="awsui-key-label">{name}</Box>
+                              <Box>{contact[key] || '—'}</Box>
+                            </div>
+                          ))}
+                          {record?.can_edit && (
+                            <SpaceBetween direction="horizontal" size="xs">
+                              <Button
+                                onClick={() =>
+                                  setAlternate({ topic, draft: { ...blankAlternate(), ...contact } })
+                                }
+                              >
+                                Edit
+                              </Button>
+                              <Button loading={saving} onClick={() => saveAlternate(topic, {})}>
+                                Delete
+                              </Button>
+                            </SpaceBetween>
+                          )}
+                        </SpaceBetween>
+                      ) : (
+                        <SpaceBetween size="xs">
+                          <Box>None</Box>
+                          {record?.can_edit && (
+                            <Button
+                              onClick={() => setAlternate({ topic, draft: blankAlternate() })}
+                            >
+                              Add
+                            </Button>
+                          )}
+                        </SpaceBetween>
+                      )}
+                    </div>
+                  )
+                })}
               </ColumnLayout>
             </Container>
             {meta?.platform_admin && (
@@ -534,6 +657,47 @@ export default function Account() {
           </ExpandableSection>
         </SpaceBetween>
       </ContentLayout>
+
+      {alternate && (
+        <Modal
+          visible
+          onDismiss={() => setAlternate(null)}
+          header={`${(ALTERNATE_COLUMNS.find(([topic]) => topic === alternate.topic) || [])[1] || 'Contact'}`}
+          footer={
+            <Box float="right">
+              <SpaceBetween direction="horizontal" size="xs">
+                <Button onClick={() => setAlternate(null)}>Cancel</Button>
+                <Button
+                  variant="primary"
+                  loading={saving}
+                  onClick={() => saveAlternate(alternate.topic, alternate.draft)}
+                >
+                  Save
+                </Button>
+              </SpaceBetween>
+            </Box>
+          }
+        >
+          <Form>
+            <SpaceBetween size="s">
+              {ALTERNATE_FORM.map(([key, label]) => (
+                <FormField key={key} label={label}>
+                  <Input
+                    value={alternate.draft[key] || ''}
+                    ariaLabel={label}
+                    onChange={({ detail }) =>
+                      setAlternate({
+                        ...alternate,
+                        draft: { ...alternate.draft, [key]: detail.value },
+                      })
+                    }
+                  />
+                </FormField>
+              ))}
+            </SpaceBetween>
+          </Form>
+        </Modal>
+      )}
 
       {editContact && (
         <Modal

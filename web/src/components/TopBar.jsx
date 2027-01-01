@@ -9,10 +9,21 @@ import {
   Sun,
 } from 'lucide-react'
 import { api } from '../api'
-import { DEFAULT_ACCOUNT_COLOR } from '../accountColor'
+import { DEFAULT_ACCOUNT_COLOR, colorName } from '../accountColor'
 import { consoleUrl } from '../consoleUrl'
 import { openTab } from '../openTab'
-import { useIconSize } from '../prefs'
+import {
+  DEFAULT_FONT_SCALE,
+  DEFAULT_ICON_SCALE,
+  FONT_SCALE_MAX,
+  FONT_SCALE_MIN,
+  FONT_SCALE_STEP,
+  ICON_SCALE_MAX,
+  ICON_SCALE_MIN,
+  ICON_SCALE_STEP,
+  useFontScale,
+  useIconSize,
+} from '../prefs'
 import DocumentationSwitch from './DocumentationSwitch'
 import {
   landingAfter,
@@ -95,6 +106,7 @@ export default function TopBar({
   regions,
   region,
   regionFixed,
+  regionGlobal,
   onRegion,
   serviceNames,
   servicesOpen,
@@ -111,7 +123,8 @@ export default function TopBar({
   const [accountOpen, setAccountOpen] = useState(false)
   const [signOutChoices, setSignOutChoices] = useState(false)
   const [regionOpen, setRegionOpen] = useState(false)
-  const { size: iconSize, setSize: setIconSize } = useIconSize()
+  const { scale: iconScale, setScale: setIconScale } = useIconSize()
+  const { scale: fontScale, setScale: setFontScale } = useFontScale()
   // Read once on arrival: Home explains itself when a switch could not restore the page.
   const [notice] = useState(() => takeFallbackNote())
 
@@ -119,7 +132,7 @@ export default function TopBar({
   useEffect(() => {
     if (regionFixed) setRegionOpen(false)
   }, [regionFixed])
-  const [copied, setCopied] = useState(false)
+  const [copied, setCopied] = useState('')
   const [multi, setMulti] = useState(() => multiSessionEnabled())
   const [identities, setIdentities] = useState(() => readIdentities())
   const [busy, setBusy] = useState(false)
@@ -184,6 +197,7 @@ export default function TopBar({
     .sort((left, right) => serviceLabel(left).localeCompare(serviceLabel(right)))
   const isRoot = (me?.role || 'root') === 'root'
   const accountColour = accountColor || DEFAULT_ACCOUNT_COLOR
+  const coloured = Boolean(accountColor)
   const accountInk = inkOn(accountColour)
   const accountLabel = accountName || accountAlias || account || 'Account'
   const iamUser = isRoot ? 'root' : me?.user || 'IAM user'
@@ -277,14 +291,14 @@ export default function TopBar({
 
   const openSignOuts = () => setSignOutChoices(true)
 
-  const copyId = async () => {
+  const copy = async (field, value) => {
     try {
-      await navigator.clipboard.writeText(account || '')
-      setCopied(true)
+      await navigator.clipboard.writeText(value || '')
+      setCopied(field)
       window.clearTimeout(copiedTimer.current)
-      copiedTimer.current = window.setTimeout(() => setCopied(false), 1600)
+      copiedTimer.current = window.setTimeout(() => setCopied(''), 1600)
     } catch {
-      // clipboard denied: the ID is on screen anyway
+      // clipboard denied: the value is on screen anyway
     }
   }
 
@@ -293,7 +307,7 @@ export default function TopBar({
       <span
         className="topbar__stripe"
         aria-hidden="true"
-        style={{ backgroundColor: accountColour }}
+        style={coloured ? { backgroundColor: accountColour } : undefined}
       />
       <button
         type="button"
@@ -423,15 +437,18 @@ export default function TopBar({
             type="button"
             className="topbar__text"
             aria-expanded={regionOpen}
-            disabled={regionFixed}
+            disabled={regionFixed || regionGlobal}
             title={
-              regionFixed
-                ? 'This page shows a resource that belongs to one region'
-                : undefined
+              regionGlobal
+                ? 'This service is global: it is not tied to a region'
+                : regionFixed
+                  ? 'This page shows a resource that belongs to one region'
+                  : undefined
             }
             onClick={() => setRegionOpen((open) => !open)}
           >
-            {REGION_NAMES[region] || region} <ChevronDown size={14} />
+            {regionGlobal ? 'Global' : REGION_NAMES[region] || region}{' '}
+            {!regionGlobal && <ChevronDown size={14} />}
           </button>
           {regionOpen && !regionFixed && (
             <ul className="topbar__menu topbar__menu--region" role="menu">
@@ -499,13 +516,13 @@ export default function TopBar({
                   <code>{groupId(account)}</code>
                   <button
                     type="button"
-                    aria-label={copied ? 'Copied' : 'Copy account ID'}
-                    title={copied ? 'Copied' : 'Copy account ID'}
-                    onClick={copyId}
+                    aria-label={copied === 'id' ? 'Copied' : 'Copy account ID'}
+                    title={copied === 'id' ? 'Copied' : 'Copy account ID'}
+                    onClick={() => copy('id', account)}
                   >
-                    {copied ? <Check size={14} /> : <Copy size={14} />}
+                    {copied === 'id' ? <Check size={14} /> : <Copy size={14} />}
                   </button>
-                  {copied && (
+                  {copied === 'id' && (
                     <span className="topbar__copied" role="status">
                       Copied
                     </span>
@@ -514,7 +531,17 @@ export default function TopBar({
               </div>
               <div className="topbar__field">
                 <span>Account name</span>
-                <strong>{accountName || accountAlias || account || '—'}</strong>
+                <div className="topbar__copy">
+                  <strong>{accountName || accountAlias || account || '—'}</strong>
+                  <button
+                    type="button"
+                    aria-label={copied === 'name' ? 'Copied' : 'Copy account name'}
+                    title={copied === 'name' ? 'Copied' : 'Copy account name'}
+                    onClick={() => copy('name', accountName || accountAlias || account || '')}
+                  >
+                    {copied === 'name' ? <Check size={14} /> : <Copy size={14} />}
+                  </button>
+                </div>
               </div>
               <div className="topbar__field">
                 <span>Account colour</span>
@@ -523,32 +550,83 @@ export default function TopBar({
                     aria-hidden="true"
                     style={{ backgroundColor: accountColor || DEFAULT_ACCOUNT_COLOR }}
                   />
+                  {colorName(accountColor)}
                 </strong>
               </div>
               <div className="topbar__field">
                 <span>Account alias</span>
-                <strong>{accountAlias || account || '—'}</strong>
+                <div className="topbar__copy">
+                  <strong>{accountAlias || account || '—'}</strong>
+                  <button
+                    type="button"
+                    aria-label={copied === 'alias' ? 'Copied' : 'Copy account alias'}
+                    title={copied === 'alias' ? 'Copied' : 'Copy account alias'}
+                    onClick={() => copy('alias', accountAlias || account || '')}
+                  >
+                    {copied === 'alias' ? <Check size={14} /> : <Copy size={14} />}
+                  </button>
+                </div>
               </div>
               {!isRoot && (
                 <div className="topbar__field">
                   <span>IAM user</span>
-                  <strong>{me?.user || '—'}</strong>
+                  <div className="topbar__copy">
+                    <strong>{me?.user || '—'}</strong>
+                    <button
+                      type="button"
+                      aria-label={copied === 'user' ? 'Copied' : 'Copy IAM user'}
+                      title={copied === 'user' ? 'Copied' : 'Copy IAM user'}
+                      onClick={() => copy('user', me?.user || '')}
+                    >
+                      {copied === 'user' ? <Check size={14} /> : <Copy size={14} />}
+                    </button>
+                  </div>
                 </div>
               )}
               <div className="topbar__field">
                 <span>Icon size</span>
-                <div className="topbar__sizes" role="group" aria-label="Icon size">
-                  {['small', 'medium', 'large'].map((option) => (
-                    <button
-                      key={option}
-                      type="button"
-                      className={option === iconSize ? 'is-current' : ''}
-                      aria-pressed={option === iconSize}
-                      onClick={() => setIconSize(option)}
-                    >
-                      {option[0].toUpperCase() + option.slice(1)}
-                    </button>
-                  ))}
+                <div className="topbar__sizes">
+                  <input
+                    type="range"
+                    className="topbar__scale"
+                    aria-label="Icon size"
+                    min={ICON_SCALE_MIN}
+                    max={ICON_SCALE_MAX}
+                    step={ICON_SCALE_STEP}
+                    value={iconScale}
+                    onChange={(event) => setIconScale(event.target.value)}
+                    onWheel={(event) => {
+                      const direction = event.deltaY < 0 ? 1 : -1
+                      setIconScale(iconScale + direction * ICON_SCALE_STEP * 2)
+                    }}
+                    onDoubleClick={() => setIconScale(DEFAULT_ICON_SCALE)}
+                  />
+                  <output className="topbar__scale-value">
+                    {Math.round(iconScale * 100)}%
+                  </output>
+                </div>
+              </div>
+              <div className="topbar__field">
+                <span>Text size</span>
+                <div className="topbar__sizes">
+                  <input
+                    type="range"
+                    className="topbar__scale"
+                    aria-label="Text size"
+                    min={FONT_SCALE_MIN}
+                    max={FONT_SCALE_MAX}
+                    step={FONT_SCALE_STEP}
+                    value={fontScale}
+                    onChange={(event) => setFontScale(event.target.value)}
+                    onWheel={(event) => {
+                      const direction = event.deltaY < 0 ? 1 : -1
+                      setFontScale(fontScale + direction * FONT_SCALE_STEP * 2)
+                    }}
+                    onDoubleClick={() => setFontScale(DEFAULT_FONT_SCALE)}
+                  />
+                  <output className="topbar__scale-value">
+                    {Math.round(fontScale * 100)}%
+                  </output>
                 </div>
               </div>
               <div className="topbar__field">

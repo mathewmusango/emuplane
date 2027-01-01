@@ -98,6 +98,39 @@ def test_the_root_edits_the_name_the_contact_and_the_colour(console):
     assert again["contact"]["phone"] == "+254700000000"
 
 
+def test_alternate_contacts_are_stored_and_cleared_per_topic(console):
+    cookie = _signup(console, "life-alt@example.com", "life-alt")
+    status, view, _ = _post(
+        console,
+        cookie,
+        {
+            "alternate_contacts": {
+                "billing": {
+                    "full_name": "Grace Njeri",
+                    "title": "Ms.",
+                    "email": "billing@example.com",
+                    "phone": "+254700000001",
+                }
+            }
+        },
+    )
+    assert status == 200, view
+    assert view["alternate_contacts"]["billing"]["email"] == "billing@example.com"
+    assert view["alternate_contacts"]["billing"]["title"] == "Ms."
+    assert "security" not in view["alternate_contacts"]
+
+    status, cleared, _ = _post(console, cookie, {"alternate_contacts": {"billing": {}}})
+    assert status == 200, cleared
+    assert "billing" not in cleared["alternate_contacts"]
+
+
+def test_an_account_can_choose_no_colour(console):
+    cookie = _signup(console, "life-none@example.com", "life-none")
+    status, view, _ = _post(console, cookie, {"color": ""})
+    assert status == 200, view
+    assert view["color"] == ""
+
+
 def test_an_invalid_colour_falls_back_to_the_default(console):
     cookie = _signup(console, "life-color@example.com", "life-color")
     status, view, _ = _post(console, cookie, {"color": "not-a-colour"})

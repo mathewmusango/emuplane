@@ -22,11 +22,19 @@ export interface AccountContact {
   website: string
 }
 
+export interface AlternateContact {
+  full_name: string
+  title: string
+  email: string
+  phone: string
+}
+
 export interface AccountRecord {
   account_id: string
   alias: string
   name: string
   contact: AccountContact
+  alternate_contacts: Record<string, AlternateContact>
   color: string
   status: string
   created_at: string

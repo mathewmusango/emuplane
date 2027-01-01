@@ -7,9 +7,9 @@ import enMessages from '@cloudscape-design/components/i18n/messages/all.en'
 import App from './App'
 import { SessionProvider } from './context'
 import { CONSOLE_BASE } from './consoleUrl'
-import { applyIconSize, applyTheme } from './prefs'
+import { applyIconScale, applyTheme, DEFAULT_FONT_SCALE, DEFAULT_ICON_SCALE } from './prefs'
 import { adoptTabHandoff } from './identityStore'
-import './theme'
+import { applyFontScale } from './theme'
 import './styles.css'
 
 // A new tab (including right-click Open in new tab) must speak as this session from its first request.
@@ -17,7 +17,8 @@ adoptTabHandoff()
 
 const storedTheme = localStorage.getItem('emuplane:theme') || 'system'
 applyTheme(storedTheme)
-applyIconSize(localStorage.getItem('emuplane:iconSize') || 'medium')
+applyIconScale(localStorage.getItem('emuplane:iconSize') ?? DEFAULT_ICON_SCALE)
+applyFontScale(Number(localStorage.getItem('emuplane:fontScale') ?? DEFAULT_FONT_SCALE))
 window
   .matchMedia?.('(prefers-color-scheme: dark)')
   .addEventListener?.('change', () => {

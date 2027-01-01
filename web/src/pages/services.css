@@ -23,16 +23,25 @@
 }
 
 .services-group__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.services-catalogue-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
 }
 
 .services-group__list li {
   display: flex;
   align-items: center;
   gap: 0.45rem;
-  min-height: calc(24px * var(--emu-icon-scale, 1.12));
+  min-height: calc(24px * var(--emu-icon-scale, 1.25));
   line-height: 1.6;
 }
 

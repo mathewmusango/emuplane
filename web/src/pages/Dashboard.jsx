@@ -128,7 +128,7 @@ export default function Dashboard() {
               navigate(serviceHref(name))
             }}
           >
-            <ServiceIcon name={name} size={18} />
+            <ServiceIcon name={name} />
             {serviceLabel(name)}
           </a>
         </li>

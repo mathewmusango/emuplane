@@ -17,11 +17,29 @@ read something says so instead of showing an empty table.
 The top bar stays fixed while the page scrolls, keeping the region, search and
 account menu in reach. `Alt+S` focuses the service search.
 
+**Icon size** is a slider, 80 % to 200 % in 2 % steps, and it sizes the service
+marks — the official AWS icons — everywhere they appear: the services menu, All
+services, the catalogue, the recently visited row and a service's own pages. The
+console's own furniture does not move: the top bar, the navigation and every control
+glyph keep their size, so nothing reflows when the marks grow. A double click on the
+slider returns it to the default 112 %, and the value is remembered in this browser.
+
+**Text size** is the same idea for type: 85 % to 140 % in 2 % steps, scaling
+Cloudscape's type tokens and the root size the console's own rules read, so
+tables, buttons and headings grow together.
+
+The **Services menu** opens under the top bar as a category rail beside every
+service. Typing starts a filter — Enter opens the first match, `Escape` clears it,
+and a second `Escape` closes the menu — and its lower-right corner drags to size the
+panel; a wider panel lays the list out in more than one column. The size is remembered
+in this browser, **Reset size** in the header or a double click on the corner returns
+it to the default.
+
 | Part | What it does |
 | --- | --- |
 | **Region menu** (top bar) | Sets the region every page acts in and follows into the URL, so a visible page is bookmarkable. |
 | **Navigation** | Services down the side, only those with a page behind them: S3 and its sub-pages (including S3 Tables and S3 Files), IAM's, ECR's, DynamoDB's, Lambda's, CloudWatch's (overview, log groups, Logs Insights, log delivery, metrics, alarms and dashboards), ElastiCache's, ACM's, KMS's, CloudFront's, API Gateway's, Route 53's, Secrets Manager's, EC2's and VPC's sections, and the resource list every other service opens. **Collapse navigation** turns the sidebar into an icon rail; the state follows you between pages. |
-| **Account menu** | Account ID, name, colour and alias, **Icon size** (Small, Medium, Large), the **Service documentation** switch, links to Account, Organization (About) and Security credentials, multi-session switching, **Sign out** for this session and, while more than one identity is signed in, **Sign out all** for every signed-in session of this user or of the account (account-wide is root only); signing out drops the identity from the switch list. |
+| **Account menu** | Account ID, name, colour and alias, **Icon size**, the **Service documentation** switch, links to Account, Organization (About) and Security credentials, multi-session switching, **Sign out** for this session and, while more than one identity is signed in, **Sign out all** for every signed-in session of this user or of the account (account-wide is root only); signing out drops the identity from the switch list. |
 | **Footer** (bottom bar) | A persistent bar pinned below the scrolling content area, carrying the **Request inspector** (`/console/traffic`), **CloudShell** (opens the terminal panel on any page; its full page is `/console/shell`) and **Take the tour** entries, and the copyright line with the running version and the not-affiliated-with-AWS note. |
 
 **Service documentation** is a preference: the panel at the top of a service's pages
@@ -85,9 +103,28 @@ API Gateway now have pages) and the Request inspector.
 
 <Figure
   src="/img/console/account-menu.png"
-  alt="The account menu: account details, Icon size Small/Medium/Large and the Service documentation switch"
-  caption="The account menu carries the console's own preferences: Icon size and the Service documentation switch."
+  alt="The account menu: account details, the Icon size slider with its percentage and the Service documentation switch"
+  caption="The account menu carries the console's own preferences: Icon size, a slider that scales the service marks, and the Service documentation switch."
 />
+
+## Home
+
+Home is a grid of remembered widgets — **Recently visited**, **Welcome to
+Emuplane**, **Usage** and **Endpoints** — and the address the instance serves.
+
+- **Locked until you unlock it.** **Unlock layout** reveals the controls: a
+  six-dot handle on each widget, a delete button with the widget-and-cross
+  mark, **Add widgets** and **Reset to default layout**. **Lock layout** puts
+  them away again, and a locked page offers nothing to move or delete with. The
+  lock state is remembered in this browser.
+- **Rearranging** drags a widget by its handle; where the pointer lands against
+  another widget decides whether it takes the slot before or after it, and the
+  rest reflow. The order lives in this browser, and **Reset to default layout**
+  restores it along with any hidden widget.
+- **Auto-refresh** beside **Refresh** repeats the same read on a preset timer —
+  10 seconds, 30 seconds, a minute, 5 minutes — or **Custom (seconds)**, which
+  reads as `Every ⟨seconds⟩ seconds` with a field you type into. Off is the
+  default: nothing polls unless you ask.
 
 ## The menu is a short list, not an inventory
 

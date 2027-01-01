@@ -17,6 +17,7 @@ import {
   Database,
   Film,
   Globe,
+  Grip,
   Layout,
   Server,
   Settings,
@@ -89,11 +90,11 @@ export default function Services() {
             actions={
               <SpaceBetween direction="horizontal" size="xs">
                 <DocumentationSwitch compact />
-                <Button
-                  iconName="grid-view"
-                  onClick={() => navigate('/services/catalogue')}
-                >
-                  Service catalogue
+                <Button onClick={() => navigate('/services/catalogue')}>
+                  <span className="services-catalogue-action">
+                    <Grip size={16} aria-hidden="true" />
+                    Service catalogue
+                  </span>
                 </Button>
               </SpaceBetween>
             }
@@ -137,11 +138,7 @@ export default function Services() {
                             fill={isFavorite(name) ? 'currentColor' : 'none'}
                           />
                         </button>
-                        <ServiceIcon
-                          name={name}
-                          size={22}
-                          className="services-group__icon"
-                        />
+                        <ServiceIcon name={name} className="services-group__icon" />
                         <Link
                           href={consoleUrl(serviceHref(name))}
                           onFollow={(event) => {
