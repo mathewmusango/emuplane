@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import Alert from '@cloudscape-design/components/alert'
 import Box from '@cloudscape-design/components/box'
 import Button from '@cloudscape-design/components/button'
+import Select from '@cloudscape-design/components/select'
 import Checkbox from '@cloudscape-design/components/checkbox'
 import ColumnLayout from '@cloudscape-design/components/column-layout'
 import Container from '@cloudscape-design/components/container'
@@ -25,6 +26,15 @@ import { serviceHref } from '../serviceRoutes'
 // Console Home is a grid of remembered widgets; "Reset to default layout" brings every widget back.
 
 const HIDDEN_KEY = 'emuplane:widgets:hidden'
+const ORDER_KEY = 'emuplane:widgets:order'
+const REFRESH_KEY = 'emuplane:home:refresh'
+const REFRESH_CHOICES = [
+  { value: '0', label: 'Off' },
+  { value: '10', label: 'Every 10 seconds' },
+  { value: '30', label: 'Every 30 seconds' },
+  { value: '60', label: 'Every minute' },
+  { value: '300', label: 'Every 5 minutes' },
+]
 
 const WIDGETS = [
   { id: 'recent', title: 'Recently visited' },
@@ -32,6 +42,19 @@ const WIDGETS = [
   { id: 'usage', title: 'Usage' },
   { id: 'endpoints', title: 'Endpoints' },
 ]
+
+const DEFAULT_ORDER = WIDGETS.map((widget) => widget.id)
+
+const readOrder = () => {
+  try {
+    const raw = JSON.parse(localStorage.getItem(ORDER_KEY) || 'null')
+    if (!Array.isArray(raw)) return DEFAULT_ORDER
+    const kept = raw.filter((id) => DEFAULT_ORDER.includes(id))
+    return [...new Set([...kept, ...DEFAULT_ORDER])]
+  } catch {
+    return DEFAULT_ORDER
+  }
+}
 
 const readHidden = () => {
   try {
@@ -42,11 +65,33 @@ const readHidden = () => {
   }
 }
 
-function Widget({ title, description, actions, children }) {
+function Widget({ title, description, actions, children, onMoveUp, onMoveDown, canMoveUp, canMoveDown }) {
   return (
     <Container
       header={
-        <Header variant="h2" description={description} actions={actions}>
+        <Header
+          variant="h2"
+          description={description}
+          actions={
+            <SpaceBetween direction="horizontal" size="xs">
+              <Button
+                variant="icon"
+                iconName="angle-up"
+                ariaLabel={`Move ${title} up`}
+                disabled={!canMoveUp}
+                onClick={onMoveUp}
+              />
+              <Button
+                variant="icon"
+                iconName="angle-down"
+                ariaLabel={`Move ${title} down`}
+                disabled={!canMoveDown}
+                onClick={onMoveDown}
+              />
+              {actions}
+            </SpaceBetween>
+          }
+        >
           {title}
         </Header>
       }
@@ -63,6 +108,11 @@ export default function Dashboard() {
   const [counts, setCounts] = useState({})
   const [catalogue, setCatalogue] = useState(null)
   const [hidden, setHidden] = useState(readHidden)
+  const [order, setOrder] = useState(readOrder)
+  const [dragId, setDragId] = useState(null)
+  const [refreshEvery, setRefreshEvery] = useState(
+    () => localStorage.getItem(REFRESH_KEY) || '0',
+  )
   const [choosing, setChoosing] = useState(false)
   const [welcomeDismissed, setWelcomeDismissed] = useState(
     () => localStorage.getItem('emuplane:welcome') === 'seen',
@@ -82,6 +132,55 @@ export default function Dashboard() {
     run()
   }, [run, load])
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(ORDER_KEY, JSON.stringify(order))
+    } catch {
+      // storage denied: the order holds for this page's lifetime
+    }
+  }, [order])
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(REFRESH_KEY, refreshEvery)
+    } catch {
+      // storage denied: the choice holds for this page's lifetime
+    }
+  }, [refreshEvery])
+
+  // The same read the Refresh button does, on a timer the reader picks.
+  useEffect(() => {
+    const seconds = Number(refreshEvery)
+    if (!seconds) return undefined
+    const timer = window.setInterval(() => {
+      run()
+      refreshMeta()
+    }, seconds * 1000)
+    return () => window.clearInterval(timer)
+  }, [refreshEvery, run, refreshMeta])
+
+  const moveWidget = (from, to) =>
+    setOrder((current) => {
+      const next = [...current]
+      const start = next.indexOf(from)
+      const end = next.indexOf(to)
+      if (start < 0 || end < 0 || start === end) return current
+      next.splice(start, 1)
+      next.splice(end, 0, from)
+      return next
+    })
+
+  const moveBy = (id, delta) =>
+    setOrder((current) => {
+      const index = current.indexOf(id)
+      const target = index + delta
+      if (index < 0 || target < 0 || target >= current.length) return current
+      const next = [...current]
+      next.splice(index, 1)
+      next.splice(target, 0, id)
+      return next
+    })
+
   const hide = (id) => {
     const next = [...new Set([...hidden, id])]
     setHidden(next)
@@ -94,8 +193,10 @@ export default function Dashboard() {
 
   const resetLayout = () => {
     setHidden([])
+    setOrder(DEFAULT_ORDER)
     try {
       localStorage.removeItem(HIDDEN_KEY)
+      localStorage.removeItem(ORDER_KEY)
     } catch {
       // ignore
     }
@@ -139,6 +240,7 @@ export default function Dashboard() {
   const recentList = recent.slice(0, meta?.recent_limit || 5)
 
   const show = (id) => !hidden.includes(id)
+  const visible = order.filter(show)
 
   return (
     <Shell activeHref="/" breadcrumbs={[]}>
@@ -149,6 +251,15 @@ export default function Dashboard() {
             description="One backend, every region and every account."
             actions={
               <SpaceBetween direction="horizontal" size="xs">
+                <Select
+                  ariaLabel="Auto-refresh"
+                  selectedOption={
+                    REFRESH_CHOICES.find((choice) => choice.value === refreshEvery) ||
+                    REFRESH_CHOICES[0]
+                  }
+                  options={REFRESH_CHOICES}
+                  onChange={({ detail }) => setRefreshEvery(detail.selectedOption.value)}
+                />
                 <Button iconName="refresh" onClick={() => { run(); refreshMeta() }}>
                   Refresh
                 </Button>
@@ -174,171 +285,202 @@ export default function Dashboard() {
           )}
 
           <div className="home-grid">
-            {show('recent') && (
-              <Widget
-                title="Recently visited"
-                description="Services you opened on this browser."
-                actions={
-                  <SpaceBetween direction="horizontal" size="xs">
-                    <Button onClick={() => navigate('/services')}>All services</Button>
-                    <Button
-                      variant="icon"
-                      iconName="close"
-                      ariaLabel="Remove this widget"
-                      onClick={() => hide('recent')}
-                    />
-                  </SpaceBetween>
-                }
+            {visible.map((id, index) => (
+              <div
+                key={id}
+                className={`home-widget${dragId === id ? ' is-dragging' : ''}`}
+                draggable
+                onDragStart={() => setDragId(id)}
+                onDragEnd={() => setDragId(null)}
+                onDragOver={(event) => {
+                  event.preventDefault()
+                  if (dragId && dragId !== id) moveWidget(dragId, id)
+                }}
+                onDrop={(event) => event.preventDefault()}
               >
-                {recentList.length ? (
-                  shortcuts(recentList)
-                ) : (
-                  <Box color="text-body-secondary">
-                    Nothing yet. Open a service from All services and it lands here.
-                  </Box>
+                {id === 'recent' && (
+                  <Widget
+                    onMoveUp={() => moveBy(id, -1)}
+                    onMoveDown={() => moveBy(id, 1)}
+                    canMoveUp={index > 0}
+                    canMoveDown={index < visible.length - 1}
+                    title="Recently visited"
+                    description="Services you opened on this browser."
+                    actions={
+                      <SpaceBetween direction="horizontal" size="xs">
+                        <Button onClick={() => navigate('/services')}>All services</Button>
+                        <Button
+                          variant="icon"
+                          iconName="close"
+                          ariaLabel="Remove this widget"
+                          onClick={() => hide('recent')}
+                        />
+                      </SpaceBetween>
+                    }
+                  >
+                    {recentList.length ? (
+                      shortcuts(recentList)
+                    ) : (
+                      <Box color="text-body-secondary">
+                        Nothing yet. Open a service from All services and it lands here.
+                      </Box>
+                    )}
+              </Widget>
                 )}
-              </Widget>
-            )}
 
-            {show('welcome') && (
-              <Widget
-                title="Welcome to Emuplane"
-                actions={
-                  <SpaceBetween direction="horizontal" size="xs">
-                    {!welcomeDismissed && (
-                      <Button onClick={dismissWelcome}>Got it</Button>
+                {id === 'welcome' && (
+                  <Widget
+                    onMoveUp={() => moveBy(id, -1)}
+                    onMoveDown={() => moveBy(id, 1)}
+                    canMoveUp={index > 0}
+                    canMoveDown={index < visible.length - 1}
+                    title="Welcome to Emuplane"
+                    actions={
+                      <SpaceBetween direction="horizontal" size="xs">
+                        {!welcomeDismissed && (
+                          <Button onClick={dismissWelcome}>Got it</Button>
+                        )}
+                        <Button
+                          variant="icon"
+                          iconName="close"
+                          ariaLabel="Remove this widget"
+                          onClick={() => hide('welcome')}
+                        />
+                      </SpaceBetween>
+                    }
+                  >
+                    <SpaceBetween size="m">
+                      <Box>
+                        Emuplane is the control plane in front of an AWS-compatible
+                        backend. Every page here maps to real API calls against it.
+                      </Box>
+                      <SpaceBetween size="xs">
+                        <Link
+                          href={consoleUrl('/services')}
+                          onFollow={(event) => {
+                            event.preventDefault()
+                            navigate('/services')
+                          }}
+                        >
+                          Browse all services
+                        </Link>
+                        <Link
+                          href={consoleUrl('/Account')}
+                          onFollow={(event) => {
+                            event.preventDefault()
+                            navigate('/Account')
+                          }}
+                        >
+                          Create an access key for the CLI
+                        </Link>
+                        <Link
+                          href={consoleUrl('/about')}
+                          onFollow={(event) => {
+                            event.preventDefault()
+                            navigate('/about')
+                          }}
+                        >
+                          Read what this instance is
+                        </Link>
+                      </SpaceBetween>
+                    </SpaceBetween>
+                  </Widget>
                     )}
-                    <Button
-                      variant="icon"
-                      iconName="close"
-                      ariaLabel="Remove this widget"
-                      onClick={() => hide('welcome')}
-                    />
-                  </SpaceBetween>
-                }
-              >
-                <SpaceBetween size="m">
-                  <Box>
-                    Emuplane is the control plane in front of an AWS-compatible
-                    backend. Every page here maps to real API calls against it.
-                  </Box>
-                  <SpaceBetween size="xs">
-                    <Link
-                      href={consoleUrl('/services')}
-                      onFollow={(event) => {
-                        event.preventDefault()
-                        navigate('/services')
-                      }}
-                    >
-                      Browse all services
-                    </Link>
-                    <Link
-                      href={consoleUrl('/Account')}
-                      onFollow={(event) => {
-                        event.preventDefault()
-                        navigate('/Account')
-                      }}
-                    >
-                      Create an access key for the CLI
-                    </Link>
-                    <Link
-                      href={consoleUrl('/about')}
-                      onFollow={(event) => {
-                        event.preventDefault()
-                        navigate('/about')
-                      }}
-                    >
-                      Read what this instance is
-                    </Link>
-                  </SpaceBetween>
-                </SpaceBetween>
-              </Widget>
-            )}
 
-            {show('usage') && (
-              <Widget
-                title="Usage"
-                description={`Account ${account || '—'} · ${region}`}
-                actions={
-                  <Button
-                    variant="icon"
-                    iconName="close"
-                    ariaLabel="Remove this widget"
-                    onClick={() => hide('usage')}
-                  />
-                }
-              >
-                <ColumnLayout columns={2} variant="text-grid">
-                  <div>
-                    <Box variant="awsui-key-label">Total resources</Box>
-                    <Box fontSize="heading-l">{totalResources}</Box>
-                    <Box color="text-body-secondary" fontSize="body-s">
-                      {actionServices} with console actions
-                    </Box>
-                  </div>
-                  <div>
-                    <Box variant="awsui-key-label">Console actions</Box>
-                    <Box fontSize="heading-l">{actionServices}</Box>
-                    <Box color="text-body-secondary" fontSize="body-s">
-                      across the catalogue
-                    </Box>
-                  </div>
-                </ColumnLayout>
-              </Widget>
-            )}
-
-            {show('endpoints') && (
-              <Widget
-                title="Endpoints"
-                actions={
-                  <Button
-                    variant="icon"
-                    iconName="close"
-                    ariaLabel="Remove this widget"
-                    onClick={() => hide('endpoints')}
-                  />
-                }
-              >
-                <ColumnLayout columns={2} variant="text-grid">
-                  <div>
-                    <Box variant="awsui-key-label">Console</Box>
-                    {meta?.console ? (
-                      <CopyValue
-                        value={meta.console}
-                        label="console URL"
-                        display={
-                          <Link href={meta.console} external>
-                            {meta.console}
-                          </Link>
-                        }
+                {id === 'usage' && (
+                  <Widget
+                    onMoveUp={() => moveBy(id, -1)}
+                    onMoveDown={() => moveBy(id, 1)}
+                    canMoveUp={index > 0}
+                    canMoveDown={index < visible.length - 1}
+                    title="Usage"
+                    description={`Account ${account || '—'} · ${region}`}
+                    actions={
+                      <Button
+                        variant="icon"
+                        iconName="close"
+                        ariaLabel="Remove this widget"
+                        onClick={() => hide('usage')}
                       />
-                    ) : (
-                      <Link href={meta?.console} external>
-                        {meta?.console || '—'}
-                      </Link>
+                    }
+                  >
+                    <ColumnLayout columns={2} variant="text-grid">
+                      <div>
+                        <Box variant="awsui-key-label">Total resources</Box>
+                        <Box fontSize="heading-l">{totalResources}</Box>
+                        <Box color="text-body-secondary" fontSize="body-s">
+                          {actionServices} with console actions
+                        </Box>
+                      </div>
+                      <div>
+                        <Box variant="awsui-key-label">Console actions</Box>
+                        <Box fontSize="heading-l">{actionServices}</Box>
+                        <Box color="text-body-secondary" fontSize="body-s">
+                          across the catalogue
+                        </Box>
+                      </div>
+                    </ColumnLayout>
+                  </Widget>
                     )}
-                  </div>
-                  <div>
-                    <Box variant="awsui-key-label">Gateway</Box>
-                    {meta?.gateway ? (
-                      <CopyValue
-                        value={meta.gateway}
-                        label="gateway URL"
-                        display={
-                          <Link href={meta.gateway} external>
-                            {meta.gateway}
-                          </Link>
-                        }
+
+                {id === 'endpoints' && (
+                  <Widget
+                    onMoveUp={() => moveBy(id, -1)}
+                    onMoveDown={() => moveBy(id, 1)}
+                    canMoveUp={index > 0}
+                    canMoveDown={index < visible.length - 1}
+                    title="Endpoints"
+                    actions={
+                      <Button
+                        variant="icon"
+                        iconName="close"
+                        ariaLabel="Remove this widget"
+                        onClick={() => hide('endpoints')}
                       />
-                    ) : (
-                      <Link href={meta?.gateway} external>
-                        {meta?.gateway || '—'}
-                      </Link>
+                    }
+                  >
+                    <ColumnLayout columns={2} variant="text-grid">
+                      <div>
+                        <Box variant="awsui-key-label">Console</Box>
+                        {meta?.console ? (
+                          <CopyValue
+                            value={meta.console}
+                            label="console URL"
+                            display={
+                              <Link href={meta.console} external>
+                                {meta.console}
+                              </Link>
+                            }
+                          />
+                        ) : (
+                          <Link href={meta?.console} external>
+                            {meta?.console || '—'}
+                          </Link>
+                        )}
+                      </div>
+                      <div>
+                        <Box variant="awsui-key-label">Gateway</Box>
+                        {meta?.gateway ? (
+                          <CopyValue
+                            value={meta.gateway}
+                            label="gateway URL"
+                            display={
+                              <Link href={meta.gateway} external>
+                                {meta.gateway}
+                              </Link>
+                            }
+                          />
+                        ) : (
+                          <Link href={meta?.gateway} external>
+                            {meta?.gateway || '—'}
+                          </Link>
+                        )}
+                      </div>
+                    </ColumnLayout>
+                  </Widget>
                     )}
-                  </div>
-                </ColumnLayout>
-              </Widget>
-            )}
+              </div>
+            ))}
           </div>
         </SpaceBetween>
       </ContentLayout>

@@ -1059,3 +1059,8 @@ button.console-footer__entry {
   border-radius: 50%;
   border: 1px solid var(--emu-ink-soft, #5a6b8c);
 }
+
+/* A widget being dragged reads as lifted out of the grid. */
+.home-widget.is-dragging {
+  opacity: 0.55;
+}

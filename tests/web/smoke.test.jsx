@@ -102,6 +102,24 @@ describe('console', () => {
     localStorage.clear()
   })
 
+  it('auto-refreshes Home on a timer and rearranges its widgets', async () => {
+    localStorage.clear()
+    renderAt(<App />)
+    expect(await screen.findByText(/Emuplane is the control plane/)).toBeTruthy()
+
+    // The timer is a preset list, off by default.
+    expect(screen.getByText('Off')).toBeTruthy()
+
+    // A widget moves with its own control, and the order is remembered.
+    const down = screen.getByRole('button', { name: 'Move Recently visited down' })
+    fireEvent.click(down)
+    expect(JSON.parse(localStorage.getItem('emuplane:widgets:order')).slice(0, 2)).toEqual([
+      'welcome',
+      'recent',
+    ])
+    localStorage.clear()
+  })
+
   it('shows Global instead of a region on a global service', async () => {
     renderAt(<App />, ['/iam/dashboard'])
     expect(await screen.findByRole('button', { name: /Global/ })).toBeTruthy()
