@@ -99,12 +99,12 @@ describe('signing out', () => {
     expect(screen.queryByRole('button', { name: 'Switch Role' })).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Sign out all' }))
 
-    const dialog = await screen.findByRole('dialog', { name: 'Sign out sessions' })
-    await user.click(within(dialog).getByRole('button', { name: /^Sessions to end/ }))
+    const scopes = await screen.findByRole('group', { name: 'Sign out all sessions' })
+    expect(within(scopes).getByRole('button', { name: 'Every signed-in session of this user' })).toBeTruthy()
+    expect(within(scopes).getByRole('button', { name: 'Cancel' })).toBeTruthy()
     await user.click(
-      await screen.findByRole('option', { name: 'Every signed-in session of this account' }),
+      within(scopes).getByRole('button', { name: 'Every signed-in session of this account' }),
     )
-    await user.click(within(dialog).getByRole('button', { name: 'Sign out' }))
 
     await waitFor(() =>
       expect(posts.some((post) => post.url === '/api/auth/logout' && post.body?.scope === 'account')).toBe(true),

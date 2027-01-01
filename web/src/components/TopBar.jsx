@@ -8,12 +8,6 @@ import {
   Search,
   Sun,
 } from 'lucide-react'
-import Box from '@cloudscape-design/components/box'
-import Button from '@cloudscape-design/components/button'
-import FormField from '@cloudscape-design/components/form-field'
-import Modal from '@cloudscape-design/components/modal'
-import Select from '@cloudscape-design/components/select'
-import SpaceBetween from '@cloudscape-design/components/space-between'
 import { api } from '../api'
 import { DEFAULT_ACCOUNT_COLOR } from '../accountColor'
 import { consoleUrl } from '../consoleUrl'
@@ -115,9 +109,7 @@ export default function TopBar({
   const [searchOpen, setSearchOpen] = useState(false)
   const [active, setActive] = useState(-1)
   const [accountOpen, setAccountOpen] = useState(false)
-  const [signOutOpen, setSignOutOpen] = useState(false)
-  const [signOutScope, setSignOutScope] = useState(SIGN_OUT_SCOPES[0])
-  const [signOutBusy, setSignOutBusy] = useState(false)
+  const [signOutChoices, setSignOutChoices] = useState(false)
   const [regionOpen, setRegionOpen] = useState(false)
   const { size: iconSize, setSize: setIconSize } = useIconSize()
   // Read once on arrival: Home explains itself when a switch could not restore the page.
@@ -283,11 +275,7 @@ export default function TopBar({
     window.location.replace(consoleUrl('/logout'))
   }
 
-  const openSignOuts = () => {
-    setAccountOpen(false)
-    setSignOutScope(SIGN_OUT_SCOPES[0])
-    setSignOutOpen(true)
-  }
+  const openSignOuts = () => setSignOutChoices(true)
 
   const copyId = async () => {
     try {
@@ -717,7 +705,7 @@ export default function TopBar({
                   )}
                 </div>
                 <div className="topbar__footer-row">
-                  {multi && identities.length > 1 && (
+                  {multi && identities.length > 1 && !signOutChoices && (
                     <button type="button" className="topbar__box" onClick={openSignOuts}>
                       Sign out all
                     </button>
@@ -726,52 +714,36 @@ export default function TopBar({
                     Sign out
                   </button>
                 </div>
+                {signOutChoices && (
+                  <div
+                    className="topbar__footer-row topbar__footer-row--scopes"
+                    role="group"
+                    aria-label="Sign out all sessions"
+                  >
+                    {SIGN_OUT_SCOPES.map((option) => (
+                      <button
+                        key={option.value}
+                        type="button"
+                        className="topbar__box"
+                        onClick={() => signOut(option.value)}
+                      >
+                        {option.label}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      className="topbar__box"
+                      onClick={() => setSignOutChoices(false)}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           )}
         </div>
       </div>
-
-      {signOutOpen && (
-        <Modal
-          visible
-          onDismiss={() => setSignOutOpen(false)}
-          header="Sign out sessions"
-          footer={
-            <Box float="right">
-              <SpaceBetween direction="horizontal" size="xs">
-                <Button variant="link" onClick={() => setSignOutOpen(false)}>
-                  Cancel
-                </Button>
-                <Button
-                  variant="primary"
-                  loading={signOutBusy}
-                  onClick={async () => {
-                    setSignOutBusy(true)
-                    await signOut(signOutScope.value)
-                  }}
-                >
-                  Sign out
-                </Button>
-              </SpaceBetween>
-            </Box>
-          }
-        >
-          <SpaceBetween size="m">
-            <FormField label="Sessions to end">
-              <Select
-                selectedOption={signOutScope}
-                options={SIGN_OUT_SCOPES}
-                onChange={({ detail }) => setSignOutScope(detail.selectedOption)}
-              />
-            </FormField>
-            <Box color="text-body-secondary">
-              Ends the chosen signed-in sessions; this page is replaced, and a tab pinned to another
-              identity is signed out with them.
-            </Box>
-          </SpaceBetween>
-        </Modal>
-      )}
 
     </header>
   )

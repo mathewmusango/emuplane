@@ -701,6 +701,12 @@ body.awsui-dark-mode .topbar__signout {
   align-items: stretch;
 }
 
+/* The sign-out scopes are long labels, so they stack in the footer. */
+.topbar__footer-row--scopes {
+  flex-direction: column;
+  align-items: stretch;
+}
+
 .topbar__box--wide {
   width: 100% !important;
 }
