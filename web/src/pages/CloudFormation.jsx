@@ -24,6 +24,7 @@ import StatusIndicator from '@cloudscape-design/components/status-indicator'
 import Tabs from '@cloudscape-design/components/tabs'
 import Textarea from '@cloudscape-design/components/textarea'
 import Toggle from '@cloudscape-design/components/toggle'
+import Wizard from '@cloudscape-design/components/wizard'
 import ConsoleTable from '../components/ConsoleTable'
 import CopyValue from '../components/CopyValue'
 import KeyValueEditor from '../components/KeyValueEditor'
@@ -507,9 +508,12 @@ function DeleteStacksModal({ visible, stacks, onClose, onDone }) {
 export function CloudFormationCreate() {
   const { account, region, meta } = useSession()
   const navigate = useNavigate()
+  const [step, setStep] = useState(0)
+  const [prepare, setPrepare] = useState('existing')
   const [stackName, setStackName] = useState('')
-  const [source, setSource] = useState('body')
+  const [source, setSource] = useState('url')
   const [templateBody, setTemplateBody] = useState('')
+  const [fileName, setFileName] = useState('')
   const [templateUrl, setTemplateUrl] = useState('')
   const [parameters, setParameters] = useState([])
   const [tags, setTags] = useState([])
@@ -519,20 +523,48 @@ export function CloudFormationCreate() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
+  const home = `/cloudformation/home?region=${region}`
+
   const toggleCapability = (value, checked) =>
     setCapabilities((current) =>
       checked ? [...new Set([...current, value])] : current.filter((item) => item !== value),
     )
 
+  const readTemplate = async (event) => {
+    const file = event.target.files && event.target.files[0]
+    if (!file) return
+    setFileName(file.name)
+    setError('')
+    setTemplateBody(await file.text())
+  }
+
+  const rowsOf = (pairs) =>
+    pairs.filter((pair) => String(pair.key || '').trim()).map((pair) => `${pair.key}=${pair.value}`)
+
+  // A step keeps Next until what it asks for is filled in.
+  const stepProblem = () => {
+    if (step === 0) {
+      if (source === 'url') {
+        return templateUrl.trim() ? '' : 'Enter the Amazon S3 URL of the template.'
+      }
+      if (source === 'upload') return templateBody.trim() ? '' : 'Choose a template file.'
+      return templateBody.trim() ? '' : 'Paste the template body.'
+    }
+    if (step === 1) return stackName.trim() ? '' : 'Enter a stack name.'
+    return ''
+  }
+
   const submit = async () => {
     const name = stackName.trim()
     if (busy) return
-    if (!name) {
-      setError('Enter a stack name.')
-      return
-    }
     if (source === 'url' ? !templateUrl.trim() : !templateBody.trim()) {
-      setError(source === 'url' ? 'Enter the template URL.' : 'Paste the template body.')
+      setError(
+        source === 'url'
+          ? 'Enter the Amazon S3 URL of the template.'
+          : source === 'upload'
+            ? 'Choose a template file.'
+            : 'Paste the template body.',
+      )
       return
     }
     setBusy(true)
@@ -558,187 +590,336 @@ export function CloudFormationCreate() {
     navigate(`/cloudformation/stacks/${encodeURIComponent(name)}?region=${region}`)
   }
 
+  const failureLabel = {
+    ROLLBACK: 'Roll back all stack resources',
+    DELETE: 'Delete all resources created during the failed stack operation',
+    DO_NOTHING: 'Preserve successfully provisioned resources',
+  }[failureMode]
+
   return (
     <Shell
       activeHref="/cloudformation/home"
       breadcrumbs={cfnBreadcrumbs(
         region,
-        { text: 'Stacks', href: `/cloudformation/home?region=${region}` },
+        { text: 'Stacks', href: home },
         { text: 'Create stack' },
       )}
     >
-      <ContentLayout
-        header={
-          <Header
-            variant="h1"
-            description="Provide a template and a name. The stack deploys in the background; the stack page follows it."
-          >
-            Create stack
-          </Header>
-        }
-      >
-        <Form
-          actions={
-            <Box float="right">
-              <SpaceBetween direction="horizontal" size="xs">
-                <Button
-                  variant="link"
-                  onClick={() => navigate(`/cloudformation/home?region=${region}`)}
-                >
-                  Cancel
-                </Button>
-                <Button variant="primary" loading={busy} onClick={submit}>
-                  Create stack
-                </Button>
-              </SpaceBetween>
-            </Box>
+      <Wizard
+        activeStepIndex={step}
+        onNavigate={({ detail }) => {
+          const problem = stepProblem()
+          if (problem && detail.reason === 'next') {
+            setError(problem)
+            return
           }
-        >
-          <SpaceBetween size="l">
-            {error && (
-              <Alert type="error" header="The stack was not created">
-                {error}
-              </Alert>
-            )}
-
-            <Container header={<Header variant="h2">Specify template</Header>}>
+          setError('')
+          setStep(detail.requestedStepIndex)
+        }}
+        onCancel={() => navigate(home)}
+        onSubmit={submit}
+        submitButtonText="Create stack"
+        cancelButtonText="Cancel"
+        i18nStrings={{
+          stepNumberLabel: (number) => `Step ${number}`,
+          collapsedStepsLabel: (number, total) => `Step ${number} of ${total}`,
+          skipToButtonLabel: (stepItem, number) => `Skip to ${stepItem.title} (step ${number})`,
+          navigationAriaLabel: 'Wizard steps',
+          errorIconAriaLabel: 'Error',
+          optional: 'optional',
+        }}
+        steps={[
+          {
+            title: 'Create stack',
+            description: 'Provide a template: an S3 URL, an uploaded file, or the body itself.',
+            content: (
               <SpaceBetween size="l">
-                <FormField label="Template source">
-                  <RadioGroup
-                    value={source}
-                    onChange={({ detail }) => setSource(detail.value)}
-                    items={[
-                      { value: 'body', label: 'Template body' },
-                      { value: 'url', label: 'Amazon S3 URL' },
-                    ]}
-                  />
-                </FormField>
-                {source === 'body' ? (
-                  <FormField
-                    label="Template body"
-                    description="JSON or YAML. The template declares the resources the stack creates."
-                  >
-                    <Textarea
-                      value={templateBody}
-                      onChange={({ detail }) => setTemplateBody(detail.value)}
-                      rows={12}
-                      placeholder={'{\n  "Resources": {\n    "Topic": { "Type": "AWS::SNS::Topic" }\n  }\n}'}
-                    />
-                  </FormField>
-                ) : (
-                  <FormField label="Template URL" description={templateUrlNote(meta)}>
-                    <S3UrlInput
-                      value={templateUrl}
-                      onChange={({ detail }) => setTemplateUrl(detail.value)}
-                      placeholder={templateUrlPlaceholder(meta)}
-                    />
-                  </FormField>
+                {error && step === 0 && (
+                  <Alert type="error" header="The template is not ready">
+                    {error}
+                  </Alert>
                 )}
-              </SpaceBetween>
-            </Container>
+                <Container
+                  header={
+                    <Header
+                      variant="h2"
+                      description="Every stack is based on a template: a JSON or YAML file that declares the resources to create."
+                    >
+                      Prerequisite - Prepare template
+                    </Header>
+                  }
+                >
+                  <FormField label="Prepare template">
+                    <RadioGroup
+                      value={prepare}
+                      onChange={({ detail }) => setPrepare(detail.value)}
+                      items={[
+                        {
+                          value: 'existing',
+                          label: 'Choose an existing template',
+                          description: 'Upload or choose an existing template.',
+                        },
+                        {
+                          value: 'studio',
+                          label: 'Build with template studio',
+                          description: 'Validate the template in Template studio first.',
+                        },
+                      ]}
+                    />
+                  </FormField>
+                </Container>
 
-            <Container header={<Header variant="h2">Stack details</Header>}>
-              <SpaceBetween size="l">
-                <FormField
-                  label="Stack name"
-                  description="Letters, numbers and hyphens, starting with a letter, up to 128 characters."
-                  constraintText="The name is how every stack operation addresses it."
-                >
-                  <Input
-                    value={stackName}
-                    onChange={({ detail }) => setStackName(detail.value)}
-                    placeholder="my-stack"
-                  />
-                </FormField>
-                <FormField
-                  label="Parameters"
-                  description="Key and value per row. A parameter the template defaults can be left out."
-                >
-                  <KeyValueEditor
-                    items={parameters}
-                    onChange={setParameters}
-                    noun="Parameter"
-                    keyPlaceholder="ParameterKey"
-                    valuePlaceholder="ParameterValue"
-                  />
-                </FormField>
-                <FormField
-                  label="Tags"
-                  description="Key and value per row. Tags belong to the stack itself."
-                >
-                  <KeyValueEditor items={tags} onChange={setTags} noun="Tag" />
-                </FormField>
-              </SpaceBetween>
-            </Container>
+                {prepare === 'studio' && (
+                  <Container
+                    header={
+                      <Header
+                        variant="h2"
+                        description="Validate the template in Template studio, then paste it into Template body here."
+                      >
+                        Template studio
+                      </Header>
+                    }
+                  >
+                    <Button onClick={() => navigate(`/cloudformation/templates?region=${region}`)}>
+                      Open Template studio
+                    </Button>
+                  </Container>
+                )}
 
-            <Container header={<Header variant="h2">Capabilities and failure options</Header>}>
-              <SpaceBetween size="l">
-                <FormField
-                  label="Capabilities"
-                  description="Acknowledge the resources the template creates that need a capability."
-                >
-                  <SpaceBetween size="xs">
-                    <Checkbox
-                      checked={capabilities.includes('CAPABILITY_IAM')}
-                      onChange={({ detail }) => toggleCapability('CAPABILITY_IAM', detail.checked)}
-                    >
-                      CAPABILITY_IAM — the template creates or updates IAM resources
-                    </Checkbox>
-                    <Checkbox
-                      checked={capabilities.includes('CAPABILITY_NAMED_IAM')}
-                      onChange={({ detail }) =>
-                        toggleCapability('CAPABILITY_NAMED_IAM', detail.checked)
-                      }
-                    >
-                      CAPABILITY_NAMED_IAM — the template names IAM resources
-                    </Checkbox>
-                    <Checkbox
-                      checked={capabilities.includes('CAPABILITY_AUTO_EXPAND')}
-                      onChange={({ detail }) =>
-                        toggleCapability('CAPABILITY_AUTO_EXPAND', detail.checked)
-                      }
-                    >
-                      CAPABILITY_AUTO_EXPAND — process transforms such as macros
-                    </Checkbox>
+                <Container header={<Header variant="h2">Specify template</Header>}>
+                  <SpaceBetween size="l">
+                    <FormField label="Template source">
+                      <RadioGroup
+                        value={source}
+                        onChange={({ detail }) => setSource(detail.value)}
+                        items={[
+                          { value: 'url', label: 'Amazon S3 URL' },
+                          { value: 'upload', label: 'Upload a template file' },
+                          { value: 'body', label: 'Template body' },
+                        ]}
+                      />
+                    </FormField>
+
+                    {source === 'url' && (
+                      <FormField label="Amazon S3 URL" description={templateUrlNote(meta)}>
+                        <S3UrlInput
+                          value={templateUrl}
+                          onChange={({ detail }) => setTemplateUrl(detail.value)}
+                          placeholder={templateUrlPlaceholder(meta)}
+                        />
+                      </FormField>
+                    )}
+
+                    {source === 'upload' && (
+                      <FormField
+                        label="Upload a template file"
+                        description="JSON or YAML formatted file. The file is read into the stack's TemplateBody."
+                      >
+                        <SpaceBetween size="xs">
+                          <input
+                            type="file"
+                            accept=".json,.yaml,.yml,application/json,text/yaml"
+                            aria-label="Choose a template file"
+                            onChange={readTemplate}
+                          />
+                          <Box color="text-body-secondary">{fileName || 'No file chosen.'}</Box>
+                        </SpaceBetween>
+                      </FormField>
+                    )}
+
+                    {source === 'body' && (
+                      <FormField
+                        label="Template body"
+                        description="JSON or YAML. The template declares the resources the stack creates."
+                      >
+                        <Textarea
+                          value={templateBody}
+                          onChange={({ detail }) => setTemplateBody(detail.value)}
+                          rows={12}
+                          placeholder={
+                            '{\n  "Resources": {\n    "Topic": { "Type": "AWS::SNS::Topic" }\n  }\n}'
+                          }
+                        />
+                      </FormField>
+                    )}
                   </SpaceBetween>
-                </FormField>
-                <FormField
-                  label="Stack failure options"
-                  description="What the stack does if creating a resource fails."
-                >
-                  <RadioGroup
-                    value={failureMode}
-                    onChange={({ detail }) => setFailureMode(detail.value)}
+                </Container>
+              </SpaceBetween>
+            ),
+          },
+          {
+            title: 'Specify stack details',
+            description: 'Name the stack and fill in the values its template asks for.',
+            content: (
+              <SpaceBetween size="l">
+                {error && step === 1 && (
+                  <Alert type="error" header="The stack is not named">
+                    {error}
+                  </Alert>
+                )}
+                <Container header={<Header variant="h2">Provide a stack name</Header>}>
+                  <FormField
+                    label="Stack name"
+                    description="Stack name must contain only letters (a-z, A-Z), numbers (0-9), and hyphens (-) and start with a letter. Max 128 characters."
+                    constraintText={`Character count: ${stackName.length}/128`}
+                  >
+                    <Input
+                      value={stackName}
+                      onChange={({ detail }) => setStackName(detail.value)}
+                      placeholder="Enter a stack name"
+                    />
+                  </FormField>
+                </Container>
+                <Container header={<Header variant="h2">Parameters</Header>}>
+                  <FormField
+                    label="Parameters"
+                    description="Key and value per row. A parameter the template defaults can be left out."
+                  >
+                    <KeyValueEditor
+                      items={parameters}
+                      onChange={setParameters}
+                      noun="Parameter"
+                      keyPlaceholder="ParameterKey"
+                      valuePlaceholder="ParameterValue"
+                    />
+                  </FormField>
+                </Container>
+                <Container header={<Header variant="h2">Tags - optional</Header>}>
+                  <FormField
+                    label="Tags"
+                    description="Tags are key-value pairs applied to the stack. A stack carries up to 50 unique tags."
+                  >
+                    <KeyValueEditor items={tags} onChange={setTags} noun="Tag" />
+                  </FormField>
+                </Container>
+              </SpaceBetween>
+            ),
+          },
+          {
+            title: 'Configure stack options',
+            description: 'Acknowledge capabilities and choose what a failed deploy does.',
+            content: (
+              <SpaceBetween size="l">
+                <Container header={<Header variant="h2">Capabilities</Header>}>
+                  <FormField
+                    label="Capabilities"
+                    description="Acknowledge the resources the template creates that need a capability."
+                  >
+                    <SpaceBetween size="xs">
+                      <Checkbox
+                        checked={capabilities.includes('CAPABILITY_IAM')}
+                        onChange={({ detail }) => toggleCapability('CAPABILITY_IAM', detail.checked)}
+                      >
+                        CAPABILITY_IAM — the template creates or updates IAM resources
+                      </Checkbox>
+                      <Checkbox
+                        checked={capabilities.includes('CAPABILITY_NAMED_IAM')}
+                        onChange={({ detail }) =>
+                          toggleCapability('CAPABILITY_NAMED_IAM', detail.checked)
+                        }
+                      >
+                        CAPABILITY_NAMED_IAM — the template names IAM resources
+                      </Checkbox>
+                      <Checkbox
+                        checked={capabilities.includes('CAPABILITY_AUTO_EXPAND')}
+                        onChange={({ detail }) =>
+                          toggleCapability('CAPABILITY_AUTO_EXPAND', detail.checked)
+                        }
+                      >
+                        CAPABILITY_AUTO_EXPAND — process transforms such as macros
+                      </Checkbox>
+                    </SpaceBetween>
+                  </FormField>
+                </Container>
+                <Container header={<Header variant="h2">Stack failure options</Header>}>
+                  <FormField
+                    label="Stack failure options"
+                    description="What the stack does if creating a resource fails."
+                  >
+                    <RadioGroup
+                      value={failureMode}
+                      onChange={({ detail }) => setFailureMode(detail.value)}
+                      items={[
+                        {
+                          value: 'ROLLBACK',
+                          label: 'Roll back all stack resources',
+                          description: 'The stack returns to its previous state.',
+                        },
+                        {
+                          value: 'DELETE',
+                          label: 'Delete all resources created during the failed stack operation',
+                          description: 'Everything the failed deploy made is removed.',
+                        },
+                        {
+                          value: 'DO_NOTHING',
+                          label: 'Preserve successfully provisioned resources',
+                          description: 'The stack keeps what was created so you can inspect it.',
+                        },
+                      ]}
+                    />
+                  </FormField>
+                </Container>
+                <Container header={<Header variant="h2">Termination protection</Header>}>
+                  <Checkbox
+                    checked={termination}
+                    onChange={({ detail }) => setTermination(detail.checked)}
+                  >
+                    Enable termination protection — refuse DeleteStack until it is turned off
+                  </Checkbox>
+                </Container>
+              </SpaceBetween>
+            ),
+          },
+          {
+            title: 'Review and create',
+            description: 'Check what the stack will carry, then create it.',
+            content: (
+              <SpaceBetween size="l">
+                {error && (
+                  <Alert type="error" header="The stack was not created">
+                    {error}
+                  </Alert>
+                )}
+                <Container header={<Header variant="h2">Review and create</Header>}>
+                  <KeyValuePairs
+                    columns={2}
                     items={[
                       {
-                        value: 'ROLLBACK',
-                        label: 'Roll back all stack resources',
-                        description: 'The stack returns to its previous state.',
+                        label: 'Prepare template',
+                        value:
+                          prepare === 'studio'
+                            ? 'Build with template studio'
+                            : 'Choose an existing template',
                       },
                       {
-                        value: 'DELETE',
-                        label: 'Delete all resources created during the failed stack operation',
-                        description: 'Everything the failed deploy made is removed.',
+                        label: 'Template source',
+                        value:
+                          source === 'url'
+                            ? 'Amazon S3 URL'
+                            : source === 'upload'
+                              ? `Upload: ${fileName || 'no file chosen'}`
+                              : 'Template body',
                       },
+                      { label: 'Stack name', value: text(stackName.trim()) },
+                      { label: 'Parameters', value: text(rowsOf(parameters).join(', ')) },
+                      { label: 'Tags', value: text(rowsOf(tags).join(', ')) },
                       {
-                        value: 'DO_NOTHING',
-                        label: 'Preserve successfully provisioned resources',
-                        description: 'The stack keeps what was created so you can inspect it.',
+                        label: 'Capabilities',
+                        value: text(capabilities.join(', ')),
+                      },
+                      { label: 'Stack failure option', value: failureLabel },
+                      {
+                        label: 'Termination protection',
+                        value: termination ? 'Enabled' : 'Disabled',
                       },
                     ]}
                   />
-                </FormField>
-                <Checkbox
-                  checked={termination}
-                  onChange={({ detail }) => setTermination(detail.checked)}
-                >
-                  Enable termination protection — refuse DeleteStack until it is turned off
-                </Checkbox>
+                </Container>
               </SpaceBetween>
-            </Container>
-          </SpaceBetween>
-        </Form>
-      </ContentLayout>
+            ),
+          },
+        ]}
+      />
     </Shell>
   )
 }
