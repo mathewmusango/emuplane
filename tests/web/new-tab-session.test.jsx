@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { waitFor } from '@testing-library/react'
 import App from '../../web/src/App'
 import { recentTabSession, setTabSession } from '../../web/src/identityStore'
-import { installFetch, renderAt } from './fixtures'
+import { RESPONSES, installFetch, renderAt } from './fixtures'
 
 describe('new-tab session handoff', () => {
   afterEach(() => {
@@ -58,5 +58,25 @@ describe('new-tab session handoff', () => {
     await waitFor(() =>
       expect(localStorage.getItem('emuplane:tab-handoff')).toBe('pinned-token'),
     )
+  })
+})
+
+describe('a console page restored from the back-forward cache', () => {
+  it('reads the session back instead of trusting the page the browser cached', async () => {
+    let metas = 0
+    installFetch({
+      '/api/meta': () => {
+        metas += 1
+        return RESPONSES['/api/meta']
+      },
+    })
+    renderAt(<App />, ['/kms/keys?region=us-east-1'])
+    await waitFor(() => expect(metas).toBe(1))
+
+    const restored = new Event('pageshow')
+    restored.persisted = true
+    window.dispatchEvent(restored)
+
+    await waitFor(() => expect(metas).toBeGreaterThan(1))
   })
 })

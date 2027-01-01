@@ -97,6 +97,16 @@ export function SessionProvider({ children }) {
     }
   }, [])
 
+  // A page the browser restores from its back-forward cache never asks the control again, so a
+  // session that ended meanwhile would still look signed in: read it back and let a 401 land on sign-in.
+  useEffect(() => {
+    const onRestore = (event) => {
+      if (event.persisted && !signedOut) refresh()
+    }
+    window.addEventListener('pageshow', onRestore)
+    return () => window.removeEventListener('pageshow', onRestore)
+  }, [refresh, signedOut])
+
   const setRegion = useCallback((next) => {
     setRegionState(next)
     sessionStorage.setItem(REGION_KEY, next)
