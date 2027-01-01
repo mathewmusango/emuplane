@@ -518,11 +518,12 @@ the console exposes no database inventory. See the [limits page](../reference/li
 
 ### CloudFormation
 
-Stacks and the stack lifecycle. **Stacks** lists every stack that is not deleted, with
-its status, drift status and times, a status filter that reads the service's own
-filter, and an overview whose four counts — **Stacks**, **Failed**, **Rolled back**
+Stacks and the stack lifecycle. **Stacks** lists every stack in the Region with its
+status, created time and description, a `Filter status` select (Active, Failed, Rolled
+back, In progress, Deleted) and a `View nested` toggle, and an overview whose four counts
+— **Stacks**, **Failed**, **Rolled back**
 and **In progress** — are the table's filters: the pressed count narrows the list,
-and picking one puts the status filter back to all. **Create stack** is a four-step wizard
+and picking one moves the select with it. **Create stack** is a four-step wizard
 with the step rail on the left and no service sidebar: **Step 1 Create stack** chooses the
 template (an existing one, or one built in Template studio) and its source — an **Amazon
 S3 URL**, an **uploaded file**, which the console reads into the stack's `TemplateBody`,
@@ -554,11 +555,8 @@ instances. A stack's page fixes the region, like a bucket's. The sidebar follows
 console: **Stacks**, **StackSets**, **Exports** and **Template studio** are reachable, and
 the areas the emulator answers no operations for (Stack refactors, IaC generator, Hooks,
 Registry, Spotlight) stay hidden until an emulator release backs them — each keeps its
-page behind its URL with the AWS columns and a notice naming what is missing. The Stacks
-list shows Stack name, Status, Created time and Description; **Filter status** groups the
-stacks (Active, Failed, Rolled back, In progress, Deleted) and stays in step with the
-overview counts, **View nested** shows or hides the stacks a parent stack created, and
-selecting a row enables **Delete stack**, **Update stack** and **Stack actions**
+page behind its URL with the AWS columns and a notice naming what is missing. Selecting a
+stack's row enables **Delete stack**, **Update stack** and **Stack actions**
 (**Detect drift**). See the
 [limits page](../reference/limits.md).
 

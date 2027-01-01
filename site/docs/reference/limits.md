@@ -711,6 +711,8 @@ The terminal runs a PTY in the console pod as the container user with a minimal 
 - **The Stacks list shows Stack name, Status, Created time and Description.**
   `ListStacks` returns summaries, so the description is the template's
   `TemplateDescription`; drift status and the last update time live on the stack page.
+  MiniStack 1.6.2 sends no `TemplateDescription` in a summary, so the Description column
+  stays empty there while the stack page reads the description from `DescribeStacks`.
   `Filter status` groups the summaries in the console (Active, Failed, Rolled back, In
   progress, Deleted) and sends no `StackStatusFilter`; `View nested` hides the stacks
   that carry a `ParentId`.
