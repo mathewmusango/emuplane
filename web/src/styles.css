@@ -321,8 +321,8 @@ pre,
 }
 
 .home-links img {
-  width: calc(1.15rem * var(--emu-icon-scale, 1.12));
-  height: calc(1.15rem * var(--emu-icon-scale, 1.12));
+  width: calc(1.15rem * var(--emu-icon-scale, 1.25));
+  height: calc(1.15rem * var(--emu-icon-scale, 1.25));
   flex: 0 0 auto;
 }
 

@@ -3,7 +3,7 @@
    the page offset can read too. */
 :root {
   --topbar-h: 3.5rem;
-  --emu-icon-scale: 1.12;
+  --emu-icon-scale: 1.25;
 }
 
 .topbar {

@@ -56,11 +56,11 @@ export function applyTheme(theme) {
 const ICON_SIZE_KEY = 'emuplane:iconSize'
 const ICON_SIZE_EVENT = 'emuplane:icon-size-changed'
 // The named sizes of the first cut still resolve, so a stored preference keeps its look.
-const LEGACY_SCALE = { small: 0.95, medium: 1.12, large: 1.3 }
+const LEGACY_SCALE = { small: 0.95, medium: 1.25, large: 1.3 }
 export const ICON_SCALE_MIN = 0.8
 export const ICON_SCALE_MAX = 2
 export const ICON_SCALE_STEP = 0.02
-export const DEFAULT_ICON_SCALE = 1.12
+export const DEFAULT_ICON_SCALE = 1.25
 
 export const clampIconScale = (value) => {
   const number = Number(value)

@@ -159,7 +159,7 @@ export const SERVICE_ICON_SIZE = 20
 
 export function ServiceIcon({ name, size = SERVICE_ICON_SIZE, className }) {
   const src = ICONS[name]
-  const scaled = `calc(${size}px * var(--emu-icon-scale, 1.12))`
+  const scaled = `calc(${size}px * var(--emu-icon-scale, 1.25))`
   if (!src) {
     return (
       <BoxIcon
