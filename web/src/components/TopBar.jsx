@@ -220,10 +220,11 @@ export default function TopBar({
         // The pinned session is already gone; the navigation still lands on sign-in.
       }
       setTabSession('')
-      window.location.assign(consoleUrl('/login'))
+      // Replace, never push: a Back button must not re-enter the console or re-run the sign-out.
+      window.location.replace(consoleUrl('/login'))
       return
     }
-    window.location.assign(consoleUrl('/logout'))
+    window.location.replace(consoleUrl('/logout'))
   }
 
   const copyId = async () => {
