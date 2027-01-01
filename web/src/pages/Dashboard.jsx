@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import Alert from '@cloudscape-design/components/alert'
 import Box from '@cloudscape-design/components/box'
 import Button from '@cloudscape-design/components/button'
-import { GripVertical, Trash2 } from 'lucide-react'
+import { GripVertical } from 'lucide-react'
 import Select from '@cloudscape-design/components/select'
 import Checkbox from '@cloudscape-design/components/checkbox'
 import ColumnLayout from '@cloudscape-design/components/column-layout'
@@ -13,6 +13,7 @@ import Header from '@cloudscape-design/components/header'
 import Link from '@cloudscape-design/components/link'
 import Modal from '@cloudscape-design/components/modal'
 import SpaceBetween from '@cloudscape-design/components/space-between'
+import deleteWidget from '../assets/delete-widget.svg'
 import { api } from '../api'
 import { consoleUrl } from '../consoleUrl'
 import { useSession } from '../context'
@@ -85,7 +86,7 @@ function Widget({ title, description, actions, children, unlocked, onHandleDown,
                   title="Delete widget"
                   onClick={onDelete}
                 >
-                  <Trash2 size={16} aria-hidden="true" />
+                  <img src={deleteWidget} alt="" width="18" height="18" aria-hidden="true" />
                 </Button>
               </SpaceBetween>
             ) : (
@@ -368,12 +369,6 @@ export default function Dashboard() {
                     actions={
                       <SpaceBetween direction="horizontal" size="xs">
                         <Button onClick={() => navigate('/services')}>All services</Button>
-                        <Button
-                          variant="icon"
-                          iconName="close"
-                          ariaLabel="Remove this widget"
-                          onClick={() => hide('recent')}
-                        />
                       </SpaceBetween>
                     }
                   >
@@ -399,12 +394,6 @@ export default function Dashboard() {
                         {!welcomeDismissed && (
                           <Button onClick={dismissWelcome}>Got it</Button>
                         )}
-                        <Button
-                          variant="icon"
-                          iconName="close"
-                          ariaLabel="Remove this widget"
-                          onClick={() => hide('welcome')}
-                        />
                       </SpaceBetween>
                     }
                   >
@@ -454,14 +443,6 @@ export default function Dashboard() {
                     onHandleUp={() => setArmedId((current) => (current === id ? null : current))}
                     title="Usage"
                     description={`Account ${account || '—'} · ${region}`}
-                    actions={
-                      <Button
-                        variant="icon"
-                        iconName="close"
-                        ariaLabel="Remove this widget"
-                        onClick={() => hide('usage')}
-                      />
-                    }
                   >
                     <ColumnLayout columns={2} variant="text-grid">
                       <div>
@@ -493,14 +474,6 @@ export default function Dashboard() {
                     onHandleDown={() => setArmedId('endpoints')}
                     onHandleUp={() => setArmedId((current) => (current === 'endpoints' ? null : current))}
                     title="Endpoints"
-                    actions={
-                      <Button
-                        variant="icon"
-                        iconName="close"
-                        ariaLabel="Remove this widget"
-                        onClick={() => hide('endpoints')}
-                      />
-                    }
                   >
                     <ColumnLayout columns={2} variant="text-grid">
                       <div>

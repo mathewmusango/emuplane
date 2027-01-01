@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" role="img" aria-hidden="true">
+  <rect x="5" y="5" width="38" height="38" rx="7" fill="#8a97a8"/>
+  <rect x="11" y="11" width="26" height="26" rx="4" fill="#f4f7fb"/>
+  <g fill="#7d8a9c">
+    <rect x="21.2" y="5.4" width="5.6" height="8.4" rx="2" transform="rotate(0 24 24)"/>
+    <rect x="21.2" y="5.4" width="5.6" height="8.4" rx="2" transform="rotate(45 24 24)"/>
+    <rect x="21.2" y="5.4" width="5.6" height="8.4" rx="2" transform="rotate(90 24 24)"/>
+    <rect x="21.2" y="5.4" width="5.6" height="8.4" rx="2" transform="rotate(135 24 24)"/>
+    <rect x="21.2" y="5.4" width="5.6" height="8.4" rx="2" transform="rotate(180 24 24)"/>
+    <rect x="21.2" y="5.4" width="5.6" height="8.4" rx="2" transform="rotate(225 24 24)"/>
+    <rect x="21.2" y="5.4" width="5.6" height="8.4" rx="2" transform="rotate(270 24 24)"/>
+    <rect x="21.2" y="5.4" width="5.6" height="8.4" rx="2" transform="rotate(315 24 24)"/>
+    <circle cx="24" cy="24" r="10.5"/>
+  </g>
+  <circle cx="24" cy="24" r="5.2" fill="#eef2f8"/>
+  <circle cx="24" cy="24" r="3" fill="#1b6ec2"/>
+  <g>
+    <circle cx="37" cy="37" r="10" fill="#e5322d"/>
+    <path d="M33.2 33.2 40.8 40.8 M40.8 33.2 33.2 40.8" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+  </g>
+</svg>
