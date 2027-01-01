@@ -1,7 +1,7 @@
 // The account dropdown offers the actions the console has, not AWS's whole menu.
 
-import { describe, expect, it } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import TopBar from '../../web/src/components/TopBar'
 
@@ -60,5 +60,40 @@ describe('account menu', () => {
     expect(localStorage.getItem('emuplane:documentation:global')).toBe('off')
     expect(toggle.getAttribute('aria-checked')).toBe('false')
     localStorage.clear()
+  })
+})
+
+describe('signing out', () => {
+  it('hides Switch Role and signs out every session in the account from the dialog', async () => {
+    const posts = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url, init) => {
+        posts.push({ url: String(url), body: init?.body ? JSON.parse(init.body) : null })
+        return { ok: true, status: 200, text: async () => JSON.stringify({ ok: true }) }
+      }),
+    )
+    const replace = vi.fn()
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { ...window.location, replace, assign: vi.fn() },
+    })
+
+    const user = userEvent.setup()
+    render(<TopBar {...props} />)
+    await user.click(screen.getByRole('button', { name: /123456789012/ }))
+
+    expect(screen.queryByRole('button', { name: 'Switch Role' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Sign out all' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Sign out sessions' })
+    await user.click(within(dialog).getByRole('button', { name: /^Sessions to end/ }))
+    await user.click(await screen.findByRole('option', { name: 'Every session in this account' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Sign out' }))
+
+    await waitFor(() =>
+      expect(posts.some((post) => post.url === '/api/auth/logout' && post.body?.scope === 'account')).toBe(true),
+    )
+    expect(replace.mock.calls[0][0]).toMatch(/\/logout$/)
   })
 })

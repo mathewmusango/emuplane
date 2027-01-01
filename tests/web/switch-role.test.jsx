@@ -25,26 +25,14 @@ const props = {
 }
 
 describe('Switch Role', () => {
-  it('sits beside Add session in the account menu and opens its page in a new tab', () => {
+  it('is hidden from the account menu while Add session stays', () => {
     localStorage.setItem('emuplane:multi-session', 'on')
-    const targets = []
-    const opened = vi.spyOn(window, 'open').mockImplementation(() => ({
-      opener: null,
-      sessionStorage: { setItem: () => {} },
-      location: { assign: (url) => targets.push(url) },
-    }))
     render(<TopBar {...props} />)
     fireEvent.click(screen.getByRole('button', { name: /123456789012/ }))
 
     const addSession = screen.getByRole('button', { name: 'Add session' })
-    const switchRole = screen.getByRole('button', { name: 'Switch Role' })
-    expect(addSession.parentElement).toBe(switchRole.parentElement)
     expect(addSession.parentElement.className).toContain('topbar__footer-row--actions')
-
-    fireEvent.click(switchRole)
-    expect(opened).toHaveBeenCalledWith('', '_blank')
-    expect(targets[0]).toContain('/switch-role')
-    opened.mockRestore()
+    expect(screen.queryByRole('button', { name: 'Switch Role' })).toBeNull()
     localStorage.clear()
   })
 

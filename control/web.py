@@ -534,12 +534,25 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         )
 
     def _auth_logout(self) -> None:
-        """End the session this caller names, without touching a cookie the other tabs share."""
+        """End this session, this principal's sessions, or every session in the account."""
         token = self._session_token()
+        info = session_info(token) or {} if token else {}
+        scope = str(self._body().get("scope") or "session").strip().lower()
+        if scope not in {"session", "user", "account"}:
+            return self._json(400, {"error": "scope must be session, user or account"})
+        if scope == "account" and (info.get("role") or "").lower() != "root":
+            return self._json(
+                403, {"error": "only the account root can sign out every session in the account"}
+            )
         if token:
             shell.end_token(token)
+        if scope == "user" and info:
+            purge_user_sessions(info.get("account", ""), info.get("user", ""))
+        elif scope == "account" and info:
+            purge_sessions(info.get("account", ""))
+        elif token:
             delete_session(token)
-        return self._json(200, {"ok": True})
+        return self._json(200, {"ok": True, "scope": scope})
 
     def _signup(self) -> None:
         """Create an account and sign in; the first one becomes the platform owner."""

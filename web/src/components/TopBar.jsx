@@ -8,6 +8,12 @@ import {
   Search,
   Sun,
 } from 'lucide-react'
+import Box from '@cloudscape-design/components/box'
+import Button from '@cloudscape-design/components/button'
+import FormField from '@cloudscape-design/components/form-field'
+import Modal from '@cloudscape-design/components/modal'
+import Select from '@cloudscape-design/components/select'
+import SpaceBetween from '@cloudscape-design/components/space-between'
 import { api } from '../api'
 import { DEFAULT_ACCOUNT_COLOR } from '../accountColor'
 import { consoleUrl } from '../consoleUrl'
@@ -23,6 +29,7 @@ import {
   takeFallbackNote,
 } from '../returnTo'
 import { serviceLabel } from '../serviceLabels'
+import { supports } from '../emulatorSupport'
 import {
   enableMultiSession,
   forgetIdentity,
@@ -33,6 +40,12 @@ import {
   tabSession,
 } from '../identityStore'
 import './topbar.css'
+
+// Signing out ends this session, every session of this principal, or every session in the account.
+const SIGN_OUT_SCOPES = [
+  { value: 'user', label: 'Every session of this user' },
+  { value: 'account', label: 'Every session in this account' },
+]
 
 // The console bar: mark, favourites, the services grid, search, then the operator cluster on the right.
 
@@ -100,6 +113,9 @@ export default function TopBar({
   const [searchOpen, setSearchOpen] = useState(false)
   const [active, setActive] = useState(-1)
   const [accountOpen, setAccountOpen] = useState(false)
+  const [signOutOpen, setSignOutOpen] = useState(false)
+  const [signOutScope, setSignOutScope] = useState(SIGN_OUT_SCOPES[0])
+  const [signOutBusy, setSignOutBusy] = useState(false)
   const [regionOpen, setRegionOpen] = useState(false)
   const { size: iconSize, setSize: setIconSize } = useIconSize()
   // Read once on arrival: Home explains itself when a switch could not restore the page.
@@ -212,19 +228,37 @@ export default function TopBar({
     }
   }
 
-  const signOut = async () => {
-    if (tabSession()) {
-      try {
-        await api.signOut()
-      } catch {
-        // The pinned session is already gone; the navigation still lands on sign-in.
+  const signOut = async (scope = 'session') => {
+    if (scope === 'session') {
+      if (tabSession()) {
+        try {
+          await api.signOut()
+        } catch {
+          // The pinned session is already gone; the navigation still lands on sign-in.
+        }
+        setTabSession('')
+        // Replace, never push: a Back button must not re-enter the console or re-run the sign-out.
+        window.location.replace(consoleUrl('/login'))
+        return
       }
-      setTabSession('')
-      // Replace, never push: a Back button must not re-enter the console or re-run the sign-out.
-      window.location.replace(consoleUrl('/login'))
+      window.location.replace(consoleUrl('/logout'))
       return
     }
+    try {
+      await api.signOut(scope)
+    } catch {
+      // The sessions are already gone; the navigation still lands on sign-in.
+    }
+    // The wider scope ends the shared cookie's session too, and the switch list with it.
+    setTabSession('')
+    enableMultiSession(false)
     window.location.replace(consoleUrl('/logout'))
+  }
+
+  const openSignOuts = () => {
+    setAccountOpen(false)
+    setSignOutScope(SIGN_OUT_SCOPES[0])
+    setSignOutOpen(true)
   }
 
   const copyId = async () => {
@@ -641,6 +675,7 @@ export default function TopBar({
                       Add session
                     </button>
                   )}
+                  {supports('console:switch-role') && (
                   <button
                     type="button"
                     className="topbar__box"
@@ -651,9 +686,13 @@ export default function TopBar({
                   >
                     Switch Role
                   </button>
+                  )}
                 </div>
                 <div className="topbar__footer-row">
-                  <button type="button" className="topbar__signout" onClick={signOut}>
+                  <button type="button" className="topbar__box" onClick={openSignOuts}>
+                    Sign out all
+                  </button>
+                  <button type="button" className="topbar__signout" onClick={() => signOut()}>
                     Sign out
                   </button>
                 </div>
@@ -662,6 +701,47 @@ export default function TopBar({
           )}
         </div>
       </div>
+
+      {signOutOpen && (
+        <Modal
+          visible
+          onDismiss={() => setSignOutOpen(false)}
+          header="Sign out sessions"
+          footer={
+            <Box float="right">
+              <SpaceBetween direction="horizontal" size="xs">
+                <Button variant="link" onClick={() => setSignOutOpen(false)}>
+                  Cancel
+                </Button>
+                <Button
+                  variant="primary"
+                  loading={signOutBusy}
+                  onClick={async () => {
+                    setSignOutBusy(true)
+                    await signOut(signOutScope.value)
+                  }}
+                >
+                  Sign out
+                </Button>
+              </SpaceBetween>
+            </Box>
+          }
+        >
+          <SpaceBetween size="m">
+            <FormField label="Sessions to end">
+              <Select
+                selectedOption={signOutScope}
+                options={SIGN_OUT_SCOPES}
+                onChange={({ detail }) => setSignOutScope(detail.selectedOption)}
+              />
+            </FormField>
+            <Box color="text-body-secondary">
+              Signing out replaces this page and ends the chosen sessions; a tab pinned to another
+              identity is signed out with them.
+            </Box>
+          </SpaceBetween>
+        </Modal>
+      )}
 
     </header>
   )

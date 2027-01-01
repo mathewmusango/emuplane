@@ -635,10 +635,10 @@ body.awsui-dark-mode .topbar__copy button:hover {
 .topbar__signout {
   width: auto !important;
   padding: 0.45rem 0.9rem !important;
-  border: 0 !important;
+  border: 1px solid var(--emu-border-strong) !important;
   border-radius: 6px;
-  background: #0b1b3f !important;
-  color: #ffffff !important;
+  background: var(--emu-surface-soft) !important;
+  color: var(--emu-ink) !important;
   font-size: 0.8rem !important;
   font-weight: 700;
   text-align: center !important;
@@ -646,10 +646,11 @@ body.awsui-dark-mode .topbar__copy button:hover {
 
 .topbar__box:hover,
 .topbar__signout:hover {
-  background: #16305e !important;
+  background: var(--emu-border) !important;
 }
 
 .topbar__signout {
+  border-color: #ff8a1f !important;
   background: #ff8a1f !important;
   color: #0b1b3f !important;
 }
@@ -679,6 +680,7 @@ body.awsui-dark-mode .topbar__identity.is-current {
 }
 
 body.awsui-dark-mode .topbar__box {
+  border-color: #2c3f61 !important;
   background: #23324f !important;
   color: #e8eefb !important;
 }
