@@ -125,6 +125,9 @@ table td [role='button'] {
   --emu-ink-soft: #5a6b8c;
   --emu-accent: #ff8a1f;
   --emu-accent-text: #1b4fd8;
+  --emu-status-error: #a41c10;
+  --emu-status-warning: #8a5a00;
+  --emu-status-info: #1b4fd8;
   --emu-radius: 16px;
   --emu-radius-sm: 10px;
   --emu-shadow-sm: 0 1px 2px rgba(11, 27, 63, 0.05), 0 2px 8px rgba(11, 27, 63, 0.05);
@@ -144,6 +147,9 @@ body.awsui-dark-mode {
   --emu-ink: #e8eefb;
   --emu-ink-soft: #93a4c4;
   --emu-accent-text: #7cc0ff;
+  --emu-status-error: #ff9b8a;
+  --emu-status-warning: #ffc46b;
+  --emu-status-info: #7cc0ff;
   --emu-shadow-sm: 0 1px 2px rgba(0, 4, 12, 0.4);
   --emu-shadow-md: 0 10px 30px rgba(0, 4, 12, 0.5);
   --emu-shadow-lg: 0 18px 48px rgba(0, 4, 12, 0.6);
@@ -888,6 +894,47 @@ button.console-footer__entry {
 .s3-url-input > :first-child {
   flex: 1;
   min-width: 0;
+}
+
+/* CloudFormation stacks: an overview count is the table's filter button. */
+.cfn-count {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cfn-count__number {
+  display: block;
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+
+.cfn-count--error .cfn-count__number {
+  color: var(--emu-status-error);
+}
+
+.cfn-count--warning .cfn-count__number {
+  color: var(--emu-status-warning);
+}
+
+.cfn-count--info .cfn-count__number {
+  color: var(--emu-status-info);
+}
+
+.cfn-count[aria-pressed='true'] .cfn-count__number {
+  font-weight: 700;
+}
+
+.cfn-count:hover .cfn-count__number,
+.cfn-count:focus-visible .cfn-count__number {
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
 }
 
 /* A resource's logical ID is a quiet link into its detail panel. */

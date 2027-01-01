@@ -57,6 +57,22 @@ import {
 
 const ALL_STATUSES = { value: '', label: 'All statuses' }
 
+// An overview count is the stacks table's filter, never a list of names.
+function StackCount({ label, count, tone = '', active, onPick }) {
+  return (
+    <button
+      type="button"
+      className={`cfn-count${tone ? ` cfn-count--${tone}` : ''}`}
+      aria-pressed={active}
+      aria-label={`${label}: ${count}`}
+      onClick={onPick}
+    >
+      <Box variant="awsui-key-label">{label}</Box>
+      <span className="cfn-count__number">{count}</span>
+    </button>
+  )
+}
+
 export function CloudFormationStacks() {
   const { account, region } = useSession()
   const navigate = useNavigate()
@@ -66,6 +82,7 @@ export function CloudFormationStacks() {
   const [moreLoading, setMoreLoading] = useState(false)
   const [error, setError] = useState('')
   const [statusFilter, setStatusFilter] = useState(ALL_STATUSES)
+  const [cardFilter, setCardFilter] = useState('all')
 
   const statusOptions = useMemo(
     () => [ALL_STATUSES, ...STACK_STATUSES.map((status) => ({ value: status, label: status }))],
@@ -110,7 +127,7 @@ export function CloudFormationStacks() {
     load()
   }, [load])
 
-  const rows = useMemo(
+  const base = useMemo(
     () =>
       stacks.filter(
         (stack) =>
@@ -119,31 +136,23 @@ export function CloudFormationStacks() {
     [stacks, statusFilter.value],
   )
 
-  const attention = useMemo(() => stackStatusGroups(rows), [rows])
-  const drift = useMemo(() => stackDriftCounts(rows), [rows])
+  const attention = useMemo(() => stackStatusGroups(base), [base])
+  const drift = useMemo(() => stackDriftCounts(base), [base])
+
+  const rows = useMemo(() => {
+    if (cardFilter === 'failed') return attention.failed
+    if (cardFilter === 'rolledBack') return attention.rolledBack
+    if (cardFilter === 'busy') return attention.busy
+    return base
+  }, [base, attention, cardFilter])
 
   const open = (stack) =>
     navigate(`/cloudformation/stacks/${encodeURIComponent(stack.StackName)}?region=${region}`)
 
-  const stackNames = (stacks) => {
-    if (!stacks.length) return <Box color="text-body-secondary">None</Box>
-    const shown = stacks.slice(0, 4)
-    return (
-      <SpaceBetween size="xxs">
-        {shown.map((stack) => (
-          <Button
-            key={stack.StackId || stack.StackName}
-            variant="inline-link"
-            onClick={() => open(stack)}
-          >
-            {stack.StackName || stack.StackId}
-          </Button>
-        ))}
-        {stacks.length > shown.length && (
-          <Box color="text-body-secondary">and {stacks.length - shown.length} more</Box>
-        )}
-      </SpaceBetween>
-    )
+  // A card picks the list's filter; the status Select goes back to all so the two agree.
+  const pickCard = (key) => {
+    setCardFilter(key)
+    if (statusFilter.value) setStatusFilter(ALL_STATUSES)
   }
 
   return (
@@ -198,42 +207,43 @@ export function CloudFormationStacks() {
             >
               <ColumnLayout columns={4} variant="text-grid">
                 <div>
-                  <Box variant="awsui-key-label">Stacks</Box>
-                  <Box fontSize="heading-l">{rows.length}</Box>
+                  <StackCount
+                    label="Stacks"
+                    count={base.length}
+                    active={cardFilter === 'all'}
+                    onPick={() => pickCard('all')}
+                  />
                   <Box color="text-body-secondary">
                     {drift.inSync} in sync
                     {drift.drifted > 0 ? ` · ${drift.drifted} drifted` : ''}
                   </Box>
                 </div>
                 <div>
-                  <Box variant="awsui-key-label">Failed</Box>
-                  <Box
-                    fontSize="heading-l"
-                    color={attention.failed.length ? 'text-status-error' : 'text-body-secondary'}
-                  >
-                    {attention.failed.length}
-                  </Box>
-                  {stackNames(attention.failed)}
+                  <StackCount
+                    label="Failed"
+                    count={attention.failed.length}
+                    tone="error"
+                    active={cardFilter === 'failed'}
+                    onPick={() => pickCard('failed')}
+                  />
                 </div>
                 <div>
-                  <Box variant="awsui-key-label">Rolled back</Box>
-                  <Box
-                    fontSize="heading-l"
-                    color={attention.rolledBack.length ? 'text-status-warning' : 'text-body-secondary'}
-                  >
-                    {attention.rolledBack.length}
-                  </Box>
-                  {stackNames(attention.rolledBack)}
+                  <StackCount
+                    label="Rolled back"
+                    count={attention.rolledBack.length}
+                    tone="warning"
+                    active={cardFilter === 'rolledBack'}
+                    onPick={() => pickCard('rolledBack')}
+                  />
                 </div>
                 <div>
-                  <Box variant="awsui-key-label">In progress</Box>
-                  <Box
-                    fontSize="heading-l"
-                    color={attention.busy.length ? 'text-status-info' : 'text-body-secondary'}
-                  >
-                    {attention.busy.length}
-                  </Box>
-                  {stackNames(attention.busy)}
+                  <StackCount
+                    label="In progress"
+                    count={attention.busy.length}
+                    tone="info"
+                    active={cardFilter === 'busy'}
+                    onPick={() => pickCard('busy')}
+                  />
                 </div>
               </ColumnLayout>
             </Container>
