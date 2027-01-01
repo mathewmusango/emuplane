@@ -1064,3 +1064,30 @@ button.console-footer__entry {
 .home-widget.is-dragging {
   opacity: 0.55;
 }
+
+/* The six-dot handle that leads a Home widget's title, the way the AWS console's does. */
+.home-widget__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.home-widget__handle {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--emu-ink-soft, #5a6b8c);
+  cursor: grab;
+}
+
+.home-widget__handle:active {
+  cursor: grabbing;
+}
+
+.home-widget__handle:focus-visible {
+  outline: 2px solid var(--emu-accent-text, #1b4fd8);
+  outline-offset: 2px;
+  border-radius: 4px;
+}

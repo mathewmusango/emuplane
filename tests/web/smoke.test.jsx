@@ -110,6 +110,10 @@ describe('console', () => {
     // The timer is a preset list, off by default.
     expect(screen.getByText('Off')).toBeTruthy()
 
+    // The timer offers a custom rate in seconds.
+    expect(screen.queryByRole('spinbutton')).toBeNull()
+    // Each widget leads with a six-dot drag handle.
+    expect(screen.getByRole('button', { name: 'Drag Recently visited to rearrange' })).toBeTruthy()
     // A widget moves with its own control, and the order is remembered.
     const down = screen.getByRole('button', { name: 'Move Recently visited down' })
     fireEvent.click(down)

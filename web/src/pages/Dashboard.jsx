@@ -3,12 +3,14 @@ import { useNavigate } from 'react-router-dom'
 import Alert from '@cloudscape-design/components/alert'
 import Box from '@cloudscape-design/components/box'
 import Button from '@cloudscape-design/components/button'
+import { GripVertical } from 'lucide-react'
 import Select from '@cloudscape-design/components/select'
 import Checkbox from '@cloudscape-design/components/checkbox'
 import ColumnLayout from '@cloudscape-design/components/column-layout'
 import Container from '@cloudscape-design/components/container'
 import ContentLayout from '@cloudscape-design/components/content-layout'
 import Header from '@cloudscape-design/components/header'
+import Input from '@cloudscape-design/components/input'
 import Link from '@cloudscape-design/components/link'
 import Modal from '@cloudscape-design/components/modal'
 import SpaceBetween from '@cloudscape-design/components/space-between'
@@ -28,12 +30,14 @@ import { serviceHref } from '../serviceRoutes'
 const HIDDEN_KEY = 'emuplane:widgets:hidden'
 const ORDER_KEY = 'emuplane:widgets:order'
 const REFRESH_KEY = 'emuplane:home:refresh'
+const REFRESH_SECONDS_KEY = 'emuplane:home:refresh:seconds'
 const REFRESH_CHOICES = [
   { value: '0', label: 'Off' },
   { value: '10', label: 'Every 10 seconds' },
   { value: '30', label: 'Every 30 seconds' },
   { value: '60', label: 'Every minute' },
   { value: '300', label: 'Every 5 minutes' },
+  { value: 'custom', label: 'Custom (seconds)' },
 ]
 
 const WIDGETS = [
@@ -65,7 +69,18 @@ const readHidden = () => {
   }
 }
 
-function Widget({ title, description, actions, children, onMoveUp, onMoveDown, canMoveUp, canMoveDown }) {
+function Widget({
+  title,
+  description,
+  actions,
+  children,
+  onMoveUp,
+  onMoveDown,
+  canMoveUp,
+  canMoveDown,
+  onHandleDown,
+  onHandleUp,
+}) {
   return (
     <Container
       header={
@@ -92,7 +107,20 @@ function Widget({ title, description, actions, children, onMoveUp, onMoveDown, c
             </SpaceBetween>
           }
         >
-          {title}
+          <span className="home-widget__title">
+            <button
+              type="button"
+              className="home-widget__handle"
+              aria-label={`Drag ${title} to rearrange`}
+              title="Drag to rearrange"
+              onPointerDown={onHandleDown}
+              onPointerUp={onHandleUp}
+              onBlur={onHandleUp}
+            >
+              <GripVertical size={14} aria-hidden="true" />
+            </button>
+            {title}
+          </span>
         </Header>
       }
     >
@@ -110,6 +138,10 @@ export default function Dashboard() {
   const [hidden, setHidden] = useState(readHidden)
   const [order, setOrder] = useState(readOrder)
   const [dragId, setDragId] = useState(null)
+  const [armedId, setArmedId] = useState(null)
+  const [customSeconds, setCustomSeconds] = useState(
+    () => localStorage.getItem(REFRESH_SECONDS_KEY) || '30',
+  )
   const [refreshEvery, setRefreshEvery] = useState(
     () => localStorage.getItem(REFRESH_KEY) || '0',
   )
@@ -150,23 +182,33 @@ export default function Dashboard() {
 
   // The same read the Refresh button does, on a timer the reader picks.
   useEffect(() => {
-    const seconds = Number(refreshEvery)
-    if (!seconds) return undefined
+    try {
+      localStorage.setItem(REFRESH_SECONDS_KEY, customSeconds)
+    } catch {
+      // storage denied: the interval holds for this page's lifetime
+    }
+  }, [customSeconds])
+
+  useEffect(() => {
+    const seconds =
+      refreshEvery === 'custom' ? Number(customSeconds) : Number(refreshEvery)
+    if (!Number.isFinite(seconds) || seconds <= 0) return undefined
     const timer = window.setInterval(() => {
       run()
       refreshMeta()
     }, seconds * 1000)
     return () => window.clearInterval(timer)
-  }, [refreshEvery, run, refreshMeta])
+  }, [refreshEvery, customSeconds, run, refreshMeta])
 
-  const moveWidget = (from, to) =>
+  // Where the pointer lands decides the slot: before the target's middle, or after it.
+  const moveWidget = (from, to, after) =>
     setOrder((current) => {
-      const next = [...current]
-      const start = next.indexOf(from)
-      const end = next.indexOf(to)
-      if (start < 0 || end < 0 || start === end) return current
-      next.splice(start, 1)
-      next.splice(end, 0, from)
+      if (from === to) return current
+      const next = current.filter((item) => item !== from)
+      let index = next.indexOf(to)
+      if (index < 0) return current
+      if (after) index += 1
+      next.splice(index, 0, from)
       return next
     })
 
@@ -260,6 +302,14 @@ export default function Dashboard() {
                   options={REFRESH_CHOICES}
                   onChange={({ detail }) => setRefreshEvery(detail.selectedOption.value)}
                 />
+                {refreshEvery === 'custom' && (
+                  <Input
+                    type="number"
+                    value={customSeconds}
+                    ariaLabel="Auto-refresh seconds"
+                    onChange={({ detail }) => setCustomSeconds(detail.value)}
+                  />
+                )}
                 <Button iconName="refresh" onClick={() => { run(); refreshMeta() }}>
                   Refresh
                 </Button>
@@ -289,17 +339,27 @@ export default function Dashboard() {
               <div
                 key={id}
                 className={`home-widget${dragId === id ? ' is-dragging' : ''}`}
-                draggable
+                draggable={armedId === id}
                 onDragStart={() => setDragId(id)}
-                onDragEnd={() => setDragId(null)}
+                onDragEnd={() => {
+                  setDragId(null)
+                  setArmedId(null)
+                }}
                 onDragOver={(event) => {
                   event.preventDefault()
-                  if (dragId && dragId !== id) moveWidget(dragId, id)
+                  if (!dragId || dragId === id) return
+                  const rect = event.currentTarget.getBoundingClientRect()
+                  const after =
+                    event.clientY > rect.top + rect.height / 2 ||
+                    event.clientX > rect.left + rect.width / 2
+                  moveWidget(dragId, id, after)
                 }}
                 onDrop={(event) => event.preventDefault()}
               >
                 {id === 'recent' && (
                   <Widget
+                    onHandleDown={() => setArmedId(id)}
+                    onHandleUp={() => setArmedId((current) => (current === id ? null : current))}
                     onMoveUp={() => moveBy(id, -1)}
                     onMoveDown={() => moveBy(id, 1)}
                     canMoveUp={index > 0}
@@ -330,6 +390,8 @@ export default function Dashboard() {
 
                 {id === 'welcome' && (
                   <Widget
+                    onHandleDown={() => setArmedId(id)}
+                    onHandleUp={() => setArmedId((current) => (current === id ? null : current))}
                     onMoveUp={() => moveBy(id, -1)}
                     onMoveDown={() => moveBy(id, 1)}
                     canMoveUp={index > 0}
@@ -389,6 +451,8 @@ export default function Dashboard() {
 
                 {id === 'usage' && (
                   <Widget
+                    onHandleDown={() => setArmedId(id)}
+                    onHandleUp={() => setArmedId((current) => (current === id ? null : current))}
                     onMoveUp={() => moveBy(id, -1)}
                     onMoveDown={() => moveBy(id, 1)}
                     canMoveUp={index > 0}
@@ -425,6 +489,8 @@ export default function Dashboard() {
 
                 {id === 'endpoints' && (
                   <Widget
+                    onHandleDown={() => setArmedId(id)}
+                    onHandleUp={() => setArmedId((current) => (current === id ? null : current))}
                     onMoveUp={() => moveBy(id, -1)}
                     onMoveDown={() => moveBy(id, 1)}
                     canMoveUp={index > 0}
