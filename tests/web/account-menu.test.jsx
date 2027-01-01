@@ -79,6 +79,16 @@ describe('signing out', () => {
       value: { ...window.location, replace, assign: vi.fn() },
     })
 
+    // Two signed-in identities: the switch list is what Sign out all acts on.
+    localStorage.setItem('emuplane:multi-session', 'on')
+    localStorage.setItem(
+      'emuplane:identities',
+      JSON.stringify([
+        { token: 'one', user: 'root', alias: 'acme', account: '123456789012', role: 'root' },
+        { token: 'two', user: 'root', alias: 'other', account: '210987654321', role: 'root' },
+      ]),
+    )
+
     const user = userEvent.setup()
     render(<TopBar {...props} />)
     await user.click(screen.getByRole('button', { name: /123456789012/ }))
@@ -88,12 +98,70 @@ describe('signing out', () => {
 
     const dialog = await screen.findByRole('dialog', { name: 'Sign out sessions' })
     await user.click(within(dialog).getByRole('button', { name: /^Sessions to end/ }))
-    await user.click(await screen.findByRole('option', { name: 'Every session in this account' }))
+    await user.click(
+      await screen.findByRole('option', { name: 'Every signed-in session of this account' }),
+    )
     await user.click(within(dialog).getByRole('button', { name: 'Sign out' }))
 
     await waitFor(() =>
       expect(posts.some((post) => post.url === '/api/auth/logout' && post.body?.scope === 'account')).toBe(true),
     )
     expect(replace.mock.calls[0][0]).toMatch(/\/logout$/)
+  })
+})
+
+describe('Sign out all', () => {
+  it('is offered only with multi-session on and more than one signed-in identity', async () => {
+    const user = userEvent.setup()
+    const { unmount } = render(<TopBar {...props} />)
+    await user.click(screen.getByRole('button', { name: /123456789012/ }))
+    expect(screen.queryByRole('button', { name: 'Sign out all' })).toBeNull()
+    unmount()
+    localStorage.clear()
+
+    localStorage.setItem('emuplane:multi-session', 'on')
+    localStorage.setItem(
+      'emuplane:identities',
+      JSON.stringify([
+        { token: 'one', user: 'root', alias: 'acme', account: '123456789012', role: 'root' },
+      ]),
+    )
+    render(<TopBar {...props} />)
+    await user.click(screen.getByRole('button', { name: /123456789012/ }))
+    expect(screen.queryByRole('button', { name: 'Sign out all' })).toBeNull()
+    localStorage.clear()
+  })
+
+  it('drops the signed-out identity from the switch list', async () => {
+    localStorage.setItem('emuplane:multi-session', 'on')
+    localStorage.setItem(
+      'emuplane:identities',
+      JSON.stringify([
+        { token: 'one', user: 'root', alias: 'acme', account: '123456789012', role: 'root' },
+        { token: 'two', user: 'root', alias: 'other', account: '210987654321', role: 'root' },
+      ]),
+    )
+    sessionStorage.setItem('emuplane:tab-session', 'one')
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: true, status: 200, text: async () => '{"ok":true}' })),
+    )
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { ...window.location, replace: vi.fn(), assign: vi.fn() },
+    })
+
+    const user = userEvent.setup()
+    render(<TopBar {...props} />)
+    await user.click(screen.getByRole('button', { name: /123456789012/ }))
+    await user.click(screen.getByRole('button', { name: 'Sign out' }))
+
+    await waitFor(() => {
+      const left = JSON.parse(localStorage.getItem('emuplane:identities') || '[]')
+      expect(left.map((item) => item.account)).toEqual(['210987654321'])
+    })
+    expect(sessionStorage.getItem('emuplane:tab-session')).toBeNull()
+    localStorage.clear()
+    sessionStorage.clear()
   })
 })
