@@ -9,6 +9,7 @@ import {
 } from '../../web/src/identityStore'
 import { mergePreferences } from '../../web/src/prefs'
 import { SERVICE_ROUTES, serviceHref } from '../../web/src/serviceRoutes'
+import { UNSUPPORTED, supports } from '../../web/src/emulatorSupport'
 
 const identity = (name) => ({
   token: `token-${name}`,
@@ -119,5 +120,14 @@ describe('serviceRoutes', () => {
     expect(serviceHref('ecr')).toBe('/ecr/home')
     expect(serviceHref('s3')).toBe('/s3/home')
     expect(serviceHref('sqs')).toBe('/sqs/home')
+  })
+})
+
+describe('emulatorSupport', () => {
+  it('hides a surface the emulator cannot back and shows every other one', () => {
+    expect(supports('cloudwatch:query-studio')).toBe(false)
+    expect(supports('cloudwatch:log-analytics')).toBe(true)
+    expect(supports(undefined)).toBe(true)
+    for (const surface of UNSUPPORTED) expect(supports(surface)).toBe(false)
   })
 })

@@ -337,17 +337,20 @@ The terminal runs a PTY in the console pod as the container user with a minimal 
   destinations, deliveries and resource policies are stored records; the emulator
   does not ship records to the destination.
 - **Log anomalies are not offered.** The emulator does not implement the CloudWatch
-  Logs anomaly-detector operations, so the Log anomalies page under Logs keeps the AWS
-  table (Inspect, Anomaly, Priority, Log pattern, Anomaly log trend, Last/First
-  detection time, Accurate?), the greyed **Create alarm** and **Actions**
-  (Suppress/Unsuppress anomaly) controls and a **Create anomaly detector** button;
-  it opens the **Anomaly detection configuration** page, prefilled for a log group's
-  tab and with a log group select from Log anomalies, where **Activate anomaly
-  detection** is disabled with the notice.
+  Logs anomaly-detector operations, so the Log anomalies entry is hidden from the
+  Logs menu and the Anomaly detection tab from a log group; `/cloudwatch/log-anomalies`
+  keeps the AWS table (Inspect, Anomaly, Priority, Log pattern, Anomaly log trend,
+  Last/First detection time, Accurate?), the greyed **Create alarm** and **Actions**
+  (Suppress/Unsuppress anomaly) controls and a **Create anomaly detector** button,
+  and `/cloudwatch/log-anomalies/create` and
+  `/cloudwatch/log-groups/:name/anomaly-detection/configuration` the configuration
+  page, where **Activate anomaly detection** is disabled with the notice.
 - **Transformers are not offered.** The emulator does not implement `PutTransformer`,
   `GetTransformer`, `DeleteTransformer` or `TestTransformer`, so the log group's
-  **Transformer** tab, the **Manage transformer** page, the **Transformer policies**
-  list and the **Create transformer** page show the AWS fields and processors (Grok
+  Transformer tab and the Setup › Settings entry are hidden and
+  `/cloudwatch/log-groups/:name/transformer`, `/cloudwatch/settings/logs/transformer-policies`
+  and `/cloudwatch/settings/logs/transformer-create` show the AWS fields and
+  processors (Grok
   and the other parsers, the string and JSON mutate processors, the transformation
   preview with **Load sample log**) with **Save** and **Test transformer** disabled
   and the notice.
@@ -356,11 +359,11 @@ The terminal runs a PTY in the console pod as the container user with a minimal 
   welcome-banner **Open playground**, **Saved queries**, **Schedules and alarms**,
   **Query History**, **Add stats to visualize**, **Analyze patterns**, **+ Top N** and
   **What's included** cards say the feature is not available in this emulator, and
-  **Opt out (Logs Insights)** opens the Logs Insights page. The **Data protection** tab opens the **Data protection log group
-  policy** page with managed identifiers, custom identifiers and audit destinations
-  (Details/Syntax); **Activate data protection** is disabled because
-  `PutDataProtectionPolicy` is not implemented. The same notice appears on the log
-  group's Contributor Insights, Field indexes and Transformer tabs.
+  **Opt out (Logs Insights)** opens the Logs Insights page. The Data protection tab is
+  hidden; `/cloudwatch/log-groups/:name/data-protection` keeps managed identifiers,
+  custom identifiers and audit destinations (Details/Syntax) with **Activate data
+  protection** disabled because `PutDataProtectionPolicy` is not implemented. The
+  Contributor Insights and Field indexes tabs are hidden for the same reason.
 - **CloudWatch RUM is not offered.** The emulator does not advertise the `rum`
   service, so no application-monitor page is in the menu.
 - **Metric math is not offered.** The emulator answers a `GetMetricData` query with
@@ -372,12 +375,13 @@ The terminal runs a PTY in the console pod as the container user with a minimal 
   **Automatic dashboard** stays disabled.
 - **Metrics Insights, Explorer, Streams and Query Studio are not offered.** The
   emulator does not implement Metrics Insights, the metric explorer, metric streams
-  or PromQL/SQL metric queries, so the **Multi source query** tab, the **Explorer**
-  page (templates, fields and template chart cards), the **Metric streams** list and
-  **Create a metric stream** page (destination cards, resource roles, output format,
-  metric selection, recommended statistics and stream name) and **Query Studio**
-  keep the AWS fields and sample queries with the notice and greyed run/Create
-  controls.
+  or PromQL/SQL metric queries, so the **Multi source query** tab and the
+  **Query Studio**, **Explorer** and **Streams** entries are hidden. Their pages keep
+  the AWS fields and sample queries with the notice and greyed run/Create controls:
+  `/cloudwatch/explorer` (templates, fields and template chart cards),
+  `/cloudwatch/streams` and `/cloudwatch/streams/create` (destination cards, resource
+  roles, output format, metric selection, recommended statistics and stream name)
+  and `/cloudwatch/query-studio`.
 - **A dashboard renders the views its body names.** Metric widgets render as a line
   chart by default, bars for `view: "bar"`, a pie chart for `view: "pie"`, a number
   for `view: "singleValue"`, a gauge for `view: "gauge"` (with optional `max`), a
