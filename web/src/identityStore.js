@@ -108,3 +108,8 @@ export const forget = (token) => {
 export const forgetIdentity = (user, account) => {
   write(readIdentities().filter((item) => item.user !== user || item.account !== account))
 }
+
+/** Drop every identity of one account, for a sign-out that ended all of them. */
+export const forgetAccount = (account) => {
+  write(readIdentities().filter((item) => item.account !== account))
+}

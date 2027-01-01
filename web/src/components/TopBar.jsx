@@ -33,6 +33,7 @@ import { supports } from '../emulatorSupport'
 import {
   enableMultiSession,
   forget,
+  forgetAccount,
   forgetIdentity,
   multiSessionEnabled,
   readIdentities,
@@ -229,40 +230,56 @@ export default function TopBar({
     }
   }
 
-  // Whichever scope ended it, the signed-out identity leaves the switch list at once.
-  const dropIdentity = (pinned) => {
-    if (pinned) forget(pinned)
-    forgetIdentity(me?.user || 'root', me?.account || account || '')
-    if (!readIdentities().length) enableMultiSession(false)
-  }
-
   const signOut = async (scope = 'session') => {
     const pinned = tabSession()
-    if (scope === 'session') {
-      if (pinned) {
-        try {
-          await api.signOut()
-        } catch {
-          // The pinned session is already gone; the navigation still lands on sign-in.
-        }
-        setTabSession('')
-        dropIdentity(pinned)
-        // Replace, never push: a Back button must not re-enter the console or re-run the sign-out.
-        window.location.replace(consoleUrl('/login'))
-        return
+    const mine = { user: me?.user || 'root', account: me?.account || account || '' }
+    if (pinned || scope !== 'session') {
+      try {
+        await api.signOut(scope === 'session' ? undefined : scope)
+      } catch {
+        // The sessions are already gone; the navigation still lands on sign-in.
       }
-      dropIdentity('')
+      setTabSession('')
+    }
+    // Whichever scope ended them, the identities it ended leave the switch list at once.
+    if (pinned) forget(pinned)
+    if (scope === 'account') forgetAccount(mine.account)
+    else forgetIdentity(mine.user, mine.account)
+    if (!readIdentities().length) enableMultiSession(false)
+
+    const next = readIdentities()[0]
+    if (next?.token) {
+      // Another identity is still signed in, so the console carries on as it instead of asking
+      // who you are.
+      try {
+        const switched = await api.switchIdentity(next.token)
+        if (switched?.token) {
+          setTabSession(switched.token)
+          remember({
+            token: switched.token,
+            user: switched.user,
+            alias: switched.alias,
+            account: switched.account,
+            role: switched.role,
+          })
+        }
+        const landing = await landingAfter(returnTo(), {
+          account: switched?.account,
+          region,
+        })
+        if (landing.notice) noteFallback(landing.notice)
+        window.location.assign(consoleUrl(landing.path))
+        return
+      } catch {
+        // That identity is dead too: fall through to the sign-in screen.
+        forget(next.token)
+      }
+    }
+    if (pinned || scope !== 'session') {
       window.location.replace(consoleUrl('/logout'))
       return
     }
-    try {
-      await api.signOut(scope)
-    } catch {
-      // The sessions are already gone; the navigation still lands on sign-in.
-    }
-    // The wider scope ends the shared cookie's session too, and the switch list with it.
-    setTabSession('')
-    dropIdentity(pinned)
+    // Replace, never push: a Back button must not re-enter the console or re-run the sign-out.
     window.location.replace(consoleUrl('/logout'))
   }
 
