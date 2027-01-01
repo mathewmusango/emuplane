@@ -1,6 +1,6 @@
 // The CloudWatch Metrics pages: metric explorer, alarms and dashboards.
 
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from '../../web/src/App'
@@ -64,7 +64,7 @@ const DASHBOARD = {
 }
 
 // One in-memory CloudWatch Metrics service behind /api/exec.
-const monitoring = (posts) => {
+const monitoring = (posts, initial = {}) => {
   const state = {
     metrics: [{ ...METRIC }],
     alarms: { [ALARM.AlarmName]: { ...ALARM } },
@@ -80,7 +80,7 @@ const monitoring = (posts) => {
       ],
     },
     tags: { [ARN]: { team: 'platform' } },
-    dashboards: { [DASHBOARD.DashboardName]: { ...DASHBOARD } },
+    dashboards: initial.dashboards || { [DASHBOARD.DashboardName]: { ...DASHBOARD } },
   }
 
   return (_url, init) => {
@@ -302,7 +302,7 @@ const monitoring = (posts) => {
   }
 }
 
-const install = (posts) => installFetch({ '/api/exec': monitoring(posts) })
+const install = (posts, initial) => installFetch({ '/api/exec': monitoring(posts, initial) })
 
 const rowOf = (text) => screen.findByText(text).then((node) => node.closest('tr'))
 
@@ -657,7 +657,7 @@ describe('CloudWatch dashboard page', () => {
     for (const label of ['1h', '3h', '12h', '1d', '3d', '1w']) {
       expect(screen.getByRole('button', { name: label })).toBeTruthy()
     }
-    expect(screen.getByRole('button', { name: 'Add widget' }).disabled).toBe(true)
+    expect(screen.getByRole('button', { name: 'Add widget' }).disabled).toBe(false)
 
     await user.click(screen.getByRole('button', { name: 'Edit dashboard' }))
     const editDialog = await screen.findByRole('dialog', { name: /Edit dashboard: ops-dashboard/ })
@@ -673,5 +673,157 @@ describe('CloudWatch dashboard page', () => {
     await user.click(within(editDialog).getByRole('button', { name: 'Save' }))
     expect(await screen.findByText('Full page notes')).toBeTruthy()
     expect(await screen.findByRole('img', { name: 'Metric widget' })).toBeTruthy()
+  })
+})
+
+describe('CloudWatch dashboard widget editor', () => {
+  const seeded = (widgets) => ({
+    dashboards: {
+      [DASHBOARD.DashboardName]: {
+        ...DASHBOARD,
+        DashboardBody: JSON.stringify({ widgets }),
+      },
+    },
+  })
+  const metricWidget = {
+    type: 'metric',
+    width: 12,
+    height: 6,
+    properties: {
+      title: 'Invocations widget',
+      view: 'timeSeries',
+      metrics: [['Ops/Console', 'Invocations', 'Env', 'test', { stat: 'Average', period: 60 }]],
+    },
+  }
+  const putBodies = (posts) =>
+    posts.filter((post) => post.operation === 'put-dashboard').map((post) => post.params.DashboardBody)
+
+  it('adds a metric widget through the visual editor', async () => {
+    const posts = []
+    install(posts)
+    const user = userEvent.setup()
+    renderAt(<App />, ['/cloudwatch/dashboards/ops-dashboard?region=us-east-1'])
+
+    await screen.findByRole('heading', { name: 'ops-dashboard', level: 1 })
+    await user.click(screen.getByRole('button', { name: 'Add widget' }))
+    const dialog = await screen.findByRole('dialog', { name: /Add a widget to ops-dashboard/ })
+    fireEvent.change(within(dialog).getByLabelText('Widget title'), {
+      target: { value: 'Invocations widget' },
+    })
+    fireEvent.change(within(dialog).getByLabelText('Metric namespace'), {
+      target: { value: 'Ops/Console' },
+    })
+    fireEvent.change(within(dialog).getByLabelText('Metric name'), {
+      target: { value: 'Invocations' },
+    })
+    fireEvent.change(within(dialog).getByLabelText('Dimensions'), {
+      target: { value: 'Env=test' },
+    })
+    fireEvent.change(within(dialog).getByLabelText('Label'), { target: { value: 'calls' } })
+    await user.click(within(dialog).getByRole('button', { name: 'Save widget' }))
+
+    await waitFor(() => expect(putBodies(posts)).toHaveLength(1))
+    expect(JSON.parse(putBodies(posts)[0])).toEqual({
+      widgets: [
+        {
+          type: 'metric',
+          width: 12,
+          height: 6,
+          properties: {
+            title: 'Invocations widget',
+            view: 'timeSeries',
+            metrics: [
+              ['Ops/Console', 'Invocations', 'Env', 'test', { stat: 'Average', period: 60, label: 'calls' }],
+            ],
+          },
+        },
+      ],
+    })
+  })
+
+  it('adds a text widget, then edits and removes widgets from the widget list', async () => {
+    const posts = []
+    install(posts, seeded([metricWidget]))
+    const user = userEvent.setup()
+    renderAt(<App />, ['/cloudwatch/dashboards/ops-dashboard?region=us-east-1'])
+
+    await screen.findByRole('heading', { name: 'ops-dashboard', level: 1 })
+    await user.click(screen.getByRole('button', { name: 'Edit dashboard' }))
+    const dialog = await screen.findByRole('dialog', { name: /Edit dashboard: ops-dashboard/ })
+
+    await user.click(within(dialog).getByRole('button', { name: 'Add widget' }))
+    await user.click(within(dialog).getByRole('button', { name: /^Widget type/ }))
+    await user.click(await screen.findByRole('option', { name: 'Text' }))
+    fireEvent.change(within(dialog).getByLabelText('Widget title'), {
+      target: { value: 'Notes widget' },
+    })
+    fireEvent.change(within(dialog).getByLabelText('Widget text'), {
+      target: { value: 'Read this first' },
+    })
+    await user.click(within(dialog).getByRole('button', { name: 'Save widget' }))
+    expect(within(dialog).getByText('Notes widget')).toBeTruthy()
+
+    await user.click(within(dialog).getAllByRole('button', { name: 'Edit widget' })[0])
+    fireEvent.change(within(dialog).getByLabelText('Widget title'), {
+      target: { value: 'Renamed widget' },
+    })
+    await user.click(within(dialog).getByRole('button', { name: 'Save widget' }))
+    expect(within(dialog).getByText('Renamed widget')).toBeTruthy()
+
+    await user.click(within(dialog).getAllByRole('button', { name: 'Remove widget' })[0])
+    expect(within(dialog).queryByText('Renamed widget')).toBeNull()
+
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(putBodies(posts)).toHaveLength(1))
+    const saved = JSON.parse(putBodies(posts)[0]).widgets
+    expect(saved).toHaveLength(1)
+    expect(saved[0].type).toBe('text')
+    expect(saved[0].properties).toMatchObject({ title: 'Notes widget', markdown: 'Read this first' })
+  })
+
+  it('queries a custom time range instead of a preset window', async () => {
+    const posts = []
+    install(posts, seeded([metricWidget]))
+    const user = userEvent.setup()
+    renderAt(<App />, ['/cloudwatch/dashboards/ops-dashboard?region=us-east-1'])
+
+    await waitFor(() => expect(posts.some((post) => post.operation === 'get-metric-data')).toBe(true))
+    await user.click(screen.getByRole('button', { name: 'Custom' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Custom time range' })
+    fireEvent.change(within(dialog).getByLabelText('Start'), {
+      target: { value: '2026-12-01T00:00:00Z' },
+    })
+    fireEvent.change(within(dialog).getByLabelText('End'), {
+      target: { value: '2026-12-01T01:00:00Z' },
+    })
+    await user.click(within(dialog).getByRole('button', { name: 'Apply' }))
+
+    await waitFor(() => {
+      const last = posts.filter((post) => post.operation === 'get-metric-data').at(-1)
+      expect(last.params.StartTime).toBe('1796083200')
+      expect(last.params.EndTime).toBe('1796086800')
+    })
+    expect(screen.getByRole('button', { name: 'Custom' })).toBeTruthy()
+  })
+
+  it('re-queries the widgets on refresh and schedules the auto-refresh interval', async () => {
+    const posts = []
+    install(posts, seeded([metricWidget]))
+    const interval = vi.spyOn(globalThis, 'setInterval')
+    const user = userEvent.setup()
+    renderAt(<App />, ['/cloudwatch/dashboards/ops-dashboard?region=us-east-1'])
+
+    expect(await screen.findByRole('button', { name: 'Auto-refresh: Off' })).toBeTruthy()
+    await waitFor(() => expect(posts.some((post) => post.operation === 'get-metric-data')).toBe(true))
+    const queries = () => posts.filter((post) => post.operation === 'get-metric-data').length
+    const before = queries()
+    await user.click(screen.getByRole('button', { name: 'Refresh dashboard' }))
+    await waitFor(() => expect(queries()).toBeGreaterThan(before))
+
+    await user.click(screen.getByRole('button', { name: 'Auto-refresh: Off' }))
+    await user.click(await screen.findByRole('menuitem', { name: '10s' }))
+    expect(await screen.findByRole('button', { name: 'Auto-refresh: 10s' })).toBeTruthy()
+    await waitFor(() => expect(interval).toHaveBeenCalledWith(expect.any(Function), 10000))
+    interval.mockRestore()
   })
 })
