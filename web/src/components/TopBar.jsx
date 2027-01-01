@@ -23,8 +23,11 @@ import {
   takeFallbackNote,
 } from '../returnTo'
 import { serviceLabel } from '../serviceLabels'
+import { supports } from '../emulatorSupport'
 import {
   enableMultiSession,
+  forget,
+  forgetAccount,
   forgetIdentity,
   multiSessionEnabled,
   readIdentities,
@@ -33,6 +36,12 @@ import {
   tabSession,
 } from '../identityStore'
 import './topbar.css'
+
+// Signing out ends this session, every session of this principal, or every session in the account.
+const SIGN_OUT_SCOPES = [
+  { value: 'user', label: 'Every signed-in session of this user' },
+  { value: 'account', label: 'Every signed-in session of this account' },
+]
 
 // The console bar: mark, favourites, the services grid, search, then the operator cluster on the right.
 
@@ -100,6 +109,7 @@ export default function TopBar({
   const [searchOpen, setSearchOpen] = useState(false)
   const [active, setActive] = useState(-1)
   const [accountOpen, setAccountOpen] = useState(false)
+  const [signOutChoices, setSignOutChoices] = useState(false)
   const [regionOpen, setRegionOpen] = useState(false)
   const { size: iconSize, setSize: setIconSize } = useIconSize()
   // Read once on arrival: Home explains itself when a switch could not restore the page.
@@ -212,20 +222,60 @@ export default function TopBar({
     }
   }
 
-  const signOut = async () => {
-    if (tabSession()) {
+  const signOut = async (scope = 'session') => {
+    const pinned = tabSession()
+    const mine = { user: me?.user || 'root', account: me?.account || account || '' }
+    if (pinned || scope !== 'session') {
       try {
-        await api.signOut()
+        await api.signOut(scope === 'session' ? undefined : scope)
       } catch {
-        // The pinned session is already gone; the navigation still lands on sign-in.
+        // The sessions are already gone; the navigation still lands on sign-in.
       }
       setTabSession('')
-      // Replace, never push: a Back button must not re-enter the console or re-run the sign-out.
-      window.location.replace(consoleUrl('/login'))
+    }
+    // Whichever scope ended them, the identities it ended leave the switch list at once.
+    if (pinned) forget(pinned)
+    if (scope === 'account') forgetAccount(mine.account)
+    else forgetIdentity(mine.user, mine.account)
+    if (!readIdentities().length) enableMultiSession(false)
+
+    const next = readIdentities()[0]
+    if (next?.token) {
+      // Another identity is still signed in, so the console carries on as it instead of asking
+      // who you are.
+      try {
+        const switched = await api.switchIdentity(next.token)
+        if (switched?.token) {
+          setTabSession(switched.token)
+          remember({
+            token: switched.token,
+            user: switched.user,
+            alias: switched.alias,
+            account: switched.account,
+            role: switched.role,
+          })
+        }
+        const landing = await landingAfter(returnTo(), {
+          account: switched?.account,
+          region,
+        })
+        if (landing.notice) noteFallback(landing.notice)
+        window.location.assign(consoleUrl(landing.path))
+        return
+      } catch {
+        // That identity is dead too: fall through to the sign-in screen.
+        forget(next.token)
+      }
+    }
+    if (pinned || scope !== 'session') {
+      window.location.replace(consoleUrl('/logout'))
       return
     }
+    // Replace, never push: a Back button must not re-enter the console or re-run the sign-out.
     window.location.replace(consoleUrl('/logout'))
   }
+
+  const openSignOuts = () => setSignOutChoices(true)
 
   const copyId = async () => {
     try {
@@ -641,6 +691,7 @@ export default function TopBar({
                       Add session
                     </button>
                   )}
+                  {supports('console:switch-role') && (
                   <button
                     type="button"
                     className="topbar__box"
@@ -651,12 +702,43 @@ export default function TopBar({
                   >
                     Switch Role
                   </button>
+                  )}
                 </div>
                 <div className="topbar__footer-row">
-                  <button type="button" className="topbar__signout" onClick={signOut}>
+                  {multi && identities.length > 1 && !signOutChoices && (
+                    <button type="button" className="topbar__box" onClick={openSignOuts}>
+                      Sign out all
+                    </button>
+                  )}
+                  <button type="button" className="topbar__signout" onClick={() => signOut()}>
                     Sign out
                   </button>
                 </div>
+                {signOutChoices && (
+                  <div
+                    className="topbar__footer-row topbar__footer-row--scopes"
+                    role="group"
+                    aria-label="Sign out all sessions"
+                  >
+                    {SIGN_OUT_SCOPES.map((option) => (
+                      <button
+                        key={option.value}
+                        type="button"
+                        className="topbar__box"
+                        onClick={() => signOut(option.value)}
+                      >
+                        {option.label}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      className="topbar__box"
+                      onClick={() => setSignOutChoices(false)}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           )}

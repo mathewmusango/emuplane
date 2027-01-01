@@ -387,12 +387,10 @@ The terminal runs a PTY in the console pod as the container user with a minimal 
   for `view: "singleValue"`, a gauge for `view: "gauge"` (with optional `max`), a
   table for `view: "table"`, and text widgets render their markdown/text; each
   metric query carries its `label`, `stat` and `period` into `GetMetricData`.
-- **Switching roles is not offered.** The account menu's **Switch Role** opens
-  `/switch-role` in a new tab (keeping the tab's session) with the AWS form: Account
-  ID, IAM role name, display name and display color (options carry a colour swatch);
-  **Switch Role** is disabled with the notice because the console session cannot
-  assume an IAM role. **Add session** and **Switch Role** sit side by side in the
-  account menu.
+- **Switching roles is not offered.** The console session cannot assume an IAM role,
+  so the account menu hides **Switch Role**; `/switch-role` still answers at its URL
+  with the AWS form (Account ID, IAM role name, display name and display color with a
+  colour swatch) and the notice, and the form's **Switch Role** stays disabled.
 - **A CloudWatch dashboard is a page, not a pop-up.** Dashboards on
   `/cloudwatch/dashboards` open at `/cloudwatch/dashboards/:name` with time presets,
   a **Custom** absolute range, an **Auto-refresh** interval (off, 10s, 30s, 1m, 5m),

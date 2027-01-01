@@ -167,8 +167,12 @@ export const api = {
       method: 'POST',
       body: tab ? { token, tab: true } : { token },
     }),
-  signOut: () =>
-    request<SignInResult>('/api/auth/logout', { method: 'POST', keepErrors: true }),
+  signOut: (scope?: 'session' | 'user' | 'account') =>
+    request<SignInResult>('/api/auth/logout', {
+      method: 'POST',
+      ...(scope ? { body: { scope } } : {}),
+      keepErrors: true,
+    }),
   verifyMfa: (payload: { code: string; token: string }) =>
     request<SignInResult>('/api/auth/mfa', { method: 'POST', body: payload }),
   resetPassword: (payload: { token: string; password: string }) =>

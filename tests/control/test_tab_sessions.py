@@ -113,3 +113,87 @@ def test_signing_out_a_pinned_tab_revokes_only_its_token(console):
     assert set_cookie == ""
     assert _call(console, "GET", "/api/meta", headers={"X-Emuplane-Session": token_b})[0] == 401
     assert _account(console, {"Cookie": cookie_a}) == account_a
+
+
+def test_signing_out_a_user_ends_every_session_of_that_principal_only(console):
+    cookie_a, token_a = _signup(console, "tabs-scope-a@example.com", "tabs-scope-a")
+    cookie_b, token_b = _signup(console, "tabs-scope-b@example.com", "tabs-scope-b")
+    # A second session for the first principal, as another tab or device would hold.
+    status, second, login_cookie = _call(
+        console,
+        "POST",
+        "/api/auth/login",
+        json.dumps(
+            {"mode": "root", "email": "tabs-scope-a@example.com", "password": PASSWORD}
+        ).encode(),
+        {"Content-Type": "application/json"},
+    )
+    assert status == 200, second
+    other = login_cookie.split(";")[0].split("=", 1)[1]
+    assert _account(console, {"X-Emuplane-Session": other}) == _account(console, {"Cookie": cookie_a})
+
+    status, body, _ = _call(
+        console,
+        "POST",
+        "/api/auth/logout",
+        json.dumps({"scope": "user"}).encode(),
+        {
+            "Cookie": cookie_a,
+            "X-Emuplane-Session": token_a,
+            "Content-Type": "application/json",
+        },
+    )
+    assert status == 200, body
+    assert body["scope"] == "user"
+    assert _call(console, "GET", "/api/meta", headers={"X-Emuplane-Session": token_a})[0] == 401
+    assert _call(console, "GET", "/api/meta", headers={"X-Emuplane-Session": other})[0] == 401
+    assert _account(console, {"Cookie": cookie_b, "X-Emuplane-Session": token_b})
+
+
+def test_signing_out_the_account_ends_every_session_in_it(console):
+    cookie_a, token_a = _signup(console, "tabs-account-a@example.com", "tabs-account-a")
+    cookie_b, token_b = _signup(console, "tabs-account-b@example.com", "tabs-account-b")
+    account_a = _account(console, {"Cookie": cookie_a})
+
+    status, second, login_cookie = _call(
+        console,
+        "POST",
+        "/api/auth/login",
+        json.dumps(
+            {"mode": "root", "email": "tabs-account-a@example.com", "password": PASSWORD}
+        ).encode(),
+        {"Content-Type": "application/json"},
+    )
+    assert status == 200, second
+    other = login_cookie.split(";")[0].split("=", 1)[1]
+
+    status, body, _ = _call(
+        console,
+        "POST",
+        "/api/auth/logout",
+        json.dumps({"scope": "account"}).encode(),
+        {
+            "Cookie": cookie_a,
+            "X-Emuplane-Session": token_a,
+            "Content-Type": "application/json",
+        },
+    )
+    assert status == 200, body
+    assert body["scope"] == "account"
+    assert _call(console, "GET", "/api/meta", headers={"X-Emuplane-Session": token_a})[0] == 401
+    assert _call(console, "GET", "/api/meta", headers={"X-Emuplane-Session": other})[0] == 401
+    # Another account is untouched.
+    assert _account(console, {"Cookie": cookie_b, "X-Emuplane-Session": token_b}) != account_a
+
+
+def test_an_unknown_logout_scope_is_refused(console):
+    cookie, token = _signup(console, "tabs-scope-bad@example.com", "tabs-scope-bad")
+    status, body, _ = _call(
+        console,
+        "POST",
+        "/api/auth/logout",
+        json.dumps({"scope": "everything"}).encode(),
+        {"Cookie": cookie, "X-Emuplane-Session": token, "Content-Type": "application/json"},
+    )
+    assert status == 400, body
+    assert _account(console, {"Cookie": cookie, "X-Emuplane-Session": token})
