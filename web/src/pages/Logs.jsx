@@ -33,6 +33,7 @@ import ArnValue from '../components/ArnValue'
 import { Shell } from '../components/Shell'
 import { useSession } from '../context'
 import { emptyTagRows, filledTagRows, tagRowsToText } from '../tags'
+import { supports } from '../emulatorSupport'
 import './cloudwatch-logs.css'
 
 // A refusal from the emulator is a result on these pages: read `ok` rather than catching the status.
@@ -1309,11 +1310,13 @@ export function LogGroup() {
               {
                 id: 'data-protection',
                 label: 'Data protection',
+                surface: 'cloudwatch:data-protection',
                 content: <DataProtectionTab groupName={name} />,
               },
               {
                 id: 'anomaly-detection',
                 label: 'Anomaly detection',
+                surface: 'cloudwatch:anomaly-detection',
                 content: <AnomalyDetectionPanel groupName={name} />,
               },
               {
@@ -1341,6 +1344,7 @@ export function LogGroup() {
               {
                 id: 'contributor-insights',
                 label: 'Contributor Insights',
+                surface: 'cloudwatch:contributor-insights',
                 content: (
                   <Alert type="info" header="Contributor Insights is not available in this emulator">
                     The emulator does not implement the CloudWatch Contributor Insights rule
@@ -1351,6 +1355,7 @@ export function LogGroup() {
               {
                 id: 'field-indexes',
                 label: 'Field indexes',
+                surface: 'cloudwatch:field-indexes',
                 content: (
                   <Alert type="info" header="Field indexes are not available in this emulator">
                     The emulator does not implement the index-policy operations
@@ -1362,9 +1367,11 @@ export function LogGroup() {
               {
                 id: 'transformer',
                 label: 'Transformer',
+                surface: 'cloudwatch:transformers',
                 content: <TransformerTab groupName={name} />,
               },
-            ]}
+            ]
+              .filter((tab) => supports(tab.surface))}
           />
         </SpaceBetween>
       </ContentLayout>

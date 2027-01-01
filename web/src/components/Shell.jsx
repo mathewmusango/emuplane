@@ -55,6 +55,7 @@ import { consoleServices } from '../serviceCatalogue'
 import { consoleBase, consoleRoute, consoleUrl } from '../consoleUrl'
 import { openTab } from '../openTab'
 import { hasServiceIcon } from '../serviceIcons'
+import { supports } from '../emulatorSupport'
 import ServicesMenu from './ServicesMenu'
 import CloudShellPanel from './CloudShellPanel'
 import TourHost from './Tour'
@@ -234,14 +235,20 @@ const withBase = (href) => {
 
 // SideNavigation needs an icon on every link to keep it visible in the collapsed rail.
 const decorateNav = (items) =>
-  items.map((item) => {
-    if (item.type === 'link') {
-      const next = item.icon ? item : { ...item, icon: navIcon(item.href) }
-      return { ...next, href: withBase(item.href) }
-    }
-    if (item.items) return { ...item, items: decorateNav(item.items) }
-    return item
-  })
+  items
+    .map((item) => {
+      if (item.type === 'link') {
+        if (!supports(item.surface)) return null
+        const next = item.icon ? item : { ...item, icon: navIcon(item.href) }
+        return { ...next, href: withBase(item.href) }
+      }
+      if (item.items) {
+        const kept = decorateNav(item.items)
+        return kept.length ? { ...item, items: kept } : null
+      }
+      return item
+    })
+    .filter(Boolean)
 
 // One cached catalogue shared by the shell search and every page.
 let cataloguePromise = null
@@ -506,23 +513,50 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
           items: [
             { type: 'link', text: 'Log management', href: '/cloudwatch/log-groups' },
             { type: 'link', text: 'Log analytics', href: '/cloudwatch/log-analytics' },
-            { type: 'link', text: 'Log anomalies', href: '/cloudwatch/log-anomalies' },
+            {
+              type: 'link',
+              text: 'Log anomalies',
+              href: '/cloudwatch/log-anomalies',
+              surface: 'cloudwatch:log-anomalies',
+            },
           ],
         },
         {
           type: 'section',
           text: 'Metrics',
           items: [
-            { type: 'link', text: 'Query Studio', href: '/cloudwatch/query-studio' },
+            {
+              type: 'link',
+              text: 'Query Studio',
+              href: '/cloudwatch/query-studio',
+              surface: 'cloudwatch:query-studio',
+            },
             { type: 'link', text: 'Classic metrics', href: '/cloudwatch/metrics' },
-            { type: 'link', text: 'Explorer', href: '/cloudwatch/explorer' },
-            { type: 'link', text: 'Streams', href: '/cloudwatch/streams' },
+            {
+              type: 'link',
+              text: 'Explorer',
+              href: '/cloudwatch/explorer',
+              surface: 'cloudwatch:metric-explorer',
+            },
+            {
+              type: 'link',
+              text: 'Streams',
+              href: '/cloudwatch/streams',
+              surface: 'cloudwatch:metric-streams',
+            },
           ],
         },
         {
           type: 'section',
           text: 'Setup',
-          items: [{ type: 'link', text: 'Settings', href: '/cloudwatch/settings/logs/transformer-policies' }],
+          items: [
+            {
+              type: 'link',
+              text: 'Settings',
+              href: '/cloudwatch/settings/logs/transformer-policies',
+              surface: 'cloudwatch:transformers',
+            },
+          ],
         },
         { type: 'divider' },
         { type: 'link', text: 'All services', href: '/services' },

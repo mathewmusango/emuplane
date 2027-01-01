@@ -537,13 +537,12 @@ describe('the CloudWatch Logs console', () => {
     await waitFor(() => expect(posts.some((post) => post.operation === 'get-events')).toBe(true))
   })
 
-  it('shows the data protection policy page from the group tab', async () => {
+  it('shows the data protection policy page by URL with its tab hidden', async () => {
     const posts = []
     installFetch({ '/api/exec': logs(posts) })
-    renderAt(<App />, [`${GROUP_URL}&tab=data-protection`])
+    renderAt(<App />, [`${GROUP_URL.replace('?region', '/data-protection?region')}`])
     const user = userEvent.setup()
 
-    await user.click(await screen.findByRole('button', { name: 'Configure data protection policy' }))
     expect(
       await screen.findByRole('heading', { name: /Data protection log group policy/, level: 1 }),
     ).toBeTruthy()
@@ -561,22 +560,13 @@ describe('the CloudWatch Logs console', () => {
     expect(await screen.findByText(/_data-protection-policy_|data-protection-policy/)).toBeTruthy()
   })
 
-  it('shows the anomaly detection tab and its configuration page', async () => {
+  it('shows the anomaly detection configuration page by URL with its tab hidden', async () => {
     const posts = []
     installFetch({ '/api/exec': logs(posts) })
-    renderAt(<App />, [`${GROUP_URL}&tab=anomaly-detection`])
-    const user = userEvent.setup()
+    renderAt(<App />, [
+      `${GROUP_URL.replace('?region', '/anomaly-detection/configuration?region')}`,
+    ])
 
-    expect(await screen.findByRole('heading', { name: /Anomaly detection/, level: 2 })).toBeTruthy()
-    expect(
-      screen.getByText('Anomaly detection is not configured for this log group'),
-    ).toBeTruthy()
-    const actions = screen.getAllByRole('button', { name: 'Actions' })
-    await user.click(actions[actions.length - 1])
-    const suppress = await screen.findByRole('menuitem', { name: 'Suppress anomaly' })
-    expect(suppress.getAttribute('aria-disabled')).toBe('true')
-
-    await user.click(screen.getByRole('button', { name: 'Create anomaly detector' }))
     expect(
       await screen.findByRole('heading', { name: /Anomaly detection configuration/, level: 1 }),
     ).toBeTruthy()

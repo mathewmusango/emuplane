@@ -28,6 +28,7 @@ import ConsoleTable from '../components/ConsoleTable'
 import { MetricChart, dimensionText, payloadOf, reply } from '../components/Monitoring'
 import { Shell } from '../components/Shell'
 import { useSession } from '../context'
+import { supports } from '../emulatorSupport'
 import './cloudwatch-logs.css'
 
 const run = (payload) => api.exec(payload, { keepErrors: true })
@@ -740,6 +741,7 @@ export function CloudWatchMetrics() {
               {
                 id: 'multi',
                 label: 'Multi source query',
+                surface: 'cloudwatch:metrics-insights',
                 content: (
                   <SpaceBetween size="m">
                     <Alert type="info" header="Metrics Insights is not available in this emulator">
@@ -976,7 +978,8 @@ export function CloudWatchMetrics() {
                   </FormField>
                 ),
               },
-            ]}
+            ]
+              .filter((entry) => supports(entry.surface))}
           />
         </SpaceBetween>
       </ContentLayout>

@@ -344,7 +344,7 @@ describe('CloudWatch overview', () => {
 })
 
 describe('CloudWatch Log anomalies', () => {
-  it('lists the Logs submenu and opens Log anomalies', async () => {
+  it('leaves Log anomalies out of the Logs submenu and serves it by URL', async () => {
     const posts = []
     installFetch({ '/api/exec': backend(posts) })
     renderAt(<App />, ['/cloudwatch/home?region=us-east-1'])
@@ -352,10 +352,11 @@ describe('CloudWatch Log anomalies', () => {
 
     expect(await screen.findByRole('link', { name: 'Log management' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Log analytics' })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Log anomalies' })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Log delivery' })).toBeNull()
-    await user.click(screen.getByRole('link', { name: 'Log anomalies' }))
-    expect(await screen.findByRole('heading', { name: 'Log anomalies', level: 1 })).toBeTruthy()
-    expect(screen.getByText(/does not implement the CloudWatch Logs anomaly/)).toBeTruthy()
+
+    await user.click(screen.getByRole('link', { name: 'Log analytics' }))
+    expect(await screen.findByRole('heading', { name: 'Log Analytics', level: 1 })).toBeTruthy()
   })
 
   it('opens AWS KMS in a new tab at the KMS keys page for this region', async () => {
@@ -397,33 +398,26 @@ describe('CloudWatch Logs Insights', () => {
 })
 
 describe('the log group tabs', () => {
-  it('lists every tab and says when one is not available', async () => {
+  it('shows the tabs the emulator backs and hides the rest', async () => {
     const posts = []
     installFetch({ '/api/exec': backend(posts) })
     renderAt(<App />, [`/cloudwatch/log-groups/${encodeURIComponent(GROUP)}?region=us-east-1`])
-    const user = userEvent.setup()
 
     await screen.findByRole('tab', { name: 'Log streams' })
+    for (const label of ['Log streams', 'Tags', 'Metric filters', 'Subscription filters']) {
+      expect(screen.getByRole('tab', { name: label })).toBeTruthy()
+    }
     for (const label of [
-      'Log streams',
-      'Tags',
       'Data protection',
       'Anomaly detection',
-      'Metric filters',
-      'Subscription filters',
       'Contributor Insights',
       'Field indexes',
       'Transformer',
     ]) {
-      expect(screen.getByRole('tab', { name: label })).toBeTruthy()
+      expect(screen.queryByRole('tab', { name: label })).toBeNull()
     }
-
-    await user.click(screen.getByRole('tab', { name: 'Data protection' }))
-    expect(
-      await screen.findByText('Data protection is not available in this emulator'),
-    ).toBeTruthy()
-    await user.click(screen.getByRole('tab', { name: 'Transformer' }))
-    expect(await screen.findByText('Transformer is not available in this emulator')).toBeTruthy()
+    expect(screen.queryByText('Data protection is not available in this emulator')).toBeNull()
+    expect(screen.queryByText('Transformer is not available in this emulator')).toBeNull()
   })
 
   it('creates and deletes a metric filter', async () => {
@@ -711,19 +705,14 @@ describe('Log anomalies and anomaly detector creation', () => {
 })
 
 describe('CloudWatch Logs transformers', () => {
-  it('shows the Transformer tab, manage transformer and account transformer pages', async () => {
+  it('serves the Manage transformer page by URL with the tab hidden', async () => {
     const posts = []
     installFetch({ '/api/exec': backend(posts) })
-    renderAt(<App />, [`/cloudwatch/log-groups/${encodeURIComponent(GROUP)}?region=us-east-1&tab=transformer`])
+    renderAt(<App />, [`/cloudwatch/log-groups/${encodeURIComponent(GROUP)}/transformer?region=us-east-1`])
     const user = userEvent.setup()
 
-    expect(await screen.findByText('Transformer is not available in this emulator')).toBeTruthy()
-    expect(screen.getByRole('heading', { name: 'Log group transformer', level: 2 })).toBeTruthy()
-    expect(screen.getByRole('heading', { name: 'Account transformer', level: 2 })).toBeTruthy()
-    expect(screen.getByText('No transformer defined for this log group')).toBeTruthy()
-
-    await user.click(screen.getByRole('button', { name: 'Create log group transformer' }))
     expect(await screen.findByRole('heading', { name: 'Manage transformer', level: 1 })).toBeTruthy()
+    expect(await screen.findByText('Transformer is not available in this emulator')).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Choose a parser (required processor type)', level: 2 })).toBeTruthy()
     expect(screen.getByText('Choose processors - optional')).toBeTruthy()
     expect(screen.getByLabelText('Parsers')).toBeTruthy()
@@ -743,11 +732,14 @@ describe('CloudWatch Logs transformers', () => {
       screen.getByText(/You can add up to 18 more processors/),
     ).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Save' }).disabled).toBe(true)
+  })
 
-    await user.click(screen.getByRole('button', { name: 'Cancel' }))
-    expect(await screen.findByRole('button', { name: 'View all account transformers' })).toBeTruthy()
+  it('serves the account transformer policy pages by URL', async () => {
+    const posts = []
+    installFetch({ '/api/exec': backend(posts) })
+    renderAt(<App />, ['/cloudwatch/settings/logs/transformer-policies?region=us-east-1'])
+    const user = userEvent.setup()
 
-    await user.click(screen.getByRole('button', { name: 'View all account transformers' }))
     expect(
       await screen.findByRole('heading', { name: 'Account level transformer policies', level: 1 }),
     ).toBeTruthy()
@@ -765,15 +757,5 @@ describe('CloudWatch Logs transformers', () => {
     expect(
       screen.getByRole('button', { name: 'Preview prefix matched log groups' }),
     ).toBeTruthy()
-  })
-
-  it('opens Create account transformer from the group tab', async () => {
-    const posts = []
-    installFetch({ '/api/exec': backend(posts) })
-    renderAt(<App />, [`/cloudwatch/log-groups/${encodeURIComponent(GROUP)}?region=us-east-1&tab=transformer`])
-    const user = userEvent.setup()
-
-    await user.click(await screen.findByRole('button', { name: 'Create account transformer' }))
-    expect(await screen.findByRole('heading', { name: 'Create transformer', level: 1 })).toBeTruthy()
   })
 })

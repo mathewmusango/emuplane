@@ -86,7 +86,7 @@ describe('CloudWatch Classic metrics', () => {
     expect(await screen.findByRole('button', { name: 'ApiGateway' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Lambda' })).toBeTruthy()
     expect(screen.getByRole('tab', { name: 'Browse (3)' })).toBeTruthy()
-    expect(screen.getByRole('tab', { name: 'Multi source query' })).toBeTruthy()
+    expect(screen.queryByRole('tab', { name: 'Multi source query' })).toBeNull()
     expect(screen.getByRole('tab', { name: 'Graphed metrics (0)' })).toBeTruthy()
     expect(screen.getByRole('tab', { name: 'Options' })).toBeTruthy()
     expect(screen.getByRole('tab', { name: 'Source' })).toBeTruthy()
@@ -116,25 +116,14 @@ describe('CloudWatch Classic metrics', () => {
     expect(await screen.findByDisplayValue(/DataProcessed/)).toBeTruthy()
   })
 
-  it('shows the Metrics Insights builder as not available', async () => {
-    const posts = []
-    installFetch({ '/api/exec': monitoring(posts) })
+  it('does not offer the Multi source query tab while Metrics Insights is unsupported', async () => {
+    installFetch({ '/api/exec': monitoring([]) })
     renderAt(<App />, ['/cloudwatch/metrics?region=us-east-1'])
-    const user = userEvent.setup()
 
     await screen.findByRole('heading', { name: 'Metrics', level: 1 })
-    await user.click(screen.getByRole('tab', { name: 'Multi source query' }))
-    expect(
-      await screen.findByText('Metrics Insights is not available in this emulator'),
-    ).toBeTruthy()
-    expect(screen.getByLabelText('Namespace')).toBeTruthy()
-    expect(screen.getByText(/tag-based queries using Filter by or Group by/)).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Graph query' }).disabled).toBe(true)
-    expect(screen.getByRole('button', { name: 'Generate new query' }).disabled).toBe(true)
-
-    await user.click(screen.getByRole('button', { name: 'Editor' }))
-    expect(await screen.findByLabelText('Query')).toBeTruthy()
-    expect(screen.getAllByRole('button', { name: 'Graph query' })[0].disabled).toBe(true)
+    expect(screen.queryByRole('tab', { name: 'Multi source query' })).toBeNull()
+    expect(screen.queryByText('Metrics Insights is not available in this emulator')).toBeNull()
+    expect(screen.getByRole('tab', { name: 'Browse (3)' })).toBeTruthy()
   })
 })
 
@@ -161,11 +150,10 @@ describe('CloudWatch Query Studio', () => {
 })
 
 describe('CloudWatch Metrics menu placeholders', () => {
-  it('shows the Explorer and Streams notices and keeps only KMS as a related service', async () => {
+  it('hides the pages the emulator cannot back and keeps only KMS as a related service', async () => {
     const posts = []
     installFetch({ '/api/exec': monitoring(posts) })
     renderAt(<App />, ['/cloudwatch/metrics?region=us-east-1'])
-    const user = userEvent.setup()
 
     await screen.findByRole('heading', { name: 'Metrics', level: 1 })
     const nav = await screen.findByRole('navigation', { name: 'Console navigation' })
@@ -175,15 +163,16 @@ describe('CloudWatch Metrics menu placeholders', () => {
     expect(before('Overview', 'Dashboards')).toBe(true)
     expect(before('Dashboards', 'Alarms')).toBe(true)
     expect(before('Alarms', 'Log management')).toBe(true)
-    expect(before('Log management', 'Query Studio')).toBe(true)
+    expect(before('Log management', 'Classic metrics')).toBe(true)
     expect(within(nav).getByRole('link', { name: /^AWS KMS/ })).toBeTruthy()
     expect(within(nav).queryByRole('link', { name: /^AWS Lambda/ })).toBeNull()
     expect(within(nav).queryByRole('link', { name: /^AWS CloudFormation/ })).toBeNull()
 
-    await user.click(within(nav).getByRole('link', { name: 'Explorer' }))
-    expect(await screen.findByText('Explorer is not available in this emulator')).toBeTruthy()
-    await user.click(within(nav).getByRole('link', { name: 'Streams' }))
-    expect(await screen.findByText('Metric streams are not available in this emulator')).toBeTruthy()
+    for (const hidden of ['Query Studio', 'Explorer', 'Streams', 'Log anomalies', 'Settings']) {
+      expect(within(nav).queryByRole('link', { name: hidden })).toBeNull()
+    }
+    expect(within(nav).queryByText('Setup')).toBeNull()
+    expect(within(nav).getByRole('link', { name: 'Log analytics' })).toBeTruthy()
   })
 })
 

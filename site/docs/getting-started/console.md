@@ -296,9 +296,11 @@ Aliases, Versions) and the layer catalogue.
 
 One service entry with submenus. **Overview** tallies alarms by state and the account's
 log groups, log data, metrics, namespaces and dashboards, with the newest log groups
-and recent alarms. **Logs** holds **Log management** (the log groups), **Log analytics**
-(Logs Insights queries) and **Log anomalies** (not implemented by the emulator).
-**Log management** — **Create log group** opens a page for a name, retention, log
+and recent alarms. **Logs** holds **Log management** (the log groups) and
+**Log analytics** (Logs Insights queries). The menu, the tabs and the panels the
+emulator has no operation for are **hidden** rather than greyed, so nothing is
+offered that cannot run; each of those pages still answers at its own URL with its
+AWS fields, greyed controls and the not-available notice. **Log management** — **Create log group** opens a page for a name, retention, log
 class, optional KMS key ARN, deletion protection and tags; rows select with
 checkboxes, the header counter reads *selected/total*, and the **Actions** menu acts
 on the selection (delete groups, edit retention, or open the create wizard for a
@@ -310,10 +312,7 @@ its own **Retention** menu, and a group opens on its details (log class, ARN,
 creation time, retention, stored bytes, filter counts, KMS key, deletion
 protection) with its own **Actions** menu (delete, edit retention, create metric or
 subscription filter), **View in Logs Insights** and **Start tailing**. Its tabs are
-**Log streams**, **Tags**, **Data protection**, **Anomaly detection**, **Metric
-filters**, **Subscription filters**, **Contributor Insights**, **Field indexes** and
-**Transformer** — every AWS tab is present, and the ones the emulator has no
-operation for say so. The **Log streams** tab selects streams, creates one with
+**Log streams**, **Tags**, **Metric filters** and **Subscription filters**. The **Log streams** tab selects streams, creates one with
 **Create log stream** and deletes the selection. A stream opens on the **Log events**
 page: a filter pattern bar, 1m/5m/30m/1h/12h/Custom time presets, a UTC/local
 timezone switch, a **Display** menu for the Timestamp and Message columns, a
@@ -324,42 +323,34 @@ opens **Create metric filter** as a three-step wizard — Define pattern (filter
 pattern suggestions, field selection criteria builder/editor, **Test pattern** over
 typed or stream log data), Assign metric (filter name, metric namespace with
 **Create new**, metric name, value, default value, unit and `@aws.account` /
-`@aws.region` dimensions) and Review and create. The **Data protection** tab opens
-the **Data protection log group policy** page (managed and custom data identifiers,
-audit destinations, Details/Syntax), and **Anomaly detection** shows its empty table
-with **Create anomaly detector**, which opens the **Anomaly detection configuration**
-page (log group, detector name, evaluation frequency, filter pattern and test,
-visibility period, KMS key ARN). **Log analytics** opens the unified **Log Analytics** page: query tabs, a query
+`@aws.region` dimensions) and Review and create. The **Data protection** page
+(`/cloudwatch/log-groups/:name/data-protection`) keeps its managed and custom data
+identifiers, audit destinations and Details/Syntax with **Activate data protection**
+disabled, and the **Anomaly detection configuration** page
+(`/cloudwatch/log-groups/:name/anomaly-detection/configuration`) keeps its log
+group, detector name, evaluation frequency, filter pattern and test, visibility
+period and KMS key ARN. **Log analytics** opens the unified **Log Analytics** page: query tabs, a query
 scope with log group chips, 5m/30m/1h/3h/12h/1d/1w/Custom time presets, a UTC/local
 timezone switch, the query editor with **Run**, **Stop**, a **Live tail** toggle,
 event tables and the welcome/Try a query cards; its welcome banner also links to the
-older **Logs Insights** page. **Log anomalies** opens the anomaly table (Inspect,
-Anomaly, Priority, Log pattern, Anomaly log trend, Last/First detection time,
-Accurate?), greyed **Create alarm**/**Actions** and **Create anomaly detector**,
-which opens the same anomaly detection configuration page without a preselected
-log group. The group's **Transformer** tab shows the Log group transformer and
-Account transformer panels with **Create log group transformer** (the **Manage
-transformer** page: Grok parser, Source, Match, **Add processor** list of parsers and
-string/JSON mutate processors, **Transformation preview** with **Load sample log**)
-and **View all account transformers** / **Create account transformer** (the
-**Transformer policies** list and **Create transformer** page with name, all-log-groups
-or prefix scope, parser/processors and the preview panel). Log delivery
+older **Logs Insights** page. The anomaly table lives at `/cloudwatch/log-anomalies`
+(Inspect, Anomaly, Priority, Log pattern, Anomaly log trend, Last/First detection
+time, Accurate?), with greyed **Create alarm**/**Actions** and **Create anomaly
+detector** opening the same configuration page. The transformer pages are
+`/cloudwatch/log-groups/:name/transformer` (**Manage transformer**: Grok parser,
+Source, Match, **Add processor** list of parsers and string/JSON mutate processors,
+**Transformation preview** with **Load sample log**) and
+`/cloudwatch/settings/logs/transformer-policies` (**Transformer policies** and
+**Create transformer** with name, all-log-groups or prefix scope, parser/processors
+and the preview panel). Log delivery
 (destinations, delivery sources, delivery destinations, deliveries and account
 resource policies) stays at `/cloudwatch/log-delivery` outside the menu. **Metrics**
-holds **Query Studio** (`/cloudwatch/query-studio`: a query-language select, metric
-finder row, time presets, sample query cards with **Apply**, query editors and the
-non-executing note), **Classic metrics** (`/cloudwatch/metrics`: the empty/line graph
+holds **Classic metrics** (`/cloudwatch/metrics`: the empty/line graph
 with an editable title, 1h/3h/12h/1d/3d/1w/Custom time presets, UTC/local timezone,
 **Add math** and greyed dashboard/SQL/search controls, **Browse** with namespace
 cards, per-namespace metric table with dimension columns, alarms and checkboxes,
-**Add query** graphing the selection, **Multi source query** with the Metrics
-Insights builder/editor, **Graphed metrics** with Statistic/Period/Clear graph and
-**Source** JSON), **Explorer** (the template select with generic and service
-templates, metric/tag/aggregate/split fields, graph options and template chart cards
-with the notice), **Streams** (the Metric streams list with **Create metric stream**
-and the standalone **Create a metric stream** page: destination cards, S3/role
-fields, output format, metric selection, recommended statistics and custom stream
-name, with **Create metric stream** disabled and the notice), **Alarms** (metric and
+**Add query** graphing the selection, **Graphed metrics** with Statistic/Period/Clear
+graph and **Source** JSON), **Alarms** (metric and
 composite) and **Dashboards** (a CloudWatch dashboard opens as its own page,
 `/cloudwatch/dashboards/:name`, with 1h/3h/12h/1d/3d/1w time presets, a **Custom**
 absolute range, an **Auto-refresh** interval, Refresh, Edit dashboard and **Add
@@ -367,7 +358,9 @@ widget**, rather than a pop-up). A dashboard's widgets
 render as line charts, bars, pie charts, single values, gauges, tables and text when
 the body names the matching `view`; width-24 widgets span the grid. When a CloudWatch page lists related services, only **AWS KMS** is offered
 there. CloudWatch RUM is not offered: the emulator does not advertise the `rum`
-service.
+service. The Query Studio (`/cloudwatch/query-studio`), Explorer
+(`/cloudwatch/explorer`) and Streams (`/cloudwatch/streams`, `/cloudwatch/streams/create`)
+pages answer at their URLs alone, with the AWS fields and the notice.
 
 <Figure
   src="/img/console/cloudwatch-dashboard.png"
