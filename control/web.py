@@ -1799,6 +1799,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
                     "backend_logo": backend.logo,
                     "api_version": API_VERSION,
                     "recent_limit": RECENT_LIMIT,
+                    "telemetry": {"traces_endpoint": traces.browser_traces_endpoint()},
                     "emulator_version": version or "unknown",
                     "me": {
                         **{

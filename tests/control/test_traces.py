@@ -185,6 +185,114 @@ def test_export_traces_once_posts_the_otlp_json_and_returns_false_on_failure(mon
     assert traces.export_traces_once(settings, []) is False
 
 
+def test_a_client_span_is_a_child_of_the_active_span(monkeypatch):
+    _clear_otel(monkeypatch)
+    _drain()
+    monkeypatch.setattr(traces, "_EXPORTER_STARTED", True)
+    parent = traces.start_span("gateway", "POST", "/")
+    client = traces.start_client_span("gateway", "s3", method="PUT", path="/bucket/key")
+    assert client["trace_id"] == parent["trace_id"]
+    assert client["parent_span_id"] == parent["span_id"]
+    assert traces.traceparent_header().endswith(f"{client['span_id']}-01")
+    traces.finish_span(client, status=204, account="111122223333", region="us-east-1")
+    # The server span is the active one again once its child is done.
+    assert traces.traceparent_header().endswith(f"{parent['span_id']}-01")
+    traces.finish_span(parent, status=200)
+    entries = [traces._QUEUE.get_nowait(), traces._QUEUE.get_nowait()]
+    entry = next(item for item in entries if item["spanId"] == client["span_id"])
+    assert entry["kind"] == traces.SPAN_KIND_CLIENT
+    assert entry["parentSpanId"] == parent["span_id"]
+    labels = {item["key"]: item["value"] for item in entry["attributes"]}
+    assert labels["emuplane.surface"] == {"stringValue": "gateway"}
+    assert labels["emuplane.service"] == {"stringValue": "s3"}
+    assert labels["http.response.status_code"] == {"intValue": "204"}
+    assert labels["emuplane.account"] == {"stringValue": "111122223333"}
+    assert "authorization" not in json.dumps(entry).lower()
+
+
+def test_a_client_span_names_the_operation_it_carries(monkeypatch):
+    _clear_otel(monkeypatch)
+    _drain()
+    monkeypatch.setattr(traces, "_EXPORTER_STARTED", True)
+    client = traces.start_client_span(
+        "control", "cloudformation", operation="ListStacks", method="POST", path="/"
+    )
+    traces.finish_span(client, status=200, account="111122223333", region="us-east-1")
+    entry = traces._QUEUE.get_nowait()
+    assert entry["name"] == "ListStacks"
+    assert entry["kind"] == traces.SPAN_KIND_CLIENT
+    labels = {item["key"]: item["value"] for item in entry["attributes"]}
+    assert labels["emuplane.operation"] == {"stringValue": "ListStacks"}
+    assert "cookie" not in json.dumps(entry).lower()
+
+
+def test_flush_exports_what_is_queued_for_a_one_shot_process(monkeypatch):
+    _clear_otel(monkeypatch)
+    _drain()
+    monkeypatch.setattr(traces, "_EXPORTER_STARTED", True)
+    monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://collector:4318")
+    sent = []
+
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def read(self):
+            return b""
+
+    def fake_urlopen(request, timeout, context=None):
+        sent.append(json.loads(request.data))
+        return Response()
+
+    monkeypatch.setattr(traces.urllib.request, "urlopen", fake_urlopen)
+    span = traces.start_span("bootstrap", "POST", "/bootstrap")
+    traces.finish_span(span, status=200, service="cloudformation")
+    assert traces.flush() == 1
+    assert traces._QUEUE.empty()
+    assert sent[0]["resourceSpans"][0]["scopeSpans"][0]["spans"][0]["name"] == "POST /bootstrap"
+
+
+def test_the_browser_endpoint_is_off_until_it_is_named(monkeypatch):
+    _clear_otel(monkeypatch)
+    monkeypatch.delenv("EP_OTEL_BROWSER_ENDPOINT", raising=False)
+    assert traces.browser_traces_endpoint() == ""
+    monkeypatch.setenv("EP_OTEL_BROWSER_ENDPOINT", "http://collector:4318/v1/traces")
+    assert traces.browser_traces_endpoint() == "http://collector:4318/v1/traces"
+    monkeypatch.setenv("OTEL_SDK_DISABLED", "true")
+    assert traces.browser_traces_endpoint() == ""
+
+
+def test_the_bootstrap_job_emits_one_span_for_the_run(monkeypatch):
+    _clear_otel(monkeypatch)
+    _drain()
+    import importlib.util
+    import sys
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parent.parent.parent
+    # A neighbouring test may have imported a different `store`; the job brings its own.
+    monkeypatch.delitem(sys.modules, "store", raising=False)
+    monkeypatch.delitem(sys.modules, "dynamo", raising=False)
+    spec = importlib.util.spec_from_file_location("bootstrap_apply", root / "bootstrap" / "apply.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    monkeypatch.setattr(traces, "_EXPORTER_STARTED", True)
+    monkeypatch.setattr(module, "main", lambda: 0)
+    monkeypatch.setattr(traces, "start_exporter", lambda: True)
+    flushed = []
+    monkeypatch.setattr(traces, "flush", lambda: flushed.append(True) or 1)
+    assert module.traced_main() == 0
+    assert flushed == [True]
+    entry = traces._QUEUE.get_nowait()
+    assert entry["name"] == "POST /bootstrap"
+    labels = {item["key"]: item["value"] for item in entry["attributes"]}
+    assert labels["emuplane.surface"] == {"stringValue": "bootstrap"}
+    assert labels["emuplane.service"] == {"stringValue": "cloudformation"}
+
+
 def test_a_log_line_carries_the_active_trace_context(monkeypatch, capsys):
     _clear_otel(monkeypatch)
     _drain()
@@ -202,8 +310,14 @@ def test_a_gateway_request_records_a_span(gateway, monkeypatch):
     _drain()
     monkeypatch.setattr(traces, "_EXPORTER_STARTED", True)
     assert s3(gateway, "GET", "/")[0] == 200
-    entry = traces._QUEUE.get_nowait()
-    assert entry["name"] == "GET /"
-    labels = {item["key"]: item["value"] for item in entry["attributes"]}
+    entries = []
+    while not traces._QUEUE.empty():
+        entries.append(traces._QUEUE.get_nowait())
+    server = next(item for item in entries if item["kind"] == traces.SPAN_KIND_SERVER)
+    client = next(item for item in entries if item["kind"] == traces.SPAN_KIND_CLIENT)
+    assert server["name"] == "GET /"
+    assert client["parentSpanId"] == server["spanId"]
+    assert client["traceId"] == server["traceId"]
+    labels = {item["key"]: item["value"] for item in server["attributes"]}
     assert labels["http.response.status_code"] == {"intValue": "200"}
     assert labels["emuplane.surface"] == {"stringValue": "gateway"}

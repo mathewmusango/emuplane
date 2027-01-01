@@ -251,9 +251,33 @@ def main() -> int:
     return 0
 
 
+def _traces():
+    """The shared trace module when the control package is importable beside the job."""
+    try:
+        from core import traces
+    except ImportError:
+        return None
+    return traces
+
+
+def traced_main() -> int:
+    """One span for the provisioning run, exported through OTLP when the environment enables it."""
+    traces = _traces()
+    if traces is None or not traces.start_exporter():
+        return main()
+    span = traces.start_span("bootstrap", "POST", "/bootstrap")
+    code = 1
+    try:
+        code = main()
+    finally:
+        traces.finish_span(span, status=200 if code == 0 else 500, service="cloudformation")
+        traces.flush()
+    return code
+
+
 if __name__ == "__main__":
     try:
-        raise SystemExit(main())
+        raise SystemExit(traced_main())
     except (OSError, DynamoError) as exc:
         print(f"bootstrap: cannot reach the emulator at {endpoint()}: {exc}", flush=True)
         raise SystemExit(1)

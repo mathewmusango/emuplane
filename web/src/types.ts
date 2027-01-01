@@ -71,6 +71,8 @@ export interface Meta {
   version?: string
   api_version: string
   recent_limit?: number
+  /** Present when the control exports browser spans; `traces_endpoint` is empty when it does not. */
+  telemetry?: { traces_endpoint?: string }
   emulator_version: string
   me: SessionUser
   accounts: AccountSummary[]

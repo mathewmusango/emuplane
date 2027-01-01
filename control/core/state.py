@@ -2969,14 +2969,20 @@ def aws_call(
         headers["Authorization"] = signed.authorization(service, account, region)
         headers["x-amz-date"] = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     conn = connection(url, 10)
+    span = traces.start_client_span(
+        "control", service, operation=action or target, method="POST", path="/"
+    )
+    status = 0
     try:
         conn.request("POST", "/", body=data, headers=headers)
         response = conn.getresponse()
+        status = response.status
         return response.status, response.read().decode(errors="replace")
     except OSError as exc:
         return 0, str(exc)
     finally:
         conn.close()
+        traces.finish_span(span, status=status, account=account, region=region)
 
 
 def signed_rest(
@@ -2994,9 +3000,17 @@ def signed_rest(
     if node is None:
         return 0, "emulator is not registered"
     key, secret = control_credentials(account, principal)
-    return signed.request(
-        client_endpoint(), service, key or account, region, method, path, body, extra_headers, secret
+    span = traces.start_client_span(
+        "control", service, method=method, path=path
     )
+    status = 0
+    try:
+        status, payload = signed.request(
+            client_endpoint(), service, key or account, region, method, path, body, extra_headers, secret
+        )
+        return status, payload
+    finally:
+        traces.finish_span(span, status=status, account=account, region=region)
 
 
 def signed_rest_raw(
@@ -3014,9 +3028,15 @@ def signed_rest_raw(
     if node is None:
         return 0, {}, b"emulator is not registered"
     key, secret = control_credentials(account, principal)
-    return signed.request_bytes(
-        client_endpoint(), service, key or account, region, method, path, body, extra_headers, secret
-    )
+    span = traces.start_client_span("control", service, method=method, path=path)
+    status = 0
+    try:
+        status, headers, payload = signed.request_bytes(
+            client_endpoint(), service, key or account, region, method, path, body, extra_headers, secret
+        )
+        return status, headers, payload
+    finally:
+        traces.finish_span(span, status=status, account=account, region=region)
 
 
 def signed_s3(

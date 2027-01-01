@@ -692,9 +692,17 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
             headers = {key: value for key, value in headers.items() if key.lower() != "host"}
             headers["Host"] = upstream_host
         target = path if path is not None else self.path
+        span = traces.start_client_span(
+            "gateway",
+            service or self._traffic_service,
+            operation=(self.headers.get("X-Amz-Target") or "").strip(),
+            method=self.command,
+            path=target,
+        )
         try:
             status, headers, payload = proxy(node, self.command, target, headers, body)
         except OSError as exc:
+            traces.finish_span(span, status=0, account=account, region=region)
             self._error(
                 503,
                 "ServiceUnavailable",
@@ -702,6 +710,7 @@ class GatewayHandler(SafeHeaders, BaseHTTPRequestHandler):
                 f"unreachable: {exc}",
             )
             return
+        traces.finish_span(span, status=status, account=account, region=region)
         if self._traffic_service == "sts":
             self._remember_session(status, payload)
         if 200 <= status < 300 and service and service != "s3" and account:
