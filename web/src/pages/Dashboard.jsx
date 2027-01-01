@@ -86,7 +86,7 @@ function Widget({ title, description, actions, children, unlocked, onHandleDown,
                   title="Delete widget"
                   onClick={onDelete}
                 >
-                  <img src={deleteWidget} alt="" width="18" height="18" aria-hidden="true" />
+                  <img src={deleteWidget} alt="" width="20" height="20" aria-hidden="true" />
                 </Button>
               </SpaceBetween>
             ) : (
