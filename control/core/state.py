@@ -361,8 +361,12 @@ def later(days: int) -> str:
 
 
 def normalise_color(value: str) -> str:
-    """A `#rrggbb` account colour, falling back to the default."""
-    text = (value or "").strip().lower()
+    """A `#rrggbb` account colour; an empty value means the account has none, anything else falls back."""
+    if value is None:
+        return DEFAULT_ACCOUNT_COLOR
+    text = str(value).strip().lower()
+    if text == "":
+        return ""
     if re.fullmatch(r"#[0-9a-f]{6}", text):
         return text
     if re.fullmatch(r"#[0-9a-f]{3}", text):
@@ -639,8 +643,8 @@ class Accounts:
         """The display colour of one identity: its own, else the root/account fallback."""
         account = self.accounts.get(account_id) or {}
         principal = (account.get("users") or {}).get(self._key(username)) or {}
-        if principal.get("color"):
-            return normalise_color(str(principal["color"]))
+        if "color" in principal:
+            return normalise_color(str(principal["color"] or ""))
         if principal.get("role") == "root":
             return normalise_color(account.get("color", ""))
         return DEFAULT_ACCOUNT_COLOR

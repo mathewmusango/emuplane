@@ -103,8 +103,21 @@ describe('account page', () => {
 
     const user = userEvent.setup()
     await user.click(await screen.findByRole('button', { name: 'Edit account display settings' }))
-    await user.click(screen.getByRole('button', { name: /Account color/ }))
-    await user.click(await screen.findByRole('option', { name: 'Green' }))
+    await user.click(screen.getByRole('button', { name: /Red/ }))
+    // The list offers None and the nine named colours, AWS's order.
+    expect(screen.getAllByRole('option').map((row) => row.textContent)).toEqual([
+      'None',
+      'Red',
+      'Orange',
+      'Yellow',
+      'Green',
+      'Teal',
+      'Light blue',
+      'Dark blue',
+      'Purple',
+      'Pink',
+    ])
+    await user.click(screen.getByRole('option', { name: 'Green' }))
     await user.click(screen.getByRole('button', { name: 'Update' }))
 
     expect(posted).toContainEqual({ color: '#67a353' })

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Check, ChevronDown } from 'lucide-react'
 import Alert from '@cloudscape-design/components/alert'
 import Box from '@cloudscape-design/components/box'
 import Button from '@cloudscape-design/components/button'
@@ -12,7 +13,6 @@ import FormField from '@cloudscape-design/components/form-field'
 import Header from '@cloudscape-design/components/header'
 import Input from '../components/SuggestionInput'
 import Modal from '@cloudscape-design/components/modal'
-import Select from '@cloudscape-design/components/select'
 import SpaceBetween from '@cloudscape-design/components/space-between'
 import Toggle from '@cloudscape-design/components/toggle'
 import { api } from '../api'
@@ -20,7 +20,7 @@ import ConsoleTable from '../components/ConsoleTable'
 import { useSession } from '../context'
 import { Shell } from '../components/Shell'
 
-import { ACCOUNT_COLORS, DEFAULT_ACCOUNT_COLOR, colorName } from '../accountColor'
+import { COLOR_OPTIONS, DEFAULT_ACCOUNT_COLOR, colorName } from '../accountColor'
 
 const CONTACT_FIELDS = [
   ['full_name', 'Full name'],
@@ -48,7 +48,56 @@ const ALTERNATE_FORM = [
 
 const blankAlternate = () => ({ full_name: '', title: '', email: '', phone: '' })
 
-const COLOR_OPTIONS = ACCOUNT_COLORS.map(([value, label]) => ({ value, label }))
+
+function ColorChoice({ value, onChange }) {
+  const [open, setOpen] = useState(false)
+  const current = COLOR_OPTIONS.find((option) => option.value === value) || COLOR_OPTIONS[0]
+  return (
+    <div className="colour-choice">
+      <button
+        type="button"
+        className="colour-choice__trigger"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((was) => !was)}
+      >
+        {current.value ? <ColorDot color={current.value} size={14} /> : null}
+        <span>{current.label}</span>
+        <ChevronDown size={14} aria-hidden="true" />
+      </button>
+      {open && (
+        <ul className="colour-choice__list" role="listbox" aria-label="Account color">
+          {COLOR_OPTIONS.map((option) => (
+            <li
+              key={option.label}
+              role="option"
+              aria-selected={option.value === value}
+              tabIndex={0}
+              onClick={() => {
+                onChange(option.value)
+                setOpen(false)
+              }}
+              onKeyDown={(event) => {
+                if (event.key !== 'Enter' && event.key !== ' ') return
+                event.preventDefault()
+                onChange(option.value)
+                setOpen(false)
+              }}
+            >
+              {option.value ? (
+                <ColorDot color={option.value} size={14} />
+              ) : (
+                <span className="colour-choice__none" aria-hidden="true" />
+              )}
+              <span>{option.label}</span>
+              {option.value === value && <Check size={14} aria-hidden="true" />}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
 
 function ColorDot({ color, size = 16 }) {
   return (
@@ -366,7 +415,7 @@ export default function Account() {
                         <Button
                           ariaLabel="Edit account display settings"
                           onClick={() => {
-                            setColorDraft(record?.color || DEFAULT_ACCOUNT_COLOR)
+                            setColorDraft(record?.color ?? DEFAULT_ACCOUNT_COLOR)
                             setEditColor(true)
                           }}
                         >
@@ -385,22 +434,13 @@ export default function Account() {
                       label="Account color - optional"
                       description="Set a color for your account."
                     >
-                      <Select
-                        selectedOption={
-                          COLOR_OPTIONS.find((option) => option.value === colorDraft) || null
-                        }
-                        options={COLOR_OPTIONS}
-                        placeholder="Choose a colour"
-                        onChange={({ detail }) =>
-                          setColorDraft(detail.selectedOption.value || DEFAULT_ACCOUNT_COLOR)
-                        }
-                      />
+                      <ColorChoice value={colorDraft} onChange={setColorDraft} />
                     </FormField>
                     <Box float="right">
                       <SpaceBetween direction="horizontal" size="xs">
                         <Button
                           onClick={() => {
-                            setColorDraft(record?.color || DEFAULT_ACCOUNT_COLOR)
+                            setColorDraft(record?.color ?? DEFAULT_ACCOUNT_COLOR)
                             setEditColor(false)
                           }}
                         >
@@ -409,7 +449,7 @@ export default function Account() {
                         <Button
                           variant="primary"
                           loading={saving}
-                          disabled={colorDraft === (record?.color || DEFAULT_ACCOUNT_COLOR)}
+                          disabled={colorDraft === (record?.color ?? DEFAULT_ACCOUNT_COLOR)}
                           onClick={async () => {
                             await saveColor(colorDraft)
                             setEditColor(false)
@@ -422,8 +462,8 @@ export default function Account() {
                   </SpaceBetween>
                 ) : (
                   <SpaceBetween direction="horizontal" size="xs">
-                    <ColorDot color={record?.color} />
-                    <Box>{colorName(record?.color || DEFAULT_ACCOUNT_COLOR)}</Box>
+                    {record?.color ? <ColorDot color={record.color} /> : null}
+                    <Box>{colorName(record?.color)}</Box>
                   </SpaceBetween>
                 )}
               </Container>

@@ -13,9 +13,18 @@ export const ACCOUNT_COLORS = [
   ['#e7157b', 'Pink'],
 ]
 
+// AWS offers "None" as the first choice: the account carries no colour at all.
+export const NO_COLOR = ''
+
+export const COLOR_OPTIONS = [
+  { value: NO_COLOR, label: 'None' },
+  ...ACCOUNT_COLORS.map(([value, label]) => ({ value, label })),
+]
+
 export const DEFAULT_ACCOUNT_COLOR = ACCOUNT_COLORS[0][0]
 
 export const colorName = (hex) => {
+  if (!hex) return 'None'
   const found = ACCOUNT_COLORS.find(([value]) => value === hex)
-  return found ? found[1] : hex || 'Red'
+  return found ? found[1] : hex
 }

@@ -985,3 +985,77 @@ button.console-footer__entry {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+/* The account colour list: one swatch per line, the way the AWS console shows it. */
+.colour-choice {
+  position: relative;
+  display: inline-block;
+}
+
+.colour-choice__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 12rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--emu-border-strong, #8c9ab5);
+  border-radius: 10px;
+  background: var(--emu-surface, #ffffff);
+  color: var(--emu-ink, #0b1b3f);
+  font: inherit;
+  cursor: pointer;
+}
+
+.colour-choice__trigger > span:nth-of-type(1) {
+  flex: 1 1 auto;
+  text-align: start;
+}
+
+.colour-choice__list {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 0.25rem);
+  inset-inline-start: 0;
+  min-width: 100%;
+  margin: 0;
+  padding: 0.25rem 0;
+  list-style: none;
+  background: var(--emu-surface, #ffffff);
+  border: 1px solid var(--emu-border, #d7e0f5);
+  border-radius: 10px;
+  box-shadow: var(--emu-shadow-lg, 0 12px 28px rgba(11, 27, 63, 0.18));
+}
+
+.colour-choice__list [role='option'] {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.35rem 0.7rem;
+  border: 0;
+  background: none;
+  color: var(--emu-ink, #0b1b3f);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.colour-choice__list [role='option']:hover,
+.colour-choice__list [role='option']:focus-visible {
+  background: color-mix(in srgb, var(--emu-ink, #0b1b3f) 7%, transparent);
+}
+
+.colour-choice__list [role='option'] > span:nth-of-type(2) {
+  flex: 1 1 auto;
+}
+
+.colour-choice__list [role='option'][aria-selected='true'] {
+  font-weight: 700;
+}
+
+.colour-choice__none {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid var(--emu-ink-soft, #5a6b8c);
+}

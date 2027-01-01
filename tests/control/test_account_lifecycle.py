@@ -124,6 +124,13 @@ def test_alternate_contacts_are_stored_and_cleared_per_topic(console):
     assert "billing" not in cleared["alternate_contacts"]
 
 
+def test_an_account_can_choose_no_colour(console):
+    cookie = _signup(console, "life-none@example.com", "life-none")
+    status, view, _ = _post(console, cookie, {"color": ""})
+    assert status == 200, view
+    assert view["color"] == ""
+
+
 def test_an_invalid_colour_falls_back_to_the_default(console):
     cookie = _signup(console, "life-color@example.com", "life-color")
     status, view, _ = _post(console, cookie, {"color": "not-a-colour"})

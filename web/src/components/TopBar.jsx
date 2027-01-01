@@ -197,6 +197,7 @@ export default function TopBar({
     .sort((left, right) => serviceLabel(left).localeCompare(serviceLabel(right)))
   const isRoot = (me?.role || 'root') === 'root'
   const accountColour = accountColor || DEFAULT_ACCOUNT_COLOR
+  const coloured = Boolean(accountColor)
   const accountInk = inkOn(accountColour)
   const accountLabel = accountName || accountAlias || account || 'Account'
   const iamUser = isRoot ? 'root' : me?.user || 'IAM user'
@@ -306,7 +307,7 @@ export default function TopBar({
       <span
         className="topbar__stripe"
         aria-hidden="true"
-        style={{ backgroundColor: accountColour }}
+        style={coloured ? { backgroundColor: accountColour } : undefined}
       />
       <button
         type="button"
@@ -549,7 +550,7 @@ export default function TopBar({
                     aria-hidden="true"
                     style={{ backgroundColor: accountColor || DEFAULT_ACCOUNT_COLOR }}
                   />
-                  {colorName(accountColor || DEFAULT_ACCOUNT_COLOR)}
+                  {colorName(accountColor)}
                 </strong>
               </div>
               <div className="topbar__field">
