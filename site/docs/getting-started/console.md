@@ -24,6 +24,10 @@ console's own furniture does not move: the top bar, the navigation and every con
 glyph keep their size, so nothing reflows when the marks grow. A double click on the
 slider returns it to the default 112 %, and the value is remembered in this browser.
 
+**Text size** is the same idea for type: 85 % to 140 % in 2 % steps, scaling
+Cloudscape's type tokens and the root size the console's own rules read, so
+tables, buttons and headings grow together.
+
 The **Services menu** opens under the top bar as a category rail beside every
 service. Typing starts a filter — Enter opens the first match, `Escape` clears it,
 and a second `Escape` closes the menu — and its lower-right corner drags to size the
@@ -102,6 +106,25 @@ API Gateway now have pages) and the Request inspector.
   alt="The account menu: account details, the Icon size slider with its percentage and the Service documentation switch"
   caption="The account menu carries the console's own preferences: Icon size, a slider that scales the service marks, and the Service documentation switch."
 />
+
+## Home
+
+Home is a grid of remembered widgets — **Recently visited**, **Welcome to
+Emuplane**, **Usage** and **Endpoints** — and the address the instance serves.
+
+- **Locked until you unlock it.** **Unlock layout** reveals the controls: a
+  six-dot handle on each widget, a delete button with the widget-and-cross
+  mark, **Add widgets** and **Reset to default layout**. **Lock layout** puts
+  them away again, and a locked page offers nothing to move or delete with. The
+  lock state is remembered in this browser.
+- **Rearranging** drags a widget by its handle; where the pointer lands against
+  another widget decides whether it takes the slot before or after it, and the
+  rest reflow. The order lives in this browser, and **Reset to default layout**
+  restores it along with any hidden widget.
+- **Auto-refresh** beside **Refresh** repeats the same read on a preset timer —
+  10 seconds, 30 seconds, a minute, 5 minutes — or **Custom (seconds)**, which
+  reads as `Every ⟨seconds⟩ seconds` with a field you type into. Off is the
+  default: nothing polls unless you ask.
 
 ## The menu is a short list, not an inventory
 
