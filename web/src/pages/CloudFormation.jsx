@@ -6,6 +6,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import Alert from '@cloudscape-design/components/alert'
 import Box from '@cloudscape-design/components/box'
 import Button from '@cloudscape-design/components/button'
+import ButtonDropdown from '@cloudscape-design/components/button-dropdown'
 import Checkbox from '@cloudscape-design/components/checkbox'
 import ColumnLayout from '@cloudscape-design/components/column-layout'
 import Container from '@cloudscape-design/components/container'
@@ -15,12 +16,14 @@ import FormField from '@cloudscape-design/components/form-field'
 import Header from '@cloudscape-design/components/header'
 import Input from '../components/SuggestionInput'
 import KeyValuePairs from '@cloudscape-design/components/key-value-pairs'
+import Modal from '@cloudscape-design/components/modal'
 import RadioGroup from '@cloudscape-design/components/radio-group'
 import Select from '@cloudscape-design/components/select'
 import SpaceBetween from '@cloudscape-design/components/space-between'
 import StatusIndicator from '@cloudscape-design/components/status-indicator'
 import Tabs from '@cloudscape-design/components/tabs'
 import Textarea from '@cloudscape-design/components/textarea'
+import Toggle from '@cloudscape-design/components/toggle'
 import ConsoleTable from '../components/ConsoleTable'
 import CopyValue from '../components/CopyValue'
 import KeyValueEditor from '../components/KeyValueEditor'
@@ -28,7 +31,6 @@ import S3UrlInput from '../components/S3UrlInput'
 import { Shell } from '../components/Shell'
 import { useSession } from '../context'
 import {
-  STACK_STATUSES,
   cfnBreadcrumbs,
   cfnCall,
   detailedStatusType,
@@ -55,7 +57,19 @@ import {
   stackNameFromArn,
 } from './cloudformationXml'
 
-const ALL_STATUSES = { value: '', label: 'All statuses' }
+// The AWS Stacks filter groups; the overview counts and the Filter status Select share one choice.
+const STATUS_FILTERS = [
+  { value: 'active', label: 'Active' },
+  { value: 'failed', label: 'Failed' },
+  { value: 'rolledBack', label: 'Rolled back' },
+  { value: 'busy', label: 'In progress' },
+  { value: 'deleted', label: 'Deleted' },
+]
+const ACTIVE_FILTER = STATUS_FILTERS[0]
+const STACK_ACTIONS = [
+  { id: 'drift', text: 'Detect drift' },
+  { id: 'rollback', text: 'Continue update rollback', disabled: true },
+]
 
 // An overview count is the stacks table's filter, never a list of names.
 function StackCount({ label, count, tone = '', active, onPick }) {
@@ -81,13 +95,11 @@ export function CloudFormationStacks() {
   const [loading, setLoading] = useState(true)
   const [moreLoading, setMoreLoading] = useState(false)
   const [error, setError] = useState('')
-  const [statusFilter, setStatusFilter] = useState(ALL_STATUSES)
-  const [cardFilter, setCardFilter] = useState('all')
-
-  const statusOptions = useMemo(
-    () => [ALL_STATUSES, ...STACK_STATUSES.map((status) => ({ value: status, label: status }))],
-    [],
-  )
+  const [statusFilter, setStatusFilter] = useState(ACTIVE_FILTER)
+  const [viewNested, setViewNested] = useState(false)
+  const [selected, setSelected] = useState([])
+  const [modal, setModal] = useState('')
+  const [notice, setNotice] = useState('')
 
   const load = useCallback(
     async (token = '') => {
@@ -95,7 +107,6 @@ export function CloudFormationStacks() {
       else setLoading(true)
       setError('')
       const params = {}
-      if (statusFilter.value) params.StackStatusFilter = statusFilter.value
       if (token) params.NextToken = token
       const answer = await cfnCall(account, region, 'list-stacks', params)
       if (!answer.ok) {
@@ -120,39 +131,72 @@ export function CloudFormationStacks() {
       setLoading(false)
       setMoreLoading(false)
     },
-    [account, region, statusFilter.value],
+    [account, region],
   )
 
   useEffect(() => {
     load()
   }, [load])
 
-  const base = useMemo(
-    () =>
-      stacks.filter(
-        (stack) =>
-          statusFilter.value === 'DELETE_COMPLETE' || stack.StackStatus !== 'DELETE_COMPLETE',
-      ),
-    [stacks, statusFilter.value],
+  const live = useMemo(
+    () => stacks.filter((stack) => stack.StackStatus !== 'DELETE_COMPLETE'),
+    [stacks],
   )
-
-  const attention = useMemo(() => stackStatusGroups(base), [base])
-  const drift = useMemo(() => stackDriftCounts(base), [base])
+  const deleted = useMemo(
+    () => stacks.filter((stack) => stack.StackStatus === 'DELETE_COMPLETE'),
+    [stacks],
+  )
+  const attention = useMemo(() => stackStatusGroups(live), [live])
+  const drift = useMemo(() => stackDriftCounts(live), [live])
 
   const rows = useMemo(() => {
-    if (cardFilter === 'failed') return attention.failed
-    if (cardFilter === 'rolledBack') return attention.rolledBack
-    if (cardFilter === 'busy') return attention.busy
-    return base
-  }, [base, attention, cardFilter])
+    const groups = {
+      active: live,
+      failed: attention.failed,
+      rolledBack: attention.rolledBack,
+      busy: attention.busy,
+      deleted,
+    }
+    const picked = groups[statusFilter.value] || live
+    return viewNested ? picked : picked.filter((stack) => !stack.ParentId)
+  }, [statusFilter.value, live, attention, deleted, viewNested])
 
   const open = (stack) =>
     navigate(`/cloudformation/stacks/${encodeURIComponent(stack.StackName)}?region=${region}`)
 
-  // A card picks the list's filter; the status Select goes back to all so the two agree.
+  // A card picks the Select's choice, so the two never disagree.
   const pickCard = (key) => {
-    setCardFilter(key)
-    if (statusFilter.value) setStatusFilter(ALL_STATUSES)
+    const value = key === 'all' ? 'active' : key
+    setStatusFilter(STATUS_FILTERS.find((option) => option.value === value) || ACTIVE_FILTER)
+    setSelected([])
+  }
+
+  const card = statusFilter.value === 'active' ? 'all' : statusFilter.value
+
+  const filterStatus = (option) => {
+    setStatusFilter(option || ACTIVE_FILTER)
+    setSelected([])
+  }
+
+  const stackAction = async (id) => {
+    if (id !== 'drift') return
+    setNotice('')
+    setError('')
+    const answers = await Promise.all(
+      selected.map((stack) =>
+        cfnCall(account, region, 'detect-stack-drift', { StackName: stack.StackName }),
+      ),
+    )
+    const problem = answers
+      .map((answer, index) => reply(answer, `detect drift on ${selected[index].StackName}`))
+      .find(Boolean)
+    if (problem) setError(problem)
+    else {
+      setNotice(
+        `Drift detection started for ${selected.length} stack${selected.length === 1 ? '' : 's'}.`,
+      )
+    }
+    load()
   }
 
   return (
@@ -168,9 +212,19 @@ export function CloudFormationStacks() {
             actions={
               <SpaceBetween direction="horizontal" size="xs">
                 <Button iconName="refresh" ariaLabel="Refresh stacks" onClick={() => load()} />
-                <Button onClick={() => navigate(`/cloudformation/templates?region=${region}`)}>
-                  Template tools
+                <Button disabled={!selected.length} onClick={() => setModal('delete')}>
+                  Delete stack
                 </Button>
+                <Button disabled={selected.length !== 1} onClick={() => open(selected[0])}>
+                  Update stack
+                </Button>
+                <ButtonDropdown
+                  disabled={!selected.length}
+                  onItemClick={({ detail }) => stackAction(detail.id)}
+                  items={STACK_ACTIONS}
+                >
+                  Stack actions
+                </ButtonDropdown>
                 <Button
                   variant="primary"
                   onClick={() => navigate(`/cloudformation/create?region=${region}`)}
@@ -194,6 +248,11 @@ export function CloudFormationStacks() {
               {error}
             </Alert>
           )}
+          {notice && (
+            <Alert type="success" dismissible onDismiss={() => setNotice('')}>
+              {notice}
+            </Alert>
+          )}
           {!error && !loading && (
             <Container
               header={
@@ -209,8 +268,8 @@ export function CloudFormationStacks() {
                 <div>
                   <StackCount
                     label="Stacks"
-                    count={base.length}
-                    active={cardFilter === 'all'}
+                    count={live.length}
+                    active={card === 'all'}
                     onPick={() => pickCard('all')}
                   />
                   <Box color="text-body-secondary">
@@ -223,7 +282,7 @@ export function CloudFormationStacks() {
                     label="Failed"
                     count={attention.failed.length}
                     tone="error"
-                    active={cardFilter === 'failed'}
+                    active={card === 'failed'}
                     onPick={() => pickCard('failed')}
                   />
                 </div>
@@ -232,7 +291,7 @@ export function CloudFormationStacks() {
                     label="Rolled back"
                     count={attention.rolledBack.length}
                     tone="warning"
-                    active={cardFilter === 'rolledBack'}
+                    active={card === 'rolledBack'}
                     onPick={() => pickCard('rolledBack')}
                   />
                 </div>
@@ -241,7 +300,7 @@ export function CloudFormationStacks() {
                     label="In progress"
                     count={attention.busy.length}
                     tone="info"
-                    active={cardFilter === 'busy'}
+                    active={card === 'busy'}
                     onPick={() => pickCard('busy')}
                   />
                 </div>
@@ -254,25 +313,34 @@ export function CloudFormationStacks() {
             paginated
             itemNoun="stacks"
             preferencesTitle="Stack preferences"
-            filterPlaceholder="Find a stack by name"
+            filterPlaceholder="Search by stack name"
+            filterAddon={
+              <SpaceBetween direction="horizontal" size="xs" alignItems="end">
+                <FormField label="Filter status" stretch={false}>
+                  <Select
+                    selectedOption={statusFilter}
+                    options={STATUS_FILTERS}
+                    onChange={({ detail }) => filterStatus(detail.selectedOption)}
+                  />
+                </FormField>
+                <Toggle
+                  checked={viewNested}
+                  onChange={({ detail }) => {
+                    setViewNested(detail.checked)
+                    setSelected([])
+                  }}
+                >
+                  View nested
+                </Toggle>
+              </SpaceBetween>
+            }
+            selectionType="multi"
+            selectedItems={selected}
+            onSelectionChange={({ detail }) => setSelected(detail.selectedItems)}
             loading={loading}
             loadingText="Reading stacks"
             trackBy={(item) => item.StackId || item.StackName}
-            header={
-              <Header
-                counter={`(${rows.length})`}
-                actions={
-                  <Select
-                    selectedOption={statusFilter}
-                    options={statusOptions}
-                    onChange={({ detail }) => setStatusFilter(detail.selectedOption)}
-                    ariaLabel="Stack status filter"
-                  />
-                }
-              >
-                Stacks
-              </Header>
-            }
+            header={<Header counter={`(${rows.length})`}>Stacks</Header>}
             columnDefinitions={[
               {
                 id: 'name',
@@ -296,36 +364,23 @@ export function CloudFormationStacks() {
                 width: 220,
               },
               {
-                id: 'drift',
-                header: 'Drift status',
-                cell: (item) => {
-                  const status = item.DriftInformation?.StackDriftStatus || 'NOT_CHECKED'
-                  return <StatusIndicator type={driftType(status)}>{status}</StatusIndicator>
-                },
-                sortingField: 'DriftInformation.StackDriftStatus',
-                width: 170,
-              },
-              {
                 id: 'created',
-                header: 'Created',
+                header: 'Created time',
                 cell: (item) => stamp(item.CreationTime),
                 sortingValue: (item) => Date.parse(item.CreationTime) || 0,
                 width: 220,
               },
               {
-                id: 'updated',
-                header: 'Last updated',
-                cell: (item) => stamp(item.LastUpdatedTime),
-                sortingValue: (item) => Date.parse(item.LastUpdatedTime) || 0,
-                width: 220,
+                id: 'description',
+                header: 'Description',
+                cell: (item) => text(item.TemplateDescription || item.Description),
+                sortingValue: (item) => item.TemplateDescription || item.Description || '',
               },
             ]}
             empty={
               <Box textAlign="center">
                 <SpaceBetween size="s">
-                  <Box color="text-body-secondary">
-                    No stacks in this account and region yet.
-                  </Box>
+                  <Box color="text-body-secondary">No stacks to display.</Box>
                   <Button
                     variant="primary"
                     onClick={() => navigate(`/cloudformation/create?region=${region}`)}
@@ -345,7 +400,107 @@ export function CloudFormationStacks() {
           )}
         </SpaceBetween>
       </ContentLayout>
+      <DeleteStacksModal
+        visible={modal === 'delete'}
+        stacks={selected}
+        onClose={() => setModal('')}
+        onDone={(message) => {
+          setModal('')
+          setSelected([])
+          setNotice(message)
+          load()
+        }}
+      />
     </Shell>
+  )
+}
+
+// Delete stack from the list: one call per selected stack, with the retain option on a single one.
+function DeleteStacksModal({ visible, stacks, onClose, onDone }) {
+  const { account, region } = useSession()
+  const [retainResources, setRetainResources] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (!visible) return
+    setRetainResources('')
+    setError('')
+  }, [visible])
+
+  if (!visible) return null
+
+  const single = stacks.length === 1
+
+  const submit = async () => {
+    if (busy) return
+    setBusy(true)
+    setError('')
+    const problems = []
+    for (const stack of stacks) {
+      const params = { StackName: stack.StackName }
+      if (single && retainResources.trim()) params.RetainResources = retainResources.trim()
+      const answer = await cfnCall(account, region, 'delete-stack', params)
+      const problem = reply(answer, `delete ${stack.StackName}`)
+      if (problem) problems.push(problem)
+    }
+    setBusy(false)
+    if (problems.length) {
+      setError(problems.join(' '))
+      return
+    }
+    onDone(`Delete started for ${stacks.length} stack${single ? '' : 's'}.`)
+  }
+
+  return (
+    <Modal
+      visible
+      onDismiss={onClose}
+      header={single ? `Delete ${stacks[0].StackName}` : `Delete ${stacks.length} stacks`}
+      footer={
+        <Box float="right">
+          <SpaceBetween direction="horizontal" size="xs">
+            <Button variant="link" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button variant="primary" loading={busy} onClick={submit}>
+              Delete stack
+            </Button>
+          </SpaceBetween>
+        </Box>
+      }
+    >
+      <SpaceBetween size="m">
+        <Box>
+          Deleting a stack removes the resources it provisioned.{' '}
+          {single
+            ? 'A resource can be retained by logical ID instead of being deleted with the stack.'
+            : 'Every selected stack is deleted, one call each.'}
+        </Box>
+        {!single && (
+          <Box color="text-body-secondary">
+            {stacks.map((stack) => stack.StackName).join(', ')}
+          </Box>
+        )}
+        {single && (
+          <FormField
+            label="Retain resources - optional"
+            description="Comma-separated logical IDs to leave in place."
+          >
+            <Input
+              value={retainResources}
+              onChange={({ detail }) => setRetainResources(detail.value)}
+              placeholder="Topic, Queue"
+            />
+          </FormField>
+        )}
+        {error && (
+          <Alert type="error" header="The stacks were not deleted">
+            {error}
+          </Alert>
+        )}
+      </SpaceBetween>
+    </Modal>
   )
 }
 
@@ -762,7 +917,7 @@ export function CloudFormationTemplateTools() {
   return (
     <Shell
       activeHref="/cloudformation/templates"
-      breadcrumbs={cfnBreadcrumbs(region, { text: 'Template tools' }).slice(0, 2)}
+      breadcrumbs={cfnBreadcrumbs(region, { text: 'Template studio' }).slice(0, 2)}
     >
       <ContentLayout
         header={
@@ -770,7 +925,7 @@ export function CloudFormationTemplateTools() {
             variant="h1"
             description="Check a template before a stack uses it, and read what the template declares."
           >
-            Template tools
+            Template studio
           </Header>
         }
       >

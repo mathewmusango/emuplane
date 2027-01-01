@@ -234,8 +234,8 @@ const withBase = (href) => {
 }
 
 // SideNavigation needs an icon on every link to keep it visible in the collapsed rail.
-const decorateNav = (items) =>
-  items
+const decorateNav = (items) => {
+  const kept = items
     .map((item) => {
       if (item.type === 'link') {
         if (!supports(item.surface)) return null
@@ -243,12 +243,21 @@ const decorateNav = (items) =>
         return { ...next, href: withBase(item.href) }
       }
       if (item.items) {
-        const kept = decorateNav(item.items)
-        return kept.length ? { ...item, items: kept } : null
+        const nested = decorateNav(item.items)
+        return nested.length ? { ...item, items: nested } : null
       }
       return item
     })
     .filter(Boolean)
+  // A hidden surface leaves its divider behind, so dividers that meet or end the list go.
+  return kept
+    .filter((item, index) => {
+      if (item.type !== 'divider') return true
+      const previous = kept[index - 1]
+      const next = kept[index + 1]
+      return Boolean(previous) && previous.type !== 'divider' && Boolean(next)
+    })
+}
 
 // One cached catalogue shared by the shell search and every page.
 let cataloguePromise = null
@@ -647,22 +656,78 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
     }
     if (serviceHome === 'cloudformation') {
       return [
+        { type: 'link', text: 'Stacks', href: '/cloudformation/home' },
         {
-          type: 'section',
-          text: 'Stacks',
-          items: [
-            { type: 'link', text: 'Stacks', href: '/cloudformation/home' },
-            { type: 'link', text: 'Create stack', href: '/cloudformation/create' },
-            { type: 'link', text: 'Template tools', href: '/cloudformation/templates' },
-          ],
+          type: 'link',
+          text: 'Stack refactors',
+          href: '/cloudformation/stack-refactors',
+          surface: 'cloudformation:stack-refactors',
+        },
+        { type: 'divider' },
+        { type: 'link', text: 'StackSets', href: '/cloudformation/stack-sets' },
+        { type: 'link', text: 'Exports', href: '/cloudformation/exports' },
+        { type: 'divider' },
+        {
+          type: 'link',
+          text: 'IaC generator',
+          href: '/cloudformation/iac-generator',
+          surface: 'cloudformation:iac-generator',
         },
         {
+          type: 'link',
+          text: 'Template studio',
+          href: '/cloudformation/templates',
+        },
+        { type: 'divider' },
+        {
+          type: 'link',
+          text: 'Hooks overview',
+          href: '/cloudformation/hooks',
+          surface: 'cloudformation:hooks',
+        },
+        {
+          type: 'link',
+          text: 'Invocation summary',
+          href: '/cloudformation/hooks/invocations',
+          surface: 'cloudformation:hooks',
+        },
+        {
+          type: 'link',
+          text: 'Hooks',
+          href: '/cloudformation/hooks/controls',
+          surface: 'cloudformation:hooks',
+        },
+        { type: 'divider' },
+        {
           type: 'section',
-          text: 'Related',
+          text: 'Registry',
           items: [
-            { type: 'link', text: 'Exports', href: '/cloudformation/exports' },
-            { type: 'link', text: 'Stack sets', href: '/cloudformation/stack-sets' },
+            {
+              type: 'link',
+              text: 'Public extensions',
+              href: '/cloudformation/registry/public-extensions',
+              surface: 'cloudformation:registry',
+            },
+            {
+              type: 'link',
+              text: 'Activated extensions',
+              href: '/cloudformation/registry/activated-extensions',
+              surface: 'cloudformation:registry',
+            },
+            {
+              type: 'link',
+              text: 'Publisher',
+              href: '/cloudformation/registry/publisher',
+              surface: 'cloudformation:registry',
+            },
           ],
+        },
+        { type: 'divider' },
+        {
+          type: 'link',
+          text: 'Spotlight',
+          href: '/cloudformation/spotlight',
+          surface: 'cloudformation:spotlight',
         },
         { type: 'divider' },
         { type: 'link', text: 'All services', href: '/services' },

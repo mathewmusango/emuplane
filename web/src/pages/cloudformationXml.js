@@ -115,6 +115,7 @@ function parseStack(node) {
     LastUpdatedTime: textOf(node, 'LastUpdatedTime'),
     DeletionTime: textOf(node, 'DeletionTime'),
     Description: textOf(node, 'Description'),
+    TemplateDescription: textOf(node, 'TemplateDescription'),
     DisableRollback: textOf(node, 'DisableRollback') === 'true',
     EnableTerminationProtection: textOf(node, 'EnableTerminationProtection') === 'true',
     Capabilities: strings(node, 'Capabilities'),

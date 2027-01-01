@@ -1,5 +1,5 @@
 // The CloudFormation pages: the stacks list, one stack's tabs and modals, Create stack,
-// Template tools, Exports and Stack sets, driven through `/api/exec`.
+// Template studio, Exports and Stack sets, driven through `/api/exec`.
 
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
@@ -17,7 +17,7 @@ const xml = (root, body) =>
 const LIST_STACKS = xml(
   'ListStacksResponse',
   `<ListStacksResult><StackSummaries>
-    <member><StackName>console-demo</StackName><StackId>${STACK_ID}</StackId><StackStatus>CREATE_COMPLETE</StackStatus><CreationTime>2026-12-01T10:00:00.000Z</CreationTime><LastUpdatedTime>2026-12-01T10:01:00.000Z</LastUpdatedTime><DriftInformation><StackDriftStatus>IN_SYNC</StackDriftStatus><LastCheckTimestamp>2026-12-02T10:00:00.000Z</LastCheckTimestamp></DriftInformation></member>
+    <member><StackName>console-demo</StackName><StackId>${STACK_ID}</StackId><StackStatus>CREATE_COMPLETE</StackStatus><CreationTime>2026-12-01T10:00:00.000Z</CreationTime><LastUpdatedTime>2026-12-01T10:01:00.000Z</LastUpdatedTime><TemplateDescription>Emuplane console stack</TemplateDescription><DriftInformation><StackDriftStatus>IN_SYNC</StackDriftStatus><LastCheckTimestamp>2026-12-02T10:00:00.000Z</LastCheckTimestamp></DriftInformation></member>
     <member><StackName>console-failed</StackName><StackId>${FAILED_ID}</StackId><StackStatus>CREATE_FAILED</StackStatus><CreationTime>2026-12-01T11:00:00.000Z</CreationTime></member>
   </StackSummaries></ListStacksResult>`,
 )
@@ -250,7 +250,11 @@ describe('CloudFormation stacks', () => {
     expect(await screen.findByRole('button', { name: 'console-demo' })).toBeTruthy()
     expect(screen.getAllByRole('button', { name: 'console-failed' })).toHaveLength(1)
     expect(screen.getAllByText('CREATE_COMPLETE').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('IN_SYNC').length).toBeGreaterThan(0)
+    expect(await screen.findByText('1 in sync')).toBeTruthy()
+    expect(screen.getAllByText('Emuplane console stack').length).toBeGreaterThan(0)
+    expect(screen.getByText('Description')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^Filter status/ })).toBeTruthy()
+    expect(screen.getByText('View nested')).toBeTruthy()
     expect(await screen.findByText('Overview')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Stacks: 2' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Failed: 1' })).toBeTruthy()
@@ -267,7 +271,7 @@ describe('CloudFormation stacks', () => {
     expect(described[0].params.StackName).toBe('console-demo')
   })
 
-  it('filters the stacks from the overview counts and keeps the status select in step', async () => {
+  it('filters the stacks from the overview counts and the Filter status select', async () => {
     const calls = cfnFetch()
     const user = userEvent.setup()
     renderAt(<App />, ['/cloudformation/home'])
@@ -287,20 +291,48 @@ describe('CloudFormation stacks', () => {
     await user.click(all)
     expect(await screen.findByRole('button', { name: 'console-demo' })).toBeTruthy()
 
-    await user.click(screen.getByRole('button', { name: /^Stack status filter/ }))
-    await user.click(await screen.findByRole('option', { name: 'CREATE_FAILED' }))
-    await waitFor(() =>
-      expect(
-        sentTo(calls, 'list-stacks').some((call) => call.params.StackStatusFilter === 'CREATE_FAILED'),
-      ).toBe(true),
-    )
+    await user.click(screen.getByRole('button', { name: /^Filter status/ }))
+    await user.click(await screen.findByRole('option', { name: 'Failed' }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'console-demo' })).toBeNull())
+    expect(failed.getAttribute('aria-pressed')).toBe('true')
 
-    await user.click(screen.getByRole('button', { name: 'In progress: 0' }))
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: /^Stack status filter All statuses/ })).toBeTruthy(),
-    )
-    const last = sentTo(calls, 'list-stacks').at(-1)
-    expect(last.params.StackStatusFilter).toBeUndefined()
+    await user.click(screen.getByRole('button', { name: /^Filter status/ }))
+    await user.click(await screen.findByRole('option', { name: 'Active' }))
+    expect(await screen.findByRole('button', { name: 'console-demo' })).toBeTruthy()
+    expect(all.getAttribute('aria-pressed')).toBe('true')
+    expect(
+      sentTo(calls, 'list-stacks').every((call) => call.params.StackStatusFilter === undefined),
+    ).toBe(true)
+  })
+
+  it('deletes the selected stack and detects drift on it from the list actions', async () => {
+    const calls = cfnFetch()
+    const user = userEvent.setup()
+    renderAt(<App />, ['/cloudformation/home'])
+
+    await screen.findByRole('button', { name: 'console-demo' })
+    const deleteButton = screen.getByRole('button', { name: 'Delete stack' })
+    expect(deleteButton.disabled).toBe(true)
+    expect(screen.getByRole('button', { name: 'Update stack' }).disabled).toBe(true)
+
+    const row = screen.getByRole('button', { name: 'console-demo' }).closest('tr')
+    await user.click(within(row).getByRole('checkbox'))
+    expect(screen.getByRole('button', { name: 'Delete stack' }).disabled).toBe(false)
+    expect(screen.getByRole('button', { name: 'Update stack' }).disabled).toBe(false)
+
+    await user.click(screen.getByRole('button', { name: 'Stack actions' }))
+    await user.click(await screen.findByText('Detect drift'))
+    await waitFor(() => expect(sentTo(calls, 'detect-stack-drift')).toHaveLength(1))
+    expect(sentTo(calls, 'detect-stack-drift')[0].params.StackName).toBe('console-demo')
+    expect(await screen.findByText('Drift detection started for 1 stack.')).toBeTruthy()
+
+    await user.click(screen.getByRole('button', { name: 'Delete stack' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText('Delete console-demo')).toBeTruthy()
+    await user.click(within(dialog).getByRole('button', { name: 'Delete stack' }))
+    await waitFor(() => expect(sentTo(calls, 'delete-stack')).toHaveLength(1))
+    expect(sentTo(calls, 'delete-stack')[0].params.StackName).toBe('console-demo')
+    expect(await screen.findByText('Delete started for 1 stack.')).toBeTruthy()
   })
 
   it('reads the events, resources, template and drift tabs', async () => {
@@ -455,6 +487,33 @@ describe('CloudFormation stacks', () => {
 })
 
 describe('CloudFormation create and tools', () => {
+  it('carries the AWS navigation order with only the areas the emulator backs visible', async () => {
+    installFetch()
+    renderAt(<App />, ['/cloudformation/home'])
+
+    const nav = await screen.findByRole('navigation', { name: 'Console navigation' })
+    const text = nav.textContent
+    expect(text.indexOf('Stacks')).toBeLessThan(text.indexOf('StackSets'))
+    expect(text.indexOf('StackSets')).toBeLessThan(text.indexOf('Exports'))
+    expect(text.indexOf('Exports')).toBeLessThan(text.indexOf('Template studio'))
+    expect(within(nav).getByRole('link', { name: 'StackSets' })).toBeTruthy()
+    expect(within(nav).getByRole('link', { name: 'Exports' })).toBeTruthy()
+    expect(within(nav).getByRole('link', { name: 'Template studio' })).toBeTruthy()
+    for (const hidden of ['Stack refactors', 'IaC generator', 'Hooks overview', 'Registry', 'Spotlight']) {
+      expect(within(nav).queryByRole('link', { name: hidden })).toBeNull()
+    }
+  })
+
+  it('keeps the areas the emulator cannot back behind their routes', async () => {
+    installFetch()
+    renderAt(<App />, ['/cloudformation/registry/publisher'])
+    expect(await screen.findByRole('heading', { name: 'Registry: Publisher', level: 1 })).toBeTruthy()
+    expect(
+      await screen.findByText('Registry: Publisher is not available in this emulator'),
+    ).toBeTruthy()
+    expect(screen.getByText('This account is not registered as a publisher.')).toBeTruthy()
+  })
+
   it('puts S3 under Related services for CloudFormation, opening in a new tab', async () => {
     installFetch()
     renderAt(<App />, ['/cloudformation/home'])
