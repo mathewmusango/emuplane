@@ -12,6 +12,7 @@ import FormField from '@cloudscape-design/components/form-field'
 import Header from '@cloudscape-design/components/header'
 import Input from '../components/SuggestionInput'
 import Modal from '@cloudscape-design/components/modal'
+import Select from '@cloudscape-design/components/select'
 import SpaceBetween from '@cloudscape-design/components/space-between'
 import StatusIndicator from '@cloudscape-design/components/status-indicator'
 import Toggle from '@cloudscape-design/components/toggle'
@@ -20,7 +21,7 @@ import ConsoleTable from '../components/ConsoleTable'
 import { useSession } from '../context'
 import { Shell } from '../components/Shell'
 
-import { DEFAULT_ACCOUNT_COLOR, colorName } from '../accountColor'
+import { ACCOUNT_COLORS, DEFAULT_ACCOUNT_COLOR, colorName } from '../accountColor'
 
 const CONTACT_FIELDS = [
   ['full_name', 'Full name'],
@@ -47,6 +48,8 @@ const ALTERNATE_FORM = [
 ]
 
 const blankAlternate = () => ({ full_name: '', title: '', email: '', phone: '' })
+
+const COLOR_OPTIONS = ACCOUNT_COLORS.map(([value, label]) => ({ value, label }))
 
 function ColorDot({ color, size = 16 }) {
   return (
@@ -79,6 +82,7 @@ export default function Account() {
   const [editName, setEditName] = useState(false)
   const [nameDraft, setNameDraft] = useState('')
   const [colorDraft, setColorDraft] = useState(DEFAULT_ACCOUNT_COLOR)
+  const [editColor, setEditColor] = useState(false)
   const [editContact, setEditContact] = useState(false)
   const [contactDraft, setContactDraft] = useState({})
   const [closing, setClosing] = useState(false)
@@ -373,63 +377,70 @@ export default function Account() {
                   variant="h2"
                     description="The colour shown beside the account in the console."
                     actions={
-                      <Box>
-                        <ColorDot color={record?.color} />
-                      </Box>
+                      record?.can_edit && !editColor ? (
+                        <Button
+                          ariaLabel="Edit account display settings"
+                          onClick={() => {
+                            setColorDraft(record?.color || DEFAULT_ACCOUNT_COLOR)
+                            setEditColor(true)
+                          }}
+                        >
+                          Edit
+                        </Button>
+                      ) : undefined
                     }
                   >
                     Account display settings
                   </Header>
                 }
               >
-                <SpaceBetween size="m">
-                  <FormField
-                    label="Account colour"
-                    description="Pick any colour; it is shown beside the account name in the top bar and the account menu."
-                  >
-                    <div
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '0.75rem',
-                        flexWrap: 'wrap',
-                      }}
+                {editColor ? (
+                  <SpaceBetween size="m">
+                    <FormField
+                      label="Account color - optional"
+                      description="Set a color for your account."
                     >
-                      <input
-                        type="color"
-                        aria-label="Account colour picker"
-                        value={colorDraft}
-                        disabled={!record?.can_edit || saving}
-                        onChange={(event) => setColorDraft(event.target.value)}
-                        style={{
-                          width: 48,
-                          height: 32,
-                          padding: 0,
-                          border: '1px solid #8c9ab5',
-                          borderRadius: 4,
-                          background: 'none',
-                          cursor: record?.can_edit ? 'pointer' : 'default',
-                        }}
+                      <Select
+                        selectedOption={
+                          COLOR_OPTIONS.find((option) => option.value === colorDraft) || null
+                        }
+                        options={COLOR_OPTIONS}
+                        placeholder="Choose a colour"
+                        onChange={({ detail }) =>
+                          setColorDraft(detail.selectedOption.value || DEFAULT_ACCOUNT_COLOR)
+                        }
                       />
-                      {record?.can_edit && (
+                    </FormField>
+                    <Box float="right">
+                      <SpaceBetween direction="horizontal" size="xs">
+                        <Button
+                          onClick={() => {
+                            setColorDraft(record?.color || DEFAULT_ACCOUNT_COLOR)
+                            setEditColor(false)
+                          }}
+                        >
+                          Cancel
+                        </Button>
                         <Button
                           variant="primary"
                           loading={saving}
                           disabled={colorDraft === (record?.color || DEFAULT_ACCOUNT_COLOR)}
-                          onClick={() => saveColor(colorDraft)}
+                          onClick={async () => {
+                            await saveColor(colorDraft)
+                            setEditColor(false)
+                          }}
                         >
-                          Save colour
+                          Update
                         </Button>
-                      )}
-                    </div>
-                  </FormField>
-                  <SpaceBetween direction="horizontal" size="xs">
-                    <ColorDot color={colorDraft} />
-                    <Box color="text-body-secondary" fontSize="body-s">
-                      {colorName(colorDraft)} — shown beside the account name in the top bar.
+                      </SpaceBetween>
                     </Box>
                   </SpaceBetween>
-                </SpaceBetween>
+                ) : (
+                  <SpaceBetween direction="horizontal" size="xs">
+                    <ColorDot color={record?.color} />
+                    <Box>{colorName(record?.color || DEFAULT_ACCOUNT_COLOR)}</Box>
+                  </SpaceBetween>
+                )}
               </Container>
             <Container header={<Header variant="h2">AWS Regions</Header>}>
               <ColumnLayout columns={2} variant="text-grid">

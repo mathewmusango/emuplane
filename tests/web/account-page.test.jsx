@@ -2,7 +2,7 @@
 // The name, contact block and colour are Emuplane's; the emulator's stub is not the source.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import Account from '../../web/src/pages/Account'
 import { installFetch, META, renderAt, RESPONSES } from './fixtures'
@@ -91,17 +91,21 @@ describe('account page', () => {
     expect(posted).toContainEqual({ name: 'Acme Lab' })
   })
 
-  it('changes the account colour from the picker without showing the hex value', async () => {
+  it('changes the account colour from the named list without showing the hex value', async () => {
     renderAt(<Account />, ['/Account'])
 
-    const picker = await screen.findByLabelText('Account colour picker')
+    // The card reads the colour by name: Red, and never the hex.
+    expect(await screen.findByText('Red')).toBeTruthy()
     expect(screen.queryByText('#d13212')).toBeNull()
-    fireEvent.change(picker, { target: { value: '#67a353' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save colour' }))
 
-    expect(await screen.findByText('Colour saved.')).toBeTruthy()
-    expect(screen.queryByText('#67a353')).toBeNull()
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Edit account display settings' }))
+    await user.click(screen.getByRole('button', { name: /Account color/ }))
+    await user.click(await screen.findByRole('option', { name: 'Green' }))
+    await user.click(screen.getByRole('button', { name: 'Update' }))
+
     expect(posted).toContainEqual({ color: '#67a353' })
+    expect(screen.queryByText('#67a353')).toBeNull()
   })
 
   it('lets an IAM user edit the account and colour', async () => {
@@ -111,10 +115,7 @@ describe('account page', () => {
     })
     renderAt(<Account />, ['/Account'])
 
-    const picker = await screen.findByLabelText('Account colour picker')
-    expect(picker.disabled).toBe(false)
-    expect(screen.getAllByRole('button', { name: 'Edit' }).length).toBeGreaterThanOrEqual(2)
-    expect(screen.getByRole('button', { name: 'Save colour' })).toBeTruthy()
+    expect((await screen.findAllByRole('button', { name: /^Edit/ })).length).toBeGreaterThanOrEqual(2)
   })
 
   it('links Home to the console root, not the emulator root', async () => {
