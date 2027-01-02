@@ -326,7 +326,7 @@ web:
         #           protocol: TCP
   image:
     repository: ghcr.io/mathewmusango/emuplane/web
-    tag: 0.18.0
+    tag: 0.19.0
     # Digest pins the reference; the tag stays as its rendered comment.
     digest: ""
   resources:
@@ -468,7 +468,7 @@ gateway:
         #           protocol: TCP
   image:
     repository: ghcr.io/mathewmusango/emuplane/gateway
-    tag: 0.18.0
+    tag: 0.19.0
     # Digest pins the reference; the tag stays as its rendered comment.
     digest: ""
   resources:
@@ -527,7 +527,7 @@ bootstrap:
   #   example.com/note: value
   image:
     repository: ghcr.io/mathewmusango/emuplane/bootstrap
-    tag: 0.18.0
+    tag: 0.19.0
     # Digest pins the reference; the tag stays as its rendered comment.
     digest: ""
     pullPolicy: IfNotPresent
