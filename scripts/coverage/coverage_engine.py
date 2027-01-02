@@ -433,6 +433,20 @@ def group_rows(group: str) -> list[dict]:
     )
 
 
+def behaviour_rows(group: str) -> list[str]:
+    """README rows of one group that document a behaviour, not a service."""
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import services_manifest  # noqa: PLC0415 - the README table parse lives there
+
+    parsed = services_manifest.parse_readme(README.read_text(encoding="utf-8"))
+    covered = {load(name)["service"] for name in services()}
+    return sorted(
+        name
+        for name, spec in parsed.items()
+        if spec["group"] == group and spec.get("feature") and name not in covered
+    )
+
+
 def render_group(group: str) -> str:
     rows = group_rows(group)
     if not rows:
@@ -450,6 +464,14 @@ def render_group(group: str) -> str:
             f"| {row['operations']} | {row['tested']} | {row['blocked']} "
             f"| [{label}](../../reference/{row['page']}) |"
         )
+    behaviour = behaviour_rows(group)
+    if behaviour:
+        lines += [
+            "",
+            f"The emulator also documents {len(behaviour)} behaviour rows in this group — "
+            + ", ".join(behaviour)
+            + " — which are not services and carry no page of their own.",
+        ]
     return "\n".join(lines)
 
 

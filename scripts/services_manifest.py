@@ -28,6 +28,8 @@ EMULATOR = Path(os.environ.get("EP_EMULATOR_SRC") or ROOT.parent / "ministack-sr
 
 SECTION = re.compile(r"^###\s+(.+?)\s*$")
 ROW = re.compile(r"^\|\s*\*\*(.+?)\*\*\s*\|\s*(.*?)\s*\|")
+# A section's table says whether its rows are services or the behaviours of one.
+FEATURE_HEADER = re.compile(r"^\|\s*Feature\s*\|")
 
 # Upstream display names that do not normalise to their icon key.
 # Browse-only service keys: a service the picker can browse although it has no console catalogue entry.
@@ -75,25 +77,11 @@ ICON_ALIASES = {
     "Step Functions": "stepfunctions",
     "WAF (Classic + Regional)": "waf",
     "WAF v2": "wafv2",
-    "Async Status": "cloudformation",
     "Change Sets": "cloudformation",
-    "Client Request Tokens": "cloudformation",
-    "Conditions": "cloudformation",
     "Drift Detection": "cloudformation",
     "Exports": "cloudformation",
-    "Intrinsic Functions": "cloudformation",
-    "Parameters": "cloudformation",
-    "Pseudo-Parameters": "cloudformation",
-    "Quotas": "cloudformation",
-    "Rollback": "cloudformation",
-    "Rules": "cloudformation",
-    "Stack Deletion": "cloudformation",
     "Stack Operations": "cloudformation",
-    "Stack Tags": "cloudformation",
     "StackSets": "cloudformation",
-    "Template Formats": "cloudformation",
-    "Templates": "cloudformation",
-    "Transforms": "cloudformation",
 }
 
 # Coverage slugs whose test module is named differently, or lives outside tests/control.
@@ -175,6 +163,7 @@ def parse_readme(text: str) -> dict[str, dict[str, object]]:
     services: dict[str, dict[str, object]] = {}
     group = ""
     inside = False
+    feature = False
     for line in text.splitlines():
         if line.startswith("## "):
             inside = "Supported Services" in line
@@ -184,6 +173,10 @@ def parse_readme(text: str) -> dict[str, dict[str, object]]:
         heading = SECTION.match(line)
         if heading:
             group = heading.group(1).replace(" Services", "")
+            feature = False
+            continue
+        if FEATURE_HEADER.match(line):
+            feature = True
             continue
         row = ROW.match(line)
         if not row:
@@ -196,6 +189,7 @@ def parse_readme(text: str) -> dict[str, dict[str, object]]:
         ]
         services[name] = {
             "group": group or "Other",
+            "feature": feature,
             "operations": len(operations),
             "operation_names": operations,
         }
@@ -269,6 +263,10 @@ def build(readme: str, checkout: Path) -> dict:
         if group not in GROUPS:
             raise SystemExit(f"{name}: unknown group {group!r}")
         page = pages.get(name)
+        # A Feature table splits one service into its behaviours; a row there is a service
+        # row only when Emuplane carries a coverage page of its own for it.
+        if spec.get("feature") and page is None:
+            continue
         api = (page or {}).get("console_service") or None
         if api is None:
             candidate = normalise(name)

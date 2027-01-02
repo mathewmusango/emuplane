@@ -21,18 +21,26 @@ describe('service catalogue', () => {
 
     expect(await screen.findByRole('heading', { name: 'Service catalogue' })).toBeTruthy()
     expect(screen.getByLabelText('Find a service')).toBeTruthy()
-    // The manifest is the 108 services the emulator advertises; the menu offers far fewer.
+    // The manifest is the 94 services the emulator advertises; the menu offers far fewer.
     expect(screen.getByText(`(${manifest.services.length})`)).toBeTruthy()
-    expect(manifest.services.length).toBe(108)
+    expect(manifest.services.length).toBe(94)
   })
 
-  it('shows a service with no console surface and no badges', async () => {
+  it('leaves out the behaviour rows the emulator documents under a service', async () => {
     renderAt(<ServiceCatalogue />, ['/services/catalogue'])
     await filterTo('Async Status')
 
-    const row = (await screen.findByText('Async Status')).closest('tr')
-    expect(within(row).getAllByText('—')).toHaveLength(6)
-    expect(within(row).queryByRole('link')).toBeNull()
+    expect(await screen.findByText('No services match the filter.')).toBeTruthy()
+  })
+
+  it('shows a service the console has no surface for as dashes, without a link', async () => {
+    renderAt(<ServiceCatalogue />, ['/services/catalogue'])
+    await filterTo('Athena')
+
+    const row = (await screen.findByText('Athena')).closest('tr')
+    expect(within(row).queryByRole('link', { name: 'Athena' })).toBeNull()
+    expect(within(row).getAllByText('—')).toHaveLength(2)
+    expect(within(row).getByRole('link', { name: /Coverage/ })).toBeTruthy()
   })
 
   it('opens a CloudWatch row on the CloudWatch console', async () => {
@@ -62,7 +70,7 @@ describe('service catalogue', () => {
     renderAt(<ServiceCatalogue />, ['/services/catalogue'])
 
     expect(
-      screen.getByText(/30 with console actions · 23 browsable · 99 with a mark · 92 tested · 94 with a coverage page/),    ).toBeTruthy()
+      screen.getByText(/30 with console actions · 23 browsable · 85 with a mark · 92 tested · 94 with a coverage page/),    ).toBeTruthy()
   })
 
   it('sorts by a surface column and keeps the filter', async () => {
@@ -70,15 +78,17 @@ describe('service catalogue', () => {
     await filterTo('Stack')
 
     const rows = () => screen.getAllByRole('row').slice(1)
-    expect(within(rows()[0]).getByText('Stack Deletion')).toBeTruthy()
+    expect(within(rows()[0]).getByText('Stack Operations')).toBeTruthy()
+    expect(within(rows()[1]).getByText('StackSets')).toBeTruthy()
 
     const header = screen.getByRole('columnheader', { name: /Tests/ })
     const sort = within(header).getByRole('button')
     const user = userEvent.setup()
     await user.click(sort)
     await user.click(sort)
-    // Descending puts the two tested CloudFormation facets first.
+    // Both rows are tested, so the filter stays and the name order holds.
     expect(within(rows()[0]).getByText('Stack Operations')).toBeTruthy()
+    expect(rows()).toHaveLength(2)
   })
 
   it('says when the filter matches nothing', async () => {

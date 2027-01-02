@@ -123,37 +123,18 @@ GATED = {
 # A manifest entry that is not a service, has no botocore model, or cannot be told
 # apart by the in-process stand-in. The reason is what the coverage test prints.
 NOT_ADDRESSABLE = {
-    "Async Status": "CloudFormation feature, not a service",
     "Bedrock AgentCore": "no parameterless read in the pinned model; its list needs a memory id",
     "AWS Budgets": "DescribeBudgets needs an account id",
-    "Change Sets": "CloudFormation feature, not a service",
-    "Client Request Tokens": "CloudFormation feature, not a service",
     "Cloud Control API": "ListResources needs a TypeName",
-    "Conditions": "CloudFormation feature, not a service",
     "Cost & Usage Reports": "no botocore read without a report name",
     "DocumentDB": "botocore signs as RDS; the in-process stand-in cannot tell them apart",
-    "Drift Detection": "CloudFormation feature, not a service",
     "EBS": "no parameterless read",
     "Amazon Location (trackers)": "botocore injects the cp.tracking host prefix, which a single-host endpoint does not serve",
     "IoT Wireless": "the emulator implements position-estimate only",
     "Managed Service for Apache Flink": "no parameterless read; DescribeApplication needs an application name",
     "ELBv2 / ALB": "covered by elbv2 through DescribeLoadBalancers",
-    "Exports": "CloudFormation feature, not a service",
-    "Intrinsic Functions": "CloudFormation feature, not a service",
-    "Parameters": "CloudFormation feature, not a service",
-    "Pseudo-Parameters": "CloudFormation feature, not a service",
     "IoT Jobs": "ListJobExecutionsForJob needs a thing and job id",
-    "Quotas": "ListServiceQuotas needs a ServiceCode",
     "RDS Data API": "every call needs a resource Arn",
-    "Rules": "CloudFormation feature, not a service",
-    "Rollback": "CloudFormation feature, not a service",
-    "Stack Deletion": "CloudFormation feature, not a service",
-    "Stack Operations": "CloudFormation feature, not a service",
-    "Stack Tags": "CloudFormation feature, not a service",
-    "StackSets": "CloudFormation feature, not a service",
-    "Template Formats": "CloudFormation feature, not a service",
-    "Templates": "CloudFormation feature, not a service",
-    "Transforms": "CloudFormation feature, not a service",
 }
 
 # Display names that do not normalise to their botocore service id.
