@@ -1364,6 +1364,30 @@
         ]
       }
     },
+    "/api/users/{user}/email": {
+      "post": {
+        "tags": [
+          "users"
+        ],
+        "operationId": "post_api_users_user_email",
+        "summary": "POST /api/users/{user}/email",
+        "responses": {
+          "200": {
+            "description": "What the route read or wrote."
+          }
+        },
+        "parameters": [
+          {
+            "name": "user",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
     "/api/users/{user}/mfa": {
       "delete": {
         "tags": [

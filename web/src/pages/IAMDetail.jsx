@@ -418,6 +418,7 @@ function UserSignInProfile({ userName, busy, setBusy, onError }) {
   const [generate, setGenerate] = useState(false)
   const [reset, setReset] = useState(false)
   const [sendEmail, setSendEmail] = useState(false)
+  const [email, setEmail] = useState('')
   const [notice, setNotice] = useState('')
   const [noticeType, setNoticeType] = useState('success')
   const [created, setCreated] = useState('')
@@ -427,6 +428,7 @@ function UserSignInProfile({ userName, busy, setBusy, onError }) {
     try {
       const next = await api.signInProfile(userName, account)
       setProfile(next)
+      setEmail(next.email || '')
       setReset(Boolean(next.password_reset_required))
     } catch (err) {
       onError(err.message)
@@ -469,6 +471,23 @@ function UserSignInProfile({ userName, busy, setBusy, onError }) {
 
   const toggleConsole = (enabled) =>
     save({ enabled }, enabled ? 'Console sign-in enabled.' : 'Console sign-in disabled.')
+
+  const saveEmailAddress = async () => {
+    setBusy(true)
+    onError('')
+    setNotice('')
+    try {
+      const result = await api.setUserEmail(userName, email.trim(), account)
+      setProfile((current) => ({ ...current, email: result.email }))
+      setEmail(result.email || '')
+      setNoticeType('success')
+      setNotice(result.email ? 'Email address saved.' : 'Email address removed.')
+    } catch (err) {
+      onError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
 
   const savePassword = () => {
     if (sendEmail && !generate && !password) {
@@ -537,6 +556,26 @@ function UserSignInProfile({ userName, busy, setBusy, onError }) {
               <Box>{profile.mfa_enabled ? 'Enabled' : 'Disabled'}</Box>
             </div>
           </ColumnLayout>
+          <SpaceBetween size="xs">
+            <FormField
+              label="Email address"
+              description="The sign-in address for this user: password mail and resets go here."
+            >
+              <Input
+                type="email"
+                value={email}
+                onChange={({ detail }) => setEmail(detail.value)}
+                placeholder="user@example.com"
+                disabled={busy}
+              />
+            </FormField>
+            <Button
+              disabled={busy || email.trim() === (profile.email || '')}
+              onClick={saveEmailAddress}
+            >
+              Save email
+            </Button>
+          </SpaceBetween>
         </SpaceBetween>
       </Container>
       <Container header={<Header variant="h2">Password</Header>}>

@@ -142,6 +142,9 @@ def test_creating_and_deleting_the_organization_is_recorded_on_the_account(conso
     assert organization["id"].startswith("o-")
     assert organization["arn"].startswith("arn:aws:organizations::")
     assert organization["created_at"]
+    # The management account's email is the account's own, not the emulator's placeholder.
+    assert "email" in organization
+    assert not organization["email"].startswith("master+")
 
     status, meta = api(console, "GET", "/api/meta")
     assert meta["me"]["organization"]["id"] == organization["id"]
@@ -165,6 +168,26 @@ def test_creating_and_deleting_the_organization_is_recorded_on_the_account(conso
     assert left["organization"] is None
     status, meta = api(console, "GET", "/api/meta")
     assert meta["me"].get("organization") is None
+
+
+def test_the_organization_records_the_root_users_email(console, state):
+    account, _principal = state.ACCOUNTS.create("root", "org-email")
+    account_id = account["account_id"]
+    state.USERS.create(
+        "root", "org-owner@example.com", "org-email-password", account_id, "root"
+    )
+
+    status, view = api(console, "POST", "/api/organizations", {"account": account_id})
+    assert status == 200, view
+    assert view["organization"]["email"] == "org-owner@example.com"
+
+    status, left = api(
+        console,
+        "POST",
+        "/api/organizations/leave",
+        {"account": account_id, "confirm": view["organization"]["id"]},
+    )
+    assert status == 200, left
 
 
 def test_closing_a_member_account_removes_it_from_the_organization(console, s3_endpoint):

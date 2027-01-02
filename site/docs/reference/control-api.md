@@ -128,12 +128,13 @@ python3 scripts/docs/openapi.py     # openapi.json; --check fails when it is sta
 | `/api/s3/uploads` | GET |
 | `/api/s3/versions` | GET |
 
-### /api/users — 8 paths
+### /api/users — 9 paths
 
 | Path | Methods |
 | --- | --- |
 | `/api/users` | GET, POST |
 | `/api/users/([^/]+)` | DELETE |
+| `/api/users/([^/]+)/email` | POST |
 | `/api/users/([^/]+)/mfa` | DELETE, GET |
 | `/api/users/([^/]+)/mfa/device` | POST |
 | `/api/users/([^/]+)/mfa/enrol` | POST |
@@ -292,6 +293,6 @@ python3 scripts/docs/openapi.py     # openapi.json; --check fails when it is sta
 | --- | --- |
 | `/api/traffic` | GET |
 
-101 route/method pairs, 91 paths.
+102 route/method pairs, 92 paths.
 
 <!-- routes:end -->

@@ -303,6 +303,10 @@ File systems, mount targets and access points.
 
 Dashboard, users, groups, roles, policies, identity providers, server certificates and account settings.
 
+A user's **Sign-in profile** carries the email it signs in with and receives
+password mail at; **Email address** and **Save email** change it. The root user's
+email is the account's own and is edited from **This AWS account**.
+
 <Figure
   src="/img/console/iam-dashboard.png"
   alt="The IAM dashboard: security recommendations, the account card and the resource counts"
@@ -685,13 +689,14 @@ account**, **AWS accounts**, **Policies** and **Settings**, with **Invitations**
 while the account has no organization (its page carries AWS's empty state and a note
 naming the handshake operations the emulator lacks).
 
-**This AWS account** is the account page: Account details (name, ARN and ID, with
-**Actions › Update account name**), the **Organization** card (organization ID, ARN,
-feature set, management account ID and email, and **View organization**; **Create an
+**This AWS account** is the account page: Account details (name, ARN, ID and the root
+user's email, with **Actions › Update account name** and **Actions › Update root user
+email**), the **Organization** card (organization ID, ARN,
+feature set, management account ID and email — the root user's signup address, and **View organization**; **Create an
 Organization** while there is none), **Account display settings** (the account
 colour), **Primary contact**, **Alternate contacts**, the collapsible **Regions** and
 **Default Regions**, and the session and platform administrator's sign-up toggle under
-**Other settings**. **AWS accounts** is the tree: the root, its organizational units
+**Other settings**. **AWS accounts** is the tree, headed by the organization ID: the root, its organizational units
 and its accounts, with a filter that finds accounts by name, email or ID and an
 organizational unit by its exact OU ID, a **Hierarchy** / **List** switch, and an
 **Actions** menu that creates a new organizational unit, deletes the selected units,

@@ -265,6 +265,11 @@ export const api = {
       method: 'POST',
       body: { password, account, reset_required },
     }),
+  setUserEmail: (username: string, email: string, account: string) =>
+    request<{ user: string; account: string; role: string; email: string }>(
+      `/api/users/${encodeURIComponent(username)}/email`,
+      { method: 'POST', body: { email, account } },
+    ),
   signInProfile: (username: string, account: string) =>
     request<SignInProfile>(
       `/api/users/${encodeURIComponent(username)}/sign-in?${query({ account })}`,

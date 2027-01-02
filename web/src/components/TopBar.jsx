@@ -675,7 +675,8 @@ export default function TopBar({
                   <div className="topbar__field">
                     <span>Switch identity</span>
                   </div>
-                  {identities.map((item) => {
+                  <div className="topbar__identities">
+                    {identities.map((item) => {
                     const current = item.account === account && item.user === me?.user
                     return (
                     <button
@@ -721,7 +722,8 @@ export default function TopBar({
                       </span>
                     </button>
                     )
-                  })}
+                    })}
+                  </div>
                 </>
               )}
 

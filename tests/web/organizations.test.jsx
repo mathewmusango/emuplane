@@ -30,6 +30,7 @@ const ORGANIZATION = {
   id: ORG_ID,
   arn: `arn:aws:organizations::${ACCOUNT}:organization/${ORG_ID}`,
   created_at: '2027-01-01 12:00:00Z',
+  email: 'master@example.com',
   closed: [],
 }
 

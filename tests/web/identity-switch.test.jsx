@@ -104,6 +104,25 @@ describe('identity switch', () => {
     expect(other.className).not.toMatch(/is-current/)
   })
 
+  it('keeps every session in a list of its own, so a long one scrolls instead of the menu', () => {
+    const many = Array.from({ length: 5 }, (_, index) => ({
+      token: `token-${index}`,
+      user: `user${index}`,
+      account: `11111111111${index}`,
+      role: 'root',
+      alias: `account${index}`,
+    }))
+    localStorage.setItem('emuplane:identities', JSON.stringify(many))
+    at('/iam/users')
+    renderAt(<TopBar {...props} />, ['/iam/users'])
+
+    openMenu()
+    const list = document.querySelector('.topbar__identities')
+    expect(list).toBeTruthy()
+    expect(list.querySelectorAll('[role="menuitem"]')).toHaveLength(5)
+    expect(screen.getByRole('menuitem', { name: /user4/ })).toBeTruthy()
+  })
+
   it('returns to the page it was on', async () => {
     installFetch({ '/api/auth/switch': SWITCHED })
     at('/iam/users')

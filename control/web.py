@@ -33,6 +33,17 @@ def _generate_password() -> str:
             return value
 
 
+def root_email_of(account: dict) -> str:
+    """The address on an account's root principal: the account's own email."""
+    for entry in (account.get("users") or {}).values():
+        if entry.get("role") != "root":
+            continue
+        record = USERS.get(account["account_id"], entry.get("username", "")) or {}
+        if record.get("email"):
+            return record["email"]
+    return ""
+
+
 class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     # Set per request; a keep-alive connection reuses this handler instance.
@@ -1146,6 +1157,9 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         record = {
             "id": organization["Id"],
             "arn": organization.get("Arn", ""),
+            # The emulator names the management account master+<id>@ministack.local; the
+            # root principal's signup address is the account's own email.
+            "email": root_email_of(account),
             "created_at": now(),
         }
         account = ACCOUNTS.set_organization(account["account_id"], record)
@@ -2218,6 +2232,37 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
             },
         )
 
+    def _user_email_update(self, username: str) -> None:
+        """Set a principal's email address: the console sign-in address, root included."""
+        payload = self._body()
+        email = str(payload.get("email") or "").strip()
+        if email and not looks_like_email(email):
+            return self._json(400, {"error": "that email address does not look right"})
+        found = self._find_principal(username, str(payload.get("account") or "").strip())
+        if found is None:
+            return self._json(
+                404, {"error": "unknown user, or the name needs an account"}
+            )
+        account_id, record = found
+        if not self._can_touch(self._caller(), account_id):
+            return self._json(
+                403, {"error": "this user belongs to a different account"}
+            )
+        if email and USERS.email_taken(account_id, record["username"], email):
+            return self._json(
+                409, {"error": "that email address already belongs to a principal"}
+            )
+        USERS.update_email(account_id, record["username"], email)
+        return self._json(
+            200,
+            {
+                "user": record["username"],
+                "account": account_id,
+                "role": record.get("role", "iam"),
+                "email": email,
+            },
+        )
+
     def _sign_in_profile_get(self, username: str, hint: str) -> None:
         """The console sign-in profile of one principal: enabled state, reset flag and email."""
         found = self._find_principal(username, hint)
@@ -2906,6 +2951,9 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         reset_link = re.fullmatch(r"/api/users/([^/]+)/reset-link", path)
         if reset_link:
             return self._issue_reset_link(unquote(reset_link.group(1)))
+        user_email = re.fullmatch(r"/api/users/([^/]+)/email", path)
+        if user_email:
+            return self._user_email_update(unquote(user_email.group(1)))
         sign_in = re.fullmatch(r"/api/users/([^/]+)/sign-in", path)
         if sign_in:
             return self._sign_in_profile_update(unquote(sign_in.group(1)))
