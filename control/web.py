@@ -2248,6 +2248,11 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
             return self._json(
                 403, {"error": "this user belongs to a different account"}
             )
+        info = self._caller()
+        if record.get("role") == "root" and info and info.get("role") != "root":
+            return self._json(
+                403, {"error": "only the root user can change the root user's email"}
+            )
         if email and USERS.email_taken(account_id, record["username"], email):
             return self._json(
                 409, {"error": "that email address already belongs to a principal"}

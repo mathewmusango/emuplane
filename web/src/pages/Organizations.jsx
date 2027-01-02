@@ -577,7 +577,9 @@ export function OrganizationsAccount() {
                     <ButtonDropdown
                       items={[
                         { id: 'update-name', text: 'Update account name' },
-                        { id: 'update-email', text: 'Update root user email' },
+                        ...((me?.role || 'root') === 'root'
+                          ? [{ id: 'update-email', text: 'Update root user email' }]
+                          : []),
                       ]}
                       onItemClick={({ detail }) => {
                         if (detail.id === 'update-name') {

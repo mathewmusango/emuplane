@@ -113,6 +113,21 @@ def test_a_principals_email_can_be_updated(console, state):
     )
     assert status == 400, body
 
+    # An IAM user of the account may not change the root user's address.
+    status, signed_in, cookie = _login(console, account_id, "email-user", PASSWORD)
+    assert status == 200, signed_in
+    status, body, _ = _call(
+        console,
+        "POST",
+        "/api/users/root/email",
+        {"account": account_id, "email": "hijack@example.com"},
+        cookie=_token(cookie),
+    )
+    assert status == 403, body
+    assert "root" in body["error"]
+    status, profile = api(console, "GET", f"/api/users/root/sign-in?account={account_id}")
+    assert profile["email"] == "new-owner@example.com"
+
 
 def test_required_password_reset_forces_a_new_password(console, state):
     account = _account(state, "reset-prompt")
