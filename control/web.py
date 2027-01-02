@@ -753,8 +753,6 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
     <h1 class="auth-title">Check your mail</h1>
     <div class="ok">If that address belongs to an account, a reset link is on its
       way. It expires in {minutes} minutes and works once.</div>
-    <p class="hint">Nothing arrived? An administrator can mint a link instead
-      with <code>./scripts/reset-link.sh &lt;username&gt;</code>.</p>
     <div class="actions">
       <a class="secondary" href="{console_path('/login')}">Back to sign in</a>
     </div>
@@ -769,7 +767,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
     <p class="hint">This server has no mail relay configured, so a reset link
       cannot be emailed. Ask an administrator: they mint a single-use link that
       opens <code>/reset</code>, where you choose the password yourself. It
-      expires after 30 minutes and stops working once used.</p>
+      expires after {minutes} minutes and stops working once used.</p>
     <div class="field">
       <label>If you can still sign in</label>
       <p class="hint">Change the password yourself under Settings &rarr; Account.
@@ -777,8 +775,8 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
     </div>
     <div class="field">
       <label>If you are the platform owner</label>
-      <p class="hint">Mint a link from the host, in the service directory:</p>
-      <pre class="code">./scripts/reset-link.sh &lt;username&gt;</pre>
+      <p class="hint">Mint a link from the control container:</p>
+      <pre class="code">python /app/password.py &lt;username&gt; --link</pre>
     </div>
     <div class="actions">
       <a class="secondary" href="{console_path('/login')}">Back to sign in</a>
@@ -1115,12 +1113,66 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
             )
         # Closing nukes: the account, its IAM users, its principals, sessions and key claims go now.
         account_id = account["account_id"]
+        if account.get("organization"):
+            region = (ACCOUNTS.regions_of(account) or [DEFAULT_REGION])[0]
+            master, members = self._organization_members(account, region)
+            if master == account_id and members:
+                return self._json(
+                    400,
+                    {
+                        "error": "this account is the organization's management account and "
+                        f"still has {len(members)} member account(s): close or remove them first"
+                    },
+                )
         delete_account(account)
         return self._json(
             200,
             {"account": account_id, "deleted": True, "name": account.get("name") or account["alias"]},
             cookie="emuplane_session=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax",
         )
+
+    def _organization_members(self, account: dict, region: str) -> tuple[str, list[str]]:
+        """The emulator's organization: its management account and its other ACTIVE accounts."""
+        call, _rest = self._principal_calls(self._caller())
+        master = ""
+        status, text = call(
+            account["account_id"],
+            region,
+            "organizations",
+            target="AWSOrganizationsV20161128.DescribeOrganization",
+            body={},
+        )
+        if status == 200:
+            try:
+                master = (
+                    (json.loads(text or "{}").get("Organization") or {}).get(
+                        "MasterAccountId", ""
+                    )
+                    or ""
+                )
+            except ValueError:
+                master = ""
+        members: list[str] = []
+        status, text = call(
+            account["account_id"],
+            region,
+            "organizations",
+            target="AWSOrganizationsV20161128.ListAccounts",
+            body={},
+        )
+        if status == 200:
+            try:
+                entries = json.loads(text or "{}").get("Accounts") or []
+            except ValueError:
+                entries = []
+            members = [
+                entry.get("Id", "")
+                for entry in entries
+                if entry.get("Id")
+                and entry.get("Id") != account["account_id"]
+                and entry.get("Status") == "ACTIVE"
+            ]
+        return master, members
 
     def _organization_create(self) -> None:
         """The console's Create an organization: the emulator's DescribeOrganization, recorded on the account."""
@@ -1234,6 +1286,17 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         if not closed and not closes_self:
             return self._json(400, {"error": "; ".join(problems) or "no account was closed"})
         if closes_self:
+            region = (ACCOUNTS.regions_of(account) or [DEFAULT_REGION])[0]
+            master, members = self._organization_members(account, region)
+            remaining = [entry for entry in members if entry != own and entry not in closed]
+            if master == own and remaining:
+                return self._json(
+                    400,
+                    {
+                        "error": "close the remaining member accounts first: "
+                        + ", ".join(remaining)
+                    },
+                )
             delete_account(account)
             return self._json(
                 200,

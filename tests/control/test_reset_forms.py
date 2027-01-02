@@ -65,6 +65,21 @@ def test_the_forgot_page_asks_for_the_address_only(console, web_module, monkeypa
     assert 'name="mode"' not in text
 
 
+def test_the_sent_page_names_no_host_script_and_shows_the_link_lifetime(
+    console, web_module, monkeypatch
+):
+    _signup(console, "reset-lifetime@example.com", "reset-lifetime")
+    sent = []
+    monkeypatch.setattr(web_module.mail, "configured", lambda: True)
+    monkeypatch.setattr(web_module.mail, "send", lambda *a, **kw: sent.append(a))
+
+    status, text, _ = _post_forgot(console, {"email": "reset-lifetime@example.com"})
+    assert status == 200, text
+    minutes = web_module.RESET_SECONDS // 60
+    assert f"It expires in {minutes} minutes and works once." in text
+    assert "reset-link.sh" not in text
+
+
 def test_an_iam_reset_mails_the_users_address(console, web_module, monkeypatch):
     cookie = _signup(console, "reset-root@example.com", "reset-fields")
     account = _account(console, cookie)
