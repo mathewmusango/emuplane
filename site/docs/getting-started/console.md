@@ -704,7 +704,8 @@ organizational unit by its exact OU ID, a **Hierarchy** / **List** switch, and a
 moves the selected accounts, closes the selected accounts and exports the account list
 as CSV. **Close account** acts on the selected member accounts only, asks for
 confirmation saying that closing is Emuplane's action, calls the emulator's
-`CloseAccount` for each and removes them from the organization. Selecting one node
+`CloseAccount` for each and removes them from the organization; the management account
+is refused while the organization still has member accounts. Selecting one node
 opens its **Details** (from `DescribeAccount`, or `DescribeOrganizationalUnit` and
 `ListParents`), the policies of one type attached to it (with **Attach policy** and
 **Detach**) and its **Tags**. **Add an AWS account** creates an account and reports the
