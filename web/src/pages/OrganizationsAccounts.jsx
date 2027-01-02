@@ -57,17 +57,20 @@ const policyTypeOptions = POLICY_TYPES.map((entry) => ({
 const policyOption = (value) =>
   policyTypeOptions.find((option) => option.value === value) || policyTypeOptions[0]
 
-const accountNode = (account, managementId) => ({
-  id: account.Id,
-  kind: 'account',
-  name: account.Name,
-  email: account.Email,
-  status: account.Status,
-  subtitle: `${account.Id} | ${account.Email}`,
-  badge: account.Id === managementId ? 'management account' : '',
-  date: joinedLabel(account),
-  expandable: false,
-})
+const accountNode = (account, managementId, managementEmail = '') => {
+  const email = account.Id === managementId && managementEmail ? managementEmail : account.Email
+  return {
+    id: account.Id,
+    kind: 'account',
+    name: account.Name,
+    email,
+    status: account.Status,
+    subtitle: `${account.Id} | ${email}`,
+    badge: account.Id === managementId ? 'management account' : '',
+    date: joinedLabel(account),
+    expandable: false,
+  }
+}
 
 const ouNode = (unit) => ({
   id: unit.Id,
@@ -86,6 +89,7 @@ export function OrganizationsAccounts() {
   const closedIds = organization?.closed || []
 
   const [org, setOrg] = useState(null)
+  const [rootEmail, setRootEmail] = useState('')
   const [root, setRoot] = useState(null)
   const [children, setChildren] = useState({})
   const [allAccounts, setAllAccounts] = useState([])
@@ -164,6 +168,20 @@ export function OrganizationsAccounts() {
     }
     setLoading(false)
   }, [account, region, organization, loadChildren])
+
+  useEffect(() => {
+    if (!account) return
+    let cancelled = false
+    api
+      .signInProfile('root', account)
+      .then((profile) => {
+        if (!cancelled) setRootEmail(profile.email || '')
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [account])
 
   useEffect(() => {
     if (!account || !organization) return
@@ -274,6 +292,9 @@ export function OrganizationsAccounts() {
     })
   }
 
+  // The management account's email is the account's own, not the emulator's master+<id> placeholder.
+  const managementEmail = organization?.email || rootEmail
+
   const rows = useMemo(() => {
     const closed = new Set(closedKey ? closedKey.split(',') : [])
     if (query || view === 'list') {
@@ -281,7 +302,7 @@ export function OrganizationsAccounts() {
       const needle = query.toLowerCase()
       if (!needle) {
         return visible.map((entry) => ({
-          ...accountNode(entry, org?.MasterAccountId),
+          ...accountNode(entry, org?.MasterAccountId, managementEmail),
           depth: 0,
         }))
       }
@@ -291,7 +312,7 @@ export function OrganizationsAccounts() {
         ),
       )
       const list = matching.map((entry) => ({
-        ...accountNode(entry, org?.MasterAccountId),
+        ...accountNode(entry, org?.MasterAccountId, managementEmail),
         depth: 0,
       }))
       if (searchOu) list.unshift({ ...ouNode(searchOu), depth: 0 })
@@ -314,12 +335,12 @@ export function OrganizationsAccounts() {
       }
       for (const entry of kids.accounts) {
         if (closed.has(entry.Id)) continue
-        list.push({ ...accountNode(entry, org?.MasterAccountId), depth })
+        list.push({ ...accountNode(entry, org?.MasterAccountId, managementEmail), depth })
       }
     }
     if (expanded[root.Id]) walk(root.Id, 1)
     return list
-  }, [query, view, allAccounts, searchOu, root, children, expanded, org, closedKey])
+  }, [query, view, allAccounts, searchOu, root, children, expanded, org, closedKey, managementEmail])
 
   const createTarget =
     selectedList.length === 0
@@ -743,7 +764,18 @@ export function OrganizationsAccounts() {
         header={
           <Header
             variant="h1"
-            description="The accounts listed below are members of your organization. The organization's management account is responsible for paying the bills for all accounts in the organization."
+            description={
+              <span>
+                <Box variant="span" display="block">
+                  The accounts listed below are members of your organization. The
+                  organization&apos;s management account is responsible for paying the bills for
+                  all accounts in the organization.
+                </Box>
+                <Box variant="span" display="block" color="text-body-secondary">
+                  Organization ID {organization?.id || '—'}
+                </Box>
+              </span>
+            }
             actions={
               <Button variant="primary" onClick={() => navigate('/organizations/accounts/add')}>
                 Add an AWS account

@@ -30,6 +30,7 @@ const ORGANIZATION = {
   id: ORG_ID,
   arn: `arn:aws:organizations::${ACCOUNT}:organization/${ORG_ID}`,
   created_at: '2027-01-01 12:00:00Z',
+  email: 'master@example.com',
   closed: [],
 }
 
@@ -41,7 +42,7 @@ const refused = (type, message) => ({
 })
 
 // `withOrganization: false` models a fresh account that has not created one yet.
-const orgFetch = ({ withOrganization = true } = {}) => {
+const orgFetch = ({ withOrganization = true, role = 'root' } = {}) => {
   const organization = {
     Id: ORG_ID,
     Arn: `arn:aws:organizations::${ACCOUNT}:organization/${ORG_ID}`,
@@ -109,7 +110,7 @@ const orgFetch = ({ withOrganization = true } = {}) => {
   installFetch({
     '/api/meta': {
       ...META,
-      me: { ...META.me, organization: organizationRecord },
+      me: { ...META.me, role, organization: organizationRecord },
     },
     '/api/organizations': (_url, init) => {
       posts.push(JSON.parse(init.body || '{}'))
@@ -401,6 +402,16 @@ describe('the Organizations console', () => {
     expect(screen.getByText('All features')).toBeTruthy()
     expect(screen.getByText('master@example.com')).toBeTruthy()
     expect(screen.getByText('Primary contact')).toBeTruthy()
+  })
+
+  it('hides Update root user email from an IAM user', async () => {
+    orgFetch({ role: 'iam' })
+    renderAt(<OrganizationsAccount />, ['/organizations/account'])
+
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Actions' }))
+    expect(await screen.findByText('Update account name')).toBeTruthy()
+    expect(screen.queryByText('Update root user email')).toBeNull()
   })
 
   it('offers Create an Organization on This AWS account while the account has none', async () => {

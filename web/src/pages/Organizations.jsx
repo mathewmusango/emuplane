@@ -308,6 +308,9 @@ export function OrganizationsAccount() {
 
   const [editName, setEditName] = useState(false)
   const [nameDraft, setNameDraft] = useState('')
+  const [rootEmail, setRootEmail] = useState('')
+  const [emailDraft, setEmailDraft] = useState('')
+  const [editEmail, setEditEmail] = useState(false)
   const [colorDraft, setColorDraft] = useState(DEFAULT_ACCOUNT_COLOR)
   const [editColor, setEditColor] = useState(false)
   const [editContact, setEditContact] = useState(false)
@@ -336,6 +339,21 @@ export function OrganizationsAccount() {
   useEffect(() => {
     if (!account) return
     load()
+  }, [account])
+
+  // The root principal's sign-in address: the account's own email, editable here.
+  useEffect(() => {
+    if (!account) return
+    let cancelled = false
+    api
+      .signInProfile('root', account)
+      .then((profile) => {
+        if (!cancelled) setRootEmail(profile.email || '')
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
   }, [account])
 
   // Only an account with an organization reads it: DescribeOrganization would create one.
@@ -402,6 +420,22 @@ export function OrganizationsAccount() {
       setEditName(false)
       setNotice('Account name saved.')
       await refresh()
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const saveEmail = async () => {
+    setSaving(true)
+    setError('')
+    try {
+      const result = await api.setUserEmail('root', emailDraft.trim(), account)
+      setRootEmail(result.email || '')
+      setEmailDraft(result.email || '')
+      setEditEmail(false)
+      setNotice('Root user email saved.')
     } catch (err) {
       setError(err.message)
     } finally {
@@ -541,11 +575,21 @@ export function OrganizationsAccount() {
                 actions={
                   record?.can_edit && !suspended ? (
                     <ButtonDropdown
-                      items={[{ id: 'update-name', text: 'Update account name' }]}
+                      items={[
+                        { id: 'update-name', text: 'Update account name' },
+                        ...((me?.role || 'root') === 'root'
+                          ? [{ id: 'update-email', text: 'Update root user email' }]
+                          : []),
+                      ]}
                       onItemClick={({ detail }) => {
-                        if (detail.id !== 'update-name') return
-                        setNameDraft(record?.name || '')
-                        setEditName(true)
+                        if (detail.id === 'update-name') {
+                          setNameDraft(record?.name || '')
+                          setEditName(true)
+                        }
+                        if (detail.id === 'update-email') {
+                          setEmailDraft(rootEmail)
+                          setEditEmail(true)
+                        }
                       }}
                     >
                       Actions
@@ -576,6 +620,10 @@ export function OrganizationsAccount() {
               <div>
                 <Box variant="awsui-key-label">ID</Box>
                 <CopyValue value={record?.account_id || account || ''} label="account ID" />
+              </div>
+              <div>
+                <Box variant="awsui-key-label">Root user email</Box>
+                <Box>{rootEmail || '—'}</Box>
               </div>
             </ColumnLayout>
           </Container>
@@ -617,7 +665,7 @@ export function OrganizationsAccount() {
                   </div>
                   <div>
                     <Box variant="awsui-key-label">Management account email</Box>
-                    <Box>{org.MasterAccountEmail || '—'}</Box>
+                    <Box>{organization?.email || rootEmail || '—'}</Box>
                   </div>
                 </ColumnLayout>
               ) : (
@@ -1060,6 +1108,39 @@ export function OrganizationsAccount() {
                 value={nameDraft}
                 onChange={({ detail }) => setNameDraft(detail.value)}
                 ariaLabel="Account name"
+              />
+            </FormField>
+          </Form>
+        </Modal>
+      )}
+
+      {editEmail && (
+        <Modal
+          visible
+          onDismiss={() => setEditEmail(false)}
+          header="Update root user email"
+          footer={
+            <Box float="right">
+              <SpaceBetween direction="horizontal" size="xs">
+                <Button onClick={() => setEditEmail(false)}>Cancel</Button>
+                <Button variant="primary" loading={saving} onClick={saveEmail}>
+                  Save
+                </Button>
+              </SpaceBetween>
+            </Box>
+          }
+        >
+          <Form>
+            <FormField
+              label="Root user email"
+              description="The root user signs in and receives password mail at this address."
+            >
+              <Input
+                type="email"
+                value={emailDraft}
+                onChange={({ detail }) => setEmailDraft(detail.value)}
+                placeholder="root@example.com"
+                ariaLabel="Root user email"
               />
             </FormField>
           </Form>

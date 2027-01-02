@@ -67,6 +67,68 @@ def _create_user(console, account_id: str, username: str, **extra):
     return payload
 
 
+def test_a_principals_email_can_be_updated(console, state):
+    account = _account(state, "email-control", email="owner@example.com")
+    account_id = account["account_id"]
+    _create_user(console, account_id, "email-user")
+
+    status, body = api(
+        console,
+        "POST",
+        "/api/users/root/email",
+        {"account": account_id, "email": "new-owner@example.com"},
+    )
+    assert status == 200, body
+    assert body["email"] == "new-owner@example.com"
+    assert body["role"] == "root"
+    status, profile = api(console, "GET", f"/api/users/root/sign-in?account={account_id}")
+    assert status == 200, profile
+    assert profile["email"] == "new-owner@example.com"
+
+    status, body = api(
+        console,
+        "POST",
+        "/api/users/email-user/email",
+        {"account": account_id, "email": "email-user@new.example.com"},
+    )
+    assert status == 200, body
+    status, profile = api(
+        console, "GET", f"/api/users/email-user/sign-in?account={account_id}"
+    )
+    assert status == 200, profile
+    assert profile["email"] == "email-user@new.example.com"
+
+    status, body = api(
+        console,
+        "POST",
+        "/api/users/email-user/email",
+        {"account": account_id, "email": "new-owner@example.com"},
+    )
+    assert status == 409, body
+    status, body = api(
+        console,
+        "POST",
+        "/api/users/email-user/email",
+        {"account": account_id, "email": "not-an-address"},
+    )
+    assert status == 400, body
+
+    # An IAM user of the account may not change the root user's address.
+    status, signed_in, cookie = _login(console, account_id, "email-user", PASSWORD)
+    assert status == 200, signed_in
+    status, body, _ = _call(
+        console,
+        "POST",
+        "/api/users/root/email",
+        {"account": account_id, "email": "hijack@example.com"},
+        cookie=_token(cookie),
+    )
+    assert status == 403, body
+    assert "root" in body["error"]
+    status, profile = api(console, "GET", f"/api/users/root/sign-in?account={account_id}")
+    assert profile["email"] == "new-owner@example.com"
+
+
 def test_required_password_reset_forces_a_new_password(console, state):
     account = _account(state, "reset-prompt")
     account_id = account["account_id"]
