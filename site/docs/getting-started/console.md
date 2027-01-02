@@ -14,8 +14,9 @@ read something says so instead of showing an empty table.
 
 ## The frame
 
-The top bar stays fixed while the page scrolls, keeping the region, search and
-account menu in reach. `Alt+S` focuses the service search.
+The top bar stays fixed while the page scrolls, keeping the search, the CloudShell
+icon, the theme switch, the region and the account menu in reach. `Alt+S` focuses
+the service search.
 
 **Icon size** is a slider, 80 % to 200 % in 2 % steps, and it sizes the service
 marks — the official AWS icons — everywhere they appear: the services menu, All
@@ -37,6 +38,7 @@ it to the default.
 
 | Part | What it does |
 | --- | --- |
+| **CloudShell icon** (top bar) | Opens the terminal panel docked at the bottom of any page — the panel the footer's **CloudShell** entry opens — and closes it again; a rule sets it apart from the theme switch, the region menu and the account menu beside it, as in the AWS console. |
 | **Region menu** (top bar) | Sets the region every page acts in and follows into the URL, so a visible page is bookmarkable. |
 | **Navigation** | Services down the side, only those with a page behind them: S3 and its sub-pages (including S3 Tables and S3 Files), IAM's, ECR's, DynamoDB's, Lambda's, CloudWatch's (overview, log groups, Logs Insights, log delivery, metrics, alarms and dashboards), ElastiCache's, ACM's, KMS's, CloudFront's, API Gateway's, Route 53's, Secrets Manager's, EC2's and VPC's sections, and the resource list every other service opens. **Collapse navigation** turns the sidebar into an icon rail; the state follows you between pages. |
 | **Account menu** | Account ID, name, colour and alias, **Icon size**, the **Service documentation** switch, links to Account, Organization (About) and Security credentials, multi-session switching, **Sign out** for this session and, while more than one identity is signed in, **Sign out all** for every signed-in session of this user or of the account (account-wide is root only); signing out drops the identity from the switch list. |

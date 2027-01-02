@@ -149,6 +149,14 @@ body.awsui-dark-mode .topbar__search input::placeholder {
   margin-inline-start: auto;
 }
 
+/* The rule AWS sets beside the CloudShell icon, between it and the controls that follow. */
+.topbar__sep {
+  width: 1px;
+  height: 1.4rem;
+  margin-inline: 0.35rem;
+  background: var(--emu-rule);
+}
+
 .topbar__text {
   display: inline-flex;
   align-items: center;
