@@ -4,6 +4,42 @@ description: Every release, and what it changed.
 hide_table_of_contents: false
 ---
 
+## [v0.19.0] - 2027-01-02
+
+### Added
+
+- observability: opt-in OpenTelemetry traces and metrics across the control, gateway, bootstrap and console ([#552](https://github.com/mathewmusango/emuplane/issues/552)) ([1812295](https://github.com/mathewmusango/emuplane/commit/18122954f8272ea4522167dc5183004cc113f650))
+- [Feature]: CloudFormation console pages for all stack operations ([#916](https://github.com/mathewmusango/emuplane/issues/916)) ([d0835c8](https://github.com/mathewmusango/emuplane/commit/d0835c832b7c234a45d076ecaf3c650559b0f84f))
+- CloudWatch console: Logs, Metrics, dashboards and log analytics pages ([#920](https://github.com/mathewmusango/emuplane/issues/920)) ([678f9d4](https://github.com/mathewmusango/emuplane/commit/678f9d4fa21864385c7ca34db852417b19a6d591))
+- CloudWatch dashboards: a visual widget editor, enabled Add widget, auto-refresh and a Custom range ([#922](https://github.com/mathewmusango/emuplane/issues/922)) ([63e1560](https://github.com/mathewmusango/emuplane/commit/63e1560d3794877df922d3f2a6476c6e0b78248f))
+- Console account menu: sign-out scopes, no Switch Role, light-mode actions ([#930](https://github.com/mathewmusango/emuplane/issues/930)) ([3ab2711](https://github.com/mathewmusango/emuplane/commit/3ab27112645921777197cb3ccc0f490473f5576d))
+- Console: services menu, size preferences, Global region and the account surface ([#939](https://github.com/mathewmusango/emuplane/issues/939)) ([ef61371](https://github.com/mathewmusango/emuplane/commit/ef61371d655e1913181afcb143fb920e5e8176ae))
+- Console Home: a refresh timer, and widgets you unlock to move or delete ([#940](https://github.com/mathewmusango/emuplane/issues/940)) ([f29ca11](https://github.com/mathewmusango/emuplane/commit/f29ca11e35cb8bbd207f9710c02c5c70cc74494b))
+- The AWS Organizations console, with the Account page merged in ([#943](https://github.com/mathewmusango/emuplane/issues/943)) ([b46ab61](https://github.com/mathewmusango/emuplane/commit/b46ab616f44adeacf77d8b6ad93da006f1515f2b))
+- Console: a CloudShell icon in the top bar ([#947](https://github.com/mathewmusango/emuplane/issues/947)) ([344372a](https://github.com/mathewmusango/emuplane/commit/344372aaf16ef47921901dc394f8ac8d0f4ab66a))
+- Console: editable emails for root and IAM users ([#949](https://github.com/mathewmusango/emuplane/issues/949)) ([45c56ee](https://github.com/mathewmusango/emuplane/commit/45c56eec98e65a7d80f156920912bfeb64069dbb))
+- Console: Emuplane-managed root sign-in for organization member accounts ([#953](https://github.com/mathewmusango/emuplane/issues/953)) ([4bd87cd](https://github.com/mathewmusango/emuplane/commit/4bd87cdc4188556f6ee124bfc53284d135f3bfd0))
+
+### Changed
+
+- Charts: decouple emuplane and ministack (one contract: global.backendUrl) ([#576](https://github.com/mathewmusango/emuplane/issues/576)) ([fea9d9c](https://github.com/mathewmusango/emuplane/commit/fea9d9c2fa3df46a72574142afd1ccd3739ca4e1))
+- Console shell: per-tab identities, account chrome and the docked CloudShell ([#918](https://github.com/mathewmusango/emuplane/issues/918)) ([6045775](https://github.com/mathewmusango/emuplane/commit/6045775841ae51ce64e9b0355c74a4a393ff338e))
+- Console: hide the CloudWatch menu entries and tabs the emulator does not implement ([#924](https://github.com/mathewmusango/emuplane/issues/924)) ([63019c4](https://github.com/mathewmusango/emuplane/commit/63019c48227fb29d042d11304418c9b1fb15d8b1))
+- console: CloudFormation navigation and Stacks list follow the AWS console ([#932](https://github.com/mathewmusango/emuplane/issues/932)) ([8714dcc](https://github.com/mathewmusango/emuplane/commit/8714dcc56d2715eef9eaf5ac9a6d53b89bf0719c))
+- console: Create stack is the AWS four-step wizard ([#933](https://github.com/mathewmusango/emuplane/issues/933)) ([358e741](https://github.com/mathewmusango/emuplane/commit/358e74180a8ca47ddaa4a34e5c638127303d6bc2))
+- Console: the service catalogue lists services only ([#945](https://github.com/mathewmusango/emuplane/issues/945)) ([1c7429b](https://github.com/mathewmusango/emuplane/commit/1c7429b311ae463ed89929bf0c5f889fdcb22ad5))
+
+### Fixed
+
+- The Helm repository serves the signed chart packages attached to the release, so a version keeps its pinned image digests and its bytes. ([#896](https://github.com/mathewmusango/emuplane/issues/896)) ([c2cc57a](https://github.com/mathewmusango/emuplane/commit/c2cc57a9f01c1c396ae4452db9971362ae26ab4f))
+- CloudFormation Stacks: the overview counts filter the table ([#926](https://github.com/mathewmusango/emuplane/issues/926)) ([76332fa](https://github.com/mathewmusango/emuplane/commit/76332fa87fe0d10d0f1839638354998345ad298b))
+- Console: Back must not sign out or restore a signed-out console ([#928](https://github.com/mathewmusango/emuplane/issues/928)) ([739bd48](https://github.com/mathewmusango/emuplane/commit/739bd481a034198d176bc6e2287e20691ceecc7a))
+- Control: a management account cannot be closed while member accounts remain ([#951](https://github.com/mathewmusango/emuplane/issues/951)) ([84d96da](https://github.com/mathewmusango/emuplane/commit/84d96da037e221a61b8668b62e8c3dd6deebbc16))
+
+### Security
+
+- OSV-Scanner's dependency scan is clean again: minimatch is bumped and the html-minifier-terser advisories are recorded as an accepted build-time risk. ([#905](https://github.com/mathewmusango/emuplane/issues/905)) ([749f6ca](https://github.com/mathewmusango/emuplane/commit/749f6cadf609a4e69d24c88d976d513d6903a7a7))
+
 ## [v0.18.0] - 2026-12-26
 
 ### Added
