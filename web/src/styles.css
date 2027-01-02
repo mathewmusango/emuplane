@@ -1282,3 +1282,21 @@ button.console-footer__entry {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* The superscript that marks an Emuplane-added action beside its label. */
+.emu-sup {
+  margin-inline-start: 0.25rem;
+  color: var(--emu-accent-text, #1b4fd8);
+  font-size: 0.62em;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  vertical-align: super;
+  cursor: help;
+}
+
+/* The generated member password shown once. */
+.org-password {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.95rem;
+  word-break: break-all;
+}

@@ -42,7 +42,7 @@ const refused = (type, message) => ({
 })
 
 // `withOrganization: false` models a fresh account that has not created one yet.
-const orgFetch = ({ withOrganization = true, role = 'root' } = {}) => {
+const orgFetch = ({ withOrganization = true, extra = {}, role = 'root' } = {}) => {
   const organization = {
     Id: ORG_ID,
     Arn: `arn:aws:organizations::${ACCOUNT}:organization/${ORG_ID}`,
@@ -299,6 +299,7 @@ const orgFetch = ({ withOrganization = true, role = 'root' } = {}) => {
           return refused('InvalidAction', `unexpected action ${sent.operation}`)
       }
     },
+    ...extra,
   })
   return { posts, organization, root, units, accounts, policies, targets }
 }
@@ -507,6 +508,42 @@ describe('the Organizations console', () => {
     await waitFor(() =>
       expect(posts).toContainEqual(expect.objectContaining({ operation: 'list-policies-for-target' })),
     )
+  })
+
+  it('sets a member account root password as Emuplane-added functionality', async () => {
+    const sent = []
+    orgFetch({
+      extra: {
+        '/api/organizations/accounts/password': (_url, init) => {
+          sent.push(JSON.parse(init.body || '{}'))
+          return {
+            account: '222222222222',
+            user: 'root',
+            email: 'dev@example.com',
+            created: true,
+            password: 'GENERATED-pass-1234',
+            password_reset_required: true,
+          }
+        },
+      },
+    })
+    renderAt(<OrganizationsAccounts />, ['/organizations/accounts'])
+
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Dev' }))
+    await user.click(await screen.findByRole('button', { name: /Reset root password/ }))
+
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText('EM')).toBeTruthy()
+    await user.click(within(dialog).getByRole('button', { name: 'Set password' }))
+
+    expect(await within(dialog).findByText('GENERATED-pass-1234')).toBeTruthy()
+    expect(sent[0]).toEqual({
+      account: ACCOUNT,
+      target: '222222222222',
+      generate: true,
+      reset_required: true,
+    })
   })
 
   it('closes the selected accounts from the Actions menu and removes them from the organization', async () => {

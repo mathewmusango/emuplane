@@ -190,6 +190,67 @@ def test_the_organization_records_the_root_users_email(console, state):
     assert status == 200, left
 
 
+def test_the_management_account_sets_a_member_accounts_root_password(console):
+    organization = organization_of(console)
+    member_email = f"{unique('memberpw')}@example.com"
+    member = action(
+        console, "create-account", Email=member_email, AccountName=unique("memberpw")
+    )["CreateAccountStatus"]["AccountId"]
+
+    status, reset = api(
+        console,
+        "POST",
+        "/api/organizations/accounts/password",
+        {
+            "account": ACCOUNT,
+            "target": member,
+            "generate": True,
+            "reset_required": False,
+        },
+    )
+    assert status == 200, reset
+    assert reset["created"] is True
+    assert reset["email"] == member_email
+    assert len(reset["password"]) >= 8
+
+    # Emuplane's own addition: the member account signs in as its root user with that password.
+    status, body = api(
+        console,
+        "POST",
+        "/api/auth/login",
+        {"mode": "root", "email": member_email, "password": reset["password"]},
+    )
+    assert status == 200, body
+    assert not body.get("password_reset_required")
+
+    # A second reset reuses the tenancy instead of creating another.
+    status, again = api(
+        console,
+        "POST",
+        "/api/organizations/accounts/password",
+        {"account": ACCOUNT, "target": member, "password": "another-strong-password"},
+    )
+    assert status == 200, again
+    assert again["created"] is False
+
+    status, missing = api(
+        console,
+        "POST",
+        "/api/organizations/accounts/password",
+        {"account": ACCOUNT, "target": "999999999999"},
+    )
+    assert status == 400, missing
+
+    status, closed = api(
+        console,
+        "POST",
+        "/api/organizations/accounts/close",
+        {"account": ACCOUNT, "accounts": [member]},
+    )
+    assert status == 200, closed
+    leave_organization(console, organization)
+
+
 def test_the_management_account_cannot_be_closed_while_member_accounts_remain(console):
     organization = organization_of(console)
     member = action(

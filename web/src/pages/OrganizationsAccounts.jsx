@@ -25,6 +25,7 @@ import Tabs from '@cloudscape-design/components/tabs'
 import TextFilter from '@cloudscape-design/components/text-filter'
 import { api } from '../api'
 import ConsoleTable from '../components/ConsoleTable'
+import EmuplaneOnly from '../components/EmuplaneOnly'
 import KeyValueEditor from '../components/KeyValueEditor'
 import { Shell } from '../components/Shell'
 import Redirect from '../components/Redirect'
@@ -112,6 +113,11 @@ export function OrganizationsAccounts() {
 
   const [ouDetail, setOuDetail] = useState(null)
   const [accountDetail, setAccountDetail] = useState(null)
+  const [passwordTarget, setPasswordTarget] = useState(null)
+  const [passwordDraft, setPasswordDraft] = useState('')
+  const [passwordGenerate, setPasswordGenerate] = useState(true)
+  const [passwordResetRequired, setPasswordResetRequired] = useState(true)
+  const [passwordResult, setPasswordResult] = useState(null)
   const [parentOf, setParentOf] = useState(null)
   const [policyType, setPolicyType] = useState('SERVICE_CONTROL_POLICY')
   const [targetPolicies, setTargetPolicies] = useState([])
@@ -528,6 +534,42 @@ export function OrganizationsAccounts() {
     }
   }
 
+  // Emuplane's own addition: a member account's root sign-in, set from the management account.
+  const openMemberPassword = (node) => {
+    setPasswordTarget(node)
+    setPasswordResult(null)
+    setPasswordDraft('')
+    setPasswordGenerate(true)
+    setPasswordResetRequired(true)
+  }
+
+  const closeMemberPassword = () => {
+    setPasswordTarget(null)
+    setPasswordDraft('')
+    setPasswordResult(null)
+  }
+
+  const submitMemberPassword = async () => {
+    setBusy(true)
+    setError('')
+    try {
+      const result = await api.resetMemberPassword({
+        account,
+        target: passwordTarget.id,
+        generate: passwordGenerate,
+        ...(passwordGenerate ? {} : { password: passwordDraft }),
+        reset_required: passwordResetRequired,
+      })
+      setPasswordResult(result)
+      setPasswordDraft('')
+      setNotice(`Root password set for ${passwordTarget.name} (${passwordTarget.id}).`)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const reloadTargetPolicies = async () => {
     const attached = await orgCall(account, region, 'list-policies-for-target', {
       TargetId: singleId,
@@ -864,6 +906,13 @@ export function OrganizationsAccounts() {
                 <Header
                   variant="h2"
                   description={`The ${targetLabel(single.id)} selected in the organization.`}
+                  actions={
+                    single.kind === 'account' && single.id !== org?.MasterAccountId ? (
+                      <Button onClick={() => openMemberPassword(single)}>
+                        Reset root password <EmuplaneOnly />
+                      </Button>
+                    ) : undefined
+                  }
                 >
                   {single.name}
                 </Header>
@@ -1090,6 +1139,90 @@ export function OrganizationsAccounts() {
                 onChange={({ detail }) => setDestination(detail.selectedOption)}
               />
             </FormField>
+          </SpaceBetween>
+        </Modal>
+      )}
+
+      {passwordTarget && (
+        <Modal
+          visible
+          onDismiss={closeMemberPassword}
+          header={
+            <span>
+              Set the root password for {passwordTarget.name} <EmuplaneOnly />
+            </span>
+          }
+          footer={
+            <Box float="right">
+              <SpaceBetween direction="horizontal" size="xs">
+                <Button onClick={closeMemberPassword}>
+                  {passwordResult ? 'Done' : 'Cancel'}
+                </Button>
+                {!passwordResult && (
+                  <Button
+                    variant="primary"
+                    loading={busy}
+                    disabled={!passwordGenerate && passwordDraft.length < 8}
+                    onClick={submitMemberPassword}
+                  >
+                    Set password
+                  </Button>
+                )}
+              </SpaceBetween>
+            </Box>
+          }
+        >
+          <SpaceBetween size="m">
+            <Box color="text-body-secondary" fontSize="body-s">
+              AWS gives the management account no way into a member account&apos;s console.
+              Emuplane adds this: it gives the member account a root sign-in at its account
+              email, so the member account can be administered from this console.
+            </Box>
+            {passwordResult ? (
+              <SpaceBetween size="s">
+                <Alert type="success" header="Root password set">
+                  {passwordResult.created
+                    ? 'The member account now has a console root sign-in.'
+                    : 'The existing root password was replaced.'}
+                </Alert>
+                {passwordResult.password && (
+                  <Box>
+                    <Box variant="awsui-key-label">Password (shown once)</Box>
+                    <Box className="org-password">{passwordResult.password}</Box>
+                  </Box>
+                )}
+                <Box variant="awsui-key-label">Sign-in address</Box>
+                <Box>{passwordResult.email || '—'}</Box>
+                <Box color="text-body-secondary" fontSize="body-s">
+                  It signs in on the root user screen with that email and the password above.
+                </Box>
+              </SpaceBetween>
+            ) : (
+              <SpaceBetween size="m">
+                <Checkbox
+                  checked={passwordGenerate}
+                  onChange={({ detail }) => setPasswordGenerate(detail.checked)}
+                >
+                  Generate a password automatically
+                </Checkbox>
+                {!passwordGenerate && (
+                  <FormField label="New password" description="At least 8 characters.">
+                    <Input
+                      value={passwordDraft}
+                      onChange={({ detail }) => setPasswordDraft(detail.value)}
+                      ariaLabel="New password"
+                      type="password"
+                    />
+                  </FormField>
+                )}
+                <Checkbox
+                  checked={passwordResetRequired}
+                  onChange={({ detail }) => setPasswordResetRequired(detail.checked)}
+                >
+                  Require a password reset at first sign-in
+                </Checkbox>
+              </SpaceBetween>
+            )}
           </SpaceBetween>
         </Modal>
       )}
