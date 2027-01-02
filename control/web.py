@@ -1131,7 +1131,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
             cookie="emuplane_session=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax",
         )
 
-    def _organization_members(self, account: dict, region: str) -> tuple[str, list[str]]:
+    def _organization_members(self, account: dict, region: str) -> tuple[str, list[dict]]:
         """The emulator's organization: its management account and its other ACTIVE accounts."""
         call, _rest = self._principal_calls(self._caller())
         master = ""
@@ -1166,7 +1166,7 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
             except ValueError:
                 entries = []
             members = [
-                entry.get("Id", "")
+                entry
                 for entry in entries
                 if entry.get("Id")
                 and entry.get("Id") != account["account_id"]
@@ -1239,6 +1239,66 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         account = ACCOUNTS.clear_organization(account["account_id"])
         return self._json(200, self._account_view_for(account, info))
 
+    def _organization_member_password(self) -> None:
+        """Emuplane only: give a member account a root console sign-in and set its password."""
+        info = self._caller()
+        payload = self._body()
+        account = self._signed_in_account(str(payload.get("account") or ""))
+        if account is None:
+            return self._json(404, {"error": "unknown account"})
+        if not self._may_edit_account(info, account):
+            return self._json(
+                403, {"error": "you can only manage accounts in your own organization"}
+            )
+        target_id = str(payload.get("target") or "").strip()
+        if not re.fullmatch(r"[0-9]{12}", target_id) or target_id == account["account_id"]:
+            return self._json(400, {"error": "name a member account of your organization"})
+        region = (ACCOUNTS.regions_of(account) or [DEFAULT_REGION])[0]
+        master, members = self._organization_members(account, region)
+        entry = next((item for item in members if item.get("Id") == target_id), None)
+        if master != account["account_id"] or entry is None:
+            return self._json(
+                400, {"error": "that account is not a member of your organization"}
+            )
+
+        password = str(payload.get("password") or "")
+        if payload.get("generate") or not password:
+            password = _generate_password()
+        elif len(password) < 8:
+            return self._json(
+                400, {"error": "the password must be at least 8 characters"}
+            )
+        reset_required = bool(payload.get("reset_required", True))
+        email = str(entry.get("Email") or "").strip()
+
+        created = False
+        if ACCOUNTS.by_ref(target_id) is None:
+            # The emulator's member account has no Emuplane sign-in until this first one.
+            ACCOUNTS.adopt(target_id, str(entry.get("Name") or target_id))
+            USERS.create(
+                "root",
+                email,
+                password,
+                target_id,
+                "root",
+                password_reset_required=reset_required,
+            )
+            created = True
+        else:
+            reset_password(target_id, "root", password, reset_required=reset_required)
+
+        return self._json(
+            200,
+            {
+                "account": target_id,
+                "user": "root",
+                "email": email,
+                "created": created,
+                "password": password,
+                "password_reset_required": reset_required,
+            },
+        )
+
     def _organization_close_accounts(self) -> None:
         """Emuplane's Close account for member accounts: the emulator's CloseAccount, then out of the organization."""
         info = self._caller()
@@ -1288,7 +1348,11 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
         if closes_self:
             region = (ACCOUNTS.regions_of(account) or [DEFAULT_REGION])[0]
             master, members = self._organization_members(account, region)
-            remaining = [entry for entry in members if entry != own and entry not in closed]
+            remaining = [
+                item.get("Id", "")
+                for item in members
+                if item.get("Id") and item.get("Id") not in closed
+            ]
             if master == own and remaining:
                 return self._json(
                     400,
@@ -2952,6 +3016,8 @@ class ControlHandler(SafeHeaders, BaseHTTPRequestHandler):
             return self._organization_leave()
         if path == "/api/organizations/accounts/close":
             return self._organization_close_accounts()
+        if path == "/api/organizations/accounts/password":
+            return self._organization_member_password()
         if path == "/api/users":
             payload = self._body()
             info = self._caller()

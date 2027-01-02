@@ -220,6 +220,21 @@ export const api = {
       method: 'POST',
       body: { accounts },
     }),
+  resetMemberPassword: (payload: {
+    account?: string
+    target: string
+    password?: string
+    generate?: boolean
+    reset_required?: boolean
+  }) =>
+    request<{
+      account: string
+      user: string
+      email: string
+      created: boolean
+      password?: string
+      password_reset_required: boolean
+    }>('/api/organizations/accounts/password', { method: 'POST', body: payload }),
   mfa: () => request<MfaStatus>('/api/mfa'),
   startMfa: () =>
     request<{ ok: boolean; serial: string; seed: string }>('/api/mfa/device', {

@@ -591,6 +591,22 @@ class Accounts:
         self._put(account)
         return account, user
 
+    def adopt(
+        self, account_id: str, name: str = "", username: str = "root"
+    ) -> tuple[dict, dict] | None:
+        """Give an emulator account (an organization member) an Emuplane tenancy of its own."""
+        with self.lock:
+            if account_id in self.accounts:
+                return None
+            account = self._blank(account_id, self.unique_alias(name or account_id))
+            account["global_admin"] = False
+            account["default_admin"] = False
+            user = {"username": username, "role": "root"}
+            account["users"][self._key(username)] = user
+            self.accounts[account_id] = account
+            self._put(account)
+            return account, user
+
     def add_principal(
         self, account_id: str, username: str, role: str = "iam"
     ) -> dict | None:

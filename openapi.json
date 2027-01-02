@@ -510,6 +510,20 @@
         }
       }
     },
+    "/api/organizations/accounts/password": {
+      "post": {
+        "tags": [
+          "organizations"
+        ],
+        "operationId": "post_api_organizations_accounts_password",
+        "summary": "POST /api/organizations/accounts/password",
+        "responses": {
+          "200": {
+            "description": "What the route read or wrote."
+          }
+        }
+      }
+    },
     "/api/organizations/leave": {
       "post": {
         "tags": [

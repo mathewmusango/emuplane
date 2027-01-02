@@ -708,7 +708,10 @@ confirmation saying that closing is Emuplane's action, calls the emulator's
 is refused while the organization still has member accounts. Selecting one node
 opens its **Details** (from `DescribeAccount`, or `DescribeOrganizationalUnit` and
 `ListParents`), the policies of one type attached to it (with **Attach policy** and
-**Detach**) and its **Tags**. **Add an AWS account** creates an account and reports the
+**Detach**) and its **Tags**; a member account also carries **Reset root password**, marked
+with the `EM` superscript Emuplane uses for what it adds on top of AWS — it gives the
+member account an Emuplane root sign-in at its account email, which AWS never offers from
+the management account. **Add an AWS account** creates an account and reports the
 `CreateAccountStatus` read back through `DescribeCreateAccountStatus`. **Policies**
 lists the authorization and management policy types with their Enabled / Disabled
 status; a policy type page lists its policies, creates and deletes customer managed
