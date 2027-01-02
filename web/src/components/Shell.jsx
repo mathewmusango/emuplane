@@ -295,6 +295,10 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
   const cloudShell = useCloudShell()
   const fullShell = location.pathname === '/shell/full'
   const onShell = location.pathname === '/shell' || fullShell
+  const toggleShell = () => {
+    cloudShell?.setPanelOpen?.(onShell ? false : !cloudShell?.panelOpen)
+    if (onShell) cloudShell?.setMinimized?.(false)
+  }
 
   useEffect(() => {
     loadCatalogue().then(setCatalogue).catch(() => setCatalogue(null))
@@ -1051,6 +1055,8 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
         }}
         dark={dark}
         onToggleTheme={toggleTheme}
+        shellOpen={Boolean(cloudShell?.panelOpen)}
+        onToggleShell={toggleShell}
       />
 
       {servicesOpen && (
@@ -1146,10 +1152,7 @@ function ShellChrome({ activeHref, breadcrumbs = [], children }) {
             className="console-footer__entry"
             aria-label="CloudShell"
             data-tour="footer-shell"
-            onClick={() => {
-              cloudShell?.setPanelOpen?.(onShell ? false : !cloudShell?.panelOpen)
-              if (onShell) cloudShell?.setMinimized?.(false)
-            }}
+            onClick={toggleShell}
           >
             <Terminal size={16} strokeWidth={1.8} aria-hidden="true" />
             <span>CloudShell</span>

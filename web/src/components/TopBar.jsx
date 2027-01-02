@@ -6,6 +6,7 @@ import {
   Grip,
   Moon,
   Search,
+  SquareTerminal,
   Sun,
 } from 'lucide-react'
 import { api } from '../api'
@@ -116,6 +117,8 @@ export default function TopBar({
   onNavigate,
   dark,
   onToggleTheme,
+  shellOpen,
+  onToggleShell,
 }) {
   const [search, setSearch] = useState('')
   const [searchOpen, setSearchOpen] = useState(false)
@@ -422,6 +425,18 @@ export default function TopBar({
       )}
 
       <div className="topbar__right">
+        <button
+          type="button"
+          className={`topbar__icon topbar__shell${shellOpen ? ' is-active' : ''}`}
+          title="CloudShell"
+          aria-label="CloudShell"
+          aria-pressed={shellOpen ? 'true' : 'false'}
+          onClick={onToggleShell}
+        >
+          <SquareTerminal size={18} />
+        </button>
+        <span className="topbar__sep" aria-hidden="true" />
+
         <button
           type="button"
           className="topbar__icon"

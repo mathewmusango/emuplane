@@ -106,7 +106,8 @@ describe('the CloudShell page', () => {
     install()
     const user = userEvent.setup()
     renderAt(<App />, ['/s3/home?region=us-east-1'])
-    const entry = await screen.findByRole('button', { name: 'CloudShell' })
+    const footer = within(document.querySelector('#console-footer'))
+    const entry = await footer.findByRole('button', { name: 'CloudShell' })
     await user.click(entry)
     const panel = await screen.findByRole('region', { name: 'CloudShell' })
     expect(screen.queryByRole('heading', { name: 'CloudShell' })).toBeNull()
@@ -126,12 +127,36 @@ describe('the CloudShell page', () => {
     expect(screen.queryByRole('region', { name: 'CloudShell' })).toBeNull()
   })
 
+  it('docks the panel from the top bar icon, beside the separator and the theme switch', async () => {
+    install()
+    const user = userEvent.setup()
+    renderAt(<App />, ['/s3/home?region=us-east-1'])
+    await screen.findByRole('navigation', { name: 'Console navigation' })
+
+    const bar = document.querySelector('#topbar')
+    const icon = within(bar).getByRole('button', { name: 'CloudShell' })
+    expect(icon.getAttribute('aria-pressed')).toBe('false')
+    expect(icon.nextElementSibling.tagName).toBe('SPAN')
+    await user.click(icon)
+
+    expect(await screen.findByRole('region', { name: 'CloudShell' })).toBeTruthy()
+    expect(icon.getAttribute('aria-pressed')).toBe('true')
+    expect(icon.className).toContain('is-active')
+    await user.click(icon)
+    expect(screen.queryByRole('region', { name: 'CloudShell' })).toBeNull()
+  })
+
   it('spans the window by default and drags its left and right edges to set the width', async () => {
     install()
     const user = userEvent.setup()
     renderAt(<App />, ['/s3/home?region=us-east-1'])
     await screen.findByRole('navigation', { name: 'Console navigation' })
-    await user.click(screen.getByRole('button', { name: 'CloudShell', exact: true }))
+    await user.click(
+      within(document.querySelector('#console-footer')).getByRole('button', {
+        name: 'CloudShell',
+        exact: true,
+      }),
+    )
     const panel = await screen.findByRole('region', { name: 'CloudShell' })
     expect(panel.style.left).toBe('')
     expect(panel.style.right).toBe('')
@@ -162,7 +187,12 @@ describe('the CloudShell page', () => {
     const host = document.querySelector('.console-shell')
     expect(host.style.getPropertyValue('--cloudshell-height')).toBe('')
 
-    await user.click(screen.getByRole('button', { name: 'CloudShell', exact: true }))
+    await user.click(
+      within(document.querySelector('#console-footer')).getByRole('button', {
+        name: 'CloudShell',
+        exact: true,
+      }),
+    )
     await screen.findByRole('region', { name: 'CloudShell' })
     expect(host.style.getPropertyValue('--cloudshell-height')).toMatch(/px$/)
 
