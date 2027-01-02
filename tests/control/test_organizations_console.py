@@ -190,6 +190,33 @@ def test_the_organization_records_the_root_users_email(console, state):
     assert status == 200, left
 
 
+def test_the_management_account_cannot_be_closed_while_member_accounts_remain(console):
+    organization = organization_of(console)
+    member = action(
+        console,
+        "create-account",
+        Email=f"{unique('manageclose')}@example.com",
+        AccountName=unique("member"),
+    )["CreateAccountStatus"]["AccountId"]
+
+    status, refused = api(
+        console, "POST", "/api/account/close", {"account": ACCOUNT, "confirm": "test"}
+    )
+    assert status == 400, refused
+    assert "member account" in refused["error"]
+
+    # Closing the member accounts clears the way, and the account still exists afterwards.
+    status, closed = api(
+        console,
+        "POST",
+        "/api/organizations/accounts/close",
+        {"account": ACCOUNT, "accounts": [member]},
+    )
+    assert status == 200, closed
+    assert closed["closed"] == [member]
+    leave_organization(console, organization)
+
+
 def test_closing_a_member_account_removes_it_from_the_organization(console, s3_endpoint):
     organization = organization_of(console)
     account_id = action(
