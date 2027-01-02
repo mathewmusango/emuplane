@@ -305,7 +305,8 @@ Dashboard, users, groups, roles, policies, identity providers, server certificat
 
 A user's **Sign-in profile** carries the email it signs in with and receives
 password mail at; **Email address** and **Save email** change it. The root user's
-email is the account's own and is edited from **This AWS account**.
+email is the account's own and is edited from **This AWS account**. **Users** lists
+the account's IAM users; the root user is not one of them.
 
 <Figure
   src="/img/console/iam-dashboard.png"
@@ -691,7 +692,7 @@ naming the handshake operations the emulator lacks).
 
 **This AWS account** is the account page: Account details (name, ARN, ID and the root
 user's email, with **Actions › Update account name** and **Actions › Update root user
-email**), the **Organization** card (organization ID, ARN,
+email** — only the root session may change the root email), the **Organization** card (organization ID, ARN,
 feature set, management account ID and email — the root user's signup address, and **View organization**; **Create an
 Organization** while there is none), **Account display settings** (the account
 colour), **Primary contact**, **Alternate contacts**, the collapsible **Regions** and
