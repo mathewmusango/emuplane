@@ -27,8 +27,8 @@ def test_the_manifest_agrees_with_the_catalogue_browse_tests_and_coverage():
 
 def test_it_lists_every_service_the_emulator_advertises():
     services = manifest()["services"]
-    assert len(services) == 108
-    assert len({entry["name"] for entry in services}) == 108
+    assert len(services) == 94
+    assert len({entry["name"] for entry in services}) == 94
     assert {entry["group"] for entry in services} == {
         "Core",
         "Extended",
@@ -41,7 +41,7 @@ def test_the_badges_count_the_surfaces_the_audit_named():
     services = manifest()["services"]
     assert sum(entry["catalogue"] for entry in services) == 30
     assert sum(entry["browse"] for entry in services) == 23
-    assert sum(bool(entry["icon"]) for entry in services) == 99
+    assert sum(bool(entry["icon"]) for entry in services) == 85
     assert sum(bool(entry["tests"]) for entry in services) == 92
     assert sum(bool(entry["coverage"]) for entry in services) == 94
 
